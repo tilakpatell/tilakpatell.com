@@ -1,0 +1,11 @@
+# Three SHORT ships given maps baked from their own colour
+
+**Three SHORT ships given maps baked from their own colour** (2026-12-15, `claude/ship-pbr-finest-cuts`). The owner's call, once the supplied re-textures were not accurate: take the existing ship and make it better, its mesh, UVs and colour kept. `scripts/ship-maps-bake.mjs` (tested, with `scripts/lib/maps-from-colour.mjs`, pure and tested) makes a normal map (height from the colour's luminance less its local mean, grooves cut where the edge detector finds a dark line; glTF green-up) and a metal-rough map (bare metal, paint, glass and recesses told apart by value and saturation, each in its physical range) wherever a textured material had none, keeps every map the file had, and writes a new file whose geometry and colour images are checked equal to the source's. `galaxy/models.js`'s `PBR` draws them on High and Ultra, `asMade` and `ownMaps`; Mid and Low keep the old files. Over a colour map under 1,024, `hullPlates.js`'s `bindPlates` (`own`) lays the plates' colour and relief over the file's maps instead of replacing them; a bare hull is plated as before.
+
+| ship | file (High, Ultra) | added | size |
+| --- | --- | --- | --- |
+| Death Star | `universe/death-star.pbr.glb` (High), `death-star.hq.pbr.glb` (Ultra) | metal-rough, at the colour's 2,048 and 4,096 | 932 KB (from 554), 3,860 KB (from 2,382) |
+| Acclamator | `galaxy/acclamator.pbr.glb` | normal and metal-rough on its three panel materials (512, 512, 1,024) | 896 KB (from 369) |
+| Freighter | `galaxy/freighter.pbr.glb` | normal on its four scratched-metal materials (512) | 1,740 KB (from 514) |
+
+`SHORT` falls by three, to nine: the Death Star's two cuts and the Acclamator pass. The freighter stays, under its new file: its colour is 512 and is not upscaled; the plates' detail holds it close up at run time. The Acclamator's hull (`Material.018`, 25,890 of its 29,628 triangles) has no colour map of its own to bake from and keeps its plates; the audit's pass is its panel materials'. In software GL at Ultra (`scripts/ship-shot.mjs`, stern and flank, old beside new) both galaxy ships keep their shape; the freighter's hull is his own grey, no longer the plates' paint, and the Acclamator's panels his own darker plating. The owner's desktop picture run, old beside new from three angles, is still to come.

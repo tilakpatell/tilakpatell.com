@@ -2,7 +2,8 @@
 // pilot's seat (the driver's, in the RV) and look about with the mouse, or
 // a drag on a touch screen, then go: the Falcon and the X-wing jump to
 // lightspeed, Rick opens a portal ahead of the cruiser, and the RV takes the
-// long drive into the night. Each comes out at the front door's choice, over
+// long drive into the night, and the Star Destroyer's bridge (its room the
+// decks' own, runtime/imperial/bridge.js) jumps past its bow. Each comes out at the front door's choice, over
 // the universe. Pure data: the overlay offers them and the scene builds the
 // one picked (./vehicles/<id>.js).
 //
@@ -89,6 +90,22 @@ export const VEHICLES = [
         ['hank', 'Pull over, Heisenberg! I know it’s you in there!'],
         ['walt', 'Say my name.', 'sayMyName'],
       ],
+    },
+  },
+  {
+    id: 'destroyer',
+    name: 'A Star Destroyer',
+    short: 'Destroyer',
+    seat: 'You’re Vader, at the bridge’s glass',
+    crew: 'with Admiral Piett',
+    face: 'piett',
+    go: 'Take us out',
+    going: 'Jumping to lightspeed',
+    ship: 'destroyer',
+    // (the crew's own launch lines, universe/crewsDestroyer.js's `launch`, word for word)
+    lines: {
+      board: [['piett', 'All decks report ready, my lord.']],
+      launch: [['vader', 'Take us out, Admiral.']],
     },
   },
 ];

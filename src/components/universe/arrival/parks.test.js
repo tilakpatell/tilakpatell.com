@@ -31,7 +31,9 @@ const BASELINE = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'ga
 // overview has no eye, and its shot doesn't show it. A change to the giant's row that moves this list says so)
 // (falcon-sun left the list when the Sun went out to Earth's orbit: that picture is taken an orbit from home now,
 // looking at the Sun, with the giant behind the camera's side of the sky)
-const SEEN = ['belt'];
+// (belt left it on 2026-12-16 when the belt poses moved from the ring round Earth to the main belt round the Sun,
+// 2.4 AU out: the giant is not in that frame)
+const SEEN = [];
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const len = (a) => Math.hypot(...a);
 const unit = (a) => a.map((v) => v / len(a));
@@ -94,27 +96,29 @@ const lens = (p, view) => {
 };
 
 describe('the arrival', () => {
-  it('shows the actual Sun and Earth on opposite sides of the ship on every measured view', () => {
+  it('frames Earth and the stations as it always did, the Sun lighting them from above, out of shot, on every measured view', () => {
     // The first minute reframes on panel and thumb changes until the pilot takes control.
+    // (the orchestrator's ruling, 16 Dec: with the Solar System at the ecliptic's real 60.2° to the galactic plane,
+    // lib/space/milkyway.js's eclipticToMap, the opening keeps its framing and the Sun lights it from above, out of
+    // shot, seen as soon as the pilot looks up or turns; no tilt of the camera for it)
     for (const [name, v] of Object.entries(VIEWS)) {
       for (const p of edges(v)) {
         const where = `${name} at turn ${p.ship.heading.toFixed(3)}, ${p.dist.toFixed(0)} off`;
         const shot = arrivalShot(p, v);
         expect(shot.open).toEqual(v.rect);
         const w = inOpen(shot.world, v.rect);
-        const s = inOpen(shot.sun, v.rect);
         const see = lens(p, v);
         const sun = see(SUN.at);
-        expect(sun.z, where).toBeGreaterThan(0);
-        expect(sun.x, where).toBeCloseTo(shot.sun.x, 6);
-        expect(sun.y, where).toBeCloseTo(shot.sun.y, 6);
+        // (where the shot says the Sun is, it is; and it is over the ship, well up: above the top of the open part)
+        if (sun.z > 0) {
+          expect(sun.x, where).toBeCloseTo(shot.sun.x, 6);
+          expect(sun.y, where).toBeCloseTo(shot.sun.y, 6);
+        }
+        const up = [SUN.at[0] - p.ship.x, SUN.at[1] - p.ship.y, SUN.at[2] - p.ship.z];
+        expect(Math.asin(up[1] / Math.hypot(...up)), where).toBeGreaterThan((50 * Math.PI) / 180);
+        expect(sun.z <= 0 || shot.sun.y + shot.sun.r < v.rect.y, where).toBe(true);
         expect(p.world).toEqual(POSITIONS[EARTH]);
         expect(p.r).toBe(byId(EARTH).size);
-        expect(s.x - s.rw, where).toBeGreaterThan(0.6);
-        expect(s.x + s.rw, where).toBeLessThan(0.92);
-        expect(s.y - s.rh, where).toBeGreaterThan(0.05);
-        expect(s.y + s.rh, where).toBeLessThan(0.25);
-        expect(shot.sun.r, where).toBeGreaterThan(5);
         expect(shot.giant.x - shot.giant.r, where).toBeGreaterThan(v.rect.x + v.rect.w);
         expect(2 * w.rh, where).toBeGreaterThanOrEqual(Math.min(0.22, (0.13 * v.rect.w) / v.rect.h));
         expect(2 * w.rh, where).toBeLessThanOrEqual(0.4);

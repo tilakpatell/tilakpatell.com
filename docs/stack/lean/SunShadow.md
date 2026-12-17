@@ -1,0 +1,3 @@
+# `proofs/Proofs/SunShadow.lean`
+
+the sun’s two shadow squares (`components/expanse/flight/sunShadowRules.js`, `flightSun.js`): where a square’s texel is finer than twice the penumbra, the filter’s disc and the hardware’s half-texel ramp make an edge of exactly the penumbra, whatever the texel, so every level has one edge (`edge_eq`); the middle `sliceSphere` takes on the lens’s axis is as far from the slice’s near corners as from its far ones (`sphere_even`); a square set on a whole texel is never more than half a texel from where it was asked for (`snap_near`); `reachOf` never ends the far square nearer than its least nor past its most (`reach_bounds`). <!-- planet flight -->

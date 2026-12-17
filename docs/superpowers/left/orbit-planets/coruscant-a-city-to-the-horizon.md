@@ -1,0 +1,3 @@
+# Coruscant: a city to the horizon
+
+For the ground and cover lane, from "Atlas worlds I". Coruscant's row is prepared (`src/lib/land/flight/named/coruscant.js`, off) on a dry, temperate base. The owner's towers, slabs and needles stand on a lot grid round its places (its `clutter`), and past them Astra draws bare bedrock. What it needs is the city as Astra's cover: towers on a lot grid at true height (hundreds of metres, a few over a kilometre) that hold from eye level to orbit, with the canyons between them, haze that swallows a tower before its foot, and the lit windows of the night side seen from orbit (the last with the sky lane). Until then its switch stays off.

@@ -69,7 +69,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} system={query.get('system') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
+            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} system={query.get('system') ?? undefined} war={query.get('war') ?? undefined} against={query.get('against') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
           </Suspense>
         ) : (
           <section className="shell py-16">

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, KEY_LEAP, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, keyEase, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
 import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
 import { WONDERS } from './deep';
+import { orbitOf } from '../../lib/space/milkyway';
 
 const len = (a) => Math.hypot(...a);
 const norm = (a) => a.map((v) => v / len(a));
@@ -28,8 +29,11 @@ describe('which star lights a point', () => {
   });
 
   it('the home sun lights the home system from where it is', () => {
+    // (the key points from the Sun to the point: up the ecliptic's tilt from below, milkyway.js's eclipticToMap)
     const l = lightAt([200, 0, 0]);
-    expect(l.key.dir).toEqual(close([1, 0, 0]));
+    const way = [200 - SUN.at[0], -SUN.at[1], -SUN.at[2]];
+    const len = Math.hypot(...way);
+    expect(l.key.dir).toEqual(close(way.map((v) => v / len)));
     expect(l.key.strength).toBeCloseTo(2.35, 1);
   });
 
@@ -306,10 +310,47 @@ describe('the colour a world is lit in', () => {
   });
 });
 
+it('inside the Sun’s system the Sun keeps the key from a generated star whose light is less there', () => {
+  // (the main belt, 2.4 of Earth's orbit out: an M dwarf a few thousand off outweighed the Sun by strength over the
+  // square of the distance, and lit the belt's rocks tungsten orange from the wrong side)
+  const belt = [SUN.at[0] + orbitOf(2.4), 0, 0];
+  const dwarf = (off) => ({ id: 'E:-1,0:0', at: [belt[0] + off, 0, 0], r: 142, colour: '#ffb070', strength: 0.7, reach: 30000, full: 710, system: { star: { class: 'M' } } });
+  const far = lightAt(belt, { stars: [...LIGHTS, dwarf(4000)] });
+  expect(weightOf(dwarf(4000), belt)).toBeGreaterThan(weightOf(STARS[0], belt)); // (it does outweigh the Sun)
+  expect(far.key.id).toBe('sun');
+  expect(far.key.strength).toBeCloseTo(Math.max(0.9, KEY * shareOf(STARS[0], belt)), 9);
+  expect(far.fill.id).toBe('E:-1,0:0'); // (and is the second light there, as a second star is)
+  // close by it, where its own light is the more, the dwarf has the key
+  expect(lightAt([belt[0] + 3500, 0, 0], { stars: [...LIGHTS, dwarf(4000)] }).key.id).toBe('E:-1,0:0');
+  // and out in the endless space a generated star keys what is near it as it did
+  const out = { ...dwarf(0), at: [5e7, 0, 0] };
+  expect(lightAt([5e7 + 600, 0, 0], { stars: [...LIGHTS, out] }).key.id).toBe('E:-1,0:0');
+});
+
 it('uses the same adapted stellar spectrum as generated orbit and daylight', () => {
   const key = type => lightAt([200, 0, 0], { stars: [{ ...STARS[0], system: { star: { class: type } } }] }).key;
   expect(key('G').colour).toEqual([1, 1, 1]);
   expect(key('M').colour[0]).toBeGreaterThan(key('M').colour[2]);
   expect(key('B').colour[2]).toBeGreaterThan(key('B').colour[0]);
   expect(key('B').strength).toBeCloseTo(key('M').strength);
+});
+
+describe('the key, turning toward its star', () => {
+  it('eases as the camera flies, and turns at once after a leap, at the start and for reduced motion', () => {
+    const at = [1000, 0, -500];
+    // (the pulse drive's 300 a second for a tenth of a second: flown, eased)
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + 30, at[1], at[2]] })).toBeCloseTo(0.2, 6);
+    // (a pose or a jump's arrival in the main belt, 300,000 units on: at once)
+    expect(keyEase({ dt: 0.1, from: at, to: [-299268, 0, 205067] })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + KEY_LEAP + 1, at[1], at[2]] })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, from: at, to: [at[0] + KEY_LEAP - 1, at[1], at[2]] })).toBeCloseTo(0.2, 6);
+    expect(keyEase({ dt: 0.1, first: true })).toBe(Infinity);
+    expect(keyEase({ dt: 0.1, reduced: true, from: at, to: at })).toBe(Infinity);
+    // (the key's strength steps by the same k, scene.js's clamp: after a leap it is the new place's at once)
+    const step = (from, want, k) => from + Math.max(-k, Math.min(k, want - from));
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: [-299268, 0, 205067] }))).toBeCloseTo(1.18, 6);
+    expect(step(2.35, 1.18, keyEase({ dt: 0.1, from: at, to: at }))).toBeCloseTo(2.15, 6);
+    // (no place yet: eased)
+    expect(keyEase({ dt: 0.05 })).toBeCloseTo(0.1, 6);
+  });
 });

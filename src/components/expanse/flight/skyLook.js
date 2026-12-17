@@ -26,6 +26,7 @@
 //   dayOf(spec) → { period (seconds a turn; Infinity: it never turns) }: a day as it is flown,
 //     DAY.base for a planet that spins once in an earth's day, longer for a slower one
 //   noonAt(spec, t) → [x, y, z]: the spot under the sun t seconds after the visit began
+//   noonUnder(spec, dir) → [x, y, z]: the spot under a sun standing at `dir` (sunOver's inverse)
 //   sunOver(spec, noon?) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the
 //     sine of its height) }: where the sun stands at the landing (with the spot under it `noon`)
 //   sunWays(spec, steps?) → [[x, z], [x, z]]: the two ways along the ground the sun is low in, its
@@ -169,6 +170,14 @@ export function sunOver(spec, noon = noonOf(spec)) {
   return { dir, h: dir[1] };
 }
 
+// The spot under the sun for a sun standing at `dir` in the flight's frame: sunOver's inverse. Its turn
+// is a rotation, so the inverse is its transpose, read off from the three axes. A hosted planet's sun is
+// Astra's star (./hosted/astra.js's light), and the site's look takes its hour from it
+export function noonUnder(spec, dir) {
+  const cols = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => sunOver(spec, e).dir);
+  return unit(cols.map((c) => dot(c, dir)));
+}
+
 // The two ways the sun is low in, over a day: where it rises and where it sets, as ways along the
 // ground (./horizon.js reads the land's horizon toward each, once, and the shade follows the sun
 // between them: high in the sky the land seldom stands in its way). Found by walking the day.
@@ -225,7 +234,8 @@ function daylight(profile, star, mu) {
   const H = Math.max(.00001, profile.air * .1);
   const extra = q => Math.max(0, 1 / (.53 * mu + Math.sqrt(.2209 * mu * mu + .63662 * H / q)) - 1);
   const ray = profile.air ? extra(1) : 0;
-  const dust = profile.air ? extra(6.25) * (.010 + .04 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
+  // (src/astra/aerosol.js's measured column: 0.12 on an Earth-like world)
+  const dust = profile.air ? extra(6.25) * (.03 + .6 * profile.haze) * Math.sqrt(profile.ray[1] / .122) : 0;
   const rgb = bands.map((b, i) => b * Math.exp(-ray * (profile.ray?.[i] ?? 0) - dust));
   // A three.js directional light separates peak intensity and sRGB tint.
   const peak = Math.max(...rgb, 1e-6);

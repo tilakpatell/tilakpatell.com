@@ -74,6 +74,8 @@ export const ISLAND = {
     'scripts/flight-sea-shot.mjs',
     'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
+    'scripts/flight-shadow-shots.mjs',
+    'scripts/flight-shadow-sheet.mjs',
     // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
     // Astra's bundled build: both stand on the flight's field and its row maker)
     'scripts/astra-seed-compare.mjs',
@@ -91,6 +93,17 @@ export const ISLAND = {
     'scripts/named-astra-find.mjs',
     // (a named world's picture set, old and new from the same places)
     'scripts/named-world-shots.mjs',
+    // (the photoreal judge's named worlds: each a row of the flight's table)
+    'scripts/lib/judge-named.test.mjs',
+    // (the named worlds' index, made from their folder, a row a file)
+    'scripts/named-index.mjs',
+    'scripts/lib/named-index.mjs',
+    // (the worlds new to the site, rows with their own `site`: their landing spots, what stands on them, their pictures)
+    'scripts/named-astra-spot.mjs',
+    'scripts/atlas-dressing.mjs',
+    'scripts/atlas-dressing-tasks.json',
+    'scripts/own-world-shots.mjs',
+    'scripts/own-world-shots.test.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
@@ -116,6 +129,7 @@ export const ISLAND = {
   rows: [
     '.env.example',
     '.github/workflows/ci.yml',
+    'scripts/astra-judge/host.js',
     'scripts/descent-check.mjs',
     'scripts/health.mjs',
     'scripts/online-check.mjs',
@@ -153,9 +167,12 @@ export const ISLAND = {
     'docs/stack/lean/SeatGap.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
+    'docs/stack/lean/SunShadow.md',
     'docs/stack/lean/Ocean.md',
     // the hosted ground's row in Astra's page
     'docs/stack/astra.md',
+    // the sun's two shadow squares' row in three's page
+    'docs/stack/three.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

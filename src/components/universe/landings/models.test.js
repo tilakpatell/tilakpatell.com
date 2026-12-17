@@ -204,3 +204,15 @@ describe('a landing’s models', () => {
     expect(gsh.uniforms.uWindTime).toBe(sh.uniforms.uWindTime);
   });
 });
+
+describe('cutOf', () => {
+  it('loads a model made for the site as the cut the detail level wants, and any other as it is', async () => {
+    const { cutOf } = await import('./models');
+    const { gen3dUrl } = await import('../../../lib/three/gen3d');
+    expect(cutOf('/models/gen3d/pocket-trough.glb')).toBe(gen3dUrl('pocket-trough'));
+    expect(cutOf('/models/gen3d/pocket-trough.glb')).toMatch(/\/models\/gen3d\/pocket-trough(\.ultra|\.hq|\.lo)?\.glb$/);
+    expect(cutOf('/models/c137/rm/gazorpgate.glb')).toBe('/models/c137/rm/gazorpgate.glb');
+    expect(cutOf('/models/quaternius/nature/rocks.glb')).toBe('/models/quaternius/nature/rocks.glb');
+    expect(cutOf(undefined)).toBe(undefined);
+  });
+});

@@ -132,11 +132,13 @@ export const SITES = {
         { game: true, at: old([90, 240]), r: 32 },
       ],
       palette: {
-        low: '#dfe7f1',
-        high: '#f4f8fc',
+        // (near-white, as snow is: the blue of its shade is the sky's light, the snow's
+        // own in lib/three/ground/snow.js; PR #2947)
+        low: '#e9ecf0',
+        high: '#f5f6f8',
         rock: '#7e8fa6',
-        accent: '#cbdaeb',
-        deep: '#c6d6e8',
+        accent: '#dce2e9',
+        deep: '#d0d9e4',
         hLow: -4,
         hHigh: 26,
         rockAt: 0.48,

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { useOnceVisible } from './ui';
+import { useOnceVisible } from './uiHooks';
 import Motif3D from './experience/Motif3D';
 
 const SceneName = createContext(null);

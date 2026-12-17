@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { LEVELS, kindOf, ENGINE_KINDS } from '../../lib/flight/engineKinds';
+import { LEVELS, kindOf, ENGINE_KINDS, blackbody, temperatureAt } from '../../lib/flight/engineKinds';
 import { thrust } from '../../lib/flight/nozzle';
-import { bankOf } from '../../lib/three/engineBank';
+import { bankOf, createEngineBank } from '../../lib/three/engineBank';
 import { imperialNozzles, lightImperial } from '../../lib/three/imperial';
 import { createEngines } from './engines';
 import { createShipExhaust } from './shipExhaust';
@@ -137,10 +137,11 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     expect(bank.nozzles).toHaveLength(4);
     expect(bank.lights()).toHaveLength(4);
     expect(bank.found.unmapped).toEqual([]);
-    // the owner's own parts stay as his file made them: the part across each mouth is still drawn, at its authored
-    // strength; what went is the throttle driving it and the layer to 3.3 times white (the starburst)
+    // the owner's own parts stay as his file made them: the part across each mouth is still drawn, in its own
+    // colour, and follows the thrust between a rest ember and 1.8; what went is the layer at 3.3 times white
     for (const d of cards) expect(d.visible).toBe(true);
-    expect(card.emissiveIntensity).toBe(1);
+    expect(card.emissiveIntensity).toBeGreaterThan(0.15);
+    expect(card.emissiveIntensity).toBeLessThan(1.8);
     expect(card.emissive.r).toBeCloseTo(1);
     expect(layer.userData.engineLayer).toBe(true);
     expect(layer.emissive.g).toBeCloseTo(0.45);
@@ -162,6 +163,47 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     expect(exhaust.plume.mouths).toHaveLength(0);
     expect(bank.level).toBeGreaterThan(0);
     exhaust.dispose();
+    engines.dispose();
+  });
+  it('finds a bank made after its handle (a model that loads late, the RV’s), and burns a rocket at its gas’s temperature', () => {
+    const scene = new THREE.Scene();
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    let t = 0;
+    const engines = createEngines({ parent: scene, clock: () => t });
+    const list = HERO_NOZZLES.rv.map((n) => ({ at: n.at, r: n.r, colour: '#ffb060' }));
+    const handle = engines.add('rv', pivot, { list, aft: [-1, 0, 0] });
+    expect(handle.bank).toBeNull();
+    // the model arrives: a pod's works in each nozzle, and the bank on it
+    const root = new THREE.Group();
+    const works = new THREE.MeshStandardMaterial({ name: 'RV_pod' });
+    for (const n of HERO_NOZZLES.rv) {
+      const plate = new THREE.Mesh(new THREE.CircleGeometry(n.r * 0.9, 12), works);
+      plate.rotation.y = Math.PI / 2;
+      plate.position.set(n.at[0] + n.r * 0.5, n.at[1], n.at[2]);
+      root.add(plate);
+    }
+    root.updateMatrixWorld(true);
+    const bank = createEngineBank(root, { kind: 'rv', nozzles: HERO_NOZZLES.rv });
+    pivot.add(root);
+    engines.set(handle, { throttle: 1, boost: 1 });
+    const camera = new THREE.PerspectiveCamera();
+    for (let i = 0; i < 300; i++) {
+      t += 1 / 30;
+      engines.update(t, camera, 720);
+    }
+    expect(handle.bank).toBe(bank);
+    expect(bank.level).toBeCloseTo(LEVELS.boost, 3);
+    // a rocket has a plume, so its flame stays; no disc across its mouths
+    expect(handle.flame).toBe(true);
+    expect(engines.mesh.count).toBe(2);
+    expect(engines.flames.count).toBe(2);
+    // the flame's colour is a blackbody's at the boost's temperature, not the painted orange
+    const c = new THREE.Color();
+    engines.flames.getColorAt(0, c);
+    const [r, g, b] = blackbody(temperatureAt('rocket', LEVELS.boost));
+    expect(c.g / c.r).toBeCloseTo(g / r, 3);
+    expect(c.b / c.r).toBeCloseTo(b / r, 3);
     engines.dispose();
   });
 });

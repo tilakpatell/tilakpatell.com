@@ -2,7 +2,8 @@
 // from the generator by the planet's own id, so a row kept from the
 // universe's page and one made here name the same star. A moon's is its
 // planet's; a rogue world, alone between the stars, has none, and neither
-// has anything the authored roster flies.
+// has anything the authored roster flies, unless Astra draws it (a named world: its base's star; a planet
+// opened by its Astra address: its own system's star in Astra).
 //
 // A binary's or trinary's companions (../gen/companions.js) come with it: each
 // where it stands off its star as seen from the planet, at the shared clock's
@@ -19,6 +20,9 @@ import { UNIVERSE } from '../gen/seed.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
+import { namedRow } from '../../../lib/land/flight/namedAstra.js';
+import { NAMED } from '../../../lib/land/flight/namedSpec.js';
+import { starOf as astraStarOf } from '../gen/astraSystems.js';
 
 export function starPlace(spec) {
   const canon = canonicalId(spec?.id);
@@ -32,9 +36,22 @@ export function starPlace(spec) {
   return { system, row: place.row };
 }
 
+// (a named world Astra draws, lib/land/flight/namedSpec.js: its id is the site's, not a space id, and it goes
+// round its base's star, the one Astra lights its ground by)
+// A planet Astra hosts that no map system names (opened by its Astra address, u1:mw:<system>:<planet>) goes
+// round its own system's star in Astra, the one Astra lights its ground by: without it the sky's look had no
+// sun, and the flight's frame failed on it each time Astra's light arrived
+function namedStar(spec) {
+  if (!spec?.hosted) return null;
+  const address = String(spec.address ?? '');
+  const base = address.startsWith(NAMED) ? namedRow(spec.id)?.base : address;
+  const star = base && astraStarOf(base.split(':').slice(0, 3).join(':'));
+  return star ? { color: star.color, size: star.size, class: star.class, companions: [] } : null;
+}
+
 export function starOf(spec, source = starPlace(spec)) {
   const star = source?.system?.star;
-  if (!star) return null;
+  if (!star) return namedStar(spec);
   return { color: star.color, size: star.size, class: star.class, companions: companionsSeen(source.system, source.row) };
 }
 

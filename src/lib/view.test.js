@@ -172,7 +172,7 @@ describe('where the switch says it will put you', () => {
     expect(switchSays('universe', '/projects/atlas')).toBe('Universe · the Projects station');
   });
   it('from a page with no station, its planet, or the map', () => {
-    expect(switchSays('universe', '/travel')).toBe('Universe · Travel');
+    expect(switchSays('universe', '/travel')).toBe('Universe · Earth');
     expect(switchSays('universe', '/changes')).toBe('Universe · the map');
   });
   it('from a station on the map, its page', () => {

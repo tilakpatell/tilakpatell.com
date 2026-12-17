@@ -14,7 +14,8 @@
 // flies as its built stand-in until it's here (its own, or STAND_IN's where
 // it has none), and a slot swaps over the moment it is.
 //
-// createModels({ prepare(object) → Promise }) → { slot(kind, size, { tint }) → slot,
+// createModels({ prepare(object) → Promise, plate(root) }) → { slot(kind, size, { tint }) → slot,
+// (`plate`: the Star Destroyer's paint layer for the near cut, handed in by the scene: ./imperialFleet.js)
 //   want(kinds), arrivals(), prebuild(kinds), hulls, builtCount, update(t), dispose() }
 // hulls: the kinds’ hit shapes, loaded with their models (hulls.js), and for
 // a kind with no hull file (the Rick and Morty and Breaking Bad fleets, a
@@ -41,6 +42,7 @@ import { imperialHull } from '../../lib/three/imperial';
 import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
+import { dressDeathStar } from './deathStarTrench';
 import { paintCapital } from '../../lib/three/capitalPaint';
 import { plateShip } from './hullPlates';
 
@@ -285,12 +287,27 @@ export const HD_MAPS = {
   deathstar: '/models/universe/death-star.hq.glb',
   deathstar2: '/models/galaxy/deathstar2.hq.glb',
 };
+// The SHORT ships' finest cuts (2026-12-15, scripts/ship-maps-bake.mjs):
+// each ship's own file, its mesh, UVs and colour maps byte for byte, with a
+// normal and a metal-rough map made from its colour wherever it had none,
+// drawn on High and Ultra (over any cut above); Mid and Low keep the old
+// file and its plates. A row is a file for both levels, or one a level. Such
+// a row is `asMade` and `ownMaps`: its maps are the truth, and the plates
+// dress only its bare hull, and lay their detail over a colour map under
+// 1,024 (hullPlates.js's bindPlates, `own`).
+export const PBR = {
+  freighter: '/models/galaxy/freighter.pbr.glb',
+  acclamator: '/models/galaxy/acclamator.pbr.glb',
+  deathstar: { high: '/models/universe/death-star.pbr.glb', ultra: '/models/universe/death-star.hq.pbr.glb' },
+};
 const HQ_DETAILS = new Set(['high', 'ultra']);
 // (a table of kind → url laid over the models that have the kind, the same nose)
 const over = (models, table) => Object.fromEntries(Object.entries(table).filter(([k]) => models[k]).map(([k, url]) => [k, { ...models[k], url }]));
+// (over the row it stands on, so its nose and far copy hold; no `max` above it)
+const finest = (models, detail) => ({ ...models, ...Object.fromEntries(Object.entries(PBR).filter(([k, url]) => models[k] && (typeof url === 'string' || url[detail])).map(([k, url]) => [k, { ...models[k], max: undefined, url: typeof url === 'string' ? url : url[detail], asMade: true, ownMaps: true }])) });
 export const withHq = (models, detail) =>
   HQ_DETAILS.has(detail)
-    ? {
+    ? finest({
         ...models,
         ...Object.fromEntries(Object.entries(HQ).filter(([k]) => models[k]).map(([k, d]) => [k, { url: d.url, nose: d.nose, hq: true }])),
         ...Object.fromEntries(Object.entries(HIGH_CUTS).filter(([k]) => models[k]).map(([k, d]) => [k, { ...models[k], url: d.url, nose: d.nose, farNose: models[k].nose }])),
@@ -299,13 +316,27 @@ export const withHq = (models, detail) =>
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
         ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
-      }
+      }, detail)
     : LIGHT_DETAILS.has(detail)
       ? { ...models, ...over(models, LIGHT_CUTS) }
       : models;
+// Ships made again with Meshy (the ship-models lane, 2026-12-16: from
+// multi-view reference pictures at 4K geometry and 8K maps, packed by
+// scripts/gen3d/web.mjs), each fitted to its old file's nose, size and place,
+// so it stands in its row on every level: the ultra cut on Ultra, hq on High,
+// the plain one on Mid, lo on Low. Their maps are the truth (`asMade`,
+// `ownMaps`). REMADE_ON false puts every old file back.
+export const REMADE_ON = true;
+export const REMADE = { twilight: 'ship-twilight', naboocruiser: 'ship-naboocruiser', shuttle: 'ship-shuttle', gozanti: 'ship-gozanti', transport: 'ship-transport', lightcruiser: 'ship-lightcruiser', zeta: 'ship-zeta' };
+// (not the Lucrehulk: its 18 turrets are the old file's own `CannonA` parts, split at load by
+// capitalFoes.js and placed by capitalHardpoints.js; its one-mesh remake, gen3d/ship-lucrehulk,
+// waits until it carries those cannon as named parts in the same places)
+const REMADE_CUT = { ultra: '.ultra', high: '.hq', mid: '', low: '.lo' };
+export const remadeUrl = (kind, detail) => `/models/gen3d/${REMADE[kind]}${REMADE_CUT[detail] ?? ''}.glb`;
+const remade = (models, detail) => (REMADE_ON ? { ...models, ...Object.fromEntries(Object.keys(REMADE).filter((k) => models[k]).map((k) => [k, { ...models[k], url: remadeUrl(k, detail), max: undefined, asMade: true, ownMaps: true }])) } : models);
 // the models as a device of this detail loads them (MODELS is this device's)
 const LIGHT = { ...MODELS };
-export const modelsAt = (detail) => withHq(LIGHT, detail);
+export const modelsAt = (detail) => remade(withHq(LIGHT, detail), detail);
 Object.assign(MODELS, modelsAt(device().detail));
 
 // what every system's arrival loads, whatever's there (galaxy/scene.js): the
@@ -419,9 +450,10 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 // `asMade` keeps its surfaces as they were made, its glow alone turned up:
 // a map is the truth, and the clamp would scale every texel of it; the
 // X-wing's glass, rough 0.04, and its steel are what its cut gave them)
-export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?? {}) {
+export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
+  const { asMade = false, ownMaps = false } = def;
   paintCapital(root, kind);
-  await plateShip(root, kind);
+  await plateShip(root, kind, { ownMaps });
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -439,6 +471,8 @@ export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?
   });
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
   dressShip(root, { anisotropy: budget().aniso });
+  // (the first Death Star's trench cut to the one the ship flies, on every level: deathStarTrench.js)
+  if (kind === 'deathstar') dressDeathStar(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
@@ -510,7 +544,7 @@ const unidle = (id) => (typeof requestIdleCallback === 'function' ? cancelIdleCa
 
 // (`load` is the page's one parse of a file, gltfCache.js; a test hands in its own)
 // (`hulls` is the hit shapes’ loader, hulls.js, reading MODELS’s rows for the HQ cut; a test hands in its own)
-export function createModels({ prepare = null, load: fetchModel = loadGLTF, hulls = createHulls({ models: MODELS }) } = {}) {
+export function createModels({ prepare = null, plate = null, load: fetchModel = loadGLTF, hulls = createHulls({ models: MODELS }) } = {}) {
   const loaded = new Map(); // kind → { holder, size, fit } (a loaded model, normalised)
   const lods = new Map(); // kind → the LOD's scene, in the shared material
   const mids = new Map(); // kind → its `mid` cut's holder, fitted like the full model and warmed
@@ -533,7 +567,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
   const loadImperial = (kind, cuts) => {
     const levels = [];
     const p = Promise.all(cuts.reverse().map(async (cut) => {
-      const model = await imperialModel(kind, cut, fetchModel).catch(() => null);
+      const model = await imperialModel(kind, cut, fetchModel, true, { plate }).catch(() => null);
       if (!model) return;
       try {
         // Only Low uses the single distant mesh as its close ship too.
@@ -650,7 +684,8 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         root.traverse((o) => {
           if (!o.isMesh) return;
           if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-          o.material = lodMaterial;
+          // (a far copy with its own maps keeps its material: scripts/galaxy-lod.mjs's TEXTURED)
+          if (!o.material?.map) o.material = lodMaterial;
         });
         lods.set(kind, root);
         return fitLod(kind);

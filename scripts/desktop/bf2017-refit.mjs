@@ -49,7 +49,7 @@ export const ITEMS = [
   { name: 'gozanti', route: 'lookup', fixes: 'no metal-rough, 512 colour', url: '/models/galaxy/gozanti.glb', find: /gozanti/ },
   { name: 'coreship', route: 'lookup', fixes: 'colour only at 512', url: '/models/galaxy/coreship.glb', find: /core_?ship/ },
   { name: 'acclamator', route: 'lookup', fixes: 'colour only', url: '/models/galaxy/acclamator.glb', find: /acclamator/ },
-  { name: 'freighter', route: 'lookup', fixes: 'no normal, 512 colour', url: '/models/galaxy/freighter.glb', find: /yt_?2400|outrider/ },
+  { name: 'freighter', route: 'lookup', fixes: '512 colour (its baked cut: normal from its own colour)', url: '/models/galaxy/freighter.pbr.glb', find: /yt_?2400|outrider/ },
   { name: 'transport', route: 'lookup', fixes: 'no normal, 512 colour', url: '/models/galaxy/transport.glb', find: /gr_?75|mediumtransport/ },
   // (the Star Destroyer the site flies is the owner's own model, public/models/imperial/README.md: its layers
   // are not in the bucket, so the game's own Imperial Star Destroyer kit is looked up, for the owner's choice)

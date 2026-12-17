@@ -840,7 +840,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     jumpPress.ground(Boolean(body.ground), dt);
     // (the ship's and the kit's, made once: the ship's size is known once it stands on the pad)
     if (!walkSolids) walkSolids = [shipSolid(), ...built.inside.solids, ...built.crates, ...(built.dress?.folk?.solids() ?? [])]; // (and whoever stands in a home station)
-    const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids });
+    // (a staged station’s own say on its floor: where its walkMask and blocks let you stand, its decks and stairs)
+    const events = stepBody(body, { dir: { x: dx, z: dz }, run: running, jump: step.on || dolly ? false : jumpPress.take() }, dt, { layout, open, solids: walkSolids, ground: built.dress?.ground?.() ?? null });
     for (const e of events) if (e.type === 'room') (room = e.to), (roomAt = clock);
     // (a home station's: an exhibit, the screen, or whoever you are at and facing, homeFolk.js's near, kind 'talk': homeCast.js's pickSpot says which)
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });

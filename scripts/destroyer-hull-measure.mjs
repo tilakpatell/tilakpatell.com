@@ -150,10 +150,20 @@ try {
       d.state.held = { name: 'hull', view: { target: at, quat, dist: eye.distanceTo(at) }, t: 0 };
       await window.__universe().frames(3);
     }, v);
+  // Hidden for the frame without it, then each mesh back as it was: the ship's group also holds the stand-in
+  // the model replaced (its wedge, and the flat discs across its mouths), which the site keeps hidden. Set
+  // visible all round, the stand-in's discs covered every bell and its wedge showed through the plating.
   const hull = (on) =>
     page.evaluate((on) => {
       window.__universeDebug.state.model.group.traverse((o) => {
-        if (o.isMesh && !o.userData.imperialExhaust && !/core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) o.visible = on;
+        if (!o.isMesh || o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) return;
+        if (!on) {
+          o.userData.measureWas ??= o.visible;
+          o.visible = false;
+        } else if ('measureWas' in o.userData) {
+          o.visible = o.userData.measureWas;
+          delete o.userData.measureWas;
+        }
       });
     }, on);
 

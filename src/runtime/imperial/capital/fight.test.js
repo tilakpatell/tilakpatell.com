@@ -67,14 +67,142 @@ describe('the fight the tour holds', () => {
     fight.arm(side, { squadron: 0, range: 3000 });
     w.spawn('command');
     fight.nextTarget();
-    const row = fight.bearing['heavy-s1'];
+    const row = fight.bearing['starboard-1'];
     for (let t = 0; t < 6; t += 0.05) {
       w.step(0.05);
       fight.step(0.05);
     }
-    expect(fight.bearing['heavy-s1']).toBe(row);
+    expect(fight.bearing['starboard-1']).toBe(row);
     expect(row.bears).toBe(true);
     expect(row.heat).toBeGreaterThan(0);
-    expect(fight.bearing['heavy-p1'].bears).toBe(false);
+    expect(fight.bearing['port-1'].bears).toBe(false);
+  });
+});
+
+describe('the Star Destroyer lost section by section', () => {
+  it('wears down the hull section its unshielded hits land in, and breaks it once', async () => {
+    const { MOUNTS } = await import('./damageRules');
+    const { fromShip } = await import('./space');
+    const { SECTION_HIT } = await import('./fight');
+    const w = createWatch();
+    const fight = createFight(w);
+    w.holder.hurt('shields', 1000);
+    const events = [];
+    const hits = Math.ceil(1 / SECTION_HIT) + 5;
+    for (let i = 0; i < hits; i++) {
+      fight.battle.bolts.push({ kind: 'heavy', at: fromShip(w.pose, MOUNTS.engines.at), velocity: [0, 0, 1], by: 'foe', aim: 'engines', flown: 0 });
+      fight.step(0.01);
+      events.push(...fight.drain());
+    }
+    const breaks = events.filter((e) => e.type === 'section-break');
+    expect(breaks).toHaveLength(1);
+    expect(fight.hull.broken()).toEqual([breaks[0].id]);
+    expect(breaks[0].at.length).toBeGreaterThan(0);
+    // the engines stand aft: the break is the aft section's
+    expect(breaks[0].id).toBe('section-aft');
+  });
+
+  it('takes nothing off the hull while the shields stand', async () => {
+    const { MOUNTS } = await import('./damageRules');
+    const { fromShip } = await import('./space');
+    const w = createWatch();
+    const fight = createFight(w);
+    for (let i = 0; i < 10; i++) {
+      fight.battle.bolts.push({ kind: 'heavy', at: fromShip(w.pose, MOUNTS.engines.at), velocity: [0, 0, 1], by: 'foe', aim: 'engines', flown: 0 });
+      fight.step(0.01);
+    }
+    for (const s of fight.sections.hull) expect(fight.hull.health(s.id)).toBe(1);
+  });
+});
+
+describe('the fight’s end', () => {
+  const steps = (w, fight, n, dt = 0.05) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      w.step(dt);
+      fight.step(dt);
+      out.push(...fight.drain());
+    }
+    return out;
+  };
+
+  it('is quiet before a line is laid, and in its exchange once one is laid within range', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    expect(fight.phase).toBe('quiet');
+    expect(fight.end).toBe(null);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    const events = steps(w, fight, 1);
+    expect(fight.phase).toBe('exchange');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'phase', from: 'quiet', to: 'exchange' }));
+  });
+
+  it('is won once the enemy’s capitals are gone, and then nothing more is fired from the ship', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    w.spawn('command');
+    fight.nextTarget();
+    steps(w, fight, 4);
+    fight.battle.foes = fight.battle.foes.filter((f) => f.small);
+    const events = steps(w, fight, 1);
+    expect(fight.end).toMatchObject({ how: 'won', why: 'broken' });
+    expect(w.ship().end).toEqual(fight.end);
+    expect(events.filter((e) => e.type === 'fight-end')).toHaveLength(1);
+    fight.battle.bolts.length = 0;
+    steps(w, fight, 40);
+    expect(fight.battle.bolts.filter((b) => b.by === 'ship')).toHaveLength(0);
+  });
+
+  it('is lost with every system out, saying what went out and how the ship was lost', async () => {
+    const { CORE } = await import('../../../lib/capital/systems');
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    steps(w, fight, 1);
+    for (const id of Object.keys(CORE)) w.holder.hurt(id, 1000);
+    const events = steps(w, fight, 1);
+    expect(events.filter((e) => e.type === 'system-out').map((e) => e.system).sort()).toEqual(Object.keys(CORE).sort());
+    const lost = events.find((e) => e.type === 'ship-lost');
+    expect(lost).toMatchObject({ ship: 'flown', side: 'ours', kind: 'destroyer', metres: 1600, sections: [] });
+    expect(lost.mass).toBeGreaterThan(10000);
+    expect(lost.at).toHaveLength(3);
+    expect(lost.velocity).toHaveLength(3);
+    expect(fight.end).toMatchObject({ how: 'lost', why: 'systems' });
+    expect(events.at(-1)).toMatchObject({ type: 'fight-end', how: 'lost' });
+    expect(w.holder.give({ type: 'course', by: 'officer', yaw: 1 }, 1)).toEqual({ ok: false, why: 'lost' });
+  });
+
+  it('is lost once two hull sections have broken', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    fight.arm(side, { squadron: 0, range: 3000 });
+    fight.hull.hurt('section-fore', 1);
+    fight.hull.hurt('section-aft', 1);
+    const events = steps(w, fight, 1);
+    expect(fight.end).toMatchObject({ how: 'lost', why: 'sections' });
+    expect(events.find((e) => e.type === 'ship-lost').sections).toEqual(['section-fore', 'section-aft']);
+  });
+
+  it('says a system that comes back', () => {
+    const w = createWatch();
+    const fight = createFight(w);
+    steps(w, fight, 1);
+    w.holder.hurt('tractor', 1000);
+    expect(steps(w, fight, 1)).toContainEqual(expect.objectContaining({ type: 'system-out', system: 'tractor' }));
+    // (the crews bring it past BACK_AT in time)
+    const back = steps(w, fight, 400, 0.1).filter((e) => e.type === 'system-back');
+    expect(back.map((e) => e.system)).toContain('tractor');
+  });
+});
+
+describe('a fight made again for the same ship', () => {
+  it('begins a new engagement: the last one’s end is not this one’s', () => {
+    const w = createWatch();
+    createFight(w);
+    w.holder.end({ how: 'won', why: 'struck', t: 1 });
+    const fight = createFight(w);
+    expect(fight.end).toBe(null);
+    expect(w.ship().end).toBe(null);
   });
 });

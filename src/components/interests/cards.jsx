@@ -7,7 +7,7 @@ import { useFun } from '../../fun/FunProvider';
 import ScriptToggle from '../ScriptToggle';
 import { ACHIEVEMENTS, useAchievements } from '../Achievements';
 import { COUNTRY_COUNT } from '../../data/places';
-import { countWord } from '../travel/PlacesExplorer';
+import { countWord } from '../travel/placeWords';
 import MusicCard from './MusicCard';
 import Gif from '../Gif';
 import Gauntlet from './Gauntlet';

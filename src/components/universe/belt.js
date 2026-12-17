@@ -25,9 +25,9 @@ import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
-import { HERO_DEAL, heroMaterial, loadHero } from './heroRocks';
+import { HERO_DEAL, heroMaterial, heroSteps, loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
-import { BELT } from './layout';
+import { HOME_BAND } from './layout';
 import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
 import { smoothRock } from '../../lib/three/stone';
@@ -42,11 +42,11 @@ const BOULDER = 40;
 // eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
 // Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
 // quarter as bright as the stony: the orange-browns these were are no rock's colour.
-const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
+export const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
-// ({ inner, outer, height, grow }: the home belt, layout.js's BELT, unless another
+// ({ inner, outer, height, grow }: the home belt, layout.js's HOME_BAND, unless another
 // ring is wanted: the rim at the edge of the map, RIM; `grow` how much bigger its
 // rocks are against the ship, scale.js's ROCK_SCALE, and `count` / grow² of them); `scale`: how many
 // times bigger than the belt's rocks (the rim's are seen from thousands of
@@ -55,7 +55,7 @@ const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67']
 // → [{ x, y, z, sx, sy, sz, rx, ry, rz, shape, tone, tint, r }]: r, how near
 // the ship's way must come to it (a little inside its biggest side: the
 // rocks are lumpy)
-export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
+export function beltRocks({ small = false, band = HOME_BAND, seed = 1977, scale = 1, count = 3200, tones = TONES.length } = {}) {
   const rand = rng(seed);
   // (a band whose rocks have grown, the home belt's, sows the square of it
   // fewer: the sky they cover and how often a way across meets one as before)
@@ -111,13 +111,17 @@ const airless = (m) => {
   return m;
 };
 
-export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier } = {}) {
-  const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
+// (`prepare(root)`: called with the belt's group as each step of its hero rocks is worn, for the scene to compile
+// their shaders before they are drawn)
+// (`rocks`: a list already sown, in beltRocks's shape, for a field laid elsewhere: mainBeltDraw.js's rocks round the
+// ship in the main belt, which wear the hero rocks as the home belt did (`heroes`) and have no fines of their own)
+export function createBelt({ small = false, band = HOME_BAND, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier, rocks: sown = null, heroes = band === HOME_BAND, prepare = null } = {}) {
+  const rocks = sown ?? beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = airless(rockMaterial({ tier }));
   mat.flatShading = false;
   mat.vertexColors = true;
   // (the home belt alone is seen whole from across its system: the rim is met from inside it)
-  const home = band === BELT;
+  const home = band === HOME_BAND;
   if (home) farSmaller(mat, band);
   const { coarse, fine } = beltSurfaces(rock, seed);
   const belt = drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
@@ -125,34 +129,46 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   // (under the first shape's batch, as its close rocks are: the group's own children stay the four shapes, which
   // beltCells.js and the node renderer's twin count; a batch with nothing to draw is hidden only when no arc of
   // the belt is in view)
-  const extras = [createFines({ band, seed, scale, tones, tier, small })];
+  const extras = sown ? [] : [createFines({ band, seed, scale, tones, tier, small })];
   if (home) extras.push(createBeltDust({ band }));
-  belt.group.children[0].add(...extras);
+  if (extras.length) belt.group.children[0].add(...extras);
   // and its rocks as baked hero rocks (heroRocks.js), four bodies, measured and generated, dealt across its
-  // shapes, once the files are in: the close rocks on the level's rung, the far on the last. The shader's finer
-  // cracks and grit still go over them; its painted pits do not (paint 0), as the baked maps shade the rock's own.
+  // shapes, once the files are in: the close rocks on the level's rung, the far on the last. rock.js's
+  // regolith (craters at every scale, boulders) goes over them; the noise's pits, cracks and grit do not.
+  // In two steps (heroSteps): the lowest rung and the far one first, 1.2 MB for the four, so the stand-in shapes
+  // are gone in a second or so on any line; then the level's own rung, worn over them when it comes (Ultra's is
+  // 25 MB). Each step is all four or none, so the belt never wears two rungs at once.
   let gone = false;
-  if (home) {
+  if (heroes) {
     const ids = [...new Set(HERO_DEAL)];
-    Promise.all(ids.map((id) => loadHero(id, { detail }))).then((loaded) => {
-      if (gone || loaded.some((hero) => !hero)) return;
-      const heroes = HERO_DEAL.map((id) => loaded[ids.indexOf(id)]);
-      const made = new Map();
-      belt.wear(
-        heroes.map((hero) => {
-          if (!made.has(hero)) {
-            made.set(hero, { ...hero, material: airless(heroMaterial(hero)) });
-          }
-          return made.get(hero);
-        }),
-        () => {
-          const m = airless(rockMaterial({ tier }));
-          m.flatShading = false;
-          farSmaller(m, band);
-          return m;
-        },
-      );
-    });
+    const made = new Map();
+    const far = () => {
+      const m = airless(rockMaterial({ tier }));
+      m.flatShading = false;
+      if (home) farSmaller(m, band);
+      return m;
+    };
+    const step = (level, withFar) =>
+      Promise.all(ids.map((id) => loadHero(id, { detail: level, far: withFar }))).then((loaded) => {
+        if (gone || loaded.some((hero) => !hero)) return false;
+        const dealt = HERO_DEAL.map((id) => loaded[ids.indexOf(id)]);
+        belt.wear(
+          dealt.map((hero) => {
+            if (!made.has(hero)) made.set(hero, { ...hero, material: airless(heroMaterial(hero)) });
+            return made.get(hero);
+          }),
+          withFar ? far : null,
+        );
+        // (their shaders made now, while the belt is out of view, not in the frame the ship first sees them)
+        try {
+          prepare?.(belt.group)?.catch?.(() => {});
+        } catch {
+          // (the scene not ready to compile yet: they are made as they are first drawn, as before)
+        }
+        return true;
+      });
+    const [first, then] = heroSteps(detail);
+    step(first, true).then((worn) => worn && then && step(then, false));
   }
   const dispose = belt.dispose;
   belt.dispose = () => {

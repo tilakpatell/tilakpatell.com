@@ -13,12 +13,17 @@
 //     rearmost window can be seen through the glass
 //   GUNNERY_TURRET, GUNNERY_AT: the battery control room, in the foremost port turret's own stack
 //     (lib/three/destroyerTurrets' HARDPOINTS), under its gun house, its viewport in the drum's forward face
-//   createBow(renderer, roomAt = BRIDGE_AT, clear = CLEAR) → Promise<{ root, triangles, dispose() }>
+//   createBow(renderer, roomAt = BRIDGE_AT, clear = CLEAR) → Promise<{ root, space, triangles, dispose() }>
+//     space: an empty group in the hull's own frame (metres, bow −z, the hull's origin its own), for
+//     whatever else is outside: other ships, bolts, fighters. What a lane adds to it is seen through
+//     the room's glass at its true place and size, drawn after space and never clipped as the hull is;
+//     the room's corner shading and its deck's mirror leave it out, as they do the hull.
+//   spaceOf(room) → that group for a room built with a bow, or null (pure)
 //     the hull, its materials its own copies (the room's lamps and
 //     reflections are no part of it: it is lit by the room's sun, in the
 //     hull's own dress), drawn behind everything in the room.
 
-import { Plane, Vector3 } from 'three';
+import { Group, Plane, Vector3 } from 'three';
 import { loadDestroyer } from '../../lib/three/destroyer';
 import { HARDPOINTS } from '../../lib/three/destroyerTurrets';
 
@@ -59,12 +64,20 @@ export async function createBow(renderer, roomAt = BRIDGE_AT, clear = CLEAR) {
   });
   root.position.fromArray(offsetOf(roomAt));
   root.updateMatrixWorld(true);
+  const space = new Group();
+  space.name = 'outside-space';
+  space.position.copy(root.position);
+  space.renderOrder = -4;
+  space.userData.outside = true;
+  space.updateMatrixWorld(true);
   return {
     root,
+    space,
     triangles,
     dispose() {
       renderer.localClippingEnabled = clipped;
       root.parent?.remove(root);
+      space.parent?.remove(space);
       own.forEach((m) => m.dispose());
     },
   };
@@ -77,3 +90,6 @@ export function outside(root) {
     if (o.isMesh) o.castShadow = o.receiveShadow = false;
   });
 }
+
+// The group a lane draws the fight in, for a room that has the hull round it.
+export const spaceOf = (room) => room?.bow?.space ?? null;

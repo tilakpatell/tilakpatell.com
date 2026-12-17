@@ -200,16 +200,16 @@ it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the 
       n.update(cam([0, 0, VEIL.r * radii], [0, 0, 0]));
       return attr(n, 'aSteps', 0)[0];
     };
-    // (the one cloud in view has a slot: a third of the near steps while it fills the view)
+    // (the one cloud in view has a slot from 12 radii in, and its near steps all the way: never a count that grows)
     expect(samples(1)).toBe(row.nearSteps);
-    expect(samples(4)).toBe(midSteps(row, true));
-    expect(samples(8)).toBeGreaterThan(row.farSteps);
-    expect(samples(8)).toBeLessThan(midSteps(row, true));
+    expect(samples(4)).toBe(row.nearSteps);
+    expect(samples(8)).toBe(row.nearSteps);
+    expect(samples(11.5)).toBe(row.nearSteps);
     expect(samples(15)).toBe(row.farSteps);
     n.setLevel(4);
     const reduced = nebulaAtStep(row, 4);
     expect(samples(1)).toBe(reduced.nearSteps);
-    expect(samples(4)).toBe(midSteps(reduced, true));
+    expect(samples(4)).toBe(reduced.nearSteps);
     expect(samples(15)).toBe(reduced.farSteps);
     expect(clouds(n).material.fragmentShader).not.toContain('steps = max(steps,');
     n.dispose();
@@ -287,12 +287,12 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   expect(calls.filter((c) => c[0] === 'target').at(-1)).toEqual(['target', frame, 3]);
   expect(target).toBe(frame);
   expect(r).toMatchObject({ autoClear: false, xr: { enabled: true }, shadowMap: { autoUpdate: true }, info: { autoReset: true } });
-  // seen whole from four radii off, a quarter of the near steps: the larger share (0.55), the same target resized
+  // seen whole from four radii off: the same steps and the same share, the target never resized as the eye comes in
   n.update(cam([0, 0, -1500 + 4 * VEIL.r], [0, 0, -1500]));
-  expect(attr(n, 'aSteps', 0)[0]).toBe(midSteps(nebulaBudget('high'), true));
+  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
   clouds(n).onBeforeRender(r, null, camera);
   expect(u.uMarch0.value).toBe(slot);
-  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  expect([slot.image.width, slot.image.height]).toEqual([474, 266]);
   // a probe's capture (a cube's face) has no slots: its clouds marched in its own pixels, in fewer steps, the slot left alone
   calls.length = 0;
   target = { width: 256, height: 256, isWebGLCubeRenderTarget: true };
@@ -300,7 +300,7 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   expect(calls).toEqual([]);
   expect([u.uSlots.value, u.uStepCap.value]).toEqual([0, MID_STEPS]);
   expect(u.uViewport.value.toArray()).toEqual([256, 256]);
-  expect([slot.image.width, slot.image.height]).toEqual([704, 396]);
+  expect([slot.image.width, slot.image.height]).toEqual([474, 266]);
   // and the frame's next draw has them again
   target = frame;
   clouds(n).onBeforeRender(r, null, camera);
@@ -367,4 +367,93 @@ it('marches the same gas on the smallest tier, in fewer steps', () => {
   expect(n.group.getObjectByName('nebula-march').material.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: nebulaBudget('low').lightSteps });
   expect(attr(n, 'aKind', 1)[0]).toBe(2); // (an ionising star, as on every level)
   n.dispose();
+});
+it('lists every cloud it draws, a copy, and nothing once disposed', () => {
+  const { n } = made();
+  expect(n.list()).toEqual([]);
+  const h = n.add(VEIL);
+  n.add({ id: 'puff', at: [0, 0, -5000], r: 300, colors: ['#ffffff', '#888888'], seed: 3n });
+  const seen = n.group.userData.list();
+  expect(seen).toEqual([{ id: 'veil', at: VEIL.at, r: 900, form: 'shell' }, { id: 'puff', at: [0, 0, -5000], r: 300, form: 'cloud' }]);
+  seen[0].at[0] = 0;
+  expect(n.list()[0].at[0]).toBe(1e6);
+  n.remove(h);
+  expect(n.list().map((c) => c.id)).toEqual(['puff']);
+  n.dispose();
+  expect(n.list()).toEqual([]);
+});
+
+it('keeps a slotted cloud’s steps and its slot’s size as the eye comes in from 12 radii to its heart', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    const { n } = made(tier);
+    n.add({ ...VEIL, form: 'shell', at: [0, 0, 0] });
+    const seen = new Set();
+    for (let k = 11.5; k > 0.3; k *= 0.97) {
+      n.update(cam([0, 0, VEIL.r * k], [0, 0, 0]));
+      if (attr(n, 'aSlot', 0)[0] >= 0) seen.add(attr(n, 'aSteps', 0)[0]);
+    }
+    expect([...seen]).toEqual([nebulaBudget(tier).nearSteps]);
+    n.dispose();
+  }
+});
+
+it('keeps its slot one size whatever the pace’s step, so no target is made again near a cloud', () => {
+  for (const tier of ['mid', 'high', 'ultra']) {
+    const { n } = made(tier);
+    n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
+    const camera = cam([0, 0, 0], [0, 0, -1]);
+    const sizes = new Set();
+    const r = { getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, getClearAlpha: () => 1, getClearColor: (c) => c, setClearColor() {}, clear() {}, render() {}, autoClear: false, xr: { enabled: false }, shadowMap: { autoUpdate: true }, info: { autoReset: true }, getDrawingBufferSize: (v) => v.set(1280, 720) };
+    for (const step of [0, 1, 2, 3, 2, 1, 0]) {
+      n.setLevel(step);
+      n.update(camera);
+      clouds(n).onBeforeRender({ ...r, getRenderTarget: () => ({ width: 1280, height: 720, depthTexture: { isDepthTexture: true } }) }, null, camera);
+      const slot = clouds(n).material.uniforms.uMarch0.value;
+      sizes.add(`${slot.image.width}x${slot.image.height}`);
+    }
+    expect([...sizes]).toHaveLength(1);
+    n.dispose();
+  }
+});
+
+it('draws a cloud’s gas as a function of where in it a point is, never of the clock (a spiral alone turns)', () => {
+  const frag = clouds(made().n).material.fragmentShader;
+  const flow = frag.match(/vec3 nebFlow\(vec3 seed\) \{([^}]*)\}/)[1];
+  const breath = frag.match(/float nebBreath\(vec3 seed\) \{([^}]*)\}/)[1];
+  expect(flow).not.toContain('uTime');
+  expect(breath).not.toContain('uTime');
+});
+
+it('colours an emission cloud by its gas’s lines alone, never the place’s palette (GRAPHICS.md, "Colour")', () => {
+  const frag = clouds(made().n).material.fragmentShader;
+  expect(frag).toContain('vec3 oxygen=vec3(.037,.60,.88);');
+  expect(frag).toContain('vec3 hydrogen=vec3(.87,.096,.16);');
+  expect(frag).not.toMatch(/vec3 (oxygen|hydrogen|sulfur)=mix\(c[012]/);
+});
+
+it('puts a remnant’s dead star at its middle, a blue-white point, and lets the shock light the shell, not it', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, at: [0, 0, -1500] });
+  n.update(cam([0, 0, 0], [0, 0, -1]));
+  const a = clouds(n).geometry.attributes;
+  const cores = [];
+  for (let i = 0; i < clouds(n).geometry.instanceCount; i++) if (a.aKind.array[i] === 2) cores.push(i);
+  expect(cores).toHaveLength(1);
+  const i = cores[0];
+  // (at the cloud's middle, as the camera sees it: the cloud's own centre)
+  expect(attr(n, 'aCentre', i)).toEqual(attr(n, 'aCentre', 0));
+  const [r, g, b] = attr(n, 'aC0', i);
+  expect(b).toBeGreaterThan(g);
+  expect(g).toBeGreaterThan(r);
+  expect(Math.min(r, g, b)).toBeGreaterThan(2);
+});
+
+it('draws the three stars a diffuse cloud is lit by where they light it, as a nursery’s are', () => {
+  for (const form of ['cloud', 'nursery']) {
+    const { n } = made('high');
+    n.add({ ...VEIL, form, at: [0, 0, -1500] });
+    n.update(cam([0, 0, 0], [0, 0, -1]));
+    const kinds = Array.from(clouds(n).geometry.attributes.aKind.array.slice(0, clouds(n).geometry.instanceCount));
+    expect(kinds.filter((k) => k === 2), form).toHaveLength(3);
+  }
 });

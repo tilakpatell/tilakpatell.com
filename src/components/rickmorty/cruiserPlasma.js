@@ -15,6 +15,12 @@ const SPEC = exhaustOf('cruiser');
 // (the lamp's strength at full throttle, in candela per square of the can's size: lights the saucer's rim and what's just behind it)
 const LAMP = 40;
 
+// How hard the sheath burns for a drive: as asked up to KNEE, a third of the rest over it. The six layers add, so at
+// the cruise and the boost their sum was flat white from the can to half way down the jet and the sculpt's violet
+// and cyan were gone; over the knee the jet now says its thrust by its length, its width and its flow, and keeps them.
+const KNEE = 0.6;
+export const heat = (drive) => (drive <= KNEE ? drive : KNEE + (drive - KNEE) / 3);
+
 const vertexShader = /* glsl */ `
   uniform float flow;
   uniform float side;
@@ -150,7 +156,7 @@ export function cruiserPlasma(parent, mouths, unit, aft, load = loadBytes, { spo
       }
       if (!root.visible) return true;
       flow.value += step * (5 + 8 * throttle + 5 * boost);
-      power.value = lit * (.34 + .66 * throttle + .36 * boost) * flicker(now.t, 1, SPEC.turbulence);
+      power.value = lit * heat(.34 + .66 * throttle + .36 * boost) * flicker(now.t, 1, SPEC.turbulence);
       tint.value.set(paint ?? 0xffffff).lerp(white, .44);
       const length = Math.min(1.52, (.21 + .79 * throttle + .42 * boost) * reach);
       const width = unit * (.79 + .21 * throttle + .12 * boost);

@@ -38,7 +38,7 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const camera = new T.PerspectiveCamera(55, 1, 0.5, 90000);
   out.scene.add(camera);
   // the same fight, seen from the fighter: the ship's batteries firing as the officer fights her
-  const battle = fight ? createFightDraw({ scene: out.scene, fight, loadFoe, tier: detailLevel(), hull: out.hull, watch }) : null;
+  const battle = fight ? createFightDraw({ scene: out.scene, fight, loadFoe, tier: detailLevel(), hull: out.hull, watch , model: out.model }) : null;
   const buffer = new T.Vector2();
 
   const start = watch.ship().bay;

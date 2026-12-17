@@ -8,7 +8,10 @@
 // (a section is some 26,000 triangles; from further off the Death Star's
 // own trench, drawn on it, does).
 //
-// createTrench(wonder, { small }) → { group, wake(), near(cam), dispose() }:
+// Its channel wears the space hull's plating at the level's size
+// (trenchPlating.js): the model's own 128-pixel map until the plating comes.
+//
+// createTrench(wonder, { small, level, loadMap }) → { group, wake(), near(cam), dispose() }:
 // the model loads the first time it's woken (the scene does as you come out
 // toward it); until it's here there's only the Death Star's own trench to
 // see. near(cam), each frame: which chunks show, for the camera at `cam`
@@ -17,6 +20,9 @@
 import * as THREE from 'three';
 import { TRENCH_MODEL, trenchOf } from './deep';
 import { gltfLoader } from '../../lib/three/gltf';
+import { detailLevel } from '../../lib/detail';
+import { loadTexture } from '../../lib/three/textures';
+import { aoColours, platedMaterial, plates, platingUrls } from './trenchPlating';
 
 const URL = '/models/universe/trench.glb';
 const CHUNK = 3; // sections to a chunk
@@ -35,7 +41,16 @@ function unpacked(geometry) {
   return geo;
 }
 
-export function createTrench(wonder, { small = false } = {}) {
+// (the detail level, where there is a device to ask: a test in Node has none)
+const safeLevel = () => {
+  try {
+    return detailLevel();
+  } catch {
+    return 'high';
+  }
+};
+
+export function createTrench(wonder, { small = false, level = null, loadMap = loadTexture } = {}) {
   const group = new THREE.Group();
   group.position.set(...wonder.at);
   const made = [];
@@ -95,8 +110,11 @@ export function createTrench(wonder, { small = false } = {}) {
         gltf.scene.traverse((o) => {
           if (o.isMesh && /DeathStarTrench/i.test(`${o.name} ${o.parent?.name ?? ''}`)) parts.push(o);
         });
+        const channel = []; // (the plated part's instances, for its material when the plating comes)
         for (const part of parts) {
+          const plated = plates(part.material);
           const geo = unpacked(part.geometry).applyMatrix4(part.matrixWorld);
+          if (plated) aoColours(geo);
           const mat = part.material;
           if ('roughness' in mat) mat.roughness = Math.max(mat.roughness ?? 1, 0.8);
           if ('metalness' in mat) mat.metalness = 0.15;
@@ -117,12 +135,25 @@ export function createTrench(wonder, { small = false } = {}) {
             inst.instanceMatrix.needsUpdate = true;
             inst.computeBoundingSphere();
             inst.visible = false; // (till near() says)
+            if (plated) channel.push(inst);
             ch.meshes.push(inst);
             group.add(inst);
           }
           made.push(geo, mat);
         }
         out.ready = parts.length > 0;
+        // the channel's plating, at the level's size, laid on as it comes in
+        const urls = platingUrls(level ?? (small ? 'mid' : safeLevel()));
+        const old = channel[0]?.material;
+        if (old)
+          Promise.all([loadMap(urls.color, { color: true, wrap: true }), loadMap(urls.normal, { color: false, wrap: true }), loadMap(urls.arm, { color: false, wrap: true })])
+            .then(([color, normal, arm]) => {
+              if (dead) return;
+              const m = platedMaterial(old, { color, normal, arm });
+              made.push(m);
+              for (const inst of channel) inst.material = m;
+            })
+            .catch(() => {});
       })
       .catch(() => {});
   }

@@ -22,6 +22,17 @@ vi.mock('./rocks', () => ({
   createRocks: ({ at = [0, 0, 0] }) => ({ group: new THREE.Group(), solids: [{ id: 'rock-1', at: [at[0] + 3, at[1], at[2]], r: 2, reach: 2 }], update() {}, dispose() {} }),
 }));
 
+// the trench model stood in for (it loads a model): what's asked of it
+const trenchCalls = vi.hoisted(() => ({ wake: 0, near: [] }));
+vi.mock('../universe/trench', () => ({
+  createTrench: () => ({
+    group: new THREE.Group(),
+    wake: () => trenchCalls.wake++,
+    near: (cam) => trenchCalls.near.push(cam.clone()),
+    dispose() {},
+  }),
+}));
+
 const kit = () => ({
   models: { slot: (kind, size) => ({ kind, size, holder: new THREE.Group(), real: false }), drop: () => {} },
   bolts: { fire: vi.fn(() => true) },
@@ -123,6 +134,21 @@ describe('buildSystem', () => {
       expect(Math.max(...[0, 1, 2, 3, 4, 5].map((i) => space.overdriveAt(Math.cos(i) * 2300, 0, Math.sin(i) * 2300)))).toBeGreaterThan(1.5);
       w.dispose();
     }
+  });
+
+  it('tells the Death Star’s trench where the camera is, each frame, so its sections show', () => {
+    trenchCalls.wake = 0;
+    trenchCalls.near.length = 0;
+    const yavin = buildSystem(systemById('yavin'), { ...kit(), small: false });
+    const at = systemById('yavin').pieces.find((p) => p.type === 'deathstar').at;
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(at[0] + 40, at[1], at[2]);
+    yavin.update(T0, 1, cam, null);
+    yavin.update(T0 + 1, 1, cam, null);
+    expect(trenchCalls.wake).toBeGreaterThan(0);
+    expect(trenchCalls.near.length).toBe(2);
+    expect(trenchCalls.near[1].toArray()).toEqual(cam.position.toArray());
+    yavin.dispose();
   });
 
   it('has its moments: the trench, the tractor beam, the shields', () => {

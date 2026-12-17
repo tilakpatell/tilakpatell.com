@@ -54,6 +54,34 @@ describe('a capital ship under way', () => {
     }
   });
 
+  it('gathers way and loses it smoothly out in the open, ahead and astern: no frame\'s speed jumps', () => {
+    const hz = 60;
+    let ship = still;
+    let jump = 0;
+    const leg = (throttle, seconds) => {
+      for (let i = 0; i < seconds * hz; i++) {
+        const next = step(ship, { ...stock, throttle }, 1 / hz, [], deep).ship;
+        jump = Math.max(jump, Math.abs(next.speed - ship.speed) * hz);
+        ship = next;
+      }
+      return ship.speed;
+    };
+    expect(leg(1, 12)).toBeCloseTo(cruise);
+    expect(leg(0, 1)).toBeGreaterThan(cruise / 2);
+    expect(leg(-1, 1)).toBeGreaterThan(0);
+    expect(leg(-1, 14)).toBeLessThan(0);
+    expect(leg(1, 6)).toBeGreaterThan(0);
+    expect(leg(0, 30)).toBe(0);
+    expect(jump).toBeLessThanOrEqual((boost / 3) * (1 + 1e-9)); // (the retros at their firmest, to rounding)
+  });
+
+  it('stops from her own boost in seconds under the retros, in the open as at home', () => {
+    const from = { ...still, speed: boost };
+    expect(fly({ throttle: -1 }, 2, { from }).speed).toBeGreaterThan(0);
+    expect(fly({ throttle: -1 }, 6, { from }).speed).toBeLessThanOrEqual(0);
+    expect(fly({ throttle: 0 }, 3, { from }).speed).toBeGreaterThan(fly({ throttle: -1 }, 3, { from }).speed);
+  });
+
   it('keeps a small ship and a garage build at the full open drive speed', () => {
     for (const kind of ['cruiser', 'rv', 'xwing', 'falcon', null]) {
       const tune = { core: coreStats(kind) };

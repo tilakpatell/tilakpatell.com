@@ -3,17 +3,7 @@
 // superlaser crosses the scene on a diagonal. What surrounds a target (Yavin's
 // gas giant, Tatooine's suns) is a separate backdrop, so only the target
 // explodes: at Yavin that is the moon, Yavin 4, never the gas giant.
-// eslint-disable-next-line react-refresh/only-export-components
-export const PLANET_AT = { x: 170, y: 78, r: 46 };
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const PLANETS = {
-  alderaan: { name: 'Alderaan', glow: '#6aa8ff', stops: ['#bfe3ff', '#4f8fd8', '#24548f', '#0d223d'], line: 'Peaceful, with no weapons. Usually.' },
-  yavin: { name: 'Yavin 4', glow: '#7ccf7a', stops: ['#d6f0b8', '#5fa04e', '#2e6b33', '#0f2a14'], line: 'The Rebel base, in the jungle moon’s temples.' },
-  tatooine: { name: 'Tatooine', glow: '#f0c27a', stops: ['#fbe7c0', '#e0b16d', '#a8743a', '#4a2d12'], line: 'Two suns, a lot of sand and one farm boy.' },
-  hoth: { name: 'Hoth', glow: '#cfe6ff', stops: ['#ffffff', '#dceaf7', '#9fb8d0', '#3d5670'], line: 'Ice, wind and tauntauns.' },
-  endor: { name: 'Endor', glow: '#86c27a', stops: ['#cfe8b8', '#4f8a42', '#265322', '#0c1f0b'], line: 'A forest moon. Mind the Ewoks.' },
-};
+import { PLANETS, PLANET_AT } from './planetData';
 
 // The gas giants the two moons orbit, low in the bottom left corner.
 const GIANTS = {

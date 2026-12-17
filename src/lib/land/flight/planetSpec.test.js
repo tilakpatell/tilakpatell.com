@@ -142,7 +142,15 @@ describe('planetSpecOf', () => {
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
 // (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc' };
+// (9: Astra's relief and dunes switched on. The hash reads it through one place: a generated world's places are
+// seated on gentle ground of the new field, and e:1,0:2:1's wreck moves a few metres. No field of the fifty moved.)
+// (10: a generated planet turned to its star charted round its lit face: e:1,0:0:1 and e:1,0:0:2, and their aliases, move
+// their spot and places. No field of the fifty moved.)
+// (12: Astra's switches on: plates, landforms and drainage move the generated worlds' ground,
+// and their places are seated again on it. 11 is held for #2988. No field of the fifty moved.)
+// (13: the evening's switches on too, dunefields, lavafields and true-ground, with the drylands' gullies and yardangs
+// and the ground fields landed with them: the owner's "nothing should be switched off")
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -174,7 +182,9 @@ describe('TERRAIN_VERSION', () => {
 // the original fields, life and clutter kits for each handcrafted map.
 // (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
 // name, Earth C-137: its one changed field; no ground, life or kit moved.)
-const ROSTER_LOCK = 'ce7b8115';
+// (Measured again, a61f7815 before, when Hoth's ground palette was made near-white for its
+// snow, PR #2947: low, high, accent and deep in its ground's palette; no field, life or kit moved.)
+const ROSTER_LOCK = '639e9d0d';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {

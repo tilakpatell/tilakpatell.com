@@ -10,17 +10,31 @@
    may set: --hud-flight-face, the HUD's face, and --hud-reticle-line, the gun
    line's width), the kit doesn't. Nothing a player reads here is under 0.7rem. */
 
+/* The flight HUD grows with the screen. --hud-zoom is its scale, one for every part: 1 up to a 1080p view, then a
+   third more at each step up (a 1440p view, an 1800p, a 2160p: both the width and the height must be there, so a tall
+   narrow window is not scaled, and each step leaves room for a browser's own bars). Everything a pilot reads or
+   presses over the map is zoomed by it (the panel, the tiles, the cards, the chips, the touch controls), so at 3840
+   wide the panel is the share of the screen it is at 1920 and its 12 px label is 24. The overlay itself is not
+   zoomed (the frame loop places its marks in the view's own pixels): its marks take the scale through --sight-u and
+   its words by their font size. */
+:root { --hud-zoom: 1; }
+@media (min-width: 2400px) and (min-height: 1200px) { :root { --hud-zoom: 1.3333; } }
+@media (min-width: 3000px) and (min-height: 1500px) { :root { --hud-zoom: 1.6667; } }
+@media (min-width: 3600px) and (min-height: 1800px) { :root { --hud-zoom: 2; } }
+:is(.universe-page, .galaxy-page, .universe-map) > :is(.hud-cluster, .universe-thumbs, .universe-alt, .universe-wanted, .universe-siege, .universe-prompt, .universe-hint, .universe-wayin, .universe-jump, .universe-hangar-btn, .universe-cargo, .universe-comms, .universe-earn, .universe-toprow, .universe-online, .galaxy-warhud, .galaxy-jumpbtn, .fc-home-touch) { zoom: var(--hud-zoom); }
+
 .universe-hud {
   --hot: #ff6a52;
   --hud-friend: #6dff9a; /* (an ally's, the radar's green) */
   --hud-neutral: #c9d2dc; /* (a rock's, a pack after someone else) */
   --nav: var(--engine, #e8eefc);
   /* The sight's one language (the design: docs/superpowers/specs/2026-12-15-lock-on-and-flight-sight-design.md, §2).
-     --sight-u is its unit: a pixel up to a 1080-tall view, the same share of the picture above it (2 px at 2160), so a
-     mark is as large in the picture at 3840 wide as at 1280. --sight-line is its one stroke; --sight-ink every mark at
+     --sight-u is its unit: a pixel times the HUD's scale (--hud-zoom, above: 2 px at 2160p), so a mark is as large in
+     the picture at 3840 wide as at 1920. --sight-line is its one stroke; --sight-ink every mark at
      rest (the accent is the map's --hot, for what is live); --sight-keel the dark edge under a line, which holds it on
      a sunlit planet (contact, never a glow); --sight-amber a weak spot's; --sight-warn what is on you */
-  --sight-u: max(1px, calc(100dvh / 1080));
+  --sight-u: calc(1px * var(--hud-zoom));
+  --hud-fs-label: calc(0.75rem * var(--hud-zoom)); /* (the overlay's words: the HUD's label, grown with the screen) */
   --sight-line: calc(var(--sight-u) * 1.5);
   --sight-ink: rgb(255 255 255 / 0.86);
   --sight-keel: rgb(3 4 10 / 0.7);
@@ -54,7 +68,7 @@
 }
 /* a supported tablet, held at arm's length: the sight a quarter larger */
 @media (pointer: coarse) {
-  .universe-hud { --sight-u: calc(max(1px, 100dvh / 1080) * 1.25); }
+  .universe-hud { --sight-u: calc(1.25px * var(--hud-zoom)); }
 }
 
 /* The sight: where the guns meet. Line and gap, nothing filled and no glow. Its drawing is FlightHud.jsx's svg, whose
@@ -181,6 +195,10 @@
 :where(.universe-hud) .universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock[data-on]:not([data-off]) { animation: sight-settle 180ms ease-out; }
+/* (drawn in the scene itself, at the target's depth: sightLayer.js. The overlay keeps the tag and the ring) */
+.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }
+.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }
+.universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }
@@ -197,6 +215,8 @@
   mask: radial-gradient(farthest-side, transparent calc(100% - var(--sight-line) - 0.5px), #000 calc(100% - var(--sight-line)));
 }
 :where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: var(--hot); filter: drop-shadow(0 0 calc(var(--sight-u) * 4) var(--hot)); }
+/* (drawn in the scene round the mark, the glow the map's own bloom: sightLayer.js) */
+.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }
 :where(.universe-hud) .universe-lock[data-missile] { color: var(--hot); }
 /* (no ring off the screen: there the mark is the arrow at the edge, which this rule once took away with the ring) */
 /* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners

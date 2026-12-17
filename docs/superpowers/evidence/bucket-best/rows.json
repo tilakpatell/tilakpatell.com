@@ -201,8 +201,8 @@
  {
   "group": "galaxy",
   "kind": "deathstar",
-  "ultra": "/models/universe/death-star.hq.glb",
-  "high": "/models/universe/death-star.glb",
+  "ultra": "/models/universe/death-star.hq.pbr.glb",
+  "high": "/models/universe/death-star.pbr.glb",
   "mid": "/models/universe/death-star.glb",
   "low": "/models/universe/death-star.glb"
  },
@@ -289,8 +289,8 @@
  {
   "group": "galaxy",
   "kind": "acclamator",
-  "ultra": "/models/galaxy/acclamator.glb",
-  "high": "/models/galaxy/acclamator.glb",
+  "ultra": "/models/galaxy/acclamator.pbr.glb",
+  "high": "/models/galaxy/acclamator.pbr.glb",
   "mid": "/models/galaxy/acclamator.glb",
   "low": "/models/galaxy/acclamator.glb"
  },
@@ -321,8 +321,8 @@
  {
   "group": "galaxy",
   "kind": "freighter",
-  "ultra": "/models/galaxy/freighter.glb",
-  "high": "/models/galaxy/freighter.glb",
+  "ultra": "/models/galaxy/freighter.pbr.glb",
+  "high": "/models/galaxy/freighter.pbr.glb",
   "mid": "/models/galaxy/freighter.glb",
   "low": "/models/galaxy/freighter.glb"
  },

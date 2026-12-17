@@ -29,6 +29,26 @@ const make = ({ state = {}, props = {}, deps = {} } = {}) => {
 afterEach(() => vi.useRealTimers());
 
 describe('trips (the scene’s travel, moved out)', () => {
+  it('a jump comes round onto a line clear of a star standing between, and straight onto its place with none', () => {
+    const straight = make();
+    expect(straight.trips.travel('marvel', 'hyper')).toBe(true);
+    const s = straight.state.ship;
+    const { park, dir } = straight.state.jump;
+    const l = Math.hypot(park.x - s.x, (park.y ?? 0) - s.y, park.z - s.z);
+    expect(dir[0]).toBeCloseTo((park.x - s.x) / l, 9);
+    expect(dir[2]).toBeCloseTo((park.z - s.z) / l, 9);
+    // a star a tenth of the way along it
+    const star = { id: 'star', at: [s.x + dir[0] * l * 0.1, s.y + dir[1] * l * 0.1, s.z + dir[2] * l * 0.1], r: l * 0.01 };
+    const round = make({ deps: { solids: () => [star] } });
+    round.trips.travel('marvel', 'hyper');
+    const d = round.state.jump.dir;
+    expect(Math.hypot(...d)).toBeCloseTo(1, 9);
+    const c = star.at.map((v, i) => v - [s.x, s.y, s.z][i]);
+    const along = c[0] * d[0] + c[1] * d[1] + c[2] * d[2];
+    const off = Math.sqrt(c[0] ** 2 + c[1] ** 2 + c[2] ** 2 - along * along);
+    expect(off).toBeGreaterThan(star.r * 1.4);
+    expect(round.state.jump.park).toEqual(park); // (and out at its place all the same)
+  });
   it('flies to a place on super speed, parked as nav.js parks it', () => {
     const { state, trips } = make();
     expect(trips.travel('marvel', 'super')).toBe(true);

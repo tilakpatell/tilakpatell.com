@@ -1,6 +1,8 @@
 # Every ship's parts, what's left
 
-2026-12-15, `src/lib/combat/shipParts.js`:
+2026-12-16, `src/lib/combat/shipParts.js` (the five you fly), `shipPartsFighters.js` (the TIEs, the A-wing, the Y-wing) and `shipPartsCapitals.js` (the seven capitals) and `shipPartsCorvettes.js` (six corvettes):
 
-- **The next kinds.** `shipParts.js`’s rows for the TIEs, the A-wing and Y-wing, then the corvettes, the capitals and the two fleets, each with its budget from `scripts/hull-fit.mjs --find`; each class’s required part kinds from `lib/combat/flight/classes.js` once it lands, a test failing a ship that lacks one.
+- **The next kinds.** The remaining corvettes (gearship, hauler, federation, madrigal, balloon) and capitals (moncal, executor, deathstar, deathstar2, fedcruiser, fedbattleship, councildread, superlab, hacienda, coreship), the other and capitals, the other fighters and the two fleets, each with its budget from `scripts/hull-fit.mjs --find` and held to its class’s `CLASS_PARTS`.
+- **Capitals by hand.** On the single-mesh capitals (Munificent, Providence, Interdictor, Hammerhead) and the Acclamator, the batteries, shields, sensors, tractor and hangars are placed by hand; the Interdictor’s mesh draws two gravity-well projectors, not four (`well-1`, `well-2`). Sections are cut at thirds of the length, not at the hull’s own joins: a mesh remade with its sections as nodes would give the true joins. Re-measure a row when the ship-models lane remakes its mesh (the Lucrehulk is among the first).
+- **Placed by hand.** The Y-wing’s torpedo launcher and the TIE bomber’s bay mouth have no tube drawn: hardpoints. The striker’s two pairs of long barrels along its body (x ±0.155 and ±0.176) are not yet mounts: whether they fire is to be ruled.
 - **Breaks: tight shapes and the torn insides.** A break's collider and its mass share are the part's box; both become the part's own shape once its hit shape is cut tight to it. `EXPOSED` names the pieces a break shows with no geometry; they come as model files from the orchestrator and are mounted at each break's root.

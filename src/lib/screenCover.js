@@ -33,3 +33,4 @@ export function setScreenCover(owner, on) {
 }
 
 export const screenCovered = () => owners.size > 0;
+

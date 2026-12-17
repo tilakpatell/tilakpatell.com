@@ -35,7 +35,7 @@ describe('what the Rift’s things are made of', () => {
       geo.groups.forEach((g, i) => {
         if (i) expect(g.materialIndex).toBeGreaterThan(geo.groups[i - 1].materialIndex);
         const sur = geo.getAttribute('surface');
-        for (let v = g.start; v < g.start + g.count; v += 3) expect(stuffOf(sur.getX(v), sur.getY(v))).toBe(STUFF[g.materialIndex]);
+        for (let v = g.start; v < g.start + g.count; v += 3) expect(stuffOf(sur.getX(v), sur.getY(v), sur.getZ(v))).toBe(STUFF[g.materialIndex]);
       });
       // a UV unit is the stuff's tile in metres: across the thing's longest side (one unit), METRES / tile repeats at most
       const uv = geo.getAttribute('uv');

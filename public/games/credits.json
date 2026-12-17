@@ -3501,8 +3501,8 @@
   },
   "meshy/senateguard": {
     "source": "https://www.meshy.ai",
-    "id": "01a114da-9de9-73bf-b240-7c1af9209de0",
-    "name": "the Senate guards, generated for this site with Meshy AI (scripts/meshy-galaxy.mjs, described by look, rigged by Meshy)",
+    "id": "01a27e22-495a-75f4-88b8-4cf29dbdb278",
+    "name": "the Senate guards, generated for this site with Meshy AI (multi-image to 3D, meshy-7.5, 4K geometry, 8K PBR maps, from pictures of the guard first made by scripts/meshy-galaxy.mjs, task 01a114da-9de9-73bf-b240-7c1af9209de0, and the prompt 'guard'; rigged by Meshy at 1.85 m; cut to 60,000 triangles and 2,048 maps, the visor darkened from its own maps, 16 December 2026)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],
@@ -8611,5 +8611,734 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-gantry": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-2c5b-74c5-9304-d79e056260ac",
+    "name": "a caged steel gantry ladder with a top platform, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-bench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-03cf-7078-9a51-da36186a42e0",
+    "name": "a low carved hardwood garden bench with a woven seat pad, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-farmcart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-177f-7417-bf80-27370ab85542",
+    "name": "a two-wheeled wooden farm cart, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-lounger": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-3d88-76eb-a7b9-bf82a14ed26b",
+    "name": "a sun lounger with a parasol, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-mailbox": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-50ce-7652-b1a8-bc8f6f46b3e9",
+    "name": "a rusted rural mailbox on a wooden post, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-marblebench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-61d9-75de-8937-fd93541841b6",
+    "name": "a curved white marble bench on brass feet, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-orecart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-74c3-77d5-a901-d9ef269a3547",
+    "name": "a mining ore cart on a length of rail, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-seedbasket": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-8916-7743-89b7-adc66a48cd92",
+    "name": "a woven reed seed basket on an iron stand, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-trough": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-9a6a-7763-94f7-55c1741a74fa",
+    "name": "a sandstone water trough with iron bands, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/pocket-workbench": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d0d-ab8b-74fc-a505-59572f0ce9d1",
+    "name": "a riveted steel workbench with a vice, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-shuttle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-1046-722b-95d0-7027e6096d83",
+    "name": "the Imperial Lambda-class shuttle, parked with its wings folded up, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/ship-gozanti": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-6f02-7705-96f5-714d78b286f6",
+    "name": "the Imperial Gozanti-class cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/ship-transport": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d65-41c0-71ca-8718-7ec8c0068e5a",
+    "name": "the Rebel GR-75 medium transport, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), its colour map desaturated toward the films’ grey-brown; each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/ship-twilight": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d35-9883-7605-a077-01fa18e0c256",
+    "name": "the Twilight, the battered freighter with its one long boom wing, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures and the site’s earlier model’s top and rear views, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/ship-zeta": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d2d-94cb-704e-b286-c9293e250721",
+    "name": "the Zeta-class cargo shuttle with its four tall wings, generated for this site with Meshy AI (multi-image to 3D from Wookieepedia pictures, meshy-7.5, 4k geometry, 8k PBR maps) and re-textured from the same picture (Meshy re-texture task 01a27d33-909f-706c-a9ff-940354743df1, meshy-7, 8K PBR); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/ship-naboocruiser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d33-c477-752a-9f38-d0ad4f764f3a",
+    "name": "the Naboo J-type star skiff, a chrome boomerang yacht, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map and its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked and material classes set per cut"
+  },
+  "gen3d/station-dish": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cbc-7f06-7681-a0a0-efec974f42e6",
+    "name": "a stepped concave emitter dish for a very large station, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/ship-lightcruiser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-c74d-727f-bfee-4c70550bb1df",
+    "name": "the Imperial Arquitens-class light cruiser, generated for this site with Meshy AI (multi-image to 3D from a Wookieepedia picture and the site’s earlier model’s own views, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.25 of Meshy’s (paint is not metal) and its colour map darkened a fifth toward the reference’s grey; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+  },
+  "gen3d/ship-lucrehulk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27db1-b4d0-752a-8ce6-bbc16333eac2",
+    "name": "the Separatist Lucrehulk-class battleship, its ring, central sphere and towers, generated for this site with Meshy AI (image to 3D from a Wookieepedia picture, meshy-7.5, 4k geometry, 8k PBR maps), an occlusion map baked on each cut and roughness raised where it is occluded, its metalness scaled to 0.42 of Meshy’s (paint is not metal); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked per cut"
+  },
+  "gen3d/atlas-kelvane-ice-forms": {
+    "source": "https://sketchfab.com/3d-models/ice-castles-ny-ice-formations-293eff95dafc409f8d203374e0ff45be",
+    "id": "293eff95dafc409f8d203374e0ff45be",
+    "name": "ice formations, scanned at Ice Castles, New York (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Katie Alois (kalois)"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-kelvane-station": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d72-2e52-7626-b733-a2a9ddd16995",
+    "name": "a polar survey station on stilts, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-icecut": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d76-f10c-77c5-8032-559163f8414f",
+    "name": "an ice-cutters’ quarry works, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-cabins": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-ca6e-74db-be0a-61c764f4062b",
+    "name": "a row of four ice-cutters’ cabins, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-blockyard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-dcb5-76d5-b766-95742a7daf16",
+    "name": "an ice block yard with a saw rig and roller ramp, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-haul": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-eef4-751a-9c3f-4114bfbb4f3c",
+    "name": "a tracked crawler hauling three sledges of ice blocks, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-stores": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da8-ff9c-77a9-a20c-c7f5d33e02c7",
+    "name": "a fuel and stores yard with a workshop shed, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-windwall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-1119-72d6-aadc-90a2e019fc15",
+    "name": "a windbreak wall of stacked ice blocks with a gate, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-lampmast": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-2458-729f-943f-a80920fca80a",
+    "name": "a lamp mast with a marker flag, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-kelvane-watertower": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27da9-394d-7469-8e20-1fd4ba7b6e0c",
+    "name": "a meltwater tank tower, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-gnomon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "name": "a colossal stone sundial, its gnomon a leaning blade of sandstone, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-2685-70a1-842e-a79320231563",
+    "name": "a ruined stepped observatory with its bronze ring fallen, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/crew-admiral-piett": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
+    "name": "Admiral Piett, an Imperial fleet admiral in an olive-grey uniform, generated for this site with Meshy AI (text to 3D, then remeshed to 300k triangles and rigged by Meshy, rigging task 01a27cbf-863e-7178-a2ca-815acc89cbf3); seated on the 2017 game's skeleton by scripts/guest-rig.mjs and cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Seated on Star Wars Battlefront II (2017)’s skeleton by scripts/guest-rig.mjs; cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-kit-ion-cannon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-e235-7026-b301-7a058394a198",
+    "name": "a twin-barrel warship ion cannon turret of the site’s own design, coil-wrapped barrels, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-bc87-763c-a955-f37a0928ab36",
+    "name": "a heavy twin-barrel warship turret of the site’s own design, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-heavy-twin-sep": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-f475-744e-a402-f55bd666c44a",
+    "name": "a heavy twin-barrel droid-battleship turret of the site’s own design, ribbed shell house, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "gen3d/gun-kit-point-defence": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27e2b-ce56-7794-85ee-918aed693a38",
+    "name": "a quad-barrel point-defence turret of the site’s own design with a sensor dome, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); each cut given a baked occlusion map, its metal-rough map set to the material classes (metal 0 or 1, paint rough 0.35–0.75, bare metal 0.15–0.45), and cut into Base, Turret (yaws), Barrels (pitch) and Muzzle_n, barrels along +Z, the gun house 10 m wide; cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs; occlusion baked, material classes set and split into moving parts per cut"
+  },
+  "meshy/gazorpgate-real": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dd6-b86a-733a-b028-10ffe1f0efc0",
+    "name": "Gazorpazorp’s women’s gate, retextured as real weathered painted plaster and bronze with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorpgate.glb, beside the owner’s c137/rm/gazorpgate.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K, its look a picture of a from-scratch Meshy gate (scripts/meshy-rm/gazorpgate-look.jpg) chosen over the plain retexture and the new model side by side. 55 credits in all: the plain retexture (10), the from-scratch gate (35, not shipped) and this (10)."
+  },
+  "meshy/gazorp-ship-real": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dbb-825f-778a-a923-7672fc8ab3b8",
+    "name": "A Gazorpian ship, retextured as real worn painted steel with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorp-ship.glb, beside the owner’s c137/rm/gazorp-ship.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K from a written look. 10 credits."
+  },
+  "meshy/gazorphead": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27dde-0bb1-73e4-8833-3188f9534c95",
+    "name": "Gazorpazorp’s floating stone head, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
+    "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
+  },
+  "rm-astra/rosette": {
+    "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
+    "id": "1a0da8faf2c54e65a1d8eb39151b914e",
+    "name": "Realistic HD Beaked yucca (22/30), its maps to WebP and meshopt-compressed, unchanged otherwise: public/models/rm-astra/rosette.glb",
+    "authors": [
+      "PlantCatalog"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's spiky rosettes (atlas entry 20), round its gate and its pit"
+  },
+  "rm-astra/boulder-red": {
+    "source": "https://sketchfab.com/3d-models/red-big-stone-82ed6e8d09b140b9816c39dc17946932",
+    "id": "82ed6e8d09b140b9816c39dc17946932",
+    "name": "Red Big Stone, its 4K maps to WebP, the scanned ground round its foot cut away (the lowest 16% of its height), meshopt-compressed: public/models/rm-astra/boulder-red.glb",
+    "authors": [
+      "3dhdscan"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/atlas-tessarim-colonnade": {
+    "source": "https://sketchfab.com/3d-models/egyptian-ruins-9a780c7a62fb438fa6fdbdfcfc38a484",
+    "id": "9a780c7a62fb438fa6fdbdfcfc38a484",
+    "name": "a colonnade on a stepped platform, its roof long gone (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "local.yany"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-tessarim-outcrop": {
+    "source": "https://sketchfab.com/3d-models/rocks-3d-scan-b9220720cec942fd870fd9c8af9c1494",
+    "id": "b9220720cec942fd870fd9c8af9c1494",
+    "name": "a heap of weathered boulders on sand (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "hermes3"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "cockpit/switches": {
+    "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
+    "id": "b01232380685412a8485c5dd3be4265a",
+    "files": [
+      "public/models/cockpit/parts/switcheshq.glb",
+      "public/models/cockpit/parts/switches.glb",
+      "public/models/cockpit/parts/switcheslo.glb"
+    ],
+    "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "ntilted"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the side consoles’ switch panels (the Apollo command module’s)"
+  },
+  "cockpit/frame-paint": {
+    "source": "https://ambientcg.com/a/PaintedMetal004",
+    "id": "PaintedMetal004",
+    "name": "ambientCG's PaintedMetal004, its colour made grey (the normal and ARM maps as they are), at 2K and 512",
+    "authors": [
+      "ambientCG"
+    ],
+    "license": "CC0 1.0 (public domain), https://docs.ambientcg.com/license/",
+    "as": "the X-wing cockpit's struts, canopy ring and cowl: chipped, rubbed paint"
+  },
+  "gen3d/atlas-thalmere-sailhall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-6de3-728c-9f64-8f86c6008d74",
+    "name": "a harbour hall under an upturned hull, with two rotor-sail towers, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-8251-7263-9dfe-cc84965e78d2",
+    "name": "a tide beacon of stacked coral-stone drums under a copper cap, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-stacks": {
+    "source": "https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650",
+    "id": "2ed0cf52a4f543b4b4f628da8e676650",
+    "name": "sea stacks, scanned in Altanwinny Bay, Donegal (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Carraig Nua Geoscience (Gweedore)"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-fishhouse": {
+    "source": "https://sketchfab.com/3d-models/dock-pier-9528bbe1ecb04ea8bae283c773e1fcb5",
+    "id": "9528bbe1ecb04ea8bae283c773e1fcb5",
+    "name": "a fish-house on stilts with its jetty (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "pixol3d"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-lakehouse": {
+    "source": "https://sketchfab.com/3d-models/medieval-lake-village-house-4-with-interiors-e628862beddc4bb294d31e2515f1bf31",
+    "id": "e628862beddc4bb294d31e2515f1bf31",
+    "name": "a tall timber house on piles green with weed (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "aagames"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-skiff": {
+    "source": "https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437",
+    "id": "a9ce4ca0cac14f448c72bb94ad193437",
+    "name": "an old green-painted clinker skiff (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "donnichols"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-raft": {
+    "source": "https://sketchfab.com/3d-models/raft-48fb810caf0941328a6619a9a948b565",
+    "id": "48fb810caf0941328a6619a9a948b565",
+    "name": "a log raft with its gear (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "_SeF_"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/tatooine-dewback": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-9dd1-7444-91ed-75a42da60576",
+    "name": "a dewback, a big desert lizard, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-carrion-bird": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-c4f2-7499-b8b4-9f21c1d370bf",
+    "name": "a carrion bird soaring, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-womp-rat": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-b297-7709-9bca-490853798a4c",
+    "name": "a womp rat, a big desert rodent, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-bantha": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-89fc-73b6-a6ce-78220e094c0f",
+    "name": "a bantha, a great shaggy beast of burden, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/tatooine/homestead": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-ab21-76e3-806d-9f4032d84ebe",
+    "name": "homestead, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/homestead.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/courtyard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-b164-71d0-ab09-a3847e5f2bfa",
+    "name": "courtyard, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/courtyard.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/eisleydome": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-b95f-7396-87ff-e5eb43c1ec6a",
+    "name": "eisleydome, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/eisleydome.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/eisleytower": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-c03c-76f2-9f1e-40d9803f7e4e",
+    "name": "eisleytower, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/eisleytower.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/eisleyarch": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-c741-774f-ad2f-1f595e22a2d4",
+    "name": "eisleyarch, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/eisleyarch.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/dockingbay": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-ce53-7719-94cd-44b9e018b132",
+    "name": "dockingbay, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/dockingbay.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/krayt": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-d568-7750-8327-5a0f4c3573f5",
+    "name": "krayt, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/krayt.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/tusktent": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-dd61-707d-9f13-6c213bbd831c",
+    "name": "tusktent, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/tusktent.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "meshy/tatooine/tuskshelter": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-e3fa-70dd-8593-46f3aaf3835f",
+    "name": "tuskshelter, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/tuskshelter.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/wreckhull": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-eafb-702e-8161-f9e44fd487b1",
+    "name": "wreckhull, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/wreckhull.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/podengine": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-f263-72e2-bf1d-82fe0f87f6ce",
+    "name": "podengine, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/podengine.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/stall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6d-f939-74a7-8e69-3f1f274ab45d",
+    "name": "stall, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/stall.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/junk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6e-01b6-70ab-ab77-847b0bdb5cbf",
+    "name": "junk, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/junk.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/tanks": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6e-0a2b-7051-a0d8-ac06a1829905",
+    "name": "tanks, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/tanks.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Made from a concept picture Meshy’s image model drew from words."
+  },
+  "meshy/tatooine/gx8": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f6e-12b0-7086-b0f8-11e7dd8a09c3",
+    "name": "gx8, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
+    "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   }
 }

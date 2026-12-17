@@ -34,7 +34,9 @@ export function hunterModels(catalogue) {
 
 // Measure each cut on its own. A simplified wing can have a slightly
 // different span and none of the light behind a ship counts as hull.
-export async function imperialModel(kind, cut, load = loadGLTF, powered = true) {
+// `plate`: the Star Destroyer's paint layer, handed in by a scene in its renderer's own kind (lib/three/hullSurface.js's
+// plateHull on the classic renderer, hullSurfaceNodes.js's on the node one): this file is reached by both.
+export async function imperialModel(kind, cut, load = loadGLTF, powered = true, { plate = null } = {}) {
   const gltf = await load(cut.url);
   if (!gltf) return null;
   const root = cloneScene(gltf);
@@ -52,10 +54,11 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
   // light its shade now. The fighters keep theirs till they are looked at.
   if (powered && !cut.distance) lightImperial(kind, root, { fill: kind !== 'destroyer' });
   // One ship, one look: the fleet's Star Destroyer has the flown one's ports (lib/three/destroyer.js). Its far mesh has
-  // no such material, and is left. The paint's layer (hullSurface.js) is GLSL and this file is reached by the
-  // surface's node scene, which may reach none: it is not taught here.
+  // no such material, and is left. The paint's layer is the scene's to hand in, so the fleet's hull is drawn at the
+  // flown one's level, not a stop darker.
   if (kind === 'destroyer' && !cut.distance) {
     dimPorts(root, FLEET_KEY);
+    plate?.(root);
   }
   turn.position.copy(box.getCenter(new THREE.Vector3())).negate();
   const holder = new THREE.Group();

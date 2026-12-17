@@ -1,0 +1,633 @@
+{
+ "spheres/deep/universe": {
+  "error": 0.231,
+  "energy": 0.281,
+  "lit": 0.255,
+  "shade": 0.273,
+  "furnace": 0,
+  "highlight": 0.104,
+  "lobe": 0.212
+ },
+ "spheres/deep/galaxy": {
+  "error": 0.665,
+  "energy": 0.367,
+  "lit": 0.369,
+  "shade": 1.269,
+  "furnace": 0,
+  "highlight": 0.062,
+  "lobe": 0.307
+ },
+ "spheres/deep/stage": {
+  "error": 0.365,
+  "energy": 0.07,
+  "lit": 0.206,
+  "shade": 1.504,
+  "furnace": 0,
+  "highlight": 0.112,
+  "lobe": 0.301
+ },
+ "spheres/deep/capital": {
+  "error": 0.24,
+  "energy": 0.316,
+  "lit": 0.29,
+  "shade": 0.288,
+  "furnace": 0,
+  "highlight": 0.104,
+  "lobe": 0.212
+ },
+ "spheres/deep/viewer": {
+  "error": 1.709,
+  "energy": 1.351,
+  "lit": 0.964,
+  "shade": 3.676,
+  "furnace": 0.55,
+  "highlight": 0.175,
+  "lobe": 0.424
+ },
+ "spheres/deep/universe~galaxy": {
+  "agree": 0.648
+ },
+ "spheres/deep/universe~stage": {
+  "agree": 0.211
+ },
+ "spheres/deep/universe~capital": {
+  "agree": 0.035
+ },
+ "spheres/deep/universe~viewer": {
+  "agree": 1.632
+ },
+ "spheres/deep/galaxy~stage": {
+  "agree": 0.437
+ },
+ "spheres/deep/galaxy~capital": {
+  "agree": 0.682
+ },
+ "spheres/deep/galaxy~viewer": {
+  "agree": 0.984
+ },
+ "spheres/deep/stage~capital": {
+  "agree": 0.246
+ },
+ "spheres/deep/stage~viewer": {
+  "agree": 1.421
+ },
+ "spheres/deep/capital~viewer": {
+  "agree": 1.667
+ },
+ "shadow/deep/universe": {
+  "error": 0.035,
+  "energy": 0.045,
+  "lit": 0.057,
+  "shade": 0.048,
+  "shadowDark": 0,
+  "penumbra": 0.484
+ },
+ "shadow/deep/galaxy": {
+  "error": 0.781,
+  "energy": 0.642,
+  "lit": 0.618,
+  "shade": 0.646,
+  "shadowDark": 0,
+  "penumbra": 0.566
+ },
+ "shadow/deep/stage": {
+  "error": 0.252,
+  "energy": 0.118,
+  "lit": 0.071,
+  "shade": 0.185,
+  "shadowDark": 0,
+  "penumbra": 0.215
+ },
+ "shadow/deep/capital": {
+  "error": 0.111,
+  "energy": 0.051,
+  "lit": 0.092,
+  "shade": 0.01,
+  "shadowDark": 0,
+  "penumbra": 0.12
+ },
+ "shadow/deep/universe~galaxy": {
+  "agree": 0.687
+ },
+ "shadow/deep/universe~stage": {
+  "agree": 0.164
+ },
+ "shadow/deep/universe~capital": {
+  "agree": 0.006
+ },
+ "shadow/deep/galaxy~stage": {
+  "agree": 0.523
+ },
+ "shadow/deep/galaxy~capital": {
+  "agree": 0.693
+ },
+ "shadow/deep/stage~capital": {
+  "agree": 0.17
+ },
+ "xwing/deep/universe": {
+  "error": 0.279,
+  "energy": 0.008,
+  "lit": 0.093,
+  "shade": 0.896
+ },
+ "xwing/deep/galaxy": {
+  "error": 0.917,
+  "energy": 0.678,
+  "lit": 0.547,
+  "shade": 1.828
+ },
+ "xwing/deep/stage": {
+  "error": 0.573,
+  "energy": 0.332,
+  "lit": 0.055,
+  "shade": 2.024
+ },
+ "xwing/deep/viewer": {
+  "error": 2.56,
+  "energy": 1.785,
+  "lit": 1.342,
+  "shade": 3.924
+ },
+ "xwing/deep/universe~galaxy": {
+  "agree": 0.67
+ },
+ "xwing/deep/universe~stage": {
+  "agree": 0.324
+ },
+ "xwing/deep/universe~viewer": {
+  "agree": 1.777
+ },
+ "xwing/deep/galaxy~stage": {
+  "agree": 0.346
+ },
+ "xwing/deep/galaxy~viewer": {
+  "agree": 1.107
+ },
+ "xwing/deep/stage~viewer": {
+  "agree": 1.453
+ },
+ "xwing/planet/universe": {
+  "error": 0.276,
+  "energy": 0.026,
+  "lit": 0.086,
+  "shade": 0.802
+ },
+ "xwing/planet/galaxy": {
+  "error": 0.886,
+  "energy": 0.653,
+  "lit": 0.546,
+  "shade": 1.465
+ },
+ "xwing/planet/stage": {
+  "error": 0.549,
+  "energy": 0.307,
+  "lit": 0.054,
+  "shade": 1.653
+ },
+ "xwing/planet/viewer": {
+  "error": 2.498,
+  "energy": 1.76,
+  "lit": 1.341,
+  "shade": 3.551
+ },
+ "xwing/planet/universe~galaxy": {
+  "agree": 0.627
+ },
+ "xwing/planet/universe~stage": {
+  "agree": 0.281
+ },
+ "xwing/planet/universe~viewer": {
+  "agree": 1.734
+ },
+ "xwing/planet/galaxy~stage": {
+  "agree": 0.346
+ },
+ "xwing/planet/galaxy~viewer": {
+  "agree": 1.107
+ },
+ "xwing/planet/stage~viewer": {
+  "agree": 1.453
+ },
+ "tie/deep/universe": {
+  "error": 0.295,
+  "energy": 0.047,
+  "lit": 0.045,
+  "shade": 0.01
+ },
+ "tie/deep/galaxy": {
+  "error": 2.315,
+  "energy": 1.145,
+  "lit": 0.839,
+  "shade": 4.931
+ },
+ "tie/deep/capital": {
+  "error": 1.096,
+  "energy": 0.849,
+  "lit": 0.411,
+  "shade": 5.141
+ },
+ "tie/deep/viewer": {
+  "error": 5.805,
+  "energy": 2.623,
+  "lit": 2.055,
+  "shade": 7.069
+ },
+ "tie/deep/universe~galaxy": {
+  "agree": 1.197
+ },
+ "tie/deep/universe~capital": {
+  "agree": 0.901
+ },
+ "tie/deep/universe~viewer": {
+  "agree": 2.675
+ },
+ "tie/deep/galaxy~capital": {
+  "agree": 0.296
+ },
+ "tie/deep/galaxy~viewer": {
+  "agree": 1.478
+ },
+ "tie/deep/capital~viewer": {
+  "agree": 1.774
+ },
+ "tie/planet/universe": {
+  "error": 0.307,
+  "energy": 0.052,
+  "lit": 0.058,
+  "shade": 0.177
+ },
+ "tie/planet/galaxy": {
+  "error": 1.793,
+  "energy": 0.908,
+  "lit": 0.835,
+  "shade": 1.991
+ },
+ "tie/planet/capital": {
+  "error": 0.937,
+  "energy": 0.735,
+  "lit": 0.509,
+  "shade": 2.836
+ },
+ "tie/planet/viewer": {
+  "error": 4.751,
+  "energy": 2.386,
+  "lit": 2.162,
+  "shade": 4.321
+ },
+ "tie/planet/universe~galaxy": {
+  "agree": 0.964
+ },
+ "tie/planet/universe~capital": {
+  "agree": 0.791
+ },
+ "tie/planet/universe~viewer": {
+  "agree": 2.442
+ },
+ "tie/planet/galaxy~capital": {
+  "agree": 0.173
+ },
+ "tie/planet/galaxy~viewer": {
+  "agree": 1.478
+ },
+ "tie/planet/capital~viewer": {
+  "agree": 1.651
+ },
+ "falcon/deep/universe": {
+  "error": 0.241,
+  "energy": 0.168,
+  "lit": 0.231,
+  "shade": 0.027
+ },
+ "falcon/deep/galaxy": {
+  "error": 0.616,
+  "energy": 0.466,
+  "lit": 0.56,
+  "shade": 0.116
+ },
+ "falcon/deep/stage": {
+  "error": 0.377,
+  "energy": 0.222,
+  "lit": 0.218,
+  "shade": 0.547
+ },
+ "falcon/deep/viewer": {
+  "error": 1.994,
+  "energy": 1.509,
+  "lit": 1.39,
+  "shade": 2.323
+ },
+ "falcon/deep/universe~galaxy": {
+  "agree": 0.297
+ },
+ "falcon/deep/universe~stage": {
+  "agree": 0.053
+ },
+ "falcon/deep/universe~viewer": {
+  "agree": 1.341
+ },
+ "falcon/deep/galaxy~stage": {
+  "agree": 0.244
+ },
+ "falcon/deep/galaxy~viewer": {
+  "agree": 1.044
+ },
+ "falcon/deep/stage~viewer": {
+  "agree": 1.288
+ },
+ "falcon/planet/universe": {
+  "error": 0.24,
+  "energy": 0.174,
+  "lit": 0.233,
+  "shade": 0.055
+ },
+ "falcon/planet/galaxy": {
+  "error": 0.611,
+  "energy": 0.458,
+  "lit": 0.559,
+  "shade": 0.018
+ },
+ "falcon/planet/stage": {
+  "error": 0.37,
+  "energy": 0.214,
+  "lit": 0.218,
+  "shade": 0.444
+ },
+ "falcon/planet/viewer": {
+  "error": 1.977,
+  "energy": 1.501,
+  "lit": 1.391,
+  "shade": 2.218
+ },
+ "falcon/planet/universe~galaxy": {
+  "agree": 0.284
+ },
+ "falcon/planet/universe~stage": {
+  "agree": 0.04
+ },
+ "falcon/planet/universe~viewer": {
+  "agree": 1.328
+ },
+ "falcon/planet/galaxy~stage": {
+  "agree": 0.244
+ },
+ "falcon/planet/galaxy~viewer": {
+  "agree": 1.044
+ },
+ "falcon/planet/stage~viewer": {
+  "agree": 1.288
+ },
+ "destroyer/deep/universe": {
+  "error": 0.281,
+  "energy": 0.031,
+  "lit": 0.016,
+  "shade": 0.056
+ },
+ "destroyer/deep/galaxy": {
+  "error": 0.922,
+  "energy": 0.495,
+  "lit": 0.368,
+  "shade": 1.009
+ },
+ "destroyer/deep/capital": {
+  "error": 0.347,
+  "energy": 0.14,
+  "lit": 0,
+  "shade": 1.219
+ },
+ "destroyer/deep/viewer": {
+  "error": 1.599,
+  "energy": 1.326,
+  "lit": 0.991,
+  "shade": 2.862
+ },
+ "destroyer/deep/universe~galaxy": {
+  "agree": 0.463
+ },
+ "destroyer/deep/universe~capital": {
+  "agree": 0.109
+ },
+ "destroyer/deep/universe~viewer": {
+  "agree": 1.295
+ },
+ "destroyer/deep/galaxy~capital": {
+  "agree": 0.355
+ },
+ "destroyer/deep/galaxy~viewer": {
+  "agree": 0.832
+ },
+ "destroyer/deep/capital~viewer": {
+  "agree": 1.186
+ },
+ "destroyer/planet/universe": {
+  "error": 0.278,
+  "energy": 0.042,
+  "lit": 0.018,
+  "shade": 0.039
+ },
+ "destroyer/planet/galaxy": {
+  "error": 0.919,
+  "energy": 0.493,
+  "lit": 0.368,
+  "shade": 0.98
+ },
+ "destroyer/planet/capital": {
+  "error": 0.345,
+  "energy": 0.15,
+  "lit": 0.003,
+  "shade": 1.243
+ },
+ "destroyer/planet/viewer": {
+  "error": 1.596,
+  "energy": 1.324,
+  "lit": 0.991,
+  "shade": 2.833
+ },
+ "destroyer/planet/universe~galaxy": {
+  "agree": 0.451
+ },
+ "destroyer/planet/universe~capital": {
+  "agree": 0.108
+ },
+ "destroyer/planet/universe~viewer": {
+  "agree": 1.283
+ },
+ "destroyer/planet/galaxy~capital": {
+  "agree": 0.343
+ },
+ "destroyer/planet/galaxy~viewer": {
+  "agree": 0.832
+ },
+ "destroyer/planet/capital~viewer": {
+  "agree": 1.175
+ },
+ "gloss/deep/universe": {
+  "error": 0.199,
+  "energy": 0.153,
+  "lit": 0.148,
+  "shade": 0.111,
+  "glint": 0.802,
+  "peak": 0.634
+ },
+ "gloss/deep/galaxy": {
+  "error": 0.763,
+  "energy": 0.512,
+  "lit": 0.471,
+  "shade": 1.659,
+  "glint": 0.68,
+  "peak": 0.75
+ },
+ "gloss/deep/stage": {
+  "error": 0.498,
+  "energy": 0.102,
+  "lit": 0.074,
+  "shade": 2.509,
+  "glint": 0.351,
+  "peak": 0.803
+ },
+ "gloss/deep/capital": {
+  "error": 0.204,
+  "energy": 0.187,
+  "lit": 0.182,
+  "shade": 0.094,
+  "glint": 0.838,
+  "peak": 0.669
+ },
+ "gloss/deep/universe~galaxy": {
+  "agree": 0.665
+ },
+ "gloss/deep/universe~stage": {
+  "agree": 0.255
+ },
+ "gloss/deep/universe~capital": {
+  "agree": 0.033
+ },
+ "gloss/deep/galaxy~stage": {
+  "agree": 0.41
+ },
+ "gloss/deep/galaxy~capital": {
+  "agree": 0.698
+ },
+ "gloss/deep/stage~capital": {
+  "agree": 0.288
+ },
+ "edge/deep/universe": {
+  "error": 0.102,
+  "energy": 0.143,
+  "lit": 0.097,
+  "shade": 1.921,
+  "edgeWidth": 0.323,
+  "edgeShift": 0.025
+ },
+ "edge/deep/galaxy": {
+  "error": 1.191,
+  "energy": 0.848,
+  "lit": 0.584,
+  "shade": 3.236,
+  "edgeWidth": 1.097,
+  "edgeShift": 0.012
+ },
+ "edge/deep/universe~galaxy": {
+  "agree": 0.991
+ },
+ "sky/sky/universe": {
+  "error": 0.182,
+  "energy": 0.089,
+  "lit": 0.109,
+  "shade": 0.008
+ },
+ "sky/sky/capital": {
+  "error": 0.182,
+  "energy": 0.089,
+  "lit": 0.108,
+  "shade": 0.005
+ },
+ "sky/sky/universe~capital": {
+  "agree": 0
+ },
+ "xwing-shade/deep/universe": {
+  "error": 2.527,
+  "energy": 1.346,
+  "lit": 0.685,
+  "shade": 5.053,
+  "stray": 0.05
+ },
+ "xwing-shade/deep/galaxy": {
+  "error": 2.13,
+  "energy": 1.001,
+  "lit": 0.471,
+  "shade": 4.965,
+  "stray": 0.04
+ },
+ "xwing-shade/deep/universe~galaxy": {
+  "agree": 0.491
+ },
+ "falcon-shade/deep/universe": {
+  "error": 8.559,
+  "energy": 2.066,
+  "lit": 1.384,
+  "shade": 5.563,
+  "stray": 0.021
+ },
+ "falcon-shade/deep/galaxy": {
+  "error": 8.595,
+  "energy": 2.189,
+  "lit": 0.799,
+  "shade": 7.17,
+  "stray": 0.026
+ },
+ "falcon-shade/deep/universe~galaxy": {
+  "agree": 0.123
+ },
+ "xwing-cast/deep/universe": {
+  "error": 0.065,
+  "energy": 0.068,
+  "lit": 0.054,
+  "shade": 0.16,
+  "cast": 0.163,
+  "castDark": 0.003
+ },
+ "xwing-cast/deep/galaxy": {
+  "error": 0.859,
+  "energy": 0.753,
+  "lit": 0.716,
+  "shade": 0.908,
+  "cast": 0.191,
+  "castDark": 0.365
+ },
+ "xwing-cast/deep/universe~galaxy": {
+  "agree": 0.821
+ },
+ "tie-cast/deep/fleet": {
+  "error": 0.189,
+  "energy": 0.062,
+  "lit": 0.052,
+  "shade": 2.365,
+  "cast": 0.998,
+  "castDark": 0.956
+ },
+ "tie-cast/deep/galaxy": {
+  "error": 0.86,
+  "energy": 0.733,
+  "lit": 0.717,
+  "shade": 1.798,
+  "cast": 0.174,
+  "castDark": 0.355
+ },
+ "tie-cast/deep/capital": {
+  "error": 0.223,
+  "energy": 0.025,
+  "lit": 0.087,
+  "shade": 2.31,
+  "cast": 0.998,
+  "castDark": 0.956
+ },
+ "tie-cast/deep/fleet~galaxy": {
+  "agree": 0.672
+ },
+ "tie-cast/deep/fleet~capital": {
+  "agree": 0.037
+ },
+ "tie-cast/deep/galaxy~capital": {
+  "agree": 0.709
+ }
+}

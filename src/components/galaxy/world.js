@@ -51,6 +51,7 @@ import { placesOf } from './places';
 import { createSpacePieces } from './spacePieces';
 import { createTrench } from '../universe/trench';
 import { trenchBand } from '../universe/deep';
+import { DS_SEGMENTS } from './deathStarLook';
 import { DEATHSTAR_REACH, STATION_NAMES, TRACTOR_REACH, reachOf } from './systems';
 import { LASER } from './fx';
 import { HULLS } from '../universe/wars';
@@ -131,7 +132,7 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
   const facing = {};
   const stations = {}; // kind → { holder, solids: [{ o, r, reach }] }
   const sunDirs = sys.suns.map((s) => new THREE.Vector3(...s.dir).normalize());
-  const sunLights = sys.suns.map((s, i) => ({ dir: sunDirs[i], color: new THREE.Color(s.color).multiplyScalar(i === 0 ? 1.25 : 0.7) }));
+  const sunLights = sys.suns.map((s, i) => ({ dir: sunDirs[i], color: new THREE.Color(s.color).multiplyScalar(i === 0 ? 1.25 : 0.7), size: s.size ?? 1 }));
   const out = { group, solids, goals: [], body: null, shield: null, tractor: null, events };
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
@@ -571,12 +572,12 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
       const slot = models.slot('deathstar', r * 2);
       holder.add(slot.holder);
       disposers.push(() => models.drop(slot));
-      const station = { id: 'deathstar', at: p.at, r, trench: { segments: 34 } };
+      const station = { id: 'deathstar', at: p.at, r, trench: { segments: DS_SEGMENTS } };
       const band = p.trench ? trenchBand(station) : null;
       addSolid({ id: 'deathstar', name: STATION_NAMES.deathstar, at: p.at, r, reach: r * DEATHSTAR_REACH, goal: true, board: p.board, ...(band ? { band } : {}) });
       let trench = null;
       if (p.trench) {
-        trench = createTrench(station);
+        trench = createTrench(station, { small }); // (its sections drawn near the camera, his own trench past them: deathStarTrench.js)
         group.add(trench.group);
         disposers.push(() => trench.dispose());
       }
@@ -584,7 +585,11 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
       ticks.push((t) => {
         stand.visible = !slot.real;
         holder.rotation.y = frac((t * 0.002) / TAU) * TAU;
-        if (trench && camAt && camAt.distanceTo(holder.position) < 700) trench.wake();
+        if (trench && camAt) {
+          if (camAt.distanceTo(holder.position) < 700) trench.wake();
+          // (which of its sections show, for where the camera is: none do till told)
+          trench.near(camAt);
+        }
         return false;
       });
     },

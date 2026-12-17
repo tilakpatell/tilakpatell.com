@@ -8,7 +8,14 @@
 //
 //   plateMean(px, w, h) → [r, g, b]: the plate's mean over the sphere (px: RGBA bytes, rows top down)
 //   skyLevelOf(px, w, h, full) → [r, g, b]: the irradiance, in the scene's unit
-//   readSkyLevel(texture, full) → the same from a loaded texture's image, or null (no image, no canvas)
+//   shadeFloor(level, full) → the level, raised in its own colour to at least SHADE_FLOOR of the key's full
+//   readSkyLevel(texture, full) → the floored level from a loaded texture's image, or null (no image, no canvas)
+//
+// The floor (2026-12-16, docs/decisions/2026-12-16-open-space-has-a-floor-of-light.md): the Milky Way's glow
+// alone is 0.0031 of the key, so a shaded hull or rock came to about 3 of 255, black on the screen, after the
+// fill went out in single-star space (2026-12-14). A shade is held at SHADE_FLOOR of the key, the sky's own
+// colour and its shape kept (only its strength is raised), so a mid-grey hull's shade reads about 30 of 255
+// and a rock's about 24: darker than the 47 the fill gave, so the terminator stays hard, but never a silhouette.
 
 import { ASTRA } from '../../lib/three/filmTone';
 
@@ -29,9 +36,19 @@ export function plateMean(px, w, h, sky = ASTRA.sky) {
   return sum.map((s) => (weight > 0 ? s / weight : 0));
 }
 
+export const SHADE_FLOOR = 0.043;
+const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+export function shadeFloor(level, full, floor = SHADE_FLOOR) {
+  const want = floor * full;
+  const has = luma(level);
+  if (has >= want) return level;
+  if (!(has > 0)) return [want, want, want];
+  return level.map((c) => (c * want) / has);
+}
 export const skyLevelOf = (px, w, h, full) => plateMean(px, w, h).map((m) => m * full);
 
-export function readSkyLevel(texture, full, doc = typeof document === 'undefined' ? null : document) {
+// (`floor`: false for the light from scratch, lightMode.js: the sky's own level, not raised)
+export function readSkyLevel(texture, full, doc = typeof document === 'undefined' ? null : document, { floor = true } = {}) {
   const img = texture?.image;
   if (!img?.width || !doc) return null;
   try {
@@ -41,7 +58,8 @@ export function readSkyLevel(texture, full, doc = typeof document === 'undefined
     canvas.height = h;
     const g = canvas.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0, w, h);
-    return skyLevelOf(g.getImageData(0, 0, w, h).data, w, h, full);
+    const level = skyLevelOf(g.getImageData(0, 0, w, h).data, w, h, full);
+    return floor ? shadeFloor(level, full) : level;
   } catch {
     return null;
   }

@@ -8,7 +8,11 @@
 //   QUALITY=low|mid|high|ultra …   (the device tier; high by default)
 //   LABEL=<word> …                 (in the file's name: before, after)
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
-//   DEVELOP=1 …                    (the frame developed though the renderer is software: ?develop)
+//   DEVELOP=1 …                    (the frame developed and shadowed though the renderer is software: ?develop)
+//   PIN=1 …                        (the sun's shadows held on whatever the frames: software GL would shed them)
+//   ELEVATE=plants,air …           (Astra's switches for this run, in place of the site's list; `none` for
+//                                  Astra's baseline. The page's alone: the terrain worker keeps the site's, so
+//                                  a switch that moves the ground is not tried this way)
 //
 //   <planet>@t:noon | t:day | t:dusk | t:midnight   (one spot, where the planet spawns you, its
 //                                  day turned to that hour by __FLIGHT__.day: a planet that turns)
@@ -33,7 +37,7 @@ const hours = String(flag('hours', 'noon,dusk')).split(',');
 const out = process.env.OUT ?? 'lab/survey';
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const dev = process.env.DEVELOP ? '&develop' : '';
+const dev = `${process.env.DEVELOP ? '&develop' : ''}${process.env.HOSTED_SHADE ? '&hostedShade' : ''}`;
 const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
 const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
 mkdirSync(out, { recursive: true });
@@ -41,7 +45,8 @@ mkdirSync(out, { recursive: true });
 const SETTLE_MS = 120000;
 
 // each view: the ship's height over the ground (m), its nose from the sun's bearing (radians) and its pitch
-const VIEWS = { high: [2600, 1.05, -0.28], low: [38, 1.05, -0.03], landed: [0, 1.05, 0], sun: [38, 0, 0.02], anti: [38, Math.PI, 0.02] };
+// (close: 5 m over the ground looking down at it, toward the sun's side, where snow glints, and across the light)
+const VIEWS = { high: [2600, 1.05, -0.28], low: [38, 1.05, -0.03], landed: [0, 1.05, 0], sun: [38, 0, 0.02], anti: [38, Math.PI, 0.02], close: [5, 0.45, -0.3], across: [5, 1.5, -0.28] };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = 0;
@@ -59,6 +64,11 @@ for (const arg of asks) {
     set('tp-tour', 'skipped');
     set('tp-worlds', JSON.stringify('load'));
   }, quality);
+  if (process.env.ELEVATE != null) {
+    await ctx.addInitScript((list) => {
+      globalThis.__ASTRA_ELEVATE__ = list;
+    }, process.env.ELEVATE === 'none' ? [] : process.env.ELEVATE.split(','));
+  }
   if (process.env.FREEZE) {
     await ctx.addInitScript((t0) => {
       const p0 = window.performance.now();
@@ -95,6 +105,7 @@ for (const arg of asks) {
       at = `${ll[0].toFixed(4)},${ll[1].toFixed(4)},0`;
     }
     await open(at);
+    if (process.env.PIN) await page.evaluate(() => window.__FLIGHT__.pinLight?.(true));
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
     if (turned) {
       // (the day walked once for the sun's height at each of 96 moments; the hour asked is the nearest,
@@ -127,7 +138,7 @@ for (const arg of asks) {
         // (the sun's bearing as the flight's yaw: forwardOf's nose is −z at yaw 0)
         const d = f.scene.getObjectByName('flight-sky')?.material.uniforms.uSunDir.value.toArray() ?? [0.55, 0.45, -0.7];
         const g = Number.isFinite(f.groundUnder()) ? f.groundUnder() : 0;
-        f.ship = { y: g + Math.max(up, 12), yaw: Math.atan2(-d[0], -d[2]) + turn, pitch, roll: 0, speed: up ? 60 : 0, vy: 0 };
+        f.ship = { y: g + (up || 12), yaw: Math.atan2(-d[0], -d[2]) + turn, pitch, roll: 0, speed: up > 12 ? 60 : 0, vy: 0 };
       }, [up, turn, pitch]);
       await pose();
       await page.waitForTimeout(2500);

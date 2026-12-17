@@ -4,7 +4,7 @@ import { ENGINE_KINDS, LEVELS, brightness } from '../flight/engineKinds';
 import { thrust } from '../flight/nozzle';
 import { inside } from './nozzleFaces';
 import { taughtNozzles } from './nozzleGlow';
-import { LIGHT_K, bankOf, createEngineBank, depthsOf, lightsOf, stateOf, uniformsOf } from './engineBank';
+import { DARK_AT, LIGHT_K, bankOf, createEngineBank, depthsOf, dimsOf, lightsOf, stateOf, uniformsOf } from './engineBank';
 import { imperialNozzles } from './imperial';
 
 // a hull with two bells: a stern plate, and in each bell a throat plate two units down it
@@ -38,11 +38,14 @@ describe('a ship’s engines as one bank on its own model', () => {
     }
   });
 
-  it('follows thrust: idle dull, cruise steady, boost brightest, the light with the glow', () => {
+  it('follows thrust: idle dull, cruise steady, boost brightest, the light as the thrust itself', () => {
     const [idle, cruise, boost] = [thrust(0, 0), thrust(1, 0), thrust(1, 1)].map((k) => lightsOf(nozzles, 'destroyer', k)[0].strength);
     expect(idle).toBeGreaterThan(0);
-    expect(idle).toBeLessThan(cruise * 0.25);
-    expect(cruise).toBeLessThan(boost * 0.6);
+    // (the light goes as the thrust, the glow as its square: the hull beside a nozzle takes its light at idle and cruise)
+    expect(idle).toBeCloseTo(LIGHT_K * LEVELS.idle);
+    expect(cruise).toBeCloseTo(LIGHT_K * LEVELS.cruise);
+    expect(idle).toBeLessThan(cruise * 0.4);
+    expect(cruise).toBeLessThan(boost * 0.65);
     expect(boost).toBe(LIGHT_K);
     const u = [LEVELS.idle, LEVELS.cruise, LEVELS.boost].map((k) => uniformsOf('destroyer', stateOf('destroyer', k)));
     expect(u[0].glow[0]).toBeLessThan(u[1].glow[0]);
@@ -96,7 +99,7 @@ describe('a ship’s engines as one bank on its own model', () => {
 
   it('takes each bell’s depth from the faces found in it', () => {
     expect(depthsOf([0.55, 0], nozzles)).toEqual([0.55, 0.35]);
-    expect(depthsOf([9, 0.2], nozzles)).toEqual([3, 0.35]);
+    expect(depthsOf([9, 0.2], nozzles)).toEqual([4, 0.35]);
     expect(depthsOf([1, 1], [{ ...nozzles[0], depth: 2 }, nozzles[1]])).toEqual([2, 1]);
   });
 
@@ -202,5 +205,31 @@ describe('a ship’s engines as one bank on its own model', () => {
     expect(bank.teach()).toBe(1);
     expect(taughtNozzles(hull.material).uniforms.uBankGlow).toBe(taughtNozzles(root.children[1].children[0].material).uniforms.uBankGlow);
     expect(bank.teach()).toBe(0);
+  });
+});
+
+describe('a damaged bank (combat): its nozzles dim by the engines’ health', () => {
+  it('dims every nozzle by the health, and under a quarter one bell goes dark', () => {
+    expect(dimsOf(3, 1)).toEqual([1, 1, 1]);
+    expect(dimsOf(3, 0.4)).toEqual([0.4, 0.4, 0.4]);
+    expect(dimsOf(3, DARK_AT - 0.05)).toEqual([0.2, 0.2, 0]);
+    expect(dimsOf(2, Number.NaN)).toEqual([1, 1]);
+  });
+
+  it('dims one nozzle’s glow and its light, and a copy keeps its own', () => {
+    const { root } = model();
+    const bank = createEngineBank(root, { kind: 'destroyer', nozzles, level: LEVELS.boost });
+    expect(bank.dims).toEqual([1, 1]);
+    const whole = bank.lights();
+    bank.dim(1, 0);
+    expect(bank.dims).toEqual([1, 0]);
+    expect(bank.lights()[0].strength).toBeCloseTo(whole[0].strength);
+    expect(bank.lights()[1].strength).toBe(0);
+    bank.dim(5, 0.3); // (no such nozzle: nothing)
+    expect(bank.dims).toEqual([1, 0]);
+    bank.damaged(0.4);
+    expect(bank.dims).toEqual([0.4, 0.4]);
+    const twin = bank.copy(root.clone());
+    expect(twin.dims).toEqual([1, 1]);
   });
 });

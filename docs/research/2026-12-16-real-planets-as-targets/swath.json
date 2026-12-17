@@ -1,0 +1,65 @@
+{
+ "Himalaya+Tibet (85E, 22N->40N)": {
+  "swath_mean_max_m": 5664,
+  "peak_m": 6953,
+  "width_mean>1km_km": 1353,
+  "width_mean>2km_km": 1039,
+  "width_mean>3km_km": 996,
+  "width_mean>4km_km": 956,
+  "profile_len_km": 2002
+ },
+ "Central Andes + Altiplano (20S, 75W->60W)": {
+  "swath_mean_max_m": 4400,
+  "peak_m": 5630,
+  "width_mean>1km_km": 685,
+  "width_mean>2km_km": 523,
+  "width_mean>3km_km": 455,
+  "width_mean>4km_km": 285,
+  "profile_len_km": 1567
+ },
+ "Alps (Po plain -> Bavaria, 10E 44.5N->48.5N)": {
+  "swath_mean_max_m": 2520,
+  "peak_m": 3399,
+  "width_mean>1km_km": 177,
+  "width_mean>2km_km": 70,
+  "width_mean>3km_km": 0,
+  "width_mean>4km_km": 0,
+  "profile_len_km": 445
+ },
+ "Appalachians (37N, 84W->78W)": {
+  "swath_mean_max_m": 948,
+  "peak_m": 1527,
+  "width_mean>1km_km": 0,
+  "width_mean>2km_km": 0,
+  "width_mean>3km_km": 0,
+  "width_mean>4km_km": 0,
+  "profile_len_km": 819
+ },
+ "Zagros (Persian Gulf -> plateau, 50E 29N->34N)": {
+  "swath_mean_max_m": 1664,
+  "peak_m": 2603,
+  "width_mean>1km_km": 140,
+  "width_mean>2km_km": 0,
+  "width_mean>3km_km": 0,
+  "width_mean>4km_km": 0,
+  "profile_len_km": 675
+ },
+ "Southern Alps NZ (43.5S, 170E->172E)": {
+  "swath_mean_max_m": 1474,
+  "peak_m": 2514,
+  "width_mean>1km_km": 62,
+  "width_mean>2km_km": 0,
+  "width_mean>3km_km": 0,
+  "width_mean>4km_km": 0,
+  "profile_len_km": 301
+ },
+ "Rockies (Front Range, 40N, 109W->104W)": {
+  "swath_mean_max_m": 3384,
+  "peak_m": 3841,
+  "width_mean>1km_km": 851,
+  "width_mean>2km_km": 540,
+  "width_mean>3km_km": 34,
+  "width_mean>4km_km": 0,
+  "profile_len_km": 851
+ }
+}

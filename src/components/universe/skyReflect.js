@@ -19,7 +19,8 @@
 // which turns with the map), so what's made from it turns with the map as the
 // old environment did (scene.js's environmentRotation).
 //
-// SKY_REFLECT → { size by tier, every (seconds between captures), gain }
+// SKY_REFLECT → { size by tier, every (seconds between captures), pmrem (the environment's own size, made
+//   from the cube: ./spaceEnvironment.js's `size`), gain }
 // reflectTier({ small, level }) → its row of SKY_REFLECT (every level has one: Low's small and slow)
 // captureClock({ every }) → { tick(dt, { ready, soon }) → the face to draw this
 //   frame (0 … 5) or -1, whole() → true once, after the sixth face of a capture } (pure)
@@ -35,12 +36,16 @@
 import * as THREE from 'three';
 
 export const SKY_REFLECT = Object.freeze({
-  high: Object.freeze({ size: 256, every: 3 }),
-  mid: Object.freeze({ size: 128, every: 6 }),
+  // (Ultra's own: twice High's texels a side and its environment made at that size too, so a mirror-smooth
+  // face shows the band's lanes and a near ship's lines rather than High's blur; taken every 2 s. About
+  // 55 MB more than High's: the half-float cube and its depth, and the PMREM with its ping-pong)
+  ultra: Object.freeze({ size: 512, every: 2, pmrem: 512 }),
+  high: Object.freeze({ size: 256, every: 3, pmrem: 256 }),
+  mid: Object.freeze({ size: 128, every: 6, pmrem: 256 }),
   // (Low takes the same sky and what's near at Mid's texels, half as often (at 32 texels a face the sun's
   // disc filled whole texels and flooded every reflection, its shade near white): the light in a
   // hull's shade out in space is what this cube reflects, so without it Low's ship is another picture)
-  low: Object.freeze({ size: 128, every: 12 }),
+  low: Object.freeze({ size: 128, every: 12, pmrem: 256 }),
   // (how bright the sky is in what metal reflects, against what it is on the
   // screen: once twice over, for the hull to catch the stars; in the one picture the sky's own light, as
   // it is seen, so a nebula is no brighter, and no pinker, on stone than in the sky)
@@ -49,7 +54,8 @@ export const SKY_REFLECT = Object.freeze({
 
 export function reflectTier({ small = false, level = null } = {}) {
   if (level === 'low') return SKY_REFLECT.low;
-  return small || level === 'mid' ? SKY_REFLECT.mid : SKY_REFLECT.high;
+  if (small || level === 'mid') return SKY_REFLECT.mid;
+  return level === 'ultra' ? SKY_REFLECT.ultra : SKY_REFLECT.high;
 }
 
 const FACES = 6;

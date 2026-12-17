@@ -81,6 +81,7 @@ import { seeded } from '../seeded';
 import { CLIPS, forFigure, heading } from './clipLibrary';
 import { rotateWorld } from './ik';
 import { createLocomotion } from './locomotion';
+import { closeLoop } from './loopSeam';
 
 export const MESHY_MASKS = {
   // (and the 2017 game's chest and neck, Spine1, Spine2, Neck, Neck1: a body
@@ -209,6 +210,8 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
   for (const n of LOCO) {
     const a = actionOf(n);
     if (!a) continue;
+    // (a cycle whose last frame is not its first hitches once a turn: loopSeam.js)
+    closeLoop(a.getClip());
     a.play();
     a.setEffectiveWeight(Object.keys(act).length ? 0 : 1);
     a.time = rand() * a.getClip().duration;
@@ -261,6 +264,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
       const a = e.action;
       if (a) {
         a.reset();
+        if (!once) closeLoop(a.getClip());
         a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
         a.clampWhenFinished = true;
         a.timeScale = 1;
@@ -381,6 +385,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
     const a = s.action;
     if (a) {
       a.reset();
+      if (loop) closeLoop(a.getClip());
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.clampWhenFinished = true;
       a.timeScale = speed;
@@ -622,6 +627,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
         got.set(name, clip);
         const old = actions[name] ?? null;
         if (LOCO.includes(name)) {
+          closeLoop(clip);
           const a = mixer.clipAction(clip);
           a.play();
           a.setEffectiveWeight(old ? old.getEffectiveWeight() : 0);

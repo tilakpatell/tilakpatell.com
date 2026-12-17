@@ -1,0 +1,5 @@
+# A 2017 head’s skin is not a mirror
+
+**The game’s heads, at the loader** (2026-12-16, `claude/walrus-head-not-metal`). `src/lib/three/walrus.js` (`skinFinish`, `SKIN_MATERIAL`, `SKIN_ROUGHNESS`; `walrusSkin.test.js`, 3 tests), called by `loadWalrusBody` on every body it hands out.
+
+The Star Destroyer’s crew, met close up under a room’s lamps, had pale bars across a dark head. The head’s colour map is a good face; the fault is its packed map, whose roughness and metal channels are empty (their means 0.00 to 0.01 on the officer’s, the rebel’s and the Hoth trooper’s `mat_head`, against 0.66 to 0.83 of roughness on the same bodies’ cloth): cut from the game’s normal-and-smoothness map, it reads as a mirror, and the bars are the lamps in it. Every body whose material is named `mat_head` now gets a skin’s finish in place of those two channels (no metal, roughness 0.58), once, on the cached file’s own material, so it is the same wherever the body is drawn. Cloth, armour, helmets and headgear are untouched.

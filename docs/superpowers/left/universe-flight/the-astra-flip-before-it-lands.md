@@ -4,5 +4,4 @@
 
 Still open:
 
-- **A saved spot on a world that is now a giant or a greenhouse has no ground.** Of the thirteen seeded worlds, `e:1,0:0:0`, `e:1,0:0:4` and `e:1,0:2:0` are soft under Astra: `landingOf` gives no landing and the visit starts over the deck. Builds there cannot be seated again. Proposed to the orchestrator: they stay stored and unshown, and the visit says once that the ground here is gone.
 - The judge’s verdict, on this branch.

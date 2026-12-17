@@ -353,7 +353,13 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
       g.fill();
       continue;
     }
-    if (!poly(g, r.points, r.id !== 'orbit')) continue;
+    if (r.id === 'cloud') {
+      // (a volume of bodies, the belt's or the Kuiper belt's: its points, faint, so where many lie it reads thick)
+      g.fillStyle = r.tone === 'kuiper' ? 'rgba(170, 190, 215, 0.38)' : 'rgba(205, 188, 160, 0.42)';
+      for (const [x, y] of r.points) g.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+      continue;
+    }
+    if (!poly(g, r.points, r.id !== 'orbit' && r.id !== 'heliopause')) continue;
     if (r.id === 'home') {
       g.fillStyle = 'rgba(255, 200, 120, 0.055)';
       g.fill();
@@ -371,6 +377,10 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
       g.strokeStyle = `rgba(${INK.major}, 0.36)`;
       g.lineWidth = 1;
       g.setLineDash([]);
+    } else if (r.id === 'heliopause') {
+      g.strokeStyle = 'rgba(140, 200, 255, 0.22)';
+      g.lineWidth = 1;
+      g.setLineDash([6, 6]);
     } else if (r.id === 'belt') {
       g.strokeStyle = 'rgba(190, 176, 150, 0.26)';
       g.lineWidth = 5;

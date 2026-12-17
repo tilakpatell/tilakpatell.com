@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ASTRA } from '../../lib/three/filmTone';
-import { plateMean, readSkyLevel, skyLevelOf } from './skyLevel';
+import { SHADE_FLOOR, plateMean, readSkyLevel, shadeFloor, skyLevelOf } from './skyLevel';
 
 const flat = (w, h, rgb) => {
   const px = new Uint8Array(w * h * 4);
@@ -36,5 +36,22 @@ describe('the sky’s own light on a face in shade', () => {
   it('is nothing to go by without a picture or a page', () => {
     expect(readSkyLevel(null, 2.35)).toBe(null);
     expect(readSkyLevel({ image: { width: 4, height: 2 } }, 2.35, null)).toBe(null);
+  });
+  it('holds a shade at the floor in open space, in the sky’s own colour', () => {
+    const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const faint = [0.0078, 0.0071, 0.0068]; // (the Milky Way's glow, sky-glow.webp's, at the key's 2.35)
+    const held = shadeFloor(faint, 2.35);
+    expect(luma(held)).toBeCloseTo(SHADE_FLOOR * 2.35, 9);
+    expect(held[0] / held[2]).toBeCloseTo(faint[0] / faint[2], 9);
+    // (a sky brighter than the floor is its own; none at all is a grey floor)
+    expect(shadeFloor([0.2, 0.2, 0.2], 2.35)).toEqual([0.2, 0.2, 0.2]);
+    expect(shadeFloor([0, 0, 0], 2.35)).toEqual([SHADE_FLOOR * 2.35, SHADE_FLOOR * 2.35, SHADE_FLOOR * 2.35]);
+  });
+  it('lifts a mid-grey hull’s shade off black and keeps it under the old fill', () => {
+    const enc = (v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+    const shade = (albedo) => enc(((albedo * SHADE_FLOOR * 2.35) / Math.PI) * ASTRA.exposure);
+    expect(shade(0.5)).toBeGreaterThanOrEqual(28);
+    expect(shade(0.5)).toBeLessThan(47);
+    expect(shade(0.3)).toBeGreaterThanOrEqual(20);
   });
 });

@@ -22,11 +22,11 @@ export function lineFrom({ ships = [], fighters = [] } = {}, { range = 5200, squ
       if (i % 2) z = -(ahead += gap);
       else z = astern += gap;
     } else ahead = astern = s.metres * 0.75;
-    out.push({ id: `${s.kind}-${i + 1}`, kind: s.kind, name: s.name ?? null, small: false, at: [range, ((i % 3) - 1) * 220, z], velocity: [0, 0, -18], radius: s.metres * 0.32, metres: s.metres, hull: Math.round(s.metres * STRENGTH.hull), shields: Math.round(s.metres * STRENGTH.shields) });
+    out.push({ id: `${s.kind}-${i + 1}`, kind: s.kind, name: s.name ?? null, small: false, at: [range, ((i % 3) - 1) * 120, z], velocity: [0, 0, -18], radius: s.metres * 0.32, metres: s.metres, guns: s.guns ?? null, fire: s.fire ?? null, hull: Math.round(s.metres * STRENGTH.hull), shields: Math.round(s.metres * STRENGTH.shields) });
   });
   for (let i = 0; i < squadron && fighters.length; i++) {
     const f = fighters[i % fighters.length];
-    out.push({ id: `${f.kind}-f${i + 1}`, kind: f.kind, name: null, small: true, at: [0, 0, 0], velocity: [0, 0, 0], radius: Math.max(6, f.metres * 0.6), metres: f.metres, hull: STRENGTH.fighter, shields: 0, orbit: { round, r: 700 + (i % 3) * 180, rate: 0.16 + (i % 2) * 0.05, phase: (i / squadron) * Math.PI * 2, lift: 260 } });
+    out.push({ id: `${f.kind}-f${i + 1}`, kind: f.kind, name: null, small: true, at: [0, 0, 0], velocity: [0, 0, 0], radius: Math.max(6, f.metres * 0.6), metres: f.metres, fire: f.fire ?? null, hull: STRENGTH.fighter, shields: 0, orbit: { round, r: 700 + (i % 3) * 180, rate: 0.16 + (i % 2) * 0.05, phase: (i / squadron) * Math.PI * 2, lift: 260 } });
   }
   return out;
 }

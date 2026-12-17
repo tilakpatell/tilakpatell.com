@@ -12,6 +12,8 @@ The owner, 2026-12-15: “The current space combat is lackluster and targetting 
 
 - [`2026-12-15-before-the-pilot.json`](2026-12-15-before-the-pilot.json) and [`2026-12-15-the-pilot.json`](2026-12-15-the-pilot.json): the lead’s piece flown again with the bot’s shields as the map’s are on Normal (a hit costs 1.1 of its damage; mending starts five seconds after the last, where the tables above took 1 and 3), and the enemy pilot’s piece (§5) the same way. Four fighters by mouse: head-on 33% → 24%, struck a minute 15.9 → 15.9, downed 0 → 3 of 24. An ace by mouse: head-on 25% → 17%, downed 0 → 3, its kill 36 s → 67 s.
 
+- [`proof-2026-12-15/`](proof-2026-12-15/README.md): the first pictures and frame times of the fight from the owner’s RTX 5090 (`scripts/combat-shots.mjs`), with what they show: flat bolts that light nothing, flat orange sparks, TIEs that read as wire frames, a HUD that does not grow with a 4K screen.
+
 ## How it was taken
 
 ```

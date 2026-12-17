@@ -11,7 +11,7 @@
 // line.
 
 import { PALETTE } from '../palette';
-import { reachOf, shellArcs } from './outline';
+import { reachOf, shellArcs, shellSet } from './outline';
 
 // a cloud is near (marched finely, its young stars in) within NEAR_UNITS
 // of its edge, and never further than NEAR radii: a small cloud from a
@@ -114,7 +114,7 @@ const smoothstep = (a, b, x) => {
 export function envelope(form, p, seed = null) {
   const f = FORMS[form] ?? FORMS.cloud;
   const k = seed ? 1 / reachOf(form === 'vortex' || form === 'rift' ? [p[0], 0, p[2]] : p, seed) : 1;
-  const rho = k * Math.hypot(p[0], p[1] / f.flat, p[2]);
+  const rho = k * (seed && form === 'shell' ? shellSet(p, seed) : 1) * Math.hypot(p[0], p[1] / f.flat, p[2]);
   if (rho >= 1) return 0;
   const gas = (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
   return seed && form === 'shell' ? gas * shellArcs(p, seed) : gas;
@@ -191,6 +191,15 @@ export function frontMean(f, f0, k, sharp = 1, before = null) {
 // never more than the near) where the cloud has a slot of its own
 // (index.js: the clouds nearest, marched apart at a share of the frame),
 // tapering to the far steps by MID_OUT radii.
+// The work of a cloud's march, in samples of its gas for each pixel of the frame, with the frame full of its gas
+// (inside it: no ray ends early, a nebula hides almost nothing): its slot's share of the frame each way, squared,
+// times its near steps, times the sample and the steps toward its star taken at every LIGHT_EVERY-th of them
+// (nursery.js's nebLitWas). The owner: "super laggy inside"; Ultra's was 263 a pixel, and 158 with the light kept
+// between. INSIDE_MOST is each level's budget, held by rules.test.js.
+export const LIGHT_EVERY = 2;
+export const marchWork = (row) => row.scale * row.scale * row.nearSteps * (1 + row.lightSteps / LIGHT_EVERY);
+export const INSIDE_MOST = Object.freeze({ low: 8, mid: 30, high: 45, ultra: 160 });
+
 export const MID_STEPS = 16;
 export const SLOT_STEPS = 24;
 export const MID_IN = 4;
@@ -235,6 +244,11 @@ export function skyShare(dist, r) {
   if (Math.abs(1 - x) < 1e-9) return 0.5;
   return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
 }
+// How much of a filled ball's gas a form holds along a line through it: a remnant's is a hollow shell, its gas
+// between FORMS.shell.inner and .outer of its reach, so from inside it the eye is ringed by a shell's gas, not a ball's.
+// Taken as a ball's, the eye adapted to a quarter at a remnant's middle and its faint face-on sheets went black (the
+// orchestrator, from the RTX 5090: "inside 0.6 radii the Veil is all but gone, a few faint wisps on black").
+export const columnOf = (form) => (form === 'shell' ? FORMS.shell.outer - FORMS.shell.inner : 1);
 export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
 
 // the cloud you are in, the deepest of those that hold you, and how deep

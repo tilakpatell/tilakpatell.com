@@ -18,20 +18,22 @@ import { MOONS } from '../universe/universes';
 
 export const CURVE_EDGE = 6000;
 export const OLD_POCKET = Object.freeze([0, 0, -66000]);
-// each world's place round the Citadel: layout.js's spiral, 900 out and 450
-// more each, a golden angle round from the last and up and down by up to 300
-// (places.test.js holds them to it while the map still lays them)
+// each world's place round the Citadel: layout.js's spiral, 900 out and 510
+// more each, a golden angle round from the last and 460 below or above the
+// plane by turns (since 2026-12-16, when the worlds were drawn at their own
+// sizes: universes.js's MOONS; places.test.js holds them to it while the map
+// still lays them)
 const AT = {
-  gazorpazorp: [559.4, 252.4, 705],
-  squanch: [-1333.1, -76.7, -212.9],
-  birdworld: [1502.4, -139.4, -991.3],
-  gearworld: [-547.7, 282.2, 2182.3],
-  pluto: [-1284.3, -276.8, -2375],
-  snakeplanet: [2976.5, 126.1, 1031],
-  nuptia: [-3304.2, 90.9, 1429],
-  resort: [1655.1, -260.2, -3696.4],
-  cronenberg: [1418.3, 292.7, 4270.6],
-  purge: [-4323.7, -171.6, -2410.1],
+  gazorpazorp: [559.4, -460, 705],
+  squanch: [-1392.4, 460, -222.4],
+  birdworld: [1602.6, -460, -1057.4],
+  gearworld: [-591.6, 460, 2356.9],
+  pluto: [-1398.5, -460, -2586.1],
+  snakeplanet: [3260, 460, 1129.2],
+  nuptia: [-3634.7, -460, 1571.9],
+  resort: [1826.7, 460, -4079.7],
+  cronenberg: [1569.6, -460, 4726.2],
+  purge: [-4795.3, 460, -2673],
 };
 
 // (a world's reach: how far round it counts as being at it, as the map's 1.4)

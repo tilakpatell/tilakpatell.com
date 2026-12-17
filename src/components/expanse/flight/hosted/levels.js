@@ -7,8 +7,9 @@
 // resolve: that would be another picture.
 //
 // The switches of Astra's lifted picture (its src/elevate.js, read from
-// `globalThis.__ASTRA_ELEVATE__` as its modules load) are named here by
-// level. Every level names the same ones: a switch is part of the picture,
+// `globalThis.__ASTRA_ELEVATE__` as its first module loads, which is why the
+// list itself is set by src/lib/space/astraSwitches.js, before any
+// import of Astra's) are named here by level. Every level names the same ones: a switch is part of the picture,
 // and a level that cannot afford one is given fewer steps of it inside
 // Astra, never the picture without it. A switch that moves the ground
 // (elevate.js's TERRAIN_ELEVATIONS) must be on at every level or none, or
@@ -41,7 +42,20 @@
 // evaluations a pixel a frame in cloud at Ultra against the baseline's 135;
 // the sun taps fall with Astra's quality (3 on Low), and a device without
 // half-float targets keeps the baseline march (src/astra/cloudgate.js).
-const ELEVATE = Object.freeze(['plants', 'sea-optics', 'air', 'clouds']);
+//
+// `relief`, `dunes` and `cover` (2026-12-16, on the owner's "it looks like a
+// painted texture for the ground", and his ruling of 2026-12-15 that features
+// land before their desktop pictures): the ground's detail from 6 km down to
+// 0.75 m, the same function at every distance (src/astra/relief.js); sand
+// seas on a dry world's flat provinces; and the near ground's scanned layers
+// by slope, height, wetness and biome (src/astra/cover.js). `relief` and
+// `dunes` move the ground, so they are on at every level and in every thread
+// (lib/space/astraSwitches.js) and the ground's version is 9: a saved build
+// takes its height again (buildRules.js's grounded). Their frame time on a
+// graphics chip is the desktop run's to say; no draw call or triangle is
+// added (the ground is still Astra's one program).
+
+import { ELEVATE } from '../../../../lib/space/astraSwitches.js';
 
 export const LEVEL = Object.freeze({
   low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),

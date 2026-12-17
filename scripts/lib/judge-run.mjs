@@ -81,6 +81,23 @@ export function plan(giant) {
   ];
 }
 
+/**
+ * The water's own views (the water lane's proof, scripts/astra-water-proof.mjs): from orbit, from
+ * 1 km over the sea looking at the coast, from 20 m over the shallows looking at the shore, and on
+ * the beach at eye height looking out to sea. The coast is found by the host (host.js's `coast`).
+ * Every view at noon on Ultra then on Low (the same picture, made to run), and the sea and the
+ * beach again at dusk on Ultra, for the sky in the water.
+ */
+export const WATER_VIEWS = ['orbit', 'coast-1km', 'sea-20m', 'beach'];
+export function waterPlan() {
+  return [
+    ...WATER_VIEWS.map((view) => ({ quality: 'ultra', view, time: 'noon' })),
+    ...WATER_VIEWS.map((view) => ({ quality: 'low', view, time: 'noon' })),
+    { quality: 'ultra', view: 'sea-20m', time: 'dusk' },
+    { quality: 'ultra', view: 'beach', time: 'dusk' },
+  ];
+}
+
 /** A shot the measures may read: captured, and not captured before its camera settled. */
 export function usable(shot) {
   return !!shot.ok && shot.settled !== false;
@@ -137,3 +154,7 @@ export function verdict(worlds, records, faults) {
   if (high) why.push(`${high} high fault${high === 1 ? '' : 's'}`);
   return { complete, measured: whole, part, notMeasured, high, switchMayFlip: complete && high === 0, why: why.join('; ') || 'the survey is complete and reports no high fault' };
 }
+
+// The survey's own worlds: worlds.json less its `named` rows (a named world drawn as the site makes it), which are
+// judged only when asked for by name, into their own folder, so the survey's verdict is always over the same list.
+export const surveyWorlds = (worlds) => worlds.filter((w) => !w.named);

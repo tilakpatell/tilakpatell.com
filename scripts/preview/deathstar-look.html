@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Death Star look</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- The first Death Star as the galaxy loads it (galaxy/models.js: the file the level loads, finishShip
+         and its trench on Ultra, galaxy/deathStarTrench.js), 34 in radius as the galaxy's systems
+         place it, under one sun, from the galaxy's own lens (34° tall), for
+         scripts/deathstar-look-shots.mjs (through the dev server):
+           ?level=ultra|high|mid|low&view=whole|trench|dish|hull|dive&w=1920&h=1080
+           &old=1: the trench run's channel in its own 128-pixel map, as main drew it before its plating
+         window.__done once the frame is drawn; document.title its numbers; window.__ds its scene, renderer and camera. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { finishShip } from '/src/components/galaxy/models.js';
+      import { DS_SEGMENTS } from '/src/components/galaxy/deathStarLook.js';
+      import { createTrench } from '/src/components/universe/trench.js';
+
+      const q = new URLSearchParams(location.search);
+      const level = q.get('level') ?? 'ultra';
+      const W = Number(q.get('w') ?? 1920);
+      const H = Number(q.get('h') ?? 1080);
+      // (the file each level loads: HD_MAPS on Ultra, the plain cut on High, its lighter cut on Mid and Low)
+      const url = { ultra: '/models/universe/death-star.hq.glb', high: '/models/universe/death-star.glb' }[level] ?? '/models/universe/death-star.lo.glb';
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W, H);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.shadowMap.enabled = true;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#020306');
+      const pm = new THREE.PMREMGenerator(renderer);
+      scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.12;
+      const sun = new THREE.DirectionalLight('#fff3e2', 3.2);
+      scene.add(sun, sun.target);
+
+      const gltf = await gltfLoader().loadAsync(url);
+      const root = gltf.scene;
+      await finishShip('deathstar', root, { url });
+      let dressed = 0;
+      root.traverse((o) => o.userData.dsTrench && dressed++);
+      const box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3());
+      const r = 34;
+      const k = (2 * r) / Math.max(size.x, size.y, size.z);
+      const holder = new THREE.Group();
+      root.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-1);
+      holder.add(root);
+      holder.scale.setScalar(k);
+      scene.add(holder);
+
+      // where each view stands: the camera and what it looks at, the station's middle at the origin
+      // (the trench's middle 1.0° south, his colour map's; the dish 20.5° north, toward +z)
+      const lat = (d) => (d * Math.PI) / 180;
+      const onHull = (la, lo, up) => new THREE.Vector3(Math.cos(lat(la)) * Math.sin(lat(lo)), Math.sin(lat(la)), Math.cos(lat(la)) * Math.cos(lat(lo))).multiplyScalar(r + up);
+      const views = {
+        whole: [new THREE.Vector3(70, 30, 95), new THREE.Vector3(0, 0, 0), [1, 0.5, 0.6]],
+        // down the trench, from 1.2 units above its rim
+        trench: [onHull(-1.0, 60, 1.2), onHull(-1.6, 72, -0.4), [0.6, 0.55, 1]],
+        // over the dish, from a chase camera's height
+        dish: [onHull(12, 14, 9), onHull(20.5, 0, -2), [0.3, 0.8, 1]],
+        // a pass low over the plain hull
+        hull: [onHull(38, -40, 1.2), onHull(36, -30, 0), [-0.4, 1, 0.5]],
+        // down in the trench, where the ship flies, 1.5 units under the rim
+        dive: [onHull(0, 60, -1.5), onHull(0, 70, -1.6), [0.5, 0.9, 0.3]],
+      };
+      const [from, to, sunDir] = views[q.get('view') ?? 'whole'];
+      sun.position.set(...sunDir).normalize().multiplyScalar(200);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      const sc = sun.shadow.camera;
+      sc.left = sc.bottom = -40;
+      sc.right = sc.top = 40;
+      sc.near = 100;
+      sc.far = 300;
+      const cam = new THREE.PerspectiveCamera(34, W / H, 0.05, 2000);
+      cam.position.copy(from);
+      cam.up.copy(from).normalize();
+      if (q.get('view') === 'whole') cam.up.set(0, 1, 0);
+      cam.lookAt(to);
+      // the trench run's model laid round as galaxy/world.js lays it, its sections near the camera shown (on
+      // &old=1 in the model's own 128-pixel map, its plating never coming: trenchPlating.js)
+      {
+        const noPlating = () => Promise.reject(new Error('old'));
+        const trench = createTrench({ at: [0, 0, 0], r, trench: { segments: DS_SEGMENTS } }, { level, ...(q.get('old') === '1' ? { loadMap: noPlating } : {}) });
+        scene.add(trench.group);
+        trench.wake();
+        for (let i = 0; i < 600 && !trench.ready; i++) await new Promise((go) => setTimeout(go, 50));
+        trench.near(cam.position);
+        trench.group.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+        // (the plating's maps come in after the model: wait for the channel's material to change)
+        if (q.get('old') !== '1')
+          for (let i = 0; i < 600; i++) {
+            let plated = false;
+            trench.group.traverse((o) => o.isMesh && /plated/.test(o.material.name) && (plated = true));
+            if (plated) break;
+            await new Promise((go) => setTimeout(go, 50));
+          }
+      }
+      let tris = 0;
+      scene.traverse((o) => o.isMesh && o.visible && (tris += ((o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3) * (o.count ?? 1)));
+      renderer.render(scene, cam);
+      renderer.render(scene, cam);
+      const gl = renderer.getContext();
+      document.title = JSON.stringify({ level, url, tris, calls: renderer.info.render.calls, dressed, programs: renderer.info.programs.length, err: gl.getError() });
+      window.__ds = { scene, renderer, cam, again: () => renderer.render(scene, cam) }; // (for a check to look inside)
+      window.__done = true;
+    </script>
+  </body>
+</html>

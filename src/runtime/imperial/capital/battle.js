@@ -12,11 +12,21 @@
 //     event: { type: 'hit' | 'kill' | 'spent', at, kind, foe, shield: bool }
 //     A bolt strikes the first foe whose sphere its step crosses. An ion bolt takes shields and
 //     nothing else; a heavy bolt takes shields first and hull after; a point-defence bolt harms only
-//     a fighter. A bolt is spent at RANGE metres flown.
+//     a fighter. A bolt is spent at RANGE metres flown. A point-defence bolt of the ship's is flak: one
+//     that passes within FLAK.reach of a fighter without striking it bursts there, and the fighter
+//     takes FLAK.share of its damage, less the further off it passed (event: { type: 'hit' | 'kill',
+//     flak: true, at, kind, foe }), so the ship's guns can meet a fighter they could never strike square
 //   addFriend(battle, { id, kind, at, target }) → friend   one of the ship's own fighters, sent at a foe:
 //     it flies to within FRIEND.range of it and fires its own guns (BOLTS.fighter) every FRIEND.every
 //     seconds until the foe is gone, then holds where it is
 //   A foe with `held` set (a point's velocity: () => [x, y, z]) moves as that point does: a tractor's hold.
+//   A bolt laid on one of a foe's guns (bolt.part: its index) passes through the ship's sphere and
+//     strikes only that gun, within PART_REACH of the ship's length of its mount: the ship's shields
+//     take it first while they stand, then the gun's own health (foe.gunHealth); a gun at nought is
+//     out, fires no more, and the event says so: { type: 'part', part, out, foe }
+//   gunWorks(foe, i) → bool
+//   gunAt(foe, i) → [x, y, z]   where the foe's own gun `i` stands in space (foe.guns: its model's mounts,
+//     a unit-long ship's frame); its middle where it has none
 //   foeById(battle, id) → foe | null; nearest(battle, at, pick) → the nearest foe `pick` allows | null
 
 import { KINDS } from '../../../lib/capital/batteries';
@@ -25,6 +35,15 @@ import { KINDS } from '../../../lib/capital/batteries';
 export const BOLTS = Object.freeze({ ...KINDS, fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }) });
 
 export const RANGE = 14000;
+
+// point defence as flak: how near a passing bolt must come to a fighter to burst on it, and what share
+// of its damage a burst at no distance does (falling to nothing at the edge)
+export const FLAK = Object.freeze({ reach: 22, share: 0.8 });
+
+// a foe's gun as a part: its health, and how near a bolt laid on it must pass (a share of the ship's length, PART_MIN at least)
+export const GUN_HEALTH = 60;
+export const PART_REACH = 0.012;
+export const PART_MIN = 12;
 
 export const FRIEND = Object.freeze({ speed: 320, range: 900, every: 0.4 });
 
@@ -36,8 +55,8 @@ export function addFriend(battle, { id, kind, at, target }) {
   return friend;
 }
 
-export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null }) {
-  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit };
+export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null, metres = null, guns = null, fire = null }) {
+  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit, metres, guns, fire, shot: 0, gunHealth: guns ? guns.map(() => GUN_HEALTH) : null };
   battle.foes.push(foe);
   return foe;
 }
@@ -47,6 +66,21 @@ export function spawnBolt(battle, { kind, at, velocity, by = 'ship' }) {
   battle.bolts.push(bolt);
   return bolt;
 }
+
+// where a foe's own gun `i` stands in space: its mount (a unit-long ship's frame, bow −z) at the
+// ship's metres, turned to the way the ship heads (its velocity's, level; bow −z when it lies still)
+export function gunAt(foe, i) {
+  const g = foe.guns?.[i];
+  if (!g) return [...foe.at];
+  const m = foe.metres ?? foe.radius * 3;
+  const still = Math.hypot(foe.velocity[0], foe.velocity[2]) < 1e-6;
+  const yaw = still ? 0 : Math.atan2(foe.velocity[0], -foe.velocity[2]);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const x = g[0] * m, y = g[1] * m, z = g[2] * m;
+  return [foe.at[0] + x * c - z * s, foe.at[1] + y, foe.at[2] + x * s + z * c];
+}
+
+export const gunWorks = (foe, i) => !foe.gunHealth || foe.gunHealth[i] > 0;
 
 export const foeById = (battle, id) => battle.foes.find((f) => f.id === id) ?? null;
 
@@ -106,6 +140,29 @@ function strike(bolt, foe) {
   return true;
 }
 
+// the nearest fighter a flak bolt passes within FLAK.reach of over its step (the foe's own motion taken
+// off), where along the step it is nearest and how far off: { foe, d, at } | null
+function flakOn(bolt, foes, dt) {
+  let best = null;
+  for (const foe of foes) {
+    if (!foe.small || foe.hull <= 0) continue;
+    const px = bolt.at[0] - foe.at[0], py = bolt.at[1] - foe.at[1], pz = bolt.at[2] - foe.at[2];
+    const vx = (bolt.velocity[0] - foe.velocity[0]) * dt, vy = (bolt.velocity[1] - foe.velocity[1]) * dt, vz = (bolt.velocity[2] - foe.velocity[2]) * dt;
+    const a = vx * vx + vy * vy + vz * vz;
+    const raw = a > 1e-12 ? -(px * vx + py * vy + pz * vz) / a : 0;
+    // (still closing at the step's end: it may yet strike square, or pass nearer, next step)
+    if (raw >= 1) continue;
+    const u = Math.max(0, raw);
+    const d = Math.hypot(px + vx * u, py + vy * u, pz + vz * u);
+    if (d <= FLAK.reach && (!best || d < best.d)) {
+      best = { foe, d, at: [bolt.at[0] + bolt.velocity[0] * dt * u, bolt.at[1] + bolt.velocity[1] * dt * u, bolt.at[2] + bolt.velocity[2] * dt * u] };
+    }
+  }
+  return best;
+}
+
+const spot = { at: [0, 0, 0], velocity: [0, 0, 0], radius: 1 };
+
 export function stepBattle(battle, dt) {
   const t = Math.max(0, dt);
   const events = [];
@@ -113,17 +170,49 @@ export function stepBattle(battle, dt) {
   const kept = [];
   for (const bolt of battle.bolts) {
     let first = null, at = 2;
-    if (bolt.by === 'ship') {
+    let part = false;
+    if (bolt.by === 'ship' && bolt.part != null) {
+      // laid on one gun: only that gun stops it
+      const foe = battle.foes.find((f) => f.id === bolt.foe);
+      if (foe?.guns?.[bolt.part] && gunWorks(foe, bolt.part)) {
+        spot.at = gunAt(foe, bolt.part);
+        spot.velocity = foe.velocity;
+        spot.radius = Math.max(PART_MIN, (foe.metres ?? foe.radius * 3) * PART_REACH);
+        const u = crosses(bolt, spot, t);
+        if (u >= 0) at = u, first = foe, part = true;
+      }
+    } else if (bolt.by === 'ship') {
       for (const foe of battle.foes) {
         const u = crosses(bolt, foe, t);
         if (u >= 0 && u < at) at = u, first = foe;
       }
+    }
+    if (first && part) {
+      const where = [bolt.at[0] + bolt.velocity[0] * t * at, bolt.at[1] + bolt.velocity[1] * t * at, bolt.at[2] + bolt.velocity[2] * t * at];
+      const k = BOLTS[bolt.kind];
+      const shield = first.shields > 0;
+      const through = k.against === 'shields' ? 0 : Math.max(0, k.damage - first.shields);
+      first.shields = Math.max(0, first.shields - k.damage);
+      first.gunHealth[bolt.part] = Math.max(0, first.gunHealth[bolt.part] - through);
+      events.push({ type: 'part', at: where, kind: bolt.kind, foe: first, part: bolt.part, shield, out: first.gunHealth[bolt.part] <= 0 });
+      continue;
     }
     if (first) {
       const where = [bolt.at[0] + bolt.velocity[0] * t * at, bolt.at[1] + bolt.velocity[1] * t * at, bolt.at[2] + bolt.velocity[2] * t * at];
       const shield = first.shields > 0;
       if (strike(bolt, first)) events.push({ type: first.hull <= 0 ? 'kill' : 'hit', at: where, kind: bolt.kind, foe: first, shield });
       else events.push({ type: 'spent', at: where, kind: bolt.kind, foe: first, shield: false });
+      continue;
+    }
+    const burst = bolt.by === 'ship' && bolt.part == null && BOLTS[bolt.kind]?.small ? flakOn(bolt, battle.foes, t) : null;
+    if (burst) {
+      const k = BOLTS[bolt.kind];
+      const dealt = k.damage * FLAK.share * (1 - burst.d / FLAK.reach);
+      const shield = burst.foe.shields > 0;
+      const through = Math.max(0, dealt - burst.foe.shields);
+      burst.foe.shields = Math.max(0, burst.foe.shields - dealt);
+      burst.foe.hull = Math.max(0, burst.foe.hull - through);
+      events.push({ type: burst.foe.hull <= 0 ? 'kill' : 'hit', flak: true, at: burst.at, kind: bolt.kind, foe: burst.foe, shield });
       continue;
     }
     for (let i = 0; i < 3; i++) bolt.at[i] += bolt.velocity[i] * t;

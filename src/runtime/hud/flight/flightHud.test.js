@@ -65,6 +65,18 @@ describe('the flight HUD’s writer', () => {
     hud.place(root, f);
     expect(lead.at['--q']).toBe('0.20');
   });
+  it('places the sight’s layer with the overlay, puts it away without, and marks the root while it draws the corners', () => {
+    const calls = [];
+    const layer = { place: (f) => (calls.push('place'), (f.layered = true)), hide: () => calls.push('hide') };
+    const root = Object.assign(el(), { querySelector: () => null, querySelectorAll: () => [] });
+    const hud = createFlightHud({ distText, layer });
+    const f = Object.assign(createFrame(), { on: true, rect: { x: 0, y: 0, w: 1440, h: 900 } });
+    hud.place(root, f);
+    hud.place(null, f);
+    expect([calls, root.at['data-layered']]).toEqual([['place', 'hide'], true]);
+    // (placed once the record is whole: the pip's halves as the overlay drew them handed on)
+    expect(f.lead.eased).toBe(1);
+  });
   it('draws the missile lock’s ring: filling as it acquires, whole once locked', () => {
     const { $, f, again } = setUp();
     Object.assign(f.lock, { missile: 'acquiring', acq: 0.25 });

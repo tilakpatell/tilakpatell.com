@@ -105,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false, none = false, envDiffuse = false, skyBase = null } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -147,20 +147,52 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
     detail,
     hero: () => ship,
     hide: () => [],
-    worlds: { near: () => (also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
+    worlds: { near: () => (none ? [] : also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
     reflect,
     touch,
     skyLevel,
+    envDiffuse,
+    skyBase,
     ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
 
 describe('the space light on the map', () => {
+  it('with the captured sky lighting the shade, the probe carries only what the floor adds over the sky', () => {
+    const floored = [0.1, 0.1, 0.1];
+    const bare = [0.0073, 0.0071, 0.0068];
+    const { light } = setUp('high', { skyLevel: () => floored, skyBase: () => bare, envDiffuse: true, none: true });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    const mean = shMean(light.probe.sh.coefficients.map((v) => v.toArray()));
+    for (let i = 0; i < 3; i++) expect(mean[i]).toBeCloseTo(floored[i] - bare[i], 6);
+  });
+  it('from scratch, lights the shade by the captured sky and keeps the sky off the probe, so it is counted once', () => {
+    const sky = [0.01, 0.01, 0.012];
+    const { light } = setUp('high', { skyLevel: () => sky, envDiffuse: true, none: true });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    const sh = light.probe.sh.coefficients.map((v) => v.toArray());
+    expect(Math.max(...shMean(sh).map(Math.abs))).toBeLessThan(1e-9);
+    const main = setUp('high', { skyLevel: () => sky, none: true });
+    main.light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(0);
+  });
+  it('takes a near world’s light on its probe on every level, Low too', () => {
+    for (const detail of ['low', 'mid', 'high', 'ultra']) {
+      const dark = setUp(detail, { none: true });
+      dark.light.frame({ yaw: 0 });
+      const lit = setUp(detail);
+      lit.light.frame({ yaw: 0 });
+      const mean = (l) => shMean(l.probe.sh.coefficients.map((v) => v.toArray()))[1];
+      expect(mean(lit.light)).toBeGreaterThan(mean(dark.light));
+    }
+  });
   it('lights by its probe at the ambient’s level, the ambient kept as a value', () => {
-    const { scene, ambient, light } = setUp('low');
+    const { scene, ambient, light } = setUp('low', { none: true });
     expect(scene.children).toContain(light.probe);
     light.frame({ yaw: 0 });
     expect(ambient.visible).toBe(false);
@@ -373,11 +405,30 @@ describe('the light traced against the worlds', () => {
   });
 });
 
+describe('the star’s edge, and three’s PCF in its place for a look before and after', () => {
+  it('draws the map basic for the kernel, PCF with the edge off, and teaches what the house look adopts', () => {
+    const { light, renderer, house } = setUp('ultra');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    light.parts({ edge: false });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.PCFShadowMap);
+    light.parts({ edge: true });
+    light.draw(() => null);
+    expect(renderer.shadowMap.type).toBe(THREE.BasicShadowMap);
+    const m = new THREE.MeshStandardMaterial();
+    const root = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    house.adopt(root);
+    expect(m.userData.slPcss).toBe('ultra');
+  });
+});
+
 describe('the space light’s parts, for a look with and without each', () => {
   it('turns each off at once, nothing compiled again, and on again', () => {
     const { ambient, key, light, map, cube } = setUp('high');
     light.frame({ yaw: 0 });
-    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false });
+    expect(light.parts({ probe: false, finish: false, shadow: false, lights: false, trace: false })).toEqual({ probe: false, finish: false, shadow: false, lights: false, trace: false, edge: true });
     light.frame({ yaw: 0 });
     light.draw(() => null);
     expect(ambient.visible).toBe(true);

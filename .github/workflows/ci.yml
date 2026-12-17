@@ -236,6 +236,42 @@ jobs:
             vite.log
           if-no-files-found: ignore
 
+  # The light against its reference (scripts/light/bench.mjs; src/lib/light): the spheres, the shadow plate and
+  # four ships drawn by the CPU path tracer and by every real-time path in software GL at the same eye and
+  # light, red when a path has drifted further from the reference than its baseline (scripts/light/baseline.json).
+  # Run where the Worlds run: on a merge train and on main.
+  light:
+    name: Light against its reference
+    runs-on: ubuntu-24.04  # (as Worlds: Playwright's chromium)
+    timeout-minutes: 60
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/merge-train-')) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+
+      - shell: bash
+        run: |
+          CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" OUT=light node scripts/light/bench.mjs --ci 2>&1 | tee light.log
+          exit ${PIPESTATUS[0]}
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: light
+          path: |
+            light/*.png
+            light/report.*
+            light.log
+          if-no-files-found: ignore
+
   # The AI and the models (scripts/ai-e2e/README.md): the pipelines with
   # fake engines, the shipped assets, the brains, the agent's guards. A job
   # of its own so a slow contract test never holds up the first one's answer.
@@ -375,6 +411,16 @@ jobs:
         run: |
           RELAY=fake RELAY_TRACE=relay-${{ matrix.check }}.jsonl CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/online-check.mjs --${{ matrix.check }} 2>&1 | tee ${{ matrix.check }}-check.log
 
+      # one world for every player (docs/decisions/2026-12-16-one-world-per-seed.md): Astra's
+      # shader height against its CPU twin, which collision reads, on a GPU that filters exactly and
+      # on one that cuts its weights to 8 bits; and the ground's own maths (src/astra/exactmath.js) giving
+      # the pinned bits in the browser as in Node. Under a minute, on the planet-flight row only.
+      - if: ${{ !cancelled() && matrix.check == 'fly' }}
+        shell: bash
+        run: |
+          CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node src/astra/tests/height-gpu.mjs 2>&1 | tee height-gpu.log
+          CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/astra-exactmath-engines.mjs 2>&1 | tee exactmath-engines.log
+
       # the fly-to check, whatever the first came to: reported, never red (above)
       - if: ${{ !cancelled() && matrix.check == 'grid' }}
         continue-on-error: true
@@ -413,7 +459,7 @@ jobs:
     name: Gate
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [scope, ci, test, worlds, ai, ai-render, online]
+    needs: [scope, ci, test, worlds, light, ai, ai-render, online]
     if: ${{ always() }}
     steps:
       - env:

@@ -1,0 +1,3 @@
+# The voice lines' remake list, and the noisy references
+
+The 234 lines on `scripts/voices/remake.json` (a start or an end cut mid-word, or too quiet to turn up) are made again by the desktop's `voices` job once the list is on `main`: `node scripts/desktop/ask.mjs voices remake-cut-lines --note "scripts/voices/remake.json"`; then `node scripts/voices/audit.mjs` on the made lines, and a line still cut dropped from the manifest. The noise the audit hears in 765 lines, most in Han's (198 of 483) and Luke's (149 of 460), is in their references (`grab.py`): a cleaner reference for each, judged by ear, then their lines made again with `generate.py --only han,luke --force` ([the evidence](../../evidence/voice-clips/README.md)).

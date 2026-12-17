@@ -26,6 +26,8 @@ import { dress } from './deckSurface';
 export const PALETTE = Object.freeze({ black: 0x11151a, dark: 0x282e37, gun: 0x434951, light: 0x939aa4, trim: 0x747a85, paint: 0x69717c, rubber: 0x101014, deck: 0x1c2026 });
 export const LAMP = Object.freeze([0.59, 0.8, 1]);
 export const FACE = Object.freeze([2.2, 3.3, 5.1]);
+// a rail's height over the deck it guards (./shipPlan.js's SIZES.rail holds it)
+export const RAIL = 1.1;
 const KINDS = Object.freeze({ black: 'dark', dark: 'dark', gun: 'bare', light: 'painted', trim: 'bare', paint: 'painted', rubber: 'rubber', deck: 'bare' });
 const FINISH = Object.freeze({ black: [0.46, 0.27], dark: [0.46, 0.27], gun: [0.35, 0.27], light: [0.4, 0.27], trim: [0.29, 0.52], paint: [0.46, 0.27], rubber: [0.88, 0.1], deck: [0.24, 0.62] });
 

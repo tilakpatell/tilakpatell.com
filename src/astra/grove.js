@@ -15,6 +15,7 @@ import {elevated} from './elevate.js'
 import {eachCell} from './cells.js'
 import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
+import {SOURCED,LEVELS,HERBS,loadSourced,sourcedLevel,sourcedForm,herbForm,herbSpacing,herbAt} from './sourced.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
 const radial=(a,h=0)=>new V(Math.cos(a),h,Math.sin(a))
@@ -295,12 +296,15 @@ export function createGrove(texture){
  const daylight={value:1},wave={value:0},frost={value:0},wind={value:1},wet={value:0}
  const gust={value:new T.Vector2()},sunDirection={value:new V()},sunlight={value:new T.Color()}
  const humidity={value:0}
- function material(key){
+ // `own`: a sourced species' piece (sourced.js), its own colour and normal
+ // maps and roughness, wood when it is not cut out; it has no vertex colours.
+ function material(key,own=null){
   if(cache.has(key))return cache.get(key)
-  const solid=['glow','solid','crystal','heartwood'].includes(key),bark=['bark','birch','decay'].includes(key),grass=['grass','under','vine','litter','flower','pad','moss'].includes(key),map=grass||solid?null:bark?wood:texture(key)
+  const solid=!own&&['glow','solid','crystal','heartwood'].includes(key),bark=own?!own.cutout:['bark','birch','decay'].includes(key),grass=!own&&['grass','under','vine','litter','flower','pad','moss'].includes(key),map=own?own.map:grass||solid?null:bark?wood:texture(key)
   if(map)map.colorSpace=T.SRGBColorSpace
   const wax=key==='under'||key==='flower'||key==='vine'
-  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:key==='pad'?.30:key==='crystal'?.22:bark?.94:.85,side:T.DoubleSide,map,alphaTest:bark||!map?0:.34,normalMap:bark?norm:null,flatShading:key==='crystal'})
+  const mat=new T.MeshStandardMaterial({vertexColors:!own,roughness:own?own.roughness:key==='pad'?.30:key==='crystal'?.22:bark?.94:.85,side:T.DoubleSide,map,alphaTest:bark||!map?0:.34,normalMap:own?own.normal:bark?norm:null,flatShading:key==='crystal'})
+  if(own?.colour)mat.color.setRGB(...own.colour)
   mat.alphaToCoverage=!!map&&!bark
   mat.onBeforeCompile=shader=>{
     shader.uniforms.groveSun={value:shadowTarget.depthTexture}
@@ -314,7 +318,13 @@ export function createGrove(texture){
     shader.uniforms.groveHumidity=humidity
     shader.uniforms.frost=frost;shader.uniforms.wind=wind;shader.uniforms.wet=wet
     shader.vertexShader='varying vec2 leafUV;varying vec3 vGrove;uniform float tick,wind;uniform vec2 gust;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-     ${bark||solid||key==='litter'||key==='pad'?'':`
+     ${elevated('plants')&&own?`
+     // A sourced tree sways as one: nothing at the trunk, its limbs and
+     // leaves by their reach from it and their height, so leaf and twig stay joined.
+     float phase=tick*1.68+dot(instanceMatrix[3].xz+gust,vec2(.36,.24));
+     float flow=.37+.48*sin(phase)+.24*sin(phase*1.87+position.z*.88);
+     transformed.xz+=vec2(1.,-.32)*flow*wind*min(.07,.0055*length(position.xz))*smoothstep(1.,5.,position.y);`:
+     bark||solid||key==='litter'||key==='pad'?'':`
      float phase=tick*1.68+dot(instanceMatrix[3].xz+gust,vec2(.36,.24));
      float flow=.37+.48*sin(phase)+.24*sin(phase*1.87+position.z*.88);
      transformed.xz+=vec2(1.,-.32)*flow*wind*${grass?'min(.047,max(0.,position.y)*.064)':'uv.y*.055'};`}
@@ -433,7 +443,7 @@ export function createGrove(texture){
       normal=normalize(normal-tiltLeaf*(.014*taper/max(abs(detLeaf),1.e-8)));
       roughnessFactor=clamp(.55+.39*lamina.x-.23*wet,.29,.76);`)
     }
-    if(map&&!bark){
+    if(map&&!bark&&!own){
      // Recover fine directional relief from the resolved leaf pigment
      // without extra atlas fetches. Fade this slope before the mip tail.
      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
@@ -444,7 +454,7 @@ export function createGrove(texture){
       normal=normalize(normal+detailFade*(crease-normal*dot(normal,crease)));
       roughnessFactor=mix(roughnessFactor,.66-.25*wet,detailFade*.64);`)
     }
-    if(bark){
+    if(bark&&!own){
      // Move both albedo and tangent normal together. Rotation is planted
      // with the tree and remains stable across camera-relative rebases.
      shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -460,12 +470,14 @@ export function createGrove(texture){
       diffuseColor.rgb=mix(diffuseColor.rgb,paper*vColor.rgb,.94*lightBark);`)
     }
   }
-  mat.customProgramCacheKey=()=>key
+  // Pieces of a sourced species share two programs: wood and leaf.
+  const program=own?'sourced-'+(bark?'wood':'leaf'):key
+  mat.customProgramCacheKey=()=>program
   cache.set(key,mat)
   return mat
  }
- const mesh=(geometry,key,capacity)=>{
-  const m=new T.InstancedMesh(geometry,material(key),capacity)
+ const mesh=(geometry,key,capacity,own)=>{
+  const m=new T.InstancedMesh(geometry,material(key,own),capacity)
   m.instanceMatrix.setUsage(T.DynamicDrawUsage)
   m.count=0;m.frustumCulled=false;scene.add(m)
   m.beauty=m.material
@@ -481,6 +493,52 @@ export function createGrove(texture){
    return pair
   }
   trees.push([make(true),make(false)])
+ }
+ // Elevation 'plants': the sourced species (sourced.js), loaded on the
+ // first frame at its quality's maps. `sourced[form]` is, once in, the
+ // species' grown forms, each three levels of pools, one a piece.
+ const sourced={}
+ const SOURCED_CAP=[48,150,320]
+ function loadSpecies(quality,gl){
+  for(const [form,species] of Object.entries(SOURCED)){
+   if(sourced[form]!==undefined)continue
+   sourced[form]=null
+   // What a proof waits for before its frame (scripts/astra-cover-proof.mjs).
+   const state=globalThis.__ASTRA_SOURCED__??={pending:0,loaded:[],failed:[]}
+   state.pending++
+   loadSourced(species,quality,Math.min(8,gl.capabilities.getMaxAnisotropy())).then(({info,forms,maps,pieces})=>{
+    const rows={}
+    for(const [name,levels] of Object.entries(forms)){
+     rows[name]=levels.map((byPiece,level)=>pieces.filter(p=>byPiece[p.name]).map(p=>
+      mesh(byPiece[p.name],species+'/'+p.name,SOURCED_CAP[level],{...p,...maps[p.name]})))
+    }
+    sourced[form]={info,rows}
+    oldSite=null
+    state.loaded.push(species)
+   }).catch(e=>{state.failed.push(species);console.warn('astra: '+species+' not loaded, its kind keeps Astra\'s form',e)}).finally(()=>state.pending--)
+  }
+ }
+ // A world's own ground herbs (its row's cover.herbs, sourced.js's HERBS): each species' living forms at their three
+ // levels, a pool a piece, loaded the first time a world names it.
+ const herbal={}
+ const HERB_CAP=[60,180,360]
+ function loadHerbs(o,quality,gl){
+  for(const rule of o.cover?.herbs??[]){
+   const folder=HERBS[rule.species]
+   if(!folder||herbal[rule.species]!==undefined)continue
+   herbal[rule.species]=null
+   const state=globalThis.__ASTRA_SOURCED__??={pending:0,loaded:[],failed:[]}
+   state.pending++
+   loadSourced(folder,quality,Math.min(8,gl.capabilities.getMaxAnisotropy()),herbForm).then(({info,forms,maps,pieces})=>{
+    const rows={}
+    for(const [name,levels] of Object.entries(forms))
+     rows[name]=levels.map((byPiece,level)=>pieces.filter(p=>byPiece[p.name]).map(p=>
+      mesh(byPiece[p.name],folder+'/'+p.name,HERB_CAP[level],{...p,...maps[p.name]})))
+    herbal[rule.species]={info,rows,names:Object.keys(rows)}
+    oldSite=null
+    state.loaded.push(folder)
+   }).catch(e=>{state.failed.push(folder);console.warn('astra: '+folder+' not loaded, the world goes without it',e)}).finally(()=>state.pending--)
+  }
  }
  const wild=createJungle(T,true,true)
  const herbs=mesh(grassGeometry(),'grass',4800),hay=mesh(grassGeometry(true),'grass',2048)
@@ -538,6 +596,8 @@ export function createGrove(texture){
  const standing=new Map()
  let standingSite=''
  function prepare(gl,v){
+  if(plantsOn)loadSpecies(v.quality??1,gl)
+  if(plantsOn)loadHerbs(v.obj,v.quality??1,gl)
   const patch=terrainPatch(v)
   let {up,height,scale,u,v:w,i,j}=patch
   const altitude=v.clearance*v.obj.r*1000
@@ -737,6 +797,20 @@ export function createGrove(texture){
        const stretch=stature*(pool?.stretch??form?.stretch??1)
        if((!sparse||pool&&elevation>-.19)&&deadwood(a,b,seed,x,z,range,point,shore,flatLand,size,stretch))return
        if(form?.epiphytes&&which!==2&&range<43)place(tropical.liana,yaw,size,m,.93,stretch)
+       const own=!tropicalTree&&!pool&&sourced[which]
+       if(own){
+        // The sourced species: its grown form nearest this tree's height,
+        // at the level its distance asks; Astra's form if that pool is full.
+        const tall=treeForms[which].height*size*stretch
+        const pick=sourcedForm(own.info.forms,tall,sparse||v.forest<.3)
+        const row=pick&&own.rows[pick.name][sourcedLevel(range,v.quality??1)]
+        if(row&&row.every(p=>p.count<p.instanceMatrix.count)){
+         for(const piece of row)place(piece,yaw,pick.scale,m,.9+.1*tone,1)
+         if(range<51)emitters.push({id:v.obj.id+'@'+missing+':'+a+':'+b,x:m.x,y:m.y,z:m.z,height:tall,
+          radius:.5*own.info.forms[pick.name].spread*pick.scale,family:treeForms[which].conifer?'conifer':'deciduous'})
+         return
+        }
+       }
        for(let idx=0;idx<pair.length;idx++){
         if(idx===2&&(form?!form.epiphytes:mix>(pool?.88:.36)))continue
         place(pair[idx],yaw,size,m,tone*(form?.shade??1),stretch)
@@ -784,6 +858,26 @@ export function createGrove(texture){
    if(sward&&alt<38&&grassy>0){
     const level=swardLevel(v.quality??1),near=17+3*wood
     spread(.95,near,level.reach,level.density*grassy,sward)
+   }
+   // A world's own herbs: one a cell of the side its density asks, nearest first, where its row's dryness and slope
+   // allow; each the level its distance asks, sunk a little, turned and sized at random.
+   for(const rule of plantsOn&&alt<120?v.obj.cover?.herbs??[]:[]){
+    const kind=herbal[rule.species]
+    if(!kind)continue
+    const step=herbSpacing(rule.per100m2),reach=(v.quality??1)<.5?60:95
+    const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1
+    const salt=seed+7*kind.names.length+911
+    eachCell(ix,iy,R,(a,b)=>{
+     const x=(a*stride+rnd(a,b,salt)*stride-u)/scale,z=(b*stride+rnd(b,a,salt+3)*stride-w)/scale
+     const range=Math.hypot(x,z)
+     if(range>=reach||range<.8||landAt&&!landAt(x,z))return
+     const y0=point(x,z,0).y,slope=Math.hypot(point(x+1,z,0).y-y0,point(x,z+1,0).y-y0)
+     if(!herbAt(rule,dry,slope))return
+     const pools=kind.rows[kind.names[Math.floor(rnd(a,b,salt+5)*kind.names.length)]][sourcedLevel(range,v.quality)]
+     if(!pools.length||pools.some(m=>m.count>=m.instanceMatrix.count))return
+     const m=point(x,z,.04),yaw=tau*rnd(a,b,salt+7),size=(.8+.4*rnd(a,b,salt+9))*clamp01((reach-range)/8),tone=.88+.2*rnd(a,b,salt+11)
+     for(const piece of pools)place(piece,yaw,size,m,tone,1)
+    })
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.

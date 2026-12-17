@@ -21,7 +21,7 @@
 //   faultsOf(json, sizes, path) → ['flat' | 'palette' | 'unbound' | 'unrigged', …]   (pure)
 //     json: the GLB's JSON chunk; sizes: each image's [width, height], by index
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glbFile } from './lib/glb-file.mjs';
@@ -105,6 +105,20 @@ const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => w
 // Battlefront's own kits (bf2017/ but its crew/) are bf2-web's and the asset lane's, as the quality audit leaves them
 const LEFT_OUT = /^models\/galaxy\/bf2017\/(?!crew\/)/;
 
+// An Astra sourced plant's form (public/astra/plants/<species>/) and a scanned stone (public/astra/rocks/<set>/)
+// are geometry alone by design: their maps are kept beside them, listed in the index.json, and put on by
+// src/astra/sourced.js and stones.js. A form or stone every material of which the index lists with a colour map is
+// skinned (a plant's by its material, a stone's by its own name).
+export function speciesSkinned(json, index) {
+  const mats = json.materials ?? [];
+  return mats.length > 0 && mats.every((m) => index?.materials?.[m.name]?.sizes?.length > 0 || index?.stones?.[m.name]?.maps?._c?.length > 0);
+}
+const speciesIndex = (rel) => {
+  const dir = /^astra\/(?:plants|rocks)\/[^/]+\//.exec(rel)?.[0];
+  const file = dir && join(ROOT, 'public', dir, 'index.json');
+  return file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+};
+
 export function audit() {
   const out = {};
   for (const file of walk(join(ROOT, 'public'))) {
@@ -112,7 +126,8 @@ export function audit() {
     if (LEFT_OUT.test(rel)) continue;
     const g = readGlb(file);
     if (!g) continue;
-    const f = faultsOf(g.json, g.sizes, rel);
+    let f = faultsOf(g.json, g.sizes, rel);
+    if (f.includes('flat') && speciesSkinned(g.json, speciesIndex(rel))) f = f.filter((x) => x !== 'flat');
     if (f.length) out[rel] = f;
   }
   return out;

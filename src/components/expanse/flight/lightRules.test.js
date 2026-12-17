@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, skyOf, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { GROUND_AO, HOSTED_SHADE, hostedShadeOn, METER, albedoOf, bounceOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, skyOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
+import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
 
 describe('the meter', () => {
@@ -39,14 +40,29 @@ describe('the meter', () => {
   });
 });
 
-describe('the shadow map near the ship', () => {
-  it('is High’s and Ultra’s, and never by touch', () => {
-    expect(shadowPlan(BUDGETS.high)).toEqual({ size: 2048, span: SHADOW_SPAN[2048] });
-    expect(shadowPlan(BUDGETS.ultra)).toEqual({ size: 4096, span: SHADOW_SPAN[4096] });
-    expect(shadowPlan(BUDGETS.mid)).toBe(null);
-    expect(shadowPlan(BUDGETS.low)).toBe(null);
-    expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
+describe('the sun’s shadow', () => {
+  it('is on every level and by touch: the row’s map size for each of two squares, reaching as far and as soft at the edge on each; a weaker chip gets coarser texels and fewer samples', () => {
+    const plans = ['ultra', 'high', 'mid', 'low'].map((t) => shadowPlan(BUDGETS[t]));
+    expect(plans.map((p) => p.size)).toEqual([4096, 2048, 1024, 512]);
+    expect(plans.map((p) => p.taps)).toEqual([4096, 2048, 1024, 512].map((s) => TAPS[s]));
+    for (const p of plans) expect(p).toMatchObject({ penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far });
+    // (a ten-metre hull with the sun 8° up throws its shadow 71 m: every level's reach holds it)
+    expect(CASCADE.far).toBeGreaterThanOrEqual(10 / Math.tan((8 * Math.PI) / 180));
+    // (a touch screen takes its level's: the row is the device's)
+    expect(shadowPlan(BUDGETS.mid, { coarse: true })).toEqual(shadowPlan(BUDGETS.mid));
+    // (a row with its shadows turned off, the visitor's choice, or none: none)
+    expect(shadowPlan({ ...BUDGETS.high, shadows: false })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
+    // (a software renderer: none, the processor's floor under Low)
+    expect(shadowPlan(BUDGETS.low, { why: ['software'] })).toBe(null);
+    expect(shadowPlan(BUDGETS.low, { why: ['memory'] })).toMatchObject({ size: 512 });
+  });
+  it('sheds the map when frames run past the level’s own beat, not High’s', () => {
+    const [low, mid, high] = ['low', 'mid', 'high'].map((t) => shadowPlan(BUDGETS[t]));
+    expect(low.slow).toBeGreaterThan(mid.slow);
+    expect(mid.slow).toBeGreaterThan(high.slow);
+    for (const p of [low, mid, high]) expect(p.room).toBeLessThan(p.slow);
+    expect(high).toMatchObject({ slow: 20, room: 15 });
   });
   it('bakes the sky on every level, smaller and less often lower down, whatever the shadows', () => {
     const order = ['low', 'mid', 'high', 'ultra'].map((t) => SKY[t]);
@@ -58,8 +74,6 @@ describe('the shadow map near the ship', () => {
       expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
       expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
     }
-    // (the levels without the sun's shadows still have a sky to bake)
-    for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
   });
   it('keeps the sky on a software renderer at Low, baked small and seldom, and every chip’s level as it is', () => {
     for (const tier of ['low', 'mid', 'high', 'ultra']) expect(skyOf(tier)).toEqual(SKY[tier]);
@@ -70,19 +84,6 @@ describe('the shadow map near the ship', () => {
     expect(SKY.software.minMs).toBeGreaterThan(SKY.low.minMs);
     expect(Number.isFinite(SKY.software.minMs)).toBe(true);
     expect(skyOf('nonsense')).toEqual(SKY.low);
-  });
-  it('snaps to a whole texel, never more than half of one away', () => {
-    const t = texelOf(120, 2048);
-    expect(t).toBeCloseTo(0.1171875, 9);
-    for (const v of [0, 0.03, -7.77, 12345.678]) {
-      expect(Math.abs(snapTo(v, t) - v)).toBeLessThanOrEqual(t / 2 + 1e-9);
-      expect(Math.abs(snapTo(v, t) / t - Math.round(snapTo(v, t) / t))).toBeLessThan(1e-6);
-    }
-  });
-  it('reaches down to the ship’s shadow, never past a few kilometres', () => {
-    expect(shadowReach({ up: 50, sinEl: 0.5 })).toBe(300);
-    expect(shadowReach({ up: 1e6, sinEl: 0.5 })).toBe(REACH_MAX + 200);
-    expect(shadowReach({ up: 100, sinEl: 0 })).toBe(100 / 0.08 + 200);
   });
 });
 
@@ -176,5 +177,42 @@ describe('the frame meter', () => {
   it('eases in stops, as the film’s meter does', () => {
     const e = frameExposure({ light: -40, base: 0.8, last: 0.8, dt: 0.1 });
     expect(e).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
+  });
+});
+
+describe('bounceOf: the ground as the sky light\'s lower half', () => {
+  it('sends back its own colour under the sun and the sky, by Lambert', () => {
+    const b = bounceOf({ albedo: [0.8, 0.8, 0.8], sun: [3, 3, 3], sunSin: 0.5, sky: [1, 1, 1] });
+    for (const c of b) expect(c).toBeCloseTo((0.8 * (3 * 0.5 + 1)) / Math.PI, 6);
+  });
+  it('is brighter off sunlit snow than off dark rock, under the same light', () => {
+    const light = { sun: [3, 3, 3], sunSin: 0.3, sky: [0.6, 0.7, 1] };
+    const snow = bounceOf({ albedo: [0.85, 0.88, 0.9], ...light });
+    const rock = bounceOf({ albedo: [0.12, 0.11, 0.1], ...light });
+    snow.forEach((c, i) => expect(c).toBeGreaterThan(5 * rock[i]));
+  });
+  it('takes no sun from under the horizon, and keeps the ground\'s hue', () => {
+    const night = bounceOf({ albedo: [0.9, 0.5, 0.2], sun: [5, 5, 5], sunSin: -0.2, sky: [0.1, 0.1, 0.1] });
+    expect(night[0] / night[2]).toBeCloseTo(0.9 / 0.2, 6);
+    expect(night[0]).toBeCloseTo((0.9 * 0.1) / Math.PI, 6);
+  });
+});
+
+describe('GROUND_AO: the ground\'s contact shade', () => {
+  it('reaches past a rock and a ship\'s skids, and stays a contact shade, not a valley\'s', () => {
+    expect(GROUND_AO.radius).toBeGreaterThanOrEqual(1);
+    expect(GROUND_AO.radius).toBeLessThanOrEqual(3);
+    expect(GROUND_AO.intensity).toBeGreaterThan(0.5);
+    expect(GROUND_AO.intensity).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the sun\'s shadow on a hosted planet\'s ground', () => {
+  it('is off until its pictures are judged, and on by ?hostedShade on the dev server alone', () => {
+    expect(HOSTED_SHADE).toBe(false);
+    expect(hostedShadeOn()).toBe(false);
+    expect(hostedShadeOn({ dev: true, search: '?develop&hostedShade' })).toBe(true);
+    expect(hostedShadeOn({ dev: false, search: '?hostedShade' })).toBe(false);
+    expect(hostedShadeOn({ dev: true, search: '?hostedShadeX' })).toBe(false);
   });
 });
