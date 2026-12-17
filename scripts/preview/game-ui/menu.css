@@ -1,0 +1,269 @@
+/* The game UI's sheet (the design, §3 to §7), written as the kit's will be so a builder lifts it into
+   src/runtime/hud/menu/ as it is. One unit (--gm-u: a pixel times the HUD's scale); every length is a multiple of it.
+   The fight's four colour roles and no others (src/runtime/hud/fight/look.js on claude/combat-ui-kit): the ink, the
+   accent (the place's), the warning with its lesser amber, the friend's green. On the picture the fight's two sizes
+   (12, 16) with the nav map's two-layer shadow; on a sheet three (24, 16, 13). One glass, edged by a hairline and lit
+   along its top, never blurred; no box inside a box. No filter, backdrop-filter, mask, mix-blend-mode or zoom; one
+   reduced-motion block at the foot. */
+:root {
+  --hud-zoom: 1;
+  --gm-u: calc(1px * var(--hud-zoom));
+  --gm-ink: rgb(255 255 255 / 0.86);
+  --gm-full: rgb(255 255 255 / 1);
+  --gm-quiet: rgb(255 255 255 / 0.62);
+  --gm-faint: rgb(255 255 255 / 0.3);
+  --gm-wash: rgb(255 255 255 / 0.06);
+  --gm-hair: rgb(255 255 255 / 0.16);
+  --gm-casing: rgb(3 4 10 / 0.7);
+  --gm-scrim: rgb(3 4 10 / 0.78); /* (the keel's dark at 0.78: a cover's held picture, §3.4) */
+  --gm-glass: var(--hud-glass-ui, rgb(7 11 19 / 0.84));
+  --gm-accent: #ff6a52; /* (the place's: draw.js sets the skin's or the world's) */
+  --gm-warn: #ff4632;
+  --gm-amber: #ffb347;
+  --gm-friend: #6dff9a;
+  --gm-face: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+  --gm-title-face: var(--gm-face);
+  /* the picture's two sizes, the fight's (§3.5 of the combat design) */
+  --gm-fs-label: calc(var(--gm-u) * 12);
+  --gm-fs-prompt: calc(var(--gm-u) * 16);
+  /* a sheet's three (§3.5): a title, a row (the prompt's size), a note */
+  --gm-fs-title: calc(var(--gm-u) * 24);
+  --gm-fs-row: calc(var(--gm-u) * 16);
+  --gm-fs-note: calc(var(--gm-u) * 13);
+  --gm-row: calc(var(--gm-u) * 44); /* (a row's height: the hit floor by touch) */
+  --gm-col: calc(var(--gm-u) * 1120); /* (a cover's one column, at most) */
+}
+
+/* ── words over the picture: the skin's text face, sentence case, the nav map's two-layer shadow ── */
+.gm-word {
+  font-family: var(--gm-face);
+  font-size: var(--gm-fs-label);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--gm-ink);
+  text-shadow:
+    0 0 calc(var(--gm-u) * 6) rgb(3 4 10 / 0.9),
+    0 var(--gm-u) calc(var(--gm-u) * 2) rgb(3 4 10 / 0.9);
+}
+.gm-word[data-size='prompt'] { font-size: var(--gm-fs-prompt); font-weight: 560; }
+.gm-word[data-role='name'] { color: var(--gm-full); font-weight: 600; }
+.gm-word[data-role='quiet'] { color: var(--gm-quiet); }
+.gm-word[data-role='accent'] { color: var(--gm-accent); font-weight: 600; }
+.gm-word[data-role='friend'] { color: var(--gm-friend); }
+.gm-word[data-role='amber'] { color: var(--gm-amber); }
+
+/* ── a key cap: the house cap, filled; its cut is the skin's (§3.8: the kit's --hud-key-*) ── */
+.gm-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--gm-u) * 20);
+  height: calc(var(--gm-u) * 20);
+  padding: 0 calc(var(--gm-u) * 5);
+  box-sizing: border-box;
+  border: var(--gm-u) solid rgb(255 255 255 / 0.1);
+  border-radius: calc(var(--gm-u) * 3);
+  background: var(--gm-glass);
+  box-shadow: inset 0 var(--gm-u) 0 rgb(255 255 255 / 0.08);
+  font: 600 var(--gm-fs-label) / 1 var(--gm-face);
+  color: var(--gm-full);
+  text-shadow: none;
+  white-space: nowrap;
+}
+[data-cap='round'] .gm-cap { border-radius: calc(var(--gm-u) * 10); }
+[data-cap='wedge'] .gm-cap { border-radius: 0 calc(var(--gm-u) * 6) 0 calc(var(--gm-u) * 6); }
+[data-cap='chamfer'] .gm-cap { border-radius: calc(var(--gm-u) * 1); clip-path: polygon(calc(var(--gm-u) * 5) 0, 100% 0, 100% calc(100% - var(--gm-u) * 5), calc(100% - var(--gm-u) * 5) 100%, 0 100%, 0 calc(var(--gm-u) * 5)); }
+.gm-cap svg { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); overflow: visible; }
+.gm-cap .gm-dot { fill: none; stroke: var(--gm-full); stroke-width: 1.5; }
+.gm-cap .gm-dot[data-on] { fill: var(--gm-full); }
+
+/* the hold's ring about a cap (§4.7), and the drive's charge about the jump's (§7.2): the accent closing clockwise */
+.gm-ring { position: relative; display: inline-flex; }
+.gm-ring > svg { position: absolute; left: 50%; top: 50%; width: calc(var(--gm-u) * 32); height: calc(var(--gm-u) * 32); translate: -50% -50%; overflow: visible; fill: none; stroke-linecap: round; }
+.gm-ring .gm-track { stroke: var(--gm-faint); stroke-width: 2; }
+.gm-ring .gm-fill { stroke: var(--gm-accent); stroke-width: 2; }
+.gm-ring .gm-case { stroke: var(--gm-casing); stroke-width: 4; }
+
+/* ── a mark drawn in the page: the casing under, the line over, round-ended (the combat lane's) ── */
+.gm-mark { overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.gm-mark .gm-k { stroke: var(--gm-casing); stroke-width: 3.5; }
+.gm-mark .gm-l { stroke: var(--gm-ink); stroke-width: 1.5; }
+.gm-mark .gm-faint { stroke: var(--gm-faint); }
+.gm-mark .gm-fill-ink { fill: var(--gm-ink); stroke: none; }
+.gm-mark .gm-warn { stroke: var(--gm-warn); }
+.gm-mark .gm-warn-fill { fill: var(--gm-warn); stroke: var(--gm-warn); }
+
+/* ── the calm screen's places (§3.2): the prompt at the foot's middle, news top centre, the voice top left, the way out
+   top right with the site's switch beside it ── */
+.gm-prompt { position: absolute; left: 50%; top: 86%; translate: -50% -50%; display: flex; align-items: center; gap: calc(var(--gm-u) * 24); }
+.gm-act { display: flex; align-items: center; gap: calc(var(--gm-u) * 8); }
+.gm-act[data-second] { gap: calc(var(--gm-u) * 6); }
+.gm-act[data-refused] .gm-word { color: var(--gm-quiet); }
+.gm-act[data-refused] .gm-cap { color: var(--gm-quiet); }
+.gm-news { position: absolute; left: 50%; top: calc(var(--gm-u) * 40); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--gm-u) * 4); }
+.gm-law { position: absolute; left: 50%; top: calc(var(--gm-u) * 16); translate: -50% 0; display: flex; gap: calc(var(--gm-u) * 4); }
+.gm-law svg { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); }
+.gm-voice { position: absolute; left: calc(var(--gm-u) * 40); top: calc(var(--gm-u) * 36); display: flex; gap: calc(var(--gm-u) * 12); align-items: flex-start; max-width: calc(var(--gm-u) * 520); }
+.gm-voice .gm-lines { display: grid; gap: calc(var(--gm-u) * 4); }
+.gm-voice .gm-word[data-size='prompt'] { white-space: normal; color: var(--gm-full); }
+.gm-face { width: calc(var(--gm-u) * 40); height: calc(var(--gm-u) * 40); border-radius: 50%; flex: none; background: rgb(255 255 255 / 0.12) center / cover; box-shadow: 0 0 0 calc(var(--gm-u) * 1) var(--gm-casing); }
+.gm-out { position: absolute; right: calc(var(--gm-u) * 24); top: calc(var(--gm-u) * 22); display: flex; align-items: center; gap: calc(var(--gm-u) * 16); }
+.gm-out .gm-pause { display: flex; align-items: center; gap: calc(var(--gm-u) * 6); }
+.gm-out .gm-hit { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--gm-u) * 44); height: calc(var(--gm-u) * 44); }
+.gm-out .gm-mark { width: calc(var(--gm-u) * 20); height: calc(var(--gm-u) * 20); }
+
+/* ── a cover (§3.4): the held picture dimmed by the keel's dark, its rows lying on it in one column; no box ── */
+.gm-cover { position: absolute; inset: 0; background: var(--gm-scrim); display: flex; justify-content: center; }
+.gm-column {
+  width: min(var(--gm-col), calc(100% - var(--gm-u) * 64));
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: calc(var(--gm-u) * 48) 0 calc(var(--gm-u) * 32);
+  box-sizing: border-box;
+  font-family: var(--gm-face);
+  color: var(--gm-ink);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none; /* (BF Univers draws no fl: its ligature drops the letters) */
+}
+.gm-tabbar { display: grid; }
+.gm-head { display: grid; gap: calc(var(--gm-u) * 4); }
+.gm-title { font: 600 var(--gm-fs-title) / 1.2 var(--gm-title-face); color: var(--gm-full); }
+.gm-note { font-size: var(--gm-fs-note); line-height: 1.4; color: var(--gm-quiet); }
+.gm-row-word { font-size: var(--gm-fs-row); line-height: 1.25; }
+
+/* the tabs (§5): words alone, the open one at full ink with the accent's rule under it; the two caps at the ends */
+.gm-tabs { display: flex; align-items: center; gap: calc(var(--gm-u) * 28); margin-top: calc(var(--gm-u) * 24); height: var(--gm-row); position: relative; }
+.gm-tab { position: relative; font-size: var(--gm-fs-row); color: var(--gm-ink); height: var(--gm-row); min-width: var(--gm-row); display: inline-flex; align-items: center; justify-content: center; }
+.gm-tab[aria-selected='true'] { color: var(--gm-full); font-weight: 600; }
+.gm-tab[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--gm-u) * -1); height: calc(var(--gm-u) * 2); background: var(--gm-accent); }
+
+/* the edge (§3.8): the one rule the character draws, from the closed list; draw.js draws it as an svg */
+.gm-edge { display: block; width: 100%; height: calc(var(--gm-u) * 12); overflow: visible; fill: none; }
+.gm-edge .gm-l { stroke: var(--gm-hair); stroke-width: 1; }
+.gm-edge .gm-l2 { stroke: var(--gm-faint); stroke-width: 1; }
+.gm-edge .gm-heavy { stroke: var(--gm-faint); stroke-width: 2; }
+.gm-edge .gm-acc { stroke: var(--gm-accent); stroke-width: 1; }
+
+.gm-body { display: grid; gap: calc(var(--gm-u) * 40); padding-top: calc(var(--gm-u) * 28); min-height: 0; }
+
+/* a list: rows of 44 u; a name, a value at the end, a note under the name where it helps (§5) */
+.gm-list { display: grid; align-content: start; }
+.gm-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: calc(var(--gm-u) * 16);
+  min-height: var(--gm-row);
+  padding: calc(var(--gm-u) * 6) calc(var(--gm-u) * 16);
+  box-sizing: border-box;
+}
+/* rows are set apart by a hairline rule, drawn as a rule and not as a border: a border is a frame to the count */
+.gm-row::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--gm-u); background: var(--gm-hair); }
+.gm-row:first-child::after { content: none; }
+.gm-row .gm-name { font-size: var(--gm-fs-row); color: var(--gm-ink); }
+.gm-row .gm-note { grid-column: 1; }
+.gm-row .gm-end { grid-row: 1 / span 2; grid-column: 2; font-size: var(--gm-fs-row); color: var(--gm-ink); display: flex; align-items: center; gap: calc(var(--gm-u) * 8); }
+/* focus is one mark (§3.7): full ink, a bar of the accent 3 u at the leading edge, a wash of ink at 0.06 */
+.gm-row[data-focus] { background: var(--gm-wash); }
+.gm-row[data-focus]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--gm-u) * 3); background: var(--gm-accent); }
+.gm-row[data-focus] .gm-name,
+.gm-row[data-focus] .gm-end { color: var(--gm-full); }
+.gm-row[data-refused] .gm-name,
+.gm-row[data-refused] .gm-end { color: var(--gm-quiet); }
+.gm-row[data-done] .gm-end { color: var(--gm-friend); }
+.gm-chev { width: calc(var(--gm-u) * 8); height: calc(var(--gm-u) * 12); stroke: currentColor; stroke-width: 1.5; fill: none; }
+
+/* the fields (§5): a switch, a choice, a slider, an act; each a row's end */
+/* (a field's own box is its row's height: the hit floor by touch) */
+.gm-switch,
+.gm-choice,
+.gm-slider { min-height: var(--gm-row); }
+.gm-switch { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 8); }
+.gm-switch i { width: calc(var(--gm-u) * 28); height: calc(var(--gm-u) * 16); border-radius: calc(var(--gm-u) * 8); border: calc(var(--gm-u) * 1.5) solid var(--gm-ink); box-sizing: border-box; position: relative; }
+.gm-switch i::after { content: ''; position: absolute; top: calc(var(--gm-u) * 2); left: calc(var(--gm-u) * 2); width: calc(var(--gm-u) * 9); height: calc(var(--gm-u) * 9); border-radius: 50%; background: var(--gm-ink); }
+.gm-switch[data-on] i { border-color: var(--gm-accent); }
+.gm-switch[data-on] i::after { left: calc(var(--gm-u) * 14); background: var(--gm-accent); }
+.gm-choice { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 20); }
+.gm-choice span { position: relative; color: var(--gm-quiet); }
+.gm-choice span[data-on] { color: var(--gm-full); }
+.gm-choice span[data-on]::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--gm-u) * -4); height: calc(var(--gm-u) * 2); background: var(--gm-accent); }
+.gm-step { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 12); }
+.gm-step .gm-chev { color: var(--gm-quiet); }
+.gm-slider { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 12); }
+.gm-meter { overflow: visible; fill: none; stroke-linecap: butt; }
+.gm-meter .gm-track { stroke: rgb(255 255 255 / 0.25); stroke-width: 3; }
+.gm-meter .gm-value { stroke: var(--gm-ink); stroke-width: 3; }
+.gm-meter .gm-tick { stroke: var(--gm-full); stroke-width: 3; }
+.gm-row[data-focus] .gm-meter .gm-value { stroke: var(--gm-accent); }
+.gm-button { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 8); color: var(--gm-full); }
+.gm-button[data-warn] { color: var(--gm-warn); }
+
+/* the rail (§5): a tab's sections, a list like any other, narrower */
+.gm-split { display: grid; grid-template-columns: calc(var(--gm-u) * 260) 1fr; gap: calc(var(--gm-u) * 40); min-height: 0; }
+.gm-split[data-wide] { grid-template-columns: calc(var(--gm-u) * 480) 1fr; }
+.gm-explain { display: grid; gap: calc(var(--gm-u) * 8); align-content: start; padding: calc(var(--gm-u) * 12) calc(var(--gm-u) * 16) 0; }
+.gm-section { font-size: var(--gm-fs-note); color: var(--gm-quiet); padding: 0 calc(var(--gm-u) * 16) calc(var(--gm-u) * 8); }
+
+/* the ship's picture: as the hangar draws her, standing at the left, no frame */
+.gm-picture { align-self: start; height: calc(var(--gm-u) * 440); background: center / cover no-repeat; }
+
+/* the cargo's one line of three figures (§6.6) */
+.gm-figures { display: flex; gap: calc(var(--gm-u) * 48); }
+.gm-figures div { display: grid; gap: calc(var(--gm-u) * 2); }
+.gm-figures b { font-size: var(--gm-fs-title); font-weight: 600; color: var(--gm-full); }
+.gm-two { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--gm-u) * 40); }
+
+/* the map (§8): the chart has the screen; where you are at the foot's left; the picked place's card at the right; the
+   list as a sheet at the left */
+.gm-chart { position: absolute; inset: 0; background: center / cover no-repeat; }
+.gm-card { position: absolute; right: calc(var(--gm-u) * 48); top: 50%; translate: 0 -50%; width: calc(var(--gm-u) * 360); display: grid; gap: calc(var(--gm-u) * 12); font-family: var(--gm-face); }
+.gm-where { position: absolute; left: calc(var(--gm-u) * 48); bottom: calc(var(--gm-u) * 96); }
+
+/* a sheet at a side (§3.4, §5): one glass, edged by the hairline and lit along its top; 420 to 560 u wide */
+.gm-sheet {
+  font-variant-ligatures: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--gm-u) * 440);
+  background: var(--gm-glass);
+  box-shadow: inset 0 var(--gm-u) 0 rgb(255 255 255 / 0.08);
+  border-right: var(--gm-u) solid var(--gm-hair);
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  padding: calc(var(--gm-u) * 40) calc(var(--gm-u) * 16) calc(var(--gm-u) * 24);
+  box-sizing: border-box;
+  font-family: var(--gm-face);
+  color: var(--gm-ink);
+}
+.gm-sheet[data-side='left'] { left: 0; }
+.gm-sheet .gm-tabs { gap: calc(var(--gm-u) * 16); margin-top: calc(var(--gm-u) * 12); }
+.gm-sheet .gm-tab { font-size: var(--gm-fs-note); }
+
+/* the legend (§4.4): one line at the foot; Back first; each act a button for a mouse and a finger */
+.gm-legend { position: relative; display: flex; align-items: center; gap: calc(var(--gm-u) * 24); height: var(--gm-row); font-size: var(--gm-fs-note); color: var(--gm-ink); padding-top: calc(var(--gm-u) * 8); }
+.gm-legend::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: var(--gm-u); background: var(--gm-hair); }
+.gm-legend .gm-act { gap: calc(var(--gm-u) * 8); min-height: var(--gm-row); }
+.gm-legend .gm-held { margin-left: auto; color: var(--gm-quiet); }
+.gm-back { display: inline-flex; align-items: center; gap: calc(var(--gm-u) * 8); min-height: var(--gm-row); padding: 0 calc(var(--gm-u) * 12); color: var(--gm-full); font-size: var(--gm-fs-row); }
+
+/* by touch, the hit areas drawn as a faint outline (a second render, not part of the design) */
+[data-hits] .gm-hitbox { outline: calc(var(--gm-u) * 1) dashed rgb(255 255 255 / 0.45); outline-offset: 0; }
+
+/* motion (§3.9): a sheet comes and goes in 150 ms by its opacity alone; a tab's body changes in 120 ms */
+.gm-cover,
+.gm-sheet { transition: opacity 150ms ease-out; }
+.gm-body { transition: opacity 120ms ease-out; }
+.gm-prompt { transition: opacity 400ms ease-out; }
+.gm-prompt[data-on] { transition-duration: 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-cover,
+  .gm-sheet,
+  .gm-body,
+  .gm-prompt,
+  .gm-prompt[data-on] { transition: none; }
+}
