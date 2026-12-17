@@ -73,6 +73,7 @@ import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 import { capitalHelm, stepTurns } from './ships/capitalHelm';
+import { holdsOne } from './ships/flownHelm';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -147,10 +148,15 @@ const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, r
 export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll });
 // a crew's hull as the step flies it: its row of the table in map units (null for a kind with none)
 const FLOWN = new Map();
+// The capital the player flies (the Destroyer, the one ship of her hull) gathers way and brakes four
+// times as hard as her table row: the owner's ask on #3001 (comment 7819759367, 2026-12-17),
+// "in Star destroyer you can barely even move". Her cruise and boost stay.
+export const FLOWN_DRIVE = 4;
 export const hullFlight = (kind) => {
   if (FLOWN.has(kind)) return FLOWN.get(kind);
   const h = hullOf(kind);
-  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
+  const drive = h && holdsOne(kind) ? FLOWN_DRIVE : 1;
+  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind, { flown: holdsOne(kind) }), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel) * drive, brake: mapSpeed(h.brake) * drive, turn: h.turn, roll: h.roll });
   FLOWN.set(kind, out);
   return out;
 };

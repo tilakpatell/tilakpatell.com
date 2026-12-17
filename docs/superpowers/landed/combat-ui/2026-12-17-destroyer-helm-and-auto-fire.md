@@ -1,0 +1,3 @@
+# The Destroyer's helm and auto-fire
+
+**The Destroyer's helm and auto-fire** (2026-12-17, `claude/destroyer-helm-autofire`). In progress: part 1, the flown Destroyer's helm. `helmFor({ flown })` (`src/lib/capital/helm.js`, `FLOWN`) turns the one hull the player flies at three times her true rate and builds the turn three times as fast (1,600 m: 9° a second in 8/3 s, was 3° in 8 s); `createShip`, `capitalHelm` and every maker of the Destroyer's ship pass it; `ship.js`'s `FLOWN_DRIVE` multiplies her accel and brake by 4. The owner's ask on #3001 (7819759367): "in Star destroyer you can barely even move". Part 2 (the shooting prompts and the auto-fire toggle) and the before-and-after numbers are still to land in this entry.

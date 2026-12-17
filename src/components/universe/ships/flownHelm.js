@@ -9,7 +9,8 @@
 //
 //   holdsOne(kind) → whether the hull flown on the map holds the one ship (the Destroyer's alone)
 //   destroyerShip() → a new ship made as the tour makes her (her own batteries, destroyerGuns.js),
-//     so whichever asks for the holder first makes the same ship
+//     so whichever asks for the holder first makes the same ship; her helm is the flown one (lib/capital/helm.js's
+//     FLOWN), on the bridge and the map alike
 //   createFlownHelm({ hull = 'destroyer', holder = flown(hull, destroyerShip) }) → helm
 //   helm.drive(input, dt, { agility = 1 }) → { motion, throttle, ship }
 //     input: the map's { turn, climb, throttle } (turn to the left +, climb nose up +, throttle −1 … 1);
@@ -36,7 +37,7 @@ const same = (a, b) => Boolean(a && b) && Math.abs(a.yaw - b.yaw) < EPS && Math.
 
 export const holdsOne = (kind) => kind === 'destroyer';
 
-export const destroyerShip = () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres) });
+export const destroyerShip = () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres), flown: true });
 
 // the wheel the map's controls ask for, as the helm takes it
 const wheelOf = (input, k) => ({
