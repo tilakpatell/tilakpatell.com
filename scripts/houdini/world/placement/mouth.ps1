@@ -1,4 +1,4 @@
-# The whole placement of the canyon mouth, on any land folder, in one run.
+﻿# The whole placement of the canyon mouth, on any land folder, in one run.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\houdini\world\placement\mouth.ps1 -Land C:\Users\tilak\tatooine-master\land\mouth-v2
 #
@@ -24,7 +24,7 @@ $env:OMP_NUM_THREADS = 4; $env:OPENBLAS_NUM_THREADS = 4; $env:HOUDINI_MAXTHREADS
 $t = Join-Path $PSScriptRoot ''
 New-Item -ItemType Directory -Force $Work | Out-Null
 $G = @()
-foreach ($s in 'ground', 'walk', 'wall') { if (Test-Path "$Surfaces\$s\height.npy") { $G += @('--ground', "$Surfaces\$s") } }
+foreach ($s in 'near', 'ground', 'walk', 'wall') { if (Test-Path "$Surfaces\$s\height.npy") { $G += @('--ground', "$Surfaces\$s") } }
 $plants = "$Work\plants"
 function Step($exe, [string[]]$a) {
     & $exe @a 2>&1 | Select-Object -Last 1
@@ -50,10 +50,12 @@ Step $Python (@('-u', "$t\finish.py", $Land, $Protos, "$Work\near", '--out', "$W
 Step $Python (@('-u', "$t\scatter.py", $Land, $Protos, "$Work\far", '--zone', 'far') + $ex)
 Step $Python @('-u', "$t\finish.py", $Land, $Protos, "$Work\far", '--out', "$Work\far\out", '--box', '3976', '776', '2048', '--margin', '0', '--no-contact')
 # the vaporator's site on this land
-Step $Python @('-u', "$t\siting.py", $Land, "$Work\sites", '--thing', 'vaporator')
+try { Step $Python @('-u', "$t\siting.py", $Land, "$Work\sites", '--thing', 'vaporator') } catch { "siting: $_ (the stones do not need it)" }
 # join, swap the scans in, write
 Step $Python @('-u', "$t\merge.py", "$Work\all", "$Work\apron\out", "$Work\wash\out", "$Work\pave\out", "$Work\near\out", "$Work\far\out")
 $sc = @(); foreach ($m in $Scans) { $sc += @('--model', $m) }
 Step $Python (@('-u', "$t\swap.py", "$Work\all", $Protos, "$Work\swap", '--sink-extra', "$ScanSinkExtra") + $sc)
 Step $Hython @("$t\usd.py", "$Work\swap\protos", "$Work\swap\placed.npz", $Out, '--tile', 'mouth')
 "done in $([int]$sw.Elapsed.TotalMinutes) min: $Out"
+
+
