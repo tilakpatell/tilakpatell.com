@@ -249,12 +249,12 @@ def inside_place(view, depth, centre, size):
     return np.isfinite(depth) & (np.abs(east - centre[0]) <= half) & (np.abs(north - centre[1]) <= half)
 
 
-def air_table(master, setting, height):
+def air_table(master, setting, height, sky=None):
     """tat-weather's air table for the setting at the height nearest the camera's (in log)."""
     import glob
     import math
     best = None
-    for p in glob.glob(os.path.join(master, 'sky', setting, f'aerial-{setting}-*m.npz')):
+    for p in glob.glob(os.path.join(sky or os.path.join(master, 'sky'), setting, f'aerial-{setting}-*m.npz')):
         try:
             hm = float(os.path.basename(p)[len(f'aerial-{setting}-'):-len('m.npz')])
         except ValueError:
@@ -265,7 +265,7 @@ def air_table(master, setting, height):
     return (best[1], best[2]) if best else (None, None)
 
 
-def develop(exr, png, master, setting, depth_npy=None, view=None):
+def develop(exr, png, master, setting, depth_npy=None, view=None, sky=None):
     """The frame with the air added (tat-weather's apply_aerial, by depth), then
     through the lane's one camera response (tat-weather's camera.py): Daylight
     white balance, an incident meter on the setting's level illuminance, a
@@ -287,7 +287,7 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
     if depth is not None and depth_npy:
         np.save(depth_npy, depth)
     cam, source = weather_module(master, 'camera')
-    suns = os.path.join(master, 'sky', setting, 'suns.json')
+    suns = os.path.join(sky or os.path.join(master, 'sky'), setting, 'suns.json')   # sky: the sky's version folder
     if cam is None or not os.path.exists(suns):
         # never another tone: a frame developed differently cannot be set beside the others
         raise SystemExit(f'no camera response: camera.py {"found" if cam else "missing"}, {suns} {"found" if os.path.exists(suns) else "missing"}')
@@ -295,7 +295,7 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
     air = 'none: no depth'
     if depth is not None and view is not None and view['dirs'].shape[:2] == depth.shape:
         aer, asrc = weather_module(master, 'apply_aerial')
-        tpath, theight = air_table(master, setting, view['height'])
+        tpath, theight = air_table(master, setting, view['height'], sky)
         if aer is not None and tpath:
             d = np.where(np.isfinite(depth) & (depth < 1e9), depth, np.inf)
             rgb = aer.apply(rgb, d, view['dirs'], view['cos'], aer.load(tpath))
@@ -304,7 +304,9 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
             air = 'none: no table for this setting'
     level = json.load(open(suns))['levelLux']
     pic, dev = cam.develop(rgb, level)
-    Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)).save(png)
+    im = Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8))
+    im.save(png)
+    im.save(os.path.splitext(png)[0] + '.jpg', quality=92)      # the copy the owner looks at
     return dict(response='tat-weather camera.develop', source=source, levelLux=level, air=air,
                 **{k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()})
 
@@ -405,6 +407,7 @@ def main(argv=None):
     ap.add_argument('--label', default='')
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
+    ap.add_argument('--stage', type=int, default=None, help='the stage version, stage/v<N> (default: the land version)')
     ap.add_argument('--minutes', type=float, default=None, help='how long it is expected to take, for the lock')
     ap.add_argument('--held', action='store_true', help='a place on the card is already held for this (one take_place job around several renders)')
     ap.add_argument('--timeout', type=float, default=None, help='minutes after which a husk is stopped and the frame given up')
@@ -420,7 +423,16 @@ def main(argv=None):
     spp = a.spp or (512 if a.judge else 64)
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
-    layers = assemble.publish(a.master, a.place)       # the shared stage, always whole
+    layers = assemble.publish(a.master, a.place, a.stage)       # the stage (its version folder), always whole
+    for part, rel, kind in layers:
+        # stones carried from an older land are made again from placement's file as it is now (NEWS 16:39)
+        if part == 'placement' and rel.endswith('placed_carried.usdc'):
+            import carry
+            src = os.path.join(a.master, 'placement', 'mouth.usd')
+            dst = os.path.join(a.master, *rel.split('/'))
+            if not os.path.exists(dst) or os.path.getmtime(dst) < max(os.path.getmtime(src), os.path.getmtime(carry.__file__)):
+                LOG('carrying placement/mouth.usd onto this land again: it changed since the carried layer was made')
+                carry.main(['--master', a.master, '--from', 'mouth', '--to', a.place] + (['--version', str(a.stage)] if a.stage else []))
     if a.no_person:
         layers = [l for l in layers if l[0] != 'scale']
     if a.off:
@@ -459,6 +471,13 @@ def main(argv=None):
                             '--pixel-samples', str(spp), '--frame', '1', '--frame-count', '1',
                             '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
                             '--make-output-path', layer]))
+    # every visible thing has a real look, every texture resolves, no stale .rat: else no frame
+    import looks
+    faults, removed = looks.check(os.path.join(out, 'render.usda'), log=LOG, master=a.master)
+    with open(os.path.join(out, 'looks.json'), 'w') as f:
+        json.dump(dict(faults=faults, staleRatRemoved=removed), f, indent=1)
+    if faults:
+        raise SystemExit(f'{name}: not rendered, {len(faults)} look faults (looks.json):\n  ' + '\n  '.join(faults[:20]))
     exr = os.path.join(out, 'frame.exr')
     cmd = cmds[0][1]
     pixels = w * h * (crop[2] ** 2 * w / h if crop else 1) * len(runs)
