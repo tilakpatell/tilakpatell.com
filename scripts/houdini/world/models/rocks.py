@@ -1,0 +1,502 @@
+"""Rocks broken out of their own beds, then worn as long as they have lain.
+
+    hython -j 5 rocks.py [--recipe models.json] [--family cap,...] [--only N]
+                         [--out <shared>/models] [--preview]
+
+For each family in the recipe's `rocks.families`:
+
+1. A block of the family's bed (`block`, metres) is cut by Houdini's Boolean
+   Fracture along the bed's own planes: partings (horizontal, `partings`
+   apart), two joint sets (`joints`: spacing, strikes, dips) and a few
+   oblique fresh breaks (`obliques`). Each cutting plane is a grid roughened
+   by Mountain (`relief`), so no face is a perfect plane. Every face keeps
+   what made it as `kind`: 0 the block's outer faces, 1 a fresh break,
+   2 a parting, 3 a joint; and `cutid`, which plane.
+2. The pieces whose size fits the family (`size`) are kept, spread over its
+   range, `count` of them.
+3. Each piece becomes a signed distance field (VDB, `voxel` from the piece's
+   size), rounded by an opening of `wear.round` metres (cobbles and gravel:
+   `wear.tumble` of their thickness, the flood's work), then worn in VEX:
+   grain on fresh faces, pits and laminae on old ones, drying cracks on marl,
+   and chips taken off the edges where two cutting planes meet (`chips`,
+   `chip_depth`: many small, few large, each a conchoidal scar).
+4. The field becomes polygons again: the high model. Each point carries
+   `fresh` (newly broken), `old` (weathered outer face), `joint` (a joint or
+   parting face, stained), `chip` (a chip scar) and `bedh` (height in the
+   bed, for the laminae's colour), packed as Cd = (fresh, joint, chip) and a
+   second colour `wear` = (old, bedh fraction, cavity) for Blender.
+
+Out, under <out>/<family>-<nn>/work/: `high.bgeo.sc`, `high.ply` and
+`meta.json` (family, bed, size, sink, voxel, seeds). finish.py takes it from
+there. The origin is on the ground under the piece's middle, y up.
+"""
+
+import argparse
+import json
+import math
+import os
+import random
+import sys
+import time
+
+import hou
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RECIPE = os.path.normpath(os.path.join(HERE, "..", "recipes", "tatooine", "models.json"))
+
+
+def log(*a):
+    print(time.strftime("[%H:%M:%S]"), *a, flush=True)
+
+
+def parse():
+    p = argparse.ArgumentParser()
+    p.add_argument("--recipe", default=RECIPE)
+    p.add_argument("--family", default="")
+    p.add_argument("--only", type=int, default=0, help="at most this many pieces a family")
+    p.add_argument("--out", default=None)
+    p.add_argument("--preview", action="store_true", help="voxels twice as large, for a quick look")
+    return p.parse_args()
+
+
+def set_parms(node, **kw):
+    for k, v in kw.items():
+        p = node.parm(k) or node.parmTuple(k)
+        if p is None:
+            raise KeyError(f"{node.type().name()} has no parm {k}")
+        p.set(v)
+
+
+# ------------------------------------------------------------- the block and its planes
+
+def plane_cutter(geo, name, normal, point, extent, relief, rows, seed, kind, cutid):
+    """A grid through `point` facing `normal`, roughened, carrying kind and cutid."""
+    g = geo.createNode("grid", name)
+    set_parms(g, orient="xy", sizex=extent, sizey=extent, rows=rows, cols=rows)
+    w = geo.createNode("attribwrangle", name + "_tag")
+    w.setInput(0, g)
+    set_parms(w, **{"class": 1})  # primitives
+    w.parm("snippet").set(f"i@kind = {kind}; i@cutid = {cutid};")
+    m = geo.createNode("mountain::2.0", name + "_relief")
+    m.setInput(0, w)
+    # a joint face is near flat over a metre and rough at a centimetre: the
+    # cutter carries only the long warp, the grain is the wear step's
+    set_parms(m, height=relief, elementsize=max(extent * 0.12, relief * 40), offsetx=seed * 1.7, offsety=seed * 0.37, offsetz=seed * 2.9)
+    x = geo.createNode("xform", name + "_place")
+    x.setInput(0, m)
+    rot = hou.hmath.buildRotateZToAxis(hou.Vector3(normal)).extractRotates()
+    set_parms(x, r=rot, t=point)
+    return x
+
+
+def unit(v):
+    l = math.sqrt(sum(c * c for c in v)) or 1.0
+    return tuple(c / l for c in v)
+
+
+def strike_dip_normal(strike, dip):
+    """Normal of a plane whose strike is `strike` degrees from +x about +y and
+    which dips `dip` degrees from level."""
+    s, d = math.radians(strike), math.radians(dip)
+    # horizontal direction across the strike, tipped up by (90 - dip)
+    across = (math.cos(s + math.pi / 2), 0.0, -math.sin(s + math.pi / 2))
+    return unit((across[0] * math.sin(d), math.cos(d), across[2] * math.sin(d)))
+
+
+def build_block(geo, fam, rng):
+    bw, bd, bh = fam["block"]
+    box = geo.createNode("box", "block")
+    set_parms(box, size=(bw, bh, bd), t=(0, bh / 2, 0), divrate=(4, 4, 4))
+    tag = geo.createNode("attribwrangle", "block_tag")
+    tag.setInput(0, box)
+    set_parms(tag, **{"class": 1})
+    tag.parm("snippet").set("i@kind = 0; i@cutid = 1000 + @primnum;")
+    cutters = []
+    extent = 2.2 * max(bw, bd, bh)
+    rows = 48
+    cid = 0
+    relief = fam["relief"]
+    # partings: level planes up the bed
+    y = rng.uniform(*fam["partings"]) * 0.6
+    while y < bh - 0.02:
+        n = unit((rng.uniform(-0.03, 0.03), 1.0, rng.uniform(-0.03, 0.03)))
+        cutters.append(plane_cutter(geo, f"parting{cid}", n, (0, y, 0), extent, relief * 0.5, rows, rng.random() * 100, 2, cid))
+        cid += 1
+        y += rng.uniform(*fam["partings"])
+    # two joint sets
+    for strike in fam["joints"]["strikes"]:
+        n0 = strike_dip_normal(strike + rng.uniform(-6, 6), rng.uniform(*fam["joints"]["dip"]))
+        reach = 0.5 * math.sqrt(bw * bw + bd * bd)
+        t = -reach + rng.uniform(*fam["joints"]["spacing"]) * rng.random()
+        while t < reach:
+            n = strike_dip_normal(strike + rng.uniform(-5, 5), rng.uniform(*fam["joints"]["dip"]))
+            p = (n0[0] * t, bh / 2, n0[2] * t)
+            cutters.append(plane_cutter(geo, f"joint{cid}", n, p, extent, relief, rows, rng.random() * 100, 3, cid))
+            cid += 1
+            t += rng.uniform(*fam["joints"]["spacing"])
+    # fresh breaks: the fall and the floods
+    for _ in range(fam["obliques"]):
+        n = unit((rng.uniform(-1, 1), rng.uniform(-0.8, 0.8), rng.uniform(-1, 1)))
+        p = (rng.uniform(-bw, bw) * 0.35, rng.uniform(0.2, 0.8) * bh, rng.uniform(-bd, bd) * 0.35)
+        cutters.append(plane_cutter(geo, f"break{cid}", n, p, extent, relief * 1.4, rows, rng.random() * 100, 1, cid))
+        cid += 1
+    merge = geo.createNode("merge", "cutters")
+    for i, c in enumerate(cutters):
+        merge.setInput(i, c)
+    frac = geo.createNode("booleanfracture", "fracture")
+    frac.setInput(0, tag)
+    frac.setInput(1, merge)
+    for k, v in (("copycuttingsurfaceattribs", 1), ("primattributes", "kind cutid"), ("outputinteriorgroup", 1), ("interiorgroup", "inside"), ("outputexteriorgroup", 1), ("exteriorgroup", "outside")):
+        p = frac.parm(k)
+        if p is not None:
+            p.set(v)
+    return frac
+
+
+def pick_pieces(geo_node, fam, count, rng):
+    g = geo_node.geometry()
+    names = {}
+    for prim in g.prims():
+        names.setdefault(prim.attribValue("name"), []).append(prim)
+    pieces = []
+    lo, hi = fam["size"]
+    for name, prims in names.items():
+        xs, ys, zs = [], [], []
+        for pr in prims:
+            for v in pr.vertices():
+                p = v.point().position()
+                xs.append(p[0]); ys.append(p[1]); zs.append(p[2])
+        dims = sorted((max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)))
+        big, small = dims[2], dims[0]
+        if not (lo <= big <= hi):
+            continue
+        thin = fam["bed"] == "shale"
+        if not thin and small < 0.18 * big:
+            continue
+        pieces.append((big, name, dims))
+    pieces.sort()
+    if len(pieces) <= count:
+        return pieces
+    # spread over the size range: one from each of `count` equal slices, largest kept
+    out = []
+    for i in range(count):
+        a = int(i * len(pieces) / count)
+        b = max(a + 1, int((i + 1) * len(pieces) / count))
+        out.append(pieces[rng.randrange(a, b)])
+    return out
+
+
+# ------------------------------------------------------------- wearing a piece
+
+WEAR_VEX = r"""
+// @surface: the piece's distance field (negative inside). Input 1: the piece's
+// polygons, kind and cutid per face, chip arrays on the detail.
+function float fbm(vector p; int oct) {
+    float a = 1.0, t = 0.0, w = 0.0; vector x = p;
+    for (int i = 0; i < oct; i++) { t += a * (noise(x) - 0.5); w += a; a *= 0.55; x *= 2.03; }
+    return 2.0 * t / w;
+}
+function float ridge(vector p; int oct) {
+    float a = 1.0, t = 0.0, w = 0.0; vector x = p;
+    for (int i = 0; i < oct; i++) { t += a * (1.0 - abs(2.0 * noise(x) - 1.0)); w += a; a *= 0.5; x *= 2.1; }
+    return t / w - 0.5;
+}
+
+float band = chf("band");
+float s = @surface;
+if (abs(s) > band) return;
+vector P = @P;
+float sd = chf("seed");
+int cell = int(sd);
+vector q = P + set(sd * 13.1, sd * 7.7, sd * 3.3);
+
+int prim; vector uv;
+xyzdist(1, P, prim, uv);
+int kind = prim(1, "kind", prim);
+
+float fresh_r = chf("fresh_rough"), old_r = chf("old_rough");
+float d = 0;
+if (kind == 1) {
+    // a fresh break: granular, with the low swells of a conchoidal fracture
+    d += fresh_r * ridge(q / 0.012, 4);
+    d += 2.5 * fresh_r * fbm(q / 0.18, 3);
+} else if (kind == 2 || kind == 3) {
+    // a joint or a parting: open for ages before the fall, smoothed and stained
+    d += 0.7 * old_r * fbm(q / 0.02, 4);
+    d += 2.0 * old_r * fbm(q / 0.35, 3);
+} else {
+    // the old outer face: sand-worn, pitted
+    d += old_r * fbm(q / 0.015, 5);
+    d += 2.0 * old_r * fbm(q / 0.4, 3);
+    float pits = chf("pits");
+    if (pits > 0) {
+        float f1, f2;
+        wnoise(q / chf("pit_cell"), cell, f1, f2);
+        d += pits * chf("pit_depth") * (1.0 - smooth(0.0, 0.35, f1));
+    }
+}
+// laminae: the softer ones weather back, mostly where the face is old
+float lam = chf("laminae");
+if (lam > 0) {
+    float per = chf("lamina_period");
+    float h = P.y + 0.6 * per * fbm(q / (per * 9), 2);
+    float wave = 0.5 + 0.5 * sin(6.2831853 * h / per);
+    float m = kind == 1 ? 0.35 : 1.0;
+    d += m * lam * smooth(0.45, 1.0, wave) * (0.6 + 0.8 * noise(q / (per * 25)));
+}
+// drying cracks (marl)
+float cr = chf("cracks");
+if (cr > 0) {
+    float f1, f2;
+    int cell2 = cell + 7;
+    wnoise(q / chf("crack_cell"), cell2, f1, f2);
+    d += cr * (1.0 - smooth(0.0, 0.07, f2 - f1));
+}
+s += d;
+
+// chips: a flake off an edge, a scar of depth dep and reach rad
+vector cs[] = detail(1, "chip_c");
+vector ms[] = detail(1, "chip_m");
+float ds[] = detail(1, "chip_d");
+float rs[] = detail(1, "chip_r");
+int chipped = 0;
+for (int k = 0; k < len(cs); k++) {
+    vector c = cs[k];
+    float rad = rs[k];
+    if (distance(P, c) > rad * 1.3) continue;
+    vector mm = ms[k];
+    float dep = ds[k];
+    vector c0 = c - mm * dep;
+    float pl = dot(P - c0, mm) + 0.35 * dep * fbm((P - c) / (dep * 1.5) + k, 2);
+    // a shallow cone: the scar deepens towards the edge
+    pl += 0.25 * dep * (distance(P, c) / rad);
+    float region = max(-pl, distance(P, c) - rad);
+    if (-region > s) { s = -region; chipped = 1; }
+}
+@surface = s;
+"""
+
+CHIPS_VEX = r"""
+// Chips along the piece's true edges: where faces of two different cutting
+// planes meet. Many small, few large.
+int seed = chi("seed");
+float dlo = chf("depth_lo"), dhi = chf("depth_hi");
+float rate = chf("rate");
+vector cs[]; vector ms[]; float ds[]; float rs[];
+int nv = nvertices(0);
+for (int h = 0; h < nv; h++) {
+    if (!hedge_isprimary(0, h)) continue;
+    int h2 = hedge_nextequiv(0, h);
+    if (h2 == h || h2 < 0) continue;
+    int p1 = hedge_prim(0, h), p2 = hedge_prim(0, h2);
+    int c1 = prim(0, "cutid", p1);
+    int c2 = prim(0, "cutid", p2);
+    if (c1 == c2) continue;
+    vector n1 = prim_normal(0, p1, 0.5, 0.5), n2 = prim_normal(0, p2, 0.5, 0.5);
+    if (dot(n1, n2) > 0.94) continue;
+    vector a = point(0, "P", hedge_srcpoint(0, h));
+    vector b = point(0, "P", hedge_dstpoint(0, h));
+    float L = distance(a, b);
+    // chips per metre of edge: enough that the larger ones touch
+    float per_m = rate / (dhi * 2.5);
+    float want = L * per_m;
+    int n = int(want) + (rand(set(h, seed, 3)) < frac(want) ? 1 : 0);
+    for (int k = 0; k < n; k++) {
+        float t = rand(set(h, k, seed));
+        vector c = lerp(a, b, t);
+        vector jit = set(rand(set(h, k, seed + 1)), rand(set(h, k, seed + 2)), rand(set(h, k, seed + 3))) - 0.5;
+        vector m = normalize(normalize(n1 + n2) + 0.5 * jit);
+        float u = rand(set(h, k, seed + 4));
+        float dep = lerp(dlo, dhi, pow(u, 3.0));
+        append(cs, c); append(ms, m); append(ds, dep); append(rs, dep * lerp(2.2, 4.5, rand(set(h, k, seed + 5))));
+    }
+}
+setdetailattrib(0, "chip_c", cs);
+setdetailattrib(0, "chip_m", ms);
+setdetailattrib(0, "chip_d", ds);
+setdetailattrib(0, "chip_r", rs);
+i@chips = len(cs);
+"""
+
+MARK_VEX = r"""
+// What each point of the worn surface is: from the face it came from, and how
+// far it now lies inside the unworn piece.
+int prim; vector uv;
+float dist = xyzdist(1, @P, prim, uv);
+int kind = prim(1, "kind", prim);
+vector pc = primuv(1, "P", prim, uv);
+vector nn = prim_normal(1, prim, uv);
+float inside = dot(pc - @P, nn);  // how far the wear has cut in
+float chip = smooth(chf("chip_lo") * 0.6, chf("chip_lo") * 1.6, inside);
+f@fresh = max(kind == 1 ? 1.0 : 0.0, chip);
+f@joint = (kind == 2 || kind == 3) ? 1.0 - chip : 0.0;
+f@old = kind == 0 ? 1.0 - chip : 0.0;
+f@chip = chip;
+f@bedh = @P.y;
+f@cavity = clamp(inside / max(chf("chip_lo") * 4, 1e-4), 0, 1);
+"""
+
+
+def wear_piece(geo, frac, fam, piece_name, dims, idx, preview):
+    w = fam["wear"]
+    big, small = dims[2], dims[0]
+    vlo, vhi = fam["voxel"]
+    voxel = min(max(big / 320.0, vlo), vhi) * (2.0 if preview else 1.0)
+    tag = f"p{idx}"
+    blast = geo.createNode("blast", tag + "_keep")
+    blast.setInput(0, frac)
+    set_parms(blast, group=f'@name="{piece_name}"', negate=1)
+    try:
+        set_menu(blast, "grouptype", "prims")
+    except KeyError as e:
+        log("  ", e)
+    chips = geo.createNode("attribwrangle", tag + "_chips")
+    chips.setInput(0, blast)
+    set_parms(chips, **{"class": 0})  # detail
+    chips.parm("snippet").set(CHIPS_VEX)
+    for k, v in (("seed", fam["seed"] * 131 + idx), ("depth_lo", w["chip_depth"][0]), ("depth_hi", w["chip_depth"][1]), ("rate", w["chips"])):
+        add_spare(chips, k, v)
+
+    tumble = w.get("tumble", 0.0) * small
+    round_r = max(w["round"], tumble)
+    maxdisp = 3.0 * max(w["fresh_rough"], w["old_rough"]) + w.get("laminae", 0) + w.get("cracks", 0) + w["chip_depth"][1] + 0.02 * big
+    band_vox = int(math.ceil(max(maxdisp, round_r) / voxel)) + 4
+
+    vdb = geo.createNode("vdbfrompolygons", tag + "_sdf")
+    vdb.setInput(0, blast)
+    set_parms(vdb, voxelsize=voxel, exteriorbandvoxels=band_vox, interiorbandvoxels=band_vox, fillinterior=1)
+    last = vdb
+    if round_r > voxel * 1.5:
+        rs = geo.createNode("vdbreshapesdf", tag + "_round")
+        rs.setInput(0, last)
+        set_menu(rs, "operation", "open")
+        set_parms(rs, voxeloffset=round_r / voxel)
+        last = rs
+        if tumble:
+            sm = geo.createNode("vdbsmoothsdf", tag + "_soften")
+            sm.setInput(0, last)
+            set_parms(sm, iterations=3)
+            last = sm
+    wr = geo.createNode("volumewrangle", tag + "_wear")
+    wr.setInput(0, last)
+    wr.setInput(1, chips)
+    wr.parm("snippet").set(WEAR_VEX)
+    for k, v in (
+        ("band", band_vox * voxel * 0.9), ("seed", float(fam["seed"] + idx)),
+        ("fresh_rough", w["fresh_rough"]), ("old_rough", w["old_rough"]),
+        ("pits", w.get("pits", 0.0)), ("pit_cell", max(0.02, big * 0.04)), ("pit_depth", max(w["old_rough"] * 3, 0.002)),
+        ("laminae", w.get("laminae", 0.0)), ("lamina_period", w.get("lamina_period", 0.02)),
+        ("cracks", w.get("cracks", 0.0)), ("crack_cell", w.get("crack_cell", 0.05)),
+    ):
+        add_spare(wr, k, v)
+    fin = geo.createNode("vdbsmoothsdf", tag + "_settle")
+    fin.setInput(0, wr)
+    set_parms(fin, iterations=1)
+    mesh = geo.createNode("convertvdb", tag + "_mesh")
+    mesh.setInput(0, fin)
+    set_menu(mesh, "conversion", "poly")
+    set_parms(mesh, adaptivity=0.0)
+    mark = geo.createNode("attribwrangle", tag + "_mark")
+    mark.setInput(0, mesh)
+    mark.setInput(1, blast)
+    mark.parm("snippet").set(MARK_VEX)
+    add_spare(mark, "chip_lo", w["chip_depth"][0])
+    return mark, chips, voxel
+
+
+def add_spare(node, name, value):
+    tg = node.parmTemplateGroup()
+    if isinstance(value, int):
+        tg.append(hou.IntParmTemplate(name, name, 1))
+    else:
+        tg.append(hou.FloatParmTemplate(name, name, 1))
+    node.setParmTemplateGroup(tg)
+    node.parm(name).set(value)
+
+
+def set_menu(node, name, token):
+    p = node.parm(name)
+    items = p.menuItems()
+    if token in items:
+        p.set(items.index(token) if p.parmTemplate().type() == hou.parmTemplateType.Int else token)
+        return
+    raise KeyError(f"{node.type().name()}.{name} has no item {token}: {items}")
+
+
+# ------------------------------------------------------------- writing
+
+def write_piece(mark, out_dir, meta):
+    g = mark.geometry().freeze()
+    bb = g.boundingBox()
+    cx, cz, y0 = bb.center()[0], bb.center()[2], bb.minvec()[1]
+    xf = hou.hmath.buildTranslate(-cx, -y0, -cz)
+    g.transform(xf)
+    # bed height as a fraction of the block, for the laminae's colour
+    if g.findPointAttrib("Cd") is None:
+        g.addAttrib(hou.attribType.Point, "Cd", (1.0, 1.0, 1.0))
+    if g.findPointAttrib("wear") is None:
+        g.addAttrib(hou.attribType.Point, "wear", (0.0, 0.0, 0.0))
+    bh = meta["block"][1]
+    for p in g.points():
+        p.setAttribValue("Cd", (p.attribValue("fresh"), p.attribValue("joint"), p.attribValue("chip")))
+        p.setAttribValue("wear", (p.attribValue("old"), min(max(p.attribValue("bedh") / bh, 0.0), 1.0), p.attribValue("cavity")))
+    os.makedirs(out_dir, exist_ok=True)
+    g.saveToFile(os.path.join(out_dir, "high.bgeo.sc"))
+    try:
+        g.saveToFile(os.path.join(out_dir, "high.ply"))
+    except hou.OperationFailed as e:
+        log("  no ply:", e)
+    bb = g.boundingBox()
+    meta.update(
+        size=[round(bb.sizevec()[0], 4), round(bb.sizevec()[1], 4), round(bb.sizevec()[2], 4)],
+        triangles=len(g.prims()),
+        points=len(g.points()),
+        sink=round(0.08 * bb.sizevec()[1], 4),
+    )
+    with open(os.path.join(out_dir, "meta.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    return meta
+
+
+def main():
+    a = parse()
+    with open(a.recipe) as f:
+        recipe = json.load(f)
+    out_root = a.out or os.path.join(recipe["shared"], "models")
+    only = set(x for x in a.family.split(",") if x)
+    hou.hipFile.clear(suppress_save_prompt=True)
+    for fam in recipe["rocks"]["families"]:
+        if only and fam["name"] not in only:
+            continue
+        t0 = time.time()
+        rng = random.Random(fam["seed"])
+        geo = hou.node("/obj").createNode("geo", fam["name"])
+        frac = build_block(geo, fam, rng)
+        frac.cook(force=True)
+        count = a.only or fam["count"]
+        pieces = pick_pieces(frac, fam, count, rng)
+        log(f"{fam['name']}: {len({p.attribValue('name') for p in frac.geometry().prims()})} pieces from the block, {len(pieces)} kept")
+        for i, (big, name, dims) in enumerate(pieces):
+            t1 = time.time()
+            mark, chips, voxel = wear_piece(geo, frac, fam, name, dims, i, a.preview)
+            try:
+                mark.cook(force=True)
+            except hou.OperationFailed:
+                for n in geo.children():
+                    if n.errors():
+                        log("  ", n.name(), n.errors())
+                raise
+            rid = f"{fam['name']}-{i + 1:02d}"
+            meta = write_piece(mark, os.path.join(out_root, rid, "work"), {
+                "name": rid, "family": fam["name"], "bed": fam["bed"], "what": fam["what"],
+                "piece": name, "block": [fam["block"][0], fam["block"][2], fam["block"][1]],
+                "voxel": voxel, "chips": chips.geometry().attribValue("chips"), "seed": fam["seed"], "index": i,
+                "recipe": os.path.relpath(a.recipe, HERE).replace("\\", "/"), "houdini": hou.applicationVersionString(),
+                "preview": a.preview,
+            })
+            log(f"  {rid}: {meta['size']} m, {meta['triangles']} triangles, {meta['chips']} chips, voxel {voxel * 1000:.1f} mm, {time.time() - t1:.0f} s")
+        hou.hipFile.save(os.path.join(out_root, f"_{fam['name']}.hip"))
+        log(f"{fam['name']} done in {time.time() - t0:.0f} s")
+
+
+main()
