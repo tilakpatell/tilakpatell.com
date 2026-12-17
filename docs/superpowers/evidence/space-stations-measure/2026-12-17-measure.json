@@ -1,5 +1,5 @@
 {
- "summary": "620 things at 56 stations: 179 out of range, 0 not stated anywhere, 441 in range",
+ "summary": "703 things at 57 stations: 160 out of range, 1 not stated anywhere, 542 in range",
  "rows": [
   {
    "station": "st-sw-research (size 36)",
@@ -1426,70 +1426,6 @@
    "verdict": "out, 2.18× too big"
   },
   {
-   "station": "Projects",
-   "thing": "door width: prom-bayA",
-   "proposed": "doorWidth",
-   "metres": 8.6,
-   "where": "src/components/universe/places/home/station/projects/plan.js:87",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 2.15,
-   "verdict": "out, 2.15× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door width: prom-bayB",
-   "proposed": "doorWidth",
-   "metres": 8.6,
-   "where": "src/components/universe/places/home/station/projects/plan.js:88",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 2.15,
-   "verdict": "out, 2.15× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door width: prom-bayC",
-   "proposed": "doorWidth",
-   "metres": 8.6,
-   "where": "src/components/universe/places/home/station/projects/plan.js:89",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 2.15,
-   "verdict": "out, 2.15× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door width: prom-bayD",
-   "proposed": "doorWidth",
-   "metres": 8.6,
-   "where": "src/components/universe/places/home/station/projects/plan.js:90",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 2.15,
-   "verdict": "out, 2.15× too big"
-  },
-  {
    "station": "st-sw-industry (size 36)",
    "thing": "a hull plate (3.2 u)",
    "is": "furnishing",
@@ -2135,38 +2071,6 @@
    "verdict": "out, 1.46× too big"
   },
   {
-   "station": "Projects",
-   "thing": "door width: bay-prom",
-   "proposed": "doorWidth",
-   "metres": 5.8,
-   "where": "src/components/universe/places/home/station/projects/plan.js:86",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 1.45,
-   "verdict": "out, 1.45× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door width: prom-deck",
-   "proposed": "doorWidth",
-   "metres": 5.8,
-   "where": "src/components/universe/places/home/station/projects/plan.js:91",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 1.45,
-   "verdict": "out, 1.45× too big"
-  },
-  {
    "station": "st-own-research (size 18)",
    "thing": "a hull plate (3.2 u)",
    "is": "furnishing",
@@ -2385,22 +2289,6 @@
    "verdict": "out, 1.27× too big"
   },
   {
-   "station": "Projects",
-   "thing": "door: bay-prom",
-   "is": "door",
-   "metres": 4.4,
-   "where": "src/components/universe/places/home/station/projects/plan.js:86",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.2571428571428573,
-   "verdict": "out, 1.26× too big"
-  },
-  {
    "station": "st-own-industry (size 18)",
    "thing": "a hull plate (3.2 u)",
    "is": "furnishing",
@@ -2414,22 +2302,6 @@
    ],
    "status": "out",
    "off": 1.2501436286338041,
-   "verdict": "out, 1.25× too big"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: hall-screen",
-   "proposed": "doorWidth",
-   "metres": 5,
-   "where": "src/components/universe/places/home/station/home/plan.js:139",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "out",
-   "off": 1.25,
    "verdict": "out, 1.25× too big"
   },
   {
@@ -2481,22 +2353,6 @@
    "verdict": "out, 1.23× too big"
   },
   {
-   "station": "Projects",
-   "thing": "door: prom-deck",
-   "is": "door",
-   "metres": 4.3,
-   "where": "src/components/universe/places/home/station/projects/plan.js:91",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.2285714285714284,
-   "verdict": "out, 1.23× too big"
-  },
-  {
    "station": "generated insides, every family",
    "thing": "a wall unit, high (BASE + UPPER)",
    "is": "storey",
@@ -2513,22 +2369,6 @@
    "verdict": "out, 1.22× too big"
   },
   {
-   "station": "Home",
-   "thing": "door: hall-screen",
-   "is": "door",
-   "metres": 4.2,
-   "where": "src/components/universe/places/home/station/home/plan.js:139",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.2,
-   "verdict": "out, 1.20× too big"
-  },
-  {
    "station": "st-sw-mining (size 18)",
    "thing": "a hull plate (3.2 u)",
    "is": "furnishing",
@@ -2543,70 +2383,6 @@
    "status": "out",
    "off": 1.1779373845256653,
    "verdict": "out, 1.18× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door: prom-bayA",
-   "is": "door",
-   "metres": 4.1,
-   "where": "src/components/universe/places/home/station/projects/plan.js:87",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.1714285714285713,
-   "verdict": "out, 1.17× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door: prom-bayB",
-   "is": "door",
-   "metres": 4.1,
-   "where": "src/components/universe/places/home/station/projects/plan.js:88",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.1714285714285713,
-   "verdict": "out, 1.17× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door: prom-bayC",
-   "is": "door",
-   "metres": 4.1,
-   "where": "src/components/universe/places/home/station/projects/plan.js:89",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.1714285714285713,
-   "verdict": "out, 1.17× too big"
-  },
-  {
-   "station": "Projects",
-   "thing": "door: prom-bayD",
-   "is": "door",
-   "metres": 4.1,
-   "where": "src/components/universe/places/home/station/projects/plan.js:90",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.1714285714285713,
-   "verdict": "out, 1.17× too big"
   },
   {
    "station": "st-own-mining (size 18)",
@@ -2721,38 +2497,6 @@
    "verdict": "out, 1.09× too big"
   },
   {
-   "station": "Home",
-   "thing": "door: hall-cantina",
-   "is": "door",
-   "metres": 3.8,
-   "where": "src/components/universe/places/home/station/home/plan.js:137",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.0857142857142856,
-   "verdict": "out, 1.09× too big"
-  },
-  {
-   "station": "Home",
-   "thing": "door: hall-garden",
-   "is": "door",
-   "metres": 3.8,
-   "where": "src/components/universe/places/home/station/home/plan.js:138",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.0857142857142856,
-   "verdict": "out, 1.09× too big"
-  },
-  {
    "station": "st-sw-industry (size 18)",
    "thing": "a hull plate (3.2 u)",
    "is": "furnishing",
@@ -2767,54 +2511,6 @@
    "status": "out",
    "off": 1.0624325855722532,
    "verdict": "out, 1.06× too big"
-  },
-  {
-   "station": "Home",
-   "thing": "door: bay-lobby",
-   "is": "door",
-   "metres": 3.6,
-   "where": "src/components/universe/places/home/station/home/plan.js:135",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.0285714285714287,
-   "verdict": "out, 1.03× too big"
-  },
-  {
-   "station": "Home",
-   "thing": "door: hall-gallery",
-   "is": "door",
-   "metres": 3.6,
-   "where": "src/components/universe/places/home/station/home/plan.js:140",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.0285714285714287,
-   "verdict": "out, 1.03× too big"
-  },
-  {
-   "station": "Home",
-   "thing": "door: lobby-hall",
-   "is": "door",
-   "metres": 3.6,
-   "where": "src/components/universe/places/home/station/home/plan.js:136",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "door",
-   "want": [
-    1.9,
-    3.5
-   ],
-   "status": "out",
-   "off": 1.0285714285714287,
-   "verdict": "out, 1.03× too big"
   },
   {
    "station": "st-rm-research (size 18)",
@@ -2881,6 +2577,23 @@
    "verdict": "out, 1.02× too big"
   },
   {
+   "station": "every walked station",
+   "thing": "a sign’s letters, their height",
+   "proposed": "letters",
+   "metres": null,
+   "unstated": "homeDress.js draws a panel’s words on a canvas the panel’s size, in pixels; no module says a letter’s height in metres (a font size over the panel’s pixels a metre would)",
+   "where": "src/components/universe/places/homeDress.js",
+   "how": "—",
+   "cls": "letters (proposed)",
+   "want": [
+    0.016,
+    1.5
+   ],
+   "status": "unstated",
+   "off": null,
+   "verdict": "not stated anywhere: homeDress.js draws a panel’s words on a canvas the panel’s size, in pixels; no module says a letter’s height in metres (a font size over the panel’s pixels a metre would)"
+  },
+  {
    "station": "Contact",
    "thing": "across on the map (universes.js size × STATION, × 2)",
    "is": "station",
@@ -2891,6 +2604,342 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: ackbar (A Mon Calamari officer)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:99",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: astromech (An astromech)",
+   "is": "creature",
+   "metres": 1.09,
+   "where": "src/components/universe/places/homeCast.js:113",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: barbara (Barbara, an outpost hand)",
+   "is": "person",
+   "metres": 1.5,
+   "where": "src/components/universe/places/homeCast.js:153",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: dwight (Dwight)",
+   "is": "person",
+   "metres": 1.88,
+   "where": "src/components/universe/places/homeCast.js:135",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: elrond (Elrond)",
+   "is": "person",
+   "metres": 1.9,
+   "where": "src/components/universe/places/homeCast.js:131",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: fernando (Fernando, an outpost hand)",
+   "is": "person",
+   "metres": 1.5,
+   "where": "src/components/universe/places/homeCast.js:154",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: finn (Finn, an outpost hand)",
+   "is": "person",
+   "metres": 1.5,
+   "where": "src/components/universe/places/homeCast.js:151",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: flitwick (Professor Flitwick)",
+   "is": "creature",
+   "metres": 1.05,
+   "where": "src/components/universe/places/homeCast.js:122",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: gonk (A power droid)",
+   "is": "creature",
+   "metres": 1.1,
+   "where": "src/components/universe/places/homeCast.js:114",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: lobot (A cloud city aide)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:108",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: lumen (A Lumen stargazer)",
+   "is": "person",
+   "metres": 2.05,
+   "where": "src/components/universe/places/homeCast.js:156",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: mcgonagall (Professor McGonagall)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:118",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: meeseeks (Mr. Meeseeks)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:93",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: mossa (A Mossa gardener)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:159",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: orrin (An Orrin, of crystal)",
+   "is": "person",
+   "metres": 1.9,
+   "where": "src/components/universe/places/homeCast.js:161",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: rae (Rae, an outpost hand)",
+   "is": "person",
+   "metres": 1.5,
+   "where": "src/components/universe/places/homeCast.js:152",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: rodian (A Rodian trader)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:101",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: sable (A Sable envoy)",
+   "is": "person",
+   "metres": 1.85,
+   "where": "src/components/universe/places/homeCast.js:163",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: saul (Saul)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:139",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: twilek (A Twi’lek spacer)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:100",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Contact",
+   "thing": "cast: vex (A Vex trader)",
+   "is": "person",
+   "metres": 1.62,
+   "where": "src/components/universe/places/homeCast.js:160",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
    ],
    "status": "ok",
    "off": 1,
@@ -4514,6 +4563,246 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: ackbar (A Mon Calamari officer)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:99",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: bith (A Bith musician)",
+   "is": "person",
+   "metres": 1.72,
+   "where": "src/components/universe/places/homeCast.js:102",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: dwight (Dwight)",
+   "is": "person",
+   "metres": 1.88,
+   "where": "src/components/universe/places/homeCast.js:135",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: gonk (A power droid)",
+   "is": "creature",
+   "metres": 1.1,
+   "where": "src/components/universe/places/homeCast.js:114",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: harry (Harry)",
+   "is": "person",
+   "metres": 1.65,
+   "where": "src/components/universe/places/homeCast.js:121",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: hermione (Hermione)",
+   "is": "person",
+   "metres": 1.6,
+   "where": "src/components/universe/places/homeCast.js:120",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: jim (Jim)",
+   "is": "person",
+   "metres": 1.9,
+   "where": "src/components/universe/places/homeCast.js:136",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: lobot (A cloud city aide)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:108",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: mcgonagall (Professor McGonagall)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:118",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: michael (Michael)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:134",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: mousedroid (A mouse droid)",
+   "is": "creature",
+   "metres": 0.25,
+   "where": "src/components/universe/places/homeCast.js:115",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: pam (Pam)",
+   "is": "person",
+   "metres": 1.68,
+   "where": "src/components/universe/places/homeCast.js:137",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: rodian (A Rodian trader)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:101",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: stanley (Stanley)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:138",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Experience",
+   "thing": "cast: twilek (A Twi’lek spacer)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:100",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
    ],
    "status": "ok",
    "off": 1,
@@ -7261,6 +7550,118 @@
   },
   {
    "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 0)",
+   "proposed": "lowTable",
+   "metres": 0.462,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "lowTable (proposed)",
+   "want": [
+    0.38,
+    0.6
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 1)",
+   "proposed": "desk",
+   "metres": 0.742,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "desk (proposed)",
+   "want": [
+    0.68,
+    0.8
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 2)",
+   "proposed": "desk",
+   "metres": 0.742,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "desk (proposed)",
+   "want": [
+    0.68,
+    0.8
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 3)",
+   "proposed": "desk",
+   "metres": 0.742,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "desk (proposed)",
+   "want": [
+    0.68,
+    0.8
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 4)",
+   "proposed": "lowTable",
+   "metres": 0.522,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "lowTable (proposed)",
+   "want": [
+    0.38,
+    0.6
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a postcard’s table, its top (POSTCARD_AT 5)",
+   "proposed": "lowTable",
+   "metres": 0.522,
+   "where": "src/components/universe/places/home/station/home/plan.js:222",
+   "how": "POSTCARD_AT’s y, the table’s top",
+   "cls": "lowTable (proposed)",
+   "want": [
+    0.38,
+    0.6
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "a stool at the cantina’s tables, its seat",
+   "proposed": "seat",
+   "metres": 0.5,
+   "where": "src/components/universe/places/home/station/home/cantina.js:133",
+   "how": "the stool’s h, a literal read from the line",
+   "cls": "seat (proposed)",
+   "want": [
+    0.38,
+    0.52
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
    "thing": "across on the map (universes.js size × STATION, × 2)",
    "is": "station",
    "metres": 1368.8888888888887,
@@ -7270,6 +7671,422 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: bay-lobby",
+   "proposed": "archWidth",
+   "metres": 4,
+   "where": "src/components/universe/places/home/station/home/plan.js:135",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: hall-cantina",
+   "proposed": "archWidth",
+   "metres": 4,
+   "where": "src/components/universe/places/home/station/home/plan.js:137",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: hall-gallery",
+   "proposed": "archWidth",
+   "metres": 4,
+   "where": "src/components/universe/places/home/station/home/plan.js:140",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: hall-garden",
+   "proposed": "archWidth",
+   "metres": 4,
+   "where": "src/components/universe/places/home/station/home/plan.js:138",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: hall-screen",
+   "proposed": "archWidth",
+   "metres": 5,
+   "where": "src/components/universe/places/home/station/home/plan.js:139",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch width: lobby-hall",
+   "proposed": "archWidth",
+   "metres": 4,
+   "where": "src/components/universe/places/home/station/home/plan.js:136",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: bay-lobby",
+   "proposed": "arch",
+   "metres": 3.6,
+   "where": "src/components/universe/places/home/station/home/plan.js:135",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: hall-cantina",
+   "proposed": "arch",
+   "metres": 3.8,
+   "where": "src/components/universe/places/home/station/home/plan.js:137",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: hall-gallery",
+   "proposed": "arch",
+   "metres": 3.6,
+   "where": "src/components/universe/places/home/station/home/plan.js:140",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: hall-garden",
+   "proposed": "arch",
+   "metres": 3.8,
+   "where": "src/components/universe/places/home/station/home/plan.js:138",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: hall-screen",
+   "proposed": "arch",
+   "metres": 4.2,
+   "where": "src/components/universe/places/home/station/home/plan.js:139",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "arch: lobby-hall",
+   "proposed": "arch",
+   "metres": 3.6,
+   "where": "src/components/universe/places/home/station/home/plan.js:136",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: allen (Allen the Alien)",
+   "is": "person",
+   "metres": 2.05,
+   "where": "src/components/universe/places/homeCast.js:147",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: astromech (An astromech)",
+   "is": "creature",
+   "metres": 1.09,
+   "where": "src/components/universe/places/homeCast.js:113",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: brakk (A Brakk dock hand)",
+   "is": "person",
+   "metres": 1.55,
+   "where": "src/components/universe/places/homeCast.js:157",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: finn (Finn, an outpost hand)",
+   "is": "person",
+   "metres": 1.5,
+   "where": "src/components/universe/places/homeCast.js:151",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: gandalf (Gandalf)",
+   "is": "person",
+   "metres": 1.85,
+   "where": "src/components/universe/places/homeCast.js:125",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: han (Han Solo)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:109",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: hermione (Hermione)",
+   "is": "person",
+   "metres": 1.6,
+   "where": "src/components/universe/places/homeCast.js:120",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: lumen (A Lumen stargazer)",
+   "is": "person",
+   "metres": 2.05,
+   "where": "src/components/universe/places/homeCast.js:156",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: michael (Michael)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:134",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: rick (Rick)",
+   "is": "person",
+   "metres": 1.83,
+   "where": "src/components/universe/places/homeCast.js:88",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: saul (Saul)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:139",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: soundwave (Soundwave)",
+   "is": "creature",
+   "metres": 2.95,
+   "where": "src/components/universe/places/homeCast.js:143",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: tikk (A Tikk engineer)",
+   "is": "creature",
+   "metres": 1.15,
+   "where": "src/components/universe/places/homeCast.js:162",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
+   "thing": "cast: vex (A Vex trader)",
+   "is": "person",
+   "metres": 1.62,
+   "where": "src/components/universe/places/homeCast.js:160",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
    ],
    "status": "ok",
    "off": 1,
@@ -7382,86 +8199,6 @@
    "want": [
     2.29,
     60
-   ],
-   "status": "ok",
-   "off": 1,
-   "verdict": "ok"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: bay-lobby",
-   "proposed": "doorWidth",
-   "metres": 4,
-   "where": "src/components/universe/places/home/station/home/plan.js:135",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "ok",
-   "off": 1,
-   "verdict": "ok"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: hall-cantina",
-   "proposed": "doorWidth",
-   "metres": 4,
-   "where": "src/components/universe/places/home/station/home/plan.js:137",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "ok",
-   "off": 1,
-   "verdict": "ok"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: hall-gallery",
-   "proposed": "doorWidth",
-   "metres": 4,
-   "where": "src/components/universe/places/home/station/home/plan.js:140",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "ok",
-   "off": 1,
-   "verdict": "ok"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: hall-garden",
-   "proposed": "doorWidth",
-   "metres": 4,
-   "where": "src/components/universe/places/home/station/home/plan.js:138",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
-   ],
-   "status": "ok",
-   "off": 1,
-   "verdict": "ok"
-  },
-  {
-   "station": "Home",
-   "thing": "door width: lobby-hall",
-   "proposed": "doorWidth",
-   "metres": 4,
-   "where": "src/components/universe/places/home/station/home/plan.js:136",
-   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre)",
-   "cls": "doorWidth (proposed)",
-   "want": [
-    0.81,
-    4
    ],
    "status": "ok",
    "off": 1,
@@ -7695,6 +8432,22 @@
   },
   {
    "station": "Home",
+   "thing": "the cantina’s bar, its counter top",
+   "proposed": "counter",
+   "metres": 1.12,
+   "where": "src/components/universe/places/home/station/home/cantina.js:41",
+   "how": "the slate top’s box: its middle’s height plus half its thickness, literals read from the line",
+   "cls": "counter (proposed)",
+   "want": [
+    0.85,
+    1.15
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home",
    "thing": "the page’s screen (SCREEN)",
    "is": "furnishing",
    "size": [
@@ -7711,6 +8464,38 @@
    ],
    "status": "ok",
    "metres": 10,
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home and Projects (built library)",
+   "thing": "a round table, its top (roundTable h)",
+   "proposed": "desk",
+   "metres": 0.72,
+   "where": "src/lib/three/built/props.js:187",
+   "how": "props.js roundTable’s default h, a literal read from its line",
+   "cls": "desk (proposed)",
+   "want": [
+    0.68,
+    0.8
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Home and Projects (built library)",
+   "thing": "a stool, its seat (stool h)",
+   "proposed": "barStool",
+   "metres": 0.76,
+   "where": "src/lib/three/built/props.js:215",
+   "how": "props.js stool’s default h, a literal read from its line",
+   "cls": "barStool (proposed)",
+   "want": [
+    0.6,
+    0.85
+   ],
+   "status": "ok",
    "off": 1,
    "verdict": "ok"
   },
@@ -7757,6 +8542,198 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: bay-prom",
+   "proposed": "archWidth",
+   "metres": 5.8,
+   "where": "src/components/universe/places/home/station/projects/plan.js:86",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: prom-bayA",
+   "proposed": "archWidth",
+   "metres": 8.6,
+   "where": "src/components/universe/places/home/station/projects/plan.js:87",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: prom-bayB",
+   "proposed": "archWidth",
+   "metres": 8.6,
+   "where": "src/components/universe/places/home/station/projects/plan.js:88",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: prom-bayC",
+   "proposed": "archWidth",
+   "metres": 8.6,
+   "where": "src/components/universe/places/home/station/projects/plan.js:89",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: prom-bayD",
+   "proposed": "archWidth",
+   "metres": 8.6,
+   "where": "src/components/universe/places/home/station/projects/plan.js:90",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch width: prom-deck",
+   "proposed": "archWidth",
+   "metres": 5.8,
+   "where": "src/components/universe/places/home/station/projects/plan.js:91",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "archWidth (proposed)",
+   "want": [
+    1.5,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: bay-prom",
+   "proposed": "arch",
+   "metres": 4.4,
+   "where": "src/components/universe/places/home/station/projects/plan.js:86",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: prom-bayA",
+   "proposed": "arch",
+   "metres": 4.1,
+   "where": "src/components/universe/places/home/station/projects/plan.js:87",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: prom-bayB",
+   "proposed": "arch",
+   "metres": 4.1,
+   "where": "src/components/universe/places/home/station/projects/plan.js:88",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: prom-bayC",
+   "proposed": "arch",
+   "metres": 4.1,
+   "where": "src/components/universe/places/home/station/projects/plan.js:89",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: prom-bayD",
+   "proposed": "arch",
+   "metres": 4.1,
+   "where": "src/components/universe/places/home/station/projects/plan.js:90",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Projects",
+   "thing": "arch: prom-deck",
+   "proposed": "arch",
+   "metres": 4.3,
+   "where": "src/components/universe/places/home/station/projects/plan.js:91",
+   "how": "read from the plan the scene builds (metres: the walked place draws 1 unit a metre); its plan calls it an arch",
+   "cls": "arch (proposed)",
+   "want": [
+    2.4,
+    9
    ],
    "status": "ok",
    "off": 1,
@@ -8132,6 +9109,214 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: astromech (An astromech)",
+   "is": "creature",
+   "metres": 1.09,
+   "where": "src/components/universe/places/homeCast.js:113",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: dumbledore (Dumbledore)",
+   "is": "person",
+   "metres": 1.85,
+   "where": "src/components/universe/places/homeCast.js:117",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: elrond (Elrond)",
+   "is": "person",
+   "metres": 1.9,
+   "where": "src/components/universe/places/homeCast.js:131",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: flitwick (Professor Flitwick)",
+   "is": "creature",
+   "metres": 1.05,
+   "where": "src/components/universe/places/homeCast.js:122",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: galadriel (Galadriel)",
+   "is": "person",
+   "metres": 1.93,
+   "where": "src/components/universe/places/homeCast.js:130",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: gonk (A power droid)",
+   "is": "creature",
+   "metres": 1.1,
+   "where": "src/components/universe/places/homeCast.js:114",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: harry (Harry)",
+   "is": "person",
+   "metres": 1.65,
+   "where": "src/components/universe/places/homeCast.js:121",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: hermione (Hermione)",
+   "is": "person",
+   "metres": 1.6,
+   "where": "src/components/universe/places/homeCast.js:120",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: legolas (Legolas)",
+   "is": "person",
+   "metres": 1.83,
+   "where": "src/components/universe/places/homeCast.js:126",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: lupin (Professor Lupin)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:123",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: mcgonagall (Professor McGonagall)",
+   "is": "person",
+   "metres": 1.7,
+   "where": "src/components/universe/places/homeCast.js:118",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: mousedroid (A mouse droid)",
+   "is": "creature",
+   "metres": 0.25,
+   "where": "src/components/universe/places/homeCast.js:115",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Résumé",
+   "thing": "cast: quill (A Quill archivist)",
+   "is": "person",
+   "metres": 1.78,
+   "where": "src/components/universe/places/homeCast.js:158",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
    ],
    "status": "ok",
    "off": 1,
@@ -10262,6 +11447,150 @@
    "want": [
     50,
     200000
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: astromech (An astromech)",
+   "is": "creature",
+   "metres": 1.09,
+   "where": "src/components/universe/places/homeCast.js:113",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: gearhead (Gearhead)",
+   "is": "person",
+   "metres": 1.8,
+   "where": "src/components/universe/places/homeCast.js:95",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: gonk (A power droid)",
+   "is": "creature",
+   "metres": 1.1,
+   "where": "src/components/universe/places/homeCast.js:114",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: lobot (A cloud city aide)",
+   "is": "person",
+   "metres": 1.75,
+   "where": "src/components/universe/places/homeCast.js:108",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: mousedroid (A mouse droid)",
+   "is": "creature",
+   "metres": 0.25,
+   "where": "src/components/universe/places/homeCast.js:115",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: quill (A Quill archivist)",
+   "is": "person",
+   "metres": 1.78,
+   "where": "src/components/universe/places/homeCast.js:158",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "person",
+   "want": [
+    1.5,
+    2.1
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: soundwave (Soundwave)",
+   "is": "creature",
+   "metres": 2.95,
+   "where": "src/components/universe/places/homeCast.js:143",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: tikk (A Tikk engineer)",
+   "is": "creature",
+   "metres": 1.15,
+   "where": "src/components/universe/places/homeCast.js:162",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
+   ],
+   "status": "ok",
+   "off": 1,
+   "verdict": "ok"
+  },
+  {
+   "station": "Terminal",
+   "thing": "cast: ugnaught (An Ugnaught engineer)",
+   "is": "creature",
+   "metres": 1.3,
+   "where": "src/components/universe/places/homeCast.js:104",
+   "how": "homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)",
+   "cls": "creature",
+   "want": [
+    0.1,
+    12
    ],
    "status": "ok",
    "off": 1,

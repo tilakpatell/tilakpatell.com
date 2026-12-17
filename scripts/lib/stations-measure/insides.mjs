@@ -19,6 +19,12 @@ export function insideRows(station, plan, things, where) {
     rows.push({ station, thing: `ceiling: ${r.name ?? r.id}`, proposed: 'ceiling', metres: r.h, where: where.room(r), how: HOW });
   }
   for (const d of plan.doors) {
+    // (a doorway its plan calls an arch is a hall's arch, not a person's door: held to the arch classes)
+    if (d.kind === 'arch') {
+      rows.push({ station, thing: `arch: ${d.id}`, proposed: 'arch', metres: d.h, where: where.door(d), how: `${HOW}; its plan calls it an arch` });
+      rows.push({ station, thing: `arch width: ${d.id}`, proposed: 'archWidth', metres: d.w, where: where.door(d), how: `${HOW}; its plan calls it an arch` });
+      continue;
+    }
     rows.push({ station, thing: `door: ${d.id}`, is: 'door', metres: d.h, where: where.door(d), how: HOW });
     rows.push({ station, thing: `door width: ${d.id}`, proposed: 'doorWidth', metres: d.w, where: where.door(d), how: HOW });
   }

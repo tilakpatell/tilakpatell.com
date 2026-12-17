@@ -26,6 +26,13 @@ describe('insideRows', () => {
     expect(byThing['door: bay-lobby'].metres).toBe(3);
     expect(byThing['door width: bay-lobby'].proposed).toBe('doorWidth');
   });
+  it('holds a doorway its plan calls an arch to the arch classes, not to a person’s door', () => {
+    const rows = insideRows('Projects', { rooms: [], doors: [{ id: 'prom-bayA', w: 8.6, h: 4.1, kind: 'arch' }] }, { props: [], panels: [] }, where);
+    const t = Object.fromEntries(rows.map((r) => [r.thing, r]));
+    expect(t['arch: prom-bayA'].proposed).toBe('arch');
+    expect(t['arch width: prom-bayA'].proposed).toBe('archWidth');
+    expect(t['door: prom-bayA']).toBeUndefined();
+  });
   it('holds props and panels as furnishings, at their stated metres', () => {
     expect(byThing['prop: case (lobby)'].metres).toBe(1.7);
     expect(byThing['panel: bay-sign'].size).toEqual([18, 4.5, 0]);

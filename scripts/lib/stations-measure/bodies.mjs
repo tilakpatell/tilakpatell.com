@@ -4,9 +4,13 @@
 // writing depth). three.js builds geometry in Node; the builders' canvases (painted textures) get a 2D context that
 // draws nothing, which changes no size. Not pure; seconds.
 //
-//   bodiesOf(root, ids) → { [id]: { size: [x, y, z] map units, meshes, triangles, materials: { [type]: n } } }
+//   bodiesOf(root, ids) → { [id]: { size: [x, y, z] map units, meshes, triangles, materials: { [type]: n },
+//     mapped: { world, uv } } }: the meshes that carry a map (the plating, kit.js's hull()), their area in map units²
+//     and in their maps' repeats², for table.mjs's texel density (texel.mjs); the builders are handed a texture a
+//     name (T), so a map's repeat is what the builder sets
 
 import { join } from 'node:path';
+import { areas } from './texel.mjs';
 
 function stubBrowser() {
   const g = globalThis;
@@ -59,12 +63,15 @@ export async function bodiesOf(root, ids) {
     const body = new THREE.Mesh(new THREE.SphereGeometry(u.size, 8, 6), new THREE.MeshStandardMaterial());
     spinner.add(body);
     const p = { group, body, orbits: [], tick: [], focus: [], slot: null, rings: [], sun: new THREE.Vector3(1, 0, 0), solids: null, lit: false };
-    STATIONS[id](p, { u, T: { small: false }, tier: 'high' });
+    // (a texture for every map a builder asks T for, so kit.js's tiled() keeps the repeat it sets)
+    const T = new Proxy({ small: false }, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' ? (t[k] = Object.assign(new THREE.Texture(), { image: { width: 1024, height: 1024 } })) : undefined) });
+    STATIONS[id](p, { u, T, tier: 'high' });
     group.updateMatrixWorld(true);
     const box = new THREE.Box3();
     const materials = {};
     let meshes = 0;
     let triangles = 0;
+    const mapped = { world: 0, uv: 0 };
     group.traverseVisible((o) => {
       if (!o.isMesh) return;
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
@@ -73,12 +80,18 @@ export async function bodiesOf(root, ids) {
       const g = o.geometry;
       const n = g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
       triangles += n * (o.isInstancedMesh ? o.count : 1);
+      if (m?.map && g.attributes.uv && !o.isInstancedMesh) {
+        const pos = g.attributes.position.clone().applyMatrix4(o.matrixWorld).array;
+        const a = areas(pos, g.attributes.uv.array, g.index?.array ?? null, [m.map.repeat.x, m.map.repeat.y]);
+        mapped.world += a.world;
+        mapped.uv += a.uv;
+      }
       if (m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.6) || m.depthWrite === false)) return;
       g.computeBoundingBox();
       box.union(g.boundingBox.clone().applyMatrix4(o.matrixWorld));
     });
     const s = box.getSize(new THREE.Vector3());
-    out[id] = { size: [s.x, s.y, s.z], meshes, triangles: Math.round(triangles), materials };
+    out[id] = { size: [s.x, s.y, s.z], meshes, triangles: Math.round(triangles), materials, mapped };
   }
   return out;
 }

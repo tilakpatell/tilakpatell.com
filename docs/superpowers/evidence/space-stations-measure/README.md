@@ -12,8 +12,16 @@ The space stations lane’s truth about scale today: every station a visitor doc
 
 ## The runs
 
-- [2026-12-17](2026-12-17-measure.json), over `main` at `0a6bf6d60`: 620 things at 56 stations, 179 out of range, 0 not stated anywhere, 441 in range. The tables are in the comment `SCALE · space stations` on #3001 (7798912301).
+- [2026-12-17](2026-12-17-measure.json), over `main` at `0a6bf6d60`: 703 things at 57 stations, 160 out of range, 1 not stated anywhere (a sign’s letters), 542 in range. The tables are in the comment `SCALE · space stations` on #3001 (7798912301). A doorway its plan calls an arch is held to the arch classes, not to a person’s door.
+- [2026-12-17, how big](2026-12-17-size.json) (`--size`): every station’s longest side in metres, Falcons and Star Destroyers; what `universes.js` sized the stations to be; each inside’s floor, volume and cast against a busy concourse’s density; the plans’ parts under three rulers; the old bodies’ texel density; the landing in metres and seconds. The comments `SCALE · space stations · how big a station is, and what it holds` (7799242005) and the rulers (7799354380). The true-size sheet, made by `--size --out <dir> --png`, is on the bucket: `https://assets.tilakpatell.com/audit/2026-12-17-space-stations/measure/true-size.png` (and `.svg`).
 - [2026-12-17, the assets](2026-12-17-assets.json) (`--assets`): each station’s code counted, every model it loads read from its own bytes, what each level fetches, what is shipped and never drawn. The verdict is the comment `ASSETS · space stations` (7799018129).
+
+## How big a station is (2026-12-17)
+
+- **Home and Projects are four Falcons long on `main`.** It draws only their hangar’s hull, in metres (146 and 154 m long); the four on the spine are bodies of 753 to 1,347 m (`stations.js`, built headless); a generated station is 1,133 m at size 18 and 2,267 m at 36.
+- **The home stations were sized against a ship that has since grown 3.6 times.** `universes.js`’s `STATION` (2026-12-09, `e02af1e72`) made them “117 to 142 ship lengths” of a ship 0.26 units long whatever its kind, 1,127 to 1,367 m; on 2026-12-15 (`81356d7be`) every ship took its true length, the Falcon 34.75 m, and `STATION` stayed. As 117 to 142 true Falcons a station would be 4,066 to 4,935 m.
+- **What is walked is small against what is flown past:** 3,000 to 9,540 m² of floor a home station, most of it hangar; 10 to 21 people stood (Projects none); 2,100 to 6,800 at a busy concourse (Fruin’s 1.4 m² a person).
+- **The landing:** a slow way in is 185 m/s and stops 71 to 79 m in at a hung bay, up to 14 g from 148 m/s; from E to walking 10.5 to 17.5 s, from boarding to flying 9.2 to 14.1 s.
 
 ## What is out, worst first (2026-12-17)
 
@@ -38,4 +46,5 @@ Read by `--assets`: a model from its own bytes (triangles, each map’s pixel si
 - **Light with no source.** The generated insides take the map’s key, fill and ambient (`insideLight.js:41-45`); the Terminal’s red strips are unlit and not tone-mapped (`terminalScene.js:458`).
 - **Shipped and never drawn: 96 files, 29.00 MB**, each traced to its loader (the data’s `never`): Home’s furniture but the bronze (16.75 MB), Experience’s engine, spectrometer, headphones and desk without `m-` (2.74 MB), and others. Nothing was deleted.
 - **Weight** is quoted, not measured again: [the six together, 2026-12-14](../home-six-together/README.md).
-- **Real-GPU pictures** of a station: the desktop proof runs 49914406121 (`home-system-proof`, #3268’s branch), 49717714833 (`station-hangar-shots`) and 49702710868 (`home-stations-shots`, an artifact of 4.7 KB), all 2026-12-16.
+- **Real-GPU pictures** of a station: the desktop proof runs 49914406121 (`home-system-proof`, #3268’s branch, `e63a282`: ten map frames at Ultra and Low and the Home bay) and 49717714833 (`station-hangar-shots`, `claude/stations-hangars`, `4cccc8f`: eight generated hangars in and out at Ultra and Low), all 3,840 × 2,160, 2026-12-16. Their evidence WebPs are on the bucket, `https://assets.tilakpatell.com/audit/2026-12-17-space-stations/card-before/<run>/<file>.webp` (the list: comment 7799289697). Run 49702710868 (`home-stations-shots`) kept no frame. The Home bay shots’ `renderer: 'software (SwiftShader)'` is a constant the script writes (`scripts/home-stations-shots.mjs:371`), wrong on the card.
+- **On the card** (run 49914406121, `system/report.json`): the map at Ultra 47 to 150 draw calls, 115,000 to 1.83 million triangles, a frame’s median 0.3 to 2.5 ms; the Home bay at Ultra 670 calls and 3.99 million triangles, at Low 299 and 660,000.

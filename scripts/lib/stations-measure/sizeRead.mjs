@@ -4,6 +4,7 @@
 
 import { join } from 'node:path';
 import { FALCON, DESTROYER, DENSITY, inShips, floorOf, volumeOf, holds, sheetSvg } from './size.mjs';
+import { pxPerMetre } from './texel.mjs';
 
 const U = 'src/components/universe';
 const HOME_IDS = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
@@ -146,6 +147,14 @@ export async function readSize(root) {
     parts: bayParts.map(([what, k]) => ({ what, inSize: k, drawn: Object.fromEntries(HOME_IDS.filter((id) => !ownBay(id)).map((id) => [NAME[id], m(k * byId(id).size)])), ifWalked: k * sMetres, where: `${U}/places/homeBays.js:63-68` })),
   };
 
+  // what tells the eye the size on the old bodies (the manager's review, item 3): the plating's pixels a metre, the
+  // map 1,024 on high and ultra and its 512 copy on mid and low (planetMaps.js), and the metres one repeat covers
+  const texel = HOME_IDS.map((id) => {
+    const a = { world: bodies[id].mapped.world / (MAP_METRE * MAP_METRE), uv: bodies[id].mapped.uv };
+    const hi = pxPerMetre(1024, a);
+    return { station: NAME[id], drawnOnMain: !ownBay(id), mappedM2: a.world, pxHigh: hi, pxLow: hi / 2, metresARepeat: 1024 / hi, where: `${U}/kit.js hull() (its repeat), ${U}/planetMaps.js (plates, 1,024 and -sm 512)` };
+  });
+
   // the landing in metres and seconds (the manager's review, 7798846735, item 2): every speed and time the dock states
   const dr = await imp(`${U}/places/dockRun.js`);
   const be = await imp(`${U}/places/bayEntry.js`);
@@ -235,5 +244,5 @@ export async function readSize(root) {
       },
     ],
   });
-  return { stations, intent, walked, rulers, hungBays, landing, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
+  return { stations, intent, walked, texel, rulers, hungBays, landing, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
 }

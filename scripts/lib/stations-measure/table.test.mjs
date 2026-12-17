@@ -29,6 +29,9 @@ describe('measured', () => {
     expect(r.cls).toBe('riser (proposed)');
     expect(r.want).toEqual(PROPOSED.riser.range);
   });
+  it('has classes of their own for an arch, a cargo door, a hangar’s mouth and a lift’s plate', () => {
+    for (const k of ['arch', 'archWidth', 'cargoDoor', 'mouth', 'hangar']) expect(PROPOSED[k], k).toBeTruthy();
+  });
   it('every proposed range has a real-world source', () => {
     for (const [k, p] of Object.entries(PROPOSED)) {
       expect(p.range[0], k).toBeLessThan(p.range[1]);

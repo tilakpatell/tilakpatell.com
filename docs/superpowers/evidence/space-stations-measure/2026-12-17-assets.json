@@ -13746,6 +13746,10 @@
    "materials": {
     "MeshStandardMaterial": 3,
     "ShaderMaterial": 1
+   },
+   "mapped": {
+    "world": 2161.7247397826277,
+    "uv": 499.4841894694348
    }
   },
   "experience": {
@@ -13759,6 +13763,10 @@
    "materials": {
     "MeshStandardMaterial": 3,
     "ShaderMaterial": 1
+   },
+   "mapped": {
+    "world": 1664.6374515867346,
+    "uv": 937.4846157083575
    }
   },
   "projects": {
@@ -13773,6 +13781,10 @@
     "MeshStandardMaterial": 4,
     "MeshBasicMaterial": 2,
     "ShaderMaterial": 3
+   },
+   "mapped": {
+    "world": 2791.18242941668,
+    "uv": 62.86312786569599
    }
   },
   "resume": {
@@ -13787,6 +13799,10 @@
     "MeshBasicMaterial": 3,
     "MeshStandardMaterial": 1,
     "ShaderMaterial": 3
+   },
+   "mapped": {
+    "world": 923.3895201130982,
+    "uv": 8.900924471160948
    }
   },
   "contact": {
@@ -13800,6 +13816,10 @@
    "materials": {
     "MeshStandardMaterial": 4,
     "ShaderMaterial": 3
+   },
+   "mapped": {
+    "world": 1818.6795426568406,
+    "uv": 45.33399737757279
    }
   },
   "terminal": {
@@ -13814,6 +13834,10 @@
     "MeshStandardMaterial": 1,
     "MeshBasicMaterial": 1,
     "ShaderMaterial": 1
+   },
+   "mapped": {
+    "world": 2621.6626622283834,
+    "uv": 25.33080476075326
    }
   }
  },

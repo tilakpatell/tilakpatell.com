@@ -550,6 +550,62 @@
    ]
   }
  ],
+ "texel": [
+  {
+   "station": "Home",
+   "drawnOnMain": false,
+   "mappedM2": 2965328.861155868,
+   "pxHigh": 13.289982138069417,
+   "pxLow": 6.644991069034709,
+   "metresARepeat": 77.0505174018806,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Experience",
+   "drawnOnMain": true,
+   "mappedM2": 2283453.2943576607,
+   "pxHigh": 20.748464637515298,
+   "pxLow": 10.374232318757649,
+   "metresARepeat": 49.353049388941564,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Projects",
+   "drawnOnMain": false,
+   "mappedM2": 3828782.482053059,
+   "pxHigh": 4.149230892156781,
+   "pxLow": 2.0746154460783903,
+   "metresARepeat": 246.79272535439026,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Résumé",
+   "drawnOnMain": true,
+   "mappedM2": 1266652.2909644695,
+   "pxHigh": 2.7144935126980987,
+   "pxLow": 1.3572467563490493,
+   "metresARepeat": 377.2342778532503,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Contact",
+   "drawnOnMain": true,
+   "mappedM2": 2494759.317773444,
+   "pxHigh": 4.365134577029735,
+   "pxLow": 2.1825672885148677,
+   "metresARepeat": 234.5861237333908,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  },
+  {
+   "station": "Terminal",
+   "drawnOnMain": true,
+   "mappedM2": 3596245.078502584,
+   "pxHigh": 2.7176893353568374,
+   "pxLow": 1.3588446676784187,
+   "metresARepeat": 376.79067532770335,
+   "where": "src/components/universe/kit.js hull() (its repeat), src/components/universe/planetMaps.js (plates, 1,024 and -sm 512)"
+  }
+ ],
  "rulers": [
   {
    "model": "st-own-mining",

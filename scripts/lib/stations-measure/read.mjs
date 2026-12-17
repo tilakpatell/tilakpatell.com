@@ -92,6 +92,36 @@ export async function readStations(root, { branch = 'main' } = {}) {
   things.push({ station: 'Résumé', thing: 'the archive’s stairs: width (STAIR)', proposed: 'corridor', metres: ARCHIVE.STAIR, where: at(`${PL}/home/resume.js`, /^export const ARCHIVE/), how: 'ARCHIVE.STAIR, metres' });
   if (RAIL_H) things.push({ station: 'Résumé', thing: 'the decks’ railing (RAIL_H)', proposed: 'railing', metres: RAIL_H, where: at(`${PL}/home/resumeScene.js`, /RAIL_H =/), how: 'RAIL_H, metres (a constant of resumeScene.js, read from its line: not exported)' });
 
+  // ── what a person uses (the manager's review, item 4): what the plans and the built library state ──
+  const homePlanMod = await imp(`${PL}/home/station/home/plan.js`);
+  const hp = `${PL}/home/station/home/plan.js`;
+  const tops = { 0.462: 'lowTable', 0.522: 'lowTable', 0.742: 'desk' };
+  for (const [i, [, y]] of homePlanMod.POSTCARD_AT.entries()) things.push({ station: 'Home', thing: `a postcard’s table, its top (POSTCARD_AT ${i})`, proposed: tops[y] ?? 'desk', metres: y, where: at(hp, /^export const POSTCARD_AT/), how: 'POSTCARD_AT’s y, the table’s top' });
+  const props = 'src/lib/three/built/props.js';
+  const propsSrc = readFileSync(join(root, props), 'utf8');
+  const defaultOf = (fn) => Number(propsSrc.slice(propsSrc.indexOf(`export function ${fn}(`)).match(/h = o\.h \|\| ([\d.]+)/)?.[1]);
+  things.push({ station: 'Home and Projects (built library)', thing: 'a round table, its top (roundTable h)', proposed: 'desk', metres: defaultOf('roundTable'), where: at(props, /h = o\.h \|\| 0\.72/), how: 'props.js roundTable’s default h, a literal read from its line' });
+  things.push({ station: 'Home and Projects (built library)', thing: 'a stool, its seat (stool h)', proposed: 'barStool', metres: defaultOf('stool'), where: at(props, /h = o\.h \|\| 0\.76/), how: 'props.js stool’s default h, a literal read from its line' });
+  const cantina = `${PL}/home/station/home/cantina.js`;
+  const slate = readFileSync(join(root, cantina), 'utf8').match(/box\(M\.slate, 5\.5, ([\d.]+), [\d.]+, 0, ([\d.]+),/);
+  if (slate) things.push({ station: 'Home', thing: 'the cantina’s bar, its counter top', proposed: 'counter', metres: Number(slate[2]) + Number(slate[1]) / 2, where: at(cantina, /box\(M\.slate, 5\.5/), how: 'the slate top’s box: its middle’s height plus half its thickness, literals read from the line' });
+  const lowStool = readFileSync(join(root, cantina), 'utf8').match(/P\.stool\(.*\{ h: ([\d.]+)/);
+  if (lowStool) things.push({ station: 'Home', thing: 'a stool at the cantina’s tables, its seat', proposed: 'seat', metres: Number(lowStool[1]), where: at(cantina, /P\.stool\(.*\{ h: /), how: 'the stool’s h, a literal read from the line' });
+  const term = await imp(`${PL}/home/terminal.js`).catch(() => ({}));
+  if (term.RACK) things.push({ station: 'Terminal', thing: 'a server rack (RACK)', is: 'furnishing', size: [term.RACK.w, term.RACK.h, term.RACK.d], where: at(`${PL}/home/terminal.js`, /RACK = /), how: 'RACK w × h × d, metres (a 42U rack is 0.6 × 2.0 × 1.07 m)' });
+  things.push({ station: 'every walked station', thing: 'a sign’s letters, their height', proposed: 'letters', metres: null, unstated: 'homeDress.js draws a panel’s words on a canvas the panel’s size, in pixels; no module says a letter’s height in metres (a font size over the panel’s pixels a metre would)', where: `${PL}/homeDress.js`, how: '—' });
+  // the cast, every body a station stands, by its stated height
+  const { castRows, FOLK } = await imp(`${PL}/homeCast.js`);
+  for (const id of HOME_IDS) {
+    const seen = new Set();
+    for (const c of castRows(stationOf(id), homeInteriorOf(id))) {
+      if (seen.has(c.who)) continue;
+      seen.add(c.who);
+      const tall = FOLK[c.who]?.tall;
+      things.push({ station: NAME[id], thing: `cast: ${c.who} (${FOLK[c.who]?.name ?? c.who})`, is: tall >= 1.5 && tall <= 2.1 ? 'person' : 'creature', metres: tall, where: at(`${PL}/homeCast.js`, new RegExp(`^  ${c.who}: `)), how: 'homeCast.js FOLK’s tall: the height the body is fitted to (homeFolk.js, k = tall ÷ the model’s height)' });
+    }
+  }
+
   // ── the walker, in every walked station ──
   const B = walker.BODY;
   const W = 'every walked station';
