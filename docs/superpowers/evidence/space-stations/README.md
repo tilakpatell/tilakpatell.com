@@ -41,3 +41,18 @@ A state that cannot be reached here, or does not exist on `main`, is written in 
 ## The runs
 
 Each run is added below as a dated section: its command, the date, and its counts.
+
+### 2026-12-17: the home stations, Low, 1,920 × 1,080, the keys (software GL)
+
+`node scripts/stations-ux-shots.mjs --serve --surfaces home-approach,home-inside --stations <id> --sizes 1920x1080 --patience 3` on `main` at 0a6bf6d60 with #3305's count merged. Shot: Home, Experience, Projects (both surfaces); stopped in Résumé at the session's close. Pictures and sheets at `https://assets.tilakpatell.com/audit/2026-12-17-space-stations/ux/` (`sheets/home-approach-<id>-1920x1080-low-keys.webp`, `sheets/home-inside-<id>-…`); each sheet's census, words, journeys and absences are on #3001 (Home 7799874236, Experience 7800436981, Projects 7801201467).
+
+- Parked: Home's place card 18.8% of the screen, 149 words, 26 controls; Experience's and Projects' none (2.2%, 19 words). Projects is not in its own parked picture.
+- On foot: Home's trade panel stays up in every room (18.4%, 283 words); Experience and Projects about 2.2% and 25 words.
+- The place card's “Dock at Home” goes to the classic page, not the dock; the prompt beside it lands.
+- The list of things to do is reached by no Tab; every other sheet is. Every sheet's controls are under 44 px for touch.
+- Esc in your own eyes: the first leaves the mouse held and opens nothing; the second opens the menu over a held mouse.
+- The seal and the lift take neither Enter nor Space.
+- The gate (`--check`) on these runs: 0 failed; what is over is pending with its piece.
+- The far, near and parked boxes of the first runs are not to be trusted (parts not drawn were boxed, the camera inside the box); the measure was mended and not run again.
+
+Not shot in this session: Résumé, Contact and the Terminal; Home's states a driver fault missed (`back`, `launch`, `page-walk`, `way-page`) and its and Experience's start; the surfaces `dock-approach`, `dock-inside`, `galaxy-port`, `menus`, `refused`, `once`; the tablet and the controller. The phones were run once against the dev server: every way in held at Classic (no canvas, none of the scene's files).
