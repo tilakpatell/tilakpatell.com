@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { HANDS, HOMES, SURFACES, absentAtStart, parseArgs, shotName, sizeOf, statesOf, surfaceById } from './plan.mjs';
+import { HANDS, HOMES, PLANS, SURFACES, absentAtStart, parseArgs, shotName, sizeOf, statesOf, surfaceById } from './plan.mjs';
 
 describe('the surfaces and their states', () => {
   it('are the brief’s eight, in the order of work', () => {
-    expect(SURFACES.map((s) => s.id)).toEqual(['home-approach', 'home-inside', 'dock-approach', 'dock-inside', 'galaxy-port', 'menus', 'refused', 'phones']);
+    expect(SURFACES.map((s) => s.id)).toEqual(['home-approach', 'home-inside', 'dock-approach', 'dock-inside', 'galaxy-port', 'menus', 'refused', 'once', 'phones']);
   });
 
   it('name every state once in a surface, in kebab case, each saying what it is', () => {
@@ -22,9 +22,18 @@ describe('the surfaces and their states', () => {
     for (const surface of ['home-approach', 'home-inside']) {
       const ids = statesOf(surface).map((t) => t.id);
       for (const h of HOMES) expect(ids.some((id) => id.startsWith(`${h}-`)), `${surface} ${h}`).toBe(true);
-      const per = HOMES.map((h) => ids.filter((id) => id.startsWith(`${h}-`)).length);
+      const per = HOMES.map((h) => statesOf(surface).filter((t) => t.id.startsWith(`${h}-`) && !t.only).length);
       expect(new Set(per).size, surface).toBe(1);
     }
+  });
+
+  it('take the manager’s ways in, and every plan parked by and run into by the keys', () => {
+    const ids = statesOf('home-approach').map((t) => t.id);
+    for (const w of ['far', 'near', 'dock-by-card', 'flown-in', 'crash-dive', 'way-page', 'way-asked-kept']) expect(ids, w).toContain(`home-${w}`);
+    expect(PLANS).toHaveLength(20);
+    const dock = statesOf('dock-approach');
+    for (const k of PLANS) expect(dock.find((t) => t.id === `plan-${k}-run-in`)?.hands, k).toEqual(['keys']);
+    expect(statesOf('home-inside').find((t) => t.id === 'terminal-todo-done')?.only).toEqual(['terminal']);
   });
 
   it('take every generated family and every room with an interface of its own', () => {

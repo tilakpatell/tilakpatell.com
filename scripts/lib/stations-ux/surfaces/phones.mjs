@@ -7,13 +7,13 @@
 // fault reported, never fixed here. The phone's own size is the run's, whatever --sizes says.
 import { chromium } from 'playwright-core';
 import { DEVICES } from '../../devices.mjs';
-import { findChromium, launchArgs } from '../../chromium.mjs';
+import { adapterFor, angleFor, findChromium, launchArgs } from '../../chromium.mjs';
 
 // (what of the universe a phone must never fetch: its modules and its scene's files)
 const UNIVERSE = /\/src\/components\/(universe|galaxy)\/|\/models\/universe\/|\/textures\/universe\/|\.glb(\?|$)|\.ktx2(\?|$)|universe-[\w-]+\.js/;
 
 export async function run(ctx) {
-  const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: 'swiftshader', webgpu: false, adapter: null, uncapped: false }) });
+  const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
   ctx.adopt(browser);
   const ways = [
     ['direct-link', '/#/universe', {}],

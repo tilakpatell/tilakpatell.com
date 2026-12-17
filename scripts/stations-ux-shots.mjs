@@ -30,13 +30,17 @@
 // journeys; the notes; each run's page errors); journeys.md (the journeys as a table).
 // Exit 1 only if a surface failed to open or a run threw; an absent state is not a failure.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { openUniverse } from './lib/flight-open.mjs';
 import { PAD_SCRIPT, handsFor } from './lib/dock-walk.mjs';
 import { FAMILIES, SURFACES, absentAtStart, parseArgs, shotName, sizeOf } from './lib/stations-ux/plan.mjs';
+import { tableOf } from './lib/combat-ui/plan.mjs';
 import { journey, namesOf, promptKey, summarise } from './lib/stations-ux/journey.mjs';
-import { install } from './lib/stations-ux/page.mjs';
+import { STATION_ROOTS, install } from './lib/stations-ux/page.mjs';
+import { install as installCount } from './lib/combat-ui/page.mjs';
+import { census } from './lib/hud-census.mjs';
+import { sheet, webp } from './lib/combat-ui/sheet.mjs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--plan')) {
@@ -49,9 +53,13 @@ if (argv.includes('--plan')) {
   process.exit(0);
 }
 const opts = parseArgs(argv, process.env);
-const url = `http://127.0.0.1:${opts.port}`;
+// (on the owner's desktop the runner serves the site at BASE and gives its own browser as CHROME: both read here, a
+// dev server and the container's Chromium only when they are not set; scripts/desktop/README.md, “Proofs on the
+// desktop's GPU”)
+if (process.env.CHROME && !process.env.CHROMIUM) process.env.CHROMIUM = process.env.CHROME;
+const url = (process.env.BASE || `http://127.0.0.1:${opts.port}`).replace(/\/$/, '');
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const server = opts.serve
+const server = opts.serve && !process.env.BASE
   ? await (await import(pathToFileURL(join(ROOT, 'node_modules/vite/dist/node/index.js')).href)).createServer({ root: ROOT, server: { host: '127.0.0.1', port: opts.port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' })
   : null;
 if (server) await server.listen();
@@ -102,7 +110,7 @@ async function shootSurface(surface, size, quality, input, station = null) {
   let page = null;
   let hands = null;
   const browsers = [];
-  const at = async () => ({ t: Date.now(), frame: page ? await page.evaluate(() => window.__sux?.drawn() ?? 0).catch(() => 0) : 0 });
+  const at = async () => ({ t: Date.now(), frame: page ? await page.evaluate(() => window.__cu?.drawn() ?? 0).catch(() => 0) : 0 });
   const live = [];
   const ctx = {
     view,
@@ -115,6 +123,7 @@ async function shootSurface(surface, size, quality, input, station = null) {
       page = p;
       run.errors.push(...errors);
       run.opened = true;
+      await page.evaluate(installCount, { roots: STATION_ROOTS });
       await page.evaluate(install);
       hands = handsOf(page, input);
       return { page, hands };
@@ -126,6 +135,7 @@ async function shootSurface(surface, size, quality, input, station = null) {
       page = opened.page;
       run.errors = opened.errors;
       run.opened = true;
+      await page.evaluate(installCount, { roots: STATION_ROOTS });
       await page.evaluate(install);
       if (input === 'pad') {
         await page.evaluate(PAD_SCRIPT);
@@ -156,23 +166,27 @@ async function shootSurface(surface, size, quality, input, station = null) {
       const name = shotName({ surface: s, n, state, size, quality, tag: [input === 'touch' ? null : input, opts.tag].filter(Boolean).join('-') || null });
       const plate = name.replace(/\.png$/, '-plate.png');
       mkdirSync(join(opts.out, s), { recursive: true });
-      await page.evaluate(() => window.__sux.hold());
+      await page.evaluate(() => window.__cu.hold());
       try {
-        const frame = await page.evaluate(() => window.__sux.drawn());
+        const frame = await page.evaluate(() => window.__cu.drawn());
         await page.screenshot({ path: join(opts.out, name), timeout: 180000 });
+        const rows = await page.evaluate(() => window.__cu.read());
         const said = await page.evaluate(() => window.__sux.said());
         const controls = await page.evaluate(() => window.__sux.controls());
-        await page.evaluate(() => window.__sux.plate());
+        await page.evaluate(() => window.__cu.plate());
         await page.screenshot({ path: join(opts.out, plate), timeout: 180000 });
-        await page.evaluate(() => window.__sux.unplate());
-        const held = frame === (await page.evaluate(() => window.__sux.drawn()));
+        await page.evaluate(() => window.__cu.unplate());
+        const held = frame === (await page.evaluate(() => window.__cu.drawn()));
+        const count = census(rows, view);
+        const roots = {};
+        for (const r of rows) roots[r.root] = (roots[r.root] ?? 0) + 1;
         const phase = await page.evaluate(() => window.__universeDebug?.dock?.now().phase ?? null).catch(() => null);
         const prompts = said.filter((b) => b.runs.some((r) => r.kbd)).map((b) => ({ text: b.text, ...promptKey(b.runs) }));
         const small = controls.filter((c) => !c.disabled && (c.box[2] < (view.touch ? 44 : 36) || c.box[3] < (view.touch ? 44 : 36)));
-        report.pictures.push({ surface: s, state, station, size, quality, hands: input, picture: name, plate, held, phase, said, prompts, controls, small: small.map((c) => `${c.name || c.where} ${c.box[2]}×${c.box[3]}`), names: namesOf(said.map((b) => b.text)), ...extra });
-        console.log(`${name}  ${said.length} blocks, ${controls.length} controls, ${small.length} under the floor${held ? '' : '  (a frame drawn between picture and plate)'}`);
+        report.pictures.push({ surface: s, state, station, size, quality, hands: input, picture: name, plate, held, phase, said, prompts, controls, small: small.map((c) => `${c.name || c.where} ${c.box[2]}×${c.box[3]}`), names: namesOf(said.map((b) => b.text)), census: count, roots, ...extra });
+        console.log(`${name}  cover ${(count.cover * 100).toFixed(1)}%  panels ${count.panels}  words ${count.words}  ${said.length} blocks, ${controls.length} controls, ${small.length} under the floor${held ? '' : '  (a frame drawn between picture and plate)'}`);
       } finally {
-        await page.evaluate(() => window.__sux.release());
+        await page.evaluate(() => window.__cu.release());
       }
       save();
     },
@@ -247,6 +261,35 @@ for (const s of surfaces)
           if (size === opts.sizes[0] && input === (sizeOf(size).touch ? 'touch' : opts.hands[0])) await shootSurface('phones', size, quality, 'touch');
         } else await shootSurface(s, size, quality, input);
       }
+
+// the sheets, a surface, size and hands each, and each picture as a WebP under 1 MB for the bucket
+mkdirSync(join(opts.out, 'sheets'), { recursive: true });
+const pct = (v) => `${(v * 100).toFixed(1)}%`;
+const groups = new Map();
+for (const p of report.pictures) {
+  const k = `${p.surface}-${p.size}-${p.quality}-${p.hands}`;
+  if (!groups.has(k)) groups.set(k, []);
+  groups.get(k).push(p);
+}
+for (const [k, these] of groups) {
+  const v = sizeOf(these[0].size.replace(/^phones?$/, '390x844t'));
+  const file = join(opts.out, 'sheets', `${k}${opts.tag ? `-${opts.tag}` : ''}.webp`);
+  const tiles = these.map((p) => ({ picture: join(opts.out, p.picture), plate: join(opts.out, p.plate), label: p.state, note: `cover ${pct(p.census.cover)} · panels ${p.census.panels} · words ${p.census.words} · sizes ${p.census.typeSizes.length} · colours ${p.census.colours}` }));
+  const made = await sheet(tiles, file, { cols: v.width < v.height ? 4 : 3 }).catch((e) => ({ bytes: 0, error: String(e.message ?? e) }));
+  console.log(`sheet ${file}: ${(made.bytes / 1e3).toFixed(0)} kB${made.error ? ` (${made.error})` : ''}`);
+  for (const p of these)
+    for (const f of [p.picture, p.plate]) {
+      const to = join(opts.out, 'webp', f.replace(/\.png$/, '.webp'));
+      mkdirSync(dirname(to), { recursive: true });
+      await webp(join(opts.out, f), to).catch(() => {});
+    }
+}
+// the census as a table a group, and the absent states (what the evidence page takes)
+const md = [];
+for (const [k, these] of groups) md.push(`#### ${k}`, '', tableOf(these), '');
+const gone = report.absent;
+if (gone.length) md.push('#### Absent', '', ...gone.map((a) => `- ${a.surface} ${a.state} (${a.size}, ${a.hands}): ${a.why}`), '');
+writeFileSync(join(opts.out, 'census.md'), md.join('\n'));
 
 // the journeys as a table
 const row = (j) => `| ${[j.station ?? j.surface, j.name, j.size, j.hands, j.inputs, j.keys.join(' '), j.reads, j.dismissals, j.states.join(' → '), j.secs.toFixed(1), j.frames, j.idleSecs.toFixed(1), j.deadEnds.length].join(' | ')} |`;

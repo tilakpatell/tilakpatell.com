@@ -1,34 +1,21 @@
 /* global window, document, getComputedStyle, innerWidth, innerHeight */
-// What scripts/stations-ux-shots.mjs puts in a station's page, run there by page.evaluate(install): the hold that
-// keeps the scene from drawing between a picture and its plate, the plate's one style, and the reader of what the
-// page says (every visible run of words over the scene, word for word, with the key caps marked, and every control
-// a visitor can press with its box and name). The census of the interface (its cover, panels, type) is the shared
-// measure's (the combat UI lane's scripts/lib/hud-census.mjs, #3305), taken once that is where this branch can read it.
+// What scripts/stations-ux-shots.mjs reads in a station's page beside the shared count: the words and the controls.
+// The hold, the plate and the rows the census counts are the shared measure's (scripts/lib/combat-ui/page.mjs's
+// install, with the stations' roots: STATION_ROOTS); this is only what a station's audit asks more of, run there by
+// page.evaluate(install): every visible run of words over the scene, word for word, with the key caps marked, and
+// every control a visitor can press with its box and name.
 //
-//   install() → window.__sux = { hold, release, drawn, plate, unplate, said, controls, focus }
-//     hold()      requestAnimationFrame queues its callbacks till release(): the scene and its HUD's writers stand
-//                 still, the canvas keeps its last frame (the dev renderer keeps its buffer under __tpKeepFrames)
-//     drawn()     how many frames have run since install (the scene's own count, for the journeys)
-//     plate()     hides every element but the scene's canvas and what holds it, by one injected style; unplate()
+//   STATION_ROOTS: the stations' own roots, for the shared reader to name its rows by
+//   install() → window.__sux = { said, controls, focus }
 //     said()      → [{ where, text, runs: [{ kbd, text }], box: [x, y, w, h], px }] a visible block of words: its
 //                 nearest classed ancestor (`where`), the words, the runs in order with the key caps marked
 //     controls(sel?) → [{ name, tag, box, disabled }] every visible button, link and [role=button] (inside sel)
 //     focus()     → { name, where } of document.activeElement
 
+export const STATION_ROOTS = ['.universe-panel', '.stall-dialog', '.home-card', '.home-use', '.home-do', '.home-say', '.home-way', '.bay-film', '.universe-prompt', '.universe-out', '.universe-market', '.hangar-panel', '.galaxy-panel'];
+
 export function install() {
   if (window.__sux) return;
-  const queue = [];
-  let held = false;
-  let frames = 0;
-  const raf = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (cb) =>
-    raf((t) => {
-      if (held) queue.push(cb);
-      else {
-        frames++;
-        cb(t);
-      }
-    });
   const isScene = (el) => el.tagName === 'CANVAS' && el.width * el.height >= innerWidth * innerHeight * 0.25;
   const scene = () => [...document.querySelectorAll('canvas')].find(isScene);
   const seen = (el) => {
@@ -47,28 +34,6 @@ export function install() {
   const box = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
   const BLOCK = 'p,h1,h2,h3,h4,li,button,a,label,dt,dd,figcaption,[role=status],[role=alert],[role=button],[role=tab],[role=heading],.hud-prompt,.hud-toast';
   window.__sux = {
-    hold: () => {
-      held = true;
-    },
-    release: () => {
-      held = false;
-      for (const cb of queue.splice(0)) raf(cb);
-    },
-    drawn: () => frames,
-    plate() {
-      const c = scene();
-      const keep = [];
-      for (let e = c; e; e = e.parentElement) keep.push(e);
-      const s = document.createElement('style');
-      s.id = 'sux-plate';
-      s.textContent = 'body * { visibility: hidden !important; } .sux-keep { visibility: visible !important; }';
-      keep.forEach((e) => e.classList?.add('sux-keep'));
-      document.head.append(s);
-    },
-    unplate() {
-      document.getElementById('sux-plate')?.remove();
-      document.querySelectorAll('.sux-keep').forEach((e) => e.classList.remove('sux-keep'));
-    },
     said() {
       const c = scene();
       const out = [];
