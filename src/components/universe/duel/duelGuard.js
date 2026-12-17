@@ -23,8 +23,9 @@
 //   THREAT: { soon, near, low, high, out }
 //   guardPoint(form, frame, t, index, out) → { at, dir }   pure: the form's guard in the world
 //     frame: { pos: [x, z], yaw, height }
-//   meetPoint(blade, frame, shoulder, armLen, out) → { at, dir }   pure: a hold that lays this blade across `blade`
-//     blade: { a, b } (Vector3) the incoming blade; shoulder: the sword arm's shoulder (Vector3)
+//   meetPoint(blade, frame, shoulder, armLen, out, near) → { at, dir }   pure: a hold that lays this blade across `blade`
+//     blade: { a, b } (Vector3) the incoming blade; shoulder: the sword arm's shoulder (Vector3); near: the
+//     way the blade was held (kept unless the other way round is HOLD m nearer the shoulder)
 //   createGuard(rig) → guard   rig: { bones: name → Bone, hands: { right, left } } (lib/three/saberGrip.js's)
 //     guard.step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding, grip }) → { right, left } the weights it laid on
 //       state: the rules' (idle, block, attack, hit, stagger, dodging, dead); me, foe: the rules' views of
@@ -48,6 +49,7 @@ export const GUARDS = Object.freeze({
 });
 export const THREAT = Object.freeze({ soon: 0.3, near: 0.12, low: 0.32, high: 0.94, out: 0.95 });
 const OFF_HAND = 0.115;
+const HOLD = 0.2; // m: how much nearer the shoulder the other way round must be before the guard turns its blade over
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -107,7 +109,7 @@ function nearest(a0, a1, b0, b1) {
   return { s, t };
 }
 
-export function meetPoint(blade, { pos, yaw, height }, shoulder, armLen, out = { at: new T.Vector3(), dir: new T.Vector3() }) {
+export function meetPoint(blade, { pos, yaw, height }, shoulder, armLen, out = { at: new T.Vector3(), dir: new T.Vector3() }, near = null) {
   const s = height / 1.86;
   _lo.set(pos[0], THREAT.low * height, pos[1]);
   _hi.set(pos[0], THREAT.high * height, pos[1]);
@@ -135,7 +137,9 @@ export function meetPoint(blade, { pos, yaw, height }, shoulder, armLen, out = {
   const back = BLADE.gripOffset + 0.4;
   out.at.copy(cross).addScaledVector(_n, -back);
   const flip = _h0.copy(cross).addScaledVector(_n, back);
-  if (flip.distanceTo(shoulder) - 0.18 * -_n.y < out.at.distanceTo(shoulder) - 0.18 * _n.y) {
+  // (the way it held last frame is kept unless the other is clearly better: a hand never flips round in a frame)
+  const keep = near ? Math.sign(_n.dot(near)) * HOLD : 0;
+  if (flip.distanceTo(shoulder) - 0.18 * -_n.y + keep < out.at.distanceTo(shoulder) - 0.18 * _n.y - keep) {
     _n.negate();
     out.at.copy(flip);
   }
@@ -174,6 +178,8 @@ export function createGuard({ bones, hands, height }) {
   const meet = { at: new T.Vector3(), dir: new T.Vector3() };
   const held = { at: new T.Vector3(), dir: new T.Vector3() };
   const offAt = new T.Vector3();
+  const offWay = new T.Vector3();
+  let offDir = null;
   const saved = [new T.Quaternion(), new T.Quaternion(), new T.Quaternion()];
   let wR = 0;
   let wL = 0;
@@ -234,7 +240,7 @@ export function createGuard({ bones, hands, height }) {
       threat += ((coming ? 1 : 0) - threat) * ease(coming ? 22 : 7, dt);
       if (threat > 0.01 && foeBlade && arms.Right.upper) {
         arms.Right.upper.getWorldPosition(_sh);
-        meetPoint(foeBlade, frame, _sh, reachOf.Right, meet);
+        meetPoint(foeBlade, frame, _sh, reachOf.Right, meet, started ? held.dir : null);
         goal.at.lerp(meet.at, threat);
         goal.dir.lerp(meet.dir, threat).normalize();
       }
@@ -272,6 +278,7 @@ export function createGuard({ bones, hands, height }) {
         const hilt = grip();
         if (hilt) {
           offAt.copy(hilt.at).addScaledVector(hilt.dir, -OFF_HAND);
+          offDir = offWay.copy(hilt.dir);
           if (arms.Left.upper) left = arms.Left.upper.getWorldPosition(_sh).distanceTo(offAt) < reachOf.Left * (wL > 0.5 ? 1.16 : 1.06) ? 1 : 0;
           if (left || wL > 0.01) {
             wL += (left - wL) * ease(left > wL ? 9 : 14, dt);
@@ -286,10 +293,12 @@ export function createGuard({ bones, hands, height }) {
         offAt.x += frame.pos[0];
         offAt.z += frame.pos[1];
         offAt.y = g.off[1] * frame.height;
+        offDir = null;
         left = wR;
       }
+      // (let go with the turn it had: a hand let off the hilt eases back, never snaps to the clip's)
       wL += (left - wL) * ease(left > wL ? 9 : 14, dt);
-      if (wL > 0.01) armTo('Left', offAt, null, wL, frame.yaw);
+      if (wL > 0.01) armTo('Left', offAt, offDir, wL, frame.yaw);
       return { right, left: wL, height };
     },
   };

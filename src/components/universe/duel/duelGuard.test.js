@@ -40,3 +40,21 @@ describe('the guard', () => {
     expect(best).toBeLessThan(0.12);
   });
 });
+
+describe('the guard held', () => {
+  it('keeps its blade the way round it was, as the blow coming moves', () => {
+    const frame = { pos: [0, 0], yaw: 0, height: 1.86 };
+    const shoulder = new T.Vector3(-0.2, 1.45, 0);
+    let near = null;
+    let flips = 0;
+    for (let k = 0; k <= 40; k++) {
+      // a blade sweeping from the right to the left across the body
+      const x = 0.6 - (1.2 * k) / 40;
+      const blade = { a: new T.Vector3(x, 1.9, 1.1), b: new T.Vector3(-x * 0.5, 1.0, 0.6) };
+      const m = meetPoint(blade, frame, shoulder, 0.62, undefined, near);
+      if (near && m.dir.dot(near) < -0.2) flips++;
+      near = m.dir.clone();
+    }
+    expect(flips).toBe(0);
+  });
+});

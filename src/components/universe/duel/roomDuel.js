@@ -60,7 +60,7 @@ const WHITE_HOT = new T.Color(1, 0.95, 0.85);
 // the lunge (m, s, 1/s): an attacker within LUNGE.lead s of its live edge is drawn toward its foe, at
 // most LUNGE.most, to stand LUNGE.meet from it as the blow lands (the rules land one from as far as
 // PACE.reach, 2.4 m, past where a drawn arm and blade reach); eased in fast and back out slower
-export const LUNGE = Object.freeze({ meet: 1.45, most: 1.0, lead: 0.35, in: 14, out: 4 });
+export const LUNGE = Object.freeze({ meet: 1.75, most: 1.0, lead: 0.35, in: 14, out: 4 });
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export function lungeFor(v, dist) {
   if (!v.attacking || v.edgeT > v.liveEnd + 0.1) return 0;
@@ -239,8 +239,9 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
       }
       pose(dt);
       draw(dt, events);
-      const [a, b] = run.duel.f;
-      shot = view.step(a.pos, b.pos, dt, { turn: input?.turn(dt) ?? 0 });
+      // (framed on where the two are drawn: a lunge brings them closer than the rules have them)
+      const [a, b] = fighters.map((f) => [f.root.position.x, f.root.position.z]);
+      shot = view.step(a, b, dt, { turn: input?.turn(dt) ?? 0 });
       yaw = shot.yaw;
       camera.position.fromArray(shot.pos);
       camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);

@@ -118,6 +118,7 @@ for (const level of levels) {
         const ground = [];
         const by = {};
         const turn = [];
+        const byBone = {};
         let worst = { rad: 0 };
         const at = (b) => (b.updateWorldMatrix(true, false), { x: b.matrixWorld.elements[12], y: b.matrixWorld.elements[13], z: b.matrixWorld.elements[14] });
         let k = 0;
@@ -132,6 +133,7 @@ for (const level of levels) {
                 if (!q || !before.q[j]) return;
                 const r = 2 * Math.acos(Math.min(1, Math.abs(q.dot(before.q[j]))));
                 if (r > most) most = r;
+                (byBone[`${i}:${j}`] ??= []).push(r);
                 if (r > worst.rad) worst = { rad: +r.toFixed(3), fighter: i, bone: j, frame: duel.view().frames, source: f.source() };
               });
               turn.push(most);
@@ -153,7 +155,9 @@ for (const level of levels) {
           });
           if (++k >= n) {
             const pct = (a, p) => (a.length ? +[...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))].toFixed(3) : null);
-            return done({ frames: k, planted: slide.length, slide: { p50: pct(slide, 0.5), p95: pct(slide, 0.95), by: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, { n: a.length, p50: pct(a, 0.5), p95: pct(a, 0.95) }])) }, turn: { p50: pct(turn, 0.5), p95: pct(turn, 0.95), max: pct(turn, 1) }, worst });
+            return done({ frames: k, planted: slide.length, slide: { p50: pct(slide, 0.5), p95: pct(slide, 0.95), by: Object.fromEntries(Object.entries(by).map(([k, a]) => [k, { n: a.length, p50: pct(a, 0.5), p95: pct(a, 0.95) }])) }, turn: { p50: pct(turn, 0.5), p95: pct(turn, 0.95), max: pct(turn, 1) }, worst,
+              // the bones that turn most in a frame (fighter:bone, by their 95th in a hundred): where to look
+              bones: Object.entries(byBone).map(([k, a]) => ({ bone: k, p50: pct(a, 0.5), p95: pct(a, 0.95), max: pct(a, 1) })).sort((a, b) => b.p95 - a.p95).slice(0, 6) });
           }
           d.advance(1);
           const wait = () => (d.owed() > 0 ? requestAnimationFrame(wait) : requestAnimationFrame(frame));
