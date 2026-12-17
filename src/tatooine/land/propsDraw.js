@@ -12,6 +12,8 @@ import { modelFile } from './props.js'
 const NEAR = 120 // metres: the quality's cut within this
 const FAR = 900 // metres: the light cut out to this; none past it
 const SITE_FAR = 6000 // buildings and machines are seen from further
+// manifest.json's name for each quality's cut
+const TIER = { ultra: 'ultra', high: 'hq', mid: 'mid', low: 'lo' }
 
 export function createProps({ scene, light, placements, ground, quality = 'high', manifest = {}, base = '' }) {
   const group = new THREE.Group()
@@ -41,7 +43,15 @@ export function createProps({ scene, light, placements, ground, quality = 'high'
     aired.add(mat)
     light?.applyAir?.(mat)
   }
-  const load = (url) => new Promise((resolve, reject) => loader.load(base + url, resolve, undefined, reject))
+  const load = (url) => new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject))
+  // a cut the bucket holds (manifest.json's url: the Ultra cuts) is asked there
+  // first, then the site's copy, then for Ultra the site's next cut down (git
+  // keeps no Ultra cut, scripts/tatooine/remote.mjs)
+  const urlsOf = (model, q) => {
+    const url = manifest[model]?.cuts?.[TIER[q]]?.url
+    return [...new Set([url, base + modelFile(model, q), q === 'ultra' ? base + modelFile(model, 'high') : null].filter(Boolean))]
+  }
+  const loadAny = ([first, ...rest]) => load(first).catch((e) => (rest.length ? loadAny(rest) : Promise.reject(e)))
   const meshesOf = (gltf, count) => {
     const out = []
     gltf.scene.updateMatrixWorld(true)
@@ -64,11 +74,11 @@ export function createProps({ scene, light, placements, ground, quality = 'high'
     const matrices = list.map(matrixOf)
     const isSite = list.length < 12
     const reach = isSite ? SITE_FAR : FAR
-    load(modelFile(model, quality))
+    loadAny(urlsOf(model, quality))
       .then((g) => tiers.push({ list, matrices, meshes: meshesOf(g, list.length), lo: 0, hi: isSite ? reach : NEAR }))
       .catch(() => {})
     if (!isSite && quality !== 'low') {
-      load(modelFile(model, 'low'))
+      loadAny(urlsOf(model, 'low'))
         .then((g) => tiers.push({ list, matrices, meshes: meshesOf(g, list.length), lo: NEAR, hi: reach }))
         .catch(() => {})
     }

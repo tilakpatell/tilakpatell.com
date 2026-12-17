@@ -24,6 +24,17 @@
 //     blasts' points, in space), local } on fight.events, for the draw to walk a chain of blasts along it
 //   fight.nextTarget() → { ok, why, foe }   the command station's target moved on to the next ship
 //     of the line (the player's `target` order: refused away from the command station)
+//   fight.phase, fight.end: how the engagement goes and how it ended (lib/capital/outcome.js; the
+//     engagement's design, 2026-12-17, §3 and §4). Each step it reads the enemy's capitals (a foe's
+//     `struck` or `withdrawn` set by its own rules; one gone from the battle has broken up) and the
+//     ship: lost with two hull sections broken or every core system out. Its events: { type: 'phase',
+//     from, to }, { type: 'system-out' | 'system-back', ship: 'flown', side: 'ours', system },
+//     { type: 'ship-lost', ship: 'flown', side: 'ours', kind, at, metres, mass (tonnes), sections
+//     (broken, first first), velocity } (for the destruction lane to draw her end by her mass) and once
+//     { type: 'fight-end', how: 'won' | 'lost' | 'broken-off', why, ship: 'flown' }. The end is the
+//     ship's too (lib/capital/orders.js's endShip, through the holder), so her orders are refused from
+//     then on; and once ended, neither the ship's guns, her heavy attacks nor the enemy's fire again.
+//     A fight made again for the same ship begins a new engagement (lib/capital/flown.js's holder.begin)
 
 import { addFoe, createBattle, gunWorks, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
@@ -32,6 +43,8 @@ import { enemyFire, sensorReach, strikes } from './damageRules';
 import { bearingOf, shipFire } from './gunnery';
 import { fromShip, turnToShip } from './space';
 import { HULLS } from '../../../data/hulls';
+import { MASS_PER_M3 } from '../../../lib/capital/helm';
+import { createOutcome, shipLost, stepOutcome, systemChanges } from '../../../lib/capital/outcome';
 import { partsOf } from '../../../lib/combat/shipParts';
 import { blastPoints, createSectionHealth, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 
@@ -53,6 +66,18 @@ export function createFight(watch, { onFighterHit = null } = {}) {
   let foeCursor = 0;
   let armed = false;
   let events = [];
+  // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off)
+  watch.holder.begin?.();
+  let outcome = createOutcome();
+  let systems = watch.ship().systems;
+  // the enemy's capitals as the outcome reads them
+  const capitals = () => battle.foes.filter((f) => !f.small).map((f) => ({ id: f.id, at: f.at, state: f.struck ? 'struck' : f.withdrawn ? 'withdrawn' : 'fighting' }));
+  // the ship's end, said once: her way through space and what went first, for the destruction lane
+  const lostEvent = (t) => {
+    const ship = watch.ship();
+    const ahead = fromShip({ ...watch.pose, at: [0, 0, 0] }, [0, 0, -(ship.motion?.speed ?? 0)]);
+    return { type: 'ship-lost', t, ship: 'flown', side: 'ours', kind: 'destroyer', at: [...watch.pose.at], metres: L, mass: MASS_PER_M3 * L ** 3, sections: hull.broken(), velocity: ahead };
+  };
   const fight = {
     battle,
     sections,
@@ -74,6 +99,8 @@ export function createFight(watch, { onFighterHit = null } = {}) {
     // where that world lay with the ship on its first heading (space): its way aboard follows the helm
     standing: null,
     get armed() { return armed; },
+    get phase() { return outcome.phase; },
+    get end() { return outcome.end; },
     arm(side, opts = {}) {
       if (armed) return;
       armed = true;
@@ -81,10 +108,13 @@ export function createFight(watch, { onFighterHit = null } = {}) {
     },
     step(dt) {
       if (fight.standing) fight.world = { dir: turnToShip({ at: [0, 0, 0], yaw: watch.pose.yaw, pitch: watch.pose.pitch }, fight.standing.dir) };
-      stepAttacks(watch, fight);
-      // (blind, the ship's own batteries have nothing to lay on: only a gun laid by hand still fires)
-      if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing, marked: fight.marked });
-      foeCursor = enemyFire(watch, fight, foeCursor);
+      // (ended, nobody fires again: the bolts already flying finish their flight)
+      if (!outcome.end) {
+        stepAttacks(watch, fight);
+        // (blind, the ship's own batteries have nothing to lay on: only a gun laid by hand still fires)
+        if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing, marked: fight.marked });
+        foeCursor = enemyFire(watch, fight, foeCursor);
+      }
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       for (const e of strikes(watch, fight, Math.min(Math.max(0, dt), 0.1))) {
         events.push(e);
@@ -97,6 +127,20 @@ export function createFight(watch, { onFighterHit = null } = {}) {
             events.push({ type: 'section-break', id, local, at: local.map((p) => fromShip(watch.pose, p)) });
           }
         }
+      }
+      const t = battle.time;
+      const now = watch.ship().systems;
+      for (const e of systemChanges(systems, now, { t })) events.push(e);
+      systems = now;
+      if (!outcome.end) {
+        const lost = shipLost({ systems: now, broken: hull.broken(), sections: sections.hull.length });
+        const r = stepOutcome(outcome, { t, dt: Math.max(0, dt), at: watch.pose.at, capitals: capitals(), lost });
+        outcome = r.state;
+        for (const e of r.events) {
+          if (e.type === 'fight-end' && e.how === 'lost') events.push(lostEvent(t));
+          events.push(e);
+        }
+        if (outcome.end) watch.holder.end(outcome.end);
       }
       if (events.length > KEEP) events = events.slice(-KEEP);
     },

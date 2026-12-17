@@ -1,0 +1,3 @@
+# `proofs/Proofs/FeelTable.lean`
+
+what a fight feels like (`src/lib/feel/events.js` and `src/lib/feel/kick.js`). A weight and a setting are clamped to nought to one (`clamp_nonneg`, `clamp_le_one`); for those, each channel of the table, `(a + b·w)·s` with `a`, `b` at least nought and `a + b` within its cap, is at least nought and within the cap (`line_nonneg`, `line_le_cap`), so the cap’s `min` changes nothing (`min_never_bites`), and the `min` holds any line under the cap (`held_le_cap`). With motion reduced the shake and the kick are nought (`reduced_still`). A kick’s step never grows its size (`step_not_grow`), and a kick past its cap, scaled along its own way, is at its cap (`capped_size`).

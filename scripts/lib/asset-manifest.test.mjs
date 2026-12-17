@@ -167,4 +167,18 @@ describe('the published assets’ manifest', () => {
       ['models/galaxy/hulls/xwing.bin', 'hull', 'xwing'],
     ]);
   });
+
+  it('takes Tatooine’s large files (Ultra cuts, 4K and 8K maps, 16-bit heights) and leaves its small cuts in git', () => {
+    const pub = scratch();
+    for (const f of ['rock.ultra.glb', 'rock.hq.glb', 'rock.glb', 'rock.lo.glb', 'manifest.json']) put(pub, `models/tatooine/${f}`, f);
+    for (const f of ['color.webp', 'color.8k.webp', 'color.2k.webp', 'color.1k.webp', 'height.16.png', 'height.webp', 'height.1k.webp']) put(pub, `textures/tatooine/sand/${f}`, f);
+    put(pub, 'textures/tatooine/index.json', '{}');
+    expect(gameFiles({}, pub, {}).map((f) => [f.path, f.tier])).toEqual([
+      ['models/tatooine/rock.ultra.glb', 'tatooine'],
+      ['textures/tatooine/sand/color.8k.webp', 'tatooine'],
+      ['textures/tatooine/sand/color.webp', 'tatooine'],
+      ['textures/tatooine/sand/height.16.png', 'tatooine'],
+      ['textures/tatooine/sand/height.webp', 'tatooine'],
+    ]);
+  });
 });
