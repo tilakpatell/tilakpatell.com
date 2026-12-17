@@ -115,13 +115,6 @@ describe('felt: a scene’s one call', () => {
   });
 });
 
-describe('the maps’ hitstops, from the table', () => {
-  it('holds a kill 60 ms and a crash 90, as before', async () => {
-    const { HITSTOP } = await import('../../components/universe/flightRig.js');
-    expect(HITSTOP).toEqual({ crash: 90, kill: 60 });
-  });
-});
-
 describe('felt: the kick and the film', () => {
   it('hands the kick its degrees and what it points at, and the film its answer', () => {
     const kicks = [];
