@@ -54,7 +54,8 @@ def patches(master, place='mouth'):
     hs = cameras.Heights.load(os.path.join(master, 'land', place, 'heights.json'),
                               os.path.join(master, 'land', 'region', 'heights.json'))
     out = []
-    for f in sorted(glob.glob(os.path.join(master, 'surfaces', 'ground', '*', 'ground_*.usdc'))):
+    import assemble
+    for f in sorted(glob.glob(os.path.join(master, *assemble.patch_dir(place).split('/'), '*', 'ground_*.usdc'))):
         st = Usd.Stage.Open(f)
         for p in st.Traverse():
             if p.IsA(UsdGeom.Mesh):
@@ -80,7 +81,7 @@ def land_walls(master, place):
     """The land lane's wall meshes (/World/Land/<place>_walls/*), which carry no masks."""
     from pxr import Usd, UsdGeom
     st = Usd.Stage.Open(os.path.join(master, 'land', place, 'land.usd'))
-    w = st.GetPrimAtPath(f'/World/Land/{place}_walls')
+    w = st.GetPrimAtPath(f'/World/Land/{place.split("-v")[0]}_walls')
     return [str(c.GetPath()) for c in w.GetChildren() if c.IsA(UsdGeom.Mesh)] if w else []
 
 
@@ -102,7 +103,8 @@ def write(master, place):
     looks = Sdf.CreatePrimInLayer(lay, '/World/Looks')
     looks.specifier = Sdf.SpecifierDef
     looks.typeName = 'Scope'
-    mpath = Sdf.Path(f'/World/Looks/ground_{place}')
+    tile = place.split('-v')[0]          # mouth-v2 is a version of the tile whose prim is /World/Land/mouth
+    mpath = Sdf.Path(f'/World/Looks/ground_{tile}')
     mat = Sdf.CreatePrimInLayer(lay, mpath)
     mat.specifier = Sdf.SpecifierDef
     mat.typeName = 'Material'
@@ -230,7 +232,7 @@ def write(master, place):
     # meshes; the walls carry no masks, so they are marked rock, all over
     Sdf.CreatePrimInLayer(lay, '/World/Land').specifier = Sdf.SpecifierOver
     walls = land_walls(master, place)
-    for path in [f'/World/Land/{place}'] + walls:
+    for path in [f'/World/Land/{tile}'] + walls:
         for anc in Sdf.Path(path).GetPrefixes()[:-1]:
             if not lay.GetPrimAtPath(anc):
                 Sdf.CreatePrimInLayer(lay, anc).specifier = Sdf.SpecifierOver
