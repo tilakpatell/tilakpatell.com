@@ -88,7 +88,7 @@ hython rig.py desert_pavement --cam 03,17,12 --sun 10,60 --res 3840x2160 --spp 1
 hython develop.py FRAME.exr                             # develop a frame again
 ```
 
-The desktop is shared. A card job takes one of its three card places (`C:\houdini-space\gpu.lock`, `gpu-2.lock`, `gpu-3.lock`: `QUEUE.md` there), writes a line in `queue.log` as it starts and ends, and runs below normal priority; numpy and numba get 4 threads (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `NUMBA_NUM_THREADS`, set before Python starts), and every generator lowers its own priority as it imports `lib.py`.
+The desktop is shared. A card job takes one of its three card places (`C:\houdini-space\gpu.lock`, `gpu-2.lock`, `gpu-3.lock`: `QUEUE.md` there), writes a line in `queue.log` as it starts and ends, and runs below normal priority; numpy and numba get 4 threads (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `NUMBA_NUM_THREADS`, set before Python starts), and every generator lowers its own priority as it imports `lib.py`. Other lanes’ renders read the tiles while they run, and Windows will not rename over a file another program holds open: published file by file, a cap tile once ended with its new height under its old height range. So a generator saves each file beside its published one, and `lib.write_meta` publishes the set together once none is held, waiting inside the one program (up to an hour), the last two sets kept in `old/`.
 
 Timings on the desktop (RTX 5090, 16 cores): ripples about 10 minutes (the model), pavement about 6, the cap about 3, the library under a minute, a 960 x 540 rig frame about 75 s on XPU.
 

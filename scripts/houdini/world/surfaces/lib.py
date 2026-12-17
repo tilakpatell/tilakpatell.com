@@ -11,6 +11,7 @@ Runs in the terrain venv (numpy, scipy, PIL, numba), not in hython.
 import json
 import math
 import os
+import time
 
 import numpy as np
 from PIL import Image
@@ -203,24 +204,66 @@ def out_dir(name):
     return d
 
 
-def publish(img, path, keep=2):
-    """PLAN.md's rule: write beside, rename over, keep the last `keep` copies
-    in old/. A file a running render holds open cannot be renamed over: that
-    raises, and the old file stays whole."""
+_PENDING = []          # (new file, its published path): published together by write_meta
+
+
+def publish(img, path):
+    """Saves beside the published file (<name>.new<ext>); write_meta then
+    publishes a tile's files together. Other lanes' renders hold texture
+    files open, and Windows will not rename over an open file: published one
+    by one, a tile could end half new, its height new and its colour old."""
     d, fn = os.path.split(path)
     base, ext = os.path.splitext(fn)
     tmp = os.path.join(d, base + '.new' + ext)
     img.save(tmp)
-    if os.path.exists(path):
-        od = os.path.join(d, 'old')
-        os.makedirs(od, exist_ok=True)
-        for k in range(keep - 1, 0, -1):
-            a = os.path.join(od, f'{base}.{k}{ext}')
-            if os.path.exists(a):
-                os.replace(a, os.path.join(od, f'{base}.{k + 1}{ext}'))
-        import shutil
-        shutil.copy2(path, os.path.join(od, f'{base}.1{ext}'))
-    os.replace(tmp, path)
+    _PENDING.append((tmp, path))
+
+
+def _free(path):
+    """No other program holds it open (Windows refuses the rename if one does)."""
+    if not os.path.exists(path):
+        return True
+    probe = path + '.probe'
+    try:
+        os.replace(path, probe)
+    except PermissionError:
+        return False
+    os.replace(probe, path)
+    return True
+
+
+def commit(keep=2, wait_min=None, log=print):
+    """PLAN.md's rule for a whole set: once none of the published files is
+    held open (waiting up to TAT_PUBLISH_WAIT_MIN minutes, 60 by default,
+    inside this one program), the last `keep` sets go to old/ and every new
+    file is renamed over its published one."""
+    import shutil
+    if not _PENDING:
+        return
+    wait_min = float(os.environ.get('TAT_PUBLISH_WAIT_MIN', 60)) if wait_min is None else wait_min
+    t_end = time.time() + wait_min * 60
+    said = False
+    while not all(_free(p) for _, p in _PENDING):
+        if time.time() > t_end:
+            raise RuntimeError(f'still held open after {wait_min} minutes; the new files wait beside: {[t for t, _ in _PENDING]}')
+        if not said:
+            log(f'  waiting for {[os.path.basename(p) for _, p in _PENDING if not _free(p)]} to be let go by another program')
+            said = True
+        time.sleep(60)
+    for tmp, path in _PENDING:
+        d, fn = os.path.split(path)
+        base, ext = os.path.splitext(fn)
+        if os.path.exists(path):
+            od = os.path.join(d, 'old')
+            os.makedirs(od, exist_ok=True)
+            for k in range(keep - 1, 0, -1):
+                a = os.path.join(od, f'{base}.{k}{ext}')
+                if os.path.exists(a):
+                    os.replace(a, os.path.join(od, f'{base}.{k + 1}{ext}'))
+            shutil.copy2(path, os.path.join(od, f'{base}.1{ext}'))
+    for tmp, path in _PENDING:
+        os.replace(tmp, path)
+    _PENDING.clear()
 
 
 def write_height(d, h, note):
@@ -281,5 +324,9 @@ def horizon_shadow(h, cell, lx, ly, lz, steps=400):
 
 
 def write_meta(d, meta):
-    with open(os.path.join(d, 'surface.json'), 'w', encoding='utf-8') as f:
+    """surface.json, then the tile's files all published together (commit)."""
+    tmp = os.path.join(d, 'surface.new.json')
+    with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(meta, f, indent=1)
+    _PENDING.append((tmp, os.path.join(d, 'surface.json')))
+    commit()
