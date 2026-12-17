@@ -27,6 +27,7 @@
 //
 // Writes, under OUT:
 //   <surface>/<nn>-<state>-<size>-<quality>[-<tag>].png and the same with -plate
+//   census.md: the count as a table a surface, size and quality, and the absent states with their reasons
 //   combat-ui-shots.json: for each picture, what the page said, the count, and the HUD’s rows by root; the absent
 //     states with their reasons; each run’s page errors
 //   sheets/<surface>-<size>[-<quality>].webp: a contact sheet, labelled thumbnails with their plates, under 1 MB
@@ -36,7 +37,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { census } from './lib/hud-census.mjs';
-import { parseArgs, shotName, sizeOf } from './lib/combat-ui/plan.mjs';
+import { parseArgs, shotName, sizeOf, tableOf } from './lib/combat-ui/plan.mjs';
 import { install } from './lib/combat-ui/page.mjs';
 import { sheet, webp } from './lib/combat-ui/sheet.mjs';
 
@@ -138,5 +139,17 @@ function view(size) {
   return sizeOf(size);
 }
 writeFileSync(join(opts.out, 'combat-ui-shots.json'), JSON.stringify(report, null, 2));
+// the census as tables, a surface, size and quality each, and the absent states: what the evidence README takes
+const md = [];
+for (const surface of opts.surfaces)
+  for (const quality of opts.quality)
+    for (const size of opts.sizes) {
+      const these = report.pictures.filter((p) => p.surface === surface && p.size === size && p.quality === quality);
+      const gone = report.absent.filter((a) => a.surface === surface && a.size === size && a.quality === quality);
+      if (!these.length && !gone.length) continue;
+      md.push(`#### ${surface}, ${size}, ${quality}`, '', these.length ? tableOf(these) : 'No picture.', '');
+      if (gone.length) md.push('Absent:', '', ...gone.map((a) => `- ${a.state}: ${a.why}`), '');
+    }
+writeFileSync(join(opts.out, 'census.md'), md.join('\n'));
 console.log(`${report.pictures.length} pictures, ${report.absent.length} states absent, ${failed} runs failed`);
 process.exit(failed ? 1 : 0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseArgs, sizeOf, shotName, SURFACES } from './plan.mjs';
+import { parseArgs, sizeOf, shotName, tableOf, SURFACES } from './plan.mjs';
 
 describe('parseArgs', () => {
   it('takes the house defaults', () => {
@@ -40,5 +40,14 @@ describe('shotName', () => {
     expect(shotName({ surface: 'flight', n: 3, state: 'pick-far', size: '1920x1080', quality: 'low' })).toBe('flight/03-pick-far-1920x1080-low.png');
     expect(shotName({ surface: 'flight', n: 3, state: 'pick-far', size: '1920x1080', quality: 'low', plate: true })).toBe('flight/03-pick-far-1920x1080-low-plate.png');
     expect(shotName({ surface: 'menus', n: 12, state: 'esc', size: '820x1180t', quality: 'ultra', tag: 'before' })).toBe('menus/12-esc-820x1180t-ultra-before.png');
+  });
+});
+
+describe('tableOf', () => {
+  it('writes a census row a picture, as the evidence README’s columns', () => {
+    const p = { state: 'pick-far', size: '1920x1080', quality: 'low', census: { cover: 0.0271, coverMiddle: 0.002, cells: ['top-left', 'bottom'], panels: 20, textThings: 9, words: 19, keyCaps: 2, icons: 3, typeSizes: [12, 13, 16], faces: ['inter', 'jetbrains mono'], weights: [400, 600], colours: 5, smallestPx: 10, underFloor: [{ what: 'b.x', px: 10 }], bareText: ['span.y'], animating: [] } };
+    const t = tableOf([p]).split('\n');
+    expect(t[0]).toBe('| state | cover | mid | cells | panels | texts | words | caps | icons | sizes | faces | weights | colours | min px | <11.2 | bare | anim |');
+    expect(t[2]).toBe('| pick-far | 2.7% | 0.2% | 2 | 20 | 9 | 19 | 2 | 3 | 3 | 2 | 2 | 5 | 10 | 1 | 1 | 0 |');
   });
 });

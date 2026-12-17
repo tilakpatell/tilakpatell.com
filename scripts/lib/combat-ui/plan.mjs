@@ -4,6 +4,7 @@
 //   parseArgs(argv, env) → { surfaces, sizes, quality, out, port, tag }
 //   sizeOf('1180x820t')  → { width, height, touch, name }: a size ending in `t` is a tablet by touch
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
+//   tableOf(pictures) → the census of the report’s pictures as a Markdown table, the evidence README’s columns
 
 // in the order they are shot
 export const SURFACES = ['flight', 'gunner', 'capital', 'galaxy', 'flagship', 'foot', 'menus', 'others'];
@@ -36,4 +37,12 @@ export function sizeOf(s) {
 
 export function shotName({ surface, n, state, size, quality, tag = null, plate = false }) {
   return `${surface}/${String(n).padStart(2, '0')}-${state}-${size}-${quality}${tag ? `-${tag}` : ''}${plate ? '-plate' : ''}.png`;
+}
+
+// the census of some pictures as a Markdown table, a row a picture, in the evidence README’s columns
+const pc = (v) => `${(v * 100).toFixed(1)}%`;
+export function tableOf(pictures) {
+  const head = ['state', 'cover', 'mid', 'cells', 'panels', 'texts', 'words', 'caps', 'icons', 'sizes', 'faces', 'weights', 'colours', 'min px', '<11.2', 'bare', 'anim'];
+  const rows = pictures.map(({ state, census: c }) => [state, pc(c.cover), pc(c.coverMiddle), c.cells.length, c.panels, c.textThings, c.words, c.keyCaps, c.icons, c.typeSizes.length, c.faces.length, c.weights.length, c.colours, c.smallestPx == null ? '–' : Math.round(c.smallestPx * 10) / 10, c.underFloor.length, c.bareText.length, c.animating.length]);
+  return [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
 }
