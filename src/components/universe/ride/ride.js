@@ -80,7 +80,10 @@ const Y_AXIS = new THREE.Vector3(0, 1, 0);
 // (what's drawn over the sky in a station's first cube: nothing, its shaders not made yet)
 const SKY_ALONE = new THREE.Scene();
 
-export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act = () => false, env = () => null }) {
+export function createRide({ renderer, tier = 'mid', reduced = false, coarse = false, canvas = null, fire = () => {}, note = () => {}, act: actOut = () => false, env = () => null }) {
+  // (what the seat asked of the crew pack, the aim left out: debug().asked, for the checks offline)
+  const asked = [];
+  const act = (name, ...args) => (name !== 'aim' && asked.push(name) > 8 && asked.shift(), actOut(name, ...args));
   let seat = null;
   let role = null;
   let polled = -Infinity;
@@ -600,7 +603,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, asked: [...asked] }),
     dispose() {
       letGoPointer();
       dropStation();

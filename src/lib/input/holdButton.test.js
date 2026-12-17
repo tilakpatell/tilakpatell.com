@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GATE_HOLD, createHoldButton, holdStep } from './holdButton';
+import { GATE_HOLD, createHoldButton, holdOf, holdProgress, holdStep } from './holdButton';
 
 // a clock the test moves by hand
 function clock() {
@@ -65,5 +65,39 @@ describe('a button held to act, a frame at a time (a pad)', () => {
     for (let i = 0; i < 60; i++) says.push(holdStep(mem, true, 0.016, GATE_HOLD));
     expect(says.filter(Boolean)).toEqual(['hold']);
     expect(holdStep(mem, false, 0.016, GATE_HOLD)).toBe(null);
+  });
+});
+
+describe('how far a hold has come, 0 to 1 (the hold’s ring: the kit draws it)', () => {
+  it('a key’s grows on its clock from its press to the hold, then stays 1 till let go', () => {
+    const c = clock();
+    const b = createHoldButton(GATE_HOLD, () => {}, c);
+    expect(b.progress(c.now())).toBe(0);
+    b.down(c.now());
+    c.go(GATE_HOLD * 500);
+    expect(b.progress(c.now())).toBeCloseTo(0.5, 5);
+    c.go(GATE_HOLD * 1000);
+    expect(b.progress(c.now())).toBe(1);
+    b.up(c.now());
+    expect(b.progress(c.now())).toBe(0);
+  });
+  it('a pad’s is its frames’ time over the hold, at most 1', () => {
+    const mem = { t: 0, held: false };
+    expect(holdProgress(mem, GATE_HOLD)).toBe(0);
+    holdStep(mem, true, GATE_HOLD / 4, GATE_HOLD);
+    expect(holdProgress(mem, GATE_HOLD)).toBeCloseTo(0.25, 5);
+    holdStep(mem, true, GATE_HOLD, GATE_HOLD);
+    expect(holdProgress(mem, GATE_HOLD)).toBe(1);
+    holdStep(mem, false, 0.016, GATE_HOLD);
+    expect(holdProgress(mem, GATE_HOLD)).toBe(0);
+  });
+  it('the length is the table’s `held`, by the hand: the gate home 0.6 s either hand, the jettison by keys alone', () => {
+    expect(holdOf('flight', 'home', 'keys')).toBe(GATE_HOLD);
+    expect(holdOf('flight', 'home', 'pad')).toBe(GATE_HOLD);
+    expect(holdOf('flight', 'jettison', 'keys')).toBe(GATE_HOLD);
+    expect(holdOf('flight', 'jettison', 'pad')).toBeNull();
+    expect(holdOf('flight', 'fire', 'keys')).toBeNull();
+    expect(holdOf('menu', 'out', 'keys')).toBe(0.5);
+    expect(holdOf('foot', 'vent', 'pad')).toBe(0.35);
   });
 });

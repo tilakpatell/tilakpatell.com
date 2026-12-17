@@ -7,6 +7,11 @@
 //     say('hold') as the hold is reached (or on a later release, its timer held up by a long frame),
 //     say('tap') on a release before it; a key's repeats are the one press
 //   holdStep(mem, down, dt, seconds) → 'tap' | 'hold' | null: a pad's, a frame at a time; mem { t, held }
+//   a key's .progress(at) and holdProgress(mem, seconds) → 0 to 1, how far a hold has come: what the kit's one
+//     hold's ring draws (the manager's ruling on #3372), placed by the flight screen; until it is, the cap fills
+//   holdOf(fight, id, hand) → s | null: the table's `held` for that hand ('keys' | 'pad'), none if it is a press
+
+import { actionOf } from './actions';
 
 export const GATE_HOLD = 0.6;
 
@@ -33,6 +38,10 @@ export function createHoldButton(seconds, say, timers = globalThis) {
       }
       held = false;
     },
+    progress(at = now()) {
+      if (held) return 1;
+      return timer ? Math.min(1, Math.max(0, (at - from) / (seconds * 1000))) : 0;
+    },
     cancel() {
       if (timer) timers.clearTimeout(timer);
       timer = null;
@@ -55,3 +64,7 @@ export function holdStep(mem, down, dt, seconds) {
   mem.held = false;
   return was ? 'tap' : null;
 }
+
+export const holdProgress = (mem, seconds) => (mem.held ? 1 : Math.min(1, Math.max(0, mem.t / seconds)));
+
+export const holdOf = (fight, id, hand) => actionOf(fight, id)?.held?.[hand] ?? null;
