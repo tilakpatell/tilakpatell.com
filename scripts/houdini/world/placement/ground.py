@@ -15,10 +15,20 @@ STANDIN = dict(name='standin-region', file=os.path.join(ROOT, 'stage/standin/reg
                x0=-12288.0, z0=-12288.0, size=24576.0, samples=4097)
 
 
+SKIP = ('old', 'mouth', 'mouth-v2')
+
+
+def discover():
+    """Every land/<name>/ with a heights.json (the heartland, its 1 m place windows, mouth-v3): the finest tile wins."""
+    d = os.path.join(ROOT, 'land')
+    return ['land/' + n for n in sorted(os.listdir(d)) if n not in SKIP and os.path.exists(os.path.join(d, n, 'heights.json'))]
+
+
 class Ground:
-    def __init__(self, lands=('land/region', 'land/mouth-v3'), standin=True):
+    def __init__(self, lands=None, standin=True):
         self.tiles = []
         self.sources = []
+        lands = lands if lands is not None else discover()
         for d in lands:
             p = os.path.join(ROOT, d, 'heights.json')
             if not os.path.exists(p):
@@ -27,9 +37,15 @@ class Ground:
                 f = t['file'] if os.path.isabs(t['file']) else os.path.join(ROOT, d, t['file'])
                 self._add(dict(t, file=f, land=d))
             self.sources.append(d)
+        self.tiles.sort(key=lambda s: s[2])           # the finest tile that holds a point wins
         if standin:
             self._add(dict(STANDIN, land='stage/standin'))
             self.sources.append('stage/standin')
+
+    def covered(self, x, z):
+        """True where a land tile (not the stand-in) holds the point."""
+        return any(t['land'] != 'stage/standin' and t['x0'] <= x <= t['x0'] + t['size'] and t['z0'] <= z <= t['z0'] + t['size']
+                   for t, a, c in self.tiles)
 
     def _add(self, t):
         a = np.load(t['file'], mmap_mode='r')
