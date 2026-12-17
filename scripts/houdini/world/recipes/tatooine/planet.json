@@ -1,0 +1,57 @@
+{
+  "what": "Tatooine's planet: its body, its suns and moons, where the 24 km region sits on it, and its named places. The tools under scripts/houdini/world/planet/ read this and hold no number of their own.",
+  "research": "docs/research/2026-12-17-tatooine-the-planet.md",
+  "body": {
+    "radiusKm": 5232.5,
+    "radiusSource": "diameter 10,465 km: Legends (Wookieepedia, the Holonet); repeated by Syfy as 'lore'",
+    "gravityG": 1.0,
+    "gravitySource": "'standard' in Legends; no canon number. With this radius 1 g needs a mean density of 6.7 g/cm3, 1.22 times Earth's: an iron-rich world (ours)",
+    "dayHours": 23,
+    "yearLocalDays": 304,
+    "axialTiltDeg": 12,
+    "axialTiltSource": "ours, from src/lib/land/flight/named/tatooine.js; no source gives one. Low tilt: weak seasons, as the films' one hot season",
+    "surfaceWaterShare": 0.01,
+    "pressureBar": 0.97
+  },
+  "suns": [
+    { "name": "Tatoo I", "temperatureK": 5900, "angularRadiusDeg": 0.33, "kind": "G, yellow-white", "source": "Legends; temperature and size as src/tatooine/sky/suns.js" },
+    { "name": "Tatoo II", "temperatureK": 4600, "angularRadiusDeg": 0.24, "kind": "K, orange", "source": "Legends; temperature and size as src/tatooine/sky/suns.js" }
+  ],
+  "moons": [
+    { "name": "Ghomrassen", "orbit": "ordinary", "source": "Legends; named after a village near Tataouine, Tunisia" },
+    { "name": "Guermessa", "orbit": "ordinary", "source": "Legends; named after a village near Tataouine" },
+    { "name": "Chenini", "orbit": "highly elliptical", "source": "Legends; named after a village near Tataouine" }
+  ],
+  "region": {
+    "what": "the 24,576 m region of the land lane, set on the planet with its centre here and its z axis to true north",
+    "centreLatDeg": 33.6,
+    "centreLonDeg": 8.0,
+    "why": "ours: the latitude of the Chott el Djerid, on whose north-west tip the homestead's dome stands, so the suns climb as they did over the set. Longitude 8 E as Nefta's; the planet's prime meridian is ours too",
+    "sizeM": 24576
+  },
+  "anchors": {
+    "lars_homestead": { "regionX": 3000, "regionZ": -3600, "source": "the land's region, sites.homesteadPit" },
+    "mos_eisley": { "regionX": -1600, "regionZ": 2600, "source": "the land's region, sites.mosEisleyPad" }
+  },
+  "places": [
+    { "id": "lars_homestead", "name": "Lars homestead", "at": { "anchor": "lars_homestead" }, "on": "the north-west margin of the Great Chott salt flat", "kind": "film", "sources": ["https://starwars.archivum.wiki/article/great_chott_salt_flat", "https://www.atlasobscura.com/places/lars-homestead"], "note": "the dome was filmed on the Chott el Djerid's north-west tip near Nefta; the courtyard in Matmata" },
+    { "id": "mos_eisley", "name": "Mos Eisley", "at": { "anchor": "mos_eisley" }, "on": "a wide valley in the Great Mesra Plateau", "kind": "canon", "sources": ["https://starwars.archivum.wiki/article/mos_eisley"], "note": "north of Anchorhead and south-east of the Jundland Wastes. Its overlook was filmed at Dante's View, Death Valley, 1,700 m over the Badwater basin" },
+    { "id": "canyon_mouth", "name": "the canyon mouth (step 1)", "at": { "regionX": 3750, "regionZ": 3300 }, "on": "the southern scarp of the Jundland's bedded sandstone", "kind": "ours", "sources": ["C:/Users/tilak/tatooine-master/PLAN.md"] },
+    { "id": "great_chott", "name": "Great Chott salt flat", "area": { "fromAnchor": "lars_homestead", "bearingDeg": 118, "distanceKm": 60, "radiiKm": [62, 30], "rotDeg": 115 }, "on": "the floor of a dried sea", "kind": "canon", "sources": ["https://starwars.archivum.wiki/article/great_chott_salt_flat"], "note": "the southernmost Jundland; once the seabed of one of the planet's oceans. Size ours, about the Chott el Djerid's (some 7,000 km2): the region's pan is its north-west arm" },
+    { "id": "anchorhead", "name": "Anchorhead", "at": { "regionX": -2000, "regionZ": -20000 }, "on": "the gravel plain north of the chott", "kind": "canon", "sources": ["https://starwars.archivum.wiki/article/mos_eisley", "https://www.starwars.com/databank/anchorhead"], "note": "south of Mos Eisley (canon); its distance is ours, a short drive from the homestead" },
+    { "id": "tosche_station", "name": "Tosche Station", "at": { "regionX": -1700, "regionZ": -20300 }, "on": "Anchorhead's edge", "kind": "canon", "sources": ["https://www.starwars.com/databank/tosche-station"] },
+    { "id": "beggars_canyon", "name": "Beggar's Canyon", "at": { "fromAnchor": "lars_homestead", "bearingDeg": 250, "distanceKm": 22 }, "on": "a dry river bed cut through Ben's Mesa", "kind": "legends", "sources": ["https://starwars.archivum.wiki/article/Beggar%27s_Canyon", "https://www.starwars.com/databank/beggar-s-canyon"], "note": "between the Desert Plain and Ebe Crater Valley, joined at the Notch. Near the homestead ('back home', A New Hope); the distance is ours" },
+    { "id": "jundland_wastes", "name": "Jundland Wastes", "area": { "fromAnchor": "mos_eisley", "bearingDeg": 315, "distanceKm": 120, "radiiKm": [190, 90], "rotDeg": 135 }, "on": "rugged mesas, canyons and bedded rock", "kind": "canon", "sources": ["https://www.starwars.com/databank/jundland-wastes"], "note": "where mesas meet the Dune Sea; Tusken clans. Its extent is ours" },
+    { "id": "the_needles", "name": "The Needles", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 320, "distanceKm": 70 }, "on": "spires in the Jundland", "kind": "canon", "sources": ["https://starwars.archivum.wiki/article/tusken_raider"], "note": "Tusken camps scattered across them; the place is ours" },
+    { "id": "ben_kenobi_home", "name": "Ben Kenobi's home", "at": { "fromAnchor": "lars_homestead", "bearingDeg": 295, "distanceKm": 136 }, "on": "a high point in the Jundland, the Western Dune Sea round it", "kind": "legends", "sources": ["https://starwars.fandom.com/wiki/Ben_Kenobi%27s_home/Legends", "https://www.starwars.com/databank/obi-wan-kenobis-house"], "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at Sidi Jemour, Djerba" },
+    { "id": "western_dune_sea", "name": "Western Dune Sea", "area": { "fromAnchor": "lars_homestead", "bearingDeg": 285, "distanceKm": 260, "radiiKm": [220, 150], "rotDeg": 0 }, "on": "sand", "kind": "canon", "sources": ["https://www.starwars.com/databank/obi-wan-kenobis-house"], "note": "extent ours" },
+    { "id": "dune_sea", "name": "the Dune Sea (Northern Dune Sea)", "area": { "fromAnchor": "mos_eisley", "bearingDeg": 20, "distanceKm": 300, "radiiKm": [320, 170], "rotDeg": 75 }, "on": "sand over a dried ocean's floor", "kind": "canon", "sources": ["https://www.starwars.com/databank/dune-sea"], "note": "its size ours, about the Rub' al Khali's (650,000 km2). Freetown is in the northern hemisphere; the palace beyond it" },
+    { "id": "mos_espa", "name": "Mos Espa", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 60, "distanceKm": 260 }, "on": "a rock plain at the Dune Sea's southern edge", "kind": "canon", "sources": ["https://starwars.fandom.com/wiki/Mos_Espa/Legends"], "note": "near the Dune Sea (canon); its Grand Arena where the Northern Dune Sea meets the Xelric Draw (Legends). Distance ours. The set stands at Ong Jemel near Tozeur" },
+    { "id": "xelric_draw", "name": "Xelric Draw", "area": { "fromAnchor": "mos_eisley", "bearingDeg": 75, "distanceKm": 320, "radiiKm": [90, 12], "rotDeg": 110 }, "on": "a long dry valley", "kind": "legends", "sources": ["https://starwars.fandom.com/wiki/Mos_Espa/Legends"] },
+    { "id": "jabba_palace", "name": "Jabba's palace", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 42, "distanceKm": 440 }, "on": "rock at the Northern Dune Sea's fringe", "kind": "canon", "sources": ["https://www.starwars.com/databank/jabba-the-hutts-palace"], "note": "beyond the Dune Sea (Databank); near Mos Espa (Legends). Distance ours" },
+    { "id": "pit_of_carkoon", "name": "Great Pit of Carkoon", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 38, "distanceKm": 400 }, "on": "dunes of the Northern Dune Sea", "kind": "film", "sources": ["https://starwars.archivum.wiki/article/great_pit_of_carkoon"], "note": "a sail barge's short trip from the palace in Return of the Jedi; filmed at Buttercup Valley, California" },
+    { "id": "freetown", "name": "Freetown (Mos Pelgo)", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 5, "distanceKm": 330 }, "on": "a rock outcrop in the dune country", "kind": "canon", "sources": ["https://starwars.com/databank/freetown-mos-pelgo"], "note": "northern hemisphere (canon); the krayt's ground. Place ours" },
+    { "id": "krayt_skeleton", "name": "the krayt skeleton", "at": { "fromAnchor": "lars_homestead", "bearingDeg": 330, "distanceKm": 45 }, "on": "dunes at the Jundland's edge", "kind": "film", "sources": ["https://starwars.fandom.com/wiki/Greater_krayt_dragon"], "note": "where the droids part in A New Hope; filmed in Death Valley's dunes. Place ours" },
+    { "id": "bestine", "name": "Bestine", "at": { "fromAnchor": "mos_eisley", "bearingDeg": 200, "distanceKm": 160 }, "on": "a plain", "kind": "legends", "sources": ["https://swg.fandom.com/wiki/Tatooine"], "note": "Legends (Star Wars Galaxies); place ours" }
+  ]
+}
