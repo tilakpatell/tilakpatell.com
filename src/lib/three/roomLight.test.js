@@ -1,36 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { SIZES, decode, mapPath, match, readSheet, sheetPath, sizeFor, uvPath } from './roomLight';
+import { SIZES, decode, hashFloats, mapPath, match, readSheet, sheetPath, sizeFor } from './roomLight';
 
-// a small made sheet, as the bake writes it beside its maps (#3001: 7800610912, 7800807008, way 1 of 7801529752)
+// a small made sheet, as the bake writes it beside its maps (#3001, 7800610912 with 7800807008's changes)
 const SHEET = {
-  room: 'hangar',
-  range: 4,
-  sizes: [4096, 2048, 1024],
-  metresPerTexel: 0.02,
-  corners: 24 + 2 * 8,
+  room: 'hangar', range: 4, sizes: [4096, 2048, 1024], metresPerTexel: 0.02,
   meshes: [
-    { name: 'deck', vertices: 24, indices: 36, copies: 1, signature: '000000aa', hints: [], takes: 'lightmap', first: 0 },
-    { name: 'rib', vertices: 8, indices: 36, copies: 2, signature: '000000bb', hints: [3], takes: 'lightmap', first: 24 },
-    { name: 'pipe', vertices: 96, indices: 180, copies: 1, signature: '000000cc', hints: [], takes: 'probes' },
+    { name: 'deck', vertices: 24, signature: 'aa', takes: 'lightmap' },
+    { name: 'rib', vertices: 8, signature: 'bb', takes: 'lightmap', st: [[0.5, 0.5, 0, 0], [0.5, 0.5, 0.5, 0]] },
+    { name: 'pipe', vertices: 96, signature: 'cc', takes: 'probes' },
   ],
 };
 const built = [
-  { name: 'deck', vertices: 24, indices: 36, copies: 1 },
-  { name: 'crewman', vertices: 900, indices: 900, copies: 1 }, // not the bake's: a person, skipped
-  { name: 'rib', vertices: 8, indices: 36, copies: 2 },
-  { name: 'pipe', vertices: 96, indices: 180, copies: 1 },
+  { name: 'deck', vertices: 24, signature: 'aa', count: 1 },
+  { name: 'crewman', vertices: 900, signature: 'zz', count: 1 }, // not the bake's: a person, skipped
+  { name: 'rib', vertices: 8, signature: 'bb', count: 2 },
+  { name: 'pipe', vertices: 96, signature: 'cc', count: 1 },
 ];
-// signs as the bake did, with its hints, but for the meshes named as changed since
-const BAKED = { deck: '000000aa', rib: '000000bb', pipe: '000000cc' };
-const signer =
-  (list, changed = []) =>
-  (at, hints) =>
-    changed.includes(list[at].name) ? 'ffffffff' : list[at].name === 'rib' && hints[0] !== 3 ? 'no hints' : BAKED[list[at].name];
 
 describe('a room’s baked light', () => {
-  it('finds a room’s sheet, second UV set and maps in the rooms’ folder', () => {
+  it('finds a room’s sheet and maps in the rooms’ folder', () => {
     expect(sheetPath('ship-light/rooms', 'hangar')).toBe('/ship-light/rooms/hangar-light.json');
-    expect(uvPath('ship-light/rooms', 'hangar')).toBe('/ship-light/rooms/hangar-uv1.bin');
     expect(mapPath('/ship-light/rooms/', 'hangar', 2048)).toBe('/ship-light/rooms/hangar-light-2048.webp');
     expect(mapPath('station-light/rooms', 'dock', 1024)).toBe('/station-light/rooms/dock-light-1024.webp');
   });
@@ -47,43 +36,40 @@ describe('a room’s baked light', () => {
   });
 
   it('reads a sheet, and refuses one for another room or of another shape', () => {
-    expect(readSheet(SHEET, 'hangar')).toMatchObject({ room: 'hangar', range: 4, sizes: [4096, 2048, 1024], corners: 40, uv: 1 });
+    expect(readSheet(SHEET, 'hangar')).toMatchObject({ room: 'hangar', range: 4, sizes: [4096, 2048, 1024], uv: 1 });
     expect(readSheet(SHEET, 'bridge')).toBeNull();
     expect(readSheet({ ...SHEET, range: 0 }, 'hangar')).toBeNull();
     expect(readSheet({ ...SHEET, sizes: [3000] }, 'hangar')).toBeNull();
     expect(readSheet({ ...SHEET, meshes: [] }, 'hangar')).toBeNull();
-    expect(readSheet({ ...SHEET, corners: undefined }, 'hangar')).toBeNull();
-    const row = SHEET.meshes[1];
-    for (const bad of [{ takes: 'paint' }, { signature: 'bb' }, { hints: null }, { first: undefined }, { first: 30 }, { copies: 0 }])
-      expect(readSheet({ ...SHEET, meshes: [{ ...row, ...bad }] }, 'hangar')).toBeNull();
+    expect(readSheet({ ...SHEET, meshes: [{ name: 'x', vertices: 3, signature: 's', takes: 'paint' }] }, 'hangar')).toBeNull();
     expect(readSheet(null, 'hangar')).toBeNull();
   });
 
-  it('matches the bake’s meshes to the room as built, in order, skipping what the bake left out, signed with the bake’s hints', () => {
-    const { found, refused } = match(readSheet(SHEET, 'hangar'), built, signer(built));
-    expect(found.map((m) => [m.at, m.row.name])).toEqual([
-      [0, 'deck'],
-      [2, 'rib'],
-      [3, 'pipe'],
-    ]);
-    expect(refused).toEqual([]);
+  it('matches the bake’s meshes to the room as built, in order, skipping what the bake left out', () => {
+    const got = match(readSheet(SHEET, 'hangar'), built);
+    expect(got.map((m) => [m.at, m.row.name])).toEqual([[0, 'deck'], [2, 'rib'], [3, 'pipe']]);
   });
 
-  it('refuses a mesh changed since the bake and keeps the rest', () => {
+  it('refuses the bake when the room is not the room baked', () => {
     const sheet = readSheet(SHEET, 'hangar');
-    const moved = match(sheet, built, signer(built, ['rib']));
-    expect(moved.found.map((m) => m.row.name)).toEqual(['deck', 'pipe']);
-    expect(moved.refused.map((r) => r.name)).toEqual(['rib']);
-    // a mesh gone, a copy more than the bake had
-    const gone = built.filter((m) => m.name !== 'deck');
-    expect(match(sheet, gone, signer(gone)).refused.map((r) => r.name)).toEqual(['deck']);
-    const more = built.map((m) => (m.name === 'rib' ? { ...m, copies: 3 } : m));
-    expect(match(sheet, more, signer(more)).refused.map((r) => r.name)).toEqual(['rib']);
+    // a mesh changed, one gone, the order changed, an instance more than its rows
+    expect(match(sheet, built.map((m) => (m.name === 'rib' ? { ...m, signature: 'b2' } : m)))).toBeNull();
+    expect(match(sheet, built.filter((m) => m.name !== 'pipe'))).toBeNull();
+    expect(match(sheet, [built[2], built[0], built[3]])).toBeNull();
+    expect(match(sheet, built.map((m) => (m.name === 'rib' ? { ...m, count: 3 } : m)))).toBeNull();
   });
 
   it('decodes the light stored as its square root over the room’s range', () => {
     expect(decode(0, 4)).toBe(0);
     expect(decode(1, 4)).toBe(4);
     expect(decode(0.5, 4)).toBeCloseTo(1, 12);
+  });
+
+  it('signs a mesh’s numbers the same way every time, and differently when one moves', () => {
+    const a = new Float32Array([0, 1, 2, 3.5]);
+    expect(hashFloats([a])).toMatch(/^[0-9a-f]{8}$/);
+    expect(hashFloats([a])).toBe(hashFloats([new Float32Array([0, 1, 2, 3.5])]));
+    expect(hashFloats([a])).not.toBe(hashFloats([new Float32Array([0, 1, 2, 3.501])]));
+    expect(hashFloats([a, new Float32Array([1])])).not.toBe(hashFloats([a]));
   });
 });
