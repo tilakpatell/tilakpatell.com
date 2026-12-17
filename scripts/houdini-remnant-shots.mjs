@@ -5,7 +5,8 @@
 // and every run of it, by anyone, is shot from the same places:
 //
 //   far     2.6 of its radii off its middle, the whole shell in the frame
-//   near    just outside the shell (1.15 radii), looking along it at its limb, 60 degrees round
+//   near    just outside the shell (1.2 radii), looking at where its line of sight grazes the shell's mean
+//           radius (0.85), 45 degrees round: the sheet edge on, its threads across the middle of the frame
 //   inside  0.4 radii off its middle, looking through the hollow at the far wall
 //
 //   node scripts/houdini-remnant-shots.mjs [--quality ultra] [--size 3840x2160]
@@ -47,7 +48,8 @@ const turn = Number(text('turn', '120'));
 // pose `veil-side` sees it from (x toward the eye, y the map's up, z to the side).
 const CAMERAS = Object.freeze({
   far: { eye: [2.6, 0, 0], look: [0, 0, 0] },
-  near: { eye: [1.15, 0.1, 0], look: [0.45, 0, 0.78] },
+  // (the grazing point: cos 45 = 0.85 / 1.2; it looked at 60 degrees round before, past the limb, and missed the shell)
+  near: { eye: [1.2, 0.08, 0], look: [0.6, 0, 0.6] },
   inside: { eye: [0.4, 0, 0], look: [-1, 0, 0] },
 });
 const cameras = text('cameras', 'far,near,inside').split(',').filter((c) => CAMERAS[c]);
