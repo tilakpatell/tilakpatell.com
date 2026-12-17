@@ -152,6 +152,7 @@ import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
 import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
+import { createFelt, padsInUse } from '../../lib/feel/felt';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
@@ -1301,6 +1302,7 @@ export async function create(canvas, ctx) {
   // far (0.09 at 1), position only; a crash and a kill stop the game a moment
   const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset }); // (every map's: flightRig.js)
   feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
+  const felt = createFelt({ reduced, pads: padsInUse }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
   // a bump (ship.js's force; a rock's below): on the hit law (lib/impact.js)
   // a puff where it touched and a nudge of the camera; its thud is Comms.jsx's
   const bumpLaw = createImpacts();
@@ -1309,7 +1311,7 @@ export async function create(canvas, ctx) {
     if (!r) return;
     if (point) pops.hit({ point, normal, radius: 0.08 + 0.22 * r.gain }); // (a rock's has its own, where it was)
     // (the law's 0.15 at full doesn't show at the chase's distance: the map's own shakes are a rock's 0.9, a laser's 0.3)
-    if (!reduced) state.shake = Math.max(state.shake, r.shake * 4);
+    state.shake = Math.max(state.shake, felt('glance', r.shake / 0.15));
   };
   // ?debug: the shake and the hitstop, the bumps' law, and on foot the
   // knocks' law and the jump's press, on sliders (lib/debugPanel)
@@ -3207,7 +3209,7 @@ export async function create(canvas, ctx) {
       pops.hit({ point: removerView.bow.clone(), normal: popDir.set(0, 1, 0), radius: NX5_LEN * 0.3 });
       emit({ type: 'event', id: 'removerDown' });
       state.heat += 1;
-      if (!reduced) state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('blastNear', 0.89));
     }
     return point;
   };
@@ -3260,7 +3262,7 @@ export async function create(canvas, ctx) {
       if (typeof ev.part === 'number' && ev.part < GENS) siegeView?.genHit(ev.part);
       if (ev.type === 'gen') {
         pops.hit({ point: new THREE.Vector3(...citadelGeo.gens[ev.part]), normal: popDir.copy(siegePoint).sub(citadelMid).normalize(), radius: citadelGeo.gen * 1.2 });
-        if (!reduced) state.shake = Math.max(state.shake, 0.5);
+        state.shake = Math.max(state.shake, felt('blastNear', 0.44));
         emit({ type: 'siege', what: 'gen', left: ev.left, near: true });
         pay('siegePart');
       } else if (ev.type === 'down') {
@@ -3277,7 +3279,7 @@ export async function create(canvas, ctx) {
     siegeOwed = true;
     const near = Boolean(state.ship) && apart(state.ship.x, state.ship.y, state.ship.z, citadelMid.x, citadelMid.y, citadelMid.z) < 1600;
     if (near && !reduced) {
-      state.shake = Math.max(state.shake, 1.2);
+      state.shake = Math.max(state.shake, felt('blastNear', 1));
       state.flare = Math.max(state.flare, 3);
       state.kick = 1;
     }
@@ -3330,7 +3332,7 @@ export async function create(canvas, ctx) {
       state.heat += 1;
       killed(hh);
       cargo.wreck(hh.at, `${hh.kind}:${state.kills}:${Math.round(state.clock * 10)}`); // (what it carried, now and then: cargo/work.js's DROP)
-      if (!reduced) state.shake = Math.max(state.shake, 0.2);
+      state.shake = Math.max(state.shake, felt('kill', 0));
     }
   };
   const pilotShot = (ph, punch, damage, normal, ram = false) => {
@@ -3345,7 +3347,7 @@ export async function create(canvas, ctx) {
         state.killMark = 1;
         emit({ type: 'kill', kind: ph.kind, hunter: true, ...(ram ? { ram } : null) });
         if (state.helped.once(`${ph.id}:${ph.hunter}`)) pay('hunterHelped'); // (one shot off someone else's tail)
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
+        state.shake = Math.max(state.shake, felt('kill', 0));
       }
     } else net?.hit(ph.id, damage);
   };
@@ -3409,7 +3411,7 @@ export async function create(canvas, ctx) {
   const boom = (m, point, big = false) => {
     m.visible = false;
     pops.hit({ point, normal: popDir.set(-m.userData.v[0], 3, -m.userData.v[2]).normalize(), radius: big ? 1.6 : 1 });
-    if (!reduced) state.shake = Math.max(state.shake, big ? 0.6 : 0.3);
+    state.shake = Math.max(state.shake, felt('blastNear', big ? 0.56 : 0.22));
     state.flare = Math.max(state.flare, 1.4);
     emit({ type: 'boom', big });
   };
@@ -3950,7 +3952,7 @@ export async function create(canvas, ctx) {
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
-    if (!reduced) state.shake = Math.max(state.shake, 0.3);
+    state.shake = Math.max(state.shake, felt('hullStruck', 0.43));
     emit({ type: 'laser' });
     if (state.shield < 35 && !state.lowSaid) {
       state.lowSaid = true;
@@ -3976,7 +3978,7 @@ export async function create(canvas, ctx) {
     state.hitAt = state.clock;
     state.hurt = Math.max(state.hurt, h.k * 0.45);
     state.flare = Math.max(state.flare, 1 + h.k * 0.8);
-    if (!reduced) state.shake = Math.max(state.shake, h.k * 0.35);
+    state.shake = Math.max(state.shake, felt('hullStruck', h.k * 0.5));
     const say = h.k > STAR_HEAT.deep ? 2 : 1; // (once coming in, once more when it's the hull; up while it burns)
     if (say > (state.heatSaid ?? 0)) {
       state.heatSaid = say;
@@ -4077,7 +4079,7 @@ export async function create(canvas, ctx) {
     if (state.clock >= state.safeUntil) hurt(damage);
     if (!state.ship || state.crash) return;
     if (crash && crash.kind !== 'none' && state.clock >= state.safeUntil) struck.crash(rockShip, crash.damage);
-    if (!reduced) state.shake = Math.max(state.shake, 0.9);
+    state.shake = Math.max(state.shake, felt('crash', 1));
     state.flare = Math.max(state.flare, 1.6);
     const after = crash && crash.kind !== 'none' ? speedAfter(state.ship, state.ship.speed, crash.vel, SHIP.boost) : Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow);
     state.ship = { ...state.ship, speed: after };
@@ -4133,7 +4135,7 @@ export async function create(canvas, ctx) {
     state.ship = { ...state.ship, x: h.touch.x, y: h.touch.y, z: h.touch.z, speed: keptSpeed(state.ship.speed, outcome.keep, SHIP.boost) };
     body.push?.(h.push);
     if (outcome.kind === 'glance') {
-      if (!reduced) state.shake = Math.max(state.shake, 0.25);
+      state.shake = Math.max(state.shake, felt('glance', 0.42));
       emit({ type: 'bump', id: body.kind, hard: false });
       return;
     }
@@ -4149,7 +4151,7 @@ export async function create(canvas, ctx) {
     if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
     if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -4182,7 +4184,7 @@ export async function create(canvas, ctx) {
     hurt(o.damage, e.from, true);
     if (!state.ship || state.crash) return;
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -4230,7 +4232,7 @@ export async function create(canvas, ctx) {
         state.killMark = 1; // (the reticle's kill X: a pilot too, as the galaxy's)
         emit({ type: 'kill', kind: 'pilot', ...(ram ? { ram } : null) });
         pay('killPilot');
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
+        state.shake = Math.max(state.shake, felt('kill', 0));
       }
     }
     ctx.invalidate();
@@ -4259,7 +4261,7 @@ export async function create(canvas, ctx) {
         state.interdictAt = state.clock;
         if (!reduced) {
           state.flare = Math.max(state.flare, 1.8);
-          state.shake = Math.max(state.shake, 0.6);
+          state.shake = Math.max(state.shake, felt('blastNear', 0.56));
           state.kick = 1;
         }
         emit({ type: 'interdicted', faction: e.faction });
@@ -4592,7 +4594,7 @@ export async function create(canvas, ctx) {
   const roamEvent = (e) => {
     if (e.type === 'hit') {
       hurt(e.damage, null, false, e.from, 'heavy'); // (a heavy bolt of theirs on your hull)
-      if (!reduced) state.shake = Math.max(state.shake, 0.35);
+      state.shake = Math.max(state.shake, felt('hullStruck', 0.5));
     } else if (e.type === 'arrive') {
       state.note = { text: 'Enemy capital ship closing to fire', until: wall() + 4 };
     } else if (e.type === 'down') {
@@ -4614,28 +4616,28 @@ export async function create(canvas, ctx) {
     } else if (e.type === 'hit') {
       if (!live) return;
       hurt(e.damage, null, false, e.from, 'heavy'); // (a turbolaser's bolt: capitalRules.js, where it met you)
-      if (!reduced) state.shake = Math.max(state.shake, 0.45);
+      state.shake = Math.max(state.shake, felt('hullStruck', 0.64));
     } else if (e.type === 'part') {
       if (e.left > 0) capitalSay('dome');
       deed('capitalHurt');
     } else if (e.type === 'open') capitalSay('open');
     else if (e.type === 'dying') {
       capitalSay('bridge');
-      if (!reduced) state.shake = Math.max(state.shake, 0.5);
+      state.shake = Math.max(state.shake, felt('blastNear', 0.44));
     } else if (e.type === 'blast') {
       capAt.set(...e.at);
       capBlast = e.size;
       pops.hit({ point: capAt, normal: popDir.set(0, 1, 0), radius: e.size * 1.6 });
       burn(capAt, e.size * 1.5); // (a fireball where its hull goes, lib/three/explosions: the set pieces' own blast is only its light)
       emit({ type: 'boom', big: e.size > 1.2 });
-      if (!reduced) state.shake = Math.max(state.shake, 0.25);
+      state.shake = Math.max(state.shake, felt('blastNear', 0.17));
     } else if (e.type === 'dead') {
       burn(capAt, capBlast * 4); // (the last of it, where its last blast was)
       state.heat += 4;
       deed('capitalKill');
       state.flare = Math.max(state.flare, 2.4);
       if (!reduced) {
-        state.shake = Math.max(state.shake, 1);
+        state.shake = Math.max(state.shake, felt('blastNear', 1));
         state.kick = 1;
       }
       emit({ type: 'boom', big: true });
@@ -4690,7 +4692,7 @@ export async function create(canvas, ctx) {
         removerView.scar(id, planetOf[id].group, byId(id).size);
         emit({ type: 'event', id: 'removerFired' });
         if (!reduced) {
-          state.shake = Math.max(state.shake, 0.9);
+          state.shake = Math.max(state.shake, felt('blastNear', 0.89));
           state.flare = Math.max(state.flare, 1.6);
         }
       } else if (e === 'left') {
@@ -4711,7 +4713,7 @@ export async function create(canvas, ctx) {
       for (const e of meteors.update(dt, live)) {
         pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 1.6 });
         if (state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at); // (just back: not even the rocks count)
-        if (!reduced) state.shake = Math.max(state.shake, 0.5);
+        state.shake = Math.max(state.shake, felt('blastNear', 0.44));
       }
     }
     // the minefield: a mine set off (by you flying close, or a bolt) goes up,
@@ -4721,7 +4723,7 @@ export async function create(canvas, ctx) {
       burn(e.at, e.size * 4);
       pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 3 }); // (and on a low tier, where a blast is only this)
       if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at);
-      if (e.damage > 0 && !reduced) state.shake = Math.max(state.shake, 0.4 + e.damage / 60);
+      if (e.damage > 0) state.shake = Math.max(state.shake, felt('blastNear', 1 / 3 + e.damage / 54));
     }
     // every event along its way (events/sceneEvents.js: the escort and the eclipse among them)
     if (events.update(dt, t, live)) busy = true;
@@ -5022,7 +5024,7 @@ export async function create(canvas, ctx) {
     pops.hit({ point: at, normal: popDir.set(0, 1, 0), radius: e.size * 2 });
     emit({ type: 'boom', big: e.size > 1 });
     state.flare = Math.max(state.flare, 1.3);
-    if (!reduced && live && Math.hypot(live.x - e.at[0], live.y - e.at[1], live.z - e.at[2]) < 90) state.shake = Math.max(state.shake, 0.35);
+    if (live && Math.hypot(live.x - e.at[0], live.y - e.at[1], live.z - e.at[2]) < 90) state.shake = Math.max(state.shake, felt('blastNear', 0.28));
   };
 
   // into the rift: out of it somewhere else on the map (as a jump comes
@@ -5798,7 +5800,7 @@ export async function create(canvas, ctx) {
       roar?.set(props.frozen || document.hidden ? 0 : Math.min(1, entry.fx.burn + entry.fx.cloud * 0.45));
     } else if (roar) quietRoar();
     const info = foot.info();
-    if (info && info.hurt > 0.95 && !reduced) state.shake = Math.max(state.shake, 0.08);
+    if (info && info.hurt > 0.95) state.shake = Math.max(state.shake, felt('hitOnYou', 0.16));
     if (info) state.hurt = Math.max(state.hurt, info.hurt * 0.8);
     const done = foot.takeoff();
     if (done) endFoot(done);
