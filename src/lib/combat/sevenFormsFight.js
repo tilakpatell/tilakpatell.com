@@ -36,7 +36,7 @@ import {
 import { forceCost, gainForce, spendForce, regenForce, pull, slow, hold, tickForce, timeScale } from './sevenFormsForce.js';
 import { tellOf, naturalTell, bearing } from './sevenFormsTell.js';
 import { FINISH, earned, beginFinish, stepFinish, interruptFinish } from './sevenFormsFinish.js';
-import { MOTION, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds } from './sevenFormsMotion.js';
+import { MOTION, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds, aheadOf, rightOf } from './sevenFormsMotion.js';
 
 export const PACE = Object.freeze({
   walk: 1.55,
@@ -313,9 +313,11 @@ function doDodge(f, c, i, ev) {
   dx /= m;
   dz /= m;
   const s = PACE.run * 1.6 * PACE.dodge;
-  // local (dx right, dz forward-negative) to world, by the fighter's facing
-  const cx = Math.cos(f.yaw) * dx + Math.sin(f.yaw) * -dz;
-  const cz = -Math.sin(f.yaw) * dx + Math.cos(f.yaw) * -dz;
+  // local (dx right, dz forward-negative) to world, by the fighter's facing (sevenFormsMotion's rightOf)
+  const [ax, az] = aheadOf(f.yaw);
+  const [rx, rz] = rightOf(f.yaw);
+  const cx = rx * dx - ax * dz;
+  const cz = rz * dx - az * dz;
   f.dodgeDir = [cx, cz];
   f.glides.push(glide(cx * s, cz * s, PACE.dodge, 'dodge'));
   ev.push({ type: 'dodge', by: i, dir: [cx, cz], at: [...f.pos] });

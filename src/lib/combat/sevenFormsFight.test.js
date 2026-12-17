@@ -106,16 +106,16 @@ describe('bodies move over time (review point 1)', () => {
     expect(top).toBeLessThanOrEqual(MOTION.top.step + 1e-6);
   });
 
-  it('spreads a dodge over its 0.45 s', () => {
+  it('spreads a dodge over its 0.45 s, to the side it was asked: facing +z, its right is −x', () => {
     const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 4] } });
     fightStep(duel, both({ ...idle, dodge: true, dx: 1, dz: 0 }), DT);
     const x1 = duel.f[0].pos[0];
     run(duel, () => both(), 0.2);
     const x2 = duel.f[0].pos[0];
     run(duel, () => both(), 0.3);
-    expect(x1).toBeLessThan(0.05);
-    expect(x2).toBeGreaterThan(x1);
-    expect(duel.f[0].pos[0]).toBeCloseTo(3.3 * 1.6 * 0.45, 1);
+    expect(x1).toBeGreaterThan(-0.05);
+    expect(x2).toBeLessThan(x1);
+    expect(duel.f[0].pos[0]).toBeCloseTo(-3.3 * 1.6 * 0.45, 1);
   });
 
   it('draws a pulled foe in over 0.4 s, no faster than the Force’s top speed', () => {

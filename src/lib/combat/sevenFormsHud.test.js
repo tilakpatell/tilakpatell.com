@@ -34,7 +34,7 @@ describe('what the screen reads', () => {
     const a = hudOf(duel).player.parry;
     expect(a.open).toBe(true);
     run(duel, () => [{ ...idle, block: true }, idle], 1);
-    expect(hudOf(duel).player.parry).toEqual({ open: false, left: 0 });
+    expect(hudOf(duel).player.parry).toEqual({ open: false, left: 0, window: TUNING.parryWindow });
     expect(a.left).toBeGreaterThan(0);
   });
 
@@ -46,7 +46,8 @@ describe('what the screen reads', () => {
     expect(n.dur).toBeGreaterThan(0.4);
     expect(n.left).toBeLessThan(n.dur);
     expect(['normal', 'heavy', 'unblockable']).toContain(n.kind);
-    expect(n.bearing).toBeGreaterThan(0);
+    // at +x of a fighter facing +z: on its left
+    expect(n.bearing).toBeLessThan(0);
   });
 
   it('puts the lock on the target first, then the others nearest first', () => {
@@ -56,11 +57,14 @@ describe('what the screen reads', () => {
     expect(hudOf(duel).foes.map((f) => f.id)).toEqual([1, 2, 3]);
   });
 
-  it('measures bearing from where a fighter faces: ahead 0, to its right positive', () => {
+  it('measures bearing from where a fighter faces: ahead 0, to its right positive (facing +z, its right is −x)', () => {
     const me = { pos: [0, 0], yaw: 0 };
     expect(bearingOf(me, { pos: [0, 3] })).toBeCloseTo(0);
-    expect(bearingOf(me, { pos: [3, 0] })).toBeCloseTo(Math.PI / 2);
+    expect(bearingOf(me, { pos: [-3, 0] })).toBeCloseTo(Math.PI / 2);
+    expect(bearingOf(me, { pos: [3, 0] })).toBeCloseTo(-Math.PI / 2);
     expect(Math.abs(bearingOf(me, { pos: [0, -3] }))).toBeCloseTo(Math.PI);
+    // facing +x, its right is +z
+    expect(bearingOf({ pos: [0, 0], yaw: Math.PI / 2 }, { pos: [0, 3] })).toBeCloseTo(Math.PI / 2);
   });
 });
 
@@ -139,8 +143,33 @@ describe('the look of a tell, one table for the blade and the screen', () => {
     expect(tellLook('normal', 0.3, 0.6).at).toBe('striker');
   });
 
-  it('says when it is late: the last parry window before the live edge', () => {
+  it('says when it is late by the player’s own parry window', () => {
     expect(tellLook('normal', 0.3, 0.6).late).toBe(false);
-    expect(tellLook('normal', 0.2, 0.6).late).toBe(true);
+    expect(tellLook('normal', 0.15, 0.6).late).toBe(true);
+    expect(tellLook('normal', 0.15, 0.6, { window: 0.15 }).late).toBe(false);
+    expect(tellLook('normal', 0.24, 0.6, { window: 0.33 }).late).toBe(true);
+  });
+
+  it('teaches the right moment: a guard raised as the cue says late parries, in every form at every level', () => {
+    for (const level of ['easy', 'normal', 'hard', 'outlaw']) {
+      for (let form = 0; form < FORMS.length; form++) {
+        for (const kind of ['light', 'heavy']) {
+          const duel = createDuel({ a: { pos: [0, 0], form, hp: 1e6 }, b: { pos: [0, 2.4], hp: 1e6 }, level });
+          let up = false;
+          const ev = run(
+            duel,
+            (t, d) => {
+              const h = hudOf(d);
+              if (h.next && tellLook(h.next.kind, h.next.left, h.next.dur, { window: h.player.parry.window }).late) up = true;
+              return [{ ...idle, block: up }, { ...idle, [kind]: t < STEP }];
+            },
+            2.5,
+          );
+          // a parry names its parrier; a block and a hit, the striker
+          const met = ev.find((e) => (e.type === 'parry' && e.by === 0) || ((e.type === 'block' || e.type === 'hit') && e.by === 1));
+          expect(met?.type, `${level} ${FORMS[form].name} ${kind}`).toBe('parry');
+        }
+      }
+    }
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVES } from './sevenForms.js';
-import { MOTION, ease, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds } from './sevenFormsMotion.js';
+import { MOTION, ease, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds, aheadOf, rightOf } from './sevenFormsMotion.js';
 
 const peakSpeed = (g, dt = 1 / 120) => {
   let top = 0;
@@ -93,5 +93,23 @@ describe('a room’s walls (review point 9)', () => {
     expect(inBounds([1, 1], { circle: [0, 0, 7.2] })).toEqual([1, 1]);
     expect(inBounds([12, -3], { box: [-5, -2, 5, 2] })).toEqual([5, -2]);
     expect(inBounds([0, 0], { box: [-5, -2, 5, 2] })).toEqual([0, 0]);
+  });
+});
+
+describe('the one sense of a side', () => {
+  it('puts a fighter’s right where three.js draws it: facing +z, its right is −x', () => {
+    const near = (a, b) => a.forEach((v, k) => expect(v).toBeCloseTo(b[k]));
+    near(aheadOf(0), [0, 1]);
+    near(rightOf(0), [-1, 0]);
+    // facing +x, its right is +z; facing −z, its right is +x; facing −x, its right is −z
+    near(rightOf(Math.PI / 2), [0, 1]);
+    near(rightOf(Math.PI), [1, 0]);
+    near(rightOf(-Math.PI / 2), [0, -1]);
+    // the right is ahead × up (three's y): a right-handed frame, the same as the camera's and the duel's controls
+    for (const yaw of [0, 0.7, 2, -2.5]) {
+      const [ax, az] = aheadOf(yaw);
+      // (ax, 0, az) × (0, 1, 0) = (−az, 0, ax)
+      near(rightOf(yaw), [-az, ax]);
+    }
   });
 });

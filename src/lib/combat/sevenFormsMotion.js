@@ -17,6 +17,7 @@
 //   arcOf(moveId) → half-angle;   inArc(att, def, half) → bool
 //   stepFor(dist, touch, windup) → m to step in over a wind-up of windup s
 //   inBounds([x, z], bounds) → [x, z]   bounds: { circle: [cx, cz, r] } | { box: [x0, z0, x1, z1] }
+//   aheadOf(yaw) → [x, z]; rightOf(yaw) → [x, z]   the only place the fight's sense of a side is written
 
 export const MOTION = Object.freeze({
   // the distance between the two centres at which a blade touches: a straight
@@ -38,6 +39,13 @@ export const MOTION = Object.freeze({
 
 // smoothstep's steepest slope, which sets a glide's peak speed
 const PEAK = 1.5;
+
+// The fight's ground is three.js's x and z, y up. A fighter's yaw turns it from +z toward +x: ahead is
+// (sin yaw, cos yaw). Its right is ahead × up, (−cos yaw, sin yaw): a figure facing +z has its right at
+// −x, one facing +x its right at +z. Every rule that names a side (a dodge's, a strike's, a bearing's, a
+// read of where a player breaks) reads it from here, and the duel's controls use the same.
+export const aheadOf = (yaw) => [Math.sin(yaw), Math.cos(yaw)];
+export const rightOf = (yaw) => [-Math.cos(yaw), Math.sin(yaw)];
 
 export const ease = (p) => {
   const x = Math.min(1, Math.max(0, p));

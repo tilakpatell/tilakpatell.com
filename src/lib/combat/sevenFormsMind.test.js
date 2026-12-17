@@ -6,6 +6,7 @@ import { meleeTokens } from './sevenFormsCast.js';
 import { createBot, botControls } from './sevenFormsBots.js';
 import { lean } from './sevenFormsRead.js';
 import { MOVES } from './sevenForms.js';
+import { idleControls } from './sevenFormsAi.js';
 
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const idle = { light: false, heavy: false, special: false, push: false, block: false, dodge: false, form: -1, wx: 0, wz: 0, run: false, dx: 0, dz: -1 };
@@ -106,7 +107,7 @@ describe('an opponent’s mind', () => {
   });
 
   it('feints: a strike left before its live edge, the real one at once after', () => {
-    const { log } = play({ habit: 'dodger', seed: 2, secs: 60 });
+    const { log } = play({ habit: 'mixed', seed: 4, secs: 60 });
     const feints = log.filter((e) => e.type === 'feint' && e.by === 1);
     expect(feints.length).toBeGreaterThan(0);
     for (const f of feints) {
@@ -134,6 +135,10 @@ describe('an opponent’s mind', () => {
     const c = mind.decide(duel, 1, STEP);
     expect(c.dodge).toBe(true);
     expect(c.dx).toBe(-1);
+    // facing −z (toward the player), its left is −x: the dodge goes there
+    fightStep(duel, [idleControls(), c], STEP);
+    for (let k = 0; k < 60; k++) fightStep(duel, [idleControls(), idleControls()], STEP);
+    expect(duel.f[1].pos[0]).toBeLessThan(-0.5);
   });
 
   it('says what it chose: every strike it starts carries an intent from OPTIONS', () => {

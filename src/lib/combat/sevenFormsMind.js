@@ -26,7 +26,7 @@ import { FORMS, MOVES, parryWindow } from './sevenForms.js';
 import { createRead, noteAnswer, noteStrike, noteRange, lean } from './sevenFormsRead.js';
 import { mindFor } from './sevenFormsCast.js';
 import { want, mayStrike, started, release, places, strikePlace } from './sevenFormsSquad.js';
-import { MOTION } from './sevenFormsMotion.js';
+import { MOTION, rightOf } from './sevenFormsMotion.js';
 import { earned } from './sevenFormsFinish.js';
 import { forceCost } from './sevenFormsForce.js';
 import { PACE } from './sevenFormsFight.js';
@@ -321,8 +321,10 @@ function decide(mind, duel, i, dt) {
     c.wz = mz / md;
     c.run = md > 2.5;
   } else {
-    c.wx = -uz * mind.strafe * 0.4;
-    c.wz = ux * mind.strafe * 0.4;
+    // strafe 1 is to its right, as a dodge's dx 1 is
+    const [rx, rz] = rightOf(Math.atan2(ux, uz));
+    c.wx = rx * mind.strafe * 0.4;
+    c.wz = rz * mind.strafe * 0.4;
   }
   if (mind.resting) return c;
 
@@ -400,7 +402,8 @@ function decide(mind, duel, i, dt) {
 // the side a dodge went, by the dodger's own facing
 function sideOf(f) {
   const [x, z] = f.dodgeDir ?? [0, 0];
-  const right = Math.cos(f.yaw) * x - Math.sin(f.yaw) * z;
+  const [rx, rz] = rightOf(f.yaw);
+  const right = rx * x + rz * z;
   return right > 0.4 ? 'dodgeR' : right < -0.4 ? 'dodgeL' : 'dodgeB';
 }
 
