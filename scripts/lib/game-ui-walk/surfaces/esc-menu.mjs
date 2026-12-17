@@ -47,7 +47,8 @@ async function timeTill(page, press, seen, arg = null) {
 }
 
 // ── keys ──
-async function tabWalk(page, { limit = 160, sample = 6, back = false } = {}) {
+async function tabWalk(page, { limit = 400, sample = 6, back = false } = {}) {
+  await page.waitForTimeout(300); // (the panel's rise and a tab's fade done before the first shot)
   const visited = [];
   const boxes = [];
   const leaks = [];
@@ -59,7 +60,7 @@ async function tabWalk(page, { limit = 160, sample = 6, back = false } = {}) {
     if (f.id && visited.includes(f.id) && visited.length > 1) break;
     visited.push(f.id);
     const c = (await page.evaluate(controlsIn, DLG)).find((x) => x.id === f.id);
-    if (c) boxes.push(c.box);
+    if (c) boxes.push({ ...c.box, words: c.words });
     if (c && sampled < sample && !back) {
       const on = await shootBox(page, f.id);
       await page.keyboard.press('Tab');
@@ -106,7 +107,7 @@ export async function keysWalk(page, ctx) {
     const untab = all.filter((c) => !c.tabbable && !c.disabled && c.role !== 'tab');
     if (untab.length) row('reach', 'finding', `${t.words}: ${untab.length} control(s) drawn that Tab skips (tabindex −1)`, untab.slice(0, 8).map((c) => c.words).join(' · '));
     const ord = readingOrder(w.boxes);
-    row('order', ord.inOrder ? 'ok' : 'finding', `${t.words}: ${ord.breaks.length} step(s) out of reading order in ${w.boxes.length}`, ord.breaks.slice(0, 3).map((b) => `#${b.at}`).join(', '));
+    row('order', ord.inOrder ? 'ok' : 'finding', `${t.words}: ${ord.breaks.length} step(s) out of reading order in ${w.boxes.length}`, ord.breaks.slice(0, 4).map((b) => `#${b.at} “${b.from.words?.slice(0, 20)}” → “${b.to.words?.slice(0, 20)}”`).join(' · '));
     row('focus', w.leaks.length ? 'finding' : 'ok', `${t.words}: focus ${w.leaks.length ? `left the menu ${w.leaks.length}× (to ${[...new Set(w.leaks)].slice(0, 3).join(', ')})` : 'stays inside'} on Tab round`);
     for (const v of w.vis) row('focus-visible', v.verdict === 'visible' ? 'ok' : 'finding', `${t.words} › “${v.words}”: ${v.verdict} (changed ${Math.round(v.share * 100)}% of its box, ${v.contrast}:1)`);
     const nonNative = tabbable.filter((c) => !c.native);
@@ -143,8 +144,13 @@ export async function keysWalk(page, ctx) {
   if (crew) {
     await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(400);
-    const arrowed = await page.evaluate(() => document.activeElement?.textContent?.trim());
-    row('tabs', arrowed !== 'Crew' ? 'ok' : 'finding', `on the pages' strip, → ${arrowed !== 'Crew' ? `moves to “${arrowed}”` : 'does nothing: the pages are walked by Tab alone'}`);
+    const arrowed = await page.evaluate(() => ({ words: document.activeElement?.textContent?.trim(), top: Boolean(document.activeElement?.closest('.hud-pause-tabs')), tab: document.querySelector('.hud-pause [role="tab"][aria-selected="true"]')?.dataset.tab }));
+    row('tabs', arrowed.top ? 'finding' : arrowed.words !== 'Crew' ? 'ok' : 'finding', `on the Ship tab's pages' strip (Crew in focus), → ${arrowed.top ? `changes the menu's own tab, to ${arrowed.tab}, not the page` : arrowed.words !== 'Crew' ? `moves to “${arrowed.words}”` : 'does nothing: the pages are walked by Tab alone'}`);
+    if (arrowed.top) {
+      await page.keyboard.press('1');
+      await ready(page);
+      await page.waitForTimeout(400);
+    }
     await page.evaluate(() => [...document.querySelectorAll('.fm-pages-strip [role="tab"]')].find((p) => p.textContent.trim() === 'Crew')?.focus());
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
