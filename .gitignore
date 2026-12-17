@@ -78175,3 +78175,4 @@ scripts/twin-parity/out/
 /tmp
 # ESLint's cache (CI keeps it between runs: docs/stack/build.md)
 .eslintcache
+scripts/houdini/world/**/__pycache__/
