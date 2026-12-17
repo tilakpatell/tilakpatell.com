@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createDuel, fightStep, view, winner } from './sevenFormsFight.js';
+import { createDuel, fightStep, view, winner, PACE } from './sevenFormsFight.js';
+import { MOTION } from './sevenFormsMotion.js';
+import { FINISH } from './sevenFormsFinish.js';
 import { createBrain, think, idleControls } from './sevenFormsAi.js';
 
 const seeded = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -70,5 +72,192 @@ describe('a player’s controls', () => {
     expect(all.filter((e) => e.type === 'strike').length).toBeGreaterThan(1);
     expect(all.some((e) => e.type === 'hit')).toBe(true);
     expect(duel.f[1].hp).toBeLessThan(100);
+  });
+});
+
+// --- the combat system: the review's points 1 to 5, and a party (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md, section 8)
+
+const DT = 1 / 120;
+const run = (duel, ctlAt, secs, onStep) => {
+  const all = [];
+  for (let n = 0; n < secs / DT && !duel.over; n++) {
+    const before = duel.f.map((f) => [...f.pos]);
+    const ev = fightStep(duel, ctlAt(n * DT, duel), DT);
+    all.push(...ev.map((e) => ({ ...e, t: n * DT })));
+    onStep?.(before, ev);
+  }
+  return all;
+};
+const idle = idleControls();
+const both = (a = idle, b = idle) => [a, b];
+
+describe('bodies move over time (review point 1)', () => {
+  it('never moves a body faster than its top speed, under its legs or the Force', () => {
+    let top = 0;
+    for (let s = 1; s <= 4; s++) {
+      const duel = createDuel({ a: { pos: [0, -2.1] }, b: { pos: [0, 2.1] } });
+      const brains = [createBrain({ level: 2, rng: seeded(s) }), createBrain({ level: 2, rng: seeded(s * 7 + 1) })];
+      run(duel, () => [0, 1].map((i) => think(brains[i], view(duel.f[i]), view(duel.f[1 - i]), DT)), 40, (before) => {
+        duel.f.forEach((f, i) => {
+          top = Math.max(top, Math.hypot(f.pos[0] - before[i][0], f.pos[1] - before[i][1]) / DT);
+        });
+      });
+    }
+    expect(top).toBeLessThanOrEqual(MOTION.top.step + 1e-6);
+  });
+
+  it('spreads a dodge over its 0.45 s', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 4] } });
+    fightStep(duel, both({ ...idle, dodge: true, dx: 1, dz: 0 }), DT);
+    const x1 = duel.f[0].pos[0];
+    run(duel, () => both(), 0.2);
+    const x2 = duel.f[0].pos[0];
+    run(duel, () => both(), 0.3);
+    expect(x1).toBeLessThan(0.05);
+    expect(x2).toBeGreaterThan(x1);
+    expect(duel.f[0].pos[0]).toBeCloseTo(3.3 * 1.6 * 0.45, 1);
+  });
+
+  it('draws a pulled foe in over 0.4 s, no faster than the Force’s top speed', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 7] } });
+    let top = 0;
+    const ev = run(duel, (t) => both(t < DT ? { ...idle, pull: true } : idle), 0.6, (before) => {
+      top = Math.max(top, Math.hypot(duel.f[1].pos[0] - before[1][0], duel.f[1].pos[1] - before[1][1]) / DT);
+    });
+    expect(ev.some((e) => e.type === 'force' && e.move === 'pull' && e.result === 'drawn')).toBe(true);
+    expect(duel.f[1].pos[1]).toBeCloseTo(1.6, 1);
+    expect(top).toBeLessThanOrEqual(MOTION.top.force + 1e-6);
+    expect(duel.f[0].force).toBeLessThan(50);
+  });
+});
+
+describe('turning takes time (review point 2), and a strike steps in (point 3)', () => {
+  // an opponent's thrust (Makashi's, ±15°: the strike a sidestep beats) at a player 1.8 m off;
+  // the player runs sideways from `from` s before the live edge until `to`
+  function sidestep(from, to = -1) {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { form: 1, pos: [0, 1.8] } });
+    fightStep(duel, both(idle, { ...idle, light: true }), DT);
+    expect(duel.f[1].act.id).toBe('TH');
+    const edge = duel.f[1].tell.dur;
+    return run(duel, (t) => both(t >= edge - from && t < edge - to ? { ...idle, wx: 1, run: true } : idle), edge + 0.8);
+  }
+
+  it('lets a sidestep late in the wind-up make an untracked strike miss', () => {
+    const late = sidestep(MOTION.turn.commit);
+    expect(late.some((e) => e.type === 'whiff' && e.by === 1)).toBe(true);
+    expect(late.some((e) => e.type === 'hit' && e.by === 1)).toBe(false);
+  });
+
+  it('but tracks one made early, while it can still turn', () => {
+    const early = sidestep(0.6, 0.35);
+    expect(early.some((e) => e.type === 'hit' && e.by === 1)).toBe(true);
+  });
+
+  it('steps a strike begun inside its reach in to the touch, and lets one begun beyond it fall short', () => {
+    const near = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 2.3] } });
+    const ev = run(near, (t) => both(t < DT ? { ...idle, heavy: true } : idle), 1.6);
+    expect(ev.some((e) => e.type === 'hit' && e.by === 0)).toBe(true);
+    const far = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 4] } });
+    const ev2 = run(far, (t) => both(t < DT ? { ...idle, heavy: true } : idle), 1.6);
+    expect(ev2.some((e) => e.type === 'whiff' && e.by === 0)).toBe(true);
+  });
+});
+
+describe('a tell is motion, never a held frame (review point 4)', () => {
+  it('moves the clip on every step of an opponent’s wind-up, and gives the tell’s whole length', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { form: 1, pos: [0, 1.8] } });
+    const ev = fightStep(duel, both(idle, { ...idle, light: true }), DT);
+    const tell = ev.find((e) => e.type === 'tell');
+    expect(tell.dur).toBeGreaterThanOrEqual(0.45 - 1e-9);
+    expect(tell.in).toBe(tell.dur);
+    let last = duel.f[1].act.t;
+    while (duel.f[1].tell) {
+      fightStep(duel, both(), DT);
+      if (!duel.f[1].act) break;
+      expect(duel.f[1].act.t).toBeGreaterThan(last);
+      last = duel.f[1].act.t;
+    }
+  });
+
+  it('counts each later link’s floor from the end of the last live edge', () => {
+    const duel = createDuel({ a: { pos: [0, 0], hp: 1e6 }, b: { form: 1, pos: [0, 1.8] } });
+    let edgeEnd = null;
+    const gaps = [];
+    run(duel, () => both(idle, { ...idle, special: true }), 6, (before, ev) => {
+      for (const e of ev) {
+        if (e.type === 'tell' && e.by === 1 && edgeEnd !== null) gaps.push(duel.f[1].time - edgeEnd + e.dur);
+      }
+      if (duel.f[1].edgeDone) edgeEnd = duel.f[1].edgeEndT;
+      if (duel.f[1].state !== 'attack') edgeEnd = null;
+    });
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const g of gaps) expect(g).toBeGreaterThanOrEqual(0.45 - DT - 1e-9);
+  });
+});
+
+describe('the controls answer the hand (review point 5)', () => {
+  it('lets a guard cut a strike’s recovery once its edge has passed', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    fightStep(duel, both({ ...idle, heavy: true }), DT);
+    run(duel, () => both(), 2, () => {
+      if (duel.f[0].edgeDone && duel.f[0].state === 'attack') fightStep(duel, both({ ...idle, block: true }), DT);
+    });
+    expect(['block', 'idle']).toContain(duel.f[0].state);
+    const d2 = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    fightStep(d2, both({ ...idle, heavy: true }), DT);
+    while (!d2.f[0].edgeDone) fightStep(d2, both(), DT);
+    fightStep(d2, both({ ...idle, block: true }), DT);
+    expect(d2.f[0].state).toBe('block');
+  });
+
+  it('lets a dodge leave the first part of a wind-up, and not the rest', () => {
+    const d = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    fightStep(d, both({ ...idle, heavy: true }), DT);
+    fightStep(d, both({ ...idle, dodge: true }), DT);
+    expect(d.f[0].state).not.toBe('attack');
+    expect(d.f[0].dodgeT).toBeGreaterThan(0);
+    const late = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    fightStep(late, both({ ...idle, heavy: true }), DT);
+    run(late, () => both(), PACE.leave + 0.05);
+    fightStep(late, both({ ...idle, dodge: true }), DT);
+    expect(late.f[0].state).toBe('attack');
+  });
+
+  it('keeps a press made up to 0.2 s too early, and uses it the moment it counts', () => {
+    const at = (early) => {
+      const d = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+      d.f[0].state = 'hit';
+      d.f[0].reactT = early + 0.05;
+      fightStep(d, both({ ...idle, light: true }), DT);
+      run(d, () => both(), early + 0.1);
+      return d.f[0].lastAttackT > 0;
+    };
+    expect(at(0.1)).toBe(true);
+    expect(at(0.35)).toBe(false);
+  });
+});
+
+describe('a party', () => {
+  it('fights one player against three, each facing its target, and ends when a side is down', () => {
+    const duel = createDuel({ a: { pos: [0, 0], hp: 20 }, b: { pos: [0, 2] }, more: [{ pos: [2, 0] }, { pos: [-2, 0] }] });
+    expect(duel.f.map((f) => f.team)).toEqual([0, 1, 1, 1]);
+    expect(duel.f.slice(1).map((f) => f.target)).toEqual([0, 0, 0]);
+    const ev = run(duel, (t) => [idle, ...[1, 2, 3].map(() => ({ ...idle, light: t % 1 < DT * 2 }))], 30);
+    expect(duel.over).toBe(true);
+    expect(winner(duel)).toBe(1);
+    expect(ev.filter((e) => e.type === 'tell').length).toBeGreaterThan(0);
+  });
+
+  it('lets the player finish an opponent whose guard is broken, the pair brought together, then a second of recovery', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 1.8] } });
+    const foe = duel.f[1];
+    foe.state = 'stagger';
+    foe.reactT = 1.2;
+    foe.broken = true;
+    const ev = run(duel, (t) => both(t < DT ? { ...idle, finish: true } : idle), 0.7);
+    expect(ev.some((e) => e.type === 'finisher' && e.by === 0 && e.to === 1)).toBe(true);
+    expect(ev.some((e) => e.type === 'finished' && e.to === 1)).toBe(true);
+    expect(Math.hypot(foe.pos[0] - duel.f[0].pos[0], foe.pos[1] - duel.f[0].pos[1])).toBeCloseTo(FINISH.pair, 1);
+    expect(winner(duel)).toBe(0);
   });
 });

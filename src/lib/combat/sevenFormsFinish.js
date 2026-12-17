@@ -2,15 +2,19 @@
 // at a fifth of its health or less in any stagger, or on one held by the
 // Force at 35% or less; in reach and in front. It takes its foe for a lead-in
 // in which the giver is open: a hit, a push, a pull or a bolt on the giver
-// then breaks it off (sevenFormsFight.js calls interruptFinish). When it
-// lands it kills, but a tough foe over 60 health loses 40. The numbers and
-// their reasons: the design's section 2
-// (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md).
+// then breaks it off (sevenFormsFight.js calls interruptFinish). The two are
+// a pair: the fight brings them to `pair` metres apart, facing each other, so
+// a paired clip lines up. When it lands it kills, but a tough foe over 60
+// health loses 40; the giver stays in it for `after` more, its recovery. The
+// numbers and their reasons: the design's section 2
+// (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md), and the
+// review's point 8.
 //
 //   FINISH                                      the numbers
 //   earned(giver, taker, dist, facing, reach) → bool
 //   beginFinish(giver, gi, taker, ti)           gi, ti: their indices in the fight (each one's finisher.with)
-//   stepFinish(giver, taker, dt) → null | { dmg, dead, stagger? }   null while it is still coming
+//   stepFinish(giver, taker, dt) → null | { dmg, dead, stagger? }   once, as it lands; null before and after
+//     the giver's finisher runs on to dur + after, then the giver is idle
 //   interruptFinish(giver, taker) → the giver's stagger (s)
 
 import { TUNING, restoreGuard } from './sevenForms.js';
@@ -21,6 +25,8 @@ export const FINISH = Object.freeze({
   reachMore: 0.4,
   facing: 0.5,
   dur: 0.6,
+  after: 1,
+  pair: 1.4,
   killAt: 60,
   toughDmg: 40,
   toughStagger: 1.2,
@@ -60,9 +66,17 @@ export function stepFinish(giver, taker, dt) {
   const g = giver.finisher;
   if (!g) return null;
   g.t += dt;
+  if (g.landed) {
+    if (g.t >= g.dur + FINISH.after) {
+      giver.finisher = null;
+      giver.state = 'idle';
+    }
+    return null;
+  }
   if (taker.finisher) taker.finisher.t = g.t;
   if (g.t < g.dur) return null;
-  end(giver, taker);
+  g.landed = true;
+  taker.finisher = null;
   taker.broken = false;
   if (!taker.tough || taker.hp <= FINISH.killAt) {
     const dmg = taker.hp;

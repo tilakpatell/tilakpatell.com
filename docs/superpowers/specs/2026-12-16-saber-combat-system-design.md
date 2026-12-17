@@ -45,6 +45,10 @@ Why these: the push is the everyday move, about three parries’ worth; the pull
 
 **Finishers.** Earned, never bought: the foe is in a stagger from a guard break, or at 20% of its health or less and in any stagger, or held by the Force at 35% or less; within reach + 0.4 m and in front (facing over 0.5). `finish` starts it: **0.6 s** of lead-in in which the foe is taken (`state 'taken'`) and the giver is open. Any hit, push, pull or bolt on the giver in that time **interrupts** it: the giver staggers 0.6 s and the foe is let go with its posture at 50. When it lands, it kills a foe at 60 health or less, or one not tough; a tough foe loses 40 and staggers 1.2 s. Why: a broken guard is the reward the whole guard meter exists for, and an open giver is what makes another opponent’s cover matter (section 5).
 
+**How bodies move** (the manager’s review, points 1 to 3; `sevenFormsMotion.js`). Nothing jumps from one place to another: a dodge is spread over its 0.45 s, a push’s shove over 0.36 s, a pull over 0.4 s, each on a smoothstep (from rest to rest, its steepest 1.5 times its mean). No body moves faster than **8.5 m/s** on its own legs (a dodge’s 2.38 m peaks at 7.9) or **24 m/s** under the Force (a pull across 6.4 m). Why: a jump makes a dodge safe by distance instead of timing, and cannot be drawn. A fighter **turns** toward its target at **9 rad/s** when free, **2.5 rad/s** in a wind-up, and not at all from **0.2 s** before the live edge (the commit) to the end of the recovery. Why: a strike that turns with you to the last frame can never be sidestepped, and a change of target would spin the player round in a frame. Each strike has an **arc** (a thrust ±15°, a slash ±50°, a slam ±70°, a spin all round) and **steps in** over its wind-up where it faces: a strike begun inside the start range (2.4 m × the form’s reach) closes to where the blade touches, `MOTION.touch` (**1.5 m** between the two centres, × the form’s reach), no faster than the top speed and no more than 1.2 m in all. The 1.5 m is a named stand-in until the fight’s drawing measures each strike’s travel and touch on its clip. A guard meets a strike only from within ±100° of where it faces. So a late sidestep beats a thrust, and an early one is tracked.
+
+**The controls answer the hand** (point 5). Once a strike’s live edge has passed, its recovery is cut short by a guard, a dodge, the Force, a finisher or another strike; a chain’s next link pressed in time starts at once. In the first **0.15 s** of a strike a guard or a dodge may leave it (its stamina stays spent). A press made up to **0.2 s** before it can count (in a stagger, a dodge, a strike) is kept and used at the first moment it counts. These are rules, not the drawing’s, so mouse, keys, gamepad and touch feel the same.
+
 **Unblockable strikes.** An opponent allowed them (a heavy, or an ace at hard and above) may strike a move of power 2 or more (`HH`, `JA`, `GS`) as unblockable: a guard neither parries nor blocks it, only a dodge or distance does. Its tell is longer (section 4) and of its own kind, so the drawing marks it.
 
 ## 3. An opponent as an agent
@@ -80,7 +84,7 @@ A mind (`sevenFormsMind.js`) plays one fighter. It sees, reads, chooses and acts
 
 ## 4. Every strike is announced
 
-Every opponent’s strike starts with a **tell**: the gap from its start to its live edge, never shorter than easy 0.55 s, normal 0.45, hard 0.36, outlaw 0.3; an unblockable’s +0.15; one from behind its target +0.25. Where a move’s own wind-up is shorter, the clip is held at its first frame for the difference (`act.hold`), and the drawing plays its anticipation there. A delay only adds to the hold. Why: normal’s 0.45 s is a person’s reaction and the 0.22 s window on top; a loss then comes from a misread, never from a strike nobody could see. The player’s strikes have no floor: they answer the hand.
+Every opponent’s strike starts with a **tell**: the gap from its start to its live edge, never shorter than easy 0.55 s, normal 0.45, hard 0.36, outlaw 0.3; an unblockable’s +0.15; one from behind its target +0.25. In a chain, and for a strike that cuts a recovery short, the floor counts from the **end of the last live edge**: the strike before has warned already, and the chain keeps its rhythm (at normal, 6 of the 22 later links are then stretched by more than 0.15 s, against 16 counted from their own start). Where a move’s own wind-up is shorter, the wind-up is **stretched** over the tell, never held on a frame: the tell has its whole length (`tell.dur`) and what is left (`tell.in`), the drawing eases the body into the wound-up pose over `dur`, and a delay waits in that pose with the blade drawn back. During a tell `act.t` is the rules’ clock, eased from the move’s start to its live edge, not the clip’s own time. A delay only lengthens the tell. Why: normal’s 0.45 s is a person’s reaction and the 0.22 s window on top; a loss then comes from a misread, never from a strike nobody could see. The player’s strikes have no floor: they answer the hand.
 
 ## 5. Several at once
 
@@ -95,20 +99,21 @@ Under `proofs/Proofs/`, each with its note in `docs/stack/lean/`:
 
 - `SaberMeters.lean`: health, stamina, posture and Force stay inside 0 and their greatest under every spend, gain and regeneration step; a broken guard comes back at `breakRefill`.
 - `SaberParry.lean`: the window lies between the floor and the widest form’s, times the difficulty; a guard raised again inside `parryRearm` (more than the widest window) never parries.
-- `SaberTell.lean`: a held wind-up is never shorter than the floor, and a delay only lengthens it.
+- `SaberTell.lean`: a stretched wind-up is never shorter than the floor, counted from the last live edge in a chain, and a delay only lengthens it.
 - `SaberTurns.lean`: no more opponents strike at once than there are melee tokens, always at least one; two places in the strike range are at least 40° apart.
 
 ## 7. Files
 
-All pure, each with its test beside it, under 800 lines: `sevenForms.js` (reach, the bounds, `breakRefill`, `parryRearm`, the difficulty’s window), `sevenFormsForce.js` (the meter, pull, slow, hold), `sevenFormsTell.js` (tells and holds), `sevenFormsFinish.js` (when a finisher is earned, its lead-in, its interruption), `sevenFormsRead.js` (the habits), `sevenFormsMind.js` (the agent), `sevenFormsSquad.js` (turns, places, cover), `sevenFormsCast.js` (the cast’s adapter), `sevenFormsBots.js` (the scripted players), `sevenFormsFight.js` (the fight, now for any number). `sevenFormsAi.js`’s `think` stays, the old brain, for whatever reads it.
+All pure, each with its test beside it, under 800 lines: `sevenForms.js` (reach, the bounds, `breakRefill`, `parryRearm`, the difficulty’s window), `sevenFormsForce.js` (the meter, pull, slow, hold), `sevenFormsTell.js` (tells and their stretch), `sevenFormsMotion.js` (moving, turning, arcs, the step in, the room’s walls), `sevenFormsFinish.js` (when a finisher is earned, its lead-in, its interruption), `sevenFormsRead.js` (the habits), `sevenFormsMind.js` (the agent), `sevenFormsSquad.js` (turns, places, cover), `sevenFormsCast.js` (the cast’s adapter), `sevenFormsBots.js` (the scripted players), `sevenFormsFight.js` (the fight, now for any number). `sevenFormsAi.js`’s `think` stays, the old brain, for whatever reads it.
 
 ## 8. The contract the drawing reads
 
 ```js
 createDuel({ a, b })                               // as today: f[0] and f[1]
-createDuel({ a, b, more: [o, …], level })          // a party: f[0] the player, team 0; the rest team 1
+createDuel({ a, b, more: [o, …], level, bounds })  // a party: f[0] the player, team 0; the rest team 1
   // o: { who?, form?, pos: [x, z], hp?, team?, persona?, tough?, force? (a Force-user), mind? }
   // level: 'easy' | 'normal' | 'hard' | 'outlaw' (default 'normal')
+  // bounds: { circle: [cx, cz, r] } | { box: [x0, z0, x1, z1] } (default the training room's 7.2 m circle)
 fightStep(duel, ctl, dt) → events[]                // ctl[i] for every f[i]; a fighter with a mind may be given null
 view(f), winner(duel)                              // as today; winner: 0 when team 1 is down, 1 when f[0] is
 ```
@@ -120,9 +125,11 @@ view(f), winner(duel)                              // as today; winner: 0 when t
 | `team`, `target` | its side; the index it faces (the player’s lock; an opponent’s is 0) |
 | `hpMax`, `force` | health at full; the Force meter, 0 to 100 |
 | `stances`, `switchT` | its loadout of form indices; seconds left of a stance change |
-| `act.hold` | seconds its wind-up is still held at `act.t` (draw the anticipation) |
-| `tell` | `null` or `{ move, kind: 'normal' \| 'heavy' \| 'unblockable', in (s to the live edge), from: 'front' \| 'side' \| 'behind' }` |
-| `dodgeDir` | `[x, z]`, the way it rolls |
+| `act.t`, `act.windup`, `act.wt` | the clip time to draw; during a wind-up `act.t` is the rules’ clock, eased from the move’s start to its live edge over `act.windup` seconds, `act.wt` of them gone |
+| `tell` | `null` or `{ move, kind: 'normal' \| 'heavy' \| 'unblockable', dur (s, the whole tell), in (s left to the live edge), from: 'front' \| 'side' \| 'behind' }`: ease into the wound-up pose over `dur`; a delay waits there, blade drawn back |
+| `yaw` | where it faces, turned at its rate (section 2): never snapped |
+| `dodgeDir` | `[x, z]`, the way it rolls, over the dodge’s 0.45 s |
+| `edgeDone`, `whiffT` | its strike’s live edge has passed (the recovery, which a guard, dodge or strike may cut); when it last struck nothing |
 | `slowK`, `slowT`, `heldT` | its time scale (1 or less) and the seconds left slowed and held |
 | `broken` | its stagger is a guard break: a finisher is earned on it |
 | `finisher` | `null` or `{ as: 'giver' \| 'taker', with, t, dur }` |
@@ -130,13 +137,13 @@ view(f), winner(duel)                              // as today; winner: 0 when t
 
 `state` gains `'finisher'` (giving one), `'taken'` (being finished) and `'held'`.
 
-**Controls**, as today (`light`, `heavy`, `special`, `push`, `block`, `dodge`, `form`, `wx`, `wz`, `run`, `dx`, `dz`) and: `stance` (+1, −1 or 0: the loadout’s next or last), `pull`, `slow`, `hold` (the Force), `finish`, `target` (−1, or the index to lock).
+**Controls**, as today (`light`, `heavy`, `special`, `push`, `block`, `dodge`, `form`, `wx`, `wz`, `run`, `dx`, `dz`) and: `stance` (+1, −1 or 0: the loadout’s next or last), `pull`, `slow`, `hold` (the Force), `finish`, `target` (−1, or the index to lock). A mind’s own: `feint` (leave the strike before its edge), `delay` (s, added to its next tell), `unblockable`. A press is a control true on a step; one that cannot count yet is kept 0.2 s (section 2).
 
 **Events**, as today (`strike`, `parry`, `block`, `guardBroken`, `crushed`, `hit`, `push`, `dodge`, `form`, `dead`; `form` now also carries `index`) and:
 
 | event | when | its fields |
 | --- | --- | --- |
-| `tell` | an opponent’s strike starts its wind-up: draw the cue now | `by, to, move, kind, in, from` |
+| `tell` | an opponent’s strike starts its wind-up: draw the cue now | `by, to, move, kind, dur, in, from` |
 | `feint` | a strike cancelled before its edge | `by, to` |
 | `whiff` | a strike’s edge passed and touched nobody | `by` |
 | `evade` | a strike met a dodger while it could not be touched | `by` (the dodger), `to`, `perfect` |
@@ -146,7 +153,9 @@ view(f), winner(duel)                              // as today; winner: 0 when t
 | `interrupted` | it is broken off | `by` (who broke it), `to` (the giver) |
 | `guardRestored` | a broken guard comes back | `by` |
 
-Every event also carries `at: [x, z]` where it is to be drawn, as today’s do.
+`dodge` now also carries `dir`. Every event also carries `at: [x, z]` where it is to be drawn, as today’s do.
+
+Bodies move only as section 2 says: no `pos` changes by more than 8.5 m/s × the step (24 under the Force), and `yaw` turns at its rate. The drawing moves the root by these, and the clip’s own travel is measured to match (`MOTION.touch`).
 
 ## 9. Tested, and checked
 

@@ -47,6 +47,22 @@ describe('every strike is announced (the design, section 4)', () => {
     expect(tellOf(MOVES.RS, FORMS[0], 'hard', { delay: -1 }).in).toBeCloseTo(base);
   });
 
+  it('counts a chain link’s floor from the end of the last live edge', () => {
+    const fm = FORMS[1];
+    const nat = naturalTell(MOVES.DC2, fm);
+    // the link starts 0.2 s after DC1’s edge ended: it needs only the rest of the floor
+    expect(holdFor(MOVES.DC2, fm, 'normal', { since: 0.2 })).toBeCloseTo(0.45 - 0.2 - nat);
+    expect(tellOf(MOVES.DC2, fm, 'normal', { since: 0.2 }).dur + 0.2).toBeGreaterThanOrEqual(0.45 - 1e-9);
+    expect(holdFor(MOVES.DC2, fm, 'normal', { since: 1 })).toBe(0);
+    expect(holdFor(MOVES.DC2, fm, 'normal', { since: -3 })).toBe(holdFor(MOVES.DC2, fm, 'normal'));
+  });
+
+  it('gives the tell’s whole length with what is left of it', () => {
+    const t = tellOf(MOVES.RS, FORMS[0], 'normal');
+    expect(t.dur).toBe(t.in);
+    expect(t.dur).toBeCloseTo(0.45);
+  });
+
   it('names the kind the drawing marks: unblockable, heavy or normal', () => {
     expect(kindOf(MOVES.GS, FORMS[6], true)).toBe('unblockable');
     expect(kindOf(MOVES.HH, FORMS[4], false)).toBe('heavy');

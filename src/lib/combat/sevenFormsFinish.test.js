@@ -42,6 +42,12 @@ describe('a finisher', () => {
     const r = stepFinish(g, t, 0.15);
     expect(r).toEqual({ dmg: 70, dead: true });
     expect(t.hp).toBe(0);
+    expect(t.finisher).toBe(null);
+    // the giver's recovery: a second more in the finisher, then free
+    expect(g.state).toBe('finisher');
+    expect(stepFinish(g, t, FINISH.after - 0.2)).toBe(null);
+    expect(g.state).toBe('finisher');
+    expect(stepFinish(g, t, 0.25)).toBe(null);
     expect(g.state).toBe('idle');
     expect(g.finisher).toBe(null);
   });
