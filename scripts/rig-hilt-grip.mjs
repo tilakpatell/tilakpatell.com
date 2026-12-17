@@ -10,7 +10,10 @@
 // its weights are not touched; only rest rotations and the one new node.
 //
 //   node scripts/rig-hilt-grip.mjs in.glb out.glb [--hand Right] [--across 0.04]
-//        [--hilt 0.28] [--relax 0.35] [--no-roll] [--json]
+//        [--hilt 0.28] [--relax 0.35] [--hand-below m] [--no-roll] [--json]
+//   --hand-below: how far the hilt's middle stands past the hand's middle finger, toward the blade
+//   (negative: the hand above the middle, as the upper hand of two)
+//   --span: how far along the handle either way of the hand a finger's skin is fitted to it (default 0.08 m)
 //
 // And two roll bones down each forearm (`<forearm>Roll1`, half way, 40% of
 // the hand's turn; `<forearm>Roll2`, near the wrist, 75%), the forearm's skin
@@ -297,6 +300,8 @@ export async function gripFile(
     across = 0.04,
     hilt = 0.28,
     relax = 0.35,
+    handBelow = null,
+    span = 0.08,
     roll = true,
     rollOpts = {},
   } = {},
@@ -407,14 +412,14 @@ export async function gripFile(
           C,
           h,
           R,
-          0.08,
+          span,
         );
         const whole = clearanceOf(
           skin.map((x) => x.p),
           C,
           h,
           R,
-          0.08,
+          span,
         );
         if (whole.min !== null && whole.min < c.min)
           c = { ...c, root: whole.min };
@@ -445,7 +450,7 @@ export async function gripFile(
   const handBone = by.get(`${hand}Hand`);
   const mid = V()
     .copy(held.C)
-    .addScaledVector(held.h, hilt / 2 - 0.07);
+    .addScaledVector(held.h, handBelow ?? hilt / 2 - 0.07);
   const zAxis = V().copy(held.frame.n);
   zAxis.addScaledVector(held.h, -zAxis.dot(held.h)).normalize();
   const xAxis = V().crossVectors(held.h, zAxis).normalize();
@@ -488,7 +493,7 @@ export async function gripFile(
       hilt: {
         across,
         length: hilt,
-        handBelowMiddle: 0.07,
+        handBelowMiddle: +(handBelow ?? hilt / 2 - 0.07).toFixed(4),
         note: "+y along the hilt toward the blade; +z from the palm toward the handle",
       },
     });
@@ -690,6 +695,8 @@ if (isMain) {
     across: +flag("across", 0.04),
     hilt: +flag("hilt", 0.28),
     relax: +flag("relax", 0.35),
+    handBelow: flag("hand-below") === undefined ? null : +flag("hand-below"),
+    span: +flag("span", 0.08),
     roll: !args.includes("--no-roll"),
     rollOpts: {},
   });
