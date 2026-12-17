@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flatGround, slopeGround, stairGround } from './ground.js'
 import { intentOf } from './intent.js'
-import { newBody, step } from './move.js'
+import { newBody, step, wishOf } from './move.js'
 import { NUMBERS } from './numbers.js'
 
 const { walk, run, sprint } = NUMBERS.speed
@@ -191,5 +191,15 @@ describe('the body on the ground', () => {
     const b = play({ ground: wall, hands: () => ({ move: [0, 1] }), seconds: 4 })
     expect(b.at[2]).toBeCloseTo(5 - NUMBERS.body.radius, 3)
     expect(speedOf(b)).toBeLessThan(1e-6)
+  })
+})
+
+describe('what the hands ask, for the gait', () => {
+  it('gives the speed wanted and the yaw the body turns to', () => {
+    const body = newBody()
+    expect(wishOf(intentOf({ move: [0, 1] }), { yaw: 0.5 }, body)).toEqual({ want: run, face: 0.5 })
+    expect(wishOf(intentOf({ move: [1, 0] }), { yaw: 0 }, body).face).toBeCloseTo(-Math.PI / 2, 12)
+    expect(wishOf(intentOf({ move: [1, 0], aim: true }), { yaw: 0.3 }, body)).toEqual({ want: walk, face: 0.3 })
+    expect(wishOf(intentOf({}), { yaw: 2 }, newBody({ yaw: 1 }))).toEqual({ want: 0, face: 1 })
   })
 })

@@ -43,6 +43,19 @@ export function gaitFor(speed) {
   return 'sprint'
 }
 
+/**
+ * What the hands ask of the body, seen from `view`: `want`, the speed (m/s), and
+ * `face`, the yaw it turns to. The gait reads it (gait.js's `wish`).
+ */
+export function wishOf(intent, view, body) {
+  const aim = intent.aim || Boolean(view.locked)
+  const cy = view.yaw ?? 0
+  const [mx, my] = intent.move
+  const wx = Math.sin(cy) * my - Math.cos(cy) * mx, wz = Math.cos(cy) * my + Math.sin(cy) * mx
+  const push = Math.hypot(wx, wz)
+  return { want: speedFor(push, intent.run, aim), face: aim ? cy : push > 0 ? Math.atan2(wx, wz) : body.yaw }
+}
+
 // scratch, made once: the step reads and writes these and keeps nothing between calls
 const m = newMeeting()
 const n = [0, 1, 0]
