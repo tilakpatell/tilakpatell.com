@@ -195,3 +195,14 @@ describe('the fight’s end', () => {
     expect(back.map((e) => e.system)).toContain('tractor');
   });
 });
+
+describe('a fight made again for the same ship', () => {
+  it('begins a new engagement: the last one’s end is not this one’s', () => {
+    const w = createWatch();
+    createFight(w);
+    w.holder.end({ how: 'won', why: 'struck', t: 1 });
+    const fight = createFight(w);
+    expect(fight.end).toBe(null);
+    expect(w.ship().end).toBe(null);
+  });
+});

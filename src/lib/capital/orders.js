@@ -32,6 +32,7 @@
 //     has set them, over the scene's); a lost ship neither steers nor repairs
 //   endShip(ship, end) → ship   the engagement's end on the ship (./outcome.js's { how, why, t }), once:
 //     its orders refused by outcome.js's `refusal` from then on ('lost', 'ended'), its crews ENDS gives
+//   beginShip(ship) → ship   a new engagement: the end and its crews taken off, all else as it was
 
 import { createAttacks, ready } from './attacks';
 import { cool, canFire, fire, layoutFor } from './batteries';
@@ -119,6 +120,13 @@ export function stepShip(ship, dt, now, { engines = effectsOfShip(ship).turn, cr
   const systems = ship.systems && !lost ? repair(ship.systems, dt, { crews: ship.crews ?? crews }) : ship.systems;
   const motion = lost ? ship.motion : stepHelm(ship.motion, ship.course, ship.helm, dt, { engines });
   return { ...ship, motion, bay: stepBay(ship.bay, now), batteries, active, systems };
+}
+
+export function beginShip(ship) {
+  if (!ship.end) return ship;
+  const rest = { ...ship, end: null };
+  delete rest.crews;
+  return rest;
 }
 
 export function endShip(ship, end) {

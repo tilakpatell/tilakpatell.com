@@ -315,7 +315,9 @@ try {
     const e1 = await ended();
     hold(e1.end?.how === 'won' && e1.shipEnd?.how === 'won' && e1.phase === 'ended', `won once the line's capitals are gone: ${JSON.stringify(e1)}`);
     await shot('end', 'won', { end: e1.end });
+    // (a page of its own: the one ship lives as long as the page, and a fight made again begins anew)
     await open('station=command');
+    await page.reload({ waitUntil: 'domcontentloaded' });
     hold(await ready(), 'the bridge loads again');
     await page.evaluate(() => window.__imperialTour.enter());
     await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});

@@ -33,7 +33,8 @@
 //     (broken, first first), velocity } (for the destruction lane to draw her end by her mass) and once
 //     { type: 'fight-end', how: 'won' | 'lost' | 'broken-off', why, ship: 'flown' }. The end is the
 //     ship's too (lib/capital/orders.js's endShip, through the holder), so her orders are refused from
-//     then on; and once ended, neither the ship's guns, her heavy attacks nor the enemy's fire again
+//     then on; and once ended, neither the ship's guns, her heavy attacks nor the enemy's fire again.
+//     A fight made again for the same ship begins a new engagement (lib/capital/flown.js's holder.begin)
 
 import { addFoe, createBattle, gunWorks, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
@@ -65,6 +66,8 @@ export function createFight(watch, { onFighterHit = null } = {}) {
   let foeCursor = 0;
   let armed = false;
   let events = [];
+  // (a fight is a new engagement for the one ship, which outlives it: the last one's end is taken off)
+  watch.holder.begin?.();
   let outcome = createOutcome();
   let systems = watch.ship().systems;
   // the enemy's capitals as the outcome reads them
