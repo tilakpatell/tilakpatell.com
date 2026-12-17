@@ -21,7 +21,8 @@
 // Steps, in order: images (about 9 credits each), models (30), rig (5),
 // fetch (free), then lo (free, no key: each one's far copy, <name>.lo.glb, a
 // quarter of its triangles on a 512 texture, for a crowd's people far off:
-// src/lib/three/crowd.js). Each task's id is kept in scripts/meshy-people-tasks.json,
+// src/lib/three/crowd.js; `lo --dir <folder> <name …>` for bodies kept in another folder, such as
+// public/models/galaxy/crew). Each task's id is kept in scripts/meshy-people-tasks.json,
 // so running a step again never pays twice; delete an entry there to make it
 // again. MESHY_API_KEY comes from the environment; it is never printed.
 
@@ -178,11 +179,11 @@ async function bake(from, to) {
 
 // a far copy: the same skeleton and skin, a quarter of the triangles, a smaller texture
 const LO = { ratio: 0.25, error: 0.004, tex: 512 };
-async function lo(from, to) {
+async function lo(from, to, error = LO.error) {
   await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
   const doc = await io.read(from);
-  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: LO.ratio, error: LO.error }), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [LO.tex, LO.tex] }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: LO.ratio, error }), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [LO.tex, LO.tex] }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   await io.write(to, doc);
   const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
   return prim.getIndices().getCount() / 3;
@@ -244,7 +245,23 @@ const steps = {
 const FREE = new Set(['lo']); // (steps that never call Meshy)
 
 async function main() {
-  const [step, ...only] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  // (lo --dir <folder> name …: far copies of bodies made elsewhere, in their own folder, by their file's name;
+  // --error <e>: a ceiling of its own, for a body whose far copy stops well short of a quarter at LO's)
+  const flag = (name) => {
+    const i = args.indexOf(name);
+    return i < 0 ? null : args.splice(i, 2)[1];
+  };
+  const folder = flag('--dir');
+  const error = Number(flag('--error') ?? LO.error);
+  if (folder) {
+    const dir = join(ROOT, folder);
+    const [step, ...names] = args;
+    if (step !== 'lo' || !names.length) throw new Error('--dir is for the lo step, with the bodies by name');
+    for (const n of names) console.log(`lo       ${n.padEnd(12)} ${folder}/${n}.lo.glb, ${await lo(join(dir, `${n}.glb`), join(dir, `${n}.lo.glb`), error)} triangles`);
+    return;
+  }
+  const [step, ...only] = args;
   if (!steps[step]) throw new Error(`step: ${Object.keys(steps).join(' | ')}`);
   if (!key && !FREE.has(step)) throw new Error('Set MESHY_API_KEY.');
   const names = only.length ? only : Object.keys(PEOPLE);

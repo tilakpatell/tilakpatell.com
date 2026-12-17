@@ -75,7 +75,8 @@ export const WORLDS = Object.freeze({
 const row = (world, name, url, tall, more = {}) => Object.freeze({ world, name, url, tall, rig: 'meshy', ...more });
 // (Rick and Morty’s: scripts/meshy-rm-local.mjs; a light cut where one was made)
 const rm = (id, name, tall, lo = true) => row('c137', name, `${MESHY}/${id}.glb`, tall, lo ? { lo: `${MESHY}/${id}.lo.glb` } : {});
-const sw = (id, name, tall) => row('galaxy', name, `${CREW}/${id}.glb`, tall);
+// (a far cut beside the ten crowd bodies, scripts/meshy-people.mjs lo --dir: a quarter of the triangles, a 512 map)
+const sw = (id, name, tall, lo = false) => row('galaxy', name, `${CREW}/${id}.glb`, tall, lo ? { lo: `${CREW}/${id}.lo.glb` } : {});
 const hp = (id, name, tall) => row('hogwarts', name, `${HOGWARTS}/${id}.glb`, tall, { lo: `${HOGWARTS}/${id}.lo.glb`, hq: `${HOGWARTS}/${id}.hq.glb` });
 const me = (id, name, tall) => row('middleearth', name, `${MIDDLE}/${id}.glb`, tall);
 // (the universe’s own aliens: scripts/meshy-home-f1.mjs, three cuts and a walk of their own; Meshy’s idle
@@ -96,16 +97,16 @@ export const FOLK = Object.freeze({
   noobnoob: rm('noobnoob', 'Noob-Noob', 1.2),
   unity: rm('unity', 'Unity', 1.75),
   // ── Star Wars: species and people on the shared skeleton, and droids parked ──
-  ackbar: sw('ackbar', 'A Mon Calamari officer', 1.8),
-  twilek: sw('twilek', 'A Twi’lek spacer', 1.75),
-  rodian: sw('rodian', 'A Rodian trader', 1.7),
-  bith: sw('bith', 'A Bith musician', 1.72),
-  aqualish: sw('aqualish', 'An Aqualish pilot', 1.8),
-  ugnaught: sw('ugnaught', 'An Ugnaught engineer', 1.3),
-  tusken: sw('tusken', 'A Tusken wanderer', 1.9),
-  mustafarian: sw('mustafarian', 'A Mustafarian miner', 2.1),
-  neimoidian: sw('neimoidian', 'A Neimoidian envoy', 1.9),
-  lobot: sw('lobot', 'A cloud city aide', 1.75),
+  ackbar: sw('ackbar', 'A Mon Calamari officer', 1.8, true),
+  twilek: sw('twilek', 'A Twi’lek spacer', 1.75, true),
+  rodian: sw('rodian', 'A Rodian trader', 1.7, true),
+  bith: sw('bith', 'A Bith musician', 1.72, true),
+  aqualish: sw('aqualish', 'An Aqualish pilot', 1.8, true),
+  ugnaught: sw('ugnaught', 'An Ugnaught engineer', 1.3, true),
+  tusken: sw('tusken', 'A Tusken wanderer', 1.9, true),
+  mustafarian: sw('mustafarian', 'A Mustafarian miner', 2.1, true),
+  neimoidian: sw('neimoidian', 'A Neimoidian envoy', 1.9, true),
+  lobot: sw('lobot', 'A cloud city aide', 1.75, true),
   han: sw('han', 'Han Solo', 1.8),
   leia: sw('leia', 'Leia Organa', 1.55),
   ahsoka: sw('ahsoka', 'Ahsoka Tano', 1.7),
