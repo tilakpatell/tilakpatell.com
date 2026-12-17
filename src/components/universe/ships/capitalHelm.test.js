@@ -10,6 +10,13 @@ const run = (helm, input, seconds, opts, dt = 1 / 30) => {
 };
 
 describe('a capital ship’s helm on the map', () => {
+  it('is the flown one when asked (the Destroyer, the one ship), and the true one by default', () => {
+    expect(capitalHelm('destroyer').turnMax).toBe(helmFor({ length: 1600 }).turnMax);
+    const fast = capitalHelm('destroyer', { flown: true });
+    expect(fast.turnMax).toBe(helmFor({ length: 1600, flown: true }).turnMax);
+    expect(fast.timeToTurn).toBeCloseTo(8 / 3, 12);
+  });
+
   it('is the Star Destroyer’s alone among the hulls flown: a fighter keeps its own turns', () => {
     expect(capitalHelm('destroyer')).not.toBeNull();
     for (const kind of ['xwing', 'falcon', 'rv', 'cruiser', 'nonsense']) expect(capitalHelm(kind), kind).toBeNull();
