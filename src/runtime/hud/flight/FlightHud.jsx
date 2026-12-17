@@ -50,6 +50,7 @@ import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
+import './giveway.css'; // (in a fight, what is not the fight gives way: the map's data-away)
 
 // the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
 const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)

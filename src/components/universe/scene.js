@@ -3797,6 +3797,7 @@ export async function create(canvas, ctx) {
     // (no bigger than a quarter of the frame's height: close in, the place itself shows the way)
     v.navMax = Math.min(260, size.h * 0.25);
     v.reach = AIM.converge; // (the mark where the guns meet: targeting.js's aimPoint)
+    v.lost = Boolean(state.crash); // (your ship lost: the fight's down, presence.js)
     fillFlight(frame, v, toScreen);
     flightHud.place(root, frame);
   };

@@ -2621,6 +2621,7 @@ export async function create(canvas, ctx) {
     }
     state.navGoal = goal ? goal.at : null;
     v.goal = goal;
+    v.lost = Boolean(state.crash); // (your ship lost: the fight's down, presence.js)
     fillFlight(frame, v, toScreen);
     flightHud.place(root, frame);
   };

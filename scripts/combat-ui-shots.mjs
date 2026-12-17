@@ -22,6 +22,12 @@
 //   dev server of its own with hot reload off, for a long run here: a shared one restarted mid-run reloads the page;
 //   --only seat-,missile shoots again only the states whose names start so, each under the number a full run gives it)
 //
+// The clock, for a strip of pictures at named times after a cause (a surface calls, in the node):
+//   await ctx.strip('hit-up', () => cause(), [0, 50, 100, 150, 250, 400])   pictures <state>-t000 … -t400
+//   or by hand: await ctx.hold(); …; await ctx.step(50); await ctx.shot(…); …; await ctx.release()
+//   In the page: window.__cu.step(ms, { each: 1000 / 60 }) runs the held frames to ms on, each with its time;
+//   performance.now() reads the held time; the HUD’s CSS animations move with it; timers still run on the wall’s.
+//
 // On the owner’s desktop (its RTX 5090; the manager starts it, scripts/desktop/README.md, “Proofs on the desktop’s
 // GPU”; the runner serves the dev server on 5173 and sets OUT):
 //   node scripts/desktop/proof.mjs script --ref claude/combat-ui-shots --script combat-ui-shots --args "--surfaces flight --quality ultra --sizes 3840x2160,1920x1080"
@@ -56,6 +62,8 @@ if (server) await server.listen();
 mkdirSync(opts.out, { recursive: true });
 const report = { made: new Date().toISOString(), args: process.argv.slice(2).join(' '), sizes: opts.sizes, quality: opts.quality, pictures: [], absent: [], runs: [] };
 let failed = 0;
+// a strip’s times, ms after its cause (the flight builder’s, 7799756287)
+const STRIP = [0, 50, 100, 150, 250, 400];
 
 // one surface, at one size and quality: its module’s states, through this context
 async function shootSurface(surface, size, quality) {
@@ -108,6 +116,32 @@ async function shootSurface(surface, size, quality) {
       } finally {
         await page.evaluate(() => window.__cu.release());
       }
+    },
+    // the page’s clock held across pictures, and stepped by milliseconds (page.mjs’s step): the frames run are the
+    // game’s own, each at its time, never the wall’s
+    hold: () => page.evaluate(() => window.__cu.hold()),
+    release: () => page.evaluate(() => window.__cu.release()),
+    step: (ms, each) => page.evaluate(([ms, each]) => window.__cu.step(ms, each ? { each } : undefined), [ms, each ?? null]),
+    // a strip: the clock held, `cause` run in the node (it acts on the page), then a picture at each named time after
+    // it (ms, rising), `<state>-t<ms>`; one release at the end. → the held times the pictures were taken at
+    strip: async (state, cause, times = STRIP, said = () => null) => {
+      await page.evaluate(() => window.__cu.hold());
+      const at = [];
+      try {
+        await cause();
+        // (the strip’s 0 is the cause’s last frame: a cause may step frames until its moment comes)
+        const t0 = await page.evaluate(() => performance.now());
+        let was = 0;
+        for (const t of times) {
+          if (t > was) await page.evaluate(([ms]) => window.__cu.step(ms), [t - was]);
+          was = t;
+          at.push(Math.round((await page.evaluate(() => performance.now())) - t0));
+          await ctx.shot(`${state}-t${String(t).padStart(3, '0')}`, said);
+        }
+      } finally {
+        await page.evaluate(() => window.__cu.release());
+      }
+      return at;
     },
     absent: (state, why) => {
       if (opts.only.length && !opts.only.some((o) => state.startsWith(o))) return;
