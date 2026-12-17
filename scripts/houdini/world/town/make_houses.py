@@ -544,8 +544,8 @@ def write_house(path, h, meta, arr, sand, light, version, inside=None):
 
 
 def ground_at(plan, bay_over=None):
-    """The ground the houses stand on: the plan's stand-in (ground.py), the same heights the grey
-    town and the weathering traces were made on. The town lies outside land/mouth-v2's tile."""
+    """The ground the houses stand on: ground.py, tat-land's land/region with the sand's fine relief,
+    in the plan frame (metres above the land at the plan origin)."""
     import ground
     g = ground.Ground(plan, bay_over)
     return lambda x, z: float(g.base(x, z))
@@ -654,11 +654,15 @@ def write_town(out_dir, plan, rows, town_file):
     world = st.DefinePrim('/World', 'Xform')
     st.SetDefaultPrim(world)
     town = UsdGeom.Xform.Define(st, '/World/Town')
-    org = plan.get('origin', {}).get('region', [0.0, 0.0])
-    town.GetPrim().SetDocumentation('Mos Eisley in the plan frame (x east, z north from the middle of the first district; USD z = -north). '
-                                    f'The plan origin lies at region ({org[0]}, {org[1]}): put a translate of ({org[0]}, 0, {-org[1]}) on '
-                                    '/World/Town to set it in the region. Ground: the stand-in of ground.py.')
-    town.GetPrim().SetCustomDataByKey('tat', dict(regionOrigin=Gf.Vec2d(*org), frame='plan'))
+    import ground
+    g = ground.Ground(plan)
+    org, dy = g.origin, g.datum
+    town.GetPrim().SetDocumentation('Mos Eisley in the plan frame (x east, z north from the middle of the first district; USD z = -north; '
+                                    f'y metres above the land at the plan origin). The plan origin lies at region ({org[0]}, {org[1]}), where '
+                                    f'land/region {g.land.version} stands {dy:.3f} m above the datum sphere: put a translate of '
+                                    f'({org[0]}, {dy:.3f}, {-org[1]}) on /World/Town to set it in the region. Ground: ground.py on land/region.')
+    town.GetPrim().SetCustomDataByKey('tat', dict(regionOrigin=Gf.Vec2d(*org), frame='plan', ground=f'land/region {g.land.version}',
+                                                  datumY=dy, regionTranslate=Gf.Vec3d(org[0], dy, -org[1])))
     for scope in ('Houses', 'Landmarks', 'Bays'):
         UsdGeom.Scope.Define(st, f'/World/Town/{scope}')
     for r in rows:
