@@ -64,5 +64,6 @@ export function unnamed(stems, named, kept) {
 const HANGAR = 'the Home station on origin/claude/hangar-source (its homeScene.js loads home/home/${piece}; its home.js places it)';
 export const KEPT = Object.freeze([
   ...['backbar', 'barrel', 'bench', 'console', 'crown', 'fern', 'flowers', 'lamp', 'lounger', 'palm', 'plant', 'planter', 'rocks', 'shrub', 'sidetable', 'stool', 'table', 'telescope', 'tree'].map((p) => ({ match: `home/${p}`, why: HANGAR })),
+  ...['brakk', 'lumen', 'mossa', 'orrin', 'quill', 'sable', 'tikk', 'vex'].map((id) => ({ match: `folk/${id}-idle`, why: 'for the crowd, #3342: its builder may bake each body’s own idle (the stations manager, #3001)' })),
   { match: 'handheld', why: 'the Projects station on origin/claude/hangar-source (its projectsScene.js loads home/handheld)' },
 ]);
