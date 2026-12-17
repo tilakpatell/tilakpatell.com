@@ -41,7 +41,19 @@ export async function run(ctx) {
   const hands = ctx.hands;
   const press = async (key, padButton) => (hands === 'pad' && padButton != null ? ctx.pad(padButton) : hands === 'touch' ? null : page.keyboard.press(key));
   // the way to open the menu by the hand in use: Esc, Start, a tap on the chip
-  const openMenu = async () => (hands === 'touch' ? page.tap('.hud-pause-chip') : press('Escape', 9));
+  // (a pad’s Start pressed till the menu is up, at most four times, as scripts/menu-pad-check.mjs presses it: the first
+  // press of a pad may only wake the pad as the hand in use; how many it took is noted)
+  const openMenu = async () => {
+    if (hands === 'touch') return page.tap('.hud-pause-chip');
+    if (hands !== 'pad') return press('Escape', 9);
+    for (let i = 1; i <= 4; i++) {
+      await ctx.pad(9);
+      if (await ctx.until(() => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 3000)) {
+        if (i > 1) ctx.note(`Start opened the menu on its press number ${i}`);
+        return;
+      }
+    }
+  };
   // (by touch, the close button the menu draws: on a tablet its corner × is not drawn, and the foot’s Back to flying is the way out)
   const closeMenu = async () => (hands === 'touch' ? page.tap(await page.evaluate(() => (document.querySelector('.hud-pause-close')?.getClientRects().length ? '.hud-pause-close' : '.hud-pause-resume'))) : press('Escape', 1));
 
