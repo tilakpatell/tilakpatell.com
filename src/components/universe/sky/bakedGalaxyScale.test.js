@@ -3,9 +3,9 @@ import { APART_LY, CELL_LY, REFERENCE, TIME_LAPSE, advanceTurn, galaxyRadiusLy, 
 
 describe('the baked galaxies at their real size', () => {
   it('sizes each type by its reference galaxy as the catalogue does', () => {
-    // M51: 23 million light-years off, 13.71 arcminutes across in the site's catalogue, about 45,900 light-years in radius
-    expect(radiusLy(REFERENCE.spiral)).toBeGreaterThan(45000);
-    expect(radiusLy(REFERENCE.spiral)).toBeLessThan(46500);
+    // M51: 8.58 Mpc off (measured), 13.71 arcminutes across in the site's catalogue, about 55,800 light-years in radius
+    expect(radiusLy(REFERENCE.spiral)).toBeGreaterThan(55000);
+    expect(radiusLy(REFERENCE.spiral)).toBeLessThan(56500);
     for (const type of Object.keys(REFERENCE)) {
       const r = radiusLy(REFERENCE[type]);
       // (every one a real large galaxy's size: the Milky Way's catalogue radius is 50,000)
@@ -42,12 +42,12 @@ describe('the baked galaxies at their real size', () => {
 
   it('turns a spiral’s pattern once in about an hour seen from outside', () => {
     const r = radiusLy(REFERENCE.spiral);
-    // the simulation's unit of time: the radius crossed at 220 km/s, 62 million years for M51
-    expect(unitYears(r) / 1e6).toBeGreaterThan(58);
-    expect(unitYears(r) / 1e6).toBeLessThan(67);
+    // the simulation's unit of time: the radius crossed at 220 km/s, 76 million years for M51
+    expect(unitYears(r) / 1e6).toBeGreaterThan(72);
+    expect(unitYears(r) / 1e6).toBeLessThan(80);
     const perSecond = advanceTurn(0, 1, { over: 30, omega: 1.3, radiusLy: r });
     const minutes = (2 * Math.PI) / perSecond / 60;
     expect(minutes).toBeGreaterThan(20);
-    expect(minutes).toBeLessThan(60);
+    expect(minutes).toBeLessThan(75);
   });
 });

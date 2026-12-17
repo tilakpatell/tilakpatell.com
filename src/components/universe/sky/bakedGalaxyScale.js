@@ -7,7 +7,7 @@
 // as many systems across as a real one, and the systems the generator places inside it sit as far apart as real
 // stars do. The galaxies are spaced by the same law, as far apart as real neighbours.
 //
-//   REFERENCE → { [type]: { name, majorArcmin, mly } }: the real galaxy each baked type is sized by
+//   REFERENCE → { [type]: { name, majorArcmin, mpc, mly, source } }: the real galaxy each baked type is sized by
 //   radiusLy({ majorArcmin, mly }) → its disc's radius in light-years, as src/astra/catalog.js sizes a catalogued
 //     galaxy (its distance times the tangent of half its major axis)
 //   galaxyRadiusLy(type, seed) → a member's radius: its reference's, spread 0.6 to 1.4 times by its seed (real discs
@@ -26,13 +26,16 @@ import { betweenSystems } from '../sizes.js';
 
 const ARCMIN = Math.PI / 180 / 60;
 // The major axis is the site's own catalogue's (OpenNGC, public/astra/explorer/assets/galaxies.bin: the rows NGC 5194,
-// NGC 1300, NGC 4594 and NGC 4486); the distance is src/astra/catalog.js's (`near`, in millions of light-years, where
-// it has one, else its redshift law: NGC 1300 at z 0.005252 over 70 km/s/Mpc).
+// NGC 1300, NGC 4594 and NGC 4486). The distance is a measured one, from the paper named: this close a redshift is a
+// poor ruler (it put NGC 1300 at 73 million light-years), and the catalogue's own `near` distances (src/astra/catalog.js)
+// differ (M51 23, M104 29, M87 55 Mly).
+const MLY_PER_MPC = 3.26156;
+const ref = (name, majorArcmin, mpc, source) => Object.freeze({ name, majorArcmin, mpc, mly: mpc * MLY_PER_MPC, source });
 export const REFERENCE = Object.freeze({
-  spiral: Object.freeze({ name: 'M51', majorArcmin: 13.71, mly: 23 }),
-  barred: Object.freeze({ name: 'NGC 1300', majorArcmin: 5.96, mly: 73.4 }),
-  lenticular: Object.freeze({ name: 'M104', majorArcmin: 8.45, mly: 29 }),
-  elliptical: Object.freeze({ name: 'M87', majorArcmin: 7.11, mly: 55 }),
+  spiral: ref('M51', 13.71, 8.58, 'McQuinn et al. 2016, ApJ 826, 21 (tip of the red giant branch)'),
+  barred: ref('NGC 1300', 5.96, 18.99, 'Anand et al. 2021, MNRAS 501, 3621 (adopted; numerical action, ±2.85 Mpc)'),
+  lenticular: ref('M104', 8.45, 9.55, 'McQuinn et al. 2016, AJ 152, 144 (tip of the red giant branch)'),
+  elliptical: ref('M87', 7.11, 16.8, 'Event Horizon Telescope 2019, ApJL 875, L6 (TRGB and SBF combined)'),
 });
 
 export const radiusLy = ({ majorArcmin, mly }) => mly * 1e6 * Math.tan((majorArcmin * ARCMIN) / 2);

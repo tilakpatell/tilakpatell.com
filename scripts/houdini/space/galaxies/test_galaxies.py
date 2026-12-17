@@ -248,8 +248,8 @@ class Flow(unittest.TestCase):
     def test_a_reference_radius_is_the_photographs(self):
         from galaxy_flow_stars import radius_ly
 
-        self.assertAlmostEqual(radius_ly("spiral"), 45863, delta=50)
-        self.assertAlmostEqual(radius_ly("elliptical"), 56876, delta=50)
+        self.assertAlmostEqual(radius_ly("spiral"), 55802, delta=50)
+        self.assertAlmostEqual(radius_ly("elliptical"), 56663, delta=50)
 
 
 if __name__ == "__main__":

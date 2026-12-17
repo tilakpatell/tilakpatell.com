@@ -194,14 +194,16 @@ def layers_from_flow(m, flow_dir, n, radius_ly, *, knot_count=8000, seed=0, exte
 
 
 # the members' sizes, as bakedGalaxyScale.js REFERENCE has them: the site's catalogue's major axis (arcminutes) at
-# its distance (Mly); the radius is the distance times the tangent of half the axis
-REFERENCE = {"spiral": (13.71, 23.0, "M51"), "barred": (5.96, 73.4, "NGC 1300"), "lenticular": (8.45, 29.0, "M104"),
-             "elliptical": (7.11, 55.0, "M87")}
+# a measured distance (Mpc: McQuinn et al. 2016 for M51 and M104, Anand et al. 2021 for NGC 1300, the EHT 2019 for M87);
+# the radius is the distance times the tangent of half the axis
+REFERENCE = {"spiral": (13.71, 8.58, "M51"), "barred": (5.96, 18.99, "NGC 1300"), "lenticular": (8.45, 9.55, "M104"),
+             "elliptical": (7.11, 16.8, "M87")}
+MLY_PER_MPC = 3.26156
 
 
 def radius_ly(kind):
-    arcmin, mly, _ = REFERENCE[kind]
-    return mly * 1e6 * math.tan(math.radians(arcmin / 60.0) / 2)
+    arcmin, mpc, _ = REFERENCE[kind]
+    return mpc * MLY_PER_MPC * 1e6 * math.tan(math.radians(arcmin / 60.0) / 2)
 
 
 def main(argv=None):

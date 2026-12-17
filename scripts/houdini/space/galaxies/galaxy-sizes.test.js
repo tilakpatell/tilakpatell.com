@@ -14,12 +14,12 @@ describe('the baked galaxies’ size table', () => {
     for (const [type, ref] of Object.entries(REFERENCE)) {
       const r = radiusLy(ref);
       const u = toMap(r);
-      rows.push(`| ${type} | ${ref.name} | ${ref.majorArcmin}′ at ${ref.mly} Mly | ${Math.round(r).toLocaleString('en')} ly | ${u.toExponential(3)} | ${(u / today[1]).toFixed(0)} to ${(u / today[0]).toFixed(0)}× today |`);
+      rows.push(`| ${type} | ${ref.name} | ${ref.majorArcmin}′ at ${ref.mpc} Mpc (${ref.mly.toFixed(1)} Mly; ${ref.source}) | ${Math.round(r).toLocaleString('en')} ly | ${u.toExponential(3)} | ${(u / today[1]).toFixed(0)} to ${(u / today[0]).toFixed(0)}× today |`);
       expect(u).toBeGreaterThan(today[1]);
       expect(toMap(galaxyRadiusLy(type, 1))).toBeLessThan(toMap(CELL_LY) / 2);
     }
     console.log(`spacing ${neighbourSpacing().toFixed(0)} u between neighbouring systems; ${betweenSystems(1).toFixed(1)} u a light-year`);
     console.log(`cell: ${Math.round(CELL_LY).toLocaleString('en')} ly = ${toMap(CELL_LY).toExponential(3)} u = ${(toMap(CELL_LY) / SECTOR).toFixed(0)} sectors (today ${GALAXY_CELL})`);
     console.log(rows.join('\n'));
-  });
+  }, 120000); // (it measures the generator's spacing: 20 s on a busy machine)
 });
