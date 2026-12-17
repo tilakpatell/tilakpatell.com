@@ -2,7 +2,7 @@
 // inside its arc and fired by hand. Its bolts are slow (lib/capital/batteries.js: 600 m/s for a
 // heavy gun), so the gunner leads: the one help is a mark in space where a bolt fired now would
 // meet the foe they look at (./gunnery.js's leadOn). The gun's reload and heat are read off a
-// gauge on the sight itself. The ship's other batteries fight on under its own command. A room in
+// gauge on the sight itself (./batterySight.js, the sight's own file). The ship's other batteries fight on under its own command. A room in
 // the tour's shape: it draws itself.
 
 import * as T from 'three';
@@ -10,6 +10,7 @@ import { KINDS } from '../../../lib/capital/batteries';
 import { detailLevel } from '../../../lib/detail';
 import { gaugeOf, lookOf, markedFoe, nextBattery, SLEW, turnOf } from './batteryRules';
 import { createFightDraw } from './fightDraw';
+import { createSight } from './batterySight';
 import { sensorReach } from './damageRules';
 import { fireByHand, layIn, leadOn, muzzleOf } from './gunnery';
 import { buildOutside } from './outside';
@@ -43,29 +44,6 @@ function mountsOn(hull, model, ship) {
   return out;
 }
 
-function sightGauge() {
-  const group = new T.Group();
-  const metal = new T.MeshStandardMaterial({ color: 0x1c2026, metalness: 0.9, roughness: 0.4 });
-  const frame = new T.Mesh(new T.BoxGeometry(0.34, 0.012, 0.05), metal);
-  const lit = (hex) => new T.MeshStandardMaterial({ color: 0x050607, emissive: hex, emissiveIntensity: 1.6, roughness: 0.6 });
-  const heat = new T.Mesh(new T.BoxGeometry(0.15, 0.008, 0.02), lit(0xffa040));
-  const reload = new T.Mesh(new T.BoxGeometry(0.15, 0.008, 0.02), lit(0x7fd0ff));
-  heat.position.set(-0.085, 0.01, 0);
-  reload.position.set(0.085, 0.01, 0);
-  group.add(frame, heat, reload);
-  return {
-    group,
-    set({ heat: h, locked, reload: r }) {
-      heat.scale.x = Math.max(0.02, h);
-      heat.material.emissive.setHex(locked ? 0xff3020 : 0xffa040);
-      reload.scale.x = Math.max(0.02, 1 - r);
-    },
-    dispose() {
-      for (const m of [frame, heat, reload]) m.geometry.dispose(), m.material.dispose();
-    },
-  };
-}
-
 export async function battery(_, { renderer, watch, fight, loadFoe }) {
   const out = await buildOutside({ renderer, watch });
   watch.stand('gunnery');
@@ -84,15 +62,8 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
   const camera = new T.PerspectiveCamera(50, 1, 0.2, 90000);
   camera.rotation.order = 'YXZ';
   seat.add(camera);
-  const gauge = sightGauge();
-  gauge.group.position.set(0, -0.3, -0.9);
-  gauge.group.scale.setScalar(0.7);
-  camera.add(gauge.group);
-  // the lead's mark: a thin ring in space where the bolt and the foe would meet, dim, never a label
-  const mark = new T.Mesh(new T.TorusGeometry(1, 0.035, 8, 48), new T.MeshBasicMaterial({ color: new T.Color(0.5, 2.2, 0.8), transparent: true, opacity: 0.85, depthTest: false, toneMapped: false }));
-  mark.visible = false;
-  mark.renderOrder = 7;
-  out.scene.add(mark);
+  // the gauge on the sight and the lead's mark (./batterySight.js)
+  const sight = createSight({ scene: out.scene, camera });
 
   const held = new Set();
   const events = new AbortController();
@@ -151,20 +122,14 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
       }
       kick = Math.max(0, kick - dt * 4);
       camera.position.set(0, 0, kick * 0.6 + (b.kind === 'heavy' ? TURRET_BACK : 0));
-      gauge.set(gaugeOf(b, watch.now));
+      sight.gauge(gaugeOf(b, watch.now));
       const from = fromShip(watch.pose, muzzleOf(b, fight.mounts));
       const foe = markedFoe(fight.battle, from, turnFromShip(watch.pose, dir), { small: KINDS[b.kind].small });
       // (the lead is the sensors' work: past what they still see, or blind, the gunner has their eye alone)
       const seen = foe && Math.hypot(foe.at[0] - from[0], foe.at[1] - from[1], foe.at[2] - from[2]) <= sensorReach(ship);
       const aim = seen ? leadOn(watch, b, foe, fight.mounts) : null;
       // (the mark is the gunner's own: a picture taken from outside the ship has none)
-      mark.visible = Boolean(aim) && !out.look;
-      if (aim) {
-        mark.position.fromArray(aim.at);
-        mark.scale.setScalar(Math.hypot(aim.at[0] - from[0], aim.at[1] - from[1], aim.at[2] - from[2]) * 0.012);
-        mark.quaternion.copy(camera.getWorldQuaternion(mark.quaternion));
-        mark.material.opacity = aim.bears ? 0.85 : 0.25;
-      }
+      sight.lead(aim, from, { shown: !out.look });
       renderer.getDrawingBufferSize(size);
       draw.update(dt, camera, size.y);
       out.draw(camera);
@@ -175,9 +140,7 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
       fight.manned = null;
       fight.laid = {};
       draw.dispose();
-      gauge.dispose();
-      mark.geometry.dispose();
-      mark.material.dispose();
+      sight.dispose();
       out.dispose();
     },
   };

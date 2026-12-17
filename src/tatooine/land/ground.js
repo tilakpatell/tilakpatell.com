@@ -73,6 +73,19 @@ export async function loadGround(base = '/tatooine/land/') {
   const [h, c] = await Promise.all([get('height.bin').then((r) => r.arrayBuffer()), get('classes.bin').then((r) => r.arrayBuffer())])
   const { heights, classes } = decodeLand(meta, new Uint8Array(h), new Uint8Array(c))
   world = createGround({ seed: meta.seed, n: meta.n, size: meta.size, heights, classes })
+  // Houdini's light maps, when the bake has them (#3001, 7785197438): sky visibility and occlusion, and the horizon
+  const optional = async (flag, name, per) =>
+    flag ? get(name).then(async (r) => ({ m: meta.m, per, data: new Uint8Array(await r.arrayBuffer()) })).catch(() => null) : null
+  world.light = await optional(meta.light, 'light.bin', 4)
+  world.horizon = await optional(meta.horizon, 'horizon.bin', 8)
+  // where Houdini seated the homestead and the town (props.js's GROUPS), when it made the land
+  world.sites = meta.sites ?? {}
+  // what Houdini placed on it (instances.js), when the bake has it; it stands in for props.js's scatter
+  world.instances = meta.instances
+    ? await get('instances.bin')
+        .then(async (r) => ({ models: meta.instances.models, data: new Float32Array(await r.arrayBuffer()) }))
+        .catch(() => null)
+    : null
   // the brinks sand streams off in a wind, for the light lane's storms (bake/crests.js); optional
   world.crests = await get('crests.bin')
     .then(async (r) => ({ n: meta.n, data: new Uint8Array(await r.arrayBuffer()) }))

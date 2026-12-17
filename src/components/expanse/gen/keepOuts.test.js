@@ -194,17 +194,13 @@ describe('no generated system stands in what a hand-made place keeps', () => {
     expect(inside).toEqual([]);
   }, 60_000);
 
-  it('stands E:-1,0:0 off the Sun, which it crowded, and moves no other system of its sector', () => {
+  it('keeps every system of E:-1,0 clear of the Sun, which stands over the map’s plane at the ecliptic’s tilt', () => {
+    // (it crowded E:-1,0:0 while the Solar System lay flat, and that system was stood off it, 2026-12-14; laid at the
+    // ecliptic's real 60.2° to the galactic plane, 2026-12-16, the Sun is 130,000 over the plane and crowds none of
+    // them: E:-1,0:0 stands where the generator lays it)
     const sector = fullSector(UNIVERSE, -1, 0, 0, { things: false, extras: false });
-    const first = sector.systems[0];
-    expect(first.id).toBe('E:-1,0:0');
-    // (it stood 8,304 from the Sun, whose keep is 8,000, and reached 3,836 into it)
-    const away = Math.hypot(first.at[0] - SUN.at[0], first.at[1] - SUN.at[1], first.at[2] - SUN.at[2]);
-    expect(away).toBeGreaterThanOrEqual(SUN_KEEP + first.claim);
-    expect(away).toBeLessThan(SUN_KEEP + first.claim + 2);
-    // (and its planets go round it where it stands now)
-    for (const p of first.planets) expect(Math.hypot(p.at[0] - first.at[0], p.at[2] - first.at[2])).toBeLessThanOrEqual(first.claim);
-    // (clear of its neighbours by both their claims)
-    for (const s of sector.systems.slice(1)) expect(Math.hypot(s.at[0] - first.at[0], s.at[1] - first.at[1], s.at[2] - first.at[2])).toBeGreaterThan(s.claim + first.claim);
+    expect(sector.systems[0].id).toBe('E:-1,0:0');
+    expect(SUN.at[1]).toBeGreaterThan(100000);
+    for (const s of sector.systems) expect(Math.hypot(s.at[0] - SUN.at[0], s.at[1] - SUN.at[1], s.at[2] - SUN.at[2]), s.id).toBeGreaterThan(SUN_KEEP + s.claim);
   });
 });

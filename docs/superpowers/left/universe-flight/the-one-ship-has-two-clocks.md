@@ -1,0 +1,3 @@
+# The one ship has two clocks
+
+2026-12-17, after the map’s flown Destroyer took the one ship (`src/components/universe/ships/flownHelm.js`). The map’s helm and the tour’s watch (`src/runtime/imperial/capital/watch.js`) each keep a clock of their own from 0 and step the same ship with it, so an attack’s cooldown or a launch timed on one clock is read against the other after a trip below: early or late by the difference. Left: the holder keeps the ship’s one clock (`src/lib/capital/flown.js`, the engagement builder’s), and both step on it. Also left: the throttle’s `set` mode on the map (the speed gauge’s held setting) does not yet take a throttle set on the bridge as its setting; the map opens its drive by the bridge’s throttle only while its own controls are at rest.

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Matrix3, Vector3 } from 'three';
 import { DAY, J2000, earth, orbit, rad, solar } from '../../astra/catalog';
 import { HelioVector, RotationAxis } from '../../astra/astronomy';
-import { EARTH_ORBIT, EARTH_R, bodyRadius, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
+import { EARTH_ORBIT, EARTH_R, bodyRadius, eclipticToMap, mapToEcliptic, moonOrbitOf, orbitOf } from '../../lib/space/milkyway';
 import { EARTH, HOME_AT, MOON, SUN } from './layout';
 import { SOLAR_MAPS } from './solarMaps';
 import { SOLAR_BODIES, SOLAR_PLANETS, moveSolar, solarAt, solarOrbitPath, solarSystemAt } from './solarSystem';
@@ -10,6 +10,10 @@ import { SOLAR_BODIES, SOLAR_PLANETS, moveSolar, solarAt, solarOrbitPath, solarS
 const t = Date.UTC(2026, 11, 15, 7, 54, 12, 345) / 1000;
 const matrix = (body) => new Matrix3().fromArray(body.orientation.elements);
 const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+// (the map holds the ecliptic tilted onto the galactic plane, milkyway.js's eclipticToMap: each check below reads a
+// map vector back in the ecliptic's own frame, the Sun on −x from Earth and its north up, as the ephemeris gives it)
+const flat = (v) => mapToEcliptic(v);
+const fromSun = (at) => flat(at.map((x, i) => x - SUN.at[i]));
 
 afterEach(() => moveSolar(0));
 
@@ -36,7 +40,7 @@ describe('the Solar System in the frame of the stations', () => {
       const p = real === earth ? sunToEarth : orbit(real.i, days);
       expect(planet.orbit).toBeCloseTo(orbitOf(p.length() / sunToEarth.length()), 8);
       expect(distance(planet.at, SUN.at)).toBeCloseTo(planet.orbit, 8);
-      expect((planet.at[0] - SUN.at[0]) / planet.orbit).toBeCloseTo(p.clone().normalize().dot(sunToEarth.clone().normalize()), 9);
+      expect(fromSun(planet.at)[0] / planet.orbit).toBeCloseTo(p.clone().normalize().dot(sunToEarth.clone().normalize()), 9);
     }
     const satellite = bodies.find((b) => b.id === MOON.id);
     expect(satellite.r).toBe(MOON.r);
@@ -59,7 +63,7 @@ describe('the Solar System in the frame of the stations', () => {
       for (const row of solarSystemAt(ms).planets) {
         const v = vector(row.name);
         const reference = new Vector3(v.dot(x), v.dot(y), v.dot(z));
-        const drawn = new Vector3(...row.at).sub(new Vector3(...SUN.at));
+        const drawn = new Vector3(...fromSun(row.at));
         expect(drawn.angleTo(reference) / rad, row.name).toBeLessThan(0.16);
         expect(Math.abs(drawn.length() / orbitOf(v.length() / earthPosition.length()) - 1), row.name).toBeLessThan(0.001);
       }
@@ -73,7 +77,7 @@ describe('the Solar System in the frame of the stations', () => {
     for (const body of bodies) {
       const { north } = RotationAxis(body.id === MOON.id ? 'Moon' : body.name, days);
       const axis = new Vector3(north.x, north.z, -north.y);
-      expect(body.orientation.elements[3], body.id).toBeCloseTo(x.dot(axis), 9);
+      expect(flat(body.orientation.elements.slice(3, 6))[0], body.id).toBeCloseTo(x.dot(axis), 9);
       if (body.id === 'venus' || body.id === 'uranus') {
         const next = solarSystemAt(t * 1000 + 60000).bodies.find((b) => b.id === body.id);
         const facing = new Vector3(1, 0, 0).applyMatrix3(next.orientation).applyMatrix3(matrix(body).transpose());
@@ -92,7 +96,7 @@ describe('the Solar System in the frame of the stations', () => {
       [Date.UTC(2024, 11, 21, 12), -0.427, -23.439],
     ]) {
       const globe = solarSystemAt(ms).planets[2];
-      const sun = new Vector3(-1, 0, 0).applyMatrix3(matrix(globe).transpose());
+      const sun = new Vector3(...eclipticToMap([-1, 0, 0])).applyMatrix3(matrix(globe).transpose());
       expect(Math.abs(Math.atan2(-sun.z, sun.x) * 180 / Math.PI - lon)).toBeLessThan(0.02);
       expect(Math.abs(Math.asin(sun.y) * 180 / Math.PI - lat)).toBeLessThan(0.02);
     }
@@ -103,9 +107,17 @@ describe('the Solar System in the frame of the stations', () => {
       const moon = solarSystemAt(ms).bodies.find((p) => p.id === MOON.id);
       const direction = new Vector3(...moon.at).normalize();
       const prime = new Vector3(1, 0, 0).applyMatrix3(moon.orientation);
-      expect(direction.x * sunward).toBeGreaterThan(0.999);
+      expect(flat(direction.toArray())[0] * sunward).toBeGreaterThan(0.999);
       expect(prime.dot(direction)).toBeLessThan(-0.98);
     }
+  });
+
+  it('lays the ecliptic at its inclination to the galactic plane: the Sun 60.2° over a level deck at home', () => {
+    const sun = SUN.at.map((x, i) => x - HOME_AT[i]);
+    expect(Math.asin(sun[1] / Math.hypot(...sun)) / rad).toBeCloseTo(60.2, 9);
+    expect(Math.hypot(...sun)).toBeCloseTo(EARTH_ORBIT, 6);
+    // (every planet's path lies in the tilted ecliptic, Mercury's own 7° aside: none on the map's plane)
+    for (const body of SOLAR_PLANETS) if (body.id !== EARTH) expect(Math.abs(fromSun(body.at)[1]) / body.orbit, body.id).toBeLessThan(0.13);
   });
 
   it('moves in place at the shared clock’s fractional seconds and keeps a historical read separate', () => {
@@ -132,7 +144,7 @@ describe('the Solar System in the frame of the stations', () => {
       expect(path[64]).toEqual(path[0]);
       const radii = path.map((p) => distance(p, body.id === MOON.id ? HOME_AT : SUN.at));
       expect(Math.max(...radii) / Math.min(...radii)).toBeGreaterThan(body.id === 'mercury' ? 1.27 : 1.005);
-      if (body.id === 'mercury') expect(Math.max(...path.map((p) => p[1]))).toBeGreaterThan(body.orbit * 0.09);
+      if (body.id === 'mercury') expect(Math.max(...path.map((p) => fromSun(p)[1]))).toBeGreaterThan(body.orbit * 0.09);
     }
   });
 });
