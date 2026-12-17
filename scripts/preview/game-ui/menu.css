@@ -12,10 +12,11 @@
   --gm-full: rgb(255 255 255 / 1);
   --gm-quiet: rgb(255 255 255 / 0.62);
   --gm-faint: rgb(255 255 255 / 0.3);
-  --gm-wash: rgb(255 255 255 / 0.06);
+  --gm-wash: rgb(255 255 255 / 0.05); /* (A10: the count reads a box as over 0.05) */
   --gm-hair: rgb(255 255 255 / 0.16);
   --gm-casing: rgb(3 4 10 / 0.7);
-  --gm-scrim: rgb(3 4 10 / 0.78); /* (the keel's dark at 0.78: a cover's held picture, §3.4) */
+  --gm-scrim: rgb(3 4 10 / 0.86); /* (the keel's dark at 0.86 over the held picture; 0.90 while the world goes on: A7) */
+  --gm-scrim-live: rgb(3 4 10 / 0.9);
   --gm-glass: var(--hud-glass-ui, rgb(7 11 19 / 0.84));
   --gm-accent: #ff6a52; /* (the place's: draw.js sets the skin's or the world's) */
   --gm-warn: #ff4632;
@@ -54,28 +55,25 @@
 .gm-word[data-role='friend'] { color: var(--gm-friend); }
 .gm-word[data-role='amber'] { color: var(--gm-amber); }
 
-/* ── a key cap: the house cap, filled; its cut is the skin's (§3.8: the kit's --hud-key-*) ── */
+/* ── a key cap: one SVG of the skin's cut under its legend (A14: no clip-path); an outline cap is a refused act's ── */
 .gm-cap {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: calc(var(--gm-u) * 20);
+  flex: none;
   height: calc(var(--gm-u) * 20);
-  padding: 0 calc(var(--gm-u) * 5);
-  box-sizing: border-box;
-  border: var(--gm-u) solid rgb(255 255 255 / 0.1);
-  border-radius: calc(var(--gm-u) * 3);
-  background: var(--gm-glass);
-  box-shadow: inset 0 var(--gm-u) 0 rgb(255 255 255 / 0.08);
   font: 600 var(--gm-fs-label) / 1 var(--gm-face);
   color: var(--gm-full);
   text-shadow: none;
   white-space: nowrap;
 }
-[data-cap='round'] .gm-cap { border-radius: calc(var(--gm-u) * 10); }
-[data-cap='wedge'] .gm-cap { border-radius: 0 calc(var(--gm-u) * 6) 0 calc(var(--gm-u) * 6); }
-[data-cap='chamfer'] .gm-cap { border-radius: calc(var(--gm-u) * 1); clip-path: polygon(calc(var(--gm-u) * 5) 0, 100% 0, 100% calc(100% - var(--gm-u) * 5), calc(100% - var(--gm-u) * 5) 100%, 0 100%, 0 calc(var(--gm-u) * 5)); }
-.gm-cap svg { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); overflow: visible; }
+.gm-cap > span { position: relative; display: inline-flex; align-items: center; }
+.gm-capshape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gm-capshape > * { fill: var(--gm-glass); stroke: rgb(255 255 255 / 0.1); stroke-width: 1; }
+.gm-cap[data-outline] { color: var(--gm-ink); }
+.gm-cap[data-outline] .gm-capshape > * { fill: none; stroke: var(--gm-ink); stroke-width: 1.5; }
+.gm-cap .gm-dia { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); overflow: visible; }
 .gm-cap .gm-dot { fill: none; stroke: var(--gm-full); stroke-width: 1.5; }
 .gm-cap .gm-dot[data-on] { fill: var(--gm-full); }
 
@@ -100,10 +98,8 @@
 .gm-prompt { position: absolute; left: 50%; top: 86%; translate: -50% -50%; display: flex; align-items: center; gap: calc(var(--gm-u) * 24); }
 .gm-act { display: flex; align-items: center; gap: calc(var(--gm-u) * 8); }
 .gm-act[data-second] { gap: calc(var(--gm-u) * 6); }
-.gm-act[data-refused] .gm-word { color: var(--gm-quiet); }
-.gm-act[data-refused] .gm-cap { color: var(--gm-quiet); }
 .gm-news { position: absolute; left: 50%; top: calc(var(--gm-u) * 40); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--gm-u) * 4); }
-.gm-law { position: absolute; left: 50%; top: calc(var(--gm-u) * 16); translate: -50% 0; display: flex; gap: calc(var(--gm-u) * 4); }
+.gm-law { display: flex; gap: calc(var(--gm-u) * 4); }
 .gm-law svg { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); }
 .gm-voice { position: absolute; left: calc(var(--gm-u) * 40); top: calc(var(--gm-u) * 36); display: flex; gap: calc(var(--gm-u) * 12); align-items: flex-start; max-width: calc(var(--gm-u) * 520); }
 .gm-voice .gm-lines { display: grid; gap: calc(var(--gm-u) * 4); }
@@ -113,9 +109,20 @@
 .gm-out .gm-pause { display: flex; align-items: center; gap: calc(var(--gm-u) * 6); }
 .gm-out .gm-hit { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--gm-u) * 44); height: calc(var(--gm-u) * 44); }
 .gm-out .gm-mark { width: calc(var(--gm-u) * 20); height: calc(var(--gm-u) * 20); }
+.gm-law .gm-mark { width: calc(var(--gm-u) * 12); height: calc(var(--gm-u) * 12); }
+/* the site's switch wears the tab's hairline under its word (A4): a rule, not a border */
+.gm-switchword { position: relative; }
+.gm-switchword::after { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--gm-u) * -3); height: var(--gm-u); background: var(--gm-ink); box-shadow: 0 var(--gm-u) 0 var(--gm-casing); }
 
 /* ── a cover (§3.4): the held picture dimmed by the keel's dark, its rows lying on it in one column; no box ── */
 .gm-cover { position: absolute; inset: 0; background: var(--gm-scrim); display: flex; justify-content: center; }
+.gm-cover[data-live] { background: var(--gm-scrim-live); }
+/* the held picture, out of focus as the scene draws it in its own pass, under the scrim (a picture, not a box) */
+.gm-held { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gm-cover:has(.gm-held) { background: none; }
+.gm-cover:has(.gm-held)::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--gm-scrim); }
+.gm-cover > .gm-column,
+.gm-cover > .gm-dialog { position: relative; z-index: 2; }
 .gm-column {
   width: min(var(--gm-col), calc(100% - var(--gm-u) * 64));
   display: grid;
@@ -169,6 +176,14 @@
 /* focus is one mark (§3.7): full ink, a bar of the accent 3 u at the leading edge, a wash of ink at 0.06 */
 .gm-row[data-focus] { background: var(--gm-wash); }
 .gm-row[data-focus]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--gm-u) * 3); background: var(--gm-accent); }
+/* the bar in the skin's edge (A14): drawn over the plain one when it is there */
+.gm-row:has(.gm-bar)::before { content: none; }
+.gm-bar { position: absolute; left: 0; top: 0; width: calc(var(--gm-u) * 8); height: 100%; overflow: visible; fill: none; stroke: var(--gm-accent); stroke-width: 3; }
+.gm-bar .gm-bar-thin { stroke-width: 2; }
+.gm-here { width: calc(var(--gm-u) * 6); height: calc(var(--gm-u) * 6); border-radius: 50%; background: var(--gm-accent); display: inline-block; }
+.gm-more { display: block; height: var(--gm-u); margin-top: calc(var(--gm-u) * 4); background: linear-gradient(90deg, var(--gm-hair), transparent); }
+.gm-field { color: var(--gm-full); }
+.gm-gap { padding-top: calc(var(--gm-u) * 16); }
 .gm-row[data-focus] .gm-name,
 .gm-row[data-focus] .gm-end { color: var(--gm-full); }
 .gm-row[data-refused] .gm-name,
@@ -208,7 +223,9 @@
 .gm-section { font-size: var(--gm-fs-note); color: var(--gm-quiet); padding: 0 calc(var(--gm-u) * 16) calc(var(--gm-u) * 8); }
 
 /* the ship's picture: as the hangar draws her, standing at the left, no frame */
-.gm-picture { align-self: start; height: calc(var(--gm-u) * 440); background: center / cover no-repeat; }
+.gm-split[data-ship] { grid-template-columns: 1fr calc(var(--gm-u) * 520); }
+/* her picture (A8): the hangar's view of her cut out, no ground, no rectangle, filling the left */
+.gm-ship { width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: 50% 40%; }
 
 /* the cargo's one line of three figures (§6.6) */
 .gm-figures { display: flex; gap: calc(var(--gm-u) * 48); }
@@ -218,7 +235,8 @@
 
 /* the map (§8): the chart has the screen; where you are at the foot's left; the picked place's card at the right; the
    list as a sheet at the left */
-.gm-chart { position: absolute; inset: 0; background: center / cover no-repeat; }
+.gm-chart { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
+/* (the map's card and its list are one sheet at the right: A9) */
 .gm-card { position: absolute; right: calc(var(--gm-u) * 48); top: 50%; translate: 0 -50%; width: calc(var(--gm-u) * 360); display: grid; gap: calc(var(--gm-u) * 12); font-family: var(--gm-face); }
 .gm-where { position: absolute; left: calc(var(--gm-u) * 48); bottom: calc(var(--gm-u) * 96); }
 
@@ -240,6 +258,35 @@
   color: var(--gm-ink);
 }
 .gm-sheet[data-side='left'] { left: 0; }
+.gm-sheet[data-side='right'] { right: 0; border-right: 0; border-left: var(--gm-u) solid var(--gm-hair); align-content: start; grid-template-rows: auto auto auto 1fr auto; gap: calc(var(--gm-u) * 8); }
+.gm-sheet .gm-list { margin-top: calc(var(--gm-u) * 8); }
+.gm-go { margin-top: calc(var(--gm-u) * 16); display: flex; align-items: center; gap: calc(var(--gm-u) * 8); }
+.gm-go .gm-row-word { color: var(--gm-full); }
+.gm-titlerow { display: flex; align-items: center; gap: calc(var(--gm-u) * 8); }
+.gm-titlerow .gm-back { padding: 0; min-width: var(--gm-row); justify-content: center; }
+/* upright by touch the tabs scroll sideways; the rule fades at the edge that has more (A16) */
+.gm-tabbar { position: relative; overflow: hidden; }
+.gm-tabbar[data-scroll] .gm-tabs { flex-wrap: nowrap; }
+.gm-fade { position: absolute; right: 0; bottom: 0; width: calc(var(--gm-u) * 64); height: calc(var(--gm-u) * 12); background: linear-gradient(90deg, transparent, var(--gm-scrim)); }
+
+/* on foot (§10): the talk at the foot, a caption with the shadow and no box, its answers above it */
+.gm-talk { position: absolute; left: 50%; bottom: calc(var(--gm-u) * 96); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--gm-u) * 20); max-width: calc(var(--gm-u) * 720); }
+.gm-answers { display: grid; gap: calc(var(--gm-u) * 4); justify-items: start; }
+.gm-answer { display: flex; align-items: center; gap: calc(var(--gm-u) * 10); min-height: calc(var(--gm-u) * 36); padding: 0 calc(var(--gm-u) * 12); position: relative; }
+.gm-answer[data-focus]::before { content: ''; position: absolute; left: 0; top: calc(var(--gm-u) * 8); bottom: calc(var(--gm-u) * 8); width: calc(var(--gm-u) * 3); background: var(--gm-accent); }
+.gm-said { display: grid; justify-items: center; gap: calc(var(--gm-u) * 4); text-align: center; }
+.gm-said .gm-word[data-size='prompt'] { white-space: normal; color: var(--gm-full); }
+/* the gestures' wheel (§10.3): a ring about the middle, a glyph and a word each */
+.gm-wheel > .gm-mark { position: absolute; translate: -50% -50%; }
+.gm-gesture { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: calc(var(--gm-u) * 4); min-width: calc(var(--gm-u) * 64); min-height: calc(var(--gm-u) * 56); align-content: center; }
+.gm-mark .gm-acc { stroke: var(--gm-accent); }
+/* a dialog (§5): one column on the held picture; a title, its edge, one line, the answers as rows */
+.gm-dialog { align-self: center; width: calc(var(--gm-u) * 520); display: grid; gap: calc(var(--gm-u) * 12); font-family: var(--gm-face); color: var(--gm-ink); font-variant-ligatures: none; }
+.gm-line { font-size: var(--gm-fs-row); line-height: 1.4; color: var(--gm-ink); }
+/* a way between places (§11): the name, its line and the meter, at the foot's left; the skip at the foot's right */
+.gm-between { position: absolute; left: calc(var(--gm-u) * 64); bottom: calc(var(--gm-u) * 64); display: grid; gap: calc(var(--gm-u) * 10); font-family: var(--gm-face); font-variant-ligatures: none; }
+.gm-between .gm-title { text-shadow: 0 0 calc(var(--gm-u) * 6) rgb(3 4 10 / 0.9), 0 var(--gm-u) calc(var(--gm-u) * 2) rgb(3 4 10 / 0.9); }
+.gm-skip { position: absolute; right: calc(var(--gm-u) * 64); bottom: calc(var(--gm-u) * 64); display: flex; align-items: center; gap: calc(var(--gm-u) * 10); }
 .gm-sheet .gm-tabs { gap: calc(var(--gm-u) * 16); margin-top: calc(var(--gm-u) * 12); }
 .gm-sheet .gm-tab { font-size: var(--gm-fs-note); }
 

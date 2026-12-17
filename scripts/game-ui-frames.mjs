@@ -20,7 +20,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { FRAMES, HANDS, CALM, SHEET, COVER, allowance } from './preview/game-ui/frames.mjs';
+import { FRAMES, HANDS, CALM, SHEET, COVER, STRIP, STRIPS, allowance } from './preview/game-ui/frames.mjs';
 import { census as hudCensus } from './lib/hud-census.mjs';
 import { counts as gameCounts } from './lib/game-ui/counts.mjs';
 import { install } from './lib/combat-ui/page.mjs';
@@ -31,6 +31,7 @@ const PLATES = resolve(process.env.PLATES ?? 'lab/game-ui/plates');
 const OUT = resolve(process.env.OUT ?? 'lab/game-ui/frames');
 const NOTE = process.env.NOTE ?? 'plate: software GL at Low (this container), layout only';
 const ONLY = process.env.FRAMES?.split(',').filter(Boolean) ?? null;
+const ROUND = process.env.ROUND ?? null; // (only the frames of one round: '2', '1a'…)
 const exe = process.env.CHROMIUM ?? '/opt/pw-browsers/chromium';
 const sizeOf = (s) => ({ touch: s.endsWith('t'), W: Number(s.replace('t', '').split('x')[0]), H: Number(s.replace('t', '').split('x')[1]) });
 const TAB_OF = { 'menu-ship': 'Ship', 'menu-cargo': 'Cargo', 'menu-map': 'Map', 'menu-settings': 'Settings', 'menu-site': 'Site', 'menu-online': 'Online', 'menu-help': 'Help' };
@@ -158,7 +159,7 @@ const render = async () => {
   const report = { note: NOTE, frames: [] };
   let over = 0;
   for (const f of FRAMES) {
-    if (ONLY && !ONLY.includes(f.id)) continue;
+    if ((ONLY && !ONLY.includes(f.id)) || (ROUND && f.round !== ROUND)) continue;
     const size = f.size ?? '1920x1080';
     const { W, H } = sizeOf(size);
     const tag = `${W}x${H}`;
@@ -169,9 +170,17 @@ const render = async () => {
         const page = await ctx.newPage();
         const plate = find(PLATES, f.plate, tag);
         const chart = f.body?.kind === 'map' ? find(PLATES, 'map-chart', '1920x1080') : null;
-        await page.addInitScript(([p, c]) => ((window.__plateData = p), (window.__chartData = c)), [plate ? asData(plate) : null, chart ? asData(chart) : null]);
+        if (!plate && f.plate === 'map-chart') said.length = 0;
+        // (the held picture out of focus, as the scene would draw it in its own pass: --plates writes it beside the plate)
+        const held = f.depth === 'cover' && plate ? [plate.replace(/\.png$/, '-held.png')].find(existsSync) ?? null : null;
+        // (her, cut out of the hangar's own view: A8)
+        const ship = ['ship', 'arms'].includes(f.body?.kind) ? find(PLATES, `hangar-${f.skin ?? 'xwing'}`, 'x') : null;
+        await page.addInitScript(([p, c, hd, sh]) => Object.assign(window, { __plateData: p, __chartData: c, __heldData: hd, __shipData: sh }), [plate ? asData(plate) : null, chart ? asData(chart) : null, held ? asData(held) : null, ship ? asData(ship) : null]);
         const said = [plate ? `${NOTE}${plate.includes(tag) ? '' : ' · the 1920 × 1080 plate, scaled'}` : 'no plate yet'];
-        if (f.body?.kind === 'ship' || f.body?.kind === 'arms') said.push('her picture: a crop of the plate until the hangar’s is shot');
+        if (ship) said.push('her picture: the hangar’s own view, its floor taken out');
+        if (held) said.push('the held picture: the plate out of focus, as the scene would draw it');
+        if (f.plate === 'hogwarts' || f.skin === 'hogwarts') said.push('words of the talk, the door, the gestures and the list are this page’s');
+        if (f.id.endsWith('-4k')) said.push('the 1920 × 1080 plate, scaled');
         if (f.body?.kind === 'cargo') said.push('the figures are the page’s, not a save’s');
         if (f.body?.kind === 'site') said.push('each page’s one line is owed: the pages’ own');
         if (f.body?.kind === 'map') said.push(chart ? 'the chart: today’s, shot from the menu’s map' : 'the chart: not shot yet');
@@ -206,7 +215,7 @@ const render = async () => {
   // the pairs: today beside the design, labelled
   const page = await browser.newPage({ viewport: { width: 1920 * 2 + 24, height: 1080 + 64 }, deviceScaleFactor: 1 });
   for (const f of FRAMES) {
-    if ((ONLY && !ONLY.includes(f.id)) || (f.size && f.size !== '1920x1080')) continue;
+    if ((ONLY && !ONLY.includes(f.id)) || (ROUND && f.round !== ROUND) || (f.size && f.size !== '1920x1080')) continue;
     const today = find(join(PLATES, 'today'), f.today, '1920x1080');
     const mine = join(OUT, `${f.id}.png`);
     if (!today || !existsSync(mine)) continue;
@@ -224,5 +233,40 @@ const render = async () => {
   }
 };
 
+// ── the strips in motion: each change at the six times, in a sheet of three by two, and again with motion reduced ──
+const strips = async () => {
+  mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch({ executablePath: exe });
+  const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  for (const [name, s] of Object.entries(STRIPS)) {
+    if (ONLY && !ONLY.includes(name)) continue;
+    const f = FRAMES.find((x) => x.id === s.frame);
+    const plate = find(PLATES, f.plate, '1920x1080');
+    const held = f.depth === 'cover' && plate ? [plate.replace(/\.png$/, '-held.png')].find(existsSync) ?? null : null;
+    const ship = ['ship', 'arms'].includes(f.body?.kind) ? find(PLATES, `hangar-${f.skin ?? 'xwing'}`, 'x') : null;
+    await page.addInitScript(([p, hd, sh]) => Object.assign(window, { __plateData: p, __heldData: hd, __shipData: sh }), [plate ? asData(plate) : null, held ? asData(held) : null, ship ? asData(ship) : null]);
+    for (const reduced of [false, true]) {
+      const shots = [];
+      for (const t of STRIP) {
+        const q = new URLSearchParams({ frame: f.id, size: '1920x1080', hand: 'keys', strip: name, t: String(t), note: `${name} · ${t} ms${reduced ? ' · motion reduced' : ''}` });
+        if (reduced) q.set('reduced', '1');
+        await page.goto(`${BASE}/scripts/preview/game-ui/?${q}`);
+        await page.waitForSelector('body[data-ready]', { timeout: 30000 });
+        shots.push({ t, png: await page.screenshot() });
+      }
+      const sheet = await browser.newPage({ viewport: { width: 960 * 3 + 32, height: (540 + 40) * 2 + 16 }, deviceScaleFactor: 1 });
+      await sheet.setContent(`<body style="margin:0;background:#0b0d12;font:500 18px system-ui;color:#e9edf3"><div style="display:grid;grid-template-columns:repeat(3,960px);gap:16px">${shots.map(({ t, png }) => `<figure style="margin:0"><figcaption style="height:40px;line-height:40px;padding-left:8px">${name} · ${t} ms${reduced ? ' · motion reduced' : ''}</figcaption><img src="data:image/png;base64,${png.toString('base64')}" style="width:960px;height:540px;display:block"></figure>`).join('')}</div></body>`);
+      await sheet.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+      const png = await sheet.screenshot();
+      writeFileSync(join(OUT, `strip-${name}${reduced ? '-reduced' : ''}.webp`), Buffer.from(await toWebp(sheet, png), 'base64'));
+      await sheet.close();
+      console.log(`strip-${name}${reduced ? '-reduced' : ''}`);
+    }
+  }
+  await browser.close();
+};
+
 if (process.argv.includes('--plates')) await plates();
+else if (process.argv.includes('--strips')) await strips();
 else await render();

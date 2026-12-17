@@ -1,6 +1,6 @@
 // The game UI design's frames and the clutter budget they are held to (the design, §3.11): no browser, no network.
 import { describe, expect, it } from 'vitest';
-import { CALM, EDGES, FRAMES, HANDS, SECTIONS, SKINS, TABS, allowance, capFor, census, coverOver, frameOf, legendOf, overBudget } from './frames.mjs';
+import { CALM, EDGES, FRAMES, STRIP, STRIPS, shown, HANDS, SECTIONS, SKINS, TABS, allowance, capFor, census, coverOver, frameOf, legendOf, overBudget } from './frames.mjs';
 
 describe('the frames', () => {
   it('has every frame of round one the brief names, each once', () => {
@@ -12,7 +12,7 @@ describe('the frames', () => {
     expect(ids).toContain('character-hogwarts-world');
     for (const size of ['1180x820', '820x1180']) for (const k of ['calm', 'settings']) expect(ids).toContain(`tablet-${k}-${size}`);
     expect(ids).toContain('tablet-settings-rail-820x1180');
-    for (const f of FRAMES) expect(['1a', '1b', '1c', '1d']).toContain(f.round);
+    for (const f of FRAMES) expect(['1a', '1b', '1c', '1d', '2']).toContain(f.round);
   });
 
   it('reads a frame by its name, a hand and a skin', () => {
@@ -28,6 +28,36 @@ describe('the frames', () => {
     expect(TABS.flying).toEqual(['Ship', 'Cargo', 'Map', 'Online', 'Settings', 'Help', 'Site']);
     expect(TABS.world('Hogwarts')[0]).toBe('Hogwarts');
     expect(SKINS.falcon.guns).toEqual(['Quad lasers', 'Flak burst', 'Concussion missiles']);
+  });
+});
+
+describe('round two', () => {
+  it('has the brief’s list and the redraws the judgement names', () => {
+    const ids = FRAMES.map((f) => f.id);
+    for (const id of ['foot-door', 'foot-talk', 'foot-wheel', 'sheet-todo', 'sheet-guide', 'dialog-look', 'dialog-gate', 'between-load', 'teach-1', 'teach-2', 'teach-3', 'menu-online', 'menu-help', 'calm-rest-4k', 'menu-ship-4k', 'menu-ship-scale125', 'menu-map-list', 'menu-map-picked']) expect(ids).toContain(id);
+    for (const id of ['menu-ship', 'menu-arms', 'menu-map', 'character-falcon-ship', 'character-hogwarts-world', 'tablet-settings-820x1180', 'calm-worst']) expect(FRAMES.find((f) => f.id === id).round).toBe('2');
+  });
+
+  it('shows the legend’s last word only while the world goes on (A12)', () => {
+    expect(FRAMES.find((f) => f.id === 'menu-ship').held).toBe(null);
+    expect(FRAMES.find((f) => f.id === 'menu-settings-live').held).toBe('Live');
+  });
+
+  it('holds a world’s own tab to seven rows in its window (A15)', () => {
+    expect(FRAMES.find((f) => f.id === 'character-hogwarts-world').tabs).toHaveLength(7);
+  });
+
+  it('steps each strip at the six times, and cuts with motion reduced', () => {
+    expect(STRIP).toEqual([0, 50, 100, 150, 250, 400]);
+    for (const s of Object.values(STRIPS)) expect(FRAMES.map((f) => f.id)).toContain(s.frame);
+    expect(shown(0, { ms: 150 })).toBe(0);
+    expect(shown(150, { ms: 150 })).toBe(1);
+    expect(shown(400, { ms: 150 })).toBe(1);
+    expect(shown(50, { ms: 150 })).toBeCloseTo(1 - (2 / 3) ** 2);
+    expect(shown(400, { ms: 400, out: true })).toBe(0);
+    expect(shown(50, { ms: 150 }, true)).toBe(1);
+    expect(shown(0, { ms: 150 }, true)).toBe(0);
+    expect(shown(50, { ms: 400, out: true }, true)).toBe(0);
   });
 });
 
@@ -64,7 +94,7 @@ describe('the hands', () => {
   });
 
   it('holds every cover to seven tabs and a legend of four', () => {
-    for (const f of FRAMES.filter((x) => x.depth === 'cover')) expect({ id: f.id, over: coverOver(f) }).toEqual({ id: f.id, over: [] });
+    for (const f of FRAMES.filter((x) => x.depth === 'cover' && !x.dialog)) expect({ id: f.id, over: coverOver(f) }).toEqual({ id: f.id, over: [] });
     expect(coverOver({ tabs: Array(8).fill('x'), legend: [{ verb: 'confirm' }] })).toEqual(['tabs 8 > 7', 'legend: Back is not first']);
   });
 });

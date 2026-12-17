@@ -90,45 +90,102 @@ const VOICE = { kind: 'voice', who: 'Earth control', words: 'You’re clear of t
 // the law's stars (§7.2): the stars alone, top centre
 const LAW = { kind: 'law', stars: 2, of: 5 };
 
+// on foot (§9, §10), over the Hogwarts plate: a door's prompt and its mark, a talk, the gestures' wheel. The words of
+// the talk, the door and the gestures are this page's, said on the frame: who speaks and what is said is the living
+// cast's, the gestures the hands' table's
+const FOOT = { plate: 'hogwarts', today: 'world-hogwarts', skin: 'hogwarts' };
+const DOOR = { kind: 'mark', box: [0.78, 0.36, 0.98, 0.86] };
+const TALK = { kind: 'talk', who: 'The keeper', words: 'Mind the step. The boats leave once the lanterns are lit.', answers: ['Where do the boats go?', 'I’ll walk up, thanks.', 'Who are you?'], focus: 0 };
+const GESTURES = ['Wave', 'Bow', 'Point', 'Cheer', 'Clap', 'Shrug', 'Sit', 'Dance'];
+
 export const FRAMES = [
-  // ── round 1a: the calm screen, flying (§3.1, §3.2, §7) ──
+  // ── round 1a: the calm screen, flying (§3.1, §3.2, §7), with round one's rulings (A1, A3, A4, A6) ──
   calm('calm-rest', REST),
   calm('calm-prompt', [...REST, PROMPT]),
   calm('calm-charging', [...REST, { ...PROMPT, ring: 0.5 }]),
   calm('calm-two-acts', [...REST, { ...PROMPT, second: { cap: 'R', verb: 'Scan' } }]),
-  // (an act that cannot be done now: quiet, with its why: §9.1's own example)
-  calm('calm-refused', [...REST, { kind: 'prompt', at: [0.5, 0.86], cap: 'E', verb: 'Dock', thing: 'Earth stations', why: 'too large for this bay' }]),
+  // (an act that cannot be done now: its cap an outline, the verb and the why at the ink: A3)
+  { ...calm('calm-refused', [...REST, { kind: 'prompt', at: [0.5, 0.86], cap: 'E', verb: 'Dock', thing: 'Earth stations', why: 'too large for this bay' }]), round: '2' },
   calm('calm-news-arrived', [...REST, ARRIVED]),
   calm('calm-news-gained', [...REST, GAINED]),
   calm('calm-voice', [...REST, VOICE]),
   calm('calm-law', [...REST, LAW]),
-  calm('calm-worst', [...REST, { ...PROMPT, ring: 0.5, second: { cap: 'R', verb: 'Scan' } }, ARRIVED, VOICE, LAW]),
+  { ...calm('calm-worst', [...REST, { ...PROMPT, ring: 0.5, second: { cap: 'R', verb: 'Scan' } }, ARRIVED, VOICE, LAW]), round: '2' },
 
-  // ── round 1b: the menu (§3.4 to §3.8, §4, §6), a cover over the held, dimmed plate ──
-  cover('menu-ship', 'Ship', { kind: 'ship', focus: 1 }),
-  cover('menu-arms', 'Ship', { kind: 'arms', focus: 0 }),
+  // ── round 1b: the menu (§3.4 to §3.8, §4, §6); Ship, Arms and the Map redrawn in round two (A7 to A14) ──
+  { ...cover('menu-ship', 'Ship', { kind: 'ship', focus: 1 }), round: '2' },
+  { ...cover('menu-arms', 'Ship', { kind: 'arms', focus: 0 }), round: '2' },
   cover('menu-settings', 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Render resolution' }),
   cover('menu-settings-refused', 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Quality', pinned: true }),
   cover('menu-settings-hold', 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Put this section back', hold: 0.6 }),
-  cover('menu-map', 'Map', { kind: 'map', picked: STAR, list: true }),
+  // the map (A9): the chart with nothing asked; one sheet at the right, the list and then a place's card
+  { ...cover('menu-map', 'Map', { kind: 'map', sheet: null }), round: '2' },
+  { ...cover('menu-map-list', 'Map', { kind: 'map', sheet: 'list', picked: STAR }), round: '2', today: 'menu-map' },
+  { ...cover('menu-map-picked', 'Map', { kind: 'map', sheet: 'card', picked: STAR }), round: '2', today: 'menu-map' },
   cover('menu-cargo', 'Cargo', { kind: 'cargo', focus: 0 }),
   cover('menu-site', 'Site', { kind: 'site', focus: 0 }),
+  // the other tabs (§6.6): Online, a field, an act, who is here; Help, its rail and the controls for the hand in use
+  { ...cover('menu-online', 'Online', { kind: 'online', focus: 1 }), round: '2' },
+  { ...cover('menu-help', 'Help', { kind: 'help', focus: 0 }), round: '2' },
+  // the HUD's scale at 1.25 beside 1: whether a controller in the hand starts at the larger
+  { ...cover('menu-ship-scale125', 'Ship', { kind: 'ship', focus: 1 }), round: '2', scale: 1.25, today: 'menu-ship' },
+  // a world held online: the cover at 0.90 with no defocus, the legend's last word “Live” (A7, A12)
+  { ...cover('menu-settings-live', 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Render resolution' }, { live: true }), round: '2', today: 'menu-settings' },
 
-  // ── round 1c: the character (§3.8), the Ship tab and the calm screen in three skins and one world ──
+  // ── round 1c: the character (§3.8), the edge drawn twice (A14) ──
   ...['xwing', 'falcon', 'destroyer'].flatMap((skin) => [
-    { ...cover(`character-${skin}-ship`, 'Ship', { kind: 'ship', focus: 1 }), round: '1c', skin },
+    { ...cover(`character-${skin}-ship`, 'Ship', { kind: 'ship', focus: 1 }), round: skin === 'falcon' ? '2' : '1c', skin },
     { ...calm(`character-${skin}-calm`, [...REST, PROMPT]), round: '1c', skin },
   ]),
-  { ...cover('character-hogwarts-world', 'Hogwarts', { kind: 'world', focus: 0 }, { tabs: TABS.world('Hogwarts'), head: { title: 'Hogwarts', note: 'The grounds · 3 students here' }, plate: 'hogwarts' }), round: '1c', skin: 'hogwarts' },
+  { ...cover('character-hogwarts-world', 'Hogwarts', { kind: 'world', focus: 0 }, { tabs: TABS.world('Hogwarts'), head: { title: 'Hogwarts', note: 'The grounds · 3 students here' }, plate: 'hogwarts', today: 'world-hogwarts' }), round: '2', skin: 'hogwarts' },
 
-  // ── round 1d: a tablet by touch, 1180 × 820 and 820 × 1180 (§4.9, §7.5) ──
+  // ── round 1d: a tablet by touch, 1180 × 820 and 820 × 1180 (§4.9, §7.5; one Back: A16) ──
   ...['1180x820', '820x1180'].flatMap((size) => [
     { ...calm(`tablet-calm-${size}`, [...REST, PROMPT]), round: '1d', size, hands: ['touch'] },
-    { ...cover(`tablet-settings-${size}`, 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Render resolution' }), round: '1d', size, hands: ['touch'] },
+    { ...cover(`tablet-settings-${size}`, 'Settings', { kind: 'settings', section: 'Graphics', focus: 'Render resolution' }), round: size === '820x1180' ? '2' : '1d', size, hands: ['touch'] },
   ]),
-  // upright, the rail and its rows are two levels: the rail alone, Back between them (§4.9)
-  { ...cover('tablet-settings-rail-820x1180', 'Settings', { kind: 'settings', section: 'Graphics', level: 'rail' }), round: '1d', size: '820x1180', hands: ['touch'] },
+  { ...cover('tablet-settings-rail-820x1180', 'Settings', { kind: 'settings', section: 'Graphics', level: 'rail' }), round: '2', size: '820x1180', hands: ['touch'] },
+
+  // ── round two: on foot (§9, §10) ──
+  { id: 'foot-door', round: '2', depth: 'play', ...FOOT, parts: [DOOR, { kind: 'prompt', at: [0.5, 0.86], cap: 'E', verb: 'Go in', thing: 'The waiting room' }, OUT, SWITCH] },
+  { id: 'foot-talk', round: '2', depth: 'play', ...FOOT, parts: [TALK, OUT, SWITCH] },
+  { id: 'foot-wheel', round: '2', depth: 'play', ...FOOT, parts: [{ kind: 'wheel', items: GESTURES, lean: 2 }, OUT, SWITCH], hands: ['keys', 'letters', 'touch'] },
+  // ── a sheet at a side (§3.4, §10.4; the guide, §4.1) ──
+  { id: 'sheet-todo', round: '2', depth: 'sheet', ...FOOT, sheet: { kind: 'todo', title: 'Things to do' }, legend: [{ verb: 'back', words: 'Back' }, { verb: 'confirm', words: 'Track' }] },
+  { id: 'sheet-guide', round: '2', depth: 'sheet', ...FOOT, sheet: { kind: 'guide', title: 'Controls' }, legend: [{ verb: 'back', words: 'Back' }] },
+  // ── a dialog (§5, §11): the first question of how to look round (dress.js's lookActs); the world gate's card ──
+  { id: 'dialog-look', round: '2', depth: 'cover', plate: 'flight-calm', today: 'flight-calm', dialog: { title: 'Look round', line: 'Pick a place and the camera takes you there', answers: [['M', 'Nav map'], ['H', 'Pick a ship'], ['Esc', 'Back']], focus: 0 }, tabs: [], legend: [] },
+  { id: 'dialog-gate', round: '2', depth: 'cover', ...FOOT, dialog: { title: 'Hogwarts', line: 'It’s a big download. You’re seeing the light version until it loads.', answers: [['Enter', 'Load the world'], ['Esc', 'Stay with the light version']], focus: 1 }, tabs: [], legend: [] },
+  // ── a way between places (§11): the place's name, its line, a meter that moves as the load does, a skip by a hold ──
+  { id: 'between-load', round: '2', depth: 'between', plate: 'map-chart', today: 'flight-calm', skin: 'hogwarts', between: { title: 'Hogwarts', line: 'The grounds, by night', meter: 0.42, skip: 'Space' } },
+  // ── teaching (§9.3): one at a time, in the prompt's shape, where the prompt stands ──
+  ...[
+    { caps: ['W', 'S'], verb: 'Throttle', thing: null },
+    { caps: null, verb: 'Move the mouse', thing: 'steer the nose' },
+    { caps: ['V'], verb: 'Change view', thing: null },
+  ].map((t, i) => ({ ...calm(`teach-${i + 1}`, [SIGHT, NOSE, OUT, SWITCH, GHOST, { kind: 'teach', at: [0.5, 0.86], ...t, step: i + 1, of: 3 }]), round: '2' })),
+  // ── 3,840 × 2,160 ──
+  { ...calm('calm-rest-4k', REST), round: '2', size: '3840x2160', hands: ['keys'], today: 'flight-calm' },
+  { ...cover('menu-ship-4k', 'Ship', { kind: 'ship', focus: 1 }), round: '2', size: '3840x2160', hands: ['keys'], today: 'menu-ship' },
 ];
+
+// the strips in motion (§3.9): each change at six times after its cause, and again with motion reduced (a cut)
+export const STRIP = [0, 50, 100, 150, 250, 400];
+export const STRIPS = Object.freeze({
+  'cover-opening': { frame: 'menu-ship', what: 'cover', ms: 150 },
+  'focus-down': { frame: 'menu-settings', what: 'focus', ms: 0 },
+  'tab-changing': { frame: 'menu-settings', what: 'body', ms: 120 },
+  'news-coming': { frame: 'calm-news-arrived', what: 'news', ms: 150 },
+  'news-going': { frame: 'calm-news-arrived', what: 'news', ms: 400, out: true },
+  'prompt-coming': { frame: 'calm-prompt', what: 'prompt', ms: 150 },
+  'prompt-going': { frame: 'calm-prompt', what: 'prompt', ms: 400, out: true },
+});
+// how far a change is at a time: opacity from 0 to 1 over its length (ease-out), a cut with motion reduced or at 0 ms
+export const shown = (t, { ms, out = false }, reduced = false) => {
+  const k = reduced || ms === 0 ? (t > 0 ? 1 : 0) : Math.min(1, t / ms);
+  const e = 1 - (1 - k) ** 2;
+  return out ? 1 - e : e;
+};
 
 function cover(id, open, body, more = {}) {
   return {
@@ -144,7 +201,8 @@ function cover(id, open, body, more = {}) {
     body,
     // the legend (§4.4): Back first, at most four acts; whether the world is held is one word at its end
     legend: legendOf(body),
-    held: 'Held',
+    // the legend's last word only while the world goes on (A12)
+    held: more.live ? 'Live' : null,
     ...more,
   };
 }
