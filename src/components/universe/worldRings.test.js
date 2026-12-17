@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HELD, MOVERS, STATIONS_ORBIT, WORLDS_ORBIT, WORLD_IDS, ringAt, systemOf } from './systems';
-import { BELT, BODIES, LAID, REACH, SECTORS, SECTOR_OF, SUN } from './layout';
+import { HOME_BAND, BODIES, LAID, REACH, SECTORS, SECTOR_OF, SUN } from './layout';
 import { PARK_GAP, SHIP } from './ship';
 import { hotEdge } from './starHeat';
 import { PLACES, WONDERS, reachOf } from './deep';
@@ -137,7 +137,7 @@ describe('the rings the hand-made worlds go round', () => {
       // (the ring is round Earth now: clear of all Earth reaches, and the Sun's heat is an orbit off)
       expect(ring.r - REACH[id] - PARK_GAP.near - SHIP.radius, id).toBeGreaterThan(REACH.travel);
       expect(Math.hypot(...SUN.at) - ring.r - REACH[id], id).toBeGreaterThan(hotEdge(SUN.r));
-      expect(ring.r + REACH[id] + PARK_GAP.near, id).toBeLessThan(BELT.inner);
+      expect(ring.r + REACH[id] + PARK_GAP.near, id).toBeLessThan(HOME_BAND.inner);
     }
   });
 

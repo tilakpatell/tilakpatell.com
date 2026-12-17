@@ -1,27 +1,19 @@
-// Drylands: layered rock on a dry world, behind the 'landforms' elevation (landforms.js says what a world
-// carries; this is what a desert's ground does with it). Three forms, each the same sum on the CPU
-// (drylandAt) and in the shader (trDryland), read from the relief's own lattice positions so a form stays
-// put at every distance:
+// Drylands: what a dry world's ground carries beside its dunes, behind the 'landforms' elevation
+// (landforms.js's formsOf reads it), and the one form laid here: dry lakes.
 //
-// - Strata. A dry plateau is flat-lying beds of unequal hardness: a hard bed (sandstone, a lava cap)
-//   stands as a cliff, a soft one (shale) weathers back to a slope, and the top of each hard bed is a
-//   bench. So the relief's coarse height is laid as a staircase: each bed of a world's thickness has a
-//   bench that keeps a share of its rise and a riser that takes the rest; a bed's hardness (a hash of the
-//   bed's index) sets how much of the rise is cliff. Rolling ground becomes mesas, buttes and benches
-//   (the Colorado Plateau: USGS, "Colorado Plateau Province"; the stair-step profile of the Grand
-//   Staircase, NPS, "Grand Staircase"). Only the octaves of 100 m and up are laid: the metre-scale
-//   roughness stays on the benches and the cliffs, as on real rock.
-// - Canyons. Where the beds stand, the relief's own valleys (its coarse sum under the plateau's level) are
-//   incised: sunk by up to CANYON_DEPTH beds before the ground is laid as beds, steepest at the rim, so a
-//   valley becomes a canyon that follows the ground's own fall and every wall steps down in the same beds
-//   as the mesas (the Grand Canyon's profile: alternating cliffs and slopes). Following the relief's
-//   valleys keeps them a network; a hash field's zero lines would close into rings no river cuts.
+// - Its share of layered rock, cut into mesas, buttes and canyons. The forms themselves are strata.js's:
+//   flat-lying beds that wear back from their edges, each step a cliff over an apron of its own waste,
+//   placed at a contour of a slow field by its distance in metres. (A first version here laid the relief's
+//   own coarse height as a staircase of beds; compared old against new on 2026-12-16, its cliffs came out
+//   comb-toothed where the relief's gully ribs met a bed, and strata.js's were kept:
+//   docs/superpowers/landed/orbit-planets/2026-12-16-astras-strata-replaces-the-bedded-staircase.md.)
 // - Playas. In the low provinces of a dry world the coarse ground's hollows fill with silt and salt to a
 //   flat floor (Badwater, Bonneville): under a level set by the relief's amplitude the ground is held
-//   flat, joined to the slopes round it by a smooth minimum.
+//   flat, joined to the slopes round it by a smooth maximum. Only the relief's octaves of 100 m and up
+//   are filled; the finer ones lie on the floor as they lie elsewhere.
 //
 // Nothing here reads a texture: corners are hashed as landforms.js hashes them (exact in JavaScript and in
-// GLSL ES 3). A world without strata (strata 0) is not touched, to the bit.
+// GLSL ES 3). A world without dry lakes (playa 0) is not touched, to the bit.
 // A corner's 32 random bits, as landforms.js's hashCorner (the lattice wraps at 512 cells): written again
 // here so the two modules do not import each other.
 function hashCorner(x,y,z,seed){
@@ -29,25 +21,17 @@ function hashCorner(x,y,z,seed){
  h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);h^=h>>>16
  return h>>>0
 }
-const {floor,abs,min,max,sqrt}=Math
+const {floor,min,max}=Math
 const smooth=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
-// The octave under which the relief is left as it is (metres of a lattice cell): the beds lay the coarse sum.
+// The octave under which the relief is left as it is (metres of a lattice cell): the playas fill the coarse sum.
 export const STRATA_FINE=100
-// A bed's bench keeps BENCH[0]..BENCH[0]+BENCH[1] of its rise; its cliff is CLIFF[0]..CLIFF[0]+CLIFF[1]
-// of the bed's run, hard beds (small) likelier: the cube of a uniform draw.
-export const BENCH=[.06,.2],CLIFF=[.03,.3]
-// The strata's province: a blended hash at the relief's 6 km lattice over 1 less the world's share.
-export const STRATA_EDGE=.12
-// Uplift: a plateau's relief is a dissected one, hundreds of metres from rim to floor where the relief's
-// coarse sum has tens: on bedded ground the sum is raised by UPLIFT times itself, up to UPLIFT_REACH beds
-// each way, before it is incised and laid.
-export const UPLIFT=1.5,UPLIFT_REACH=4
-// Canyons: the deepest incision, in beds, and the depth of the old valley (in incisions) over which it is reached.
-export const CANYON_DEPTH=4,CANYON_SPAN=.8
 // Playas: hollows deeper than this share of the relief's 6 km amplitude are filled flat; the join's width (metres).
 export const PLAYA_LEVEL=.55,PLAYA_JOIN=6
-// Seed offsets, so each field is its own.
-const SEED_PROVINCE=211,SEED_PLAYA=239,SEED_BED=251
+// The playas' province rises over this much of the slow field, either side of 1 less the world's share.
+export const PLAYA_EDGE=.1
+// Low ground only: the relief's 6 km amplitude over which dry lakes fade (metres).
+export const PLAYA_AMP=[30,60]
+const SEED_PLAYA=239
 const octaveSeed=(seed,k)=>(seed+Math.imul(k,1664525))|0
 // A blended hash at a lattice position (x, y, z): value noise in 0..1 from eight corners, smoothstep weights.
 export function hashField(px,py,pz,seed){
@@ -60,92 +44,108 @@ export function hashField(px,py,pz,seed){
  }
  return v
 }
-// One bed's shape: f 0..1 up the bed's run, to 0..1 of its rise. A bench rises a share b over 1-c of
-// the run, then a cliff takes the rest over c. Continuous, 0 at 0 and 1 at 1, so the beds join.
-export function bedProfile(f,bench,cliff){
- const top=1-cliff
- if(f<top)return bench*f/top
- const s=(f-top)/cliff
- return bench+(1-bench)*s*s*(3-2*s)
-}
-// A bed's bench and cliff from its index and the world.
-export function bedOf(i,seed,out=[0,0]){
- const g=hashCorner(i,i>>9,7,octaveSeed(seed,SEED_BED)),hard=(g&65535)/65535,soft=1-hard
- out[0]=BENCH[0]+BENCH[1]*((g>>>16)/65535);out[1]=CLIFF[0]+CLIFF[1]*soft*soft*soft
- return out
-}
-const bed=[0,0]
-// The coarse ground laid as beds: h metres to metres, for a bed thickness T and a strength 0..1.
-export function stratify(h,T,seed,strength){
- if(!(strength>0))return h
- const q=h/T,i=floor(q)
- bedOf(i,seed,bed)
- return h+strength*(T*(i+bedProfile(q-i,bed[0],bed[1]))-h)
-}
 // What a dry world's ground carries, from what its height is asked with (formsOf reads it):
-//  strata   the share of its provinces that are bedded rock, 0..1
-//  bed      a bed's thickness, metres
-//  canyon   how strongly its plateaus are cut, 0..1
+//  strata   the share of its ground that is layered rock cut into mesas and canyons (strata.js), 0..1;
+//           none on a world under 2,000 km, whose thin air and little water leave its beds unworn
 //  playa    the share of its low provinces that hold a dry lake floor, 0..1
+//  rills    how strongly running water has cut the relief's gullies (relief.js), 0..1: a desert's floods
+//           are rare, so its slopes carry a share of a wet world's gullies, not all of them (formsOf takes
+//           this in place of the 1 it gives a world with a water cycle); none under 2,000 km, as before
+//  yardang  the share of its bare low ground the wind has carved into yardangs, 0..1; none under 2,000 km
 // Zeros on a world that is not a dry rocky world with air.
 // A named world says its own (setWorldDrylands, by its seed, when its row is registered: module data, the
-// same on every machine), as dunes.js's setWorldSand says its sand: a level plain of shelves and mesas, say,
-// with no dunes, is {strata:.9, bed:35, canyon:.2, playa:.3} here and a sand share of 0 there.
+// same on every machine), as dunes.js's setWorldSand says its sand: a level plain of shelves and mesas
+// with no dunes, say, is {strata:.9, playa:.3} here and a sand share of 0 there; it may give rills too.
 const hash01=seed=>{const x=Math.sin(seed*12.9898+78.233)*43758.5453;return x-floor(x)}
+// The share of a wet world's gullies a dry world's slopes carry: DRY_RILLS[0] to the sum, by its seed.
+export const DRY_RILLS=[.15,.2]
 const named=new Map()
 export function setWorldDrylands(seed,style){
- const {strata,bed,canyon,playa}=style||{}
- for(const [name,v,lo,hi] of [['strata',strata,0,1],['bed',bed,5,200],['canyon',canyon,0,1],['playa',playa,0,1]])
-  if(!(v>=lo&&v<=hi))throw new Error(`drylands: a world's ${name} is ${lo} to ${hi}`)
- named.set(seed,{strata,bed,canyon,playa})
+ const {strata,playa,rills=null}=style||{}
+ for(const [name,v] of [['strata',strata],['playa',playa],...(rills===null?[]:[['rills',rills]])])
+  if(!(v>=0&&v<=1))throw new Error(`drylands: a world's ${name} is 0 to 1`)
+ named.set(seed,rills===null?{strata,playa}:{strata,playa,rills})
 }
 export function drylandsOf(kind,seed,radiusKm,climate){
- if(kind!==2||climate>1100||radiusKm<1000)return {strata:0,bed:0,canyon:0,playa:0}
- const own=named.get(seed)
- if(own)return {...own}
- return {strata:.3+.5*hash01(seed+41.3),bed:22+28*hash01(seed+43.9),canyon:.4+.6*hash01(seed+47.1),playa:.25+.5*hash01(seed+53.7)}
+ if(kind!==2||climate>1100||radiusKm<1000)return {strata:0,playa:0}
+ const own=named.get(seed),rills=radiusKm<2000?0:DRY_RILLS[0]+DRY_RILLS[1]*hash01(seed+61.1),yardang=radiusKm<2000?0:.2+.5*hash01(seed+67.9)
+ if(own)return {rills,yardang,...own}
+ return {strata:radiusKm<2000?0:smooth(.2,.75,hash01(seed+17.3)),playa:.25+.5*hash01(seed+53.7),rills,yardang}
 }
-// The most the forms move the relief, metres (the march's bound): a bed's rise, every canyon's cut.
-export function drylandBound(forms){
- if(!forms||!(forms.strata>0))return 0
- return forms.bed*(1+UPLIFT*UPLIFT_REACH+forms.canyon*CANYON_DEPTH)
+// The relief's coarse sum h (octaves of STRATA_FINE and up) with the world's dry lakes filled, metres.
+//  phase  the relief's per-octave lattice positions (relief.js's reliefPhase)
+//  amp    the relief's amplitude there, metres at its 6 km octave
+// A playa only fills: the ground never stands higher than the relief's own bound for it.
+export function drylandAt(h,phase,forms,amp){
+ if(!forms||!(forms.playa>0))return h
+ const lake=smooth(1-forms.playa-PLAYA_EDGE,1-forms.playa+PLAYA_EDGE,hashField(phase[0],phase[1],phase[2],octaveSeed(forms.seed,SEED_PLAYA)))*(1-smooth(PLAYA_AMP[0],PLAYA_AMP[1],amp))
+ if(!(lake>0))return h
+ const level=-PLAYA_LEVEL*amp,d=h-level,k=PLAYA_JOIN
+ // a smooth maximum of the ground and the floor
+ const held=d>k?h:d<-k?level:level+(d+k)*(d+k)/(4*k)
+ return h+lake*(held-h)
 }
-// The relief's coarse sum h (octaves of STRATA_FINE and up), laid as the world's dry forms, metres.
-//  phase      the relief's per-octave lattice positions (relief.js's reliefPhase)
-//  amp        the relief's amplitude there, metres at its 6 km octave
-//  sand       the share of sand sea there (relief.js's duneShare): an erg buries the beds
-//  footprint  metres a pixel covers: beds and cuts under two pixels fade to the ground they stand on
-export function drylandAt(h,phase,forms,amp,sand=0,footprint=0){
- if(!forms||!(forms.strata>0))return h
- const seed=forms.seed,T=forms.bed
- // The province: bedded rock on the plateaus and plains, buried under the ergs, worn out of the high mountains.
- const field=hashField(phase[0],phase[1],phase[2],octaveSeed(seed,SEED_PROVINCE))
- const province=smooth(1-forms.strata-STRATA_EDGE,1-forms.strata+STRATA_EDGE,field)*(1-smooth(.05,.35,sand))*(1-smooth(80,140,amp))
- // Playas, in the provinces the beds leave: the hollows filled flat.
- if(forms.playa>0&&province<1){
-  const lake=smooth(1-forms.playa-.1,1-forms.playa+.1,hashField(phase[0],phase[1],phase[2],octaveSeed(seed,SEED_PLAYA)))*(1-province)*(1-smooth(30,60,amp))
-  if(lake>0){
-   const level=-PLAYA_LEVEL*amp,d=h-level,k=PLAYA_JOIN
-   // a smooth maximum of the ground and the floor
-   const held=d>k?h:d<-k?level:level+(d+k)*(d+k)/(4*k)
-   h+=lake*(held-h)
-  }
+// Yardangs: streamlined ridges the wind carves out of soft dry ground, parallel to the wind, in fields of
+// hulls a few metres to tens of metres high and a few hundred metres long (Ward and Greeley 1984; Mars and
+// the Lut desert). A train of ridges across the wind on the relief's 192 m lattice, two a cell (96 m apart),
+// each wave's phase a lattice corner's so ridges run long and bend; a slower wave along the wind breaks them
+// into hulls. They stand on bare low ground: none under a sand sea, none on rough or high ground.
+//  YARDANG  [the relief's octave, ridges a cell, height (m), a ridge's half-width as a share of the spacing]
+export const YARDANG=[5,2,8,.22],YARDANG_HULL=.5,YARDANG_WANDER=.1,YARDANG_FADE=[.1,.5]
+const SEED_YARD=263
+const TAU=2*Math.PI
+// The relief's turn between octaves (relief.js's RELIEF_ROT), and the frame of octave k: the turn k times.
+function turn(){
+ const [x,y,z]=[.48,.6,.64],c=Math.cos(.83),s=Math.sin(.83),t=1-c
+ return [t*x*x+c,t*x*y-s*z,t*x*z+s*y, t*x*y+s*z,t*y*y+c,t*y*z-s*x, t*x*z-s*y,t*y*z+s*x,t*z*z+c].map(v=>Math.fround(v))
+}
+function frameOf(k){
+ const R=turn();let F=[1,0,0,0,1,0,0,0,1]
+ for(let i=0;i<k;i++){const G=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)G.push(R[r*3]*F[c]+R[r*3+1]*F[3+c]+R[r*3+2]*F[6+c]);F=G}
+ return F
+}
+export const YARDANG_FRAME=frameOf(YARDANG[0])
+const mul=(F,v)=>[F[0]*v[0]+F[1]*v[1]+F[2]*v[2],F[3]*v[0]+F[4]*v[1]+F[5]*v[2],F[6]*v[0]+F[7]*v[1]+F[8]*v[2]]
+// A ridge across the wind at t (0..1 across one spacing, the crest at the middle): 0..1.
+export function yardangProfile(t){const u=(t-.5)/YARDANG[3];if(Math.abs(u)>=1)return 0;const c=Math.cos(.5*Math.PI*u);return c*c}
+// The yardangs' height in metres at a point (the relief's per-octave lattice positions) on ground whose
+// outward normal is up, for a world's forms (yardang: its share of bare ground carved, 0..1).
+//  amp   the relief's amplitude there, metres at its 6 km octave: none on rough ground
+//  sand  the sand sea's share there (relief.js's duneShare): none under the sand
+export function yardangAt(phase,up,forms,amp,sand=0,footprint=0){
+ const share=forms?.yardang||0
+ if(!(share>0))return 0
+ const el=Math.hypot(up[2],up[0]),polar=1-smooth(.9,.985,Math.abs(up[1]))
+ if(el<1e-6||polar<=0)return 0
+ const [k,crests,height]=YARDANG,spacing=6144/2**k/crests
+ const see=1-smooth(.5*spacing,1.1*spacing,2*footprint),ground=(1-smooth(.05,.3,sand))*(1-smooth(30,60,amp))
+ if(see<=0||ground<=0)return 0
+ // the wind along the parallels (as the dunes'), and across it: up x wind
+ const e=[up[2]/el,0,-up[0]/el],a=[up[1]*e[2],up[2]*e[0]-up[0]*e[2],-up[1]*e[0]]
+ const s=mul(YARDANG_FRAME,a),w=mul(YARDANG_FRAME,e)
+ const px=phase[k*3],py=phase[k*3+1],pz=phase[k*3+2],ix=floor(px),iy=floor(py),iz=floor(pz),fx=px-ix,fy=py-iy,fz=pz-iz
+ const u0=fx*fx*(3-2*fx),u1=fy*fy*(3-2*fy),u2=fz*fz*(3-2*fz)
+ const k1=TAU*crests,k2=TAU*YARDANG_HULL,b1=k1*(fx*s[0]+fy*s[1]+fz*s[2]),b2=k2*(fx*w[0]+fy*w[1]+fz*w[2])
+ const seed=octaveSeed(forms.seed,SEED_YARD)
+ let C1=0,S1=0,C2=0,S2=0,field=0
+ for(let j=0;j<8;j++){
+  const cx=j&1,cy=(j>>1)&1,cz=j>>2,g=hashCorner(ix+cx,iy+cy,iz+cz,seed)
+  const wt=(cx?u0:1-u0)*(cy?u1:1-u1)*(cz?u2:1-u2)
+  const a1=b1-k1*(cx*s[0]+cy*s[1]+cz*s[2])+TAU*2*YARDANG_WANDER*((g&255)/255-.5)
+  const a2=b2-k2*(cx*w[0]+cy*w[1]+cz*w[2])+TAU*(((g>>>8)&255)/255)
+  C1+=wt*Math.cos(a1);S1+=wt*Math.sin(a1);C2+=wt*Math.cos(a2);S2+=wt*Math.sin(a2);field+=wt*(g>>>16)/65535
  }
- if(province<=0)return h
- const see=1-smooth(T,3*T,footprint)
- if(see<=0)return h
- // Uplift, then canyons: the valleys incised before the beds are laid, so their walls step.
- const C=UPLIFT_REACH*T,up=h+UPLIFT*min(C,max(-C,h))
- const D=forms.canyon*CANYON_DEPTH*T,cut=D>0?D*smooth(0,CANYON_SPAN*D,-up):0
- return h+see*province*(stratify(up-cut,T,seed,1)-h)
+ const t=Math.atan2(S1,C1)/TAU+.5,strength=Math.min(1,Math.hypot(C1,S1))
+ const hull=smooth(-.2,.6,Math.cos(Math.atan2(S2,C2)))
+ const province=smooth(1-share-.1,1-share+.1,field)
+ return see*polar*ground*province*height*smooth(YARDANG_FADE[0],YARDANG_FADE[1],strength)*hull*yardangProfile(t-floor(t))
 }
-// The shader's uniform for a world's dry forms.
-export const drylandUniform=d=>d&&d.strata>0?[d.strata,d.bed,d.canyon,d.playa]:[0,1,0,0]
+// The shader's uniform for a world's dry forms: x the share of dry lakes, y of bare ground carved to yardangs.
+export const drylandUniform=d=>[d&&d.playa>0?d.playa:0,d&&d.yardang>0?d.yardang:0,0,0]
 const f=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
-// The shader twin: placed after landforms.js's text (it uses trFormHash). r0: the point's place on the
-// relief's 6 km lattice relative to uReliefPhase[0], as trForms builds it (rel/6144).
+// The shader twin: placed after landforms.js's text (it uses trFormHash and uLandform's seed).
 export const drylandGLSL=/* glsl */`
-// x: the share of bedded provinces, y: a bed's thickness (m), z: canyon strength, w: the share of playas.
+// x: the share of dry lakes, y: of bare ground carved to yardangs.
 uniform vec4 uDryland;
 float trHashField(vec3 p,uint seed){
   vec3 cf=floor(p),fr=p-cf,u=fr*fr*(3.-2.*fr);
@@ -158,44 +158,46 @@ float trHashField(vec3 p,uint seed){
   }
   return v;
 }
-float trBedProfile(float f,float bench,float cliff){
-  float top=1.-cliff;
-  if(f<top)return bench*f/top;
-  float s=(f-top)/cliff;
-  return bench+(1.-bench)*s*s*(3.-2.*s);
-}
-float trStratify(float h,float T,uint seed){
-  float q=h/T,i=floor(q);
-  int b=int(i);
-  uint g=trFormHash(ivec3(b,b>>9,7),seed+${SEED_BED}u*1664525u);
-  float soft=1.-float(g&65535u)/65535.;
-  return T*(i+trBedProfile(q-i,${f(BENCH[0])}+${f(BENCH[1])}*float(g>>16)/65535.,${f(CLIFF[0])}+${f(CLIFF[1])}*soft*soft*soft));
-}
-// h: the relief's coarse sum; rel, up as trReliefDetail takes them; sand: the dunes' share there.
-float trDryland(float h,vec3 rel,float amp,float sand,float footprint){
+// h: the relief's coarse sum; rel as trReliefDetail takes it. The same as drylandAt.
+float trDryland(float h,vec3 rel,float amp){
   if(uDryland.x<=0.)return h;
-  uint world=uint(uLandform.z);
-  float T=uDryland.y;
-  vec3 p0=uReliefPhase[0]+rel/${f(6144)};
-  float field=trHashField(p0,world+${SEED_PROVINCE}u*1664525u);
-  float province=smoothstep(${f(1-STRATA_EDGE)}-uDryland.x,${f(1+STRATA_EDGE)}-uDryland.x,field)*(1.-smoothstep(.05,.35,sand))*(1.-smoothstep(80.,140.,amp));
-  if(uDryland.w>0.&&province<1.){
-    float lake=smoothstep(.9-uDryland.w,1.1-uDryland.w,trHashField(p0,world+${SEED_PLAYA}u*1664525u))*(1.-province)*(1.-smoothstep(30.,60.,amp));
-    if(lake>0.){
-      float level=-${f(PLAYA_LEVEL)}*amp,d=h-level,k=${f(PLAYA_JOIN)};
-      float held=d>k?h:d<-k?level:level+(d+k)*(d+k)/(4.*k);
-      h+=lake*(held-h);
-    }
+  float lake=smoothstep(${f(1-PLAYA_EDGE)}-uDryland.x,${f(1+PLAYA_EDGE)}-uDryland.x,trHashField(uReliefPhase[0]+rel/${f(6144)},uint(uLandform.z)+${SEED_PLAYA}u*1664525u))*(1.-smoothstep(${f(PLAYA_AMP[0])},${f(PLAYA_AMP[1])},amp));
+  if(lake<=0.)return h;
+  float level=-${f(PLAYA_LEVEL)}*amp,d=h-level,k=${f(PLAYA_JOIN)};
+  float held=d>k?h:d<-k?level:level+(d+k)*(d+k)/(4.*k);
+  return h+lake*(held-h);
+}
+// The yardangs: the same sum as yardangAt. rel, up as trReliefDetail takes them; sand: the dunes' share there.
+float trYardangs(vec3 rel,vec3 up,float amp,float sand,float footprint){
+  if(uDryland.y<=0.)return 0.;
+  float el=length(up.zx),polar=1.-smoothstep(.9,.985,abs(up.y));
+  if(el<1e-6||polar<=0.)return 0.;
+  float see=1.-smoothstep(${f(.5*6144/2**YARDANG[0]/YARDANG[1])},${f(1.1*6144/2**YARDANG[0]/YARDANG[1])},2.*footprint);
+  float ground=(1.-smoothstep(.05,.3,sand))*(1.-smoothstep(30.,60.,amp));
+  if(see<=0.||ground<=0.)return 0.;
+  const mat3 frame=mat3(${[0,3,6,1,4,7,2,5,8].map(i=>f(YARDANG_FRAME[i])).join(',')});
+  vec3 e=vec3(up.z,0.,-up.x)/el,a=vec3(up.y*e.z,up.z*e.x-up.x*e.z,-up.y*e.x);
+  vec3 s=frame*a,w=frame*e;
+  vec3 r=rel/${f(6144)};
+  for(int k=0;k<${YARDANG[0]};k++)r=2.*(trReliefTurn*r);
+  vec3 p=uReliefPhase[${YARDANG[0]}]+r,cf=floor(p),fr=p-cf,u=fr*fr*(3.-2.*fr);
+  ivec3 c=ivec3(cf);
+  float k1=${f(TAU*YARDANG[1])},k2=${f(TAU*YARDANG_HULL)},b1=k1*dot(fr,s),b2=k2*dot(fr,w),C1=0.,S1=0.,C2=0.,S2=0.,field=0.;
+  uint seed=uint(uLandform.z)+${SEED_YARD}u*1664525u;
+  for(int j=0;j<8;j++){
+    ivec3 o=ivec3(j&1,(j>>1)&1,j>>2);
+    vec3 m=mix(1.-u,u,vec3(o));
+    uint g=trFormHash(c+o,seed);
+    float wt=m.x*m.y*m.z;
+    float a1=b1-k1*dot(vec3(o),s)+${f(TAU*2*YARDANG_WANDER)}*(float(g&255u)/255.-.5);
+    float a2=b2-k2*dot(vec3(o),w)+${f(TAU)}*(float((g>>8)&255u)/255.);
+    C1+=wt*cos(a1);S1+=wt*sin(a1);C2+=wt*cos(a2);S2+=wt*sin(a2);field+=wt*float(g>>16)/65535.;
   }
-  if(province<=0.)return h;
-  float see=1.-smoothstep(T,3.*T,footprint);
-  if(see<=0.)return h;
-  float C=${f(UPLIFT_REACH)}*T,up=h+${f(UPLIFT)}*clamp(h,-C,C);
-  float D=uDryland.z*${f(CANYON_DEPTH)}*T,cut=D>0.?D*smoothstep(0.,${f(CANYON_SPAN)}*D,-up):0.;
-  return h+see*province*(trStratify(up-cut,T,world)-h);
+  float t=fract(atan(S1,C1)/${f(TAU)}+.5),strength=min(1.,length(vec2(C1,S1)));
+  float hull=smoothstep(-.2,.6,cos(atan(S2,C2)));
+  float province=smoothstep(.9-uDryland.y,1.1-uDryland.y,field);
+  float uu=(t-.5)/${f(YARDANG[3])},ridge=abs(uu)<1.?pow(cos(${f(.5*Math.PI)}*uu),2.):0.;
+  return see*polar*ground*province*${f(YARDANG[2])}*smoothstep(${f(YARDANG_FADE[0])},${f(YARDANG_FADE[1])},strength)*hull*ridge;
 }
-// The most the dry forms move the relief, metres.
-float trDrylandBound(){
-  return uDryland.x>0.?uDryland.y*(1.+${f(UPLIFT*UPLIFT_REACH)}+uDryland.z*${f(CANYON_DEPTH)}):0.;
-}
+float trYardangBound(){return uDryland.y>0.?${f(YARDANG[2])}:0.;}
 `

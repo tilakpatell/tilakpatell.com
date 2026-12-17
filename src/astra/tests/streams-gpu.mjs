@@ -46,7 +46,7 @@ precision highp float;precision highp int;
 ${streamsGLSL}
 uniform vec3 U0;uniform float G0,RAD;
 out vec4 o;
-void main(){o=trStreams(U0,G0,RAD);}`
+void main(){o=trStreams(U0,G0,RAD,0.);}`
 const b=await chromium.launch({executablePath:process.env.CHROME??'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 const page=await b.newPage()
 const results=await page.evaluate(({frag,runs,R,levels})=>{

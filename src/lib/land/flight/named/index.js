@@ -25,6 +25,7 @@ import w_sorgan from './sorgan.js';
 import w_squanch from './squanch.js';
 import w_tatooine from './tatooine.js';
 import w_tessarim from './tessarim.js';
+import w_thalmere from './thalmere.js';
 import w_yavin from './yavin.js';
 
-export const ROWS = Object.freeze([w_birdworld, w_cronenberg, w_dagobah, w_endor, w_gazorpazorp, w_gearworld, w_geonosis, w_hoth, w_kamino, w_kashyyyk, w_kelvane, w_lothal, w_mandalore, w_mustafar, w_naboo, w_nevarro, w_nuptia, w_pluto, w_purge, w_resort, w_scarif, w_snakeplanet, w_sorgan, w_squanch, w_tatooine, w_tessarim, w_yavin]);
+export const ROWS = Object.freeze([w_birdworld, w_cronenberg, w_dagobah, w_endor, w_gazorpazorp, w_gearworld, w_geonosis, w_hoth, w_kamino, w_kashyyyk, w_kelvane, w_lothal, w_mandalore, w_mustafar, w_naboo, w_nevarro, w_nuptia, w_pluto, w_purge, w_resort, w_scarif, w_snakeplanet, w_sorgan, w_squanch, w_tatooine, w_tessarim, w_thalmere, w_yavin]);

@@ -11,6 +11,9 @@
 //   node scripts/astra-judge.mjs                       # all 30 worlds at the diagnostic size, 512x288
 //   node scripts/astra-judge.mjs --jobs 1 --keep       # one world at a time; skip a world whose shots.json is there (resume)
 //   node scripts/astra-judge.mjs --only pelara-taiga,pelara-forest --shots ultra-high-noon,low-high-noon
+//   node scripts/astra-judge.mjs --only gazorpazorp --jobs 1          # a named world (worlds.json's `named` rows: never in the
+//                                                                       default list; into lab/astra-judge/named, measured with
+//                                                                       astra-judge-measure.mjs --shots lab/astra-judge/named --out lab/astra-judge/named-verdict)
 //   node scripts/astra-judge.mjs --src ../other/src/astra --elevate air,clouds --out lab/astra-judge/after
 //   node scripts/astra-judge.mjs --size 3840x2160 --only kora --shots ultra-low-noon --out lab/astra-judge/4k
 //
@@ -22,6 +25,7 @@
 //   --src dir      another checkout's src/astra (a lane's worktree), read only
 //   --elevate a,b  Astra's switches (src/astra/elevate.js) set for the run; none by default
 //   --frames n     frames drawn after a camera is placed before its capture (default 3)
+//   --plan water   the water's views in place of the survey's (judge-run.mjs's waterPlan: orbit, coast-1km, sea-20m, beach)
 //   --out dir      default lab/astra-judge/shots (git-ignored: pictures are remade, not committed)
 //
 // Writes <out>/<world>/<quality>-<view>-<time>.jpg (JPEG at 95; a PNG at 3840 wide or more, and for the shimmer triple) and
@@ -37,25 +41,29 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel } from './lib/judge-run.mjs';
+import { parseFrames, parseSize, plan, settleExpression, settleLimitMs, sizeLabel, surveyWorlds, waterPlan } from './lib/judge-run.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
-const OUT = join(ROOT, arg('out', 'lab/astra-judge/shots'));
 const SIZE = parseSize(arg('size'));
 const { width: W, height: H } = SIZE;
 const JOBS = Number(arg('jobs', '2'));
 const FRAMES = parseFrames(arg('frames')); // frames drawn after a camera is placed (and its ground is ready) before the capture
 const only = arg('only', '')?.split(',').filter(Boolean);
+const PLAN = arg('plan', 'survey');
+if (!['survey', 'water'].includes(PLAN)) throw new Error(`--plan: survey or water, not ${PLAN}`);
 const shotsOnly = arg('shots', '')?.split(',').filter(Boolean); // e.g. ultra-low-noon, for a timing run
 const { worlds } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/worlds.json'), 'utf8'));
 // --only keeps its own order (the worlds wanted first, when a long run may be stopped); an id that is not a world is refused
 const unknown = only.filter((id) => !worlds.some((w) => w.id === id));
 if (unknown.length) throw new Error(`--only: no such world in scripts/astra-judge/worlds.json: ${unknown.join(', ')}`);
-const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : worlds;
+// (a named world, `named`, is judged only when asked for by --only: the survey's thirty stay the same list every run)
+const list = only.length ? only.map((id) => worlds.find((w) => w.id === id)) : surveyWorlds(worlds);
+// (named worlds alone go into a folder of their own, so their faults never enter the survey's)
+const OUT = join(ROOT, arg('out', only.length && only.every((id) => worlds.find((w) => w.id === id)?.named) ? 'lab/astra-judge/named' : 'lab/astra-judge/shots'));
 
 // the page and its copy of Astra, a folder a run (two runs at once, a survey and a lane's branch, do not share one)
 const HOST_AT = `lab/astra-judge/host/${process.pid}`;
@@ -94,6 +102,7 @@ async function survey(w) {
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
   const q = new URLSearchParams({ at: w.at, level: 'ultra' });
   if (w.site) q.set('site', w.site.join(','));
+  if (w.named) q.set('named', w.named);
   const t0 = Date.now();
   await page.goto(`${base}/${HOST_AT}/index.html?${q}`);
   const up = await page.waitForFunction(() => window.judge?.ready || window.judge?.errors?.length, null, { timeout: 1200000, polling: 1000 }).then(() => true).catch(() => false);
@@ -101,7 +110,7 @@ async function survey(w) {
   const rows = [];
   const giant = info.world && ![0, 1, 2, 6].includes(info.world.k);
   if (up && !info.errors?.length) {
-    for (const shot of plan(giant)) {
+    for (const shot of PLAN === 'water' ? waterPlan() : plan(giant)) {
       const name = shot.name ?? `${shot.quality}-${shot.view}-${shot.time}`;
       if (shotsOnly.length && !shotsOnly.includes(name)) continue;
       const t = Date.now();
@@ -117,7 +126,7 @@ async function survey(w) {
         if (ext === 'png') writeFileSync(join(dir, `${name}.png`), png);
         else await sharp(png).jpeg({ quality: 95 }).toFile(join(dir, `${name}.jpg`));
       }
-      rows.push({ name, file: `${name}.${ext}`, ...shot, spot, ...settled, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), ok, ms: Date.now() - t });
+      rows.push({ name, file: `${name}.${ext}`, ...shot, spot, ...settled, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), camera: await page.evaluate(() => window.judge.camera).catch(() => null), ok, ms: Date.now() - t });
       console.log(w.id, name, ok ? 'ok' : 'NOT CAPTURED', settled.settled ? 'settled' : 'NOT SETTLED', `${settled.frames} frames`, Date.now() - t, 'ms');
     }
   }

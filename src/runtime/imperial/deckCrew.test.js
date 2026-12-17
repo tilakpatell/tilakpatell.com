@@ -39,7 +39,8 @@ describe('a crew member’s beat', () => {
 describe('the bridge’s crew', () => {
   const walkable = (x, z, y) => (y < -1 ? Math.abs(x) > 1.3 && Math.abs(x) < 5.3 && z > -4 && z < 6.4 : Math.abs(x) < 1.06 || z > 6.66);
   it('is unnamed officers and troopers on the owner’s bodies, each on a floor of the room', () => {
-    expect(BRIDGE_CREW.length).toBeGreaterThanOrEqual(6);
+    // (five posts: Piett at the glass is one of the two people now, stood by ./deckPerson.js)
+    expect(BRIDGE_CREW.length).toBeGreaterThanOrEqual(5);
     for (const post of BRIDGE_CREW) {
       expect(Object.keys(BODIES)).toContain(post.kind);
       expect(post.name).toBeUndefined();
@@ -102,16 +103,12 @@ describe('the new rooms’ watches', () => {
 });
 
 describe('Admiral Piett on the bridge', () => {
-  const piett = BRIDGE_CREW.find((p) => p.known === 'piett');
-  it('is the one known person of the watch, the generated admiral at the 1.73 m he was made at, with no line of his own here', () => {
-    expect(BRIDGE_CREW.filter((p) => p.known).length).toBe(1);
-    expect(piett.kind).toBe('admiral');
-    // (his body is made at his height: it is not scaled)
-    expect(piett.height).toBeUndefined();
-    expect(scaleFor(piett.height)).toBe(1);
-    expect(piett.line).toBeUndefined();
-    expect(scaleFor(1.73) * BODY_HEIGHT).toBeCloseTo(1.73);
+  it('is not of the watch: he is one of the two people, stood where he was left (./deckPerson.js)', () => {
+    expect(BRIDGE_CREW.some((p) => p.known || p.id === 'piett' || p.kind === 'admiral')).toBe(false);
+  });
+  it('is the generated admiral at the 1.73 m he was made at: his body is not scaled', () => {
     expect(scaleFor(undefined)).toBe(1);
+    expect(scaleFor(1.73) * BODY_HEIGHT).toBeCloseTo(1.73);
   });
   it('keeps the other body ready: the game’s officer in a fleet officer’s olive-grey (tunic, breeches and cap, nothing else)', () => {
     expect(UNIFORM).toEqual(['M_Torso_05', 'M_Leg_03', 'SP_ImperialOfficer_Hat_mat_hat']);
