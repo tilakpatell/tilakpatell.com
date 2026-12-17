@@ -152,6 +152,37 @@ def highpass(a, sigma_px):
 
 
 # ------------------------------------------------------------------ colour
+def limit_slope(h, cell, max_deg, sweeps=3):
+    """Cut back every face steeper than max_deg by lowering the higher side
+    (a rim rounds back, a wall becomes a steep bank). Displacement along a
+    normal cannot draw a wall near vertical: it smears it into streaks.
+    h = min over q of (h_q + slope * distance): a chamfer transform, two
+    raster sweeps each way, repeated so it carries across the wrap."""
+    from numba import njit
+
+    @njit(cache=True)
+    def sweep(a, s, sd):
+        n, m = a.shape
+        for i in range(n):                          # forward: from above and the left
+            for j in range(m):
+                v = a[i, j]
+                v = min(v, a[i - 1, j] + s, a[i, j - 1] + s, a[i - 1, j - 1] + sd, a[i - 1, (j + 1) % m] + sd)
+                a[i, j] = v
+        for i in range(n - 1, -1, -1):              # backward: from below and the right
+            for j in range(m - 1, -1, -1):
+                v = a[i, j]
+                ii = (i + 1) % n
+                jj = (j + 1) % m
+                v = min(v, a[ii, j] + s, a[i, jj] + s, a[ii, jj] + sd, a[ii, j - 1] + sd)
+                a[i, j] = v
+
+    s = math.tan(math.radians(max_deg)) * cell
+    a = np.ascontiguousarray(h, np.float32).copy()
+    for _ in range(sweeps):
+        sweep(a, np.float32(s), np.float32(s * math.sqrt(2)))
+    return a
+
+
 def srgb_to_linear(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
@@ -172,11 +203,31 @@ def out_dir(name):
     return d
 
 
+def publish(img, path, keep=2):
+    """PLAN.md's rule: write beside, rename over, keep the last `keep` copies
+    in old/. A file a running render holds open cannot be renamed over: that
+    raises, and the old file stays whole."""
+    d, fn = os.path.split(path)
+    base, ext = os.path.splitext(fn)
+    tmp = os.path.join(d, base + '.new' + ext)
+    img.save(tmp)
+    if os.path.exists(path):
+        od = os.path.join(d, 'old')
+        os.makedirs(od, exist_ok=True)
+        for k in range(keep - 1, 0, -1):
+            a = os.path.join(od, f'{base}.{k}{ext}')
+            if os.path.exists(a):
+                os.replace(a, os.path.join(od, f'{base}.{k + 1}{ext}'))
+        import shutil
+        shutil.copy2(path, os.path.join(od, f'{base}.1{ext}'))
+    os.replace(tmp, path)
+
+
 def write_height(d, h, note):
     """16-bit PNG over [min, max] of h (metres); returns the range in metres."""
     lo, hi = float(h.min()), float(h.max())
     q = np.round((h - lo) / max(hi - lo, 1e-9) * 65535).astype(np.uint16)
-    Image.fromarray(q).save(os.path.join(d, 'height.png'))
+    publish(Image.fromarray(q), os.path.join(d, 'height.png'))
     return {'file': 'height.png', 'minM': lo, 'maxM': hi, 'note': note, **seam(h)}
 
 
@@ -189,12 +240,12 @@ def seam(h):
 
 
 def write_albedo(d, rgb_linear):
-    Image.fromarray((linear_to_srgb(rgb_linear) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, 'albedo.png'))
+    publish(Image.fromarray((linear_to_srgb(rgb_linear) * 255 + 0.5).astype(np.uint8)), os.path.join(d, 'albedo.png'))
     return {'file': 'albedo.png', 'colourspace': 'sRGB'}
 
 
 def write_rough(d, r):
-    Image.fromarray((np.clip(r, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(d, 'rough.png'))
+    publish(Image.fromarray((np.clip(r, 0, 1) * 255 + 0.5).astype(np.uint8)), os.path.join(d, 'rough.png'))
     return {'file': 'rough.png', 'colourspace': 'raw'}
 
 

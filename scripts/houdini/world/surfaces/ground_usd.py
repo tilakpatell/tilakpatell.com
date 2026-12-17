@@ -11,7 +11,12 @@ For each shot, from surfaces/ground/<shot>/:
   G roughness, at 5 mm; the material displaces by R along the normal, and the
   mesh carries the displacement bound and dicing quality 1;
 - the material, /World/Looks/ground_<shot>: standard surface, the patch's
-  albedo, IOR 1.55.
+  albedo, IOR 1.55;
+- the detail the 5 mm patch cannot hold, added back at the tiles' own
+  texels: each surface's detail maps (surfaces/<name>/detail/), read through
+  its tile coordinate (the mesh's primvar tat_st_<i>, from st_<name>.npy:
+  the same mapping ground.py laid the tile by), weighted by the patch's
+  which.png. Height adds to the displacement, linear albedo to the colour.
 
 Writes ground_<shot>.usdc in the same folder (beside, then renamed over). The
 land's own mesh must leave out the window that ground.json names, or the two
@@ -72,7 +77,8 @@ def make(shot):
     rest = h - upsample(m, n, STEP)
     rough = oiio.ImageBuf(os.path.join(d, 'rough.png')).get_pixels(oiio.FLOAT)[..., 0]
     write_exr(os.path.join(d, 'data.exr'), np.stack([rest, rough, np.zeros_like(rest)], -1))
-    bound = float(np.abs(rest).max()) * 1.1 + 0.002
+    layout = info.get('layout', [])
+    bound = float(np.abs(rest).max()) * 1.1 + 0.002 + max([L['detailHeightRangeM'] for L in layout], default=0.0)
     print(f'{shot}: mesh {m.shape[0]} x {m.shape[0]}, rest of the height within {bound * 100:.1f} cm ({time.time() - t0:.0f}s)', flush=True)
 
     k = m.shape[0]
@@ -104,6 +110,10 @@ def make(shot):
     mesh.CreateExtentAttr([Gf.Vec3f(*map(float, pts.min(0))), Gf.Vec3f(*map(float, pts.max(0)))])
     pv = UsdGeom.PrimvarsAPI(mesh)
     pv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(st))
+    for i, L in enumerate(layout):
+        sv = np.load(os.path.join(d, L['st'])).reshape(-1, 2)
+        assert sv.shape[0] == k * k, (L['st'], sv.shape, k)
+        pv.CreatePrimvar(f'tat_st_{i}', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(np.ascontiguousarray(sv, np.float32)))
     pv.CreatePrimvar('karma:object:displacementbound', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(bound)
     pv.CreatePrimvar('karma:object:dicingquality', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(1.0)
 
@@ -132,15 +142,54 @@ def make(shot):
     dat = image('data', os.path.join(d, 'data.exr'), True)
     dsep = shader('dsep', 'ND_separate3_color3')
     dsep.CreateInput('in', Sdf.ValueTypeNames.Color3f).ConnectToSource(dat.ConnectableAPI(), 'out')
+
+    def node(nm, nid, **ins):
+        s = shader(nm, nid)
+        for key, (typ, v) in ins.items():
+            inp = s.CreateInput(key, typ)
+            if isinstance(v, tuple):
+                inp.ConnectToSource(v[0].ConnectableAPI(), v[1])
+            else:
+                inp.Set(v)
+        return s
+
+    F, C, V = Sdf.ValueTypeNames.Float, Sdf.ValueTypeNames.Color3f, Sdf.ValueTypeNames.Float2
+    height = (dsep, 'outr')
+    colour = (alb, 'out')
+    if layout:
+        wh = image('which', os.path.join(d, 'which.png'), True)
+        wsep = node('wsep', 'ND_separate3_color3', **{'in': (C, (wh, 'out'))})
+        for i, L in enumerate(layout):
+            det = os.path.join(SHARED, L['detail'])
+            g = node(f'st_{i}', 'ND_geompropvalue_vector2', geomprop=(Sdf.ValueTypeNames.String, f'tat_st_{i}'))
+            w = (wsep, {'R': 'outr', 'G': 'outg', 'B': 'outb'}[L['channel']])
+            ih = node(f'dh_{i}', 'ND_image_float', texcoord=(V, (g, 'out')))
+            f = ih.CreateInput('file', Sdf.ValueTypeNames.Asset)
+            f.Set(Sdf.AssetPath(os.path.join(det, 'detail_h.png').replace('\\', '/')))
+            f.GetAttr().SetColorSpace('raw')
+            R = float(L['detailHeightRangeM'])
+            m = node(f'dhm_{i}', 'ND_multiply_float', in1=(F, (ih, 'out')), in2=(F, 2 * R))
+            a_ = node(f'dha_{i}', 'ND_add_float', in1=(F, (m, 'out')), in2=(F, -R))
+            ww = node(f'dhw_{i}', 'ND_multiply_float', in1=(F, (a_, 'out')), in2=(F, w))
+            height = (node(f'hsum_{i}', 'ND_add_float', in1=(F, height), in2=(F, (ww, 'out'))), 'out')
+            ia = node(f'da_{i}', 'ND_image_color3', texcoord=(V, (g, 'out')))
+            f = ia.CreateInput('file', Sdf.ValueTypeNames.Asset)
+            f.Set(Sdf.AssetPath(os.path.join(det, 'detail_alb.png').replace('\\', '/')))
+            f.GetAttr().SetColorSpace('raw')
+            sub = node(f'das_{i}', 'ND_subtract_color3FA', in1=(C, (ia, 'out')), in2=(F, 0.5))
+            hw = node(f'daw_{i}', 'ND_multiply_float', in1=(F, w), in2=(F, 0.5))
+            mw = node(f'dam_{i}', 'ND_multiply_color3FA', in1=(C, (sub, 'out')), in2=(F, (hw, 'out')))
+            colour = (node(f'csum_{i}', 'ND_add_color3', in1=(C, colour), in2=(C, (mw, 'out'))), 'out')
+        colour = (node('cclamp', 'ND_clamp_color3FA', **{'in': (C, colour), 'low': (F, 0.005), 'high': (F, 0.95)}), 'out')
     surf = shader('surface', 'ND_standard_surface_surfaceshader')
     surf.CreateInput('base', Sdf.ValueTypeNames.Float).Set(1.0)
-    surf.CreateInput('base_color', Sdf.ValueTypeNames.Color3f).ConnectToSource(alb.ConnectableAPI(), 'out')
+    surf.CreateInput('base_color', Sdf.ValueTypeNames.Color3f).ConnectToSource(colour[0].ConnectableAPI(), colour[1])
     surf.CreateInput('specular', Sdf.ValueTypeNames.Float).Set(1.0)
     surf.CreateInput('specular_IOR', Sdf.ValueTypeNames.Float).Set(1.55)
     surf.CreateInput('specular_roughness', Sdf.ValueTypeNames.Float).ConnectToSource(dsep.ConnectableAPI(), 'outg')
     surf.CreateOutput('out', Sdf.ValueTypeNames.Token)
     disp = shader('displacement', 'ND_displacement_float')
-    disp.CreateInput('displacement', Sdf.ValueTypeNames.Float).ConnectToSource(dsep.ConnectableAPI(), 'outr')
+    disp.CreateInput('displacement', Sdf.ValueTypeNames.Float).ConnectToSource(height[0].ConnectableAPI(), height[1])
     disp.CreateInput('scale', Sdf.ValueTypeNames.Float).Set(1.0)
     disp.CreateOutput('out', Sdf.ValueTypeNames.Token)
     mat.CreateSurfaceOutput('mtlx').ConnectToSource(surf.ConnectableAPI(), 'out')

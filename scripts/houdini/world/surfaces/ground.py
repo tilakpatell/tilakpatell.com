@@ -10,10 +10,11 @@ patch is centred `ahead` metres in front of it along the ground and aligned
 to the land's grid (x east, north). Each sample:
 
 1. The land's height (land/<tile>/height.npy, 1 m) by a cubic spline.
-2. Each surface's tile, laid by random hexagons (2 m) that turn and slide,
-   blended at their edges by height, so relief is never averaged flat. Sand
-   turns only with the land's wind (its ripple crests lie across it); stone
-   turns freely; the hard cap is laid plainly, as its joints would show cut.
+2. Each surface's tile, laid as one tiling turned to its own angle (sand to
+   the patch's mean wind, its ripple crests across it) and bent by its own
+   smooth warp (0.35 m over metres), so a 4 m tile never repeats in rows.
+   One smooth mapping, not hexagons: the material can then add back the
+   tile's finest detail exactly where the patch laid it (below).
 3. The surfaces blended by height: each one's own height plus a lift from
    its mask (the land's masks, made finer by noise between 8 cm and 6 m), the
    highest one showing, over a few millimetres. Sand fills the lows between
@@ -22,9 +23,16 @@ to the land's grid (x east, north). Each sample:
 
 Writes surfaces/ground/<shot>/: height.npy (float32 metres, the region datum,
 row 0 north, column 0 west, corner-aligned), albedo.png (sRGB), rough.png,
-which.png (the winning surface: R sand, G pavement, B cap), and ground.json
-(the window, the cell, what each surface is). `ground_usd.py` (hython) turns
-them into EXRs and a mesh bound to them.
+which.png (the winning surface: R sand, G pavement, B cap), surfaces.npy
+(the surfaces' own relief, float16, the land taken off) and ground.json
+(the window, the cell, what each surface is, how it is laid).
+
+The patch holds each tile blurred by 0.75 of a cell (3.75 mm), so 5 mm
+samples hold it without aliasing. What the blur took off is written once per
+tile, surfaces/<name>/detail/ (detail_h.png: 16-bit height, detail_alb.png:
+linear albedo, both added), and each surface's tile coordinate at every 2 cm
+mesh vertex, st_<name>.npy. `ground_usd.py` (hython) turns them into a mesh
+whose material adds the detail back at the tiles' own 2,048 texels a metre.
 """
 import argparse
 import json
@@ -44,14 +52,15 @@ Image.MAX_IMAGE_PIXELS = None
 
 # which tile stands for which of the land's masks, for now
 SURFACES = [
-    # name, masks that call it, how it is laid: 'wind' one tiling turned to the
-    # patch's mean wind and bent gently (hexagons cut ripple crests in straight
-    # lines), 'free' hexagons turned freely, 'plain' one tiling bent gently
+    # name, masks that call it, the angle of its tiling in degrees ('wind': the patch's mean wind)
     ('wash_sand_rippled', ('sand', 'silt'), 'wind'),
     # near the cameras the pavement is the fine one: stones of 15 mm and more are placement's
-    ('desert_pavement_fine', ('pavement', 'gravel', 'deposit'), 'free'),
-    ('limestone_cap', ('rock', 'ledge', 'talus'), 'plain'),
+    ('desert_pavement_fine', ('pavement', 'gravel', 'deposit'), 23.0),
+    ('limestone_cap', ('rock', 'ledge', 'talus'), 61.0),
 ]
+DETAIL_CELLS = 0.75          # the patch keeps the tiles blurred by this many cells; the material adds the rest
+WARP_M = 0.35                # each tiling's bend, metres
+WARP_SCALE_M = 3.0           # over this length (a Gaussian's sigma): a stretch of about a tenth at most
 
 
 def cameras(path):
@@ -89,30 +98,52 @@ def land_sample(a, hj, E, N, order):
     return ndimage.map_coordinates(a, [r.ravel(), c.ravel()], order=order, mode='nearest').reshape(E.shape).astype(np.float32)
 
 
-def load_surface(name, flatten=False):
+def write_detail(d, dh, da, sigma_m, src):
+    """What the blur takes off a tile, written once: detail_h.png (16-bit,
+    -range..+range metres) and detail_alb.png (8-bit, linear albedo (c - 0.5) / 2)."""
+    dd = os.path.join(d, 'detail')
+    js = os.path.join(dd, 'detail.json')
+    if os.path.exists(js):
+        info = json.load(open(js, encoding='utf-8'))
+        if info.get('sigmaM') == sigma_m and info.get('source') == src:
+            return info
+    os.makedirs(dd, exist_ok=True)
+    R = float(np.percentile(np.abs(dh[::4, ::4]), 99.99)) * 1.05 + 1e-6
+    q = (np.clip((dh / R + 1) * 0.5, 0, 1) * 65535 + 0.5).astype(np.uint16)
+    Image.fromarray(q).save(os.path.join(dd, 'detail_h.tmp.png'))
+    os.replace(os.path.join(dd, 'detail_h.tmp.png'), os.path.join(dd, 'detail_h.png'))
+    c = (np.clip(0.5 + 2 * da, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(c).save(os.path.join(dd, 'detail_alb.tmp.png'))
+    os.replace(os.path.join(dd, 'detail_alb.tmp.png'), os.path.join(dd, 'detail_alb.png'))
+    info = {'sigmaM': sigma_m, 'source': src, 'heightRangeM': R,
+            'height': 'detail_h.png: 16-bit, metres = (c * 2 - 1) * heightRangeM, added to the patch',
+            'albedo': 'detail_alb.png: 8-bit raw, linear albedo (c - 0.5) / 2, added to the patch',
+            'clippedAlbedo': round(float((np.abs(da[::4, ::4]) > 0.25).mean()), 5)}
+    json.dump(info, open(js + '.tmp', 'w', encoding='utf-8'), indent=1)
+    os.replace(js + '.tmp', js)
+    return info
+
+
+def load_surface(name, sigma_m):
+    """A tile blurred by sigma_m (what the patch lays), its detail written beside it."""
     d = lib.out_dir(name)
     meta = json.load(open(os.path.join(d, 'surface.json'), encoding='utf-8'))
     h16 = np.asarray(Image.open(os.path.join(d, 'height.png')), np.float32) / 65535.0
     h = h16 * (meta['height']['maxM'] - meta['height']['minM']) + meta['height']['minM']
+    del h16
     h -= np.median(h[::8, ::8])                          # each tile's typical ground at 0
-    if flatten:
-        # laid in hexagons, a tile's swell over a metre shows each hexagon at
-        # its own level, outlined; the land and the bend carry that size
-        k = 16
-        lo = ndimage.gaussian_filter(h[::k, ::k], 0.35 * h.shape[0] / meta['tileM'] / k, mode='wrap')
-        h -= ndimage.zoom(lo, k, order=1, mode='grid-wrap', grid_mode=True)[:h.shape[0], :h.shape[1]]
     alb = lib.srgb_to_linear(np.asarray(Image.open(os.path.join(d, 'albedo.png')).convert('RGB'), np.float32) / 255.0)
     rough = np.asarray(Image.open(os.path.join(d, 'rough.png')).convert('L'), np.float32) / 255.0
-    return {'h': np.ascontiguousarray(h, np.float32), 'alb': np.ascontiguousarray(alb, np.float32),
-            'rough': np.ascontiguousarray(rough, np.float32), 'tileM': meta['tileM'], 'px': h.shape[0]}
-
-
-@njit(cache=True, inline='always')
-def _hash(i, j, k):
-    v = (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
-    v = (v ^ (v >> 13)) * 1274126177
-    v = v ^ (v >> 16)
-    return (v & 0xFFFFFF) / 16777216.0
+    sp = sigma_m / (meta['tileM'] / h.shape[0])
+    lo_h = ndimage.gaussian_filter(h, sp, mode='wrap')
+    lo_a = np.stack([ndimage.gaussian_filter(alb[..., k], sp, mode='wrap') for k in range(3)], -1)
+    src = f"{os.path.getmtime(os.path.join(d, 'height.png')):.0f}"
+    det = write_detail(d, h - lo_h, alb - lo_a, sigma_m, src)
+    del h, alb
+    rough = ndimage.gaussian_filter(rough, sp, mode='wrap')
+    return {'h': np.ascontiguousarray(lo_h, np.float32), 'alb': np.ascontiguousarray(lo_a, np.float32),
+            'rough': np.ascontiguousarray(rough, np.float32), 'tileM': meta['tileM'], 'px': lo_h.shape[0],
+            'detail': det, 'dir': d}
 
 
 @njit(cache=True, inline='always')
@@ -131,104 +162,36 @@ def _bilerp(a, u, v, n):
             + a[j1, i0] * (1 - fu) * fv + a[j1, i1] * fu * fv)
 
 
-@njit(parallel=True, cache=True)
-def _lay(E, N, theta, WE, WN, mode, rot_jit, hex_m, tpm, H, A, R, seed, sharp, out_h, out_a, out_r):
-    """A surface's tile laid over the points: mode 0 one tiling turned by
-    theta[0, 0] and bent by the warp (WE, WN, metres), 1 hexagons that turn by
-    theta (+- rot_jit), 2 hexagons that turn freely. Hexagons blend by their
-    own height (the highest shows), over `sharp` metres."""
+@njit(cache=True, parallel=True)
+def _lay(E, N, theta, WE, WN, tpm, H, A, R, out_h, out_a, out_r):
+    """A surface's tile laid over the points as one tiling turned by theta
+    and bent by the warp (WE, WN, metres)."""
     n = H.shape[0]
-    s3 = math.sqrt(3.0)
     rows, cols = E.shape
+    ca = math.cos(theta)
+    sa = math.sin(theta)
     for r in prange(rows):
-        hs = np.empty(3)
-        ws = np.empty(3)
-        aa = np.empty((3, 3))
-        rr = np.empty(3)
-        sc = np.empty(3)
         for c in range(cols):
-            e = E[r, c]
-            no = N[r, c]
-            if mode == 0:
-                ca = math.cos(theta[0, 0])
-                sa = math.sin(theta[0, 0])
-                ew = e + WE[r, c]
-                nw = no + WN[r, c]
-                u = (ew * ca + nw * sa) * tpm
-                v = -(-ew * sa + nw * ca) * tpm
-                out_h[r, c] = _bilerp(H, u, v, n)
-                for k in range(3):
-                    out_a[r, c, k] = _bilerp(A[:, :, k], u, v, n)
-                out_r[r, c] = _bilerp(R, u, v, n)
-                continue
-            # the triangle of hexagon centres around the point
-            gu = (e - no / s3) / hex_m
-            gv = (2.0 * no / s3) / hex_m
-            bu = math.floor(gu)
-            bv = math.floor(gv)
-            fu = gu - bu
-            fv = gv - bv
-            if fu + fv < 1.0:
-                vi = (bu, bu + 1, bu)
-                vj = (bv, bv, bv + 1)
-                wb = (1 - fu - fv, fu, fv)
-            else:
-                vi = (bu + 1, bu, bu + 1)
-                vj = (bv + 1, bv + 1, bv)
-                wb = (fu + fv - 1, 1 - fu, 1 - fv)
-            for t in range(3):
-                i = int(vi[t])
-                j = int(vj[t])
-                ce = (i + j * 0.5) * hex_m
-                cn = j * hex_m * s3 * 0.5
-                if mode == 1:
-                    ang = theta[r, c] + (2 * _hash(i, j, seed) - 1) * rot_jit
-                else:
-                    ang = 2 * math.pi * _hash(i, j, seed)
-                ca = math.cos(ang)
-                sa = math.sin(ang)
-                de = e - ce
-                dn = no - cn
-                # into the tile's frame: its +x along ang
-                x = de * ca + dn * sa
-                y = -de * sa + dn * ca
-                ou = _hash(i, j, seed + 1) * n
-                ov = _hash(i, j, seed + 2) * n
-                u = x * tpm + ou
-                v = -y * tpm + ov
-                hs[t] = _bilerp(H, u, v, n)
-                for k in range(3):
-                    aa[t, k] = _bilerp(A[:, :, k], u, v, n)
-                rr[t] = _bilerp(R, u, v, n)
-                ws[t] = wb[t]
-            # height blend in a narrow band: the barycentric weight lifts a
-            # hexagon toward its middle (10 cm across it), so most of a hexagon
-            # is its own, and only near the edges does the higher one show
-            for t in range(3):
-                sc[t] = hs[t] + ws[t] * 0.1
-            m = max(sc[0], max(sc[1], sc[2]))
-            tot = 0.0
-            for t in range(3):
-                ws[t] = math.exp((sc[t] - m) / sharp)
-                tot += ws[t]
-            hh = 0.0
-            a0 = 0.0
-            a1 = 0.0
-            a2 = 0.0
-            ro = 0.0
-            for t in range(3):
-                w = ws[t] / tot
-                hh += w * hs[t]
-                a0 += w * aa[t, 0]
-                a1 += w * aa[t, 1]
-                a2 += w * aa[t, 2]
-                ro += w * rr[t]
-            out_h[r, c] = hh
-            out_a[r, c, 0] = a0
-            out_a[r, c, 1] = a1
-            out_a[r, c, 2] = a2
-            out_r[r, c] = ro
+            ew = E[r, c] + WE[r, c]
+            nw = N[r, c] + WN[r, c]
+            u = (ew * ca + nw * sa) * tpm
+            v = -(-ew * sa + nw * ca) * tpm
+            out_h[r, c] = _bilerp(H, u, v, n)
+            for k in range(3):
+                out_a[r, c, k] = _bilerp(A[:, :, k], u, v, n)
+            out_r[r, c] = _bilerp(R, u, v, n)
 
+
+def tile_st(E, N, theta, WE, WN, tile, n):
+    """The same mapping as a texture coordinate: s along the tile's columns,
+    t = 1 at its top row, texel centres at (i + 0.5) / n; unwrapped, less a
+    whole number so float32 keeps a hundredth of a texel."""
+    E = E.astype(np.float64) + WE
+    N = N.astype(np.float64) + WN
+    ca, sa = math.cos(theta), math.sin(theta)
+    s = (E * ca + N * sa) / tile + 0.5 / n
+    t = 1.0 + (-E * sa + N * ca) / tile - 0.5 / n
+    return np.stack([s - math.floor(s.min()), t - math.floor(t.min())], -1).astype(np.float32)
 
 def contact(shared, E, N):
     """The placement lane's contact maps (placement/contact/*.npy: 5 cm,
@@ -297,15 +260,26 @@ def make(shot, cam, a, shared):
     we = land_sample(wind[0], hj, E, N, 1)
     wn = land_sample(wind[1], hj, E, N, 1)
     theta = np.arctan2(wn, we).astype(np.float32)
-    # a gentle bend for the tilings laid whole: 0.25 m over 3-12 m, so a 4 m tile does not repeat in rows
-    rng = np.random.default_rng(7)
-    k = 40
-    nc = n // k + 2
-    warp = []
-    for _ in range(2):
-        f = ndimage.gaussian_filter(rng.standard_normal((nc, nc)).astype(np.float32), 5.0 / (k * a.cell) / 2)
-        f *= 0.25 / (f.std() + 1e-9)
-        warp.append(ndimage.zoom(f, k, order=3)[:n, :n].astype(np.float32))
+    def warp_for(seed):
+        """Each tiling's own bend: twelve sine waves over the land (6-25 m, any
+        direction), so it is the same wherever two shots' patches overlap."""
+        rng = np.random.default_rng(seed)
+        k = 40
+        nc = (n - 2) // k + 2
+        ce = e0 - hj['x0'] + np.arange(nc) * k * a.cell
+        cn = n0 + a.size - hj['z0'] - np.arange(nc) * k * a.cell              # rows north first
+        CE, CN = np.meshgrid(ce, cn)
+        out = []
+        for _ in range(2):
+            f = np.zeros_like(CE)
+            for _ in range(12):
+                lam = math.exp(rng.uniform(math.log(6.0), math.log(25.0)))
+                ang = rng.uniform(0, 2 * math.pi)
+                f += np.sin(2 * math.pi * (CE * math.cos(ang) + CN * math.sin(ang)) / lam + rng.uniform(0, 2 * math.pi))
+            f *= WARP_M / math.sqrt(6.0)
+            z = ndimage.zoom(f, ((nc - 1) * k + 1) / nc, order=3, grid_mode=False)     # coarse sample i lands on fine k * i
+            out.append(np.ascontiguousarray(z[:n, :n], np.float32))
+        return out
     wind_mean = np.float32(math.atan2(float(wn.mean()), float(we.mean())))
     masks = {}
     for i, (name, ms, _) in enumerate(SURFACES):
@@ -318,7 +292,7 @@ def make(shot, cam, a, shared):
     base += con['mound'] * 0.06 + con['lee'] * 0.008 - con['scour'] * 0.03
     print(f'  land and masks, contact maps {con_used} ({time.time() - t0:.0f}s)', flush=True)
 
-    best = None
+    sts = []
     lift = 0.03                                         # a full mask lifts its surface 3 cm over another's
     sharp = 0.002
     acc_w = np.zeros((n, n), np.float32)
@@ -328,17 +302,25 @@ def make(shot, cam, a, shared):
     which = np.zeros((n, n, 3), np.float32)
     score_max = np.full((n, n), -1e9, np.float32)
     layers = []
+    layout = []
+    sigma = DETAIL_CELLS * a.cell
+    Er, Nr = E - np.float32(hj['x0']), N - np.float32(hj['z0'])        # from the land tile's corner: two shots' patches agree
     for i, (name, _, turn) in enumerate(SURFACES):
         if masks[name].max() < 0.02:
             continue
-        s = load_surface(name, flatten=(turn == 'free'))
+        s = load_surface(name, sigma)
         oh = np.empty((n, n), np.float32)
         oa = np.empty((n, n, 3), np.float32)
         orr = np.empty((n, n), np.float32)
-        mode = {'plain': 0, 'wind': 0, 'free': 2}[turn]
-        th = np.full((1, 1), wind_mean if turn == 'wind' else 0.0, np.float32) if mode == 0 else theta
-        # hexagons fixed to the land's tile, so the patches of two shots agree where they overlap
-        _lay(E - np.float32(hj['x0']), N - np.float32(hj['z0']), th, warp[0], warp[1], mode, math.radians(8), 2.0, s['px'] / s['tileM'], s['h'], s['alb'], s['rough'], 17 + i, 0.001, oh, oa, orr)
+        th = float(wind_mean) if turn == 'wind' else math.radians(turn)
+        WE, WN = warp_for(17 + i)
+        _lay(Er, Nr, np.float32(th), WE, WN, np.float32(s['px'] / s['tileM']), s['h'], s['alb'], s['rough'], oh, oa, orr)
+        st_name = f'st_{name}.npy'
+        layout.append({'name': name, 'thetaDeg': round(math.degrees(th), 2), 'tileM': s['tileM'], 'texels': s['px'],
+                       'st': st_name, 'detail': os.path.relpath(os.path.join(s['dir'], 'detail'), shared).replace('\\', '/'),
+                       'detailHeightRangeM': s['detail']['heightRangeM'], 'channel': 'RGB'[[L[0] for L in SURFACES].index(name)]})
+        sts.append((st_name, tile_st(Er[::4, ::4], Nr[::4, ::4], th, WE[::4, ::4].astype(np.float64), WN[::4, ::4].astype(np.float64), s['tileM'], s['px'])))
+        del WE, WN
         sc = oh + lift * (masks[name] - 0.5) * 2
         sc[masks[name] < 0.01] = -1e9
         layers.append((name, sc, oh, oa, orr))
@@ -361,6 +343,9 @@ def make(shot, cam, a, shared):
     out = a.out or os.path.join(shared, 'surfaces', 'ground', shot)
     os.makedirs(out, exist_ok=True)
     np.save(os.path.join(out, 'height.npy'), h.astype(np.float32))
+    np.save(os.path.join(out, 'surfaces.npy'), (acc_h / acc_w).astype(np.float16))     # the surfaces alone, the land taken off: for proofs
+    for st_name, st in sts:
+        np.save(os.path.join(out, st_name), st)                  # each surface's tile coordinate at every 2 cm mesh vertex
     lib.write_albedo(out, np.clip(alb, 0, 1))
     lib.write_rough(out, rough)
     Image.fromarray((np.clip(which, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'which.png'))
@@ -369,7 +354,8 @@ def make(shot, cam, a, shared):
             'grid': 'row 0 north, column 0 west, corner-aligned; heights in metres, the region datum',
             'camera': {'pos': [float(v) for v in pos], 'ahead': a.ahead}, 'windDeg': round(math.degrees(float(wind_mean)), 1),
             'surfaces': [{'name': L[0], 'masks': list(L[1]), 'turn': L[2]} for L in SURFACES], 'share': share,
-            'contact': con_used, 'relief': {'p1M': float(np.percentile(h - base, 1)), 'p99M': float(np.percentile(h - base, 99))},
+            'contact': con_used, 'layout': layout, 'detailSigmaM': sigma,
+            'mesh': 'every 4th sample: st_<surface>.npy are at those vertices, rows north first', 'relief': {'p1M': float(np.percentile(h - base, 1)), 'p99M': float(np.percentile(h - base, 99))},
             'seconds': round(time.time() - t0)}
     json.dump(info, open(os.path.join(out, 'ground.json'), 'w', encoding='utf-8'), indent=1)
     lib.write_preview(out, np.clip(alb, 0, 1), h - base, a.cell)

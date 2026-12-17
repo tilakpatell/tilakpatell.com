@@ -30,7 +30,7 @@ import lib
 
 def periodic_wobble(rng, n_terms, tile, amp):
     """A smooth periodic function of one coordinate (a joint's wander)."""
-    ks = rng.integers(1, 5, n_terms)
+    ks = rng.integers(1, 13, n_terms)
     ph = rng.uniform(0, 2 * math.pi, n_terms)
     a = rng.normal(0, amp / math.sqrt(n_terms), n_terms) / ks
     return lambda t: sum(a[i] * np.sin(2 * math.pi * ks[i] * t / tile + ph[i]) for i in range(n_terms))
@@ -71,7 +71,7 @@ def make(name, s, r, small=False, log=print):
     col_id = np.zeros((N, N), np.int32)
     wA = np.zeros((N, N), np.float32)
     deepA = np.zeros((N, N), np.float32)
-    wobs = [periodic_wobble(rng, 4, tile, 0.05) for _ in xs]
+    wobs = [periodic_wobble(rng, 8, tile, p.get('jointWanderM', 0.12)) for _ in xs]
     offs = []
     for i, x0 in enumerate(xs):
         d = (X - x0 - wobs[i](Y)).astype(np.float32)
@@ -98,9 +98,11 @@ def make(name, s, r, small=False, log=print):
         Xm, Ym = X[m], Y[m]
         ids = np.zeros(m.sum(), np.int32)
         offB = []
+        xl = np.mod(Xm - xs[c] - wobs[c](Ym), tile)      # from the column's own (wandering) left joint
         for j, y0 in enumerate(ys):
-            wob = periodic_wobble(rng, 3, tile, 0.04)
-            dy = (Ym - y0 - wob(Xm)).astype(np.float32)
+            wob = periodic_wobble(rng, 6, tile, p.get('jointWanderM', 0.12) * 0.7)
+            slant = math.tan(math.radians(rng.uniform(-1, 1) * p.get('crossSlantDeg', 20)))
+            dy = (Ym - y0 - wob(Xm) - slant * xl).astype(np.float32)
             dd = wrapdist(dy, tile)
             nearer = dd < best
             best = np.where(nearer, dd, best)
@@ -130,7 +132,8 @@ def make(name, s, r, small=False, log=print):
     cys = np.arctan2(np.bincount(inv.ravel(), np.sin(Y * ang).ravel()), np.bincount(inv.ravel(), np.cos(Y * ang).ravel())) / ang
     dx = np.mod(X - cxs[inv] + tile / 2, tile) - tile / 2
     dy = np.mod(Y - cys[inv] + tile / 2, tile) - tile / 2
-    h = (lev[inv] + tx[inv] * dx + ty[inv] * dy).astype(np.float32)
+    # a sine, near straight over a slab, so a slab that spans the whole wrap has no step at it
+    h = (lev[inv] + (tx[inv] * np.sin(ang * dx) + ty[inv] * np.sin(ang * dy)) / ang).astype(np.float32)
     del cnt
     h = h + lib.spectral(N, tile, 0.15, tile, 1.8, seed=8) * p['reliefM'] / 3
 
@@ -151,6 +154,7 @@ def make(name, s, r, small=False, log=print):
 
     # weathered, rounded joint edges, then the open joint itself
     R = p['edgeRoundM']
+    top = h.copy()                                      # the slab's top before its edges round: the joints' brim
     e = np.clip((dist - width / 2) / R, 0, 1)
     h = h - R * 0.7 * (1 - np.sqrt(1 - (1 - e) ** 2))
     in_joint = dist < width / 2
@@ -198,23 +202,41 @@ def make(name, s, r, small=False, log=print):
     # sand in the lows: joints filled to a level, pit floors dusted. By height, never faded.
     local = lib.blur(h, 0.06 / px)
     fill = np.where(in_joint, h + depth * rng.uniform(0.35, 0.8), h)
-    sand_level = np.maximum(h, np.where(in_joint, local - depth * 0.35, h))
+    # arid caprock joints are packed with sand nearly to the brim: only a finger's depth shows
+    brim = rng.uniform(*p.get('jointShowM', [0.005, 0.025]))
+    show = brim * np.clip(1 + 0.6 * lib.spectral(N, tile, 0.1, 1.0, 1.0, seed=18), 0.3, 2.0)
+    sand_level = np.maximum(h, np.where(in_joint, lib.blur(top, 0.02 / px) - R * 0.7 - show, h))
+    del top
     sand_level = np.where(pit_floor & (rng.random() < 2), np.maximum(sand_level, np.minimum(h + 0.006, lib.blur(h, 0.01 / px) - 0.001)), sand_level)
     sand = (sand_level - h) > 0.0005
     grain = lib.spectral(N, tile, 0.001, 0.02, 0.2, seed=14) * 0.0004
     h = np.where(sand, sand_level + grain, h)
     del fill
 
+    # no face steeper than the recipe allows: displacement smears a near-vertical wall into streaks
+    t1 = time.time()
+    h = lib.limit_slope(h.astype(np.float32), px, p.get('maxSlopeDeg', 65))
+    log(f'  slopes limited to {p.get("maxSlopeDeg", 65)} degrees ({time.time() - t1:.0f}s)')
+
     A = s['albedo']
     weath = np.array(A['weathered'], np.float32)
     fr = np.array(A['fresh'], np.float32)
     sd = np.array(A['sandInJoints'], np.float32)
     patina = lib.smoothstep(-1.5, 1.5, lib.spectral(N, tile, 0.05, 1.5, 1.2, seed=15))
-    base = weath[None, None] * (0.85 + 0.3 * patina[..., None])
+    base = weath[None, None] * (0.7 + 0.6 * patina[..., None])
+    # rock varnish in patches on the old, exposed faces: thin, dark brown, glossier
+    vc = A.get('varnishCover', 0.0)
+    if vc > 0:
+        vn = lib.spectral(N, tile, 0.02, 1.0, 1.4, seed=16)
+        thr = np.quantile(vn[::16, ::16], 1 - vc)
+        varn = lib.smoothstep(thr, thr + 0.6, vn) * (1 - fresh)
+        base = base * (1 - varn[..., None]) + np.array(A['varnish'], np.float32)[None, None] * varn[..., None]
+    else:
+        varn = np.zeros((N, N), np.float32)
     base = base * (1 - fresh[..., None]) + fr[None, None] * fresh[..., None]
     base = base * (1 + 0.8 * stex[..., None])
     col = np.where(sand[..., None], sd[None, None] * (1 + 0.15 * stex[..., None]), base)
-    rough = np.where(sand, 0.95, s['roughness'][1] - (s['roughness'][1] - s['roughness'][0]) * fresh).astype(np.float32)
+    rough = np.where(sand, 0.95, s['roughness'][1] - (s['roughness'][1] - s['roughness'][0]) * np.maximum(fresh, 0.6 * varn)).astype(np.float32)
 
     d = lib.out_dir(name if not small else name + '_small')
     meta = {
