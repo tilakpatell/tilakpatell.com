@@ -52,12 +52,25 @@ export const SCATTER = Object.freeze([
 ])
 export const CELL = 40
 
+// Each group's own centre: where it moves to when the land names its site.
+export const GROUPS = Object.freeze({
+  homestead: Object.freeze({ models: ['homestead', 'courtyard', 'vaporator'], x: -530, z: 625 }),
+  town: Object.freeze({ models: ['espahouse'], x: 3570, z: 3165 }),
+})
+
 /**
  * Every placement: { model, x, z, turn, scale }. `share(name, x, z)` is the
  * ground's class share; `bounds` the square to scatter in, half its side.
+ * `sites` ({ homestead, town }: { x, z } in the land's frame, from the land
+ * Houdini made) moves each group, keeping its own layout.
  */
-export function placeProps(share, seed, bounds = 12288) {
-  const out = SITES.map((s) => ({ ...s, scale: 1 }))
+export function placeProps(share, seed, bounds = 12288, sites = {}) {
+  const groupOf = (model) => Object.entries(GROUPS).find(([, g]) => g.models.includes(model))?.[0]
+  const out = SITES.map((s) => {
+    const g = groupOf(s.model)
+    const to = g && sites[g]
+    return to ? { ...s, x: s.x + to.x - GROUPS[g].x, z: s.z + to.z - GROUPS[g].z, scale: 1 } : { ...s, scale: 1 }
+  })
   const cells = Math.floor((2 * bounds) / CELL)
   for (let j = 0; j < cells; j++) {
     for (let i = 0; i < cells; i++) {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { GAME, KEPT, bytesOf, diff, freshGalaxy, gameFiles, hashOf, ignoreBlock, onSite, publishedPath, readManifest, writeManifest } from './asset-manifest.mjs';
+import { BAKES, GAME, KEPT, bytesOf, diff, freshGalaxy, gameFiles, hashOf, ignoreBlock, onSite, publishedPath, readManifest, writeManifest } from './asset-manifest.mjs';
 
 const dirs = [];
 const scratch = () => {
@@ -166,5 +166,27 @@ describe('the published assets’ manifest', () => {
       ['models/galaxy/hulls/interceptor.bin', 'hull', 'interceptor'],
       ['models/galaxy/hulls/xwing.bin', 'hull', 'xwing'],
     ]);
+  });
+
+  it('takes Tatooine’s large files (Ultra cuts, 4K and 8K maps, 16-bit heights) and leaves its small cuts in git', () => {
+    const pub = scratch();
+    for (const f of ['rock.ultra.glb', 'rock.hq.glb', 'rock.glb', 'rock.lo.glb', 'manifest.json']) put(pub, `models/tatooine/${f}`, f);
+    for (const f of ['color.webp', 'color.8k.webp', 'color.2k.webp', 'color.1k.webp', 'height.16.png', 'height.webp', 'height.1k.webp']) put(pub, `textures/tatooine/sand/${f}`, f);
+    put(pub, 'textures/tatooine/index.json', '{}');
+    expect(gameFiles({}, pub, {}).map((f) => [f.path, f.tier])).toEqual([
+      ['models/tatooine/rock.ultra.glb', 'tatooine'],
+      ['textures/tatooine/sand/color.8k.webp', 'tatooine'],
+      ['textures/tatooine/sand/color.webp', 'tatooine'],
+      ['textures/tatooine/sand/height.16.png', 'tatooine'],
+      ['textures/tatooine/sand/height.webp', 'tatooine'],
+    ]);
+  });
+});
+
+describe('the bakes', () => {
+  it('are a list of folders under public/, one a builder, hyperspace among them', () => {
+    expect(Array.isArray(BAKES)).toBe(true);
+    expect(BAKES).toContain('hyperspace');
+    for (const dir of BAKES) expect(dir).toMatch(/^[a-z0-9][a-z0-9/-]*$/);
   });
 });

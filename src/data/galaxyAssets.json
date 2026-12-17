@@ -462215,6 +462215,2616 @@
     "from": "models/galaxy/bf2017/levels/yavin/vehicles.json",
     "tier": "pack"
   },
+  "models/galaxy/bf2017/mos-eisley/auctionhouse_01.glb": {
+    "hash": "c0e77b1ceaf0",
+    "bytes": 81896,
+    "from": "models/galaxy/bf2017/mos-eisley/auctionhouse_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/auctionhouse_01.hq.glb": {
+    "hash": "be728b402171",
+    "bytes": 141976,
+    "from": "models/galaxy/bf2017/mos-eisley/auctionhouse_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/auctionhouse_01.lo.glb": {
+    "hash": "0c0deeb2601d",
+    "bytes": 41980,
+    "from": "models/galaxy/bf2017/mos-eisley/auctionhouse_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/auctionhouse_01.ultra.glb": {
+    "hash": "be728b402171",
+    "bytes": 141976,
+    "from": "models/galaxy/bf2017/mos-eisley/auctionhouse_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.glb": {
+    "hash": "e2263ac0ae7c",
+    "bytes": 187840,
+    "from": "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.hq.glb": {
+    "hash": "dcf275966491",
+    "bytes": 368984,
+    "from": "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.lo.glb": {
+    "hash": "242b02548b4d",
+    "bytes": 93100,
+    "from": "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.ultra.glb": {
+    "hash": "dcf275966491",
+    "bytes": 368984,
+    "from": "models/galaxy/bf2017/mos-eisley/bazaar_dome_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.glb": {
+    "hash": "c064458a448d",
+    "bytes": 55384,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.hq.glb": {
+    "hash": "2bb9fb8b9db1",
+    "bytes": 93544,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.lo.glb": {
+    "hash": "1a215c55f238",
+    "bytes": 31988,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.ultra.glb": {
+    "hash": "2bb9fb8b9db1",
+    "bytes": 93544,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_dome_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.glb": {
+    "hash": "4c5ff3ac6030",
+    "bytes": 65064,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.hq.glb": {
+    "hash": "27e80ce0fbac",
+    "bytes": 103336,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.lo.glb": {
+    "hash": "449777967299",
+    "bytes": 38176,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.ultra.glb": {
+    "hash": "27e80ce0fbac",
+    "bytes": 103336,
+    "from": "models/galaxy/bf2017/mos-eisley/cantina_01_exterior_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01.glb": {
+    "hash": "98ce4fbf792e",
+    "bytes": 236396,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01.hq.glb": {
+    "hash": "ffdf831f8346",
+    "bytes": 337632,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01.lo.glb": {
+    "hash": "e8a5dada7700",
+    "bytes": 170556,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01.ultra.glb": {
+    "hash": "ffdf831f8346",
+    "bytes": 337632,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.glb": {
+    "hash": "6cd71643af6d",
+    "bytes": 23712,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.hq.glb": {
+    "hash": "0ae37f0737e0",
+    "bytes": 36428,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.lo.glb": {
+    "hash": "f7bb6025a3f5",
+    "bytes": 11660,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.ultra.glb": {
+    "hash": "0ae37f0737e0",
+    "bytes": 36428,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.glb": {
+    "hash": "375aae087797",
+    "bytes": 86328,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.hq.glb": {
+    "hash": "c01489a63cd7",
+    "bytes": 154140,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.lo.glb": {
+    "hash": "73aec00dfd54",
+    "bytes": 44144,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.ultra.glb": {
+    "hash": "c01489a63cd7",
+    "bytes": 154140,
+    "from": "models/galaxy/bf2017/mos-eisley/dockingbay_01_floor_landingpad.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_01a.glb": {
+    "hash": "0d8c9d0c6b19",
+    "bytes": 47728,
+    "from": "models/galaxy/bf2017/mos-eisley/house_01a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_01a.hq.glb": {
+    "hash": "575e1c8a37a5",
+    "bytes": 238544,
+    "from": "models/galaxy/bf2017/mos-eisley/house_01a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_01a.lo.glb": {
+    "hash": "a08d6e8d04e5",
+    "bytes": 36316,
+    "from": "models/galaxy/bf2017/mos-eisley/house_01a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_01a.ultra.glb": {
+    "hash": "575e1c8a37a5",
+    "bytes": 238544,
+    "from": "models/galaxy/bf2017/mos-eisley/house_01a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.glb": {
+    "hash": "1a138680b572",
+    "bytes": 8516,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.hq.glb": {
+    "hash": "f0e0424c9e33",
+    "bytes": 14176,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.lo.glb": {
+    "hash": "9e0c88ed1864",
+    "bytes": 8516,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.ultra.glb": {
+    "hash": "f0e0424c9e33",
+    "bytes": 14176,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_toptapered.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.glb": {
+    "hash": "9d23b232b2d3",
+    "bytes": 11044,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.hq.glb": {
+    "hash": "7f3e7ca10609",
+    "bytes": 11036,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.lo.glb": {
+    "hash": "4642c1efa5b9",
+    "bytes": 11044,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.ultra.glb": {
+    "hash": "7f3e7ca10609",
+    "bytes": 11036,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasestraight.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.glb": {
+    "hash": "f4c4d467872a",
+    "bytes": 6024,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.hq.glb": {
+    "hash": "62a06b504c33",
+    "bytes": 13644,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.lo.glb": {
+    "hash": "c6da5e7382bb",
+    "bytes": 6024,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.ultra.glb": {
+    "hash": "62a06b504c33",
+    "bytes": 13644,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02a_widebasetapered.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.glb": {
+    "hash": "fb04f7593672",
+    "bytes": 4284,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.hq.glb": {
+    "hash": "16e8c4cd4a20",
+    "bytes": 11424,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.lo.glb": {
+    "hash": "62ce0d4d1470",
+    "bytes": 4284,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.ultra.glb": {
+    "hash": "16e8c4cd4a20",
+    "bytes": 11424,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasestraight.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.glb": {
+    "hash": "39457d975a5a",
+    "bytes": 5612,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.hq.glb": {
+    "hash": "337f198acde4",
+    "bytes": 12016,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.lo.glb": {
+    "hash": "193f8eb27a09",
+    "bytes": 5612,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.ultra.glb": {
+    "hash": "337f198acde4",
+    "bytes": 12016,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02b_widebasetapered.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.glb": {
+    "hash": "91dae2a65482",
+    "bytes": 4588,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.hq.glb": {
+    "hash": "0e289a45b594",
+    "bytes": 11940,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.lo.glb": {
+    "hash": "2bfa9a34de55",
+    "bytes": 4588,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.ultra.glb": {
+    "hash": "0e289a45b594",
+    "bytes": 11940,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasestraight.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.glb": {
+    "hash": "7c5d2b43fe48",
+    "bytes": 4620,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.hq.glb": {
+    "hash": "3ac64e1f6821",
+    "bytes": 9660,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.lo.glb": {
+    "hash": "c29998b2b739",
+    "bytes": 4620,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.ultra.glb": {
+    "hash": "3ac64e1f6821",
+    "bytes": 9660,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02c_widebasetapered.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.glb": {
+    "hash": "39431d834b9d",
+    "bytes": 4232,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.hq.glb": {
+    "hash": "6243a9fb7c0a",
+    "bytes": 9600,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.lo.glb": {
+    "hash": "41fb1f54d119",
+    "bytes": 4232,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.ultra.glb": {
+    "hash": "6243a9fb7c0a",
+    "bytes": 9600,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasestraight.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.glb": {
+    "hash": "f5fc6235f335",
+    "bytes": 4156,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.hq.glb": {
+    "hash": "3c9d7336908e",
+    "bytes": 8156,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.lo.glb": {
+    "hash": "959f6ea204a7",
+    "bytes": 4156,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.ultra.glb": {
+    "hash": "3c9d7336908e",
+    "bytes": 8156,
+    "from": "models/galaxy/bf2017/mos-eisley/house_02d_widebasetapered.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.glb": {
+    "hash": "1ad588d2227c",
+    "bytes": 98048,
+    "from": "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.hq.glb": {
+    "hash": "7875c7107b00",
+    "bytes": 169804,
+    "from": "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.lo.glb": {
+    "hash": "041941d688f1",
+    "bytes": 54616,
+    "from": "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.ultra.glb": {
+    "hash": "7875c7107b00",
+    "bytes": 169804,
+    "from": "models/galaxy/bf2017/mos-eisley/junkyardhouse_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/manifest.json": {
+    "hash": "d11c071eb9df",
+    "bytes": 46228,
+    "from": "models/galaxy/bf2017/mos-eisley/manifest.json",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.glb": {
+    "hash": "fb8b696b8aef",
+    "bytes": 9028,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.hq.glb": {
+    "hash": "97d02acacd3f",
+    "bytes": 19500,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.lo.glb": {
+    "hash": "c368999bf149",
+    "bytes": 5340,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.ultra.glb": {
+    "hash": "97d02acacd3f",
+    "bytes": 19500,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_01a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.glb": {
+    "hash": "3b89518989ef",
+    "bytes": 80272,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.hq.glb": {
+    "hash": "6f7995a16375",
+    "bytes": 146024,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.lo.glb": {
+    "hash": "10aea4e5068c",
+    "bytes": 45312,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.ultra.glb": {
+    "hash": "6f7995a16375",
+    "bytes": 146024,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dockingbay_02a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.glb": {
+    "hash": "6eaedcb00337",
+    "bytes": 9128,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.hq.glb": {
+    "hash": "db87a3bae037",
+    "bytes": 19092,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.lo.glb": {
+    "hash": "f037cdb025aa",
+    "bytes": 6328,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.ultra.glb": {
+    "hash": "db87a3bae037",
+    "bytes": 19092,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_01a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.glb": {
+    "hash": "5f5e6ccd50c6",
+    "bytes": 13460,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.hq.glb": {
+    "hash": "bf0783177cf0",
+    "bytes": 22736,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.lo.glb": {
+    "hash": "fd06a4fd1332",
+    "bytes": 9936,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.ultra.glb": {
+    "hash": "bf0783177cf0",
+    "bytes": 22736,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_02a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.glb": {
+    "hash": "9d5564987414",
+    "bytes": 33412,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.hq.glb": {
+    "hash": "1fc681803055",
+    "bytes": 60640,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.lo.glb": {
+    "hash": "a95693cfefdf",
+    "bytes": 20572,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.ultra.glb": {
+    "hash": "1fc681803055",
+    "bytes": 60640,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_dome_03a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.glb": {
+    "hash": "d9104d7b316c",
+    "bytes": 20492,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.hq.glb": {
+    "hash": "dadd01b6506e",
+    "bytes": 31124,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.lo.glb": {
+    "hash": "f5a3c5172a2e",
+    "bytes": 14572,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.ultra.glb": {
+    "hash": "dadd01b6506e",
+    "bytes": 31124,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.glb": {
+    "hash": "a2329af56128",
+    "bytes": 15248,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.hq.glb": {
+    "hash": "50757ebbf289",
+    "bytes": 24124,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.lo.glb": {
+    "hash": "28dadefe17a5",
+    "bytes": 9836,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.ultra.glb": {
+    "hash": "50757ebbf289",
+    "bytes": 24124,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02b.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.glb": {
+    "hash": "d0f36cc92ef7",
+    "bytes": 11380,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.hq.glb": {
+    "hash": "ca052ae398a6",
+    "bytes": 17944,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.lo.glb": {
+    "hash": "57ed3c17811f",
+    "bytes": 7400,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.ultra.glb": {
+    "hash": "ca052ae398a6",
+    "bytes": 17944,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02c.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.glb": {
+    "hash": "1a146c8f26df",
+    "bytes": 5928,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.hq.glb": {
+    "hash": "56bd64d6e19c",
+    "bytes": 10808,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.lo.glb": {
+    "hash": "1b382e2718c5",
+    "bytes": 4848,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.ultra.glb": {
+    "hash": "56bd64d6e19c",
+    "bytes": 10808,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02d.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.glb": {
+    "hash": "c60c20ebae40",
+    "bytes": 7760,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.hq.glb": {
+    "hash": "5096ca1dd470",
+    "bytes": 12068,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.lo.glb": {
+    "hash": "9ebd9bcc9ff8",
+    "bytes": 5736,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.ultra.glb": {
+    "hash": "5096ca1dd470",
+    "bytes": 12068,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02f.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.glb": {
+    "hash": "15ad74001fbe",
+    "bytes": 14952,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.hq.glb": {
+    "hash": "2ef280eec67d",
+    "bytes": 23096,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.lo.glb": {
+    "hash": "ccda65c5ea66",
+    "bytes": 9428,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.ultra.glb": {
+    "hash": "2ef280eec67d",
+    "bytes": 23096,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02h.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.glb": {
+    "hash": "c6679e56f18c",
+    "bytes": 5836,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.hq.glb": {
+    "hash": "1b9fe9260f3a",
+    "bytes": 11172,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.lo.glb": {
+    "hash": "55f2ab7e8b99",
+    "bytes": 4700,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.ultra.glb": {
+    "hash": "1b9fe9260f3a",
+    "bytes": 11172,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02i.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.glb": {
+    "hash": "9b9e1f698dd0",
+    "bytes": 15600,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.hq.glb": {
+    "hash": "1e16d2e5fa39",
+    "bytes": 24144,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.lo.glb": {
+    "hash": "34be5f45a59c",
+    "bytes": 10504,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.ultra.glb": {
+    "hash": "1e16d2e5fa39",
+    "bytes": 24144,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_02j.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.glb": {
+    "hash": "bc177fab30ed",
+    "bytes": 56960,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.hq.glb": {
+    "hash": "ba5c4fc0a33a",
+    "bytes": 90348,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.lo.glb": {
+    "hash": "7144521d357c",
+    "bytes": 34896,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.ultra.glb": {
+    "hash": "ba5c4fc0a33a",
+    "bytes": 90348,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_03a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04.glb": {
+    "hash": "2b8461fa70b3",
+    "bytes": 42564,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04.hq.glb": {
+    "hash": "507fc378a9dd",
+    "bytes": 64752,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04.lo.glb": {
+    "hash": "7aec5cfb5bc4",
+    "bytes": 25604,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04.ultra.glb": {
+    "hash": "507fc378a9dd",
+    "bytes": 64752,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.glb": {
+    "hash": "c0cea08408d2",
+    "bytes": 10360,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.hq.glb": {
+    "hash": "ba49175564d3",
+    "bytes": 14408,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.lo.glb": {
+    "hash": "0ee9e30df8c0",
+    "bytes": 7116,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.ultra.glb": {
+    "hash": "ba49175564d3",
+    "bytes": 14408,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.glb": {
+    "hash": "4f7ab2e54b33",
+    "bytes": 13088,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.hq.glb": {
+    "hash": "5e1caac51d1b",
+    "bytes": 18164,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.lo.glb": {
+    "hash": "7aeaebff2e08",
+    "bytes": 9244,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.ultra.glb": {
+    "hash": "5e1caac51d1b",
+    "bytes": 18164,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_04_addon_02.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.glb": {
+    "hash": "bfff132cd76a",
+    "bytes": 6268,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.hq.glb": {
+    "hash": "f9b6d85d497f",
+    "bytes": 9408,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.lo.glb": {
+    "hash": "5bf4a0864434",
+    "bytes": 5324,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.ultra.glb": {
+    "hash": "f9b6d85d497f",
+    "bytes": 9408,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_pillar_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.glb": {
+    "hash": "1144d07eb8be",
+    "bytes": 9360,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.hq.glb": {
+    "hash": "751820500866",
+    "bytes": 14856,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.lo.glb": {
+    "hash": "84065b33a8bc",
+    "bytes": 5920,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.ultra.glb": {
+    "hash": "751820500866",
+    "bytes": 14856,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_house_trim_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.glb": {
+    "hash": "758e06265863",
+    "bytes": 17568,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.hq.glb": {
+    "hash": "e848fce72929",
+    "bytes": 30800,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.lo.glb": {
+    "hash": "cc2c58edd35a",
+    "bytes": 11640,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.ultra.glb": {
+    "hash": "e848fce72929",
+    "bytes": 30800,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_01a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.glb": {
+    "hash": "257e898aedd0",
+    "bytes": 13712,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.hq.glb": {
+    "hash": "83e2406f147f",
+    "bytes": 23320,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.lo.glb": {
+    "hash": "16fab7b80c6f",
+    "bytes": 9400,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.ultra.glb": {
+    "hash": "83e2406f147f",
+    "bytes": 23320,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_02a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.glb": {
+    "hash": "7ef17a44b93e",
+    "bytes": 7760,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.hq.glb": {
+    "hash": "e134066eb871",
+    "bytes": 10696,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.lo.glb": {
+    "hash": "2f8efb52ee8c",
+    "bytes": 5468,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.ultra.glb": {
+    "hash": "e134066eb871",
+    "bytes": 10696,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_03a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.glb": {
+    "hash": "54b524296792",
+    "bytes": 16824,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.hq.glb": {
+    "hash": "a9dd13c027d9",
+    "bytes": 28384,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.lo.glb": {
+    "hash": "4622e6685e65",
+    "bytes": 10384,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.ultra.glb": {
+    "hash": "a9dd13c027d9",
+    "bytes": 28384,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_04a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.glb": {
+    "hash": "cba8c3745233",
+    "bytes": 48324,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.hq.glb": {
+    "hash": "f30d35001dae",
+    "bytes": 82416,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.lo.glb": {
+    "hash": "d80039460e94",
+    "bytes": 33036,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.ultra.glb": {
+    "hash": "f30d35001dae",
+    "bytes": 82416,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_05.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.glb": {
+    "hash": "41d2b128d89e",
+    "bytes": 62568,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.hq.glb": {
+    "hash": "ab0371573369",
+    "bytes": 94920,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.lo.glb": {
+    "hash": "5c3fa7c5f532",
+    "bytes": 36880,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.ultra.glb": {
+    "hash": "ab0371573369",
+    "bytes": 94920,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_06a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.glb": {
+    "hash": "271eb5049b26",
+    "bytes": 35940,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.hq.glb": {
+    "hash": "151cb2a55120",
+    "bytes": 61540,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.lo.glb": {
+    "hash": "b437feefa82a",
+    "bytes": 23976,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.ultra.glb": {
+    "hash": "151cb2a55120",
+    "bytes": 61540,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_09a.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.glb": {
+    "hash": "c0183a445947",
+    "bytes": 15672,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.hq.glb": {
+    "hash": "1b41a85411ba",
+    "bytes": 28776,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.lo.glb": {
+    "hash": "022dd7f0258f",
+    "bytes": 7808,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.ultra.glb": {
+    "hash": "1b41a85411ba",
+    "bytes": 28776,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.glb": {
+    "hash": "3b986207711d",
+    "bytes": 11944,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.hq.glb": {
+    "hash": "9b846539533e",
+    "bytes": 19668,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.lo.glb": {
+    "hash": "08090bcb2a9f",
+    "bytes": 8356,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.ultra.glb": {
+    "hash": "9b846539533e",
+    "bytes": 19668,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_02.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.glb": {
+    "hash": "28fcb39f1f02",
+    "bytes": 13724,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.hq.glb": {
+    "hash": "b15867de741b",
+    "bytes": 26632,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.lo.glb": {
+    "hash": "bfeb8ca60682",
+    "bytes": 9152,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.ultra.glb": {
+    "hash": "b15867de741b",
+    "bytes": 26632,
+    "from": "models/galaxy/bf2017/mos-eisley/moseisley_tower_top_03.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.1k.webp": {
+    "hash": "17a4ddb865ba",
+    "bytes": 188384,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.2k.webp": {
+    "hash": "6dd97a446e56",
+    "bytes": 623054,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.webp": {
+    "hash": "3acefdddf844",
+    "bytes": 2214072,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.1k.webp": {
+    "hash": "8dfff4af348f",
+    "bytes": 184322,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.2k.webp": {
+    "hash": "6ea9337d38d1",
+    "bytes": 537924,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.webp": {
+    "hash": "8cbc7fd6b9d7",
+    "bytes": 1406844,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.1k.webp": {
+    "hash": "8ad1cf089932",
+    "bytes": 144632,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.2k.webp": {
+    "hash": "e8ae0e666f64",
+    "bytes": 568420,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.webp": {
+    "hash": "d6cac50432e7",
+    "bytes": 2258442,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/m_windowshutters_01.paintedmetal.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.color.webp": {
+    "hash": "2e7dbec75f0f",
+    "bytes": 1899528,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.normal.webp": {
+    "hash": "ee589592806b",
+    "bytes": 7681806,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.orm.webp": {
+    "hash": "7b38b9ab7680",
+    "bytes": 452234,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_auctionhouse_01_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.color.webp": {
+    "hash": "255bd919f3b6",
+    "bytes": 2488700,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.normal.webp": {
+    "hash": "4b0059874bea",
+    "bytes": 8209058,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.orm.webp": {
+    "hash": "5749f24d1d4f",
+    "bytes": 583858,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_bazaar_dome_01_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.1k.webp": {
+    "hash": "250d1ddac63e",
+    "bytes": 71060,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.2k.webp": {
+    "hash": "19466d6308b7",
+    "bytes": 240254,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.webp": {
+    "hash": "92fa1f81d1af",
+    "bytes": 1761138,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.1k.webp": {
+    "hash": "632ff743b6d2",
+    "bytes": 300382,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.2k.webp": {
+    "hash": "1579cf76c134",
+    "bytes": 1482802,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.webp": {
+    "hash": "39522133e16d",
+    "bytes": 7638526,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.1k.webp": {
+    "hash": "7c24e7bf1144",
+    "bytes": 17080,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.2k.webp": {
+    "hash": "86ebc2d76c21",
+    "bytes": 71248,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.webp": {
+    "hash": "ee5f4f2dd4e4",
+    "bytes": 340072,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_dome_a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.color.webp": {
+    "hash": "62108ed40f8d",
+    "bytes": 1887992,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.normal.webp": {
+    "hash": "e87492654e25",
+    "bytes": 7526296,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.orm.webp": {
+    "hash": "8050c505c43d",
+    "bytes": 563740,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_cantina_01_exterior_a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.1k.webp": {
+    "hash": "0d76a2d1a342",
+    "bytes": 138810,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.2k.webp": {
+    "hash": "bc02326d97c0",
+    "bytes": 426922,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.webp": {
+    "hash": "5d14d4e8882c",
+    "bytes": 2504972,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.1k.webp": {
+    "hash": "1b8c1182e324",
+    "bytes": 193628,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.2k.webp": {
+    "hash": "719ea76d9e5c",
+    "bytes": 1455118,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.webp": {
+    "hash": "59ce764e8ab3",
+    "bytes": 8123148,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.1k.webp": {
+    "hash": "98a51cda3ea1",
+    "bytes": 70160,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.2k.webp": {
+    "hash": "63a87ef9f80c",
+    "bytes": 197986,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.webp": {
+    "hash": "b371c5fc5ec1",
+    "bytes": 617400,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.1k.webp": {
+    "hash": "e34e570588c3",
+    "bytes": 92758,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.2k.webp": {
+    "hash": "2edb50687fe2",
+    "bytes": 245320,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.webp": {
+    "hash": "e7377b82a435",
+    "bytes": 942106,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.1k.webp": {
+    "hash": "36dba1565a98",
+    "bytes": 310056,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.2k.webp": {
+    "hash": "b0d333cb8a13",
+    "bytes": 1260406,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.webp": {
+    "hash": "e8453159e243",
+    "bytes": 6846006,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.1k.webp": {
+    "hash": "49e5c6f34750",
+    "bytes": 40494,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.2k.webp": {
+    "hash": "fe373c7c2d44",
+    "bytes": 124278,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.webp": {
+    "hash": "c204f2e6beb1",
+    "bytes": 380814,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_floor_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_grating_cs.color.1k.webp": {
+    "hash": "48d0277e9e28",
+    "bytes": 309632,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_grating_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_grating_cs.normal.1k.webp": {
+    "hash": "f8baa42b7760",
+    "bytes": 21418,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_grating_cs.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.1k.webp": {
+    "hash": "d82e0be3d8a5",
+    "bytes": 57352,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.2k.webp": {
+    "hash": "586b343c83d0",
+    "bytes": 188884,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.webp": {
+    "hash": "cef21cb50bef",
+    "bytes": 1157520,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.1k.webp": {
+    "hash": "2d1180c34910",
+    "bytes": 286086,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.2k.webp": {
+    "hash": "c165ecd4afa8",
+    "bytes": 1234462,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.webp": {
+    "hash": "dd44923f9190",
+    "bytes": 6787926,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.1k.webp": {
+    "hash": "e00140e1086d",
+    "bytes": 41030,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.2k.webp": {
+    "hash": "1c3767b34fb5",
+    "bytes": 113980,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.webp": {
+    "hash": "f4a5132ce813",
+    "bytes": 340800,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_01_landingpad_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_decals_01_c.color.1k.webp": {
+    "hash": "199d3c46b2fb",
+    "bytes": 547856,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_dockingbay_decals_01_c.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.1k.webp": {
+    "hash": "068f8d581fd1",
+    "bytes": 156898,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.2k.webp": {
+    "hash": "cdc51d8cb580",
+    "bytes": 475746,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.webp": {
+    "hash": "d48b149726fe",
+    "bytes": 2397632,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.1k.webp": {
+    "hash": "342e37e350f8",
+    "bytes": 335468,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.2k.webp": {
+    "hash": "d491e82770e8",
+    "bytes": 1420322,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.webp": {
+    "hash": "d8ba5af8a478",
+    "bytes": 7373486,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.1k.webp": {
+    "hash": "957dbe55ce0e",
+    "bytes": 77024,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.2k.webp": {
+    "hash": "3c4c044137c9",
+    "bytes": 223424,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.webp": {
+    "hash": "bbcbe8df5900",
+    "bytes": 574256,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_house_01a_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.1k.webp": {
+    "hash": "3c78f1ec03cc",
+    "bytes": 101798,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.2k.webp": {
+    "hash": "c14009c2fbcc",
+    "bytes": 335306,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.webp": {
+    "hash": "5c030ac6c3a6",
+    "bytes": 2244212,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.1k.webp": {
+    "hash": "b5df96ad1aa0",
+    "bytes": 282102,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.2k.webp": {
+    "hash": "45c3a1df421d",
+    "bytes": 1483770,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.webp": {
+    "hash": "7a995f3ec05a",
+    "bytes": 7663170,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.1k.webp": {
+    "hash": "014e8b133821",
+    "bytes": 55714,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.2k.webp": {
+    "hash": "4f380aa79658",
+    "bytes": 149188,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.webp": {
+    "hash": "ffe91c696df4",
+    "bytes": 501028,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_housemodules_02_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.1k.webp": {
+    "hash": "79c540f98828",
+    "bytes": 90814,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.2k.webp": {
+    "hash": "ad24667b7a85",
+    "bytes": 293536,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.webp": {
+    "hash": "dde9c3c4bde6",
+    "bytes": 1558790,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.1k.webp": {
+    "hash": "8cc7ac1a153a",
+    "bytes": 271278,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.2k.webp": {
+    "hash": "deb42f26cafb",
+    "bytes": 1477956,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.webp": {
+    "hash": "7dd445284c78",
+    "bytes": 7529406,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.1k.webp": {
+    "hash": "1e5e192e12e2",
+    "bytes": 34536,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.2k.webp": {
+    "hash": "d65d3fa43875",
+    "bytes": 109098,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.webp": {
+    "hash": "1ba131989492",
+    "bytes": 428352,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_junkyardhouse_01_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.color.webp": {
+    "hash": "3898a1179793",
+    "bytes": 2042292,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.normal.webp": {
+    "hash": "606cb8b98a90",
+    "bytes": 7582264,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.orm.webp": {
+    "hash": "3ac8bbb25ae6",
+    "bytes": 503976,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_01a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.color.webp": {
+    "hash": "6c36e11c820c",
+    "bytes": 1832332,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.normal.webp": {
+    "hash": "97aa3a7fb42a",
+    "bytes": 7721358,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.orm.webp": {
+    "hash": "899afbe11eaa",
+    "bytes": 449894,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_meatal_cs.color.1k.webp": {
+    "hash": "74335d5999a8",
+    "bytes": 809172,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_meatal_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_meatal_cs.normal.1k.webp": {
+    "hash": "4efa66346f07",
+    "bytes": 33510,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dockingbay_02a_meatal_cs.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.1k.webp": {
+    "hash": "67c15144fa79",
+    "bytes": 112990,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.2k.webp": {
+    "hash": "3da73d48c796",
+    "bytes": 354316,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.webp": {
+    "hash": "b633e976c8a2",
+    "bytes": 2115712,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.1k.webp": {
+    "hash": "05418b5468cc",
+    "bytes": 293156,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.2k.webp": {
+    "hash": "5af54fa79207",
+    "bytes": 1462876,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.webp": {
+    "hash": "afc027634308",
+    "bytes": 7655378,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.1k.webp": {
+    "hash": "2742bfde731b",
+    "bytes": 59558,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.2k.webp": {
+    "hash": "72a09a7df379",
+    "bytes": 167272,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.webp": {
+    "hash": "7083f91b94e7",
+    "bytes": 508800,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_02a_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.1k.webp": {
+    "hash": "ee7f50416123",
+    "bytes": 74322,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.2k.webp": {
+    "hash": "6fd97caa3f66",
+    "bytes": 219442,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.webp": {
+    "hash": "c31840630f91",
+    "bytes": 1358904,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.1k.webp": {
+    "hash": "3c3d19a7b817",
+    "bytes": 307214,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.2k.webp": {
+    "hash": "7e05db79bfe7",
+    "bytes": 1451582,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.webp": {
+    "hash": "905ddb04b4d1",
+    "bytes": 7254342,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.1k.webp": {
+    "hash": "80487796ed67",
+    "bytes": 43458,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.2k.webp": {
+    "hash": "a7d93a0f2271",
+    "bytes": 121770,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.webp": {
+    "hash": "10beabfc544f",
+    "bytes": 435480,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_dome_03a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.1k.webp": {
+    "hash": "26c2f97cba7f",
+    "bytes": 102568,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.2k.webp": {
+    "hash": "1e742d4bee60",
+    "bytes": 339880,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.webp": {
+    "hash": "7e173e92dc75",
+    "bytes": 2188942,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.1k.webp": {
+    "hash": "bbf17c9f2892",
+    "bytes": 309166,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.2k.webp": {
+    "hash": "803c6bfe531b",
+    "bytes": 1464656,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.webp": {
+    "hash": "a5844df0349c",
+    "bytes": 7552600,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.1k.webp": {
+    "hash": "564c78b9dabd",
+    "bytes": 60484,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.2k.webp": {
+    "hash": "a4a9b2f12245",
+    "bytes": 185128,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.webp": {
+    "hash": "366d2aab86ff",
+    "bytes": 529260,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_02_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.1k.webp": {
+    "hash": "ee2ad30b57e2",
+    "bytes": 94720,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.2k.webp": {
+    "hash": "75028daf356d",
+    "bytes": 320458,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.webp": {
+    "hash": "4500618bf219",
+    "bytes": 2262564,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.1k.webp": {
+    "hash": "ddd082853a04",
+    "bytes": 338956,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.2k.webp": {
+    "hash": "45df0a6c3391",
+    "bytes": 1484562,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.webp": {
+    "hash": "19ba1f9d3b56",
+    "bytes": 7583322,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.1k.webp": {
+    "hash": "d1a03b3a22fe",
+    "bytes": 65030,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.2k.webp": {
+    "hash": "3ef75b28db54",
+    "bytes": 181462,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.webp": {
+    "hash": "7b5902e892ea",
+    "bytes": 514652,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_03a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.1k.webp": {
+    "hash": "f4ce57a36f2f",
+    "bytes": 120042,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.2k.webp": {
+    "hash": "97fd739f4012",
+    "bytes": 391740,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.webp": {
+    "hash": "ed3863dba924",
+    "bytes": 2456868,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.1k.webp": {
+    "hash": "db5150eff9e6",
+    "bytes": 309978,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.2k.webp": {
+    "hash": "c269cc09d524",
+    "bytes": 1477774,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.webp": {
+    "hash": "25cf1df3136a",
+    "bytes": 7806898,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.1k.webp": {
+    "hash": "f56a9a29e12c",
+    "bytes": 60554,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.2k.webp": {
+    "hash": "66509caab6df",
+    "bytes": 170862,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.webp": {
+    "hash": "0ee84d3513b5",
+    "bytes": 534140,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_house_04_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.1k.webp": {
+    "hash": "dfbea380177b",
+    "bytes": 55062,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.2k.webp": {
+    "hash": "99c195e2dee5",
+    "bytes": 179192,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.webp": {
+    "hash": "58acf6758274",
+    "bytes": 1273326,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.1k.webp": {
+    "hash": "6abfdeddf891",
+    "bytes": 300092,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.2k.webp": {
+    "hash": "caf8f7654ae9",
+    "bytes": 1281000,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.webp": {
+    "hash": "d3548c0e0f96",
+    "bytes": 6914504,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.1k.webp": {
+    "hash": "6e08e94fe609",
+    "bytes": 24338,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.2k.webp": {
+    "hash": "b52c812dfc0a",
+    "bytes": 93330,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.webp": {
+    "hash": "59feeaff2bac",
+    "bytes": 321198,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_01_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.1k.webp": {
+    "hash": "9bf7fb78864c",
+    "bytes": 66654,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.2k.webp": {
+    "hash": "17bb9fb48653",
+    "bytes": 255644,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.webp": {
+    "hash": "0cf200252c6d",
+    "bytes": 2202660,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.1k.webp": {
+    "hash": "a5ac4d073708",
+    "bytes": 319716,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.2k.webp": {
+    "hash": "ad61a34ff928",
+    "bytes": 1444704,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.webp": {
+    "hash": "2d49edfcc8df",
+    "bytes": 7621244,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.1k.webp": {
+    "hash": "1fb6d65fb363",
+    "bytes": 31230,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.2k.webp": {
+    "hash": "e774a8cc45d8",
+    "bytes": 108894,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.webp": {
+    "hash": "d086cb0fa50a",
+    "bytes": 395320,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_02a_c.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.color.webp": {
+    "hash": "7671b90036e8",
+    "bytes": 2222858,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.normal.webp": {
+    "hash": "9db36ceec052",
+    "bytes": 7680076,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.orm.webp": {
+    "hash": "e7460cf5049c",
+    "bytes": 438468,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_04a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.color.webp": {
+    "hash": "7828cf2d64af",
+    "bytes": 2296966,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.normal.webp": {
+    "hash": "7922e7517d21",
+    "bytes": 7893298,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.orm.webp": {
+    "hash": "6bdfb0ab3f71",
+    "bytes": 458454,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_window_cs.color.1k.webp": {
+    "hash": "da1d4f96aa02",
+    "bytes": 259042,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_window_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_window_cs.normal.1k.webp": {
+    "hash": "00841e25a7ea",
+    "bytes": 65728,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_05_window_cs.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.color.webp": {
+    "hash": "282a72cb7025",
+    "bytes": 1840948,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.normal.webp": {
+    "hash": "522382bb3a02",
+    "bytes": 7697718,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.orm.webp": {
+    "hash": "506f61de0f31",
+    "bytes": 447280,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_06a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.1k.webp": {
+    "hash": "405e27d2a460",
+    "bytes": 100942,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.2k.webp": {
+    "hash": "30fdd6d738d9",
+    "bytes": 311764,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.webp": {
+    "hash": "04748eaf3013",
+    "bytes": 2162560,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.1k.webp": {
+    "hash": "9f340d76fc91",
+    "bytes": 280590,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.2k.webp": {
+    "hash": "8aa7f6546852",
+    "bytes": 1529468,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.webp": {
+    "hash": "ff7c0aafd675",
+    "bytes": 8100262,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.1k.webp": {
+    "hash": "321e802a8509",
+    "bytes": 41622,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.2k.webp": {
+    "hash": "20fbbab34bf9",
+    "bytes": 122700,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.webp": {
+    "hash": "38dd1928fdc0",
+    "bytes": 462812,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_moseisley_tower_09a_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_rollerdoor_01_cs.color.1k.webp": {
+    "hash": "cf8afb724206",
+    "bytes": 858314,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_rollerdoor_01_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_rollerdoor_01_cs.normal.1k.webp": {
+    "hash": "c13ddc96abc8",
+    "bytes": 49744,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_rollerdoor_01_cs.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.1k.webp": {
+    "hash": "264844fc666d",
+    "bytes": 46016,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.2k.webp": {
+    "hash": "737622d8a532",
+    "bytes": 174084,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.webp": {
+    "hash": "172464a58eff",
+    "bytes": 1727770,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.1k.webp": {
+    "hash": "f02354908793",
+    "bytes": 285556,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.2k.webp": {
+    "hash": "626287b234dc",
+    "bytes": 1341080,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.webp": {
+    "hash": "b0b793559931",
+    "bytes": 6859306,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.1k.webp": {
+    "hash": "02deb1bd2a40",
+    "bytes": 28718,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.2k.webp": {
+    "hash": "3316709af0e7",
+    "bytes": 88950,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.webp": {
+    "hash": "caca1e4c715a",
+    "bytes": 271360,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_tat_wall_02_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_arch_door_cs.color.1k.webp": {
+    "hash": "12035b0b35f1",
+    "bytes": 689572,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_arch_door_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.1k.webp": {
+    "hash": "b326688d4401",
+    "bytes": 140076,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.2k.webp": {
+    "hash": "1070555b8267",
+    "bytes": 467490,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.webp": {
+    "hash": "eec9260cc0ba",
+    "bytes": 2718122,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.color.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.1k.webp": {
+    "hash": "1049ba02ced3",
+    "bytes": 324504,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.2k.webp": {
+    "hash": "57fa9cb2fde8",
+    "bytes": 1511488,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.webp": {
+    "hash": "cd318084e7d8",
+    "bytes": 7667404,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.normal.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.1k.webp": {
+    "hash": "f9d867cba751",
+    "bytes": 83146,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.2k.webp": {
+    "hash": "9b7c8fc03e0c",
+    "bytes": 232896,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.2k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.webp": {
+    "hash": "e6b3d82d3bad",
+    "bytes": 653788,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wall_01_cs.adobe.orm.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wood_01_cs.color.1k.webp": {
+    "hash": "412a61469d86",
+    "bytes": 366944,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wood_01_cs.color.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/sheets/t_wood_01_cs.normal.1k.webp": {
+    "hash": "ba94d77eb0e8",
+    "bytes": 183360,
+    "from": "models/galaxy/bf2017/mos-eisley/sheets/t_wood_01_cs.normal.1k.webp",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_256.glb": {
+    "hash": "7014b045bb61",
+    "bytes": 3956,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_256.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_256.hq.glb": {
+    "hash": "0a521cba599d",
+    "bytes": 4476,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_256.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_256.lo.glb": {
+    "hash": "3caff4445ae0",
+    "bytes": 3692,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_256.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_256.ultra.glb": {
+    "hash": "0a521cba599d",
+    "bytes": 4476,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_256.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512.glb": {
+    "hash": "7722ee648119",
+    "bytes": 4048,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512.hq.glb": {
+    "hash": "8ccd9ba368b1",
+    "bytes": 4520,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512.lo.glb": {
+    "hash": "426a90ef6c81",
+    "bytes": 3852,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512.ultra.glb": {
+    "hash": "8ccd9ba368b1",
+    "bytes": 4520,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.glb": {
+    "hash": "e22201da1e8d",
+    "bytes": 8080,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.hq.glb": {
+    "hash": "af90435b3b4e",
+    "bytes": 11956,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.lo.glb": {
+    "hash": "f6784a8765ae",
+    "bytes": 5868,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.ultra.glb": {
+    "hash": "af90435b3b4e",
+    "bytes": 11956,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.glb": {
+    "hash": "03c04726ce3b",
+    "bytes": 9252,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.hq.glb": {
+    "hash": "4273bba4e8e1",
+    "bytes": 13536,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.lo.glb": {
+    "hash": "7ffee0e568d1",
+    "bytes": 6704,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.ultra.glb": {
+    "hash": "4273bba4e8e1",
+    "bytes": 13536,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.glb": {
+    "hash": "a6e3b1a471ed",
+    "bytes": 9100,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.hq.glb": {
+    "hash": "df7fcaf17faa",
+    "bytes": 13548,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.lo.glb": {
+    "hash": "17bcbace5ca6",
+    "bytes": 6720,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.ultra.glb": {
+    "hash": "df7fcaf17faa",
+    "bytes": 13548,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_arch_combined_02.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.glb": {
+    "hash": "4a41c47c859d",
+    "bytes": 4672,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.hq.glb": {
+    "hash": "23893fd839a7",
+    "bytes": 5296,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.lo.glb": {
+    "hash": "1b82c5792a48",
+    "bytes": 4188,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.ultra.glb": {
+    "hash": "23893fd839a7",
+    "bytes": 5296,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_01.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.glb": {
+    "hash": "17951cd1eb92",
+    "bytes": 5108,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.hq.glb": {
+    "hash": "3ca3218ffeb8",
+    "bytes": 5900,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.lo.glb": {
+    "hash": "caa2f381cab9",
+    "bytes": 5108,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.ultra.glb": {
+    "hash": "3ca3218ffeb8",
+    "bytes": 5900,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_02.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.glb": {
+    "hash": "84311ac0332e",
+    "bytes": 5476,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.hq.glb": {
+    "hash": "1d7220a5c119",
+    "bytes": 6456,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.lo.glb": {
+    "hash": "ec8c3ec1a3c8",
+    "bytes": 4664,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.ultra.glb": {
+    "hash": "1d7220a5c119",
+    "bytes": 6456,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_512_combined_03.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.glb": {
+    "hash": "40de74071264",
+    "bytes": 3400,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.hq.glb": {
+    "hash": "e1f78bbd4105",
+    "bytes": 4344,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.lo.glb": {
+    "hash": "40de74071264",
+    "bytes": 3400,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.ultra.glb": {
+    "hash": "e1f78bbd4105",
+    "bytes": 4344,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_door.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.glb": {
+    "hash": "04eb08f5f6b9",
+    "bytes": 6696,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.hq.glb": {
+    "hash": "4295bb784ac3",
+    "bytes": 9336,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.lo.glb": {
+    "hash": "8f6edaf9bf9c",
+    "bytes": 3624,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.ultra.glb": {
+    "hash": "4295bb784ac3",
+    "bytes": 9336,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_arch_doorframe.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_endcap.glb": {
+    "hash": "6c6e122463c9",
+    "bytes": 4564,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_endcap.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_endcap.hq.glb": {
+    "hash": "456caa0870ba",
+    "bytes": 5896,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_endcap.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_endcap.lo.glb": {
+    "hash": "f79d07fe129a",
+    "bytes": 3924,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_endcap.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_endcap.ultra.glb": {
+    "hash": "456caa0870ba",
+    "bytes": 5896,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_endcap.ultra.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.glb": {
+    "hash": "b4c6fb97c40d",
+    "bytes": 5036,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.hq.glb": {
+    "hash": "c659266579b3",
+    "bytes": 6992,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.hq.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.lo.glb": {
+    "hash": "9b2ff6f168d9",
+    "bytes": 4304,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.lo.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.ultra.glb": {
+    "hash": "c659266579b3",
+    "bytes": 6992,
+    "from": "models/galaxy/bf2017/mos-eisley/wall_01_pillar_01.ultra.glb",
+    "tier": "pack"
+  },
   "models/galaxy/bf2017/scenes/hoth-outro.glb": {
     "hash": "201417ead22b",
     "bytes": 230272,
@@ -464849,6 +467459,144 @@
     "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
     "tier": "surface"
   },
+  "models/tatooine/boulder1.ultra.glb": {
+    "hash": "78a666b1a5f9",
+    "bytes": 4492076,
+    "from": "models/tatooine/boulder1.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/boulder2.ultra.glb": {
+    "hash": "5d7dd9572163",
+    "bytes": 6367912,
+    "from": "models/tatooine/boulder2.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/courtyard.ultra.glb": {
+    "hash": "54a06cf853f0",
+    "bytes": 10740076,
+    "from": "models/tatooine/courtyard.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/dockingbay.ultra.glb": {
+    "hash": "17d80665494c",
+    "bytes": 12761660,
+    "from": "models/tatooine/dockingbay.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleyarch.ultra.glb": {
+    "hash": "93b85db545c5",
+    "bytes": 14185660,
+    "from": "models/tatooine/eisleyarch.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleydome.ultra.glb": {
+    "hash": "6edae74dc266",
+    "bytes": 10159584,
+    "from": "models/tatooine/eisleydome.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/eisleytower.ultra.glb": {
+    "hash": "5dc3bf0fe882",
+    "bytes": 5357592,
+    "from": "models/tatooine/eisleytower.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/espahouse.ultra.glb": {
+    "hash": "255350ea59aa",
+    "bytes": 3913268,
+    "from": "models/tatooine/espahouse.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/gx8.ultra.glb": {
+    "hash": "a94cd4a80e77",
+    "bytes": 10448168,
+    "from": "models/tatooine/gx8.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/homestead.ultra.glb": {
+    "hash": "027c89703b70",
+    "bytes": 6098404,
+    "from": "models/tatooine/homestead.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/honeycomb.ultra.glb": {
+    "hash": "c197af6b2d47",
+    "bytes": 24983328,
+    "from": "models/tatooine/honeycomb.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/junk.ultra.glb": {
+    "hash": "d3eb10fc4abd",
+    "bytes": 16394116,
+    "from": "models/tatooine/junk.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/krayt.ultra.glb": {
+    "hash": "c2cc8492130b",
+    "bytes": 15245800,
+    "from": "models/tatooine/krayt.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/podengine.ultra.glb": {
+    "hash": "38dce34b3f91",
+    "bytes": 15585608,
+    "from": "models/tatooine/podengine.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/sandcrawler.ultra.glb": {
+    "hash": "9667ed22d645",
+    "bytes": 19700448,
+    "from": "models/tatooine/sandcrawler.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/stall.ultra.glb": {
+    "hash": "dbc3310b7cc2",
+    "bytes": 19182664,
+    "from": "models/tatooine/stall.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/talus1.ultra.glb": {
+    "hash": "89b63d1b1e32",
+    "bytes": 7045584,
+    "from": "models/tatooine/talus1.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/talus2.ultra.glb": {
+    "hash": "bc6e17d68de2",
+    "bytes": 7630828,
+    "from": "models/tatooine/talus2.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tanks.ultra.glb": {
+    "hash": "5ef202be52b9",
+    "bytes": 12905616,
+    "from": "models/tatooine/tanks.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tuskshelter.ultra.glb": {
+    "hash": "2cffb4447fb4",
+    "bytes": 13440540,
+    "from": "models/tatooine/tuskshelter.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/tusktent.ultra.glb": {
+    "hash": "bac3d0b94fc5",
+    "bytes": 9836596,
+    "from": "models/tatooine/tusktent.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/vaporator.ultra.glb": {
+    "hash": "eb0fae3a8a33",
+    "bytes": 2707000,
+    "from": "models/tatooine/vaporator.ultra.glb",
+    "tier": "tatooine"
+  },
+  "models/tatooine/wreckhull.ultra.glb": {
+    "hash": "80969d0b25e9",
+    "bytes": 16756668,
+    "from": "models/tatooine/wreckhull.ultra.glb",
+    "tier": "tatooine"
+  },
   "textures/galaxy/bf2017/hdr/t_hoth_sunny_02_c.2048.ktx2": {
     "hash": "b0b4213197cd",
     "bytes": 6039186,
@@ -465286,5 +468034,545 @@
     "bytes": 1029472,
     "from": "textures/galaxy/sky/space/rim.2048.ktx2",
     "tier": "pack"
+  },
+  "textures/tatooine/adobe/arm.webp": {
+    "hash": "038f1602ccc1",
+    "bytes": 438542,
+    "from": "textures/tatooine/adobe/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/color.webp": {
+    "hash": "34bb849900b9",
+    "bytes": 1294264,
+    "from": "textures/tatooine/adobe/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/height.webp": {
+    "hash": "dc612829f3d1",
+    "bytes": 901036,
+    "from": "textures/tatooine/adobe/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/adobe/normal.webp": {
+    "hash": "76667ad8f8ea",
+    "bytes": 5694820,
+    "from": "textures/tatooine/adobe/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/arm.webp": {
+    "hash": "4f9dea928184",
+    "bytes": 3357618,
+    "from": "textures/tatooine/badlands/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/color.webp": {
+    "hash": "e2c8136898b8",
+    "bytes": 3623500,
+    "from": "textures/tatooine/badlands/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/height.webp": {
+    "hash": "1b519ebed0f5",
+    "bytes": 585716,
+    "from": "textures/tatooine/badlands/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/badlands/normal.webp": {
+    "hash": "7e36dd0df0ed",
+    "bytes": 6512186,
+    "from": "textures/tatooine/badlands/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/arm.webp": {
+    "hash": "4b4dfce1c9ec",
+    "bytes": 1193664,
+    "from": "textures/tatooine/baremetal/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/color.webp": {
+    "hash": "3a3cd7a50cb3",
+    "bytes": 3475038,
+    "from": "textures/tatooine/baremetal/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/height.webp": {
+    "hash": "0897daf6325d",
+    "bytes": 661208,
+    "from": "textures/tatooine/baremetal/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/baremetal/normal.webp": {
+    "hash": "4edf47847169",
+    "bytes": 4966084,
+    "from": "textures/tatooine/baremetal/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/arm.webp": {
+    "hash": "c00b75154290",
+    "bytes": 1154086,
+    "from": "textures/tatooine/bedded/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/color.webp": {
+    "hash": "ff4d478e4b18",
+    "bytes": 5411270,
+    "from": "textures/tatooine/bedded/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/height.webp": {
+    "hash": "5a89c2ce5d7a",
+    "bytes": 282644,
+    "from": "textures/tatooine/bedded/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/bedded/normal.webp": {
+    "hash": "d98e6a21a1c7",
+    "bytes": 5254160,
+    "from": "textures/tatooine/bedded/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/arm.webp": {
+    "hash": "56d2d7075119",
+    "bytes": 4054262,
+    "from": "textures/tatooine/gravel/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/color.webp": {
+    "hash": "d8316f6d059c",
+    "bytes": 7946736,
+    "from": "textures/tatooine/gravel/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/height.webp": {
+    "hash": "580b59b69b1b",
+    "bytes": 1339356,
+    "from": "textures/tatooine/gravel/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/gravel/normal.webp": {
+    "hash": "fa468da85d26",
+    "bytes": 10381276,
+    "from": "textures/tatooine/gravel/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/arm.webp": {
+    "hash": "429ad8bd34c9",
+    "bytes": 4029118,
+    "from": "textures/tatooine/hardpan/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/color.webp": {
+    "hash": "d3b2e5209f40",
+    "bytes": 8177662,
+    "from": "textures/tatooine/hardpan/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/height.webp": {
+    "hash": "7112a2433a15",
+    "bytes": 516472,
+    "from": "textures/tatooine/hardpan/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/hardpan/normal.webp": {
+    "hash": "355c28f31767",
+    "bytes": 7062402,
+    "from": "textures/tatooine/hardpan/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/arm.webp": {
+    "hash": "07c3a7e72177",
+    "bytes": 1600472,
+    "from": "textures/tatooine/lag/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/color.8k.webp": {
+    "hash": "58bd13bf95cc",
+    "bytes": 25861002,
+    "from": "textures/tatooine/lag/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/color.webp": {
+    "hash": "ee8ff3cefa20",
+    "bytes": 7072116,
+    "from": "textures/tatooine/lag/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/height.16.png": {
+    "hash": "8a19b715b7dd",
+    "bytes": 30091976,
+    "from": "textures/tatooine/lag/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/height.webp": {
+    "hash": "fad0fb0abb7d",
+    "bytes": 469066,
+    "from": "textures/tatooine/lag/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/normal.8k.webp": {
+    "hash": "a5eca9d45d66",
+    "bytes": 16830274,
+    "from": "textures/tatooine/lag/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/lag/normal.webp": {
+    "hash": "067450f6f376",
+    "bytes": 6759108,
+    "from": "textures/tatooine/lag/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/arm.webp": {
+    "hash": "b84c83d417bc",
+    "bytes": 3505204,
+    "from": "textures/tatooine/mudstone/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/color.8k.webp": {
+    "hash": "16b7de331cea",
+    "bytes": 26290386,
+    "from": "textures/tatooine/mudstone/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/color.webp": {
+    "hash": "1c4745265331",
+    "bytes": 6661624,
+    "from": "textures/tatooine/mudstone/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/height.16.png": {
+    "hash": "abefd263b2fd",
+    "bytes": 30234170,
+    "from": "textures/tatooine/mudstone/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/height.webp": {
+    "hash": "5fd2199e20e0",
+    "bytes": 341944,
+    "from": "textures/tatooine/mudstone/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/normal.8k.webp": {
+    "hash": "4184ee6f2553",
+    "bytes": 14142174,
+    "from": "textures/tatooine/mudstone/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/mudstone/normal.webp": {
+    "hash": "895a448d346b",
+    "bytes": 6280110,
+    "from": "textures/tatooine/mudstone/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/arm.webp": {
+    "hash": "1771c57e09dc",
+    "bytes": 3729872,
+    "from": "textures/tatooine/outcrop/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/color.webp": {
+    "hash": "09bea60c21c6",
+    "bytes": 7774490,
+    "from": "textures/tatooine/outcrop/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/height.webp": {
+    "hash": "ec43f7152b90",
+    "bytes": 773582,
+    "from": "textures/tatooine/outcrop/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/outcrop/normal.webp": {
+    "hash": "1d47505a4006",
+    "bytes": 7098016,
+    "from": "textures/tatooine/outcrop/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/arm.webp": {
+    "hash": "5a132aafc3c9",
+    "bytes": 3916120,
+    "from": "textures/tatooine/paintedmetal/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/color.webp": {
+    "hash": "d2bfbd021ca3",
+    "bytes": 3383276,
+    "from": "textures/tatooine/paintedmetal/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/height.webp": {
+    "hash": "cfaa3215534f",
+    "bytes": 1023582,
+    "from": "textures/tatooine/paintedmetal/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/paintedmetal/normal.webp": {
+    "hash": "12b1aca55662",
+    "bytes": 1809940,
+    "from": "textures/tatooine/paintedmetal/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/arm.webp": {
+    "hash": "83cac56a5110",
+    "bytes": 4311218,
+    "from": "textures/tatooine/pavement/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/color.8k.webp": {
+    "hash": "107038db73fc",
+    "bytes": 26864032,
+    "from": "textures/tatooine/pavement/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/color.webp": {
+    "hash": "5e44d50ddb90",
+    "bytes": 9038572,
+    "from": "textures/tatooine/pavement/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/height.16.png": {
+    "hash": "f1a78d250ca0",
+    "bytes": 42136542,
+    "from": "textures/tatooine/pavement/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/height.webp": {
+    "hash": "23c50325ad1f",
+    "bytes": 1039798,
+    "from": "textures/tatooine/pavement/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/normal.8k.webp": {
+    "hash": "d649380d3a8c",
+    "bytes": 32343488,
+    "from": "textures/tatooine/pavement/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/pavement/normal.webp": {
+    "hash": "7dd5cd1be993",
+    "bytes": 11016048,
+    "from": "textures/tatooine/pavement/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/arm.webp": {
+    "hash": "adc4f26b1c04",
+    "bytes": 3180568,
+    "from": "textures/tatooine/ripples/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/color.webp": {
+    "hash": "14499ce0810c",
+    "bytes": 1357132,
+    "from": "textures/tatooine/ripples/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/height.webp": {
+    "hash": "df79137158e1",
+    "bytes": 1652914,
+    "from": "textures/tatooine/ripples/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/ripples/normal.webp": {
+    "hash": "eb07f9e12116",
+    "bytes": 2872676,
+    "from": "textures/tatooine/ripples/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/arm.webp": {
+    "hash": "546424e3829c",
+    "bytes": 4867814,
+    "from": "textures/tatooine/rubble/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/color.webp": {
+    "hash": "887d1171b7cf",
+    "bytes": 9396226,
+    "from": "textures/tatooine/rubble/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/height.webp": {
+    "hash": "1d2f5d8e2bab",
+    "bytes": 1377676,
+    "from": "textures/tatooine/rubble/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/rubble/normal.webp": {
+    "hash": "aab4aeccf1eb",
+    "bytes": 10907676,
+    "from": "textures/tatooine/rubble/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/arm.webp": {
+    "hash": "04ed8e2ff5ed",
+    "bytes": 2770636,
+    "from": "textures/tatooine/saltcrust/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/color.webp": {
+    "hash": "c8e82e4ff92b",
+    "bytes": 6533318,
+    "from": "textures/tatooine/saltcrust/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/height.webp": {
+    "hash": "e2708ab0fbed",
+    "bytes": 1052908,
+    "from": "textures/tatooine/saltcrust/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltcrust/normal.webp": {
+    "hash": "898de771648e",
+    "bytes": 9338820,
+    "from": "textures/tatooine/saltcrust/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/arm.webp": {
+    "hash": "29619d727001",
+    "bytes": 2309930,
+    "from": "textures/tatooine/saltmargin/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/color.webp": {
+    "hash": "a3ebbd1ce24f",
+    "bytes": 5008110,
+    "from": "textures/tatooine/saltmargin/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/height.webp": {
+    "hash": "e2708ab0fbed",
+    "bytes": 1052908,
+    "from": "textures/tatooine/saltmargin/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/saltmargin/normal.webp": {
+    "hash": "898de771648e",
+    "bytes": 9338820,
+    "from": "textures/tatooine/saltmargin/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/arm.webp": {
+    "hash": "ef3fe3ad75c3",
+    "bytes": 1842872,
+    "from": "textures/tatooine/sand/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/color.8k.webp": {
+    "hash": "b713db9c54cd",
+    "bytes": 13525576,
+    "from": "textures/tatooine/sand/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/color.webp": {
+    "hash": "dff7dde1f258",
+    "bytes": 4475024,
+    "from": "textures/tatooine/sand/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/height.16.png": {
+    "hash": "affe947ebe84",
+    "bytes": 27874363,
+    "from": "textures/tatooine/sand/height.16.png",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/height.webp": {
+    "hash": "e31de46c1696",
+    "bytes": 429236,
+    "from": "textures/tatooine/sand/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/normal.8k.webp": {
+    "hash": "075ccf810d6c",
+    "bytes": 20914622,
+    "from": "textures/tatooine/sand/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sand/normal.webp": {
+    "hash": "692eb6d513ec",
+    "bytes": 7267252,
+    "from": "textures/tatooine/sand/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/arm.webp": {
+    "hash": "73b9be3fa353",
+    "bytes": 1583546,
+    "from": "textures/tatooine/sandstone/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/color.8k.webp": {
+    "hash": "e448313ccac0",
+    "bytes": 16151612,
+    "from": "textures/tatooine/sandstone/color.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/color.webp": {
+    "hash": "9edb30b0ca4a",
+    "bytes": 5418294,
+    "from": "textures/tatooine/sandstone/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/height.webp": {
+    "hash": "bf211c0e089a",
+    "bytes": 370248,
+    "from": "textures/tatooine/sandstone/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/normal.8k.webp": {
+    "hash": "7b0524162220",
+    "bytes": 21056440,
+    "from": "textures/tatooine/sandstone/normal.8k.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/sandstone/normal.webp": {
+    "hash": "da3065ae6b71",
+    "bytes": 6003208,
+    "from": "textures/tatooine/sandstone/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/arm.webp": {
+    "hash": "88b6ee2d50e1",
+    "bytes": 2434808,
+    "from": "textures/tatooine/softrock/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/color.webp": {
+    "hash": "faf893624814",
+    "bytes": 6510256,
+    "from": "textures/tatooine/softrock/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/height.webp": {
+    "hash": "59351cecc946",
+    "bytes": 880480,
+    "from": "textures/tatooine/softrock/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/softrock/normal.webp": {
+    "hash": "c294042d0c27",
+    "bytes": 7988328,
+    "from": "textures/tatooine/softrock/normal.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/arm.webp": {
+    "hash": "8bf57bec486e",
+    "bytes": 3323346,
+    "from": "textures/tatooine/stucco/arm.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/color.webp": {
+    "hash": "ae50137100e6",
+    "bytes": 4469380,
+    "from": "textures/tatooine/stucco/color.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/height.webp": {
+    "hash": "d0ed73a9ff49",
+    "bytes": 1068222,
+    "from": "textures/tatooine/stucco/height.webp",
+    "tier": "tatooine"
+  },
+  "textures/tatooine/stucco/normal.webp": {
+    "hash": "892c5f8fc092",
+    "bytes": 8679948,
+    "from": "textures/tatooine/stucco/normal.webp",
+    "tier": "tatooine"
   }
 }

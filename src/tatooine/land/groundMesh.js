@@ -6,11 +6,12 @@
 
 import * as THREE from 'three'
 import { ALBEDO, CLASS_ALBEDO } from './albedo.js'
-import { FIELD_GLSL, rimHeight } from './field.js'
+import { FIELD_GLSL, fieldLevels, rimHeight } from './field.js'
 import { DETAIL, DETAIL_FINE } from './ground.js'
 import { MORPH_START, RANGE, selectPatches } from './lod.js'
 import { NOISE_GLSL } from './noise.js'
 import { calibrate, CLASS_SET } from './surfaces.js'
+import { HORIZON_GLSL } from './horizon.js'
 
 // grid cells along a patch's side, by quality: Ultra's patch puts its
 // level-0 vertices 0.25 m apart
@@ -31,7 +32,7 @@ uniform float uMorphStart;
 uniform float uGrid;
 // height and gradient: the field and the detail the vertices carry
 vec3 tgGround(vec2 p, float foot) {
-  return tfSample(p) + tnFbm(p, ${seed}, ${D.top.toFixed(3)}, ${D.amp.toFixed(4)}, ${D.octaves}, ${D.gain.toFixed(3)}, foot);
+  return tfSample(p, foot) + tnFbm(p, ${seed}, ${D.top.toFixed(3)}, ${D.amp.toFixed(4)}, ${D.octaves}, ${D.gain.toFixed(3)}, foot);
 }
 `
 }
@@ -126,6 +127,14 @@ if (steepness > 0.0) {
   arm = mix(arm, sideArm, steepness);
   tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), steepness));
 }
+// From afar a scan's tiles line up into a weave: once a tile spans only a few
+// dozen pixels its detail fades to the class's own flat colour, which is what
+// the scan averages to anyway (it is calibrated to it), and its relief to flat.
+float fadeA = 1.0 - smoothstep(uClassMetres[i1] / 48.0, uClassMetres[i1] / 12.0, foot);
+float fadeB = 1.0 - smoothstep(uClassMetres[i2] / 48.0, uClassMetres[i2] / 12.0, foot);
+float detail = fadeA * kA + fadeB * kB;
+scan = mix(uClassAlbedo[i1] * kA + uClassAlbedo[i2] * kB, scan, detail);
+tn = normalize(mix(vec3(0.0, 0.0, 1.0), tn, detail));
 // a mid-scale wash, a few tiles across, so a field of one scan is not one tone
 scan *= 1.0 + 0.09 * tnFbm(vGroundXZ, ${seed + 507}, 9.0, 1.0, 2, 0.5, foot).x;
 // wind ripples on the sand
@@ -174,7 +183,7 @@ surfRough = arm.g;`
 const SURFACE_DECLARATIONS = /* glsl */ `
 uniform highp sampler2DArray uSurfColor, uSurfNormal, uSurfArm, uSurfHeight;
 uniform float uClassLayer[8], uClassMetres[8], uClassOcclusion[8];
-uniform vec3 uClassTint[8];
+uniform vec3 uClassTint[8], uClassAlbedo[8];
 const mat2 TS_TURN = mat2(0.7934, 0.6088, -0.6088, 0.7934);
 // a scan's normal from its two readings, the turned one turned back
 vec3 tsNormal(vec2 uv, vec2 uv2, float layer, float m) {
@@ -184,11 +193,23 @@ vec3 tsNormal(vec2 uv, vec2 uv2, float layer, float m) {
   return normalize(mix(a, b, m));
 }`
 
-function shadeFragment(shader, seed, names, surfaces) {
+// Houdini's light maps (#3001, 7785197438): the sky's light scaled by how much
+// sky each point sees and by its occlusion, and each sun hidden where the
+// land's horizon toward it stands higher than it.
+const LIGHT_DECLARATIONS = /* glsl */ `
+uniform sampler2D uLightMap, uHorizonA, uHorizonB;
+${HORIZON_GLSL}`
+const SKY_OCCLUSION = /* glsl */ `
+vec4 tlLight = texture(uLightMap, classUv);
+float ambientOcclusion = tlLight.r * tlLight.g * mix(1.0, tlLight.b, 0.85);
+reflectedLight.indirectDiffuse *= ambientOcclusion;
+reflectedLight.indirectSpecular *= ambientOcclusion;`
+
+function shadeFragment(shader, seed, names, surfaces, light) {
   const F = DETAIL_FINE
   const uniforms = surfaces ? SURFACE_DECLARATIONS : ''
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${names ? 'uniform sampler2D uClassA, uClassB;' : ''}\n${uniforms}\n${groundGLSL(seed)}`)
+    .replace('#include <common>', `#include <common>\nin highp vec2 vGroundXZ;\n${names ? 'uniform sampler2D uClassA, uClassB;' : ''}\n${uniforms}\n${light ? LIGHT_DECLARATIONS : ''}\n${groundGLSL(seed)}`)
     .replace(
       'vec4 diffuseColor = vec4( diffuse, opacity );',
       /* glsl */ `
@@ -204,6 +225,16 @@ albedo *= 1.0 + 0.07 * tnFbm(vGroundXZ, ${seed + 202}, 180.0, 1.0, 5, 0.55, foot
 vec4 diffuseColor = vec4(albedo, opacity);`,
     )
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = surfRough;')
+    .replace('#include <aomap_fragment>', light ? SKY_OCCLUSION : '#include <aomap_fragment>')
+    .replace(
+      '#include <lights_fragment_begin>',
+      light
+        ? THREE.ShaderChunk.lights_fragment_begin.replace(
+            'getDirectionalLightInfo( directionalLight, directLight );',
+            'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= tlSunThrough(normalize((vec4(directLight.direction, 0.0) * viewMatrix).xyz), classUv);',
+          )
+        : '#include <lights_fragment_begin>',
+    )
     .replace(
       '#include <normal_fragment_begin>',
       /* glsl */ `
@@ -242,13 +273,18 @@ export function patchGeometry(cells) {
 export function createGroundMesh(ground, { quality = 'high' } = {}) {
   const { field, seed } = ground
   const cells = PATCH_CELLS[quality] ?? PATCH_CELLS.high
+  // the heights and their low-passed levels (field.js's fieldLevels), read by texelFetch at a footprint
+  const levels = fieldLevels(field)
   const tex = new THREE.DataTexture(field.data, field.n, field.n, THREE.RedFormat, THREE.FloatType)
-  tex.minFilter = tex.magFilter = THREE.NearestFilter
+  tex.mipmaps = levels
+  tex.minFilter = THREE.NearestMipmapNearestFilter
+  tex.magFilter = THREE.NearestFilter
   tex.generateMipmaps = false
   tex.needsUpdate = true
   const uniforms = {
     uField: { value: tex },
     uFieldInfo: { value: new THREE.Vector4(field.n, field.size, field.skirt, rimHeight(field)) },
+    uFieldLevels: { value: levels.length },
     uEye: { value: new THREE.Vector3() },
     uRange: { value: RANGE },
     uMorphStart: { value: MORPH_START },
@@ -271,13 +307,32 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     uniforms.uClassA = { value: classTextures[0] }
     uniforms.uClassB = { value: classTextures[1] }
   }
+  // Houdini's light maps, on the class grid
+  const light = Boolean(names && ground.light && ground.horizon)
+  const lightTextures = []
+  if (light) {
+    const rgba = (data, m, offset, per) => {
+      const texels = new Uint8Array(m * m * 4)
+      for (let k = 0; k < m * m; k++) for (let c = 0; c < 4; c++) texels[k * 4 + c] = data[k * per + offset + c]
+      const t = new THREE.DataTexture(texels, m, m, THREE.RGBAFormat, THREE.UnsignedByteType)
+      t.minFilter = THREE.LinearMipmapLinearFilter
+      t.magFilter = THREE.LinearFilter
+      t.generateMipmaps = true
+      t.needsUpdate = true
+      lightTextures.push(t)
+      return t
+    }
+    uniforms.uLightMap = { value: rgba(ground.light.data, ground.light.m, 0, 4) }
+    uniforms.uHorizonA = { value: rgba(ground.horizon.data, ground.horizon.m, 0, 8) }
+    uniforms.uHorizonB = { value: rgba(ground.horizon.data, ground.horizon.m, 4, 8) }
+  }
   let surfaces = null // the scanned surfaces, once loaded (setSurfaces)
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 })
   material.onBeforeCompile = (shader) => {
     liftVertex(shader, seed, uniforms)
-    shadeFragment(shader, seed, names, Boolean(surfaces))
+    shadeFragment(shader, seed, names, Boolean(surfaces), light)
   }
-  material.customProgramCacheKey = () => `tatooine-ground-${seed}-${names ? 'baked' : 'test'}-${surfaces ? 'scanned' : 'plain'}`
+  material.customProgramCacheKey = () => `tatooine-ground-${seed}-${names ? 'baked' : 'test'}-${surfaces ? 'scanned' : 'plain'}-${light ? 'lit' : 'unlit'}`
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
   depth.onBeforeCompile = (shader) => liftVertex(shader, seed, uniforms)
   depth.customProgramCacheKey = () => `tatooine-ground-depth-${seed}`
@@ -335,6 +390,7 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     uniforms.uClassLayer = { value: layerOf.map((l) => Math.max(0, l)) }
     uniforms.uClassMetres = { value: layerOf.map((l) => loaded.metres[Math.max(0, l)]) }
     uniforms.uClassOcclusion = { value: layerOf.map((l) => loaded.occlusion?.[Math.max(0, l)] ?? 1) }
+    uniforms.uClassAlbedo = { value: per((c) => new THREE.Vector3(...(CLASS_ALBEDO[c] ?? ALBEDO.hardpan))) }
     uniforms.uClassTint = {
       value: per((c, i) => new THREE.Vector3(...calibrate(loaded.mean[Math.max(0, layerOf[i])], CLASS_ALBEDO[c] ?? ALBEDO.hardpan))),
     }
@@ -348,6 +404,7 @@ export function createGroundMesh(ground, { quality = 'high' } = {}) {
     depth.dispose()
     tex.dispose()
     for (const t of classTextures) t.dispose()
+    for (const t of lightTextures) t.dispose()
     if (surfaces) for (const t of Object.values(surfaces.textures)) t.dispose()
   }
 
