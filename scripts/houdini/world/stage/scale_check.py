@@ -8,6 +8,7 @@
 
 Tested by test_scale_check.py (the matching and the tolerance).
 """
+import glob
 import json
 import os
 import re
@@ -20,7 +21,8 @@ def rows(sizes):
     """{normalised name: row} over every kind of thing in planet/sizes.json."""
     out = {}
     for group in ('scale', 'creatures', 'machines', 'buildings', 'props', 'site'):
-        for name, row in (sizes.get(group) or {}).items():
+        table = sizes.get(group)
+        for name, row in (table.items() if isinstance(table, dict) else ()):
             if isinstance(row, dict):
                 out[norm(name)] = dict(row, group=group, name=name)
     return out
@@ -35,11 +37,15 @@ def norm(name):
 
 def measured(meta):
     """(height, longest) in metres from a model's meta.json, or None."""
-    h = meta.get('heightM') or meta.get('height')
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    h = meta.get('heightM') if num(meta.get('heightM')) else (meta.get('height') if num(meta.get('height')) else None)
     b = meta.get('bounds') or meta.get('boundsM') or meta.get('size')
-    if isinstance(b, dict) and 'min' in b and 'max' in b:
-        b = [abs(x - y) for x, y in zip(b['max'], b['min'])]
-    if isinstance(b, (list, tuple)) and len(b) == 3:
+    if isinstance(b, dict):
+        if 'min' in b and 'max' in b:
+            b = [abs(x - y) for x, y in zip(b['max'], b['min'])]
+        elif 'size' in b:
+            b = b['size']
+    if isinstance(b, (list, tuple)) and len(b) == 3 and all(num(v) for v in b):
         h = h or float(b[1])            # Y up
         return float(h), float(max(b))
     return (float(h), float(h)) if h else None
@@ -74,18 +80,45 @@ def models(stage, master):
             continue
         seen.add(name)
         mp = os.path.join(master, 'models', name, 'meta.json')
+        if not os.path.exists(mp):
+            vs = sorted(glob.glob(os.path.join(master, 'models', name, 'v[0-9][0-9][0-9]', 'meta.json')))
+            mp = vs[-1] if vs else mp
         meta = json.load(open(mp)) if os.path.exists(mp) else {}
         size = measured(meta)
         row = table.get(norm(name)) or table.get(norm(meta.get('thing', '') or meta.get('from', '') or name))
         if size is None:
-            faults.append(f'scale: models/{name} states no measured size in meta.json')
-        elif row is None:
+            # no size stated: measure the model's own file, and hold that to its row
+            from pxr import Usd, UsdGeom
+            f = os.path.join(master, 'models', name, f'{name}.usd')
+            try:
+                b = bounds_of(f)
+                s = b.GetSize()
+                size = (float(s[1]), float(max(s)))
+                unmatched.append(f'{name} (meta.json states no size; measured {size[0]:.1f} m high, {size[1]:.1f} m long)')
+            except Exception as e:  # noqa: BLE001
+                faults.append(f'scale: models/{name} states no size and its file cannot be measured ({str(e)[:120]})')
+                continue
+        if row is None:
             unmatched.append(name)
         else:
             bad = judge(size, row)
             if bad:
                 faults.append(f'scale: models/{name} {bad} ({row["group"]}.{row["name"]}, {row.get("kind")})')
     return faults, unmatched
+
+
+def bounds_of(path):
+    """The aligned bounds of everything in a file (its root prims together)."""
+    from pxr import Gf, Usd, UsdGeom
+    st = Usd.Stage.Open(path)
+    bc = UsdGeom.BBoxCache(0, ['default', 'render'])
+    r = Gf.Range3d()
+    for p in st.GetPseudoRoot().GetChildren():
+        if p.IsA(UsdGeom.Imageable):
+            r.UnionWith(bc.ComputeWorldBound(p).ComputeAlignedRange())
+    if r.IsEmpty():
+        raise ValueError('nothing to measure')
+    return r
 
 
 def person(stage, shot, path=None):

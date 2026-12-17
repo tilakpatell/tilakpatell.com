@@ -20,17 +20,34 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BIG_M = 6.0
+LEVELS = set()
 
 
 def rel(p, base):
     return os.path.relpath(p, base).replace('\\', '/')
 
 
+def root_prim(path):
+    """'' when the file names its default prim, else '</first root prim>' (the bucket's levels name none)."""
+    from pxr import Sdf
+    lay = Sdf.Layer.FindOrOpen(path)
+    if lay is None or lay.defaultPrim:
+        return ''
+    roots = [p.name for p in lay.rootPrims]
+    if not roots:
+        for sub in lay.subLayerPaths:
+            r = root_prim(os.path.join(os.path.dirname(path), sub))
+            if r:
+                return r
+        return ''
+    return f'</{roots[0]}>'
+
+
 def ref_prim(name, path, base, t=(0, 0, 0), yaw=0.0, scale=None, indent='        '):
     roll = 0.0
     if isinstance(yaw, tuple):          # (yaw, roll about Z): a part generated lying down
         yaw, roll = yaw
-    lines = [f'{indent}def Xform "{name}" (', f'{indent}    prepend references = @{rel(path, base)}@', f'{indent})', f'{indent}{{',
+    lines = [f'{indent}def Xform "{name}" (', f'{indent}    prepend references = @{rel(path, base)}@{root_prim(path)}', f'{indent})', f'{indent}{{',
              f'{indent}    double3 xformOp:translate = ({t[0]:.3f}, {t[1]:.3f}, {t[2]:.3f})', f'{indent}    float xformOp:rotateY = {yaw:.2f}',
              f'{indent}    float xformOp:rotateZ = {roll:.2f}']
     order = '"xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"'
@@ -116,9 +133,12 @@ def subjects(master, gen_dir):
         if name.startswith('_') or not os.path.exists(f):
             continue
         meta = {}
-        for mp in (os.path.join(d, 'meta.json'),):
+        for mp in [os.path.join(d, 'meta.json')] + sorted(glob.glob(os.path.join(d, 'v[0-9][0-9][0-9]', 'meta.json')))[-1:]:
             if os.path.exists(mp):
                 meta = json.load(open(mp))
+                break
+        if meta.get('kind') == 'level':
+            LEVELS.add(name)          # a whole level (the palace): in its place, not in the row
         b = meta.get('bounds') or meta.get('boundsM')
         if isinstance(b, dict) and 'min' in b:
             b = [x - y for x, y in zip(b['max'], b['min'])]
@@ -131,8 +151,8 @@ def subjects(master, gen_dir):
 def measure(path):
     """(w, h, d) of a model file that states no size, from its own bounds."""
     from pxr import Usd, UsdGeom
-    st = Usd.Stage.Open(path)
-    b = UsdGeom.BBoxCache(0, ['default', 'render']).ComputeWorldBound(st.GetPseudoRoot()).ComputeAlignedRange()
+    import scale_check
+    b = scale_check.bounds_of(path)
     s = b.GetSize()
     return (float(s[0]), float(s[1]), float(s[2])), float(b.GetMin()[1])
 
@@ -147,8 +167,9 @@ def build(master, vdir, ground, recipe, cameras_mod, look_at):
             (w, hh, d), _ = measure(row[2][0][1])
             row[3], row[4] = (w, d), hh
     lu = recipe['lineup']
-    back = [r for r in fixed if r[4] > BIG_M or max(r[3]) > 12]
-    front = [r for r in fixed if r not in back]
+    row_items = [r for r in fixed if r[0] not in LEVELS]
+    back = [r for r in row_items if r[4] > BIG_M or max(r[3]) > 12]
+    front = [r for r in row_items if r not in back]
     lines = ['#usda 1.0', '(', '    defaultPrim = "World"', '    metersPerUnit = 1', '    upAxis = "Y"', ')', '', 'over "World"', '{',
              '    def Xform "Lineup" (', '        doc = "every model so far at its true size (lineup.py); candidates are marked"', '    )', '    {']
     labels = []
@@ -172,7 +193,7 @@ def build(master, vdir, ground, recipe, cameras_mod, look_at):
     # the two cameras on the row, from the south
     cams = []
     hf = math.atan(18.0 / lu['focal'])
-    for cam, width, north, hmax in (('lineup', max(rows_out.values()), (lu['northBack'] + lu['northFront']) / 2, max(r[4] for r in fixed)),
+    for cam, width, north, hmax in (('lineup', max(rows_out.values()), (lu['northBack'] + lu['northFront']) / 2, max(r[4] for r in row_items)),
                                     ('lineup_front', rows_out.get('front', 10), lu['northFront'], max([r[4] for r in front] or [2]))):
         dist = (width / 2) / math.tan(hf) * 1.08
         e, n = lu['centreEast'], north - dist
