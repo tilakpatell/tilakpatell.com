@@ -24,11 +24,11 @@ The owner, 17 December: “the general process and animation of the stars blowin
 | fireball | days 1 to ~7 | the photosphere runs out at ~10,000 km/s (outer layers to 30,000), cooling from ~30,000 K to its plateau | [Faran et al. 2014](https://arxiv.org/abs/1404.0378); [Dessart & Hillier 2011](https://arxiv.org/abs/1008.3238) |
 | plateau | days ~7 to ~110 | steady at about 10^8.5 Suns, ~5,500 to 6,000 K, its gas slowing as t^−0.5, radius about 100 AU | the same; [Pejcha & Prieto 2015](https://arxiv.org/abs/1409.2500) |
 | drop and tail | days ~110 to ~130, then years | 2 to 3 magnitudes down in two weeks, then cobalt-56’s tail (half-life 77.2 d); the ejecta go see-through and shine in lines | [Szalai et al. 2019](https://arxiv.org/abs/1905.03084) |
-| young remnant | years to a few hundred years | the ejecta in knots and fingers where they ram the gas they sweep up; Cassiopeia A at ~340 years, ~10 to 13 ly across, knots at 4,000 to 14,000 km/s | [Thorstensen et al. 2001](https://arxiv.org/abs/astro-ph/0104188); [Fesen et al. 2006](https://arxiv.org/abs/astro-ph/0603371) |
+| young remnant | years to a few hundred years | the ejecta in knots and fingers where they ram the gas they sweep up; Cassiopeia A at ~340 years, its bright shell ~10 to 13 ly across and its forward shock ~5 to 8 ly in radius, knots at 4,000 to 14,000 km/s | [Thorstensen et al. 2001](https://arxiv.org/abs/astro-ph/0104188); [Fesen et al. 2006](https://arxiv.org/abs/astro-ph/0603371) |
 | Sedov–Taylor | a few hundred to ~20,000 years | the blast wave hot and faint, slowing as t^0.4 | [Reynolds, lecture notes](https://www.astro.umd.edu/~richard/ASTR680/A680_SNR_2019_lec2.pdf) |
 | radiative | 10^4 to 5×10^5 years | the thin threaded shell: the Veil (~120 ly, 10,000 to 20,000 years) | the same |
 
-Light reaches 1 AU in 8.3 minutes; the gas at 10,000 km/s takes 4.2 hours an AU. A world at 5 AU is lit 42 minutes after breakout and struck about 21 hours after that.
+Light reaches 1 AU in 8.3 minutes; the gas at 10,000 km/s takes 4.2 hours an AU, from the star’s own surface (3.7 AU for 800 solar radii). A world at 30 AU is lit 3.6 hours after breakout and struck about 4.6 days after it (`src/lib/space/blast.js`’s `reaches`).
 
 ## Sizes: the map’s own laws, joined
 
@@ -69,7 +69,8 @@ A log clock: each tenfold of real time gets about the same screen time, so the o
 
 ## Parts
 
-- `src/components/universe/blast/` (new, this lane’s): the pure maths, tested first (the log clock, the light curve, the photosphere’s radius and temperature, the front’s real radius, the join onto the map’s laws), and the drawing (the photosphere, the ejecta and shell sheets as geometry images over time, as `nebula/remnant.js` draws one).
+- `src/lib/space/blast.js` (written, tested): the pure maths: the log clock (`realAt`, `shownAt`, `stageAt`), the light curve and the photosphere it leaves (`lightAt`), the blast wave’s real radius (`frontKm`), the flash’s front (`lightKm`), when each reaches a world (`reaches`), and the join onto a system’s drawn orbits and the law between systems (`frontOnMap`).
+- The drawing (the photosphere, the ejecta and shell sheets as geometry images over time, as `nebula/remnant.js` draws one), beside the remnant’s.
 - `scripts/houdini/space/remnants/`: the ejecta solve and the shell solve with kept frames, and the export of frames.
 - A switch, off by default, `?blast=solved`, so the far supernovae and the vaporiser’s blasts draw this in place of today’s; the hooks in `supernova.js` and `cataclysm/` are agreed through the manager with their lanes.
 
