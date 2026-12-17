@@ -6,13 +6,14 @@ How a world's rocks, plants, buildings and machines are made, from source to a f
 
 | step | tool | in | out |
 | --- | --- | --- | --- |
-| source | a scan (Poly Haven, Sketchfab: `sketchfab.py`), Houdini (`rocks.py`), Blender (`plants.py`), Meshy or Tripo | the recipe's entry | `models/<name>/work/high.*`, `meta.json` |
+| source | a scan (Poly Haven: `polyhaven.py`; Sketchfab: `sketchfab.py`), Houdini (`rocks.py`, paused), Blender (`plants.py`), Meshy or Tripo | the recipe's entry | `models/_src/<source>/<id>/` or `models/<name>/work/high.*` |
+| stone from a scan | `recolour.py` (Python), then Blender (`scan.py`, or `clasts.py` for many loose stones); `scans.py` runs the recipe's list | a scan and its credit | the full scan, a light version, maps, proxy, `meta.json`, `credit.json` |
 | dress | Blender (`dress.py`), for a bought hard-surface model | its source | the model at its true size, in the site's frame, worn |
 | finish | Blender (`finish.py`) | the high model | the low model, its maps, `<name>.usd` with its collision proxy, `proxy.usd`, `<name>.gltf`, `meta.json`, `credit.json` |
 | look | Blender (`turntable.py`), `sheet.py`, `refs.py` | the finished model | frames beside a 1.8 m person, and beside a photograph |
 | audit | Blender (`audit.py`) | a folder of `.glb` and a map to `sizes.json` | each file's bounds, triangles and texels a metre against its true size |
 
-`models/` is the shared folder's (`C:\Users\tilak\tatooine-master\models\`), outside git. Heavy jobs go through `hython.ps1` and `blender.ps1`, which follow `C:\houdini-space\QUEUE.md`: a card place for a render or a bake, four threads, below-normal priority, a line in `queue.log` at the start and the end.
+`models/` is the shared folder's (`C:\Users\tilak\tatooine-master\models\`), outside git. Heavy jobs go through `hython.ps1` and `blender.ps1`. `blender.ps1` hands each Blender job to the desktop's shared queue tool, `C:\houdini-space\tools\take_place.py` (`C:\houdini-space\QUEUE.md`), which waits its turn, takes a card place and gives it back, and sets four threads, below-normal priority, a memory ceiling and the lines in `queue.log`. An earlier `blender.ps1` kept places of its own and judged a holder dead by its process number; Git Bash's numbers never match Windows', so it twice took a place from a running job. Never write a place-taker of your own. When something is published, one line goes at the end of the shared folder's `NEWS.md` (time in UTC, who, what, path, what it replaces): placement and the scene pick it up from there.
 
 ## What a finished model has
 
@@ -24,7 +25,76 @@ How a world's rocks, plants, buildings and machines are made, from source to a f
 - **Wear with a cause**: fresh breaks pale; old faces weathered and varnished in patches; joints stained; the half metre above the ground sandblasted; tops bleached; dust in hollows and on what faces up; on machines, paint worn to metal at edges, streaks under ledges, grime climbing from the ground.
 - **`credit.json`**: source, author, licence, link, what was changed.
 
-## Rocks: broken out of their own beds
+## Stones: scans of real ones, recoloured
+
+The owner, 17 December: "Nothing should look like wax". A stone grown in Houdini (below) still read as made at one metre, so the stones now start from photogrammetry of real ones. Only their colour moves, to the bed they fell from. Their size is a measurement and is never scaled.
+
+**Choosing a scan.** It must be a single free-standing stone or a scatter of loose ones (not a cliff face), CC0, at least 8K, from arid ground, with angular breaks rather than river-rounded faces, and with little lichen. Poly Haven's Namaqualand set (South African semi-desert: granite and gneiss boulders, split along joints) fits best. The Tatooine manager named the list; it is `rocks.scanned.items` in the recipe:
+
+| scan (polyhaven.com/a/…) | authors | scanned size, m | our bed | for |
+| --- | --- | --- | --- | --- |
+| `namaqualand_boulder_02` | Greg Zaal, Rico Cilliers | 2.53 × 1.23 × 0.88 | limestone | a fallen block, split in place |
+| `namaqualand_boulder_03`, `_05` | Jenelle van Heerden, Dario Barresi | | limestone and sandstone | boulders |
+| `namaqualand_boulder_04` | Jenelle van Heerden | | limestone | boulder |
+| `namaqualand_boulder_06` | Greg Zaal, Jenelle van Heerden | | limestone | boulder |
+| `boulder_01` | Rico Cilliers | | limestone | boulder |
+| `namaqualand_rocks_01`, `namaqualand_stones_01` | Greg Zaal, Jenelle van Heerden | | sandstone | rocks; clasts for the desert pavement |
+| `stone_01` | Dario Barresi, Rico Cilliers | | sandstone | stone |
+| `sand_rocks_small_01` | Rob Tuytel, Rico Cilliers | | sandstone | small rocks half in sand |
+| `coast_rocks_05` | Rob Tuytel | | sandstone | rocks |
+| `coast_land_rocks_02`, `_04` | Rob Tuytel, Rico Cilliers | | limestone | broken ground |
+
+All are CC0 1.0 (polyhaven.com/license). No credits were spent.
+
+**1. Fetch.**
+
+```
+python -I scripts/houdini/world/models/polyhaven.py C:/Users/tilak/tatooine-master/models/_src/polyhaven <ids…> --res 8k
+```
+
+It asks `api.polyhaven.com/files/<id>` for the glTF and its files, and `api.polyhaven.com/info/<id>` for the authors and the measured `dimensions` (mm). It writes `<id>/source/` (mesh `.bin`, `.gltf`, `diff`, `nor_gl` and `arm` maps at 8,192) and `<id>/source.json` (id, authors, licence, link, size). Each scan is 100 to 175 MB; the thirteen took about 20 minutes. (`scripts/houdini/tatooine/fetch_scans.py` fetches the same stones at 4K for the older Houdini renders.)
+
+**2. Recolour** (`recolour.py`, Python with numpy and PIL, about a minute an 8K map):
+
+```
+python -I recolour.py <diff_8k.jpg> <out.jpg> --fresh 0.52 0.47 0.39 --weathered 0.34 0.305 0.26 --keep 0.12 --contrast 0.85 --report recolour.json
+```
+
+- In linear light, each texel's luminance is taken relative to the scan's median, raised to `contrast` (0.85, so the scan's own stains count for a little less), and set around the bed's middle luminance. The middle is scaled so that the stone's *mean* lands there. Scaling by the median made the first boulder 0.51 albedo against a bed of 0.40, because its bright grains pulled the mean up.
+- The hue runs from the bed's weathered colour (dark texels) to its fresh colour (light texels), by the texel's luminance percentile (5th to 95th). That is how a real weathered face reads: the dark is the old surface, the pale is the fresh break.
+- `keep` (0.12) is how much of the scan's own colour stays, so the grains still differ from each other.
+- Green is anything with G above 1.04 times the mean of R and B. It loses all its colour and most of its contrast, so lichen goes and moss reads as stain. Texels of the atlas's empty padding (luminance under 0.002) are left out of the sums.
+- The bed's colours come from the surfaces lane's `surfaces/<bed>/surface.json` (`albedo.fresh` and `albedo.weathered`) when it is published. Until then they come from the recipe: sandstone 0.55, 0.44, 0.33 fresh and 0.40, 0.31, 0.23 weathered, the ochre of the Tamerza walls.
+
+**3. Make the stone** (`scan.py`, Blender, about 5 minutes for a 98k-triangle scan):
+
+```
+powershell -File blender.ps1 scan.py --source <id>_8k.gltf --credit source.json --colour <out.jpg> --out models/<id>-<bed> --name <id>-<bed> --bed <bed>
+```
+
+- It imports and joins the scan at the size it was scanned at.
+- It measures the axes before anything is cut. `credit.json` holds that size against Poly Haven's `dimensions`; within 5% passes. `namaqualand_boulder_02` measured 2.532 × 1.234 × 0.883 against 2.533 × 1.235 × 0.883.
+- It **cuts the scan's own ground**: faces whose normal is within about 35° of up and which lie within 4 cm (`--skirt`) of the lowest point. On that boulder this was 1,439 faces. Left in, they showed as a flat apron round its foot.
+- It sets the stone on the site's frame (origin on the ground under the footprint's middle). The scan's own up is kept: a scanned stone already lies as it fell.
+- It swaps in the recoloured colour map and copies the normal and the roughness/metal maps as they are.
+- **Full version** (`<name>.usd`): the whole scan with 8K maps, about 2,400 texels a metre on a 2.5 m stone. It is for any stone that can lie within 10 m of a camera.
+- **Light version** (`<name>_light.usd`, `<name>.gltf`): collapsed to 2,500 triangles, with its normal baked from the full scan (cage 1% of the size, rays to 3%) and the other maps scaled to 2,048. That gives about 600 texels a metre, enough beyond 10 m. It is for the thousands.
+- A convex proxy under 300 triangles; `meta.json` (axes, b/a, c/b, both versions' triangles and texels a metre, `sink` = 6% of c, how far placement should bed it); and `credit.json`.
+
+`scans.py [--first N] [--only <id>-<bed>]` runs steps 2 and 3 and the turntable for each item in the recipe, one after another.
+
+**Many loose stones** (`clasts.py`, for the desert pavement). A scan of a scatter such as `namaqualand_stones_01` is split into its loose parts. Each part becomes its own clast:
+
+- laid where its centre stands lowest (its flattest face), c axis up;
+- given new UVs, and its colour, roughness and normal baked from the scan at 1,024;
+- made darker and warmer on what faces up (varnish) and paler beneath, as a pavement's clasts are;
+- given a light version of 300 triangles at 512 and a hull of about 48 triangles.
+
+Placement asked for b/a 0.4 to 0.8 and c/b 0.4 to 0.7 (measured on a Mojave pavement photograph: median b/a 0.48), so parts inside that window are chosen first. Placement scales clasts by b from 1.5 to 6 cm.
+
+## Rocks grown from their own beds (paused)
+
+The route below made `cap-01` and `sandstone-01` and is kept for a world with no suitable scans. At one metre it read as made, and four rocks took 50 minutes, so the stones above replaced it on 17 December.
 
 Every stone at the canyon mouth fell from a bed of the wall above it, so `rocks.py` (hython) makes each family by breaking a block of that bed, then wearing the pieces:
 
@@ -73,6 +143,11 @@ Pull request 3280 (branch `claude/tatooine-assets-r2`) holds 23 models: 8 from S
 | sandstone like stacked plates | laminae of even depth and spacing | a warped height and a hardness for each band |
 | frames washed out, then too dark | a fixed exposure | metered from the suns' light, set by eye against the Tunisian photographs |
 | the USD failed to write | a hyphen in the prim name | `/cap_01` for `cap-01` |
+| grown rocks read as made at one metre | a field of noise is not a history of weather | stones from scans, recoloured |
+| a flat apron round a scanned stone's foot | the scan's own ground came with it | flat faces within 4 cm of the lowest point are cut |
+| a scanned stone too pale (0.51 against 0.40) | its bright grains: the median set the level, not the mean | the bed's middle is the stone's mean |
+| `scans.py` could not start Blender | `powershell -File` read `--source` as one of its own parameters | the command is passed quoted, through `-Command` |
+| a card place taken from a running job | a place-taker of our own, judging by process numbers | the desktop's `take_place.py` only |
 
 ## Checks
 
