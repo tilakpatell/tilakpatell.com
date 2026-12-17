@@ -360,29 +360,37 @@ function cover(shape, scale, cell, turned) {
   return { grid, w, h };
 }
 
-// a cover's rows as runs [row, from, to), grown by `gap` cells all round (the rows from −gap)
+// a cover's rows as runs [row, from, to), grown by `gap` cells all round (the rows from −gap): each row's runs
+// widened by `gap`, then each row the union of the widened runs within `gap` rows of it
 function runs({ grid, w, h }, gap) {
+  const wide = [];
+  for (let y = 0; y < h; y++) {
+    const row = [];
+    for (let x = 0; x < w; ) {
+      if (!grid[y * w + x]) {
+        x++;
+        continue;
+      }
+      const start = x;
+      while (x < w && grid[y * w + x]) x++;
+      row.push([start - gap, x + gap]);
+    }
+    wide.push(row);
+  }
   const rows = [];
   for (let y = -gap; y < h + gap; y++) {
-    let start = null; // (runs begin left of 0 when grown)
-    for (let x = -gap; x <= w + gap; x++) {
-      let on = false;
-      if (x < w + gap) {
-        for (let dy = -gap; dy <= gap && !on; dy++) {
-          const yy = y + dy;
-          if (yy < 0 || yy >= h) continue;
-          for (let dx = -gap; dx <= gap && !on; dx++) {
-            const xx = x + dx;
-            if (xx >= 0 && xx < w && grid[yy * w + xx]) on = true;
-          }
-        }
-      }
-      if (on && start === null) start = x;
-      if (!on && start !== null) {
-        rows.push([y, start, x]);
-        start = null;
+    const spans = [];
+    for (let yy = Math.max(0, y - gap); yy <= Math.min(h - 1, y + gap); yy++) spans.push(...wide[yy]);
+    spans.sort((p, q) => p[0] - q[0]);
+    let cur = null;
+    for (const [p, q] of spans) {
+      if (cur && p <= cur[1]) cur[1] = Math.max(cur[1], q);
+      else {
+        if (cur) rows.push([y, cur[0], cur[1]]);
+        cur = [p, q];
       }
     }
+    if (cur) rows.push([y, cur[0], cur[1]]);
   }
   return rows;
 }
@@ -411,6 +419,9 @@ function place(shapes, G, cell, gap, scale) {
   const order = shapes.map((_, i) => i).sort((a, b) => shapes[b].w * shapes[b].h - shapes[a].w * shapes[a].h || a - b);
   const placed = new Array(shapes.length);
   let low = 0;
+  // where the last chart of each grown size went: the next of that size starts there (exact for the same
+  // shape, since the atlas only fills; another shape of that size may miss a hole above it)
+  const hint = new Map();
   for (const i of order) {
     const s = shapes[i];
     const turned = s.h > s.w;
@@ -420,8 +431,9 @@ function place(shapes, G, cell, gap, scale) {
     const need = new Map();
     for (const [r, a, b] of grown) need.set(r, Math.max(need.get(r) ?? 0, b - a));
     const tests = [...grown].sort((p, q) => q[2] - q[1] - (p[2] - p[1]));
+    const size = `${c.w}×${c.h}`;
     let at = null;
-    for (let y = low; y + c.h <= G && !at; y++) {
+    for (let y = Math.max(low, hint.get(size) ?? 0); y + c.h <= G && !at; y++) {
       let room = true;
       for (const [r, n] of need) {
         const yy = y + r;
@@ -455,6 +467,7 @@ function place(shapes, G, cell, gap, scale) {
       measure(at.y + j);
     }
     while (low < G && longest[low] === 0) low++;
+    hint.set(size, at.y);
     placed[i] = { x: at.x * cell, y: at.y * cell, turned };
   }
   return placed;

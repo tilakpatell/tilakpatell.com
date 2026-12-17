@@ -47,9 +47,9 @@ export const SHIPS = {
     // (packed in cells of 2 texels, 4 cells clear: 8 texels between charts at 8K, one at 1K)
     cell: 2,
     gap: 4,
-    // metres a texel to try packing by shape, finest first (one try is about ten minutes on the PC);
+    // metres a texel to try packing by shape, finest first (0.33 does not fit);
     // by rectangles (--rects) it reaches 0.45
-    tries: [0.33, 0.35, 0.38],
+    tries: [0.35, 0.37, 0.4],
     reach: { ao: 24, contact: 3 },
   },
 };
