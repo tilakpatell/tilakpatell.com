@@ -7,7 +7,7 @@
 // leaves it so (and says so once in the console).
 import * as THREE from 'three';
 import { gpu } from '../../../lib/gpu';
-import { BAKED_BASE, MEMBERS, atlasSize, bakedUniformValues } from './bakedGalaxies';
+import { BAKED_BASE, MEMBERS, atlasSize, bakedUniformValues, pickAtlas } from './bakedGalaxies';
 
 const vec4s = () => Array.from({ length: MEMBERS }, () => new THREE.Vector4());
 
@@ -51,7 +51,7 @@ export function createBakedGalaxyMaps({ small = false, level = null, base = BAKE
     const meta = await fetch(`${base}meta.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!meta || gone) return;
     const maxTexture = gpu().maxTextureSize ?? 4096;
-    const size = atlasSize({ small, level, maxTexture });
+    const size = pickAtlas(meta.sizes, atlasSize({ small, level, maxTexture }));
     apply(meta, size);
     const loader = new THREE.TextureLoader();
     const [a, b] = await Promise.all(['a', 'b'].map((w) => loader.loadAsync(`${base}atlas-${w}-${size}.webp`).catch(() => null)));

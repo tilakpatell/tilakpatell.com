@@ -2,7 +2,7 @@
 
   python -I scripts/houdini/space/galaxies/galaxy_bake.py
       [--members spiral:1,barred:1,lenticular:1,elliptical:1] [--count 2000000] [--mesh 512]
-      [--t-end 12] [--dt 0.004] [--size 4096] [--out C:/houdini-space/galaxies] [--preview 768]
+      [--t-end 12] [--dt 0.004] [--size 4096] [--out C:/houdini-space/galaxies] [--preview 768] [--jobs 4]
 
 Writes, under --out:
   <kind>-<seed>/layers.npz   every layer as float32 (the high-dynamic-range masters), and member.json
@@ -179,12 +179,18 @@ def main(argv=None):
     ap.add_argument("--size", type=int, default=4096)
     ap.add_argument("--out", default="C:/houdini-space/galaxies")
     ap.add_argument("--preview", type=int, default=768)
+    ap.add_argument("--jobs", type=int, default=1, help="members simulated at once, a process each")
     args = ap.parse_args(argv)
     out = Path(args.out)
-    members = []
-    for item in args.members.split(","):
-        kind, seed = item.split(":")
-        members.append(bake_member(kind, int(seed), args, out))
+    todo = [(kind, int(seed)) for kind, seed in (item.split(":") for item in args.members.split(","))]
+    if args.jobs > 1 and len(todo) > 1:
+        from concurrent.futures import ProcessPoolExecutor
+
+        with ProcessPoolExecutor(max_workers=min(args.jobs, len(todo))) as pool:
+            members = list(pool.map(bake_member, [k for k, _ in todo], [s for _, s in todo], [args] * len(todo),
+                                    [out] * len(todo)))
+    else:
+        members = [bake_member(kind, seed, args, out) for kind, seed in todo]
     meta = pack(members, out, args.size)
     if args.preview:
         previews(members, out, args.preview)

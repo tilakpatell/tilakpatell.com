@@ -50,7 +50,9 @@ def member(kind, seed):
             pitch=u(14, 26),  # degrees: M51's arms are about 20 degrees open
             eps=u(0.035, 0.06),
             corotation=u(0.62, 0.8),
-            gas=u(0.07, 0.1),
+            # (the gas alone near Toomre's Q of 1.5 to 2 between the arms, so only the shocked arms break up into
+            # spurs and clumps; at 0.08 it was near 1 everywhere and broke up all over the disc)
+            gas=u(0.04, 0.055),
             scale=u(0.38, 0.5),
             sf=u(0.5, 0.8),
             bulge={"re": u(0.06, 0.1), "n": u(1.5, 2.8), "q": u(0.65, 0.8), "share": u(0.08, 0.16)},
@@ -68,7 +70,7 @@ def member(kind, seed):
             bar_axes=[bar * 1.35, bar * u(0.3, 0.38)],  # its stars' half-length and half-width
             eps=u(0.03, 0.045),
             corotation=bar * u(1.15, 1.3),
-            gas=u(0.06, 0.09),
+            gas=u(0.035, 0.05),
             scale=u(0.42, 0.55),
             sf=u(0.45, 0.7),
             bulge={"re": u(0.04, 0.07), "n": u(1.2, 2.2), "q": u(0.75, 0.9), "share": u(0.06, 0.12)},
@@ -118,5 +120,6 @@ def sim_setup(m, count=None):
                    ring=tuple(m.get("ring", (0.62, 0.09))))
     if count:
         gas.count = int(count)
-    stars = StarSetup(efficiency=m["sf"])
+    # (a ring's gas is its own mean: what is dense there is less above it)
+    stars = StarSetup(efficiency=m["sf"], threshold=1.6 if kind == "lenticular" else 2.5)
     return Disc(patterns=patterns), gas, stars

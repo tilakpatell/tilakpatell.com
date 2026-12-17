@@ -44,9 +44,23 @@ def coords(n, extent=EXTENT):
 
 
 def blur(img, sigma):
-    """A Gaussian blur of sigma pixels, by FFT (periodic, so a map keeps a black border)."""
+    """A Gaussian blur of sigma pixels: narrow ones by a sampled kernel, wide ones by FFT (periodic, so a map keeps
+    a black border). An FFT Gaussian narrower than about 2.5 pixels is cut off at the Nyquist frequency and rings
+    along the axes: a dense point grew a cross."""
     if sigma <= 0.05:
         return img
+    if sigma < 2.5:
+        reach = int(math.ceil(4 * sigma))
+        k = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+        k /= k.sum()
+        out = np.zeros_like(img)
+        for d, w in zip(range(-reach, reach + 1), k):
+            out += w * np.roll(img, d, axis=1)
+        img = out
+        out = np.zeros_like(img)
+        for d, w in zip(range(-reach, reach + 1), k):
+            out += w * np.roll(img, d, axis=0)
+        return out
     ny, nx = img.shape
     fy = np.fft.fftfreq(ny)[:, None]
     fx = np.fft.rfftfreq(nx)[None, :]

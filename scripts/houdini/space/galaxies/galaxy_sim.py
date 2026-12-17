@@ -42,8 +42,10 @@ class Pattern:
 
     def amplitude(self, r):
         if self.kind == "bar":
-            x2 = (r / self.r_scale) ** 2
-            return -self.eps * 4.0 * x2 / (1.0 + x2) ** 2  # -eps where r == r_scale
+            # -eps where r == r_scale; as r^2 inside it and r^-3 outside, as a bar's quadrupole falls (a 1/r^2 tail
+            # still pulled at a tenth of v0^2 at twice the bar and swept the disc's gas out into one ring)
+            q = r / self.r_scale
+            return -self.eps * q * q / (0.6 + 0.4 * q ** 5)
         rise = np.clip((r - self.r_scale) / (0.6 * self.r_scale), 0.0, 1.0)
         fall = np.clip((self.r_out - r) / 0.15, 0.0, 1.0)
         return -self.eps * (rise * rise * (3 - 2 * rise)) * (fall * fall * (3 - 2 * fall))
@@ -58,6 +60,38 @@ class Pattern:
     def potential(self, x, y, t):
         r = np.hypot(x, y)
         return self.amplitude(r) * np.cos(self.angle(r, np.arctan2(y, x), t))
+
+    def gradient(self, x, y, t):
+        """The potential's gradient (d/dx, d/dy), in closed form: one evaluation where differences took four."""
+        r2 = x * x + y * y
+        r = np.sqrt(r2)
+        phi = np.arctan2(y, x)
+        psi = self.angle(r, phi, t)
+        c, s = np.cos(psi), np.sin(psi)
+        if self.kind == "bar":
+            q = np.sqrt(r2) / self.r_scale
+            den = 0.6 + 0.4 * q ** 5
+            rs2 = self.r_scale * self.r_scale
+            # A = -eps q^2 / den: dA/dr / r and A / r^2, both finite at the middle
+            da_r = -self.eps * 1.2 * (1 - q ** 5) / (den * den) / rs2
+            a_r2 = -self.eps / (den * rs2)
+            dpsi_r_r = 0.0
+        else:
+            rs = np.maximum(r, 1e-6)
+            rise = np.clip((r - self.r_scale) / (0.6 * self.r_scale), 0.0, 1.0)
+            fall = np.clip((self.r_out - r) / 0.15, 0.0, 1.0)
+            s_rise, s_fall = rise * rise * (3 - 2 * rise), fall * fall * (3 - 2 * fall)
+            d_rise = 6 * rise * (1 - rise) / (0.6 * self.r_scale)
+            d_fall = -6 * fall * (1 - fall) / 0.15
+            amp = -self.eps * s_rise * s_fall
+            da_r = -self.eps * (d_rise * s_fall + s_rise * d_fall) / rs
+            a_r2 = amp / (rs * rs)
+            # dpsi/dr = m / (r tan pitch), over r
+            dpsi_r_r = np.where(r > 1e-3, self.m / (math.tan(self.pitch) * rs * rs), 0.0)
+        # grad (A cos psi) = A' cos psi r_hat - A sin psi (psi_r r_hat + m / r phi_hat)
+        radial = da_r * c - a_r2 * r2 * s * dpsi_r_r  # times (x, y)
+        around = -a_r2 * s * self.m  # times (-y, x)
+        return radial * x - around * y, radial * y + around * x
 
 
 @dataclass
@@ -85,10 +119,12 @@ class Disc:
         r2 = x * x + y * y + self.rc * self.rc
         ax = -x / r2
         ay = -y / r2
-        if self.patterns:
-            h = 1e-4
-            ax = ax - (self.perturbation(x + h, y, t) - self.perturbation(x - h, y, t)) / (2 * h)
-            ay = ay - (self.perturbation(x, y + h, t) - self.perturbation(x, y - h, t)) / (2 * h)
+        g = self.grown(t)
+        if self.patterns and g > 0:
+            for p in self.patterns:
+                px, py = p.gradient(x, y, t)
+                ax = ax - g * px
+                ay = ay - g * py
         return ax, ay
 
 
@@ -131,6 +167,41 @@ class Grid:
         gy, gx = np.gradient(f, self.cell)
         return gx, gy
 
+    def stencil(self, x, y):
+        return Stencil(self, x, y)
+
+
+class Stencil:
+    """A set of points' cloud-in-cell corners and weights on a grid, worked out once and used for every deposit
+    and read of the step (the positions move once a step)."""
+
+    def __init__(self, grid, x, y):
+        n = grid.n
+        i0, j0, fx, fy = grid._weights(x, y)
+        self.n = n
+        self.corners = []
+        for di, wx in ((0, 1 - fx), (1, fx)):
+            for dj, wy in ((0, 1 - fy), (1, fy)):
+                i, j = i0 + di, j0 + dj
+                ok = (i >= 0) & (i < n) & (j >= 0) & (j < n)
+                w = wx * wy
+                self.corners.append((np.clip(j, 0, n - 1) * n + np.clip(i, 0, n - 1), np.where(ok, w, 0.0), w))
+
+    def deposit(self, w):
+        out = np.zeros(self.n * self.n)
+        for idx, wk, _ in self.corners:
+            out += np.bincount(idx, weights=w * wk, minlength=self.n * self.n)
+        return out.reshape(self.n, self.n)
+
+    def read(self, *grids):
+        """Each grid read at the points (clamped at the edge, as Grid.read): one gather for them all."""
+        stack = np.stack([g.reshape(-1) for g in grids], axis=1)
+        out = None
+        for idx, _, w in self.corners:
+            part = stack[idx] * w[:, None]
+            out = part if out is None else out + part
+        return [out[:, k] for k in range(len(grids))]
+
 
 class Gravity:
     """The gas's own pull: a softened point-mass kernel convolved by FFT on a doubled (isolated) mesh."""
@@ -169,7 +240,8 @@ class GasSetup:
 class StarSetup:
     efficiency: float = 0.6  # stars formed per unit time, at the threshold density
     threshold: float = 2.5  # times the mean gas surface density
-    cap: int = 400_000
+    cap: int = 0  # how many clusters are kept (0: 1.5 a gas particle); past it the oldest give way to the newborn
+    substeps: int = 4  # clusters are moved every this many gas steps: they are collisionless, and slower to need it
 
 
 @dataclass
@@ -212,72 +284,82 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
     else:
         area = math.pi * (gas.outer ** 2 - gas.inner ** 2)
     sigma_mean = gas.mass / area
-    cap = stars.cap
-    cl = {k: np.zeros(cap) for k in ("x", "y", "vx", "vy", "born", "mass")}
+    # the clusters: a ring, the newborn writing over the oldest once it is full, so the young are always there
+    cap = stars.cap or max(1000, int(1.5 * gas.count))
+    cl = {k: np.zeros(cap) for k in ("x", "y", "vx", "vy", "ax", "ay", "born", "mass")}
     n_cl = 0
+    head = 0
+    sub = max(1, int(stars.substeps))
     log = []
     weight = np.full(x.size, m_each)
+    zero = np.zeros((mesh, mesh))
+    # the mesh's cells by radius, 96 rings: stars are set off by gas squeezed above its own ring's mean (an arm's
+    # shock, a clump), not by the inner disc being denser than the outer (that made 85 % of the gas "dense")
+    c = (np.arange(mesh) + 0.5) * grid.cell - extent
+    cr = np.hypot(*np.meshgrid(c, c))
+    ring_of = np.minimum((cr / extent * 96).astype(np.int64), 95).reshape(-1)
+    ring_cells = np.maximum(np.bincount(ring_of, minlength=96), 1)
 
-    def gas_forces(t):
+    def squeezed(sigma):
+        ring = np.bincount(ring_of, weights=sigma.reshape(-1), minlength=96) / ring_cells
+        return sigma / np.maximum(ring[ring_of].reshape(sigma.shape), 1e-3 * sigma_mean)
+
+    def gas_forces(t, st, mass):
         ax, ay = disc.accel(x, y, t)
-        mass = grid.deposit(x, y, weight)
         sigma = mass / grid.cell ** 2
         # pressure, -c^2 grad(ln Sigma), from a floor so empty cells pull nothing
         gx, gy = grid.gradient(np.log(sigma + 0.02 * sigma_mean))
-        ax = ax - gas.sound ** 2 * grid.read(gx, x, y)
-        ay = ay - gas.sound ** 2 * grid.read(gy, x, y)
-        pull = None
-        if gravity is not None:
-            pull = grid.gradient(gravity.potential(mass) * gas.gravity)
-            ax = ax - grid.read(pull[0], x, y)
-            ay = ay - grid.read(pull[1], x, y)
-        return ax, ay, sigma, pull
+        pull = grid.gradient(gravity.potential(mass) * gas.gravity) if gravity is not None else (zero, zero)
+        px, py, qx, qy, local = st.read(gx, gy, pull[0], pull[1], squeezed(sigma))
+        return ax - gas.sound ** 2 * px - qx, ay - gas.sound ** 2 * py - qy, local, pull
 
-    def star_forces(t, pull):
-        cx, cy = cl["x"][:n_cl], cl["y"][:n_cl]
+    def star_forces(t, pull, take):
+        cx, cy = cl["x"][take], cl["y"][take]
         ax, ay = disc.accel(cx, cy, t)
-        if pull is not None:
-            ax = ax - grid.read(pull[0], cx, cy)
-            ay = ay - grid.read(pull[1], cx, cy)
-        return ax, ay
+        if gravity is not None:
+            qx, qy = grid.stencil(cx, cy).read(pull[0], pull[1])
+            ax, ay = ax - qx, ay - qy
+        cl["ax"][take] = ax
+        cl["ay"][take] = ay
 
     t = 0.0
     steps = int(round(t_end / dt))
     relax = 1.0 - math.exp(-dt / gas.damping)
-    ax, ay, sigma, pull = gas_forces(t)
-    cax = cay = np.zeros(0)
+    st = grid.stencil(x, y)
+    ax, ay, local, pull = gas_forces(t, st, st.deposit(weight))
     for step in range(steps):
         vx += 0.5 * dt * ax
         vy += 0.5 * dt * ay
         x += dt * vx
         y += dt * vy
-        s = slice(0, n_cl)
-        if n_cl:
-            cl["vx"][s] += 0.5 * dt * cax
-            cl["vy"][s] += 0.5 * dt * cay
-            cl["x"][s] += dt * cl["vx"][s]
-            cl["y"][s] += dt * cl["vy"][s]
         t += dt
+        st = grid.stencil(x, y)
         # collisions: each particle's motion relaxes toward its cell's mean, which is what makes the gas shock
-        mass = np.maximum(grid.deposit(x, y, weight), 1e-30)
-        mvx = grid.deposit(x, y, weight * vx) / mass
-        mvy = grid.deposit(x, y, weight * vy) / mass
-        vx += relax * (grid.read(mvx, x, y) - vx)
-        vy += relax * (grid.read(mvy, x, y) - vy)
-        ax, ay, sigma, pull = gas_forces(t)
+        mass = st.deposit(weight)
+        safe = np.maximum(mass, 1e-30)
+        mvx, mvy = st.read(st.deposit(weight * vx) / safe, st.deposit(weight * vy) / safe)
+        vx += relax * (mvx - vx)
+        vy += relax * (mvy - vy)
+        ax, ay, local, pull = gas_forces(t, st, mass)
         vx += 0.5 * dt * ax
         vy += 0.5 * dt * ay
-        if n_cl:
-            cax, cay = star_forces(t, pull)
-            cl["vx"][s] += 0.5 * dt * cax
-            cl["vy"][s] += 0.5 * dt * cay
+        # the clusters, every `sub` steps: kick, drift, their new pull, kick
+        if n_cl and (step + 1) % sub == 0:
+            h = sub * dt
+            s = slice(0, n_cl)
+            cl["vx"][s] += 0.5 * h * cl["ax"][s]
+            cl["vy"][s] += 0.5 * h * cl["ay"][s]
+            cl["x"][s] += h * cl["vx"][s]
+            cl["y"][s] += h * cl["vy"][s]
+            star_forces(t, pull, s)
+            cl["vx"][s] += 0.5 * h * cl["ax"][s]
+            cl["vy"][s] += 0.5 * h * cl["ay"][s]
         # stars from the densest gas, once the patterns have half grown in
-        if t > disc.ramp * 0.5 and n_cl < cap:
-            local = grid.read(sigma, x, y) / sigma_mean
+        if t > disc.ramp * 0.5:
             p = np.where(local > stars.threshold, stars.efficiency * np.sqrt(local / stars.threshold) * dt, 0.0)
-            born = np.flatnonzero(rng.random(x.size) < p)[: cap - n_cl]
+            born = np.flatnonzero(rng.random(x.size) < p)[-cap:]
             if born.size:
-                b = slice(n_cl, n_cl + born.size)
+                b = (head + np.arange(born.size)) % cap
                 cl["x"][b] = x[born]
                 cl["y"][b] = y[born]
                 cl["vx"][b] = vx[born] + rng.normal(0, 0.3 * gas.sound, born.size)
@@ -285,15 +367,16 @@ def simulate(disc, gas, stars, *, seed, t_end, dt=0.004, mesh=256, extent=1.1, p
                 cl["born"][b] = t
                 # a cluster's mass: dN/dM ~ M^-2 from 1 to 100 gas particles' worth
                 cl["mass"][b] = m_each / (1.0 - rng.random(born.size) * 0.99)
-                n_cl += born.size
-                cax, cay = star_forces(t, pull)
+                head = (head + born.size) % cap
+                n_cl = min(cap, n_cl + born.size)
+                star_forces(t, pull, b)
         if progress and (step % max(1, steps // 20) == 0 or step == steps - 1):
             progress(step + 1, steps, n_cl)
         if step % max(1, steps // 10) == 0:
-            dense = float(np.mean(grid.read(sigma, x, y) > stars.threshold * sigma_mean))
+            dense = float(np.mean(local > stars.threshold))
             log.append({"t": round(t, 3), "clusters": int(n_cl), "dense": round(dense, 4)})
 
-    clusters = {k: v[:n_cl].copy() for k, v in cl.items()}
+    clusters = {k: cl[k][:n_cl].copy() for k in ("x", "y", "vx", "vy", "born", "mass")}
     clusters["age"] = t - clusters["born"]
     return Result(gas={"x": x, "y": y, "vx": vx, "vy": vy}, clusters=clusters, time=t, disc=disc, extent=extent,
                   gas_mass_each=m_each, log=log)

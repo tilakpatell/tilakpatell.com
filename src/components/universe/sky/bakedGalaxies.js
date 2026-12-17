@@ -34,6 +34,14 @@ export function atlasSize({ small = false, level = null, maxTexture = 8192 } = {
   return !small && (level === 'ultra' || level === 'high') && maxTexture >= 8192 ? 8192 : 4096;
 }
 
+// the atlas to load of those the bake wrote (meta.json's sizes): the largest no wider than wanted, or else its smallest
+// (a quick bake's 2048 and 1024 load as they are)
+export function pickAtlas(sizes, want) {
+  const have = [...(sizes ?? [])].filter((s) => Number.isFinite(s) && s > 0).sort((a, b) => b - a);
+  if (!have.length) return want;
+  return have.find((s) => s <= want) ?? have[have.length - 1];
+}
+
 // a sky galaxy's kind (src/lib/space/galaxies.js's GALAXY_KINDS) → the member type it is drawn as; a ring galaxy is
 // an early-type disc with its gas and dust gathered in a ring at a resonance (M104, NGC 5866, NGC 7217)
 export const SKY_KIND_TYPE = Object.freeze({ spiral: 'spiral', barred: 'barred', elliptical: 'elliptical', ring: 'lenticular' });

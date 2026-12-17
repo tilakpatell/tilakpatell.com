@@ -54,6 +54,18 @@ class Patterns(unittest.TestCase):
         self.assertAlmostEqual(r[np.argmin(p.amplitude(r))], 0.25, delta=0.01)
         self.assertAlmostEqual(float(p.amplitude(np.array([0.25]))[0]), -0.2, places=6)
 
+    def test_the_closed_form_pull_is_the_potentials_slope(self):
+        rng = np.random.default_rng(9)
+        x, y = rng.uniform(-1.0, 1.0, (2, 400))
+        h = 1e-5
+        for p in (Pattern("spiral", m=2, eps=0.05, pitch=math.radians(18), r_scale=0.15, phase=0.4),
+                  Pattern("bar", eps=0.2, r_scale=0.25, phase=0.3)):
+            gx, gy = p.gradient(x, y, 0.7)
+            fx = (p.potential(x + h, y, 0.7) - p.potential(x - h, y, 0.7)) / (2 * h)
+            fy = (p.potential(x, y + h, 0.7) - p.potential(x, y - h, 0.7)) / (2 * h)
+            self.assertLess(float(np.max(np.abs(gx - fx))), 1e-5, p.kind)
+            self.assertLess(float(np.max(np.abs(gy - fy))), 1e-5, p.kind)
+
     def test_flat_rotation(self):
         v = Disc().vcirc(np.array([0.5, 0.9]))
         self.assertTrue(np.all(np.abs(v - 1) < 0.01))
@@ -85,6 +97,22 @@ class Simulation(unittest.TestCase):
         self.assertGreater(cl["x"].size, 0)
         self.assertTrue(np.all(cl["age"] >= 0))
         self.assertTrue(np.all(cl["age"] <= self.waved.time + 1e-9))
+
+    def test_the_newborn_take_the_oldest_places_once_the_ring_is_full(self):
+        disc = Disc(patterns=[Pattern("spiral", eps=0.08, omega=1.4, r_scale=0.15)], ramp=0.8)
+        res = simulate(disc, GasSetup(count=3000, gravity=0.0), StarSetup(efficiency=2.0, threshold=1.5, cap=300),
+                       seed=3, t_end=2.4, dt=0.012, mesh=48)
+        self.assertEqual(res.clusters["x"].size, 300)
+        # (the youngest are there at the end: the ring did not stop taking them)
+        self.assertLess(float(res.clusters["age"].min()), 0.05)
+
+    def test_a_dense_point_grows_no_cross(self):
+        img = np.zeros((64, 64))
+        img[32, 32] = 1.0
+        out = blur(img, 0.6)
+        # (along the row, ten pixels out, nothing: an FFT Gaussian this narrow rang there)
+        self.assertLess(float(np.max(np.abs(out[32, 42:]))), 1e-9)
+        self.assertAlmostEqual(float(out.sum()), 1.0, places=9)
 
 
 class Maps(unittest.TestCase):

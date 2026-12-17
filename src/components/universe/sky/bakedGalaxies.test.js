@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { reservedIn } from '../__fixtures__/glsl';
-import { BAKED_STEPS, MEMBERS, SKY_KIND_TYPE, atlasSize, bakedGalaxyMode, bakedSteps, bakedUniformValues } from './bakedGalaxies';
+import { BAKED_STEPS, MEMBERS, SKY_KIND_TYPE, atlasSize, bakedGalaxyMode, bakedSteps, bakedUniformValues, pickAtlas } from './bakedGalaxies';
 import { BAKED_GALAXY_FRAG } from './bakedGalaxyShader';
 import { createBakedGalaxyMaps } from './bakedGalaxyMaps';
 import { GALAXY_VOLUME_VERT } from './galaxyVolume';
@@ -56,6 +56,14 @@ describe('the baked galaxy family, as numbers', () => {
     expect(atlasSize({ level: 'ultra', maxTexture: 4096 })).toBe(4096);
     expect(atlasSize({ level: 'mid' })).toBe(4096);
     expect(atlasSize({ small: true, level: 'ultra' })).toBe(4096);
+  });
+
+  it('loads the largest atlas the bake wrote that is no wider than wanted', () => {
+    expect(pickAtlas([8192, 4096], 8192)).toBe(8192);
+    expect(pickAtlas([8192, 4096], 4096)).toBe(4096);
+    expect(pickAtlas([2048, 1024], 8192)).toBe(2048);
+    expect(pickAtlas([8192], 4096)).toBe(8192);
+    expect(pickAtlas(undefined, 4096)).toBe(4096);
   });
 
   it('draws each sky kind as a member of its type', () => {
