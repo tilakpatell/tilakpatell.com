@@ -485,6 +485,11 @@ export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = P
     for (let i = 0; i < across; i++) holes.push({ x: (i - (across - 1) / 2) * pitch, y, w: aw, h: ah, kind: 'fighter' });
   }
   faceWithHoles(h, w, hgt, face, holes, { color: body, plate: { ...plate, color: paint } });
+  // the decks over the mouths: two storeys of windows every 24 m up the face, to its top (its control rooms and
+  // the halls behind them), each a band of true cells
+  const [, storey] = PART.windowBand.cell.map((v) => v * m);
+  const top = Math.max(...holes.map((o) => o.y + o.h / 2)) + 10 * m;
+  for (let y = top + storey; y + storey < hgt / 2 - 8 * m; y += 24 * m) h.at([0, y, 0.05 * m], null, (q) => trueWindows(q, w - 30 * m, storey * 2));
   for (const o of holes) {
     const part = o.kind === 'freighter' ? F : PART.mouthFighter;
     const band = [(part.box[0] - part.mouth[0]) / 2, (part.box[1] - part.mouth[1]) / 2].map((v) => v * m);

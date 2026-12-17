@@ -8,7 +8,7 @@
 //   node scripts/station-falcon-shots.mjs [--models st-own-mining,…] [--levels low] [--tag after]
 //     [--out scripts/.cache/falcon] [--port 5337]
 //
-// Each frame is 1,280 × 720, saved as <out>/falcon-<model>-<level>-<tag>.jpg, with -near.jpg beside it (the
+// Each frame is 1,280 × 720 (--size 1920x1080 for another; --webp writes a WebP beside each), saved as <out>/falcon-<model>-<level>-<tag>.jpg, with -near.jpg beside it (the
 // 160 × 90 pixels round the Falcon, enlarged four times), its numbers in
 // <out>/falcon-numbers.json: the scene's own triangles and draw calls (the key's shadow included, before the
 // film's passes), the textures and geometries held, the station's drawn length in map units (`size`) and the
@@ -30,7 +30,7 @@ const levels = String(args.levels ?? 'low').split(',');
 const tag = String(args.tag ?? 'after');
 const out = resolve(ROOT, String(args.out ?? 'scripts/.cache/falcon'));
 const port = Number(args.port ?? 5337);
-const [W, H] = [1280, 720];
+const [W, H] = String(args.size ?? '1280x720').split('x').map(Number);
 
 await mkdir(out, { recursive: true });
 const numbersFile = join(out, 'falcon-numbers.json');
@@ -59,6 +59,7 @@ try {
       const png = Buffer.from((await page.evaluate(() => window.__kit.renderer.domElement.toDataURL('image/png'))).split(',')[1], 'base64');
       const file = `falcon-${model}-${level}-${tag}.jpg`;
       await sharp(png).jpeg({ quality: 88 }).toFile(join(out, file));
+      if (args.webp) await sharp(png).webp({ quality: 90 }).toFile(join(out, file.replace(/\.jpg$/, '.webp')));
       // (and the Falcon's neighbourhood, 160 × 90 about it, four times larger, for a ship a few pixels long)
       const [cx, cy] = info.falconPx.at.map((v, i) => Math.min(Math.max(Math.round(v - [80, 45][i]), 0), [W - 160, H - 90][i]));
       await sharp(png).extract({ left: cx, top: cy, width: 160, height: 90 }).resize(640, 360, { kernel: 'nearest' }).jpeg({ quality: 88 }).toFile(join(out, file.replace(/\.jpg$/, '-near.jpg')));
