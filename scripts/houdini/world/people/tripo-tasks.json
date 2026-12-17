@@ -1,0 +1,4 @@
+{
+  "tusken": { "picture": "lab/people/pictures/tusken.png", "task": "01a28362-1d75-7c64-8b17-7f2b60e493fa", "started": "2026-12-17T09:42:55Z", "settings": { "family": "hd", "model_version": "v3.5-20261108", "geometry_quality": "detailed", "face_limit": 300000, "texture_quality": "extreme", "pbr": true, "delight": true } },
+  "bantha": { "picture": "lab/people/pictures/bantha.png", "task": "01a28362-2166-7a41-a954-bcd0677063cd", "started": "2026-12-17T09:42:56Z", "settings": { "family": "hd", "model_version": "v3.5-20261108", "geometry_quality": "detailed", "face_limit": 300000, "texture_quality": "extreme", "pbr": true, "delight": true } }
+}

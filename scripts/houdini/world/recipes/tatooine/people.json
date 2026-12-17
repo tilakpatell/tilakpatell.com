@@ -1,0 +1,106 @@
+{
+  "about": "Tatooine's people, aliens, droids and animals: each one's true size in metres (what `metres` measures: h height, l length, w width or span), where that figure comes from, and the picture it is made from. Read by scripts/houdini/world/people/cast.mjs. A 1.8 m person is the measure (docs/health/SCALE.md). Sizes from Wookieepedia's infoboxes, read through starwars.archivum.wiki on 2026-12-17; 'ours:' where no page gives one.",
+  "cast": {
+    "tusken": {
+      "kind": "humanoid",
+      "metres": 1.9,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/tusken_raider",
+      "ref": "tusken_raider/r1.png",
+      "lift": "the desert nomad wrapped head to foot in layered, sand-worn rough cloth robes and wrappings, with a bandaged head, a breathing mask with metal eye tubes and a toothed mouth grille, leather bandoliers across the chest, wrapped legs and soft boots"
+    },
+    "settler": {
+      "kind": "humanoid",
+      "metres": 1.8,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/human",
+      "prompt": "A desert moisture farmer, a weathered man in his forties: a loose sun-faded off-white tunic with a wrapped sash, a hooded light poncho of coarse sand-coloured cloth, worn utility belt with pouches and a small tool, dusty canvas trousers tucked into scuffed leather boots, sunburnt skin, short greying hair."
+    },
+    "jawa": {
+      "kind": "humanoid",
+      "metres": 1.0,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/jawa",
+      "prompt": "A very small hooded desert scavenger, one metre tall: a heavy coarse-woven brown wool robe with a deep pointed hood, its face hidden in shadow with two small glowing amber eyes, leather bandoliers and pouches of scavenged tools across its chest, ragged sleeves, the hem frayed and dusty."
+    },
+    "bantha": {
+      "kind": "creature",
+      "metres": 2.5,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/bantha",
+      "ref": "bantha/Bantha-ST.jpg",
+      "lift": "the huge shaggy beast of burden: long matted dark brown fur hanging to the ground, a broad flat face with small eyes, a pair of thick ridged spiralling horns curling forward beside its head, a long tufted tail, four thick legs"
+    },
+    "dewback": {
+      "kind": "creature",
+      "metres": 2.0,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/dewback",
+      "prompt": "A large heavy desert lizard used as a mount, two metres tall at the back and five and a half metres long: a thick barrel body with leathery green-grey pebbled hide, a broad blunt head with a wide closed mouth, four sturdy splayed legs with three-toed feet, a long thick tapering tail."
+    },
+    "eopie": {
+      "kind": "creature",
+      "metres": 1.9,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/eopie",
+      "prompt": "A pale long-legged desert pack animal about two metres tall: thin wrinkled near-white skin, a long low neck ending in a small head with a short flexible snout, a gently humped back, four long thin legs with two-toed padded feet, a short tail."
+    },
+    "ronto": {
+      "kind": "creature",
+      "metres": 4.5,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/ronto",
+      "prompt": "A giant gentle desert beast of burden four and a half metres tall: thick wrinkled pale grey-beige hide, a long upright neck and a large narrow head with a small horn and floppy ear flaps, a deep heavy body, four pillar-like legs with broad feet, a short tail."
+    },
+    "wompRat": {
+      "kind": "creature",
+      "metres": 2.0,
+      "along": "l",
+      "source": "https://starwars.archivum.wiki/article/womp_rat",
+      "prompt": "A large lean desert rodent two metres long nose to tail: coarse thin pale tan fur over a bony hunched back, a long narrow snout with protruding yellowed front teeth, large round ears, long clawed limbs, a long thin hairless tail."
+    },
+    "worrt": {
+      "kind": "creature",
+      "metres": 1.5,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/worrt",
+      "prompt": "A squat desert toad-like creature: a round lumpy body of thick warty tan-grey skin, a huge wide mouth, two short antennae on its head, two powerful hind legs folded under it and two small front legs."
+    },
+    "scurrier": {
+      "kind": "creature",
+      "metres": 0.5,
+      "along": "l",
+      "source": "ours: a desert rodent the size of a large rat with its tail; no figure on its page",
+      "prompt": "A small desert scavenger rodent half a metre long with its tail: a hunched body of coarse sandy fur, two curling ram-like horns on its head, a pointed snout with whiskers, small clawed feet, a thin tail."
+    },
+    "carrionBird": {
+      "kind": "creature",
+      "metres": 2.5,
+      "along": "w",
+      "source": "ours: a large vulture's wingspan, as the desert's scavenging birds are drawn from vultures",
+      "prompt": "A large scavenging desert bird with its wings spread wide, two and a half metres across: ragged dusty brown and cream feathers, a bare wrinkled pinkish neck and head, a heavy hooked pale beak, a ruff of pale feathers at the base of the neck."
+    },
+    "treadwell": {
+      "kind": "droid",
+      "metres": 1.0,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/wed_treadwell_repair_droid",
+      "ref": "wed_treadwell_repair_droid/r1.png",
+      "lift": "the small repair machine: a low twin-track tread base, a thin central column, and several long thin jointed manipulator arms ending in small tools, with a pair of round binocular sensor eyes on a stalk, scuffed pale grey and oxidised metal"
+    },
+    "gonk": {
+      "kind": "droid",
+      "metres": 1.1,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/gnk_power_droid",
+      "keep": "the 2017 game's body, models/galaxy/bf2017/crew/gonk.glb on the bucket"
+    },
+    "astromech": {
+      "kind": "droid",
+      "metres": 1.0,
+      "along": "h",
+      "source": "https://starwars.archivum.wiki/article/r5-series_astromech_droid",
+      "keep": "the 2017 game's bodies, models/galaxy/bf2017/crew/r5.glb and droid.glb on the bucket"
+    }
+  }
+}
