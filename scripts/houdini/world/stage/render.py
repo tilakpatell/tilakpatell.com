@@ -127,6 +127,8 @@ def git_commit():
 
 
 THREADS = 4
+TAKE_PLACE = r'C:\houdini-space\tools\take_place.py'        # the queue keeper's tool, when it is there
+PYTHON = r'C:\Users\tilak\houdini-terrain\venv\Scripts\python.exe'
 WEATHER_BRANCH = 'origin/claude/tatooine-weather-75edea'
 RENDER_SCALE = 2.0 ** -13      # the sky's lights carry an exposure of -13 (tat-weather's sky_usd.py)
 
@@ -438,19 +440,26 @@ def main(argv=None):
                KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     below_normal = 0x00004000 if os.name == 'nt' else 0
 
-    def run():
+    mins = str(int(min(45, max(1, round(minutes / len(runs))))))
+
+    def run(wrap):
         with open(log_path, 'w') as lg:
             for stem, c in cmds:
-                code = subprocess.call(c, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=below_normal)
+                lg.flush()
+                code = subprocess.call(wrap(stem, c), cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=below_normal)
                 if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
                     return code or 1
         return 0
 
-    # C:\houdini-space\QUEUE.md: every Karma render holds one of the card's three places
-    # wait for the PC first, so no place on the card is held while waiting
-    wait_until_ready(LOG)
-    with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(min(45, max(1, round(minutes)))), log=LOG):
-        code = run()
+    if os.path.exists(TAKE_PLACE):
+        # C:\houdini-space\QUEUE.md through the keeper's shared tool: it waits for room, takes a
+        # named place, runs below normal priority with 4 threads, writes queue.log, gives it back
+        py = PYTHON if os.path.exists(PYTHON) else 'python'
+        code = run(lambda stem, c: [py, '-I', TAKE_PLACE, 'tat-scene', f'{name} {stem} {w}x{h} {spp}spp', mins, 'solve', '--', *c])
+    else:
+        wait_until_ready(LOG)
+        with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(mins) * len(runs), log=LOG):
+            code = run(lambda stem, c: c)
     seconds = time.time() - t0
     if code != 0 or not os.path.exists(exr):
         tail = open(log_path, errors='replace').read()[-2000:]
