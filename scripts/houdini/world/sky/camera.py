@@ -160,7 +160,10 @@ OKLAB_FROM_LMS = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
 # response: more contrast round middle grey, with deeper shadows, and more colour. Tuned so the five canyon
 # shots land on the reference photographs of the filming places (refs/<shot>/, the graded Tamerza one left out),
 # measured on the ground: shadows (L* 5th percentile) about 18 to 25, median chroma about 19, hue unchanged.
-FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 1.8, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 60.0, "warmHalfWidthDeg": 25.0, "chromaMax": 0.10}
+# The chroma gain was 1.8 while the floor material was olive; with tat-surfaces' measured albedos (binding v012)
+# 1.35 puts the 2 km aerial's lit terrain at R/G 1.50, R/B 2.28, saturation 0.54, the middle of the Tunisian
+# photographs in notes/colour-check.md (1.8 overshot to R/B 3.05).
+FILM = {"toe": 1.8, "shoulder": 0.85, "chroma": 1.35, "chromaShadowL": 0.10, "chromaHighL": 0.96, "warmHueDeg": 60.0, "warmHalfWidthDeg": 25.0, "chromaMax": 0.10}
 
 
 def film_view(rgb, toe=None, chroma=None, shoulder_k=None):

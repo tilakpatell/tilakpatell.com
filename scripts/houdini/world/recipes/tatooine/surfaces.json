@@ -9,6 +9,20 @@
   "desert_pavement": ["File:Desert pavement with varnish.jpg", "File:Desert Pavement Mojave 2000.jpg", "File:Desert pavement 2.jpg"]
  },
  "surfaces": {
+  "wash_gravel": {
+   "what": "The wash floor's gravel and pebbles, rounded by floods, with sand between: a photogrammetry scan at its scanned size.",
+   "generator": "scan",
+   "scan": "dry_river_pebbles",
+   "scanDir": "~/houdini-terrain/scans/dry_river_pebbles",
+   "disp": "disp.png",
+   "widthM": 2.0,
+   "tileM": 4.0,
+   "texelsPerM": 1024,
+   "heightRangeM": 0.06,
+   "palette": [0.33, 0.245, 0.165],
+   "roughness": [0.75, 0.95],
+   "source": "Poly Haven dry_river_pebbles (CC0, 2.0 m scanned); the manager's 'next-surfaces' list for the wash; height range ours (pebbles of 1-6 cm half buried); colour the palette's pavement-to-sand, warm grey-tan of Tunisian wadi gravel (refs Sidi Bouhlel 1, Adrar reg)"
+  },
   "wash_sand_rippled": {
    "what": "Medium quartz-carbonate sand on a wash floor, wind-rippled, a few granules in the troughs.",
    "generator": "ripples",
@@ -162,6 +176,7 @@
    "desert_pavement": [0.34, 0.24, 0.15],
    "desert_pavement_fine": [0.32, 0.235, 0.155],
    "limestone_cap": [0.44, 0.35, 0.24],
+   "wash_gravel": [0.33, 0.245, 0.165],
    "salt": [0.74, 0.70, 0.63]
   },
   "broad": {
