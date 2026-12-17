@@ -139,6 +139,7 @@ def main():
         h += core * (b["heightM"] * (0.35 + 0.65 * crest))
     shapes = M["shapes"]
     up_mask = np.zeros(len(d), dtype=np.float32)
+    ergs = []
     for s in shapes:
         p = places[s["place"]]
         radii = s.get("radiiKm", p["area"]["radiiKm"])
@@ -148,6 +149,10 @@ def main():
         u = u * (1 + s.get("ragged", 0.25) * noise.fbm(wd, 40.0, 4, seed + 17 + len(s["place"])))
         prof = 1 - smoothstep(s.get("inner", 0.55), s.get("outer", 1.25), u)
         h += s["deltaM"] * prof
+        if s.get("sandM"):
+            # an erg the sources put here: its floor of sand is held to at least sandM inside the stated
+            # edge, and the winds add the rest and shape it
+            ergs.append((s["sandM"], (1 - smoothstep(s.get("sandInner", 0.9), 1.0, u)).astype(np.float32)))
         if s["deltaM"] > 0:
             up_mask = np.maximum(up_mask, prof)
     # volcanic fields: hot spots that broke through the old crust, low shields of dark basalt
@@ -243,7 +248,7 @@ def main():
     g = causes.grad(hs, nbr, dist, e)
     seasons = []
     for shift in (Wi["seasonShiftDeg"], -Wi["seasonShiftDeg"]):
-        belts = dict(Wi["belts"])
+        belts = {k: v for k, v in Wi["belts"].items() if not k.endswith("Why")}
         # the belts follow the sun: north in the northern summer
         w = causes.winds(d, east, north, lat - shift, g, belts, Wi["steer"])
         # stationary waves: the lows and highs that land and old basins hold in place
@@ -286,6 +291,8 @@ def main():
     # an erg's edge: sand sheets and streaks thin out over tens of kilometres beyond it
     sheet = causes.smooth_km(sand_m, N, cell_km, Sd["sheetKm"], nbr)
     sand_m = np.maximum(sand_m, Sd["sheetShare"] * sheet).astype(np.float32)
+    for sm, prof in ergs:
+        sand_m = np.maximum(sand_m, sm * prof * (1 - salt)).astype(np.float32)
     # dune kind from the sand-moving winds' directional variability (Fryberger's RDP/DP)
     dp = sum(np.maximum(s - Sd["thresholdMS"], 0) ** 3 for s in speed)
     res = sum(w * (np.maximum(s - Sd["thresholdMS"], 0) ** 2 / np.maximum(s, 1e-6))[:, None] for w, s in zip(seasons, speed))

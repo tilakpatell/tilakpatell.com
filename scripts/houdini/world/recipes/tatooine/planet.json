@@ -182,28 +182,28 @@
       "name": "Jundland Wastes",
       "area": {
         "fromAnchor": "mos_eisley",
-        "bearingDeg": 315,
-        "distanceKm": 120,
+        "bearingDeg": 294.5,
+        "distanceKm": 68.6,
         "radiiKm": [
-          190,
-          90
+          100,
+          32
         ],
-        "rotDeg": 135
+        "rotDeg": 292
       },
       "on": "rugged mesas, canyons and bedded rock",
       "kind": "canon",
       "sources": [
         "https://www.starwars.com/databank/jundland-wastes"
       ],
-      "note": "where mesas meet the Dune Sea; Tusken clans. Its extent is ours"
+      "note": "where mesas meet the Dune Sea; Tusken clans. Its extent is ours. Reshaped 17 December 2026 (tat-planet): a band 200 by 64 km from the canyon mouth and Ben Kenobi's cave at its south-east end to Ben Kenobi's home at its north-west end, along the Dune Sea's south-west edge, so it no longer lies inside the Dune Sea"
     },
     {
       "id": "the_needles",
       "name": "The Needles",
       "at": {
         "fromAnchor": "mos_eisley",
-        "bearingDeg": 320,
-        "distanceKm": 70
+        "bearingDeg": 300,
+        "distanceKm": 60
       },
       "on": "spires in the Jundland",
       "kind": "canon",
@@ -252,13 +252,13 @@
       "id": "dune_sea",
       "name": "the Dune Sea (Northern Dune Sea)",
       "area": {
-        "regionX": 3190,
-        "regionZ": 180500,
+        "regionX": 28500,
+        "regionZ": 154000,
         "radiiKm": [
-          320,
-          170
+          420,
+          138
         ],
-        "rotDeg": 90
+        "rotDeg": 118
       },
       "on": "sand over a dried ocean's floor",
       "kind": "canon",
@@ -267,7 +267,7 @@
         "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
         "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "its south edge just north of the Grand Arena (3190, 9740), where the Xelric Draw meets it (Ultimate Star Wars); the palace's spur, the pit, the krayt skeleton and the escape pod inside it (A New Hope: the droids land in the Dune Sea). Its size ours, about the Rub' al Khali's (650,000 km2); its shape ours"
+      "note": "its south edge just north of the Grand Arena (3190, 9740), where the Xelric Draw meets it (Ultimate Star Wars); the palace's spur, the pit, the krayt skeleton and the escape pod inside it (A New Hope: the droids land in the Dune Sea). Its size ours, about the Rub' al Khali's (650,000 km2); its shape ours. Ellipse fitted 17 December 2026 (tat-planet) to the corrections: south edge 10.6 km north of the region's centre, the palace just inside (u 0.96), the pit, the krayt skeleton and the escape pod inside, Beggar's Canyon, Mos Espa and the Needles outside"
     },
     {
       "id": "mos_espa",
@@ -550,11 +550,17 @@
         "place": "dune_sea",
         "deltaM": -1100,
         "inner": 0.5,
-        "outer": 1.35
+        "outer": 1.35,
+        "ragged": 0.06,
+        "sandM": 60,
+        "sandInner": 0.9
       },
       {
         "place": "western_dune_sea",
-        "deltaM": -700
+        "deltaM": -700,
+        "ragged": 0.12,
+        "sandM": 40,
+        "sandInner": 0.85
       },
       {
         "place": "great_chott",
@@ -566,7 +572,8 @@
         "place": "jundland_wastes",
         "deltaM": 800,
         "inner": 0.6,
-        "outer": 1.3
+        "outer": 1.3,
+        "ragged": 0.12
       }
     ],
     "sea": {
@@ -662,7 +669,8 @@
       "highFrom": 0.6,
       "highTo": 0.95,
       "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"
-    }
+    },
+    "shapesWhy": "sandM: the erg the sources put there, held to at least that many metres of sand inside the stated edge (sandInner to 1 of the ellipse); ragged: how far the edge wanders, as a share of the radius. The Dune Sea keeps 0.06 so its south edge stays where the corrections put it (10.6 km north of the region centre). Ours, 17 December 2026"
   },
   "refine": {
     "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",
@@ -871,6 +879,78 @@
         ],
         "sunSeparationDeg": 2.6,
         "why": "lit from one side as the canon shot of Tatooine from orbit is (The Phantom Menace): the suns about 45 degrees off the line of sight"
+      },
+      "terminator": {
+        "what": "the whole disc with the terminator across it: both suns low over the region, their two shadow edges side by side",
+        "eye": [
+          33.6,
+          8.0,
+          23800
+        ],
+        "at": [
+          33.6,
+          8.0
+        ],
+        "hfovDeg": 40,
+        "subSolar": [
+          20,
+          -76
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_dunesea": {
+        "what": "300 km up, looking north-east over the Dune Sea",
+        "eye": [
+          32.0,
+          5.4,
+          300
+        ],
+        "at": [
+          35.3,
+          8.4
+        ],
+        "hfovDeg": 60,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_jundland": {
+        "what": "300 km up, looking north-east over the Jundland Wastes",
+        "eye": [
+          31.3,
+          4.6,
+          300
+        ],
+        "at": [
+          33.95,
+          7.2
+        ],
+        "hfovDeg": 60,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_region": {
+        "what": "250 km up, looking north-east at the region, the Great Chott and the Dune Sea edge",
+        "eye": [
+          31.7,
+          6.4,
+          250
+        ],
+        "at": [
+          33.6,
+          8.0
+        ],
+        "hfovDeg": 55,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
       }
     },
     "streaks": {
@@ -878,6 +958,71 @@
       "sizeKm": 6,
       "stepKm": 4
     },
-    "whiteBalanceK": 6300
+    "whiteBalanceK": 5500
+  },
+  "near": {
+    "what": "near.py: the ground round the region at about 125 m, a window of cube face 0 at faceN samples a face, tiles of tile samples, tilesHalf tiles each way from the region (2,560 samples, 321 km a side). Numbers ours, 17 December 2026, unless said",
+    "faceN": 65536,
+    "tile": 256,
+    "tilesHalf": 5,
+    "seedM": {
+      "1": 8,
+      "2": 4,
+      "3": 60,
+      "4": 120,
+      "5": 0.5,
+      "6": 80,
+      "7": 3
+    },
+    "seedFreq": 1000,
+    "seedWhy": "the relief a 2 km sample cannot hold, by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor), with wavelengths from about R/seedFreq (5 km) down to 0.3 km; only a seed: the valleys, mesas and dunes come from the causes after it",
+    "incise": {
+      "passes": 5,
+      "K": 0.04,
+      "m": 0.5,
+      "n": 1.0,
+      "dt": 1.0,
+      "maxCutM": 300,
+      "lakeM": 2
+    },
+    "beds": {
+      "thicknessM": 40,
+      "cliffShare": 0.3,
+      "tiltM": 60,
+      "why": "the region's own beds run 10 to 60 m (land/mouth meta beds); 40 m reads as mesa steps at 125 m"
+    },
+    "dunes": {
+      "towardDeg": 70,
+      "towardSource": "planet/wind.json region: from 250, toward 70",
+      "cellM": 250,
+      "slabM": 5,
+      "shadowDeg": 15,
+      "reposeDeg": 33,
+      "shadowReachCells": 12,
+      "eventsPerCell": 600,
+      "hopCells": 3,
+      "ps": 0.6,
+      "pns": 0.4,
+      "meanCells": 200,
+      "coverFromM": 1,
+      "coverToM": 6,
+      "why": "Werner (1995): shadow 15 degrees, repose 33, ps 0.6 and pns 0.4 as his paper. 250 m cells hold the megadunes (draa) a low orbit sees, 1 to 3 km apart, as the Rub al Khali and the Namib sand sea"
+    },
+    "blendM": 3000,
+    "regionWind": {
+      "towardDeg": 70,
+      "speedMS": 8,
+      "source": "planet/wind.json region"
+    },
+    "edgeFadeM": 12000
+  },
+  "publish": {
+    "what": "publish.py: the map as the others read it. Heights in tiles as 16-bit PNG, h = heightMinM + value * heightStepM; masks as two RGBA PNGs",
+    "tile": 256,
+    "heightMinM": -1000,
+    "heightStepM": 0.1,
+    "coverFromM": 1,
+    "coverToM": 6,
+    "windStepMS": 0.25
   }
 }
