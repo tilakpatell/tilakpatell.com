@@ -112,10 +112,15 @@ FAMILY = {
     # seconds (in vacuum nothing stops the gas, so it coasts; in air it stops); lobing: how much harder the lobes
     # swell; thinning: the power of (R before / R now) the density is multiplied by each frame, beyond the thinning
     # the solver's own advection already gives a swelling gas (it gives most of it: 0 is right so far)
+    # hot: how long, in seconds, the core keeps burning through the middle after the first flash (a fireball's hot
+    # heart shows through its sooty rind); soot: how unevenly the soot is laid down (0 even); tear: how much the
+    # lobes' edges are broken; delay: the latest a lobe lets go, in seconds (bays and tanks going one after another)
     "vacuum": dict(buoyancy=0.0, wind=0.0, dissipation=0.03, cooling=0.6, disturbance=0.35, turbulence=0.25,
-                   r0=0.12, reach=0.75, tau=0.22, coast=0.22, lobing=1.4, thinning=0.0),
+                   r0=0.12, reach=0.75, tau=0.22, coast=0.22, lobing=2.0, thinning=0.0,
+                   hot=0.35, soot=1.2, tear=0.22, delay=0.12),
     "air": dict(buoyancy=1.2, wind=0.15, dissipation=0.01, cooling=0.35, disturbance=0.45, turbulence=0.35,
-                r0=0.12, reach=0.85, tau=0.3, coast=0.04, lobing=0.6, thinning=0.0),
+                r0=0.12, reach=0.85, tau=0.3, coast=0.04, lobing=0.6, thinning=0.0,
+                hot=0.5, soot=0.9, tear=0.15, delay=0.08),
 }
 S = dict(SIZES[args.size])
 F = dict(FAMILY[args.family])
@@ -155,18 +160,20 @@ for i, v in enumerate(fields):
 rng = np.random.default_rng(1000 * args.take + {"fighter": 1, "freighter": 2, "section": 3}[args.size] + (0 if args.family == "vacuum" else 50))
 dirs = rng.normal(size=(S["lobes"], 3))
 dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
-gains = 0.5 + 0.9 * rng.random(S["lobes"])
+gains = 0.3 + 1.9 * rng.random(S["lobes"]) ** 1.5
 # (balanced, so the lobes do not carry the blast's middle away from where the ship was: nudge the directions
 # until their gain-weighted sum is near nothing)
 for _ in range(40):
     net = (gains[:, None] * dirs).sum(0) / gains.sum()
     dirs = dirs - 0.5 * net
     dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
-widths = 0.3 + 0.35 * rng.random(S["lobes"])
+widths = 0.18 + 0.3 * rng.random(S["lobes"])
+delays = F["delay"] * rng.random(S["lobes"])
+delays[int(np.argmax(gains))] = 0.0  # (the strongest goes first)
 lobe_code = "\n".join(
-    f"    {{ vector d = set({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}); float c = dot(normalize(P + 1e-6), d) + 0.12 * cn;"
-    f" float w = smooth({math.cos(w):.4f}, 1.0, c); lobe = max(lobe, w * {g:.3f}); push += d * w * {g:.3f}; }}"
-    for d, g, w in zip(dirs, gains, widths)
+    f"    {{ vector d = set({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}); float c = dot(normalize(P + 1e-6), d) + {F['tear']:.3f} * cn;"
+    f" float w = smooth({math.cos(w):.4f}, 1.0, c) * smooth({dl:.3f}, {dl + 0.03:.3f}, t); lobe = max(lobe, w * {g:.3f}); push += d * w * {g:.3f}; }}"
+    for d, g, w, dl in zip(dirs, gains, widths, delays)
 )
 seed = 17.0 * args.take + 3.0 * list(SIZES).index(args.size)
 # (the solver swells a sourced divergence about three times harder than 3 R'/R gives: measured by --probe)
@@ -206,7 +213,7 @@ vector P = @P / L;  // (the source is shaped in units; the solve is in metres)
 float r = length(P);
 float lobe = 0; vector push = 0;
 // (the cones' edges broken by noise, so the lobes do not show as wedges)
-float cn = onoise(normalize(P + 1e-6) * 3.0 + seed * 1.7, 2, 0.5, 1.0);
+float cn = onoise(normalize(P + 1e-6) * 5.0 + seed * 1.7, 3, 0.55, 1.0);
 {lobe_code}
 // a lumpy core: three octaves of noise on its radius, finer for the bigger blasts
 float n = onoise(P * 6.0 * {S['grain']:.2f} + seed, 3, 0.6, 1.0) * 0.5;
@@ -215,8 +222,11 @@ float core = 1.0 - smooth(0.07, 0.13 + 0.05 * lobe, r + 0.04 * n);
 float lobed = (1.0 - smooth(0.1, 0.24, r - 0.08 * lobe + 0.05 * n)) * min(lobe, 1.0);
 float body = max(core, lobed);
 float on = @Frame <= {src_frames} ? 1.0 : 0.0;
-f@density = body * on * {CORE_DENSITY:.2f} * (0.8 + 0.4 * n);
-f@temperature = body * on * 1.6;
+float sn = onoise(P * 11.0 * {S['grain']:.2f} + seed * 2.3, 3, 0.6, 1.0);
+f@density = body * on * {CORE_DENSITY:.2f} * max(0.15, 1.0 + {F['soot']:.2f} * sn);
+// (the heart: a small hot core that goes on burning after the flash, fading over `hot` seconds)
+float heart = (1.0 - smooth(0.03, 0.08, r + 0.03 * n)) * clamp(1.0 - t / {F['hot']:.3f}, 0.0, 1.0);
+f@temperature = max(body * on, heart) * 1.6;
 f@flame = body * on;
 // the swell: over the gas and a little beyond it, none far out
 float Rt = R(t);
