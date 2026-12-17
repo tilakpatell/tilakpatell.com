@@ -73,7 +73,7 @@ describe.runIf(NAMES.length)('Tatooine’s models as shipped', () => {
         expect(credit, `tatooine-${name} in src/data/modelCredits.json`).toBeTruthy();
         expect(credit.source).toBe(entry.source);
         expect(credit.license).toMatch(/^CC/);
-      } else expect(gameCredits[`tatooine/${name}`], `tatooine/${name} in public/games/credits.json`).toBeTruthy();
+      } else expect(gameCredits[`meshy/tatooine/${name}`], `meshy/tatooine/${name} in public/games/credits.json`).toBeTruthy();
     });
   });
 });
