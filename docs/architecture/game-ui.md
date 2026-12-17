@@ -1,0 +1,18 @@
+# Architecture: the game’s interface, outside a fight
+
+What is on the glass when nothing is fighting: how the game’s menus, sheets, prompts, notices and maps are drawn and used, by keys and a mouse, a controller and a supported tablet’s touch, and the checks that hold them. A fight’s screen is [the ship in a fight](universe-fight.md)’s; a station’s screens are the space stations lane’s; a world’s own HUD is held by `docs/health/RULES.md` (“The worlds’ HUDs”). One of the map’s parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says what an entry holds. The lane’s open work is on the coordination issue, #3001, until its hand-off lands with its design.
+
+## What it is made of today
+
+Each piece has its entry in the part that maps its folder; this part says where they are and holds the checks that judge them as one interface.
+
+- **The Esc menu**: the HUD kit’s frame, `src/runtime/hud/PauseMenu.jsx` (with `pause.css` and `pause.js`), worn on the universe map and in the galaxy by `src/components/universe/menu/FlightMenu.jsx` and on a galaxy world’s ground by `GroundMenu.jsx` ([the universe’s panes](universe-panes.md)); a ship’s dress (`menu/dresses.css`) and a world’s skin (`src/components/universe/hudSkin.js`) are its faces.
+- **The settings, the guide and the palette**: `src/components/settings/`, `src/components/guide/` and `src/components/CommandPalette.jsx` ([the shell](shell.md)).
+- **Notices**: the shell’s `notify` (`src/components/Achievements.jsx`), the kit’s `src/runtime/hud/Toast.jsx` in a world, and the map’s own titles.
+- **The way in and the ways between**: the launch (`src/components/launch/`) and the crews’ jumps (`src/components/jumps/`) ([the front door](front-door.md)), the world gate (`src/components/worlds/`, [the worlds](worlds.md)), the view switch’s veil (`src/components/ViewWay.jsx`, [the shell](shell.md)).
+
+## Where things live
+
+### The checks
+
+- `scripts/game-ui-shots.mjs` — the lane’s audit: every screen of the game that is not a fight, in every state it can be in, shot with its plate and counted, a surface a sheet (the Esc menu; the settings, guide, palette and notices; the way in and the ways between; flying when nothing is after you; on foot aboard your own ship). Built on the combat UI lane’s runner, none of whose files it changes: the page’s reader, the hold and the plate (`scripts/lib/combat-ui/page.mjs`, given this lane’s roots), the count (`scripts/lib/hud-census.mjs`) and the contact sheet. Its own: `scripts/lib/game-ui/plan.mjs` (pure, tested: the arguments, the surfaces and their states, the hands a size is shot by, a strip’s clock, the names), `counts.mjs` (pure, tested: from the census’s rows, the controls and those under the hit floor, the deepest nesting of frames, the corners and borders, the lowest contrast of a run over a panel and a sheet’s share of the screen), `table.mjs` (pure, tested), `clock.mjs` (holds the page’s animations and steps them, so a change is shot 0, 50, 100, 150, 250 and 400 ms after its cause, and again with motion reduced) and a driver a surface under `surfaces/`. Nothing is shot on trust: a driver waits for the page’s own word that a state holds, and writes a state it cannot reach as absent with its reason. Seeds the checks’ saves (`tp-intro`, `tp-start`, `tp-tour`, `tp-universe-ship`, `tp-universe-online`, `tp-worlds`, `tp-software`, `tp-sound`, `tp-3d`, `tp-quality`; `tp-gl-anyway` in the session’s store) and `window.__tpKeepFrames`; reads `window.__universe`, `window.__universeDebug`, `window.__galaxyDebug`. Its runs and every column are in `docs/superpowers/evidence/game-ui/README.md`; the pictures stay on the branch `claude/game-ui-pictures`, never merged.
