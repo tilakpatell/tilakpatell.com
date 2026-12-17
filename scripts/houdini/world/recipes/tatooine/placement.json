@@ -77,7 +77,10 @@
     "crownD50": 0.3,
     "crownSigma": 0.35,
     "wetCrownGain": 0.8,
-    "spacingCrowns": 2.5
+    "spacingCrowns": 2.5,
+    "moundReach": 0.6,
+    "moundTail": 4,
+    "moundHeightOverCrown": 0.3
   },
   "scatter": {
     "about": "Loose stone on open ground (scatter.py): cover of stones D or larger k exp(-(1.79 + 0.152/k) D), k from kFan on fans to kRubble on rubble (the check of the plan; Golombek and others, 2003); instanced from nearDmin within nearM of a camera, farDmin beyond; none where sand is sandBury deep or more.",

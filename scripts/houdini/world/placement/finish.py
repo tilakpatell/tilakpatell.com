@@ -77,6 +77,7 @@ def main():
     ap.add_argument('--margin', type=float, default=10.0)
     ap.add_argument('--recipe', default=RECIPE)
     ap.add_argument('--no-contact', action='store_true', help='skip the contact map (far stones over a whole tile)')
+    ap.add_argument('--plants', default=None, help="plants.npz: each shrub's mound and its lee tail join the contact map")
     a = ap.parse_args()
     R = json.load(open(a.recipe))
     E = R['embed']
@@ -109,7 +110,16 @@ def main():
     cell = E['contactCellM']
     if not a.no_contact:
         Cm, Lm = embed.contact_map(C, x[on], z[on], S['D'][on], (pc[S['proto']] * S['scale'])[on], a.box, cell, E)
-        np.save(os.path.join(a.out, 'contact.npy'), np.stack([Cm, Lm], 0))
+        chans = [Cm, Lm]
+        if a.plants:
+            # a shrub traps blown sand: a low mound wider than its crown, and a tail down the wind
+            Pl = np.load(a.plants)
+            PP = R['plants']
+            k = (Pl['x'] >= x0) & (Pl['x'] <= x0 + size) & (Pl['z'] >= z0) & (Pl['z'] <= z0 + size)
+            Em = dict(E, collar=PP['moundReach'], tail=PP['moundTail'])
+            Mm, Ml = embed.contact_map(C, Pl['x'][k], Pl['z'][k], Pl['D'][k], Pl['D'][k] * PP['moundHeightOverCrown'], a.box, cell, Em)
+            chans = [Cm, np.maximum(Lm, Ml), Mm]
+        np.save(os.path.join(a.out, 'contact.npy'), np.stack(chans, 0))
     sizes = S['D']
     info = dict(models=names, count=int(sizes.size), settled=int(S['settled'].sum()), onGround=int(on.sum()),
                 record='eleven little-endian float32: model, x, y, lift, front xyz, up xyz, scale (src/tatooine/land/instances.js); x east, y north, z up, region coordinates',
@@ -118,9 +128,10 @@ def main():
                 box=a.box)
     json.dump(info, open(os.path.join(a.out, 'instances.json'), 'w'), indent=1)
     if not a.no_contact:
-        json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'],
+        json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'] + (['mound'] if a.plants else []),
                        collar='fine sand and dust at the feet of stones on the ground, 0..1',
-                       lee='the sand tail on the side away from the wind, 0..1',
+                       lee='the sand tail on the side away from the wind (stones and shrubs), 0..1',
+                       mound='the sand a shrub has trapped round its foot, 0..1 (when plants are given)',
                        origin='x0, z0 of the box: the south-west sample, region coordinates (x east, z north)'),
                   open(os.path.join(a.out, 'contact.json'), 'w'), indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != 'record'}))
