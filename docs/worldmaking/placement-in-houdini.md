@@ -2,6 +2,14 @@
 
 Part of [placement](placement.md). How the mouth tile's `placement/mouth.usd` was made on 17 December 2026, command by command, with what each step cost on the shared desktop and what went wrong. The numbers behind each step are in [every number](placement-numbers.md).
 
+## In one command
+
+`scripts/houdini/world/placement/mouth.ps1` runs every step below for the canyon mouth on any land folder, from the repository's root, through the queue:
+
+    python -I C:\houdini-space\tools\take_place.py LANE "mouth placement" 30 solve --log LOG -- powershell -NoProfile -ExecutionPolicy Bypass -File scripts\houdini\world\placement\mouth.ps1 -Land C:\Users\tilak\tatooine-master\land\mouth-v2
+
+It reads the drawn ground where its patches exist, swaps in the scans named by `-Scans` and writes `-Out` (by default `placement/mouth.usd`). Open: on land v1 the apron's blocks stop above the apron's top (5th-percentile shadow angle 7 degrees where the floor is 22), even falling over the land alone; `rockfall.py`'s apron top needs looking at on the jointed walls before its frames are judged.
+
 ## Before you start
 
 - **Programs.** Houdini 22.0.508 (`hython` for the steps that need Houdini: the models, the settle, the USD, the clay frames); Python 3 with numpy and scipy (the venv at `C:\Users\tilak\houdini-terrain\venv`) for the rest. The Python steps do not import Houdini, so they run anywhere.
