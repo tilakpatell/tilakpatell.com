@@ -22,6 +22,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it; `stack/lean/` holds a note a proof | you are about to use, upgrade or question a dependency |
 | `asset-manifest.md` | the format of the manifest a world streams its assets from | you add an asset a world streams, or change the loader |
 | `assets/` | where third-party asset kits come from, and their licence | you add a model or texture someone else made |
+| `worldmaking/` | how a planet is made photoreal, step by step, from a 4K master world in Houdini to the website: the steps, who holds which part, a page a part (land, surfaces, models, placement, weather and light, the planet, assembly, port to web) | you make or judge any part of Tatooine’s master world, or start another planet |
 
 ## Why it is so: the dated record
 
@@ -37,7 +38,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and thirty-two for lanes (`asset-fidelity`, `black-holes`, `c137`, `cargo-collect`, `crewed-ships`, `desktop-lanes`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `living-cast`, `middle-earth-towns`, `ocean`, `one-picture`, `orbit-planets`, `planet-powers`, `real-galaxy`, `sounds`, `space-exteriors`, `space-light`, `the-road`, `transitions`, `universe-flight`, `universe-space`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and thirty-three for lanes (`asset-fidelity`, `black-holes`, `c137`, `cargo-collect`, `combat-ui`, `crewed-ships`, `desktop-lanes`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `living-cast`, `middle-earth-towns`, `ocean`, `one-picture`, `orbit-planets`, `planet-powers`, `real-galaxy`, `sounds`, `space-exteriors`, `space-light`, `the-road`, `transitions`, `universe-flight`, `universe-space`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/left/` | what is left, a file a line, a folder a hand-off (`left/<area>/`): where a new line of a hand-off’s “Left” goes, so two pull requests never add at the same place | you read an area’s hand-off, or have something to leave |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 
