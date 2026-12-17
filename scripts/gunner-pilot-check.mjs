@@ -8,7 +8,10 @@
 // hits (the reticle's flash), kills and shields; a strip of frames every `EVERY` seconds of the clock.
 // With the dev server up (npx vite --port 5173):
 //   node scripts/gunner-pilot-check.mjs [out dir] [quality]
-//   SECONDS (30), EVERY (3), W, H (1280 × 720), PORT (5173), CHROME
+//   SECONDS (30), EVERY (3), W, H (1280 × 720), PORT (5173), CHROME, BOT=0 (no bot aim: the turret held where the
+//   seat starts it and the trigger held, so what comes into the sight is the pilot's doing alone)
+// The bot's aim is the foe's true position this frame, nearest in the arc and the reach: no lead of its own (the
+// seat's assist bends a shot onto the lead within its cone, as for a person), and the turret slews at its own rate.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
@@ -45,8 +48,9 @@ try {
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' })));
 
   // one frame, read in the page: the bot aims, then the fight as it stands
+  const bot = process.env.BOT !== '0';
   const read = () =>
-    page.evaluate(() => {
+    page.evaluate((bot) => {
       const u = window.__universeDebug;
       const s = u.state;
       const d = u.gunner();
@@ -79,14 +83,14 @@ try {
           }
         }
       }
-      if (best) {
+      if (best && bot) {
         // the bot's aim: the nearest in the arc, in the ship's frame (turret.js's aimOf)
         const l = [dot(best, ax[0]), dot(best, ax[1]), dot(best, ax[2])];
         const n = Math.hypot(...l);
         u.gunner('falcon', { y: Math.atan2(-l[0], -l[2]), p: Math.asin(l[1] / n) });
       }
       return { clock: s.clock, mode: p?.mode ?? null, speed: p?.speed ?? sh.speed, bank: p?.bank ?? 0, foes: foes.length, inArc, near: Number.isFinite(bd) ? bd : null, shots: d.shots, hit: s.hitMark, kills: s.kills, shield: s.shield, target: d.target };
-    });
+    }, bot);
 
   const rows = [];
   const t0 = (await read()).clock;
@@ -122,7 +126,7 @@ try {
     modes[rows[i - 1].mode] = (modes[rows[i - 1].mode] ?? 0) + dt;
   }
   const last = rows[rows.length - 1];
-  const sum = { seconds: +last.t.toFixed(1), frames: rows.length, wallSeconds: Math.round(wall / 1000), inArc: +(inArc / last.t).toFixed(2), firstInArc: first === null ? null : +first.toFixed(1), still: +still.toFixed(1), shots: last.shots - rows[0].shots, hits, kills: last.kills - rows[0].kills, shield: [rows[0].shield, last.shield], modes: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, +v.toFixed(1)])), errors: errors.slice(0, 5) };
+  const sum = { bot, seconds: +last.t.toFixed(1), frames: rows.length, wallSeconds: Math.round(wall / 1000), inArc: +(inArc / last.t).toFixed(2), firstInArc: first === null ? null : +first.toFixed(1), still: +still.toFixed(1), shots: last.shots - rows[0].shots, hits, kills: last.kills - rows[0].kills, shield: [rows[0].shield, last.shield], modes: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, +v.toFixed(1)])), errors: errors.slice(0, 5) };
   writeFileSync(`${out}/fight.json`, JSON.stringify({ sum, rows }, null, 1));
   console.log(JSON.stringify(sum));
 } finally {
