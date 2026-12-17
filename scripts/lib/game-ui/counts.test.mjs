@@ -77,6 +77,10 @@ describe('contrast', () => {
     expect(c.lowest).toBeLessThan(3);
     expect(c.runs[0].text).toBe('grey on white');
   });
+  it('takes no box that comes after the run in the page for its ground, though it overlaps it', () => {
+    const rows = [row({ bg: 'rgb(7, 26, 46)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ tag: 'button', bg: 'rgb(92, 184, 255)', box: { x: 10, y: 10, w: 170, h: 40 } }), row({ tag: 'kbd', text: 'Esc', color: 'rgb(2, 18, 31)', box: { x: 20, y: 20, w: 33, h: 19 } }), row({ tag: 'button', bg: 'rgb(22, 29, 38)', box: { x: 10, y: 5, w: 77, h: 40 } })];
+    expect(contrast(rows, view).lowest).toBeGreaterThan(7);
+  });
   it('lays the boxes over the page’s own background where it is given: a light page is not black', () => {
     const rows = [row({ bg: 'rgba(255, 255, 255, 0.5)', box: { x: 0, y: 0, w: 500, h: 400 } }), row({ text: 'Projects', color: 'rgb(20, 20, 20)', box: { x: 10, y: 10, w: 60, h: 14 } })];
     expect(contrast(rows, view).lowest).toBeLessThan(5);

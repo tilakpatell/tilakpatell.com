@@ -269,12 +269,26 @@ async function shipPages(ctx, page) {
 
 // every section of Settings, scrolled to: a section is a heading in the tab’s body
 async function settingsSections(ctx, page) {
+  // the whole tab’s controls, once (its two columns scroll as one body): every control in the body, drawn or scrolled
+  // out of sight, and those drawn under the hit floor
+  const whole = await page.evaluate((floor) => {
+    const all = [...document.querySelectorAll('.hud-pause-body :is(button, a[href], input, select, textarea, [role="switch"], [role="slider"], [role="option"], [role="radio"], [role="tab"])')].filter((e) => e.getClientRects().length);
+    const small = all.filter((e) => { const r = e.getBoundingClientRect(); return r.width < floor || r.height < floor; });
+    return { controls: all.length, small: small.length };
+  }, ctx.view.touch ? 44 : 36);
+  ctx.note(`the Settings tab as a whole: ${whole.controls} controls in its body, ${whole.small} drawn under the ${ctx.view.touch ? 44 : 36} px floor (counted on the page, not by the census, which reads only what is on screen)`);
   const heads = await page.evaluate(() => [...document.querySelectorAll('.hud-pause-body h2, .hud-pause-body h3, .hud-pause-body legend')].map((h) => h.textContent.trim()).filter(Boolean));
   if (!heads.length) return ctx.absent('settings-<section>', 'the Settings tab’s body has no heading to scroll to');
   for (const [i, h] of heads.entries()) {
     const state = `settings-${h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i}`;
     if (!ctx.want(state)) continue;
-    await page.evaluate((j) => document.querySelectorAll('.hud-pause-body h2, .hud-pause-body h3, .hud-pause-body legend')[j]?.scrollIntoView({ block: 'start' }), i);
+    // (the tab’s body scrolled to the heading, and nothing else: scrollIntoView also scrolled the menu’s own clipped
+    // frame, which lifted its foot to mid-screen in every picture after it)
+    await page.evaluate((j) => {
+      const body = document.querySelector('.hud-pause-body');
+      const h = body?.querySelectorAll('h2, h3, legend')[j];
+      if (body && h) body.scrollTop += h.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    }, i);
     await ctx.settle(400);
     await ctx.shot(state, SAID);
   }

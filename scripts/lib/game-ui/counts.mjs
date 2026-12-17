@@ -12,7 +12,8 @@
 //   frames(rows, view)    → { radii, borders }: distinct corner radii and border styles; null while the rows lack
 //                           the fields (`radius`, `borderStyle`), and the names of those fields under `lacking`
 //   contrast(rows, view)  → { lowest, under, runs }: each run of text over a panel, its ink against the painted boxes
-//                           under it (its own among them), each laid over the one beneath, the largest over `base`:
+//                           under it (its own among them, and those before it in the page’s order, which the rows
+//                           are in), each laid over the one before, the first over `base`:
 //                           the page’s own background (the body’s, read with the rows), black where it is clear (the
 //                           picture behind is unknown to the rows; black is the dark of space the game mostly sits
 //                           on); the lowest ratio and how many are under 4.5 to 1
@@ -86,10 +87,13 @@ export function contrast(rows, view, base = 'rgb(0, 0, 0)') {
   const on = rows.filter((r) => seen(r, view));
   const panels = on.filter(paintedBg);
   const runs = [];
+  const order = new Map(rows.map((r, i) => [r, i]));
   for (const t of on) {
     if (!(t.text ?? '').trim()) continue;
-    // (every painted box under the run, its own among them, laid largest first over black)
-    const unders = panels.filter((p) => p === t || inside(t.box, p.box)).sort((a, b) => area(b.box) - area(a.box));
+    // (every painted box under the run, its own among them, in the page’s order: a box is under the run only if it
+    // comes before it, an ancestor or an earlier sibling, and each is laid over the one before it. The rows carry no
+    // parent and no stacking, so a box later in the page that only overlaps the run is not taken for its ground)
+    const unders = panels.filter((p) => p === t || (order.get(p) < order.get(t) && inside(t.box, p.box))).sort((a, b) => order.get(a) - order.get(b));
     if (!unders.length) continue;
     const ink = rgba(t.color);
     if (!ink) continue;
