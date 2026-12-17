@@ -17,7 +17,7 @@
 //   PARTS → { storey, door, plate }: { metres | range, source }
 //   MOUTH → { [BAY class]: { width, height, source } }, mouthFor(hull id) → its mouth by hulls.js's bayOf, or null
 //   HANGAR → { freighter: { width, depth, height, pads: [r…], source } }: the room behind a freighter's mouth
-//   CROWD → { busy, free: m² a person, source }, holds(m², at = busy) → how many people a floor holds at it
+//   CROWD → { busy: m² a person, source }, holds(m²) → how many people a floor holds at it
 
 import { BAY, bayOf } from './hulls';
 
@@ -54,6 +54,8 @@ export const HOME_RANGE = Object.freeze([4250, 4950]); // metres: every home sta
 // ── each generated kind (places/stationKit.js's ARCHETYPES; the plans in places/stationPlans*.js) ──
 // The class goes by what the kind is, the same in every family. A mine, a farm, a lab, a pirates' rock and a
 // graveyard hold a crew; a works or a yard, a garrison and a trading post hold a town.
+// Ruled by the lane's manager (7799544472 on #3001): frontier a station at the top of its band, having the most
+// traffic; farming an outpost, its glass up to the top of the outpost's band; no generated kind is a hub yet.
 export const KIND_CLASS = Object.freeze({
   mining: 'outpost',
   farming: 'outpost',
@@ -99,9 +101,8 @@ export const HANGAR = Object.freeze({
 });
 
 // ── a crowd ──
-// The floor a person takes: busy, at the boundary of Fruin's walkway Levels of Service C and D, 1.4 m² a person (15
-// ft²: a busy concourse still moving); free, Level A, 3.3 m² and more (35 ft²). J. J. Fruin, Pedestrian Planning and
-// Design (1971), as the Transit Capacity and Quality of Service Manual carries it (TCRP Report 165, 3rd ed., 2013,
-// ch. 10). The stations' measure (#3326) states what is walked at both.
-export const CROWD = Object.freeze({ busy: 1.4, free: 3.3, source: 'Fruin, Pedestrian Planning and Design (1971), in TCRP Report 165 ch. 10: walkway LOS C/D 1.4 m², LOS A 3.3 m² a person' });
-export const holds = (m2, at = CROWD.busy) => Math.floor(m2 / at);
+// The floor a person takes in a busy concourse: the top of Fruin's walkway Level of Service C, 15 to 25 ft² a person
+// (1.4 to 2.3 m²): a busy flow, speed and passing restricted. J. J. Fruin, Pedestrian Planning and Design (1971). The
+// one figure for “holds” in the stations lane (its manager, 7799544472 on #3001).
+export const CROWD = Object.freeze({ busy: 2.3, source: 'Fruin, Pedestrian Planning and Design (1971): walkway Level of Service C, 1.4 to 2.3 m² a person' });
+export const holds = (m2) => Math.floor(m2 / CROWD.busy);
