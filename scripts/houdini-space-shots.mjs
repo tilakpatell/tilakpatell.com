@@ -1,3 +1,4 @@
+/* global window */
 // The Houdini bricks in the game: the Cradle on the universe map from fixed
 // poses, each shot twice, as it is today and with a baked member as its form
 // (`?houdini=<member>@cradle`, src/components/universe/nebula/houdiniShape.js), so a
