@@ -23,6 +23,7 @@
 // envelope is rules.js's envelope, line for line
 import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
+import { BRICK } from './brick';
 import { REACH_MID, REACH_SPAN, SHELL_GAPS, SHELL_SET, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 import { NATURAL } from './tone';
@@ -385,6 +386,7 @@ uniform float uEmit;
 uniform float uAbsorb;
 ${FIELD}
 ${PAINT}
+${BRICK}
 varying vec3 vView;
 varying vec3 vCentre;
 varying float vRadius;
@@ -490,6 +492,28 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
       // (uAbsorb scales the glow alone: the same light as before where the
       // gas is thin, where the old coupled form agreed with this one)
       float ext = dtR * (3.4 * f.z + 0.54 * f.x);
+      #ifdef NEB_SHAPE
+      // (a Houdini brick in this cloud: the step cut finer where its columns are, the gas here spread evenly over the pieces)
+      if (form == 2 && uShapeReady > .5) {
+        vec3 mid = (o + dirMap * (middle + reach * .5 * (nebAt(u) + next))) * uShapeTune.w;
+        if (nebBrickNear(mid)) {
+          float from = middle + reach * nebAt(u);
+          float piece = dtR / float(NEB_SHAPE);
+          float shake = nebJitter(gl_FragCoord.xy);
+          for (int j = 0; j < NEB_SHAPE; j++) {
+            float dust;
+            vec3 glow;
+            vec3 q = (o + dirMap * (from + dtR * vRadius * (float(j) + shake) / float(NEB_SHAPE))) * uShapeTune.w;
+            nebBrickAt(q, vSeed.xyz, vC0, vC1, vC2, dust, glow);
+            float part = exp(-.5 * (ext / float(NEB_SHAPE) + piece * dust));
+            light += trans * part * piece * (c * f.x * uAbsorb + glow * uEmit);
+            trans *= part * part;
+            if (trans < .01) break;
+          }
+          continue;
+        }
+      }
+      #endif
       float halfT = exp(-0.5 * ext);
       light += trans * halfT * c * f.x * uAbsorb * dtR;
       trans *= halfT * halfT;
