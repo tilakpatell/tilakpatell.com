@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, requestAnimationFrame */
 // The site's own jump to lightspeed, shot in the game at 3840 × 2160 on this
 // machine's GPU at a quality level: the PICTURE rule's frame (the game's own
 // light, the RTX 5090, Ultra), taken from the universe map, as a visitor
@@ -6,7 +6,7 @@
 //
 //   node scripts/ships/jump-shot.mjs <site url> <out prefix> [--at 1500,2500,3500]
 //     [--level ultra] [--w 3840 --h 2160] [--path universe] [--no-volume]
-//     [--film 3.5 --fps 60 --event tp:hyperspace] [--moments 1000,1300,...]
+//     [--film 3.5 --fps 60 --event tp:hyperspace] [--moments 1000,1300,...] [--times --span 3600]
 //
 // It opens the map itself (`--path`, the hash route `#/universe`: a link
 // straight to it from a visit already seen, so no launch, no welcome, no start
@@ -20,6 +20,10 @@
 // the frame is also kept whole as `<prefix>-<ms>.png`, and a contact sheet of
 // the film is `<prefix>-sheet.jpg`. Without --film, `<prefix>-<ms>.png` at
 // each of --at, on the wall clock.
+//
+// --times measures instead: every frame's time from the jump's start to --span ms on, on the
+// wall clock (requestAnimationFrame's stamps), as `<prefix>-times.json` with the median, the
+// 95th and 99th centiles, the worst eight and how many took over 33 ms; it exits 4 if any did.
 //
 // It fails, loudly and with a non-zero exit, when the page never reaches the
 // map, or when the tunnel is not on the screen while it should be (--check,
@@ -39,7 +43,7 @@ const arg = (name, fallback) => {
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const flag = (name) => process.argv.includes(`--${name}`);
-const VALUED = ['--at', '--level', '--w', '--h', '--film', '--fps', '--event', '--path', '--moments', '--check'];
+const VALUED = ['--at', '--level', '--w', '--h', '--film', '--fps', '--event', '--path', '--moments', '--check', '--span'];
 const [url, prefix] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !VALUED.includes(all[i - 1]));
 if (!url || !prefix) {
   console.error('usage: node scripts/ships/jump-shot.mjs <site url> <out prefix> [--film 3.5] [--level ultra] [--w 3840 --h 2160] [--no-volume]');
@@ -161,6 +165,35 @@ try {
     const [sc] = await once(sh, 'close');
     if (sc) fail(`ffmpeg (sheet): ${sc}`);
     console.log(sheet);
+  } else if (flag('times')) {
+    // every frame's time through the jump, on the wall clock: requestAnimationFrame's own stamps,
+    // from the jump's start to --span ms after it (the overlay's whole life and the drop out)
+    const SPAN = Number(arg('span', 3600));
+    const stamps = await page.evaluate(
+      ([name, span]) =>
+        new Promise((done) => {
+          const at = [];
+          const t0 = performance.now();
+          const tick = (now) => {
+            at.push(now - t0);
+            if (now - t0 < span) requestAnimationFrame(tick);
+            else done(at);
+          };
+          requestAnimationFrame(tick);
+          window.dispatchEvent(new Event(name));
+        }),
+      [EVENT, SPAN],
+    );
+    const gaps = stamps.slice(1).map((t, i) => [stamps[i], t - stamps[i]]);
+    const ms = gaps.map(([, d]) => d).sort((p, q) => p - q);
+    const pick = (q) => ms[Math.min(ms.length - 1, Math.floor(q * ms.length))];
+    const worst = [...gaps].sort((p, q) => q[1] - p[1]).slice(0, 8);
+    const over = gaps.filter(([, d]) => d > 33.4);
+    const stats = { level: LEVEL, w: W, h: H, frames: gaps.length, median: pick(0.5), p95: pick(0.95), p99: pick(0.99), worst: worst.map(([t, d]) => ({ at: Math.round(t), ms: +d.toFixed(1) })), over33: over.length };
+    writeFileSync(`${prefix}-times.json`, JSON.stringify({ ...stats, gaps: gaps.map(([t, d]) => [+t.toFixed(1), +d.toFixed(2)]) }));
+    console.log(`frames ${stats.frames} over ${SPAN} ms: median ${stats.median.toFixed(1)} ms, p95 ${stats.p95.toFixed(1)}, p99 ${stats.p99.toFixed(1)}, over 33 ms: ${stats.over33}`);
+    console.log(`worst: ${stats.worst.map((w) => `${w.ms} ms at ${w.at}`).join(', ')}`);
+    if (stats.over33) process.exitCode = 4;
   } else {
     const t0 = Date.now();
     await page.evaluate((name) => window.dispatchEvent(new Event(name)), EVENT);
