@@ -10,6 +10,7 @@
 //       a frame wants it, the overlay hidden by one injected style and the sight's marks in the scene taken out. A
 //       plate here is software GL at Low; on the owner's RTX 5090 (scripts/desktop/README.md) the same command makes
 //       Ultra's. Plates of the other fights come from their own scripts (the hand-off says which) into the same dir.
+//   node scripts/combat-ui-frames.mjs --kit2          OUT=<dir>: the kit's second part (kit2.html), its frames
 //   node scripts/combat-ui-frames.mjs                 PLATES=<dir> TODAY=<dir> OUT=<dir> FRAMES=<ids> SIZES=… NOTE=<words>
 //       renders every frame over its plate (<PLATES>/<frame's plate>-<size>.png, else <frame's plate>.png, else none)
 //       to <OUT>/<frame>-<size>.png and .webp, the five ships' skins of `flight-fight`, and for each fight with a
@@ -344,8 +345,37 @@ const render = async () => {
   }
 };
 
+// ── the kit's second part, drawn by its own code (scripts/preview/combat-ui/kit2.html) ──
+//   node scripts/combat-ui-frames.mjs --kit2   OUT=<dir>   names, the rings, the tablets both ways up, the Falcon's scope
+const kit2 = async () => {
+  mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch({ executablePath: exe });
+  const shots = [
+    ['names', 'part=names&size=1920x1080', 1920, 1080, 'flight-calm'],
+    ['rings-pass', 'part=rings&pass=speed,angle,off', 1920, 1080, null],
+    ['rings-fail', 'part=rings&pass=speed', 1920, 1080, null],
+    ['scope', 'part=scope', 1920, 900, null],
+  ];
+  for (const fight of ['flight', 'helm', 'duel'])
+    for (const [w, h] of [[1180, 820], [820, 1180]]) shots.push([`tablet-${fight}-${w}x${h}`, `part=tablet&fight=${fight}&size=${w}x${h}`, w, h, { flight: 'flight-fight', helm: 'capital-helm', duel: 'saber-engaged' }[fight]]);
+  for (const [name, query, w, h, plateName] of shots) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: name.startsWith('tablet') });
+    const page = await ctx.newPage();
+    const plate = plateName && [`${plateName}-1920x1080.png`].map((n) => join(PLATES, n)).find(existsSync);
+    await page.addInitScript((d) => (window.__plateData = d), plate ? asData(plate) : null);
+    await page.goto(`${BASE}/scripts/preview/combat-ui/kit2.html?${query}&size=${w}x${h}`);
+    await page.waitForSelector('body[data-ready]', { timeout: 60000 });
+    const png = await page.screenshot({ path: join(OUT, `kit2-${name}.png`) });
+    writeFileSync(join(OUT, `kit2-${name}.webp`), Buffer.from(await toWebp(page, png), 'base64'));
+    console.log(`kit2-${name}${plate ? '' : '  (no plate)'}`);
+    await ctx.close();
+  }
+  await browser.close();
+};
+
 const which = process.argv[process.argv.indexOf('--plates') + 1] ?? 'flight';
-if (process.argv.includes('--plates')) {
+if (process.argv.includes('--kit2')) await kit2();
+else if (process.argv.includes('--plates')) {
   if (which.includes('flight')) await plates();
   if (which.includes('tour')) await tourPlates();
   if (which.includes('bright')) await brightPlates();
