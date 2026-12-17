@@ -43,7 +43,7 @@ export const PAD_R = 9; // metres: a generated bay's pad, insideKit.js's PAD (18
 export const NEAR = Object.freeze({ low: 6, mid: 9, high: 12, ultra: 16 });
 // metres a body with no far cut is drawn out to, a level (crowd.js's cutOf): Low's and Mid's shorter draw distance
 // (lib/shed.js's order, before a mesh's lighter cut; a body given one is drawn far, past NEAR, as far as the room goes)
-export const REACH = Object.freeze({ low: 12, mid: 16, high: Infinity, ultra: Infinity });
+export const REACH = Object.freeze({ low: 8, mid: 12, high: Infinity, ultra: Infinity });
 export const CLIPS = Object.freeze([MOVES.idle, MOVES.idle2, MOVES.walk, MOVES.talk, MOVES.listen, MOVES.reach, MOVES.sit]);
 
 function hash(text) {
