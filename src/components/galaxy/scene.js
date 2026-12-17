@@ -482,7 +482,7 @@ export async function create(canvas, ctx) {
     climbBtn: 0,
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
-    autoFire: false, // assisted fire on (H, or the touch Auto button): autoFire.js
+    autoFire: false, // assisted fire on (N, or the touch Auto button): autoFire.js
     boosting: false,
     boosts: 0,
     odSaid: false, // the crew's said their piece about super speed
@@ -1268,7 +1268,7 @@ export async function create(canvas, ctx) {
   // change lines: R (Shift+R back), 1 2 3, or the touch screen's button
   // assisted fire (autoFire.js): on while a shot now would bend all the way onto a locked foe, the sight's `hot`
   const autoWants = () => state.autoFire && autoFireWants({ on: true, locked: Boolean(state.lockTarget), friend: Boolean(state.lockTarget) && sideOf(state.lockTarget) === 'friend', inReach: sight.inReach(), hot: state.hot });
-  // H, or the touch Auto button: assisted fire on or off, said in words
+  // N, or the touch Auto button: assisted fire on or off, said in words
   const toggleAutoFire = () => {
     state.autoFire = !state.autoFire;
     emit({ type: 'note', text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off' });
@@ -3586,7 +3586,7 @@ export async function create(canvas, ctx) {
     power(slot) {
       return power(slot);
     },
-    // the touch screen's Auto button: assisted fire on or off, as H does
+    // the touch screen's Auto button: assisted fire on or off, as N does
     autoFire() {
       heard();
       toggleAutoFire();

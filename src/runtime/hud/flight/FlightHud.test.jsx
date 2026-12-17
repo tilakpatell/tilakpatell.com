@@ -65,7 +65,7 @@ describe('FlightHud’s thumbs, stick and jump', () => {
   });
   it('puts the keys’ hints on the card with no touch buttons, and none with them (lane 2, slice 4)', () => {
     const keys = html(<FlightHud hudRef={ref} armsKeys jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
-    expect(keys.match(/<kbd[^>]*>/g)).toHaveLength(12); // T, Q, T on the card; R 1 2 3 R on the arms; F R H on the shooting line; J
+    expect(keys.match(/<kbd[^>]*>/g)).toHaveLength(12); // T, Q, T on the card; R 1 2 3 R on the arms; F R N on the shooting line; J
     expect(keys).toContain('No target · <kbd class="hud-cap">T</kbd>');
     const touch = html(<FlightHud hudRef={ref} armsKeys controls={{ ...c, target() {} }} jump={{ className: 'universe-jump', name: 'Endor', onPress() {} }} />);
     expect(touch).toContain('No target · Target, or tap one');

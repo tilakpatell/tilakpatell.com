@@ -3264,7 +3264,7 @@ export async function create(canvas, ctx) {
   };
   // assisted fire (autoFire.js): on while a shot now would bend all the way onto a locked foe, the sight's `hot`
   const autoWants = () => state.autoFire && autoFireWants({ on: true, locked: Boolean(state.lockTarget), friend: Boolean(state.lockTarget) && sideToYou(state.lockTarget) === 'friend', inReach: sight.inReach(), hot: state.hot });
-  // H, or the touch Auto button: assisted fire on or off, said in words
+  // N, or the touch Auto button: assisted fire on or off, said in words
   const toggleAutoFire = () => {
     state.autoFire = !state.autoFire;
     state.note = { text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off', until: wall() + 2 };
@@ -8499,7 +8499,7 @@ export async function create(canvas, ctx) {
     hover: setHover,
     // the phone's fire button: true pressed (it fires, and keeps firing
     // while held), false let go
-    // the phone's Auto button: assisted fire on or off, as H does
+    // the tablet's Auto button: assisted fire on or off, as N does
     autoFire() {
       heard();
       if (!onFoot()) toggleAutoFire();
