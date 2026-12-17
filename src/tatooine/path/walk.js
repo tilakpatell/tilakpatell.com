@@ -4,7 +4,7 @@
 // off without it: world.js makes it only then, and then this moves the body,
 // the figure and the camera in place of the eye's walk and flight.
 //
-//   createPath({ scene, camera, canvas, ground, light, quality, state }) → { update(dt), read(), dispose() }
+//   createPath({ scene, camera, canvas, ground, light, quality, state }) → { update(dt), read(), put(x, z, yaw), dispose() }
 //     ground  the land (land/ground.js's createGround: sample, share)
 //     state   the world's view: where the walk starts, and where the body is written back
 
@@ -106,7 +106,18 @@ export function createPath({ scene, camera, canvas, ground, quality = 'high', st
     }
   }
 
-  const api = { update, read, dispose }
+  // a proof's start: the body stood at (x, z) facing `yawDeg` (the world's view's degrees), at rest
+  function put(x, z, yawDeg = state.yaw ?? 0) {
+    const y = Math.PI - yawDeg * DEG
+    body = newBody({ at: [x, face.heightAt(x, z, 0), z], yaw: y })
+    gait = newGait()
+    cam = newCamera({ yaw: y })
+    state.x = x
+    state.z = z
+    state.yaw = yawDeg
+  }
+
+  const api = { update, read, put, dispose }
   function dispose() {
     gone = true
     window.removeEventListener('keydown', down)

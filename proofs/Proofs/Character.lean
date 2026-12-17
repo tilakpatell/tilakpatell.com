@@ -26,6 +26,8 @@ are JS; these are the bounds they keep, stated over the reals with their constan
   foot still (`speed − r Σ wᵢ sᵢ = 0`), and with the weights a share each the blend's own speed
   lies between the slowest clip's and the quickest's, so the rate lies between `speed / hi` and
   `speed / lo`.
+* `ik_cos_mem`: `draw/ik.js`'s hip cosine, with the reach held between `|l₁ − l₂|` and
+  `l₁ + l₂`, lies in `[−1, 1]`, so the knee always has an angle.
 * `clear_nonneg`, `clear_le`: `camera.js`'s `clearDistance`, `max 0 (min want (hit − margin))`,
   lies between nought and what was wanted.
 -/
@@ -206,6 +208,19 @@ theorem clear_nonneg (want hit margin : ℝ) : 0 ≤ clearDistance want hit marg
 /-- Never further than what was wanted. -/
 theorem clear_le {want hit margin : ℝ} (hw : 0 ≤ want) : clearDistance want hit margin ≤ want :=
   max_le hw (min_le_left _ _)
+
+/-- `draw/ik.js`'s hip angle: its cosine `(l₁² + d² − l₂²) / (2 l₁ d)`, with the reach `d` held
+between `|l₁ − l₂|` and `l₁ + l₂`, lies in `[−1, 1]`: the knee's angle is always one there is. -/
+theorem ik_cos_mem {l1 l2 d : ℝ} (h1 : 0 < l1) (hd : 0 < d) (hlo : |l1 - l2| ≤ d)
+    (hhi : d ≤ l1 + l2) :
+    (l1 ^ 2 + d ^ 2 - l2 ^ 2) / (2 * l1 * d) ∈ Set.Icc (-1 : ℝ) 1 := by
+  have hp : 0 < 2 * l1 * d := by positivity
+  have ha := (abs_le.mp hlo)
+  constructor
+  · rw [le_div_iff₀ hp]
+    nlinarith [ha.1, ha.2]
+  · rw [div_le_one hp]
+    nlinarith [ha.1, ha.2]
 
 end
 

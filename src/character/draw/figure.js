@@ -235,7 +235,11 @@ export function makeFigure(scene, raw, { hold = true } = {}) {
     })
     const weights = {}
     for (const [role, s] of Object.entries(actions)) if (s.w > 0.01) weights[role] = Math.round(s.w * 1000) / 1000
-    return { at: root.position.toArray(), yaw: root.rotation.y, bones, soles: last.soles, weights, one: one?.role ?? null, drop: plants.drop }
+    // the legs as the clips had them before the feet were held, so a proof can tell apart what
+    // the holding turns from what the clips do
+    const pre = {}
+    for (const l of legs) for (const k of LEG) if (l.pre?.[k]) pre[l[k].name] = l.pre[k].toArray()
+    return { at: root.position.toArray(), yaw: root.rotation.y, bones, pre, soles: last.soles, weights, one: one?.role ?? null, drop: plants.drop }
   }
 
   function dispose() {
