@@ -40,6 +40,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nebula_lib as lib  # noqa: E402
+import nebula_pyro as pyro  # noqa: E402
 
 import hou  # noqa: E402
 
@@ -212,7 +213,41 @@ def wrangle(geo, name, upstream, code):
     return node
 
 
-def build(layout, res, steps):
+# The solved cloud on the bake's cube: its dust; the hot gas that left it,
+# glowing as its density squared (recombination) and only where the surface it
+# left is turned to the cluster, for that is where the light is spent (a front
+# is bright on the lit side and dark on the other); and the light left there.
+# The massif's foot thins away into the cloud it stands in: it has no underside.
+SETTLE = r"""
+vector star = normalize(set(%(x)r, %(y)r, %(z)r));
+float seed = %(seed)r;
+float e = 0.03;
+vector g = 0;
+for (int s = 1; s <= 2; s++) {
+    float r = e * s;
+    g += set(volumesample(1, "density", @P + {1,0,0} * r) - volumesample(1, "density", @P - {1,0,0} * r),
+             volumesample(1, "density", @P + {0,1,0} * r) - volumesample(1, "density", @P - {0,1,0} * r),
+             volumesample(1, "density", @P + {0,0,1} * r) - volumesample(1, "density", @P - {0,0,1} * r)) / s;
+}
+float turned = length(g) > 1e-4 ? dot(-normalize(g), star) : 0;
+float facing = smooth(-0.25, 0.85, turned);
+float n = volumesample(1, "density", @P);
+float hot = max(volumesample(1, "temperature", @P), 0);
+float lit = volumesample(1, "lit", @P);
+float edge = pow(pow(abs(@P.x), 4) + pow(abs(@P.y), 4) + pow(abs(@P.z), 4), 0.25);
+float env = 1 - smooth(0.8, 0.98, edge);
+float torn = 0, amp = 1;
+vector p = @P * {5, 2.2, 5} + seed;
+for (int o = 0; o < 4; o++) { torn += amp * (noise(p) - 0.5) * 2; amp *= 0.55; p *= 2.07; }
+float foot = smooth(-0.95, -0.5, @P.y + 0.3 * torn);
+@dust = max(n, 0) * env * foot;
+@lit = lit;
+@gas = env * foot * hot * hot * (0.03 + facing * facing);
+@ion = lit;
+"""
+
+
+def build(layout, res, steps, solve="advect", opts=None):
     family = layout["family"]
     obj = hou.node("/obj")
     old = obj.node("nebula_" + family)
@@ -237,11 +272,26 @@ def build(layout, res, steps):
         "eggs": vex_vectors([e[:3] for e in eggs]), "eggr": vex_floats([e[3] for e in eggs]),
         "seed": float(layout["seed"]), "base": base,
     })
-    node = wrangle(geo, "flow", node, FLOW % {"seed": float(layout["seed"])})
-    for i in range(steps):
-        node = wrangle(geo, "advect_%d" % (i + 1), node, ADVECT % {"dt": 0.11 / steps})
-    sx, sy, sz = layout["star"]
-    node = wrangle(geo, "light", node, LIGHT % {"sx": sx, "sy": sy, "sz": sz, "seed": float(layout["seed"])})
+    if solve == "pyro":
+        rho = volume(geo, "density", res)
+        both = geo.createNode("merge", "with_density")
+        both.setInput(0, node)
+        both.setInput(1, rho)
+        cloud = wrangle(geo, "cloud", both, pyro.CLOUD % dict(opts, seed=float(layout["seed"]), x=layout["star"][0], y=layout["star"][1], z=layout["star"][2]))
+        keep = geo.createNode("blast", "only_density")
+        keep.setInput(0, cloud)
+        keep.parm("group").set("@name=density")
+        keep.parm("negate").set(1)
+        net = pyro.build(geo, keep, layout["star"], res, opts)
+        fields_ = pyro.last_frame(geo, net)
+        node = wrangle(geo, "settle", node, SETTLE % {"x": layout["star"][0], "y": layout["star"][1], "z": layout["star"][2], "seed": float(layout["seed"])})
+        node.setInput(1, fields_)
+    else:
+        node = wrangle(geo, "flow", node, FLOW % {"seed": float(layout["seed"])})
+        for i in range(steps):
+            node = wrangle(geo, "advect_%d" % (i + 1), node, ADVECT % {"dt": 0.11 / steps})
+        sx, sy, sz = layout["star"]
+        node = wrangle(geo, "light", node, LIGHT % {"sx": sx, "sy": sy, "sz": sz, "seed": float(layout["seed"])})
     out = geo.createNode("null", "OUT")
     out.setInput(0, node)
     out.setDisplayFlag(True)
@@ -271,21 +321,43 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--res", type=int, default=128)
     ap.add_argument("--steps", type=int, default=5, help="advection steps (each resample blurs a little)")
+    ap.add_argument("--solve", choices=("advect", "pyro"), default="advect", help="pyro: the photoevaporation solve (nebula_pyro.py)")
+    ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="one of the solve's settings (nebula_pyro.DEFAULTS)")
+    ap.add_argument("--vdb", action="store_true", help="also write the fields as a VDB, for the Karma reference")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    layout = lib.LAYOUTS[args.family](args.seed)
+    solved = args.solve == "pyro"
+    layout = (lib.SOLVED if solved else lib.LAYOUTS)[args.family](args.seed)
+    opts = dict(pyro.DEFAULTS, **{k: float(v) for k, v in (pair.split("=") for pair in args.set)})
     tag = "%s-%d" % (args.family, args.seed)
     folder = os.path.join(args.out, tag)
     os.makedirs(folder, exist_ok=True)
 
     started = time.time()
-    out = build(layout, args.res, args.steps)
+    out = build(layout, args.res, args.steps, args.solve, opts)
+    if solved:
+        last = int(opts["frames"])
+        hou.setFps(24)
+        hou.playbar.setFrameRange(1, last)
+        for f in range(1, last + 1):
+            hou.setFrame(f)
+            out.parent().node("solved").cook(force=True)
+            if f % 12 == 0:
+                print("frame %d of %d, %.0f s" % (f, last, time.time() - started), flush=True)
     out.cook(force=True)
     cooked = time.time() - started
     cubes = fields(out, args.res)
     hou.hipFile.save(os.path.join(folder, tag + ".hip"))
 
+    if args.vdb:
+        to = out.parent().createNode("convertvdb", "to_vdb")
+        to.setInput(0, out)
+        to.parm("conversion").set("vdb")
+        to.geometry().saveToFile(os.path.join(folder, tag + ".vdb"))
     gas, dust = np.maximum(cubes["gas"], 0), np.maximum(cubes["dust"], 0)
+    if solved:  # (a few voxels of a knot or a shock would otherwise take all 255 steps)
+        gas = np.minimum(gas, np.percentile(gas[gas > 1e-5], 99.8))
+        dust = np.minimum(dust, np.percentile(dust[dust > 0.05], 99.0))
     ion, lit = np.clip(cubes["ion"], 0, 1), np.clip(cubes["lit"], 0, 1)
     np.save(os.path.join(folder, "lit-%d.npy" % args.res), lit.astype(np.float16))  # preview only; the site's march works it out itself
     tiers = []
@@ -309,7 +381,7 @@ def main():
         "family": args.family, "seed": args.seed, "layout": layout,
         "channels": {"r": "gas", "g": "dust", "b": "ion", "a": "255"},
         "encode": "r and g are sqrt(value / max); b is linear 0..1",
-        "box": [-1, 1], "advection": {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
+        "box": [-1, 1], "solve": dict(opts, scheme="photoevaporation in Houdini Pyro (OpenCL)") if solved else {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
     with open(os.path.join(folder, "meta.json"), "w") as f:
