@@ -11,6 +11,8 @@
 //   createStationScene({ module: () => import(its station.js), stand: { id, TURN, AT, solidsOf }, roomOf(zone), tier, detail?, things, add, stage, keep, load?,
 //     models?, stations?, act?, answer?, staging? }) → { ready, update(dt, me), view(camera, more), cube(), noAO(), offers(spot), use(spot),
 //     dispose() }
+//   own({ ctx, root }) → { update(dt, me) } | null: what the station’s scene keeps moving of its own once the station is
+//     built (its ctx, the stage’s: the stamps it lit, the rooms), stepped by update(dt, me); Experience’s docent
 //   detail: the quality level in force (lib/device’s `detail`: low, mid, high or ultra), whose row of
 //     lib/three/built/roomRules.js the station is built at; `tier` (the renderer’s, where Ultra is high) only where
 //     no level is given.  staging: () => import('./stage'), for a test to hand a stage that builds nothing
@@ -81,7 +83,7 @@ export function groundOf(station, module, { TURN, AT }) {
   };
 }
 
-export function createStationScene({ module: moduleIn, stand, roomOf, tier, detail = tier, things, add, stage: host, keep, load = null, models = {}, stations = [], act = {}, answer = () => undefined, staging = () => import('./stage') }) {
+export function createStationScene({ module: moduleIn, stand, roomOf, tier, detail = tier, things, add, stage: host, keep, load = null, models = {}, stations = [], act = {}, answer = () => undefined, own = null, staging = () => import('./stage') }) {
   if (!host?.renderer || !host?.scene) return null;
   const root = new THREE.Group();
   root.name = `${stand.id}-station`;
@@ -94,6 +96,7 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, deta
   let time = 0;
   let since = 0;
   const hots = new Map(); // spot id → the thing it uses
+  let mine = null; // (the station’s own extras: own())
   const v = new THREE.Vector3();
   let module = null;
   // (the stage and the station’s rooms fetched once there is a renderer to stage them with: the dock’s rules, which
@@ -117,6 +120,7 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, deta
     if (!s) return;
     if (gone) return void s.dispose();
     station = s;
+    mine = own?.({ ctx: s.ctx, root }) ?? null;
     // what stands in the way, and what can be used: the walker’s and the dock’s
     things.solids.push(...stand.solidsOf(s.ctx.blocks));
     s.ctx.hots.forEach((h, i) => {
@@ -157,8 +161,9 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, deta
   const signOf = (hot) => (typeof hot.label === 'function' ? hot.label() : hot.label);
   return {
     ready,
-    update(dt) {
+    update(dt, me) {
       since += dt;
+      mine?.update(dt, me);
     },
     // (the frame’s camera once it has its place: the rooms’ clocks, the pool, the lamps’ shadows, the mirror)
     view(camera, more) {

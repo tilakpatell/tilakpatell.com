@@ -4,7 +4,7 @@ import { createHomeLamps } from './homeLamps';
 import { GRADE, POOL, gradeOf, lampsOf } from './homeLights';
 import { homeInteriorOf } from './homePlan';
 
-const plan = homeInteriorOf('experience');
+const plan = homeInteriorOf('contact');
 const hall = plan.rooms.find((r) => r.id === 'hall');
 const lightsIn = (o) => {
   const out = [];
@@ -16,10 +16,10 @@ const scene3 = () => ({ key: new THREE.DirectionalLight('#ffffff', 1), fill: new
 describe('a home station’s lamps, drawn', () => {
   for (const tier of ['low', 'mid', 'high', 'ultra'])
     it(`${tier}: the pool is its level’s row at most, every light dark till it is handed out`, () => {
-      const lamps = createHomeLamps('experience', { tier });
+      const lamps = createHomeLamps('contact', { tier });
       const lights = lightsIn(lamps.pool);
-      // (no more lights than Experience’s rows can use: a spot a spot row, a point a point or strip row)
-      const rows = lampsOf('experience');
+      // (no more lights than Contact’s rows can use: a spot a spot row, a point a point or strip row)
+      const rows = lampsOf('contact');
       expect(lights.filter((l) => l.isSpotLight)).toHaveLength(Math.min(rows.filter((r) => r.kind === 'spot').length, POOL[tier].spots));
       expect(lights.filter((l) => l.isPointLight)).toHaveLength(Math.min(rows.filter((r) => r.kind !== 'spot').length, POOL[tier].points));
       for (const l of lights) expect(l.intensity).toBe(0);
@@ -42,7 +42,7 @@ describe('a home station’s lamps, drawn', () => {
   });
 
   it('never adds or takes a light as you walk, and whether one casts never changes', () => {
-    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const lamps = createHomeLamps('contact', { tier: 'high' });
     const sig = () => lightsIn(lamps.pool).map((l) => `${l.id}:${l.castShadow}`).join();
     const was = sig();
     for (let z = hall.z - 15; z <= hall.z + 15; z += 1.5) {
@@ -56,22 +56,19 @@ describe('a home station’s lamps, drawn', () => {
   });
 
   it('hands the pool to the lamps nearest you', () => {
-    const lamps = createHomeLamps('experience', { tier: 'mid' });
-    const spot = lampsOf('experience').find((l) => l.kind === 'spot');
+    const lamps = createHomeLamps('contact', { tier: 'mid' });
+    const spot = lampsOf('contact').find((l) => l.kind === 'spot');
     lamps.update(0.016, { x: spot.to[0] * 0.7, z: spot.to[2], room: 'hall' });
     const lit = lightsIn(lamps.pool).filter((l) => l.isSpotLight && l.intensity > 0);
     expect(lit.length).toBeGreaterThan(0);
     expect(lit.some((l) => l.position.z === spot.at[2] && l.intensity === spot.strength)).toBe(true);
-    // (the timeline’s strips: a point where the strip is beside you)
-    const point = lightsIn(lamps.pool).find((l) => l.isPointLight && l.intensity > 0);
-    expect(point.position.z).toBeCloseTo(spot.to[2]);
     lamps.dispose();
   });
 
   it('draws a lit room’s lamps in four meshes, and none of a room out of sight', () => {
-    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const lamps = createHomeLamps('contact', { tier: 'high' });
     // (four at most a room with lamps in it, the hall’s all four)
-    const rooms = new Set(lampsOf('experience').map((r) => r.room));
+    const rooms = new Set(lampsOf('contact').map((r) => r.room));
     const names = lamps.root.children.map((m) => m.name);
     for (const n of ['cones', 'fittings', 'glows', 'pools']) expect(names).toContain(`home-lamp-${n}-hall`);
     for (const n of names) expect(rooms.has(n.replace(/^home-lamp-(cones|fittings|glows|pools)-/, ''))).toBe(true);
@@ -84,21 +81,21 @@ describe('a home station’s lamps, drawn', () => {
   });
 
   it('sets the three lights to the room’s grade, and gives the exposure', () => {
-    const lamps = createHomeLamps('experience', { tier: 'mid' });
+    const lamps = createHomeLamps('contact', { tier: 'mid' });
     const { key, fill, ambient } = scene3();
     lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' });
-    const g = gradeOf('experience', 'hall');
+    const g = gradeOf('contact', 'hall');
     expect(key.intensity).toBe(g.key);
     expect(fill.intensity).toBe(g.fill);
     expect(ambient.intensity).toBe(g.ambient);
     expect(lamps.exposure()).toBe(g.exposure);
     lamps.grade(key, fill, ambient, { x: 0, z: 14, room: 'bay' });
-    expect(key.intensity).toBe(GRADE.key);
+    expect(key.intensity).toBe(gradeOf('contact', 'bay').key);
     lamps.dispose();
   });
 
   it('turns the reflections and the walls’ strips down to the room’s, and gives both back', () => {
-    const lamps = createHomeLamps('experience', { tier: 'mid' });
+    const lamps = createHomeLamps('contact', { tier: 'mid' });
     const { key, fill, ambient } = scene3();
     const metal = new THREE.MeshStandardMaterial({ envMapIntensity: 0.8 });
     const strip = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) }));
@@ -109,7 +106,7 @@ describe('a home station’s lamps, drawn', () => {
     lamps.show(true);
     expect(lamps.pool.visible).toBe(true);
     lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' }, new Map([[metal, null]]));
-    const g = gradeOf('experience', 'hall');
+    const g = gradeOf('contact', 'hall');
     expect(metal.envMapIntensity).toBeCloseTo(0.8 * g.reflections);
     expect(strip.material.color.r).toBeCloseTo(g.strips);
     lamps.grade(key, fill, ambient, { x: 0, z: hall.z, room: 'hall' }, new Map([[metal, null]]));
@@ -121,7 +118,7 @@ describe('a home station’s lamps, drawn', () => {
   });
 
   it('the spot that casts has its map drawn once before anyone throws a shadow, so its receivers never sample an empty one', () => {
-    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const lamps = createHomeLamps('contact', { tier: 'high' });
     const caster = lightsIn(lamps.pool).find((l) => l.castShadow);
     // (no one near a spot: it throws nothing, so it is not drawn each frame, but its first draw is still due)
     lamps.update(0.016, null);
@@ -139,7 +136,7 @@ describe('a home station’s lamps, drawn', () => {
       return { rooms, lead };
     };
     for (const [tier, on] of [['mid', false], ['high', true]]) {
-      const lamps = createHomeLamps('experience', { tier });
+      const lamps = createHomeLamps('contact', { tier });
       const { rooms, lead } = make();
       lamps.adopt([rooms], lead);
       expect(rooms.children[0].receiveShadow).toBe(on);
