@@ -82,6 +82,29 @@
     "tone": "photographic: identity to 0.75, a shoulder to white 3.5 stops over middle grey, on the largest channel; then sRGB (camera.py)",
     "_note": "a level 18% grey card in the setting's light lands on middle grey (sRGB 118), so every frame of the lane is exposed as a photographer with an incident meter would"
   },
+  "blownSand": {
+    "grain": { "medianDiameterMm": 0.25, "sigmaLn": 0.3, "densityKgM3": 2650, "_source": "aeolian quartz sand, mostly iron-stained (Bagnold 1941; Pye and Tsoar 2009)" },
+    "air": { "densityKgM3": 1.2, "kinematicViscosityM2s": 1.5e-5, "karman": 0.4 },
+    "gustAt1mMs": 10.0,
+    "_gust": "a windy afternoon: gusts of 10 m/s at 1 m. The land's wind map gives the direction and the relative speed; its mean is scaled to this",
+    "thresholdFrictionMs": 0.22,
+    "_threshold": "fluid threshold u*t for 0.25 mm quartz, Bagnold's A = 0.1: about 5 m/s at 1 m over sand",
+    "roughnessM": { "sand": 0.0001, "gravel": 0.001, "_source": "z0 about d/30 of the bed; a desert pavement of 1 to 3 cm pebbles is about 1 mm (Greeley and Iversen 1985)" },
+    "launch": {
+      "verticalMedianMs": { "sand": 0.9, "gravel": 1.5 },
+      "verticalSigmaLn": 0.45,
+      "angleDeg": 35, "angleSpreadDeg": 10, "yawSpreadDeg": 8,
+      "_source": "rebound lift-off speeds of 0.5 to 2 m/s, nearly independent of u* (Kok et al. 2012, Rep. Prog. Phys. 75, 106901); hops off pebbles are higher and longer than off sand (Nickling and McKenna Neuman 1995)"
+    },
+    "streamers": {
+      "acrossM": 0.2, "spacingM": 1.5, "alongM": 8.0, "cover": 0.18, "speedOfWind": 0.5,
+      "family": { "acrossM": 6.0, "alongM": 40.0, "cover": 0.6 },
+      "_family": "streamers run in families under the gusts' footprints, patches metres across and tens of metres long, with calm bed between (Baas 2008, Geomorphology 93, 'sand snakes')",
+      "_source": "streamers 0.1 to 0.3 m wide and metres long, 1 to 2 m apart, moving downwind with the gusts (Baas and Sherman 2005, JGR 110, F03011; Baas 2008)"
+    },
+    "grainsInAirPerM2": 500000,
+    "_grainsInAir": "inside a streamer: a column of about 0.01 kg/m2 of 0.25 mm grains (Kok et al. 2012) at u* 0.4 to 0.6; supply-limited over the reg, so only where streamers run"
+  },
   "dome": {
     "widthPx": 2048,
     "heightPx": 1024,

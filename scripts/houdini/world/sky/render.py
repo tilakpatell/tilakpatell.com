@@ -55,12 +55,20 @@ def read_frame(path):
     i = oiio.ImageInput.open(path)
     if i is None:
         raise FileNotFoundError(path)
-    beauty = np.asarray(i.read_image(oiio.FLOAT))
+    def full(img, s, fill):
+        # a cropped render (dataWindowNDC) holds only its window: put it back in the whole frame
+        if (s.x, s.y, s.width, s.height) == (s.full_x, s.full_y, s.full_width, s.full_height):
+            return img
+        out = np.full((s.full_height, s.full_width) + img.shape[2:], fill, img.dtype)
+        out[s.y - s.full_y:s.y - s.full_y + s.height, s.x - s.full_x:s.x - s.full_x + s.width] = img
+        return out
+
+    beauty = full(np.asarray(i.read_image(oiio.FLOAT)), i.spec(), 0.0)
     depth = None
     k = 1
     while i.seek_subimage(k, 0):
         if any(c.startswith("depth") for c in i.spec().channelnames):
-            depth = np.asarray(i.read_image(oiio.FLOAT))[..., 0]
+            depth = full(np.asarray(i.read_image(oiio.FLOAT))[..., 0], i.spec(), -1.0)
         k += 1
     i.close()
     rgb = beauty[..., :3] / RENDER_SCALE

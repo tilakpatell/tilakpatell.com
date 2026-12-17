@@ -27,7 +27,8 @@ Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's.
 | 4 | `python sky/aerial.py --setting … --height …` | the air between camera and land, for a camera height | 25 s a table |
 | 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
 | 6 | `hython sky/airboards.py --master … --settings …` | the air's test card: grey and white boards at 1, 5, 20 and 60 km, the same size in the frame, measured against the sky beside them | 15 s a light |
-| 7 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
+| 7 | `python sky/streamers.py --camera <a shot's settings.json> --seed … --out sky/sand/<shot>.npz` | blown sand for a shot: the grains in the air at one moment (below) | 10 to 60 s |
+| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
 
 How the sky is solved (`atmosphere.py`):
 
@@ -39,6 +40,18 @@ The air in front of the land (`aerial.py`, `apply_aerial.py`):
 
 - For each direction and distance (0 to 400 km), a table holds the land's light that gets through and the light the air adds. Single scattering is marched; the higher orders enter as the mean radiance round a point at each height, scaled row by row so that, looking out to space, the table gives the dome itself.
 - A frame's beauty and camera depth then give L = L_land·T + L_air per pixel, so far land meets the sky's horizon without a band. It is the same closed form the website uses (`src/tatooine/air/aerial.js`), so the port can carry the tables.
+
+## Blown sand (`streamers.py`)
+
+Sand moves in streamers: ribbons a few tenths of a metre across and many metres long, 1 to 2 m apart, in families under the gusts, with calm bed between. The grains hop, and almost all stay below 30 cm. It is drawn as grains, not as a fog:
+
+1. **The wind** comes from the land lane's map (`land/<tile>/wind.npy`, near-ground, east and north). The map gives the direction and the relative speed, scaled so its median is the recipe's gust: 10 m/s at 1 m. Over the bed the profile is logarithmic, with z0 1 mm over a pebble pavement and 0.1 mm over sand. That gives u* = 0.58 m/s over the reg, above the 0.22 m/s at which 0.25 mm quartz starts to move.
+2. **Where sand moves.** Thin ribbons (0.2 m wide, 1.5 m apart, 8 m long, meandering) inside gust patches (6 m by 40 m, over 60% of the ground). The pattern moves downwind at half the wind. The seed picks the moment; a shot takes the moment a family crosses in front of its camera.
+3. **Each grain** leaves the bed at a rebound speed (lognormal, median 1.5 m/s up off pebbles, 0.9 m/s off sand, about 35° up). It flies with gravity and Dallavalle's drag through the wind profile. The grains drawn are those launched in the last 1.5 s that have not landed. In the walk shot, hops are 6 cm at the median, 16 cm at the 90th percentile and 34 cm at the 99th; grains move at 4.5 m/s.
+4. **How many**: 5×10⁵ grains in the air per m² inside a streamer, about 0.01 kg/m² (Kok et al. 2012). Beyond 4 m from the camera, k = (r / 4 m)² grains are drawn as one point of width d√k. That keeps the area they cover, and so what the camera sees, while each point stays far below a pixel at 4K.
+5. **Render**: `shots.py --grains <npz> --shutter 0.004` makes them USD points with their velocities and Karma's velocity blur, under a 1/250 s stills shutter.
+
+What the walk shot shows: the walk camera stands on a desert pavement (gravel 0.96, no sand within 80 m). The nearest sand sheet is 1.1 km upwind, so sand crosses the reg in sparse streamers. That is the supply-limited look, and real.
 
 ## What comes out
 
@@ -112,6 +125,8 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **A black beauty with a depth AOV.** Karma's beauty must be the light path expression `C.*[LO]`, as Houdini's Karma Render Settings writes it (`render.py`). The depth keeps husk's defaults.
 - **Flat frames under ACES 2.0**: see the camera, above.
 - **A grey band along the horizon.** The test card showed the sky darkest in the last 2° above the horizon, where a clear sky is brightest. The solve had no such dip (single and higher orders together are flat to 0.05°). It came from blurring and enlarging the coarse grid of higher orders across the horizon: below it, a ray from the ground meets the ground at once and has next to no air, and that mixed into the rows above. Each hemisphere is now smoothed on its own (`make_sky.py`).
+- **Blown sand as glitter.** Merging far grains from 1 m made each point at 15 m an opaque 4 mm speck standing for 225 grains. The coverage was right but the variance far too high, and the frame read as glitter on the ground. Merging from 4 m, with sixteen times the points, gives a veil.
+- **A render that took 22 GB.** Velocity blur over 575k points at a 1/30 s shutter swelled Karma's acceleration structure to 22 GB of the card. The stills shutter, 1/250 s, is the one to use; a long shutter needs the lock.
 - **Three of the five shots black.** In the assembled stage the coarse land stand-in, `/World/Land/region`, still covers the mouth tile, 35 to 90 m above the walk, ground and wall cameras, so no light reached them. That is for the stage to fix; until then `shots.py --hide /World/Land/region` renders without it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 

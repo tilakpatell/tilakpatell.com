@@ -20,7 +20,7 @@ import sys
 import time
 
 import numpy as np
-from pxr import Sdf, Usd
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -53,6 +53,37 @@ def ground_under(master, x, north):
     return FLOOR_Y
 
 
+def add_grains(stage, path):
+    """Blown sand from streamers.py as USD points: true widths, velocities for the shutter, sand's colour."""
+    z = np.load(path)
+    info = json.loads(str(z["info"]))
+    pts = UsdGeom.Points.Define(stage, "/World/Weather/blownSand")
+    p = z["positions"].astype(np.float32)
+    pts.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(p))
+    pts.CreateVelocitiesAttr(Vt.Vec3fArray.FromNumpy(z["velocities"].astype(np.float32)))
+    pts.CreateWidthsAttr(Vt.FloatArray.FromNumpy(z["widths"].astype(np.float32)))
+    pts.SetWidthsInterpolation(UsdGeom.Tokens.vertex)
+    pts.CreateExtentAttr([Gf.Vec3f(*map(float, p.min(0) - 1)), Gf.Vec3f(*map(float, p.max(0) + 1))])
+    prim = pts.GetPrim()
+    prim.CreateAttribute("primvars:karma:object:geovelblur", Sdf.ValueTypeNames.Int).Set(1)
+    mat = UsdShade.Material.Define(stage, "/World/Weather/Looks/sandGrain")
+    sh = UsdShade.Shader.Define(stage, "/World/Weather/Looks/sandGrain/S")
+    sh.CreateIdAttr("UsdPreviewSurface")
+    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*map(float, info["colourRec709"])))
+    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.6)
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+    UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat)
+    return info
+
+
+def set_shutter(stage, cam_path, seconds):
+    """A stills shutter, centred on the frame, for the points' velocity blur."""
+    fps = stage.GetTimeCodesPerSecond()
+    cam = UsdGeom.Camera(stage.GetPrimAtPath(cam_path))
+    cam.GetShutterOpenAttr().Set(-0.5 * seconds * fps)
+    cam.GetShutterCloseAttr().Set(0.5 * seconds * fps)
+
+
 def nearest_table(sky_dir, setting, height):
     tables = glob.glob(os.path.join(sky_dir, setting, "aerial-*.npz"))
     if not tables:
@@ -70,6 +101,9 @@ def main():
     ap.add_argument("--samples", type=int, default=128)
     ap.add_argument("--tag", default="")
     ap.add_argument("--white", type=float, default=5500)
+    ap.add_argument("--grains", default=None, help="an npz from streamers.py: blown sand as points in this render")
+    ap.add_argument("--shutter", type=float, default=None, help="exposure time in seconds, e.g. 0.004 for 1/250")
+    ap.add_argument("--crop", nargs=4, type=float, default=None, help="render only this window: x0 y0 x1 y1 in 0..1, y up")
     ap.add_argument("--ev", type=float, default=0.0, help="exposure compensation in stops against the incident meter")
     ap.add_argument("--hide", nargs="*", default=[], help="prims to switch off in this render only, e.g. a stand-in over the cameras")
     ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
@@ -101,7 +135,13 @@ def main():
                 stage.GetPrimAtPath("/World/Sky").GetVariantSets().GetVariantSet("setting").SetVariantSelection(setting)
                 for p in a.hide:
                     stage.GetPrimAtPath(p).SetActive(False)
-                R.add_settings(stage, "shot", cam_path, a.res, a.samples, exr)
+                if a.grains:
+                    add_grains(stage, a.grains)
+                if a.shutter:
+                    set_shutter(stage, cam_path, a.shutter)
+                rs = R.add_settings(stage, "shot", cam_path, a.res, a.samples, exr)
+                if a.crop:
+                    rs.CreateDataWindowNDCAttr(Gf.Vec4f(*a.crop))
                 layer.Save()
                 secs, r = R.run(usd, "shot")
                 if not os.path.exists(exr):
@@ -125,6 +165,7 @@ def main():
                 "stage": stage_file, "camera": cam, "cameraHeightOverFloorM": height,
                 "suns": [{k: s[k] for k in ("name", "elevationDeg", "azimuthDeg", "normalLux")} for s in info["suns"]],
                 "levelLux": info["levelLux"], "develop": dev, "airTable": table_path,
+                "grains": a.grains, "shutterS": a.shutter,
                 "renderer": "Karma XPU", "samples": a.samples, "res": a.res, "renderSeconds": round(secs, 1),
                 "depthHits": float(np.isfinite(depth).mean()) if depth is not None else None,
             }
