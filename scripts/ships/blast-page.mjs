@@ -1,4 +1,4 @@
-/* global window 
+/* global window */
 // How the blast shooters open the site: the universe map on this machine's GPU (Playwright's Chromium through
 // ANGLE on Direct3D 11, the RTX's), at a quality level and a size, with a clock of the shooter's own.
 //
