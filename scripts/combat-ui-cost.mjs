@@ -224,6 +224,7 @@ async function measure(name) {
   const sums = Object.fromEntries(VARIANTS.map((v) => [v, Object.fromEntries(METRICS.map((m) => [m, 0]))]));
   const frames = Object.fromEntries(VARIANTS.map((v) => [v, 0]));
   const start = Date.now();
+  const layerSamples = [];
   const block = async (v, n) => {
     await page.evaluate(
       ({ v, all, marks, scene }) =>
@@ -249,6 +250,9 @@ async function measure(name) {
     const d = metricsDelta(before, after, METRICS);
     for (const m of METRICS) sums[v][m] += d[m];
     frames[v] += n;
+    // the compositor's layers, at the end of each block with the HUD as it is: how many there are moves with the
+    // fight (a lock, a warning, a hit), so the worst moment is kept
+    if (v === 'hud') layerSamples.push(await layers(cdp, page));
   };
   // the main pass: the variants in turn, a block each, till each has its frames
   for (let done = 0; done < FRAMES; done += BLOCK) for (const v of VARIANTS) await block(v, Math.min(BLOCK, FRAMES - done));
@@ -302,7 +306,8 @@ async function measure(name) {
   // the forced layouts' places, from the served module's lines back to the file's
   for (const t of Object.values(trace ?? {})) for (const w of t.forced.where) w.at = await toSource(w.at);
   await page.evaluate(() => window.__hudCost.away('hud', { all: '', marks: '' }));
-  const layerRow = await layers(cdp, page);
+  const layerRow = layerSamples.reduce((a, b) => (b.hudBytes > a.hudBytes ? b : a), layerSamples[0] ?? (await layers(cdp, page)));
+  layerRow.samples = layerSamples.map((l) => ({ hud: l.hud, mb: +(l.hudBytes / 1048576).toFixed(2) }));
   await page.evaluate(() => (window.__hudCostDone = true));
   await ctx.close();
 
