@@ -30,6 +30,14 @@ const parkBy = (ctx, station, off = 6) =>
     [station, off],
     120000,
   );
+// a visible button or link named so pressed (a click, as the page takes it from any hand); its words, or null
+const clickNamed = (page, re) =>
+  page.evaluate((src) => {
+    const b = [...document.querySelectorAll('button, a')].find((x) => new RegExp(src, 'i').test(x.innerText) && x.getBoundingClientRect().width > 0 && !x.disabled);
+    if (!b) return null;
+    b.click();
+    return b.innerText.trim();
+  }, re.source);
 const phaseOf = (page) => page.evaluate(() => window.__universeDebug.dock.now().phase ?? null);
 
 // the dock's press by the hands, again till its code has come; the number of presses it took
@@ -325,12 +333,13 @@ async function visitWalk(ctx, station) {
   await page.keyboard.up('w');
   const walkTook = await phase();
   if (await until(() => window.__universeDebug.dock.now().phase === 'page', null, 600000)) {
-    await ctx.settle(4000);
+    await until(() => [...document.querySelectorAll('button')].some((x) => /back to the ship/i.test(x.innerText) && x.getBoundingClientRect().width > 0), null, 120000);
+    await ctx.settle(1500);
     p.state('page');
     await ctx.shot(I, `${station}-page`, { wDuring: walkTook });
     await ctx.done(p);
     const b = ctx.journey(`${station}: the page back to flying`);
-    const back = await ctx.press('.home-card-go, [data-home-back]');
+    const back = await clickNamed(page, /back to the ship/i);
     b.input(back ?? 'none');
     if (back && (await until(() => ['vent', 'launch'].includes(window.__universeDebug.dock.now().phase), null, 300000))) {
       await ctx.shot(I, `${station}-back`);
@@ -343,7 +352,7 @@ async function visitWalk(ctx, station) {
       b.idle(false);
       b.state('flying');
     } else {
-      ctx.absent(I, `${station}-back`, back ? 'the way back started no vent' : 'no way back on the page’s card (.home-card-go)');
+      ctx.absent(I, `${station}-back`, back ? 'the way back started no vent' : 'no “Back to the ship” on the page’s card');
       ctx.absent(I, `${station}-launch`, 'never back in the bay');
     }
     await ctx.done(b);
@@ -363,17 +372,14 @@ async function visitPage(ctx, station) {
   if ((await ctx.until(() => Boolean(document.querySelector('.home-way')) || window.__universeDebug.dock.now().phase !== 'runIn', null, 180000)) && (await page.$('.home-way'))) await ctx.shot(A, `${station}-way-asked-kept`);
   else ctx.absent(A, `${station}-way-asked-kept`, `the way in was not shown with the page kept (phase ${await phaseOf(page)})`);
   if (await ctx.until(() => window.__universeDebug.dock.now().phase === 'page', null, 600000)) {
-    await ctx.settle(4000);
+    // (the page's card, once it is up: the dive's last frame is blank till then)
+    await ctx.until(() => [...document.querySelectorAll('button')].some((x) => /walk the station/i.test(x.innerText) && x.getBoundingClientRect().width > 0), null, 120000);
+    await ctx.settle(1500);
     j.state('page');
     await ctx.shot(A, `${station}-way-page`);
     await ctx.done(j);
     const w = ctx.journey(`${station}: the page's Walk the station`);
-    const walk = await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button, a')].find((x) => /walk the station/i.test(x.innerText) && x.getBoundingClientRect().width > 0);
-      if (!b) return null;
-      b.click();
-      return b.innerText.trim();
-    });
+    const walk = await clickNamed(page, /walk the station/i);
     w.input(walk ?? 'none');
     if (walk) {
       await ctx.settle(3000);
