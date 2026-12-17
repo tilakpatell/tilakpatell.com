@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// The stations' measure: every space station a visitor docks at or walks in, measured on the one ruler
+// (src/data/hulls.js's MAP_METRE; a walked place 1 unit a metre) from the site's own pure modules, and judged by the
+// scale gate's own rule (scripts/scale/rule.mjs, through scripts/lib/stations-measure/table.mjs). No browser; seconds.
+// The owner, 2026-12-17: “the UX for space stations suck and also they need more photoeslasim and better assets for
+// the space station and need to be in scale”. The evidence: docs/superpowers/evidence/space-stations-measure/.
+//
+//   node scripts/stations-measure.mjs            the table, worst first, and the counts
+//   node scripts/stations-measure.mjs --md       the same as Markdown (for the coordination issue)
+//   node scripts/stations-measure.mjs --json     every row as JSON (the evidence's data)
+//   node scripts/stations-measure.mjs --check    exit 1 on a failure not in scripts/lib/stations-measure/known-failures.json,
+//                                                or on a listed one that now passes (the list only shrinks)
+//   node scripts/stations-measure.mjs --write-known   today's failures as the known list
+//   --only <station>                             one station's rows
+
+import './lib/stations-measure/resolve.mjs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { measured, worstFirst, keyOf, against, toMd } from './lib/stations-measure/table.mjs';
+import { readStations } from './lib/stations-measure/read.mjs';
+
+process.stdout.on('error', (e) => (e.code === 'EPIPE' ? process.exit(0) : null));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const KNOWN = join(ROOT, 'scripts/lib/stations-measure/known-failures.json');
+const args = process.argv.slice(2);
+const flag = (f) => args.includes(f);
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+
+const { things, ships, notes } = await readStations(ROOT);
+const rows = worstFirst(things.filter((t) => !only || t.station.toLowerCase().startsWith(only.toLowerCase())).map(measured));
+const count = (s) => rows.filter((r) => r.status === s).length;
+const summary = `${rows.length} things at ${new Set(rows.map((r) => r.station)).size} stations: ${count('out')} out of range, ${count('unstated')} not stated anywhere, ${count('ok')} in range`;
+
+if (flag('--write-known')) {
+  writeFileSync(KNOWN, `${JSON.stringify(rows.filter((r) => r.status === 'out').map(keyOf).sort(), null, 1)}\n`);
+  console.log(`wrote ${KNOWN}`);
+} else if (flag('--check')) {
+  const known = existsSync(KNOWN) ? JSON.parse(readFileSync(KNOWN, 'utf8')) : [];
+  const { fresh, healed } = against(rows, known);
+  for (const k of fresh) console.log(`new failure: ${k}`);
+  for (const k of healed) console.log(`passes now, take it off the known list: ${k}`);
+  console.log(summary);
+  process.exit(fresh.length || healed.length ? 1 : 0);
+} else if (flag('--json')) {
+  console.log(JSON.stringify({ summary, rows, ships, notes }, null, 1));
+} else if (flag('--md')) {
+  console.log(`**${summary}**\n\n${toMd(rows)}\n\n${ships.md}\n\n${notes.join('\n\n')}`);
+} else {
+  console.log(summary);
+  for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.station.padEnd(12)} ${r.thing.padEnd(44)} ${r.metres == null ? '—' : r.metres.toFixed(2)} m  ${r.cls}  ${r.verdict}  (${r.where})`);
+  console.log(`\n${ships.text}`);
+}
