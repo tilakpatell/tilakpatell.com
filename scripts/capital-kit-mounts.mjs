@@ -11,9 +11,7 @@
 // in pairs on the flanks of the middle of the hull, point defence spread from bow to stern on alternate
 // sides, ion guns on the spine aft. A spot whose ray meets nothing is tried halfway in, then on the spine.
 import { writeFile } from 'node:fs/promises';
-import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { MeshoptDecoder } from 'meshoptimizer';
+import { trianglesOf } from './capital/hullMesh.mjs';
 
 const args = {};
 const argv = process.argv.slice(2);
@@ -33,38 +31,7 @@ const PLAN = {
   gozanti: [63.8, 0, 0, 2, 2, 0, 0, 'heavy-twin', 0],
 };
 const KINDS = String(args.kinds ?? Object.keys(PLAN).join(',')).split(',');
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
-
-async function trianglesOf(kind, nose) {
-  const doc = await io.read(new URL(`../public/models/galaxy/${kind}.glb`, import.meta.url).pathname);
-  // the file's bow to +z by the table's nose, then about to −z: a turn of nose + π about y
-  const a = nose + Math.PI, c = Math.cos(a), s = Math.sin(a);
-  const V = [], T = [];
-  for (const node of doc.getRoot().listNodes()) {
-    const mesh = node.getMesh();
-    if (!mesh) continue;
-    const M = node.getWorldMatrix();
-    for (const prim of mesh.listPrimitives()) {
-      const pos = prim.getAttribute('POSITION');
-      if (!pos) continue;
-      const base = V.length;
-      for (let i = 0; i < pos.getCount(); i++) {
-        const [x, y, z] = pos.getElement(i, []);
-        const wx = M[0] * x + M[4] * y + M[8] * z + M[12], wy = M[1] * x + M[5] * y + M[9] * z + M[13], wz = M[2] * x + M[6] * y + M[10] * z + M[14];
-        V.push([c * wx + s * wz, wy, -s * wx + c * wz]);
-      }
-      const idx = prim.getIndices();
-      const n = idx ? idx.getCount() : pos.getCount();
-      for (let i = 0; i + 2 < n; i += 3) T.push([base + (idx ? idx.getScalar(i) : i), base + (idx ? idx.getScalar(i + 1) : i + 1), base + (idx ? idx.getScalar(i + 2) : i + 2)]);
-    }
-  }
-  // into the fight's frame: centred on the box's middle, one long
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const p of V) for (let k = 0; k < 3; k++) lo[k] = Math.min(lo[k], p[k]), hi[k] = Math.max(hi[k], p[k]);
-  const mid = lo.map((v, k) => (v + hi[k]) / 2), L = Math.max(1e-9, hi[2] - lo[2]);
-  return { V: V.map((p) => p.map((v, k) => (v - mid[k]) / L)), T };
-}
 
 // the highest plating straight under (x, z), or null
 function topAt({ V, T }, x, z) {
