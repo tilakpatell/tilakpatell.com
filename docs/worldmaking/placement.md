@@ -1,5 +1,7 @@
 # Placement: where everything stands, and why
 
+Part of [making a world](README.md). Held by `tat-placement`.
+
 How a world's stones, plants and built things are put on its land, so that each one is where it is for a reason. Written as the work is done, for Tatooine first; another planet changes the recipe's numbers, not the tools. The plan this serves is the Tatooine master plan (the shared folder's `PLAN.md`; step 1 is the canyon mouth).
 
 ## The rule

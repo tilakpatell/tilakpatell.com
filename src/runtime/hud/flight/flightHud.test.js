@@ -184,6 +184,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
   const clusterEl = () => {
     const attrs = new Set();
     const vars = new Map();
+    const vals = new Map();
     return {
       textContent: '',
       hidden: false,
@@ -191,6 +192,9 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
       style: { setProperty: (k, v) => vars.set(k, v), getPropertyValue: (k) => vars.get(k) ?? '' },
       toggleAttribute: (n, on) => (on ? attrs.add(n) : attrs.delete(n)),
       hasAttribute: (n) => attrs.has(n),
+      setAttribute: (n, v) => vals.set(n, String(v)),
+      getAttribute: (n) => vals.get(n) ?? null,
+      sets: () => vals.size,
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
@@ -262,6 +266,41 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(root.querySelector('.fc-speed-n').textContent).toBe('SPD 60');
     expect(root.querySelector('.fc-kills-n').textContent).toBe('3');
   });
+  it('marks the fight’s one state on the cluster and the overlay, written only when it changes', () => {
+    let now = 0;
+    const root = clusterDom();
+    const hud = createFlightHud({ distText, clock: () => now });
+    const overlay = mapOverlay(root);
+    const frame = createFrame();
+    const place = (o) => hud.place(overlay, fv(frame, o));
+    place();
+    expect([root.getAttribute('data-state'), overlay.getAttribute('data-state')]).toEqual(['calm', 'calm']);
+    now = 16;
+    place();
+    expect(hud.writes).toBe(0); // (the same state, and the same of all else: nothing written this frame)
+    frame.reticle.hit = true; // (a shot of yours lands)
+    now = 32;
+    place();
+    expect([root.getAttribute('data-state'), overlay.getAttribute('data-state')]).toEqual(['fight', 'fight']);
+    frame.reticle.hit = false;
+    frame.incoming.on = true; // (and a missile on you)
+    now = 48;
+    place();
+    expect(root.getAttribute('data-state')).toBe('critical');
+    frame.incoming.on = false;
+    frame.damage = { engines: 1, wings: 0.2, guns: 1, shields: 1 }; // (a system out: under the lamps' red line)
+    now = 64;
+    place();
+    expect(root.getAttribute('data-state')).toBe('critical');
+    frame.damage = { engines: 1, wings: 0.3, guns: 1, shields: 1 };
+    now = 80;
+    place();
+    expect(root.getAttribute('data-state')).toBe('fight');
+    now = 80 + 6000 + 2000 + 1;
+    place();
+    expect(root.getAttribute('data-state')).toBe('calm');
+  });
+
   it('flags low shields and the boost', () => {
     const { root, place } = setUpCluster();
     place({ shield: 20, low: true, boosting: true });
