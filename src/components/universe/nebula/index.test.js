@@ -424,6 +424,13 @@ it('draws a cloud’s gas as a function of where in it a point is, never of the 
   expect(breath).not.toContain('uTime');
 });
 
+it('colours an emission cloud by its gas’s lines alone, never the place’s palette (GRAPHICS.md, "Colour")', () => {
+  const frag = clouds(made().n).material.fragmentShader;
+  expect(frag).toContain('vec3 oxygen=vec3(.037,.60,.88);');
+  expect(frag).toContain('vec3 hydrogen=vec3(.87,.096,.16);');
+  expect(frag).not.toMatch(/vec3 (oxygen|hydrogen|sulfur)=mix\(c[012]/);
+});
+
 it('puts a remnant’s dead star at its middle, a blue-white point, and lets the shock light the shell, not it', () => {
   const { n } = made('high');
   n.add({ ...VEIL, at: [0, 0, -1500] });
