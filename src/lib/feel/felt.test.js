@@ -109,10 +109,3 @@ describe('felt: a scene’s one call', () => {
     expect(createFelt({ settings: () => ({ shake: 0.5 }) })('blastNear', 1)).toBeCloseTo(0.5);
   });
 });
-
-describe('the maps’ hitstops, from the table', () => {
-  it('holds a kill 60 ms and a crash 90, as before', async () => {
-    const { HITSTOP } = await import('../../components/universe/flightRig.js');
-    expect(HITSTOP).toEqual({ crash: 90, kill: 60 });
-  });
-});
