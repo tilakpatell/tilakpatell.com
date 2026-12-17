@@ -509,6 +509,11 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
       if (brick >= 0 && nebShapeReady(brick)) {
         float fill = nebShapeFill(brick);
         vec3 mid = (o + dirMap * (middle + reach * .5 * (nebAt(u) + next))) * fill;
+        // (the cloud's own gas thinned inside the brick's box, where the columns
+        // and the cavity's glow are, so its wisps don't lie over the dust; it is
+        // whole outside it)
+        float own = mix(NEB_SHAPE_OWN, 1., smoothstep(.7, 1.1, max(abs(mid.x), max(abs(mid.y), abs(mid.z)))));
+        c *= own;
         if (nebShapeNear(brick, mid)) {
           float from = middle + reach * nebAt(u);
           float piece = dtR / float(NEB_SHAPE);

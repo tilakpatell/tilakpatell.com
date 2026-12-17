@@ -32,7 +32,7 @@ export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 // (houdiniShapeMarch.js's contract: the brick's texture, toward its light and its tune are handed in)
 export const BRICK = /* glsl */ `
 // the cavity's glow against the skin's (a share of BRICK_TUNE's gas)
-const float BRICK_CAVITY = .0012;
+const float BRICK_CAVITY = .005;
 // The cavity: the ionised gas that fills the space the cluster's light reaches,
 // Hubble's smooth blue-green glow the columns stand dark against. It is where
 // the solve left the light whole and no dust (a coarse mip, so it is smooth,
@@ -41,7 +41,7 @@ const float BRICK_CAVITY = .0012;
 // Light per unit of path, for every step through the brick, fine or coarse
 // (houdiniShapeMarch.js's haze).
 vec3 nebBrickHaze(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 c0, vec3 c1, vec3 c2) {
-  float inside = 1. - smoothstep(.45, .95, length(q));
+  float inside = 1. - smoothstep(.15, 1.4, length(q * vec3(1., .75, 1.)));
   if (inside <= 0.) return vec3(0.);
   vec4 wide = textureLod(uShape, q * .5 + .5, 3.);
   float ionised = smoothstep(.35, .95, wide.b) * (1. - smoothstep(.04, .3, wide.g));
@@ -83,7 +83,7 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   // face over many times the rim's width (s.r, the thin gas the solve blew off
   // it). Both only where the cluster's light still reaches: no halo on a shadowed side.
   float sunlit = smoothstep(.06, .5, s.b);
-  float skin = 2. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
+  float skin = 4. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
   // (the gas leaves a lit face along the light, at right angles to it: rays, the
   // grain drawn out along the cluster's axis and only below a voxel across it)
   vec3 across = q - uShapeStar * dot(q, uShapeStar);
@@ -105,7 +105,9 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   // (gas scatters the light it is given: how much is left there is most of it, the slope a little;
   // the shade has only the cavity's faint fill, so it is near black)
   float given = s.b * (.6 + .55 * toward);
-  vec3 lamp = vec3(1., .80, .62) * given + cavity * .05 + vec3(.0025, .002, .002);
+  // (and the glow all round, scattered in: most at the thin edges, least in a thick core)
+  float round = .22 * (.2 + .8 * (1. - smoothstep(.35, .85, s.g)));
+  vec3 lamp = vec3(1., .80, .62) * (given + round) + cavity * 2.;
   // the dust's own colour by the light it is given: deep red-brown where little is
   // left, pale tan where the cluster still reaches (no one even mid-brown)
   vec3 albedo = mix(vec3(.34, .13, .07), vec3(.72, .52, .36), smoothstep(.04, .55, given));

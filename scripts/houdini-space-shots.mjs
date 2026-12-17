@@ -266,7 +266,9 @@ try {
           on,
           { timeout: 300000, polling: 1000 },
         );
-        if (on && tune.length === 4)
+        // (a few frames more: the slots are drawn again only after the brick is ready)
+      await page.evaluate(() => window.__universe().frames(30));
+      if (on && tune.length === 4)
           await page.evaluate(
             (t) => window.__shapeUniforms().uShapeTune0.value.set(...t),
             tune,

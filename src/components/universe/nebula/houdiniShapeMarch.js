@@ -31,6 +31,10 @@ export const SHAPE_MARCHES = Object.freeze({ pillars: BRICK_MARCH, walls: BRICK_
 
 export const SHAPE_MOST = 4;
 
+// How much of a cloud's own gas is left inside a brick's box (shaders.js):
+// enough for its colour, too little for its wisps to lie over the columns.
+export const SHAPE_OWN = 0.35;
+
 // The shader's side: every march once, and for each brick k its uniforms and
 // its branch, behind NEB_SHAPE_AT<k> (houdiniShape.js's shapeDefines names the
 // march's functions there). With no brick, NEB_SHAPE is not defined and none
@@ -40,6 +44,7 @@ export function shapeGlsl(marches = SHAPE_MARCHES, most = SHAPE_MOST) {
   const each = (body) => Array.from({ length: most }, (_, k) => `#ifdef NEB_SHAPE_AT${k}\n${body(k)}\n#endif`).join('\n');
   return /* glsl */ `
 #ifdef NEB_SHAPE
+const float NEB_SHAPE_OWN = ${SHAPE_OWN.toFixed(2)};
 ${glsl}
 ${each((k) => `uniform highp sampler3D uShape${k};\nuniform float uShapeReady${k};\nuniform vec3 uShapeStar${k};\nuniform vec4 uShapeTune${k};`)}
 bool nebShapeReady(int b) {
