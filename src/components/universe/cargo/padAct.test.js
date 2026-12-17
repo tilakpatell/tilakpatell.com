@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as padAct from './padAct';
 import { PAD_ACT, createPadAct } from './padAct';
 
 describe('a pad’s button for E', () => {
@@ -20,4 +21,7 @@ describe('a pad’s button for E', () => {
 });
 
 describe('a pad’s button for a jettison', () => {
+  it('is none: the jettison is K held, and View is the map', () => {
+    expect(padAct).not.toHaveProperty('PAD_DUMP');
+  });
 });
