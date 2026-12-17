@@ -11,7 +11,8 @@
 //
 // RING_PROFILE: { width (samples across: the finest feature, a density wave's
 //   last crest or a ringlet's edge, a 4,096th of the span, gets four),
-//   finest, families: { name: weight } }
+//   finest, families: { name: weight }, banding: { B, A: [with τ's grain, its own] }:
+//   how far the particles' albedo wanders across the dense rings, as log-brightness gains }
 // ringProfile(seed, { width, spread }) → Profile:
 //   { seed, family, width, tau, alpha, bright, dust, tint (Float32Array each, one
 //     sample a texel, inner edge first), moons: [{ at, mass }], gaps, ringlets,
@@ -30,6 +31,7 @@ export const RING_PROFILE = Object.freeze({
   width: 16384,
   finest: 1 / 4096,
   families: Object.freeze({ icy: 0.6, ringlets: 0.25, dusty: 0.15 }),
+  banding: Object.freeze({ B: [0.6, 0.9], A: [0.2, 0.35] }),
 });
 
 // mulberry32: a small seeded stream, the same in every browser
@@ -63,10 +65,10 @@ function noise1(rnd, knots = 4096) {
   };
 }
 
-// 1/f noise from `big` down to `small` (in u): each octave half the last's size
-function fbm(rnd, big, small) {
+// 1/f noise from `big` down to `small` (in u): each octave half the last's size, `fall` its weight
+function fbm(rnd, big, small, fall = 0.62) {
   const octaves = [];
-  for (let s = big, a = 1; s >= small; s /= 2, a *= 0.62) octaves.push({ s, a, n: noise1(rnd) });
+  for (let s = big, a = 1; s >= small; s /= 2, a *= fall) octaves.push({ s, a, n: noise1(rnd) });
   const norm = octaves.reduce((m, o) => m + o.a, 0);
   return (u) => {
     let t = 0;
@@ -124,6 +126,17 @@ function buildIcy(rnd, ctx, out) {
   const { zones, moons, end, rOf, uOf } = layIcy(rnd, ctx);
   const { n, u, finest } = ctx;
   const grain = { B: fbm(rnd, 0.06, finest * 2), A: fbm(rnd, 0.05, finest * 4), C: fbm(rnd, 0.08, finest * 4) };
+  // the particles' brightness across the dense rings: on the lit face a ring thicker than τ ≈ 1
+  // is as bright as its particles, so Cassini's banded B ring is its albedo's doing, brightest
+  // where it is densest (Cuzzi et al. 2009), down to its finest ringlets; the A ring's milder.
+  // (from a stream of its own, so the rest of each seed's ring is as it was)
+  const own = stream((ctx.seed ^ 0x9e3779b9) >>> 0);
+  const albedo = { B: fbm(own, 0.03, finest * 2, 0.85), A: fbm(own, 0.03, finest * 2, 0.8) };
+  const brightOf = (z, x) => {
+    if (z.k === 'B') return Math.min(0.9, z.bright * Math.exp(RING_PROFILE.banding.B[0] * grain.B(x) + RING_PROFILE.banding.B[1] * albedo.B(x)));
+    if (z.k === 'A') return Math.min(0.9, z.bright * Math.exp(RING_PROFILE.banding.A[0] * grain.A(x) + RING_PROFILE.banding.A[1] * albedo.A(x)));
+    return z.bright;
+  };
   const plateaus = [];
   const ringlets = [];
   const gaps = [];
@@ -206,7 +219,7 @@ function buildIcy(rnd, ctx, out) {
       if (z.k === 'D') t *= 1 + 3 * smooth(z.a + 0.7 * (z.b - z.a), z.b, x);
       tau += w * t;
       const k = w / (wsum + w);
-      bright = lerp(bright, z.bright, k);
+      bright = lerp(bright, brightOf(z, x), k);
       dust = lerp(dust, z.dust, k);
       tint = lerp(tint, z.tint, k);
       wsum += w;
@@ -329,7 +342,7 @@ export function ringProfile(seed, { width = RING_PROFILE.width, spread = 1.8 } =
   for (let i = 0; i < n; i++) u[i] = (i + 0.5) / n;
   const fine = { tau: new Float32Array(n), bright: new Float32Array(n), dust: new Float32Array(n), tint: new Float32Array(n) };
   // (the finest feature is held to the span, not to the strip: a narrower strip is the same ring box-filtered)
-  const ctx = { n, u, finest: RING_PROFILE.finest, spread: Math.max(1.05, spread) };
+  const ctx = { n, u, finest: RING_PROFILE.finest, spread: Math.max(1.05, spread), seed: seed >>> 0 };
   const parts = BUILD[family](rnd, ctx, fine);
   const out = { seed: seed >>> 0, family, width, tau: new Float32Array(width), alpha: new Float32Array(width), bright: new Float32Array(width), dust: new Float32Array(width), tint: new Float32Array(width), ...parts, mean: 0 };
   let mean = 0;

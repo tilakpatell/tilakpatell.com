@@ -52,6 +52,18 @@ describe('a ring’s structure from its seed', () => {
     for (let i = 0; i < W; i++) if (p.tau[i] > p.tau[iDense]) iDense = i;
     expect(p.bright[iDense]).toBeGreaterThan(0.4);
   });
+  it('bands its dense ring by its particles’ brightness, as Cassini saw the B ring lit', () => {
+    // (thicker than τ ≈ 1 the lit face is as bright as its particles: its banding is theirs)
+    const p = ringProfile(6, { width: W });
+    expect(p.family).toBe('icy');
+    const ln = [];
+    for (let i = 0; i < W; i++) if (p.tau[i] > 1) ln.push(Math.log(p.bright[i]));
+    const mean = ln.reduce((a, b) => a + b, 0) / ln.length;
+    const sd = Math.sqrt(ln.reduce((a, b) => a + (b - mean) ** 2, 0) / ln.length);
+    expect(sd).toBeGreaterThan(0.1);
+    expect(sd).toBeLessThan(0.35);
+    for (const b of p.bright) expect(b).toBeLessThanOrEqual(0.9);
+  });
   it('is the same ring at a narrower strip, box-filtered', () => {
     const wide = ringProfile(31337, { width: 8192 });
     const narrow = ringProfile(31337, { width: 1024 });
