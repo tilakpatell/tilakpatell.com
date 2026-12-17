@@ -35,6 +35,10 @@
 // if they differ. The Star Wars gate keeps its own size (GATE): it's a
 // gate, not a world, and the galaxy behind it is sized to it.
 const STATION = 7 * 3 * (110 / 75);
+// and the home stations grown to their true size on the one ruler (2026-12-17; the owner: “these are not in scale
+// at all they are so small”, “Grow stations now”): data/stationSizes.js's HOME_GROWTH, the Falcon over the ship they
+// were drawn to (34.75 × 0.027 / 0.26), written out the same way; universes.test.js holds each to HOME's metres
+export const HOME_GROWTH = (34.75 * 0.027) / 0.26;
 // and scale.js's SPREAD, the same way: how much further apart the places are
 // than they were (layout.js and deep.js space them by it)
 export const SPREAD = 6;
@@ -108,7 +112,7 @@ const CORE = [
     size: 0.52,
     palette: { base: '#1d2128', dark: '#0b0d10', light: '#3a404a', glow: '#7dff9a' },
   },
-].map((u) => ({ ...u, size: u.size * STATION, kind: 'core', world: null }));
+].map((u) => ({ ...u, size: u.size * STATION * HOME_GROWTH, kind: 'core', world: null }));
 
 const FANDOMS = [
   {

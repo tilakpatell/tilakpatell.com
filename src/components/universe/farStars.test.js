@@ -5,7 +5,8 @@ import { APPARENT, apparentOf, pxPerRadian } from '../../lib/space/apparent';
 import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
 import { STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { MOONS, UNIVERSES } from './universes';
-import { SUN } from './layout';
+import { OVERVIEW_EDGE, SUN } from './layout';
+import { HOME_SPREAD, SUN_SCALE } from './scale';
 
 // a camera at a point, looking down -z, its world matrix up to date
 const camAt = (x, y, z) => {
@@ -140,7 +141,7 @@ describe('drawn', () => {
     stars.update(camAt(0, 0, 2000), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(true);
     expect(stars.kOf('s')).toBe(0);
-    expect(STATION_REAL).toBeCloseTo(4527, 0); // (3,250, out with the ring: layout.js's HOME_OUT)
+    expect(STATION_REAL).toBeCloseTo((3250 * OVERVIEW_EDGE) / (185 * HOME_SPREAD * SUN_SCALE), 6); // (3,250, out with the edge the overview frames)
     stars.update(camAt(0, 0, 3500), 1 / 60, { sector: 'main' });
     expect(g.visible).toBe(true); // (a tablet held upright's overview, 4,220 off)
     stars.update(camAt(0, 0, 4800), 1 / 60, { sector: 'main' });

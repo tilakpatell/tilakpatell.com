@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HOME_BAND, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, REACH, RING, RING_CLEAR, RING_OUT, SUN } from './layout';
+import { HOME_BAND, CORONA, EARTH, HOME_AT, HOME_OUT, HOME_RADIUS, LAID, MOON, PARK_NEAR, REACH, RING, RING_CLEAR, RING_LEAST, RING_OUT, SKY_MOST, SUN } from './layout';
+import { HOME_GROWTH } from '../../data/stationSizes';
 import { EARTH_R, orbitOf } from '../../lib/space/milkyway';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { hotEdge } from './starHeat';
@@ -20,37 +21,57 @@ const reach = Math.max(...STATIONS.map((id) => REACH[id]));
 const flat = (a, b = HOME_AT) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const fade = RING_CLEAR; // what the ring is laid clear of (242: once the old home sun's glow, now all Earth reaches and half again)
 
-describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)', () => {
-  it('is 3.3 of Earth’s radii out, round home, the corona’s fade read from the shader it is set by', () => {
-    // (RING_OUT of the ring's old unit, the home sun's radius while it stood here, 110: the same 286)
-    expect(RING_OUT).toBe(2.6);
-    expect(RING / 110).toBeCloseTo(RING_OUT, 12);
-    expect(RING / EARTH_R).toBeCloseTo(3.33, 2);
+// (how wide a ball of radius r is from d off)
+const wide = (r, d) => 2 * Math.asin(Math.min(1, r / d));
+// (where a ship parks at each home station, from every side)
+const PARKS = STATIONS.flatMap((id) => Array.from({ length: 12 }, (_, i) => [id, parkAt(id, [Math.cos(i / 2) * 9000, Math.sin(i / 2) * 9000])]));
+
+describe('the stations’ ring, laid by the sky’s rule (layout.js’s RING, SKY_MOST)', () => {
+  it('is the least ring, to the ten above, from which no body of the sky is wider than 10° to a parked ship (sky_far, ring_numbers)', () => {
+    expect(SKY_MOST).toBeCloseTo((10 * Math.PI) / 180, 12);
+    expect(PARK_NEAR).toBe(PARK_GAP.near);
+    expect(RING_LEAST.moon).toBeCloseTo(MOON.out + MOON.r / Math.sin(SKY_MOST / 2) + reach + PARK_NEAR, 9);
+    expect(RING_LEAST.earth).toBeCloseTo(EARTH_R / Math.sin(SKY_MOST / 2) + reach + PARK_NEAR, 9);
+    expect(RING_LEAST.moon).toBeCloseTo(1596.5, 1);
+    expect(RING).toBe(Math.ceil(Math.max(RING_LEAST.moon, RING_LEAST.earth) / 10) * 10);
+    expect(RING).toBe(1600);
+    expect(RING_OUT).toBeCloseTo(RING / 110, 12);
     expect(LAID[EARTH]).toEqual([...HOME_AT]);
-    expect(RING).toBeCloseTo(286, 9);
     for (const id of STATIONS) expect(flat(LAID[id]), id).toBeCloseTo(RING, 6);
     // (sun.js's corona and its node twin fade from `uReach * fade`, their reach CORONA's)
     expect(readFileSync(new URL('./sun.js', import.meta.url), 'utf8')).toContain(`smoothstep(uReach * ${CORONA.fade}, uReach, r)`);
     expect(readFileSync(new URL('./sunNodes.js', import.meta.url), 'utf8')).toContain(`smoothstep(u.uReach.mul(${CORONA.fade}), u.uReach, r)`);
   });
 
-  it('keeps every station’s reach and a ship parked off it past the room round Earth, inside the Moon, and an orbit from the Sun’s hot zone (ring_clear, moon_clear, ring_numbers)', () => {
+  it('parks every ship within the rule’s reach and a park of its station, where Earth and the Moon at its nearest are each 10° wide or less', () => {
+    for (const [id, p] of PARKS) {
+      const at = [p.x, p.y, p.z];
+      expect(Math.hypot(...LAID[id].map((v, i) => v - at[i])), id).toBeLessThanOrEqual(REACH[id] + PARK_NEAR);
+      expect(wide(EARTH_R, Math.hypot(...at)), id).toBeLessThanOrEqual(SKY_MOST);
+      // (the Moon goes round Earth `out` off: at its nearest it is no nearer than |p| − out)
+      expect(wide(MOON.r, Math.hypot(...at) - MOON.out), id).toBeLessThanOrEqual(SKY_MOST);
+    }
+  });
+
+  it('keeps every station’s reach and a ship parked off it past the room round Earth and the Moon’s whole orbit, and an orbit from the Sun’s hot zone (ring_clear, moon_inside, ring_numbers)', () => {
     expect(fade).toBeCloseTo(242, 9);
-    // past all Earth reaches (its air and where a ship is at it) by half again, and inside the Moon, its body and all
+    // past all Earth reaches (its air and where a ship is at it) by half again, and the Moon's orbit, its body and all,
+    // inside the ring less a station's reach and a park
     expect(fade).toBeGreaterThan(REACH[EARTH] * 1.45);
     expect(RING - reach - PARK_GAP.near).toBeGreaterThanOrEqual(fade);
-    expect(RING + reach + PARK_GAP.near).toBeLessThan(MOON.out - MOON.r - 100);
-    // (the bounds ring_numbers is proved under: Earth's reach 163 and less, the Moon 1000 out and more and 40 across and less,
-    // the Sun's radius 1,440 and less, its biggest reach 36.96)
+    expect(MOON.out + MOON.r).toBeLessThan(RING - reach - PARK_GAP.near);
+    // (the bounds ring_numbers is proved under: Earth's reach 163 and less, its radius 86, the Moon 1,006.7 out and
+    // less and 39.44 across its radius and less, the Sun's radius 1,440 and less, the biggest reach 133.4 and less)
     expect(REACH[EARTH]).toBeLessThanOrEqual(163);
-    expect(MOON.out).toBeGreaterThanOrEqual(1000);
-    expect(MOON.r).toBeLessThanOrEqual(40);
+    expect(EARTH_R).toBe(86);
+    expect(MOON.out).toBeLessThanOrEqual(1006.7);
+    expect(MOON.r).toBeLessThanOrEqual(39.44);
     expect(SUN.r).toBeLessThanOrEqual(1440);
-    expect(reach).toBeCloseTo(36.96, 9);
+    expect(reach).toBeCloseTo(36.96 * HOME_GROWTH, 9);
+    expect(reach).toBeLessThanOrEqual(133.4);
+    expect(Math.sin(SKY_MOST / 2)).toBeGreaterThanOrEqual(0.08715);
     // and the Sun's hot zone is an orbit away
     expect(orbitOf(1) - RING - reach - hotEdge(SUN.r)).toBeGreaterThan(100000);
-    // (the rule's least ring is 2.57 of the ring's unit: 2.6 the next tenth)
-    expect((fade + reach + PARK_GAP.near) / 110).toBeCloseTo(2.572, 3);
     for (const id of STATIONS) {
       // the station's whole reach, its landing bay and where the autopilot parks off it from the sun's side
       expect(flat(LAID[id]) - REACH[id], id).toBeGreaterThan(fade);
@@ -60,20 +81,20 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     }
   });
 
-  it('keeps the belt outside the ring by a station’s reach again, as thick with rocks (belt_clear, Home.belt_kept)', () => {
+  it('keeps the belt’s band outside the ring by a station’s reach again, as far past it in the stations’ widths (belt_clear)', () => {
     expect(HOME_BAND.inner - (RING + reach)).toBeGreaterThan(reach);
-    expect(HOME_BAND.inner).toBeCloseTo(130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 9);
+    // (it stood 130 of the home system's units out by HOME_OUT, 97 past the old ring of 286: as far past the ring
+    // in the stations' widths, HOME_GROWTH times it)
+    expect(HOME_BAND.inner).toBeCloseTo(RING + (130 * HOME_SPREAD * SUN_SCALE * HOME_OUT - 286) * HOME_GROWTH, 9);
+    expect(HOME_RADIUS).toBeCloseTo(RING + (230 * HOME_SPREAD * SUN_SCALE * HOME_OUT - 286) * HOME_GROWTH, 9);
     expect(HOME_OUT).toBeCloseTo(39 / 28, 12);
     expect(HOME_SPREAD).toBeGreaterThan(1.44);
     // (scene.js sows HOME_OUT² more over a band HOME_OUT times as wide: the same rocks a unit of it)
-    const was = { inner: HOME_BAND.inner / HOME_OUT, outer: HOME_BAND.outer / HOME_OUT };
-    const area = (b) => Math.PI * (b.outer ** 2 - b.inner ** 2);
-    expect((HOME_OUT ** 2 * 3200) / area(HOME_BAND)).toBeCloseTo(3200 / area(was), 9);
     expect(HOME_BAND.height).toBeLessThan(SHIP.ceiling);
     expect(HOME_BAND.outer).toBeLessThan(HOME_RADIUS);
   });
 
-  it('spaces the six so no two reach each other, nor sit in each other’s Hill spheres (chord_six, spaced, hill_apart)', () => {
+  it('spaces the six so no two reach each other, nor sit in each other’s Hill spheres (chord_six, spaced, hill_light)', () => {
     expect(2 * RING * Math.sin(Math.PI / 6)).toBeCloseTo(RING, 9);
     expect(RING).toBeGreaterThan(2 * reach);
     const ring = STATIONS.map((id) => LAID[id]).sort((a, b) => Math.atan2(a[2], a[0]) - Math.atan2(b[2], b[0]));
@@ -81,13 +102,13 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
       const next = ring[(i + 1) % ring.length];
       expect(Math.hypot(at[0] - next[0], at[1] - next[1], at[2] - next[2])).toBeGreaterThan(2 * reach);
     });
-    // a Hill sphere, a · (s / r) / ∛3 for bodies of one density: each station's, and two of them under the chord
-    // (the ring goes round Earth now, not the home sun, so the body they are weighed against is Earth's: the rule
-    // is as strong, as Earth is smaller than the sun it replaces)
+    // a Hill sphere, a · ∛(m / 3M): each station's, and two of them under the chord. A station is hollow, its density
+    // a tenth of Earth's at most (a ship's hull and its rooms of air: the ISS is 420 t in 916 m³ of room, under a
+    // tenth of Earth's 5.5 t a m³), so m / M ≤ (s / r)³ / 10, and two are apart while 2s < 3r (hill_light)
     for (const id of STATIONS) {
       const s = byId(id).size;
-      expect(2 * s).toBeLessThan(EARTH_R);
-      expect(2 * ((RING * (s / EARTH_R)) / Math.cbrt(3))).toBeLessThan(RING);
+      expect(2 * s).toBeLessThan(3 * EARTH_R);
+      expect(2 * RING * Math.cbrt((s / EARTH_R) ** 3 / 10 / 3)).toBeLessThan(RING);
     }
   });
 

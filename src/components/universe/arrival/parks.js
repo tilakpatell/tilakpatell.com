@@ -44,13 +44,14 @@ import { CHASE, FOV, cover, overviewPitch, overviewYaw, project } from '../fligh
 import { clearance } from '../lanes';
 import { EARTH, HOME_AT, ORDER, POSITIONS, REACH, SUN } from '../layout';
 import { byId } from '../universes';
+import { HOME_START, STARTS, homeStart } from '../ship';
 
 export const ARRIVAL_VIEW = Object.freeze({
   fill: 0.24,
   width: 0.145,
   open: 0.5,
-  turn: 0.018, // about a degree either side of the overview
-  near: Object.freeze([0.92, 1.08]),
+  turn: HOME_START.turn, // (the start's spread: up to three degrees further round Earth, and its range in or out)
+  near: Object.freeze([1 - HOME_START.range / STARTS[0].d, 1 + HOME_START.range / STARTS[0].d]),
   // The lane still crosses Earth. With Earth to one side it needs more span
   // to leave the far edge of the view, and comes closer to keep its duration.
   lane: Object.freeze({ at: 0.057, span: 1.5, lift: 0.5, speed: 6 }),
@@ -71,34 +72,25 @@ const viewOf = (view) => (isMeasured(view) ? view : ARRIVAL_FRAME);
 
 export function arrivalPark({ turn = 0, near = 1, view = ARRIVAL_FRAME } = {}) {
   const v = viewOf(view);
-  const world = [...HOME_AT];
-  const r = byId(EARTH).size;
-  const height = Math.min(1, Math.max(ARRIVAL_VIEW.open, v.rect.h / v.h));
+  // The start's point (ship.js's homeStart): Home a quarter of the frame's height, Earth's disc clear beside it,
+  // `turn` further round Earth and `near` of the start's distance from Home
+  const world = [...POSITIONS[HOME_START.id]];
+  const r = byId(HOME_START.id).size;
+  const at = homeStart(turn, (near - 1) * STARTS[0].d);
   const width = v.rect.w / v.h;
-  const fill = Math.min(ARRIVAL_VIEW.fill * height, ARRIVAL_VIEW.width * Math.max(0.4, width));
-  const dist = (near * r) / Math.sin(Math.atan(fill * TAN));
-
-  // The chase looks down from the ship's nose. Lift the nose only where
-  // that would put the horizon above the open frame. On a narrow screen
-  // Earth also goes higher, away from the hull in the lower middle.
-  const heading = -overviewYaw(v, v.rect) + turn;
+  // The chase looks down from the ship's nose. Lift the nose only where that would put the horizon above the open
+  // frame. Home stands off the hull's line in the lower middle, to the side away from Earth, as Earth did.
   const pitch = Math.max(0, CHASE.tilt - overviewPitch(v, v.rect));
-  const down = Math.max(0.32, Math.min(0.6, 0.36 * width));
-  const sep = CHASE.tilt - pitch + Math.atan((2 * down - 1) * height * TAN);
-  const bearing = heading + Math.atan(0.38 * width * TAN);
-  const toWorld = [-Math.sin(bearing) * Math.cos(sep), -Math.sin(sep), -Math.cos(bearing) * Math.cos(sep)];
-  const ship = {
-    x: world[0] - toWorld[0] * dist,
-    y: world[1] - toWorld[1] * dist,
-    z: world[2] - toWorld[2] * dist,
-    heading,
-    pitch,
-  };
-  return { world, r, dist, sep, toWorld, ship };
+  const d = sub(world, [at.x, at.y, at.z]);
+  const dist = len(d);
+  const toWorld = d.map((c) => c / dist);
+  const sep = Math.asin(-toWorld[1]);
+  const heading = at.heading - Math.atan(0.38 * width * TAN);
+  return { world, r, dist, sep, toWorld, ship: { x: at.x, y: at.y, z: at.z, heading, pitch } };
 }
 
 export function arrivalAt(rand = Math.random, view = ARRIVAL_FRAME) {
-  const turn = (2 * rand() - 1) * ARRIVAL_VIEW.turn;
+  const turn = rand() * ARRIVAL_VIEW.turn;
   const [lo, hi] = ARRIVAL_VIEW.near;
   const near = lo + (hi - lo) * rand();
   return { ...arrivalPark({ turn, near, view }), giant: ARRIVAL_ID, turn, near };

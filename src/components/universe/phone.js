@@ -38,7 +38,7 @@ import { createVault } from './vault';
 // thick and the handset a few pixels tall, and only the skin is drawn, one
 // draw, out to `far`. (phone.test.js holds each.)
 const VAULT = wonderById('vault');
-export const PHONE = { id: VAULT.id, at: VAULT.at, scale: 45, skin: VAULT.r, reach: VAULT.r * 7, touch: VAULT.r * 1.25, show: 2600, far: 16000 };
+export const PHONE = { id: VAULT.id, at: VAULT.at, scale: 45, skin: VAULT.r, reach: VAULT.r * 7, touch: VAULT.r * 1.25, show: 2600, far: 18000 };
 
 export function createPhonePicker(group, hit) {
   const ray = new THREE.Raycaster();

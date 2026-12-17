@@ -26,11 +26,12 @@ describe('the phone in the Vault, a short flight out of the home system', () => 
   const reach = PLACES.find((p) => p.id === PHONE.id).reach;
   const keep = 3 * reach; // (what the generator keeps clear round it: expanse/gen/keepOuts.js's PLACE_KEEP)
 
-  it('is not near home: out of the home system by five of its radius, where the drive is open and the ceiling lifted', () => {
+  it('is not near home: 2,924 past the home system’s edge, the gap it was laid with, where the drive is open and the ceiling lifted', () => {
     // (it floated 990 out, a third of a reach past the belt, till 2026-12-13: beside the stations, the first loose
-    // thing a new pilot met)
+    // thing a new pilot met. Laid five of the home system's radius out; when the ring grew with the stations,
+    // 2026-12-17, it kept its gap past the edge)
     expect(out).toBeGreaterThan(3 * 990);
-    expect(out).toBeGreaterThan(5 * HOME_RADIUS);
+    expect(out - HOME_RADIUS).toBeCloseTo(2924, 0);
     expect(out - PHONE.reach).toBeGreaterThan(DEEP.open + DEEP.ramp);
     expect(ceilingAt(x, z)).toBeCloseTo(DEEP.ceiling, 6);
     expect(Math.abs(y) + PHONE.reach).toBeLessThan(DEEP.ceiling);
@@ -40,8 +41,9 @@ describe('the phone in the Vault, a short flight out of the home system', () => 
     // (it was laid 34,500 out the same day, two minutes on the drive, and nobody found it)
     expect((out - HOME_RADIUS) / SHIP.pulse).toBeLessThan(15);
     expect(out).toBeLessThan(6 * HOME_RADIUS);
-    // (its skin is drawn from the far side of the home system, and twice as far again)
-    expect(PHONE.far).toBeGreaterThan((out + HOME_RADIUS) * 3);
+    // (its skin is drawn from the far side of the home system, and as far again: twice as far again till the
+    // system grew, 2026-12-17, which would be past half the map's far plane)
+    expect(PHONE.far).toBeGreaterThan((out + HOME_RADIUS) * 2);
     expect(PHONE.far).toBeLessThan(45000 / 2);
     // (and from the home sun the skin itself is more than a few pixels of a 720 px view, 34 degrees tall: it is
     // what the place is found by, now that no beacon stands over it)
