@@ -124,6 +124,9 @@ def main():
         import bmesh
         bm = bmesh.new()
         bm.from_mesh(full.data)
+        # a glTF splits points at its UV seams: join them (the UVs live on the
+        # corners and stay), or a stone falls apart into crumbs for the piece test
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
         bm.faces.ensure_lookup_table()
         zs = [v.co.z for v in bm.verts]
         z0, z1 = min(zs), max(zs)
