@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HITCH, HOLD_AT, OPAQUE_LEAD, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, opaqueAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn } from './timeline';
+import { HITCH, HOLD_AT, OPAQUE_LEAD, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, opaqueAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn, FLASH_STOPS, exposureGain, exposureFilter } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -426,5 +426,37 @@ describe('the streaks giving way to the tunnel', () => {
       expect(streaksIn(s)).toBeLessThanOrEqual(last + 1e-9);
       last = streaksIn(s);
     }
+  });
+
+  it('hands them over to the walls as the flash clears, inside the map’s own short tunnel', () => {
+    // (the map's jump is in its tunnel from the flash to its way out: 650 ms. Filmed in the game at 4K,
+    // 2026-12-17, the stars' lines were whole through most of it and ruled the frame at its edges)
+    const inside = (T.tunnel - T.flash) / 1000;
+    expect(streaksIn(0.06)).toBe(1); // (whole under the flash: the change is hidden there)
+    expect(streaksIn(inside * 0.4)).toBeLessThan(0.5);
+    expect(streaksIn(inside * 0.6)).toBeLessThan(0.1);
+  });
+});
+
+describe('the flash: the exposure blowing out and coming back', () => {
+  it('is no change at none and FLASH_STOPS stops at its height, rising all the way', () => {
+    expect(exposureGain(0)).toBe(0);
+    expect(exposureGain(1)).toBeCloseTo(2 ** FLASH_STOPS - 1, 9);
+    expect(exposureGain(2)).toBe(exposureGain(1)); // (held to its height)
+    expect(exposureGain(-1)).toBe(0);
+    let last = -1;
+    for (let f = 0; f <= 1; f += 0.05) {
+      expect(exposureGain(f)).toBeGreaterThan(last);
+      last = exposureGain(f);
+    }
+    // a stop each fifth of the way: half way is half the stops, not half the light
+    expect(exposureGain(0.5) + 1).toBeCloseTo(2 ** (FLASH_STOPS / 2), 9);
+  });
+
+  it('says the same exposure to the page behind the overlay, and nothing once it is over', () => {
+    expect(exposureFilter(0)).toBe('');
+    expect(exposureFilter(0.001)).toBe(''); // (no filter for what no eye can see)
+    expect(exposureFilter(1)).toBe(`brightness(${(2 ** FLASH_STOPS).toFixed(2)})`);
+    expect(exposureFilter(0.5)).toBe(`brightness(${(exposureGain(0.5) + 1).toFixed(2)})`);
   });
 });

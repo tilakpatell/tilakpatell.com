@@ -222,11 +222,19 @@ void main() {
   // bands of light coming on down it, as if past rings of it
   float band = pow(0.5 + 0.5 * sin((depth * 0.32 + flow * 0.45) * TAU + n * 2.5), 6.0);
   c *= 0.86 + 0.3 * band;
-  // its far end: the walls lost in a blue glow toward the light, a small white heart in it
-  c = mix(c, mix(uMid, uPale, 0.3), far * 0.8);
-  c += uCore * exp(-r * r / 0.0018) * 1.2 + uPale * exp(-r * r / 0.012) * 0.55 + uViolet * exp(-r * r / 0.05) * 0.25 + uMid * exp(-r * r / 0.14) * 0.5;
+  // its far end: a vanishing point the walls stream out of, not a disc laid over them. The walls run
+  // on into it, a little hazed, lit the more the nearer the light they are; the light itself a point
+  // whose glow falls off as one over the distance squared (a lamp down a long tube, through haze), so
+  // only its last few pixels burn white
+  c = mix(c, mix(uMid, uPale, 0.3), far * 0.35);
+  c *= 1.0 + 0.07 / (r + 0.045);
+  c += mix(uPale, uCore, 1.0 - smoothstep(0.0, 0.06, r)) * (0.0015 / (r * r + 0.0004)) + uViolet * exp(-r * r / 0.05) * 0.12;
   // and darker by the eye, the walls rushing past there
   c *= 1.0 - 0.45 * smoothstep(0.9, 2.1, r);
+  // the film's shoulder (nothing tone-maps the overlay, look.js): light past the knee rolls off to
+  // white instead of clipping flat, each channel on its own, so the brightest blue gas goes white-blue
+  vec3 over_ = max(c - 0.62, 0.0);
+  c = min(c, 0.62) + 0.38 * (1.0 - exp(-over_ / 0.38));
   // the way out: open from the middle, a ring of light on its lip
   float open = uHole > 0.0 ? smoothstep(uHole - 0.02, uHole + 0.22, r) : 1.0;
   float lip = uHole > 0.0 ? exp(-pow((r - uHole - 0.06) / 0.1, 2.0)) * (1.0 - smoothstep(1.6, 2.6, uHole)) : 0.0;

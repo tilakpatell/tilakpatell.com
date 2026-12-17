@@ -54,7 +54,7 @@ import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -183,12 +183,15 @@ void main() {
 }
 `;
 
+// the flash: the exposure blowing out, not a card. Drawn with `expose`, it multiplies what the
+// overlay has drawn by 1 + uFlash (timeline.js's exposureGain), a touch bluer than white, so the
+// streaks and the tunnel burn white first and the dark between them last; the page behind the
+// overlay takes the same light through the canvas's backdrop filter (exposureFilter)
 const FLASH_FRAG = /* glsl */ `
 uniform float uFlash;
 uniform vec3 uColour;
 void main() {
-  float a = 0.92 * uFlash;
-  gl_FragColor = vec4(uColour * a, a);
+  gl_FragColor = vec4(uColour * uFlash, 0.0);
 }
 `;
 
@@ -200,6 +203,15 @@ const additive = {
   blendDst: THREE.OneFactor,
   blendSrcAlpha: THREE.OneFactor,
   blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+};
+// the picture under it times (1 + src), its alpha kept
+const expose = {
+  blending: THREE.CustomBlending,
+  blendEquation: THREE.AddEquation,
+  blendSrc: THREE.DstColorFactor,
+  blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.ZeroFactor,
+  blendDstAlpha: THREE.OneFactor,
 };
 const over = {
   blending: THREE.CustomBlending,
@@ -349,7 +361,7 @@ function makeStage() {
   const tunnelU = tunnelUniforms(look, view);
   const tunnel = screenPass(TUNNEL_FRAG, tunnelU, over, -1);
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
-  const flash = screenPass(FLASH_FRAG, flashU, over, 2);
+  const flash = screenPass(FLASH_FRAG, flashU, expose, 2);
   const passes = [tunnel, glow, stars, flash];
   scene.add(...passes);
   // the walls made ahead (tunnelVolume.js), fetched as the stage is made and bound when they come:
@@ -556,6 +568,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   let exited = false;
   let done = false;
   let covered = entry;
+  let backdrop = ''; // (the page behind it, exposed with the flash: exposureFilter)
   const cover = {}; // (this jump's say in lib/screenCover.js)
   let letRideGo = null; // (the ride’s own hold on the tunnel, taken as it starts)
   const line = progressLine(lookName);
@@ -627,7 +640,11 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     if (!rev && flashedAt !== null) starU.uFade.value *= streaksIn(clock - flashedAt); // (in the tunnel, its walls go by, not lines: timeline.js)
     glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
     if (rev) glowU.uGlow.value = join * rev.cover;
-    flashU.uFlash.value = Math.max(flashAt(t), rev?.flash ?? 0); // (and the flash as it drops out of hyperspace)
+    // (and the flash as it drops out of hyperspace: over the page by then, which takes it through the backdrop)
+    const flashed = Math.max(flashAt(t), rev?.flash ?? 0);
+    flashU.uFlash.value = exposureGain(flashed);
+    const lit = cross && !cross.hyper ? '' : exposureFilter(flashed); // (a portal's own picture has no flash)
+    if (lit !== backdrop) canvas.style.backdropFilter = backdrop = lit;
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
     // once there: the tunnel is what's still covering the page)
@@ -731,6 +748,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     raf = 0;
     setScreenCover(cover, false);
     setScreenOpaque(cover, false);
+    canvas.style.backdropFilter = backdrop = '';
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     letRideGo?.();

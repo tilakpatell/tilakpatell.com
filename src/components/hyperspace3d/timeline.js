@@ -54,6 +54,17 @@ export function flashAt(t) {
   return 1 - ease(clamp((t - (T.jump + 40)) / (T.flash + 60 - (T.jump + 40))));
 }
 
+// The flash is the exposure blowing out and coming back, not a card laid
+// over the picture: at flashAt's 1 (or the drop out's flash) the frame takes
+// FLASH_STOPS stops more light, so the streaks and the tunnel burn to white
+// first and the dark between them last. exposureGain(f) → what the flash
+// pass multiplies the overlay's picture by, less one (2^(stops f) − 1);
+// exposureFilter(f) → the same for the page behind the overlay (its canvas's
+// backdrop-filter), '' when there is none.
+export const FLASH_STOPS = 5;
+export const exposureGain = (f) => 2 ** (FLASH_STOPS * clamp(f)) - 1;
+export const exposureFilter = (f) => (exposureGain(f) < 0.005 ? '' : `brightness(${(exposureGain(f) + 1).toFixed(2)})`);
+
 // A jump held in its tunnel: the galaxy (galaxy/scene.js) jumps between
 // star systems through this same jump, and the next system is built behind
 // it, so it holds the tunnel until that's done and the light-years are
@@ -154,8 +165,11 @@ export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
 // doesn't look like the movies just a bunch of streaks”). streaksIn(s) → how
 // much of the streaks show, `s` seconds after the flash (the tunnel's own
 // clock: it runs on through a hold): whole till SETTLE.from, then easing down
-// to SETTLE.left by SETTLE.to.
-export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0 });
+// to SETTLE.left by SETTLE.to. Handed over as the flash clears: the map's own
+// tunnel is 650 ms long, and filmed in the game at 4K (2026-12-17) lines that
+// lasted a second and a half into it ruled the frame at its edges, the walls
+// behind them.
+export const SETTLE = Object.freeze({ from: 0.06, to: 0.36, left: 0 });
 export const streaksIn = (s, settle = SETTLE) => (s > settle.from ? 1 - (1 - settle.left) * ease(clamp((s - settle.from) / (settle.to - settle.from))) : 1);
 
 export const RIDE = 2.2;

@@ -1,0 +1,17 @@
+{
+ "w": 8192,
+ "h": 1024,
+ "period": 6.0,
+ "repeat": 2,
+ "rho": 0.95,
+ "top": 4.190525322283956,
+ "mean": 1.0,
+ "slope": -2.519911389669092,
+ "exposure": {
+  "flow": 1.575,
+  "shutter": 0.016666666666666666,
+  "rows": 4.4799999999999995
+ },
+ "seed": 11,
+ "from": "the solve's walls (hyperspace_bake.py's walls-unrolled.png): its spectrum's slope, carried past its voxel"
+}
