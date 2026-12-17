@@ -70,7 +70,8 @@ import { scorchScars } from '../../lib/three/castMarks';
 import { hurtOf } from '../../lib/three/fx/hurtLook';
 import { createHurtSmoke } from '../../lib/three/fx/hurtSmoke';
 import { createWreckage } from '../../lib/three/fx/wreckage';
-import { pieceOf, shed } from '../../lib/combat/flight/breakup';
+import { breakOf, hullMass } from '../../lib/combat/flight/breakup';
+import { HULLS, MAP_METRE } from '../../data/hulls';
 import { partsOf } from '../../lib/combat/shipParts';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
@@ -101,7 +102,12 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   const wreck = createWreckage(parent, { level: detail, smoke });
   const wq = [0, 0, 0, 1];
   const wv = new THREE.Vector3();
-  const breakUp = (h) => {
+  const wi = new THREE.Quaternion();
+  // a hunter's mass from its true length (breakup.js's hullMass); one with no row, from the length it flies at
+  const massOf = (h) => hullMass(HULLS[drawnAs(h.kind)]?.metres ?? h.type.size / MAP_METRE);
+  // `blow` the killing hit's damage, `at` where it struck (the map's space) when known: how it dies, what it
+  // sheds and how hard follow from them (breakOf), seeded by the hunter so it plays the same for everyone
+  const breakUp = (h, blow = 1, at = null) => {
     const row = partsOf(h.kind) ?? partsOf(drawnAs(h.kind));
     const g = h.view?.group;
     if (!row || !g || !g.visible) return;
@@ -110,16 +116,20 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       at: (l) => (wv.set(l[0] * size, l[1] * size, l[2] * size).applyQuaternion(g.quaternion), [h.pos.x + wv.x, h.pos.y + wv.y, h.pos.z + wv.z]),
       way: (d) => (wv.set(d[0], d[1], d[2]).applyQuaternion(g.quaternion).normalize(), [wv.x, wv.y, wv.z]),
       vel: [h.vel.x, h.vel.y, h.vel.z],
-      spin: [0, 0, 0],
+      spin: h.view.spin ?? [0, 0, 0],
       metres: size,
-      mass: 50,
+      perMetre: MAP_METRE,
+      mass: massOf(h),
     };
-    g.quaternion.toArray(wq);
-    // (a dying blow's energy past the parts' own: they come off, pushed out along their seams)
-    for (const part of shed(row, { death: 'burn' })) {
-      const piece = pieceOf(part, ship, { energy: 900 });
-      if (piece) wreck.add(piece, { q: wq, key: `${h.id}:${part.id}` });
+    // where it was struck, in the hull's unit frame
+    let from = null;
+    if (at && size > 0) {
+      wv.set(at.x - h.pos.x, at.y - h.pos.y, at.z - h.pos.z).applyQuaternion(wi.copy(g.quaternion).invert()).multiplyScalar(1 / size);
+      if (wv.lengthSq() > 1e-8) from = [wv.x, wv.y, wv.z];
     }
+    g.quaternion.toArray(wq);
+    const { pieces } = breakOf(row, ship, { hull: h.type.hp ?? 1, blow, from, seed: h.id });
+    for (const piece of pieces) wreck.add(piece, { q: wq, key: `${h.id}:${piece.id}` });
   };
   const smokeAt = new THREE.Vector3();
   const hitAt = (h, at) => {
@@ -208,10 +218,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     scorch(h);
   };
   const look = new THREE.Vector3();
-  const answer = (r) => {
+  const answer = (r, blow = 1) => {
     if (!r) return null;
     if (r.down) {
-      breakUp(r.hunter);
+      breakUp(r.hunter, blow, r.at);
       give(r.hunter);
     } else hitAt(r.hunter, r.at);
     // (normal: the way the plating it met faces, where the hit was on its hull)
@@ -292,6 +302,15 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         const { x, y, z } = h.vel;
         if (x * x + y * y + z * z > 1e-6) g.lookAt(parent.localToWorld(look.set(h.pos.x + x, h.pos.y + y, h.pos.z + z)));
         g.rotateZ(-h.bank);
+        // (its spin, radians a second, from how far its drawn turn moved since the last frame: what its pieces keep)
+        if (h.view.q0 && drawnDt > 0) {
+          wi.copy(h.view.q0).invert().premultiply(g.quaternion);
+          const w = wi.w < 0 ? -1 : 1;
+          const half = Math.acos(Math.min(1, Math.abs(wi.w)));
+          const k = half > 1e-6 ? (2 * half * w) / Math.sin(half) / drawnDt : 0;
+          h.view.spin = [wi.x * k, wi.y * k, wi.z * k];
+        }
+        (h.view.q0 ??= new THREE.Quaternion()).copy(g.quaternion);
         g.scale.setScalar(h.type.size * h.view.fit * Math.max(0.001, h.grow));
         // (falling into a black hole: drawn out along its nose, and smaller as it fades at the horizon, wellFall.js)
         const fall = fallShape(h.falling);
@@ -340,9 +359,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     // (a fusion cannon's is worth more): the hunter it hit, if
     // any: { id, kind, at, size, down, on } (down: it's destroyed; otherwise it
     // took the hit and comes on; on: its drawn model, for a mark on it)
-    hit: (from, to, damage = 1) => answer(hunt.hit(from, to, damage)),
+    hit: (from, to, damage = 1) => answer(hunt.hit(from, to, damage), damage),
     // the same for a hit told to you (another pilot's shot at one of yours)
-    damage: (id, n = 1) => answer(hunt.damage(id, n)),
+    damage: (id, n = 1) => answer(hunt.damage(id, n), n),
     // the crews' ship powers (shipPowers.js): the RV's magnet, Han's
     // corkscrew, a portal's mouth (each says how many it had)
     pull: (at, r, speed, secs, daze) => hunt.pull(at, r, speed, secs, daze),
@@ -381,7 +400,7 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       const out = [];
       for (const h of hunt.live) {
         if (!h.alive || h.pack.gone || h.hidden > 0 || hasTrait(h.type, 'rammer')) continue;
-        out.push({ key: `h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => answer(hunt.damage(h.id, punch)), push: (dv) => knock(h, dv), shape: () => hunt.shape(h) });
+        out.push({ key: `h:${h.id}`, id: h.id, kind: h.kind, at: h.pos, prev: h.prev, vel: h.vel, size: h.type.size, side: 'foe', hit: (punch) => answer(hunt.damage(h.id, punch), punch), push: (dv) => knock(h, dv), shape: () => hunt.shape(h) });
       }
       return out;
     },
