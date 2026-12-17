@@ -95,7 +95,9 @@ def test_earth():
     check("Earth, sun at 60 deg: diffuse horizontal klux", e[1] / 1000, 11, 22)
     check("Earth: higher orders' share of the diffuse light", 1 - es[1] / e[1], 0.2, 0.6)
     # the clear sky's light is blue: more blue than red
-    check("Earth: sky light blue/red", e[2] / e[0], 1.3, 3.0)
+    # dusty desert air (AOD 0.12, AERONET dust absorbing in the blue): the research's model gives B/R 1.1 at
+    # 30 deg from a 60 deg sun with AOD 0.12 and 3.2 in clean air (sources/light-and-colour.json)
+    check("Earth: sky light blue/red", e[2] / e[0], 1.1, 3.0)
     # the air takes blue out of the beam: at 60 degrees (air mass 1.15) the blue/red of the
     # sun against its blackbody is exp(-1.15 x (tau440 - tau680)), tau the Rayleigh and dust
     # depths, 0.268 + 0.108 against 0.045 + 0.093: about 0.76 at those two lines, a little
@@ -121,7 +123,8 @@ def test_tatooine():
         want = RECIPE["settings"][name]["sunElevationDeg"]
         check(f"{name}: Tatoo I elevation", el[0], want - 0.5, want + 0.5)
         sep = math.degrees(math.acos(float(np.clip(suns[0] @ suns[1], -1, 1))))
-        check(f"{name}: the suns apart, deg", sep, 2.5, 2.7)
+        want = RECIPE["binary"]["separationDeg"]
+        check(f"{name}: the suns apart, deg", sep, want - 0.1, want + 0.1)
         if name == "sunset":
             check("sunset: Tatoo II lower than Tatoo I", el[0] - el[1], 0.3, 3.0)
 
