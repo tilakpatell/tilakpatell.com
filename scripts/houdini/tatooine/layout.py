@@ -464,10 +464,118 @@ def rock(net, P, X, Z, x0, z0, cell, table, seed=SEED):
     h = np.maximum(s - P['tilt'], SB)
     k = np.interp(np.clip(s, e[0], e[-1]), e, hard).astype(np.float32)
     wall = (off > 0.5) & P['block']
-    return h.astype(np.float32), dict(off=off, hard=k, wall=wall, bed=s, floor=(off <= 0.5) & P['block'], half=SW, flat=np.maximum(flat1, flat2))
+    return h.astype(np.float32), dict(sx=SX, sz=SZ, off=off, hard=k, wall=wall, bed=s, floor=(off <= 0.5) & P['block'], half=SW, flat=np.maximum(flat1, flat2))
 
 
-def build(x0, z0, n, cell, net=None, seed=SEED):
+# ------------------------------------------------------------ the badlands
+def badlands(seed=SEED, cell=12.0):
+    """The mudstone patch, let run to a steady state: rivers cut as fast as it rises, so every slope ends in a gully. Heights over the plain."""
+    t0 = time.time()
+    n = 769
+    x0, z0 = -5200 - (n - 1) * cell / 2, 6400 - (n - 1) * cell / 2
+    X, Z = np.meshgrid(x0 + np.arange(n) * cell, z0 + np.arange(n) * cell)
+    P = provinces(X, Z, seed)
+    fixed = P['bad'] < 0.06
+    erod = 10 ** (0.25 * fbm(X, Z, 900, 3, seed + 110))
+    h0 = np.where(fixed, 0, 8 + 5 * fbm(X, Z, 300, 4, seed + 111))
+    h, _, _, _ = evolve(h0, fixed, 0.55 * erod.astype(np.float64), cell, 110, 1.0, seed + 112, m=0.42, uplift=9.0, talus=0.75, diffuse=0.015)
+    top = np.percentile(h[~fixed], 99)
+    h = h * (140 / top)
+    log(f"badlands at {n}² in {time.time() - t0:.1f}s")
+    return dict(x0=x0, z0=z0, cell=cell, h=h.astype(np.float32))
+
+
+# ------------------------------------------- what the rivers do past the rock
+def washes(net, seed=SEED):
+    """From each canyon's mouth a wash runs on down the plain, bending, joining the next, to the pan or the sand. Lines of (x, z, half width)."""
+    n = 1025
+    cell = SIZE / (n - 1)
+    ax = np.arange(n) * cell - HALF
+    X, Z = np.meshgrid(ax, ax)
+    P = provinces(X, Z, seed)
+    g = gaussian_filter(P['B'], 14)
+    gz, gx = np.gradient(g, cell)
+    wander = [fbm(X, Z, 1300, 3, seed + 120), fbm(X, Z, 1300, 3, seed + 121)]
+    out, rng = [], np.random.default_rng(seed)
+    mouths = np.flatnonzero(net['down'] < 0)
+    for k in mouths[np.argsort(-net['a'][mouths])]:
+        a = float(net['a'][k])
+        if a < 0.8:
+            continue
+        x, z, dx, dz, line = float(net['x'][k]), float(net['z'][k]), -0.72, -0.69, []
+        w = 16 + 9 * a ** 0.5
+        for s in range(900):
+            r, c = (z + HALF) / cell, (x + HALF) / cell
+            if not (1 < r < n - 2 and 1 < c < n - 2):
+                break
+            i, j = int(c), int(r)
+            if P['q'][j, i] < 1.0 or P['erg'][j, i] > 0.65 or (s > 25 and P['block'][j, i]):
+                break
+            L = math.hypot(gx[j, i], gz[j, i]) + 1e-5
+            tx, tz = -gx[j, i] / L + 1.1 * wander[0][j, i], -gz[j, i] / L + 1.1 * wander[1][j, i]
+            dx, dz = 0.9 * dx + 0.1 * tx, 0.9 * dz + 0.1 * tz
+            L = math.hypot(dx, dz) + 1e-9
+            dx, dz = dx / L, dz / L
+            line.append((x, z, w * (1 + s / 500)))
+            x, z = x + 20 * dx, z + 20 * dz
+        if len(line) > 10:
+            out.append(np.array(line, np.float32))
+    return out
+
+
+def plains(net, P, X, Z, h, seed=SEED):
+    """The reg's own forms: fans at the canyon mouths, washes with bars between their threads, pans and low swells."""
+    from scipy.spatial import cKDTree
+    n = 2049
+    cell = SIZE / (n - 1)
+    x0, x1, z0, z1 = X.min(), X.max(), Z.min(), Z.max()
+    lines = washes(net, seed)
+    log(f'{len(lines)} washes')
+    pts = np.concatenate(lines)
+    tree = cKDTree(pts[:, :2])
+    # distances on a 12 m grid (or the tile's own when that is finer), read smoothly between
+    step = min(cell, (x1 - x0) / 512)
+    gx, gz = np.arange(x0 - step, x1 + 2 * step, step), np.arange(z0 - step, z1 + 2 * step, step)
+    GX, GZ = np.meshgrid(gx, gz)
+    d, i = tree.query(np.stack([GX.ravel(), GZ.ravel()], 1), workers=-1, distance_upper_bound=900)
+    far = ~np.isfinite(d)
+    i = np.where(far, 0, i)
+    d, w = np.where(far, 900, d).reshape(GX.shape).astype(np.float32), pts[i, 2].reshape(GX.shape)
+    R, C = (Z - gz[0]) / step, (X - gx[0]) / step
+    d, w = bilinear_at(d, R, C), bilinear_at(gaussian_filter(w, 3), R, C)
+    open_ = (1 - P['erg']) * smoothstep(0.98, 1.1, P['q']) * (1 - smoothstep(0.02, 0.2, P['bad']))
+    edge = d + 0.5 * w * fbm(X, Z, 160, 3, seed + 130) + 0.25 * w * fbm(X, Z, 45, 2, seed + 131)
+    wash = (1 - smoothstep(0.75 * w, 1.25 * w, edge)) * open_
+    # threads that part and join round bars: the zero lines of a swirled noise
+    braid = np.abs(fbm(X + 30 * fbm(X, Z, 90, 2, seed + 132), Z + 30 * fbm(X, Z, 90, 2, seed + 133), 70, 2, seed + 134))
+    thread = 1 - smoothstep(0.05, 0.22, braid)
+    bank = 1.5 * wash * (0.55 + 0.45 * thread) + 0.5 * wash * thread
+
+    # the fans: concave cones, each with its old channels spreading from the mouth
+    fan = np.zeros(X.shape, np.float32)
+    mouths = np.flatnonzero(net['down'] < 0)
+    for k in mouths:
+        a = float(net['a'][k])
+        if a < 0.5:
+            continue
+        mx, mz, H, L = float(net['x'][k]), float(net['z'][k]), 7 + 5.5 * a ** 0.45, 260 + 230 * a ** 0.45
+        box = (np.abs(X - mx) < 5 * L) & (np.abs(Z - mz) < 5 * L)
+        if not box.any():
+            continue
+        xs, zs = X[box] - mx, Z[box] - mz
+        r, t = np.hypot(xs, zs), np.arctan2(zs, xs)
+        ribs = fbm(t * 900, r * 0.35 + k * 771.0, 160, 3, seed + 140)[0]
+        one = H * np.exp(-r / L) * (1 + 0.10 * ribs * smoothstep(60, 400, r)) * (1 - smoothstep(3.2 * L, 5 * L, r))
+        fan[box] = np.maximum(fan[box], one)
+    fan = fan * open_
+    ground = 0.35 * fbm(X, Z, 120, 3, seed + 150) + 0.10 * fbm(X, Z, 28, 2, seed + 151)
+    low = P['B'] + fan - bank + ground * open_                            # the plain runs in under the rock's foot
+    h = np.where(P['block'], np.maximum(h, low), h - P['B'] + low)
+    wash, thread = wash * ~P['block'], thread * ~P['block']
+    return h.astype(np.float32), wash.astype(np.float32), thread.astype(np.float32), (fan / 12).astype(np.float32)
+
+
+def build(x0, z0, n, cell, net=None, seed=SEED, bad=None):
     """The land on an n² window from (x0, z0): height and what is known of each cell."""
     t0 = time.time()
     table = column()
@@ -478,6 +586,18 @@ def build(x0, z0, n, cell, net=None, seed=SEED):
     P = provinces(X, Z, seed)
     h, info = rock(net, P, X, Z, x0, z0, cell, table, seed)
     h = np.where(P['block'], np.maximum(h, P['B']), P['B']).astype(np.float32)
+    # the canyon floors: an inner channel, a low terrace either side of it
+    mid = np.hypot(info['sx'] - X, info['sz'] - Z) / np.maximum(info['half'], 1)
+    bench = smoothstep(0.35, 0.55, mid + 0.35 * fbm(X, Z, 70, 3, seed + 100))
+    inside = info['floor'] * smoothstep(8, 22, info['half'])
+    h = h + (inside * (1.9 * bench - 0.5 + 0.35 * fbm(X, Z, 34, 3, seed + 101))).astype(np.float32)
+    if bad is not None:
+        rows, cols = (Z - bad['z0']) / bad['cell'], (X - bad['x0']) / bad['cell']
+        on = (rows > 0) & (cols > 0) & (rows < bad['h'].shape[0] - 1) & (cols < bad['h'].shape[0] - 1)
+        if on.any():
+            rise = np.where(on, bilinear_at(bad['h'], rows, cols), 0)
+            h = (h + rise + smoothstep(5, 30, rise) * (2.5 * fbm(X, Z, 60, 4, seed + 113))).astype(np.float32)
+    h, info['wash'], info['thread'], info['fan'] = plains(net, P, X, Z, h, seed)
     log(f"rock at {n}², {cell} m, in {time.time() - t0:.1f}s")
     return h, P, info, net, (X, Z)
 
@@ -504,10 +624,18 @@ def main():
     net = net or network()
     if a.net:
         np.savez(a.net, **net)
-    h, P, info, net, _ = build(x0, z0, n, cell, net)
+    beside = a.net and a.net[:-4] + '-bad.npz'
+    bad = dict(np.load(beside)) if beside and os.path.exists(beside) else badlands()
+    if beside:
+        np.savez(beside, **bad)
+    h, P, info, net, (X, Z) = build(x0, z0, n, cell, net, bad=bad)
+    # rock is not one strength along a bed: joint swarms and cemented stretches, so gullies crowd here and stand apart there
+    vary = 10 ** (0.55 * fbm(X, Z, 700, 2, SEED + 160) + 0.55 * fbm(X, Z, 170, 3, SEED + 161))
+    e, run, hard, _ = column()
+    np.savez(os.path.join(a.out, 'column.npz'), e=e, W=run, hard=hard)
     np.save(os.path.join(a.out, 'layout.npy'), h)
     np.savez(os.path.join(a.out, 'layout.npz'), x0=x0, z0=z0, cell=cell, hard=info['hard'], wall=info['wall'], floor=info['floor'], bed=info['bed'], off=info['off'],
-             flat=info['flat'], **{k: P[k].astype(np.float32) for k in ('B', 'q', 'erg', 'bad', 'front', 'tilt')}, block=P['block'])
+             flat=info['flat'], vary=vary, wash=info['wash'], thread=info['thread'], fan=info['fan'], **{k: P[k].astype(np.float32) for k in ('B', 'q', 'erg', 'bad', 'front', 'tilt')}, block=P['block'])
     log(f"height {h.min():.0f} to {h.max():.0f} m")
 
 

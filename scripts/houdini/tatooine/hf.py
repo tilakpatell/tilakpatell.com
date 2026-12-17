@@ -76,3 +76,10 @@ def cook(node, what=''):
         out[p.attribValue('name')] = np.frombuffer(p.allVoxelsAsString(), np.float32).reshape(r[1], r[0]).T.copy()
     print(f"[{time.strftime('%H:%M:%S')}] {what or node.type().name()} in {time.time() - t:.1f}s", flush=True)
     return out
+
+
+def clear():
+    """Let go of every field made so far: a region's layers run to gigabytes."""
+    for n in hou.node('/obj').children():
+        n.destroy()
+    hou.session.__dict__.get('hf_layers', {}).clear()
