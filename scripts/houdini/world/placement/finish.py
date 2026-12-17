@@ -76,6 +76,7 @@ def main():
     ap.add_argument('--box', nargs=3, type=float, required=True)
     ap.add_argument('--margin', type=float, default=10.0)
     ap.add_argument('--recipe', default=RECIPE)
+    ap.add_argument('--no-contact', action='store_true', help='skip the contact map (far stones over a whole tile)')
     a = ap.parse_args()
     R = json.load(open(a.recipe))
     E = R['embed']
@@ -106,8 +107,9 @@ def main():
     on = S['on']
     pc = np.array([p['c'] for p in protos])
     cell = E['contactCellM']
-    Cm, Lm = embed.contact_map(C, x[on], z[on], S['D'][on], (pc[S['proto']] * S['scale'])[on], a.box, cell, E)
-    np.save(os.path.join(a.out, 'contact.npy'), np.stack([Cm, Lm], 0))
+    if not a.no_contact:
+        Cm, Lm = embed.contact_map(C, x[on], z[on], S['D'][on], (pc[S['proto']] * S['scale'])[on], a.box, cell, E)
+        np.save(os.path.join(a.out, 'contact.npy'), np.stack([Cm, Lm], 0))
     sizes = S['D']
     info = dict(models=names, count=int(sizes.size), settled=int(S['settled'].sum()), onGround=int(on.sum()),
                 record='eleven little-endian float32: model, x, y, lift, front xyz, up xyz, scale (src/tatooine/land/instances.js); x east, y north, z up, region coordinates',
@@ -115,11 +117,12 @@ def main():
                         ((0.005, 0.01), (0.01, 0.02), (0.02, 0.05), (0.05, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1), (1, 2), (2, 8))},
                 box=a.box)
     json.dump(info, open(os.path.join(a.out, 'instances.json'), 'w'), indent=1)
-    json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'],
-                   collar='fine sand and dust at the feet of stones on the ground, 0..1',
-                   lee='the sand tail on the side away from the wind, 0..1',
-                   origin='x0, z0 of the box: the south-west sample, region coordinates (x east, z north)'),
-              open(os.path.join(a.out, 'contact.json'), 'w'), indent=1)
+    if not a.no_contact:
+        json.dump(dict(box=a.box, cellM=cell, rows='south first', channels=['collar', 'lee'],
+                       collar='fine sand and dust at the feet of stones on the ground, 0..1',
+                       lee='the sand tail on the side away from the wind, 0..1',
+                       origin='x0, z0 of the box: the south-west sample, region coordinates (x east, z north)'),
+                  open(os.path.join(a.out, 'contact.json'), 'w'), indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != 'record'}))
 
 

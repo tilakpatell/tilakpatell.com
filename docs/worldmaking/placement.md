@@ -33,6 +33,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `embed.py` | Python (numba) | how deep each stone sinks, by what it lies on; the contact map |
 | `frames.py` | Python | turns, and the three frames (region, Houdini/USD, the site's list) |
 | `finish.py` | Python | settled and loose stones to the placement: sinks, `placed.npz`, `instances.bin`, the contact map |
+| `merge.py` | Python | joins finished parts (each `finish.py` out folder) into the tile's one placement |
 | `usd.py` | hython | point instancers at `/World/Placed/<tile>/<model>` |
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
 | `scatter.py` | Python | loose stone on open ground by the cover formula, near and far from the cameras |
@@ -103,7 +104,7 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 
 **The cause.** A fan's or terrace's surface is the stones its floods left and the wind has not buried: more on old, coarse ground, none on deep sand, bare rock, salt or silt.
 
-**How** (`scatter.py`, the recipe's `scatter` block): the share of ground covered by stones of size D or larger is k exp(-(1.79 + 0.152/k) D) (Golombek and others, 2003, from stony deserts and the landing sites of Mars), and a stone of size D covers about pi/4 D squared, which gives how many stones of each size a square metre. The total cover k runs from `kFan` (0.05) on deposits and gravel to `kRubble` (0.40) on talus, and falls to nothing as sand deepens to `sandBury`, on bare rock and on salt and silt. Each cell of the land gets its count by a Poisson draw, the sizes by the curve for its k; each stone lies square to the ground with a small tilt and is sunk by `embed.py` through `finish.py`. Within `nearM` (40 m) of a stage camera it lays stones of `nearDmin` (15 mm) and over, leaving pavement to `pavement.py` and the talus to `apron.py`; beyond, only `farDmin` (20 cm) and over, talus included, where it stands in for aprons not yet run. The cameras are read from `stage/cameras.usda`.
+**How** (`scatter.py`, the recipe's `scatter` block): the share of ground covered by stones of size D or larger is k exp(-(1.79 + 0.152/k) D) (Golombek and others, 2003, from stony deserts and the landing sites of Mars), and a stone of size D covers about pi/4 D squared, which gives how many stones of each size a square metre. The total cover k runs from `kFan` (0.05) on deposits and gravel to `kRubble` (0.40) on talus, and falls to nothing as sand deepens to `sandBury`, on bare rock and on salt and silt. Each cell of the land gets its count by a Poisson draw, the sizes by the curve for its k; each stone lies square to the ground with a small tilt and is sunk by `embed.py` through `finish.py`. Within `nearM` (40 m) of a stage camera it lays stones of `nearDmin` (15 mm) and over, leaving pavement to `pavement.py`, the talus to `apron.py` and any box given by `--exclude` to the tool that laid it; beyond, only `farDmin` (20 cm) and over, talus included, where it stands in for aprons not yet run. The cameras are read from `stage/cameras.usda`.
 
 **Cost** (the mouth tile, 4.2 km2): near the cameras 142,175 stones over 2.7 ha in 1 s; far, 885,845 stones of 20 cm and over (4,751 of 1 to 2 m) in 3 s.
 
@@ -120,6 +121,9 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 A stone on the ground (its lowest point within `touchM` of the land) sinks by a share of its height that depends on what it lies on: `sand` in sand of `sandFullM` or more, `gravel`, `talus`, `soil`, `rock` on bare rock, blended by the land's masks, each stone spread by `spread` (log-normal). A stone resting on stones sinks as much as the most-sunk stone under it.
 
 **The contact map** is for the surfaces lane: two rasters over the placement's box at `contactCellM`, rows south first, 0 to 1. `collar` is the fine sand and dust at the foot of each stone on the ground, out to `collar` of its radius past its edge. `lee` is the sand tail on the side away from the wind, `tail` stone heights long, narrowing downwind; the wind is the land's `wind` map. Files: `contact.npy` (two channels) and `contact.json`.
+
+### The tile's placement
+ part is laid and finished in its own work folder (the apron under `wall`, the wash before `walk`, the pavement before `ground`, the scatter near and far, the scatter told by `--exclude` to leave the others' boxes); `finish.py --no-contact` finishes the tile-wide scatter without a contact map 40,000 samples wide; `merge.py` joins the parts; `usd.py` writes `placement/mouth.usd` beside itself under a new name and renames it over, keeping the last two in `old/`.
 
 ## What is written
 

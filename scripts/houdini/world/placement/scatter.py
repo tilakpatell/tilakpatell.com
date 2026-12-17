@@ -87,7 +87,7 @@ def cover_k(tile, P):
     return np.clip(k, 0, P['kRubble'])
 
 
-def build(tile, protos, R, rng, zone, box, cams):
+def build(tile, protos, R, rng, zone, box, cams, exclude=()):
     P = R['scatter']
     k = cover_k(tile, P)
     r, c = np.nonzero(k > 1e-3)
@@ -97,6 +97,9 @@ def build(tile, protos, R, rng, zone, box, cams):
         x0, z0, s = box
         inb = (X >= x0) & (X < x0 + s) & (Z >= z0) & (Z < z0 + s)
         r, c, X, Z = r[inb], c[inb], X[inb], Z[inb]
+    for ex0, ez0, es in exclude:          # boxes another tool has laid (an apron, a wash, a pavement)
+        out = ~((X >= ex0) & (X < ex0 + es) & (Z >= ez0) & (Z < ez0 + es))
+        r, c, X, Z = r[out], c[out], X[out], Z[out]
     cp = np.array(list(cams.values()))
     near = np.min(np.hypot(X[:, None] - cp[None, :, 0], Z[:, None] - cp[None, :, 1]), axis=1) <= P['nearM']
     sel = near if zone == 'near' else ~near
@@ -147,6 +150,7 @@ def main():
     ap.add_argument('--zone', choices=('near', 'far'), required=True)
     ap.add_argument('--box', nargs=3, type=float)
     ap.add_argument('--cameras', default=CAMERAS)
+    ap.add_argument('--exclude', nargs=3, type=float, action='append', default=[], metavar=('X0', 'Z0', 'SIZE'))
     ap.add_argument('--recipe', default=RECIPE)
     a = ap.parse_args()
     R = json.load(open(a.recipe))
@@ -157,7 +161,7 @@ def main():
         T = T.crop(x0 - 2, z0 - 2, s + 4)
     rng = np.random.default_rng(R['seed'] + (41 if a.zone == 'near' else 43))
     t0 = time.time()
-    S, counts = build(T, protos, R, rng, a.zone, a.box, cameras(a.cameras))
+    S, counts = build(T, protos, R, rng, a.zone, a.box, cameras(a.cameras), a.exclude)
     os.makedirs(a.out, exist_ok=True)
     np.savez(os.path.join(a.out, 'loose.npz'), **S)
     counts.update(seconds=round(time.time() - t0, 1))
