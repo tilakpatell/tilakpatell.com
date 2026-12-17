@@ -24,7 +24,8 @@ The network, /obj/remnant_<seed> (open the saved .hip to see it):
        move (the step, the mesh kept even along the sheet)
   -> OUT
 Stops when its outer pieces (opts outer, a percentile) reach the box's reach;
-the sheet's mean radius then is its each in solve.json.
+the sheet's mean radius then is its 
+each in solve.json.
 
 Writes <out>/remnant-<seed>/: shell.npz (each face's n by n points in order:
 P, N, the shock's speed `vs`, the gas met `rho`, the swept mass a unit area
@@ -363,4 +364,5 @@ def main():
     print(json.dumps({"folder": folder, "frames": frame, "seconds": solve["seconds"]}), flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
