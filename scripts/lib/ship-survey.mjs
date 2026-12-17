@@ -344,26 +344,38 @@ export async function surveyShips(ctx, { W, H, quality, asked, sizes, causes, ou
   const types = async (page) => page.evaluate(async () => Object.fromEntries(Object.entries((await import('/src/components/universe/traffic.js')).TYPES).map(([k, v]) => [k, v.size])));
   for (const kind of ships) {
     const own = flown.includes(kind);
-    const page = own && kind !== 'xwing' ? await pageFor(kind) : shared;
-    const size = own ? 1 : (await types(page))[kind] ?? 1;
-    const made = await page.evaluate(([k, s]) => window.__ss.use(k, s), [kind, size]);
-    const row = (report.ships[kind] = { flown: own, ...made, parts: undefined, sizes: {} });
-    for (const [name, px] of sizes) {
-      const at = { base: await measure(page, { W, H, px, variant: 'base', out, tag: `${kind}-${name}`, hullMask }) };
-      // parts thinner than a pixel at this size: the share of the ship's triangles in them
-      const thin = made.parts.filter((p) => p.thin * at.base.px < 1).reduce((s, p) => s + p.tris, 0);
-      at.thin = thin / Math.max(1, made.parts.reduce((s, p) => s + p.tris, 0));
-      at.line = lineFor(at.base);
-      if (at.line === 'over') for (const c of causes) {
-        if (c === 'cutout' && !made.alphaTest) continue;
-        at[c] = await measure(page, { W, H, px, variant: c, out: null, hullMask });
+    let page = null;
+    try {
+      page = own && kind !== 'xwing' ? await pageFor(kind) : shared;
+      const size = own ? 1 : (await types(page))[kind] ?? 1;
+      const made = await page.evaluate(([k, s]) => window.__ss.use(k, s), [kind, size]);
+      const row = (report.ships[kind] = { flown: own, ...made, parts: undefined, sizes: {} });
+      for (const [name, px] of sizes) {
+        const at = { base: await measure(page, { W, H, px, variant: 'base', out, tag: `${kind}-${name}`, hullMask }) };
+        // parts thinner than a pixel at this size: the share of the ship's triangles in them
+        const thin = made.parts.filter((p) => p.thin * at.base.px < 1).reduce((s, p) => s + p.tris, 0);
+        at.thin = thin / Math.max(1, made.parts.reduce((s, p) => s + p.tris, 0));
+        at.line = lineFor(at.base);
+        if (at.line === 'over') for (const c of causes) {
+          if (c === 'cutout' && !made.alphaTest) continue;
+          at[c] = await measure(page, { W, H, px, variant: c, out: null, hullMask });
+        }
+        await page.evaluate(() => window.__ss.vary(null));
+        row.sizes[name] = at;
+        console.log(kind.padEnd(13), String(name).padEnd(5), `~${at.base.px}px`, `wrong ${pct(at.base.wrong)}%`, `flicker ${pct(at.base.flicker)}%`, `thin ${pct(at.thin)}%`, at.line, causes.filter((c) => at[c]).map((c) => `${c} ${pct(at[c].wrong)}/${pct(at[c].flicker)}`).join(' '));
+        writeFileSync(file, JSON.stringify(report, null, 1));
       }
-      await page.evaluate(() => window.__ss.vary(null));
-      row.sizes[name] = at;
-      console.log(kind.padEnd(13), String(name).padEnd(5), `~${at.base.px}px`, `wrong ${pct(at.base.wrong)}%`, `flicker ${pct(at.base.flicker)}%`, `thin ${pct(at.thin)}%`, at.line, causes.filter((c) => at[c]).map((c) => `${c} ${pct(at[c].wrong)}/${pct(at[c].flicker)}`).join(' '));
+    } catch (e) {
+      // (a page that crashes, software GL out of memory on a big hull, is recorded and the survey goes on, on a fresh page)
+      (report.ships[kind] ??= { flown: own, sizes: {} }).error = String(e).split('\n')[0];
+      console.log(kind.padEnd(13), 'failed:', report.ships[kind].error);
       writeFileSync(file, JSON.stringify(report, null, 1));
+      if (page === shared) {
+        await shared.close().catch(() => {});
+        shared = await pageFor('xwing');
+      }
     }
-    if (page !== shared) await page.close();
+    if (page && page !== shared) await page.close().catch(() => {});
   }
   await shared.close();
   writeFileSync(file, JSON.stringify(report, null, 1));
