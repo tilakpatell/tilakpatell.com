@@ -88,4 +88,7 @@ To be written with the first frames.
 - The town first made 821,888 prints, for every street in the town; the streets are now cut to the patch and 30 m round it (14,282).
 - Karma reads the displacement bound as `primvars:karma:object:displacebound`; the first layer said `displacementbound`, which Karma ignores.
 - Land version 1’s canyon floor is a closed pit; the canyon’s routes wait for version 2 (`--land mouth-v2`).
+- The first street layer (v001) wrote its material’s `over "World"` and its mesh’s `over "World"` as two root prims; USD refuses a layer that does, and Karma drew the clean ground without a word. The layer now writes one tree, and a test reads it back.
+- The first street frame used the town’s test houses from before the plan moved its street camera, so it looked into a wall. The frames now take the town lane’s working town (`town/work/grey.usd`), its camera and its person, and cut a hole in its ground under the stand-in.
+- Wall drifts first took the nearest wall’s height, so every corner had a step; each wall now builds its own bank and the highest wins.
 - The first sheet of prints had seams across the dewback’s and the ronto’s pits, from pressure that stepped instead of ramping; and the dewback’s toes fanned evenly like a starfish. Ramped, and the toes given a lizard’s lengths (the fourth longest).

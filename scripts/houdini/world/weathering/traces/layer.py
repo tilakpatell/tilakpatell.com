@@ -99,24 +99,33 @@ def usda(mesh, material, files, near_box=None, bound=None, doc=""):
         f"                float inputs:specular_roughness.connect = <{M}/tr_rough.outputs:out>", "            }",
     ])
 
-    def nest(path, body, indent=0):
-        parts = path.strip("/").split("/")
-        out, pad = [], ""
-        for p in parts:
-            out.append(f'{pad}over "{p}"')
-            out.append(f"{pad}{{")
-            pad += "    "
-        out.append(body)
-        for _ in parts:
-            pad = pad[:-4]
-            out.append(f"{pad}}}")
-        return "\n".join(out)
+    def tree(entries):
+        """One `over` per prim: the material's and the mesh's paths share
+        /World, and a layer may hold each root prim only once. Bodies come
+        already indented for their depth."""
+        root = {}
+        for path, body in entries:
+            node = root
+            for part in path.strip("/").split("/"):
+                node = node.setdefault(part, {})
+            node.setdefault("", []).append(body)
+
+        def emit(node, pad):
+            out = []
+            for name, child in node.items():
+                if name == "":
+                    continue
+                out.append(f'{pad}over "{name}"')
+                out.append(f"{pad}{{")
+                out += emit(child, pad + "    ")
+                out += child.get("", [])
+                out.append(f"{pad}}}")
+            return out
+        return "\n".join(emit(root, ""))
 
     mat_body = "\n\n".join(s) + "\n\n" + rewire
-    mat = nest(M, mat_body)
     mesh_body = f"            float primvars:karma:object:displacebound = {bound:.5f}" if bound else ""
+    entries = [(M, mat_body)] + ([(mesh, mesh_body)] if mesh_body else [])
     text = ["#usda 1.0", "(", f'    doc = """{doc}"""', "    metersPerUnit = 1", '    upAxis = "Y"', ")", "",
-            mat]
-    if mesh_body:
-        text += ["", nest(mesh, mesh_body)]
+            tree(entries)]
     return "\n".join(text) + "\n"
