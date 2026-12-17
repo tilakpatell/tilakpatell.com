@@ -8,6 +8,7 @@
 //
 //   node scripts/imperial-room-export.mjs [--rooms bridge,corridor,hangar,gunnery,control,lift] [--out lab/imperial-export]
 //     [--quality high] [--port 5296] [--max-texture 1024]
+//   node scripts/imperial-room-export.mjs --rows [--out …]   the JSON with its signatures and no glTF (what --check needs)
 //   node scripts/imperial-room-export.mjs --check <dir> [--browser chromium|firefox|webkit] [--rooms …]
 //
 // Each room gives <out>/<room>.glb and <out>/<room>.json. The files are the bake's input, made where the bake
@@ -35,6 +36,7 @@ const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial-ex
 const quality = String(args.quality ?? 'high');
 const port = Number(args.port ?? 5296);
 const maxTexture = Number(args['max-texture'] ?? 1024);
+const rowsOnly = args.rows === true;
 await mkdir(out, { recursive: true });
 
 const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
@@ -89,8 +91,8 @@ async function intoTheLift() {
 }
 
 // The room drawn now: its geometry (what is the room's own, shown, and lit) and its lights as numbers.
-const exportRoom = (maxTextureSize) =>
-  page.evaluate(async (maxTextureSize) => {
+const exportRoom = (maxTextureSize, rowsOnly) =>
+  page.evaluate(async ([maxTextureSize, rowsOnly]) => {
     const { GLTFExporter } = await import('/node_modules/three/examples/jsm/exporters/GLTFExporter.js');
     // (a room's scanned plates come as compressed maps: the exporter reads them back through the GPU first)
     const textureUtils = await import('/node_modules/three/examples/jsm/utils/WebGLTextureUtils.js');
@@ -136,9 +138,9 @@ const exportRoom = (maxTextureSize) =>
     }));
     const tags = kept.map((o) => o.userData.roomMesh);
     kept.forEach((o, i) => (o.userData.roomMesh = i));
-    let glb;
+    let glb = new ArrayBuffer(0);
     try {
-      glb = await new GLTFExporter().setTextureUtils(textureUtils).parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
+      if (!rowsOnly) glb = await new GLTFExporter().setTextureUtils(textureUtils).parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
     } finally {
       for (const o of hidden) o.visible = true;
       kept.forEach((o, i) => (tags[i] === undefined ? delete o.userData.roomMesh : (o.userData.roomMesh = tags[i])));
@@ -164,7 +166,7 @@ const exportRoom = (maxTextureSize) =>
     let fixtures = [];
     try { fixtures = JSON.parse(JSON.stringify(room.fixtures ?? [])); } catch { fixtures = []; }
     return { id: room.id ?? null, bounds: room.bounds ?? null, lights, fixtures, counts, signatures, bytes: bytes.length };
-  }, maxTextureSize);
+  }, [maxTextureSize, rowsOnly]);
 
 // --check: each room's sheet as the bake would publish it from the export's rows, every row lit; its second UV set
 // and a map of the right shape and no meaning (the loader signs before it looks at either)
@@ -218,11 +220,11 @@ try {
     }
     await page.waitForTimeout(1500);
     pieces.length = 0;
-    const got = await exportRoom(maxTexture);
+    const got = await exportRoom(maxTexture, rowsOnly);
     const glb = Buffer.concat(pieces.map((s) => Buffer.from(s, 'base64')));
     if (glb.length !== got.bytes) throw new Error(`${room}: ${glb.length} bytes came back of ${got.bytes}`);
     const file = `${room}.glb`;
-    await writeFile(join(out, file), glb);
+    if (!rowsOnly) await writeFile(join(out, file), glb);
     const sheet = { ...bakeSheet({ room, bounds: got.bounds, lights: got.lights, fixtures: got.fixtures, geometry: file }), signatures: got.signatures };
     await writeFile(join(out, `${room}.json`), JSON.stringify(sheet, null, 1));
     report[room] = { ...got.counts, lights: sheet.lights.length, megabytes: Math.round(glb.length / 1e5) / 10 };
