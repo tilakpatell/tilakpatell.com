@@ -4,13 +4,11 @@
 // radius at 288 K and 0.96 bar; the atlas gives it one moon and a G-type sun, which the base has not.
 export default Object.freeze({
   id: 'cronenberg',
-  on: true,
+  on: false,
   ground: 1,
   base: 'u1:mw:16470:3',
   astra: Object.freeze({ r: 6371 }),
   spot: Object.freeze({ lat: 12, lon: -170 }),
   style: 'rick-and-morty',
-  // (on since 2026-12-16: what it still lacks, a G-type sun and one moon, is in
-  // docs/superpowers/left/c137/earth-c-137-on-astra.md)
-  needs: Object.freeze([]),
+  needs: Object.freeze(['the show\'s style layer on Astra\'s ground: its palette, its shapes and its own plants as real materials under real light (the named worlds lane)', 'a G-type sun and one moon: its base goes round an M dwarf with none (a named world\'s own star and moons in its row)']),
 });

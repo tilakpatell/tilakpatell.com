@@ -172,25 +172,7 @@ export const LANDMARKS = {
   snakeplanet: { capital: town(k('House_Cylinder'), 8, 90, k('Plant_1_Big', 'naturemega'), 4) },
   nuptia: { centre: [one(BASE, [0, 0], 0, 6), ...ring(DOME, 4, 80, 4), ...ring('lamp', 8, 50)] },
   resort: { resort: [...ring(LONG, 6, 90, 4), ...ring('palm', 10, 140), one('stall', [0, 30]), ...ring('lamp', 4, 40)] },
-  // (the Smiths' street, Cronenberged: the owner's Smith house and car, the suburb's own houses either side of the
-  // road, dead trunks and brush as the map's landing scatters them, and the family's barricade in the road)
-  cronenberg: {
-    street: [
-      glb('cronhouse', [0, 24], Math.PI, 18),
-      glb('croncar', [9, 9], 0.6, 4.8),
-      ...[-1, 1].flatMap((side) => [
-        glb(side < 0 ? 'suburb-colonial' : 'suburb-ranch', [side * 26, 25], Math.PI, 17),
-        glb('suburb-split', [side * 52, 24], Math.PI, 16),
-        glb(side < 0 ? 'suburb-ranch' : 'suburb-colonial', [side * 14, -25], 0, 17),
-        glb('suburb-split', [side * 40, -24], 0, 16),
-      ]),
-      ...[-52, -26, 0, 26, 52].map((x, i) => glb('street-lamp', [x + 13, i % 2 ? 9 : -9], i % 2 ? Math.PI : 0, 6.5, 'games/models')),
-      // (the street's trees, the walkable site's: the kit's three common trees between the lots)
-      ...[-64, -39, -13, 13, 39, 64].flatMap((x, i) => [one(k(`CommonTree_${(i % 3) + 1}`, 'naturemega'), [x, 14], i * 0.7, 1), one(k(`CommonTree_${((i + 1) % 3) + 1}`, 'naturemega'), [x + 6, -14], i * 0.9, 1)]),
-      one('barricade', [-4, 0]),
-      ...ring('rock', 6, 95, 1, 0.3).map((t, i) => glb('dead-trunk', t.at, t.yaw, 5 + (i % 3) * 0.6, 'games/models')),
-    ],
-  },
+  cronenberg: { street: [...ring(HOUSE, 6, 60, 3), ...ring(k('DeadTree_3', 'naturemega'), 5, 95, 1.4), one('barricade', [0, 0])] },
   purge: {
     village: [...town(HOUSE, 7, 70), one('barricade', [20, 10], 0.4), one('fire', [-10, -16])],
     lighthouse: [one('lothtower'), one('lamp', [14, 6]), one('crates', [-12, 10], 0.4)],
