@@ -12,11 +12,21 @@ export default function News({ queue, hand = 'keys', cut = 'square', onAct }) {
   const up = queue?.up;
   if (!up) return null;
   const { item } = up;
+  // the act, when there is one, at the first line's end: one cap and one verb
+  const act = item.act && (
+    <span className="hc-act" data-second>
+      <Cap cap={capOf(item.act.cap, hand)} cut={cut} />
+      <Word>{item.act.verb}</Word>
+    </span>
+  );
   const line = (
     <>
-      <Word size="prompt" role={item.kind === 'arrived' ? 'name' : null}>
-        {item.words}
-      </Word>
+      <span className="hc-act" data-line>
+        <Word size="prompt" role={item.kind === 'arrived' ? 'name' : null}>
+          {item.words}
+        </Word>
+        {act}
+      </span>
       {item.second && <Word>{item.second}</Word>}
     </>
   );
@@ -25,10 +35,6 @@ export default function News({ queue, hand = 'keys', cut = 'square', onAct }) {
       {item.act ? (
         <button type="button" className="hc-told" onClick={onAct}>
           {line}
-          <span className="hc-act" data-second>
-            <Cap cap={capOf(item.act.cap, hand)} cut={cut} />
-            <Word>{item.act.verb}</Word>
-          </span>
         </button>
       ) : (
         line

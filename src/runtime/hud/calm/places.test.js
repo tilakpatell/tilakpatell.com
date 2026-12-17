@@ -35,6 +35,8 @@ describe('where each calm part stands', () => {
   it('turns a place into the style that stands a part there', () => {
     expect(styleOf(placeOf('prompt'))).toEqual({ position: 'absolute', left: '50%', top: '86%', translate: '-50% -50%' });
     expect(styleOf(placeOf('news'))).toEqual({ position: 'absolute', left: '50%', top: 'calc(var(--hm-u) * 40)', translate: '-50% 0' });
+    expect(styleOf(placeOf('talk'))).toEqual({ position: 'absolute', left: '50%', bottom: 'calc(var(--hm-u) * 96)', translate: '-50% 0' });
+    expect(styleOf(placeOf('voice')).translate).toBe('0 0');
     expect(styleOf(placeOf('prompt', { touch: true }))).toEqual({ position: 'absolute', right: 'calc(var(--hm-u) * 110)', bottom: 'calc(var(--hm-u) * 150)', translate: '50% 50%', width: 'calc(var(--hm-u) * 76)', height: 'calc(var(--hm-u) * 76)' });
   });
 });

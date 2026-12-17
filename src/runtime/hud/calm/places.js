@@ -63,15 +63,18 @@ export function shows(part, reading) {
   return list.includes(part);
 }
 
-const HANG = { middle: '-50% -50%', top: '-50% 0', bottom: '-50% 0', 'top-left': '0 0', 'top-right': '0 0' };
 const u = (n) => `calc(var(--hm-u) * ${n})`;
 export function styleOf(place) {
   const st = { position: 'absolute' };
   if (place.x != null) st.left = `${place.x * 100}%`;
   if (place.y != null) st.top = `${place.y * 100}%`;
   for (const k of ['left', 'right', 'top', 'bottom']) if (place[k] != null && !(k === 'left' && place.x != null) && !(k === 'top' && place.y != null)) st[k] = u(place[k]);
-  if (place.right != null || place.bottom != null) st.translate = place.anchor === 'middle' ? '50% 50%' : '0 0';
-  else if (HANG[place.anchor]) st.translate = HANG[place.anchor];
+  // hung by its anchor: a share's point is the part's middle on that axis (its top or bottom when anchored so); a point
+  // set from the right or the foot is the part's middle when anchored there, else its corner
+  const mid = place.anchor === 'middle';
+  const hx = place.x != null ? '-50%' : place.right != null && mid ? '50%' : '0';
+  const vy = place.y != null ? (mid ? '-50%' : '0') : place.bottom != null && mid ? '50%' : '0';
+  st.translate = `${hx} ${vy}`;
   if (place.size != null) st.width = st.height = u(place.size);
   return st;
 }

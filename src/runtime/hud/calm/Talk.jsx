@@ -5,6 +5,7 @@
 // said is the living cast's: plain values here.
 //   Talk({ who, words, answers, focus, hand, confirm, cut, onAnswer })
 import Cap from '../menu/Cap.jsx';
+import { capOf, capWidth } from '../menu/cap.js';
 import { placeOf, styleOf } from './places.js';
 import { TALK_MAX, answerCap } from './prompt.js';
 import Word from './Word.jsx';
@@ -12,6 +13,8 @@ import Word from './Word.jsx';
 export default function Talk({ who, words, answers = [], focus = 0, hand = 'keys', confirm = null, cut = 'square', onAnswer }) {
   if (answers.length > TALK_MAX) throw new Error(`a talk has up to ${TALK_MAX} answers`);
   const touch = hand === 'touch';
+  // by a controller the answers out of focus keep the cap's room, so their words stand in one column
+  const room = !touch && hand !== 'keys' ? capWidth(capOf(confirm, hand)) : 0;
   return (
     <div className="hc-talk" style={styleOf(placeOf('talk'))}>
       {answers.length > 0 && (
@@ -25,7 +28,7 @@ export default function Talk({ who, words, answers = [], focus = 0, hand = 'keys
                     <path d="M1.5 0V20" />
                   </svg>
                 )}
-                <Cap cap={answerCap({ i, focus, hand, confirm })} cut={cut} />
+                {on || hand === 'keys' ? <Cap cap={answerCap({ i, focus, hand, confirm })} cut={cut} /> : room > 0 && <span className="hc-room" style={{ width: `calc(var(--hm-u) * ${room})` }} />}
                 <Word size="prompt" role={on ? 'name' : null}>
                   {a}
                 </Word>

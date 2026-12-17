@@ -114,6 +114,22 @@ export const SURFACES = [
       st('ship-<skin>', 'a cover: the Ship tab’s rows without her picture', { each: 'skin' }),
     ],
   },
+  {
+    id: 'calm',
+    sheet: 7,
+    what: 'the calm screen’s parts drawn by their own code (src/runtime/hud/calm/, its preview scripts/preview/game-ui-calm/), every part alone and the frames’ own screens rebuilt from them; held to §3.11’s lines for the calm screen, a talk and a wheel held',
+    states: [
+      st('parts-<skin>', 'every part alone', { each: 'skin' }),
+      st('rest-<skin>', 'calm at rest: the sight, what the nose is on, the way out', { each: 'skin' }),
+      st('prompt-<skin>', 'a prompt and a second act', { each: 'skin' }),
+      st('worst-<skin>', 'the worst case: a voice, the news, a prompt held', { each: 'skin' }),
+      st('refused-<skin>', 'a refused act with its why', { each: 'skin' }),
+      st('door-<skin>', 'on foot: a door, its mark, the tracker’s line', { each: 'skin' }),
+      st('talk-<skin>', 'a talk, three answers', { each: 'skin' }),
+      st('wheel-<skin>', 'the gestures’ wheel held, leaned to one', { each: 'skin' }),
+      st('lesson-<skin>', 'a lesson of two caps', { each: 'skin' }),
+    ],
+  },
 ];
 
 export function parseArgs(argv, env = {}) {

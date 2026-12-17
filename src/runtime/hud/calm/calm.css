@@ -54,6 +54,7 @@
 .hc-prompt[data-on] { opacity: 1; transition-duration: 150ms; }
 .hc-act { display: flex; align-items: center; gap: calc(var(--hm-u) * 8); }
 .hc-act[data-second] { gap: calc(var(--hm-u) * 6); }
+.hc-act[data-line] { gap: calc(var(--hm-u) * 16); }
 /* by touch the prompt is its own round button (§7.5): a ring in the sight's line, its words inside */
 .hc-tbtn { display: grid; place-items: center; }
 .hc-tbtn .hc-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -77,6 +78,7 @@
 .hc-answers { display: grid; justify-items: start; }
 .hc-answer { position: relative; display: flex; align-items: center; gap: calc(var(--hm-u) * 10); min-height: calc(var(--hm-u) * 44); padding: 0 calc(var(--hm-u) * 12); }
 .hc-bar { position: absolute; left: 0; top: calc(var(--hm-u) * 12); width: calc(var(--hm-u) * 3); height: calc(var(--hm-u) * 20); overflow: visible; fill: none; stroke: var(--hc-accent); stroke-width: 3; }
+.hc-room { flex: none; }
 .hc-said { display: grid; justify-items: center; gap: calc(var(--hm-u) * 4); text-align: center; }
 
 /* the gestures' wheel (§10.3): round the middle */
