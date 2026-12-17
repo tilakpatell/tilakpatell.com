@@ -21,12 +21,18 @@
            ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
            or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
+           or ?model=…&falcon=1 (the Falcon, falcon-sm.glb at its true 34.75 metres on the map's ruler, MAP_METRE,
+              parked in front of the hangar mouth at the dock's field depth, RUN.field × r, its nose to the mouth;
+              where the plan has no metres, main before stationPlans.lengthOf, the station is drawn at SIZE and the
+              Falcon at the same MAP_METRE size)
            or ?prop=mine|cache|buoy|engine|hulk|derelict&level=ultra (a small thing an event brings, built from the kit:
               universe/mineHull.js, universe/things/kitProps.js; a station's size across, and with no shadow
               of its own, as the map draws it). &old=1: the shape it replaced, kept here only so the pair can
               be shot again (the primitives every level had; from Mid up Meshy's canister for the cache, and
               for the mine its removed model if scripts/station-props-shots.mjs has put it in scripts/.cache/)
-         window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
+         window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }
+         (and with &falcon=1, falconView({ back, up, side, sun }): behind and above the Falcon, in station lengths,
+         looking past it at the station's middle):
          az and el in degrees round the station, dist in its sizes; sun where the star is.
          The picture is the map's in space (scene.js): its film at its one exposure (createPost's `film`,
          filmTone's exposureOf), no fill and no ambient, the sky's own light in the shade (skyLevel.js),
@@ -46,8 +52,9 @@
       import { FOV } from '/src/components/universe/flight.js';
       import { stationMeshes } from '/src/components/universe/places/stationMeshes.js';
       import { SPAN } from '/src/components/universe/places/stationKit.js';
-      import { lengthOf } from '/src/components/universe/places/stationPlans.js';
+      import * as plans from '/src/components/universe/places/stationPlans.js';
       import { MAP_METRE } from '/src/data/hulls.js';
+      import { RUN } from '/src/components/universe/places/dockRun.js';
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
       import { wreckMesh, wreckParts } from '/src/components/universe/wrecks.js';
@@ -64,7 +71,7 @@
       const H = Number(q.get('h') ?? 720);
       // (a planned station is its plan's metres on the one ruler, its longest side SIZE; anything else a middling
       // station's, in the map's units, and the views are framed in SIZEs either way)
-      const PLANNED = !['gate', 'prop', 'wreck', 'thing'].some((k) => q.get(k) !== null) ? lengthOf(q.get('model') ?? 'st-own-mining') : null;
+      const PLANNED = !['gate', 'prop', 'wreck', 'thing'].some((k) => q.get(k) !== null) && plans.lengthOf ? plans.lengthOf(q.get('model') ?? 'st-own-mining') : null;
       const SIZE = PLANNED ? PLANNED * MAP_METRE : Number(q.get('size') ?? 20) * SPAN;
       const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
@@ -117,6 +124,8 @@
           drawn.target = t ? [t.width, t.height] : [renderer.domElement.width, renderer.domElement.height];
         }
         draw(s, c);
+        // (the scene's own counts, shadow included, before the post chain's passes reset them)
+        if (s === scene) drawn.scene = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
       };
       const post = createPost(renderer, scene, camera, { chain: true, film: q.get('film') !== '0' });
       post.exposure(exposureOf(KEY_FULL));
@@ -244,6 +253,27 @@
       if (q.get('grime') !== null) scene.traverse((o) => o.material?.grime && (o.material.grime.value = Number(q.get('grime'))));
       // (&fine=0: a station's plating read once, as it was before its finer read close to; set before the first draw compiles it)
       if (q.get('fine') !== null) scene.traverse((o) => o.material?.grime && (o.material.fine = Number(q.get('fine'))));
+      // (&falcon=1: the Falcon at its true length, on the map's ruler, parked in front of the hangar mouth at the
+      // dock's field depth, nose to the mouth; the mouth in the drawn frame, metres × MAP_METRE or main's unit box × SIZE)
+      const MOUTH = q.get('falcon') ? plans.planMouth(q.get('model') ?? 'st-own-mining') : null;
+      let falcon = null;
+      if (MOUTH) {
+        const f = PLANNED ? MAP_METRE : SIZE;
+        const at = new THREE.Vector3(...MOUTH.at).multiplyScalar(f);
+        const face = new THREE.Vector3(...MOUTH.face).normalize();
+        const model = (await loadGLTF('/models/universe/arrivals/falcon-sm.glb')).scene.clone();
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        model.position.sub(box.getCenter(new THREE.Vector3()));
+        falcon = new THREE.Group();
+        falcon.add(model);
+        falcon.scale.setScalar((34.75 * MAP_METRE) / Math.max(size.x, size.z)); // (its longest horizontal side, 34.75 m)
+        falcon.position.copy(at).addScaledVector(face, RUN.field * MOUTH.r * f);
+        if (Math.abs(face.y) > 0.9) falcon.up.set(0, 0, 1);
+        falcon.lookAt(at); // (the model faces +z: its nose to the mouth)
+        falcon.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
+        scene.add(falcon);
+      }
       const rad = (d) => (d * Math.PI) / 180;
       const dir = (az, el) => new THREE.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), Math.cos(rad(az)) * Math.cos(rad(el)));
       let envNow = null;
@@ -261,10 +291,31 @@
       window.__kit = {
         ready: true,
         view,
-        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures, target: drawn.target, buffer: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], shadow: SHADOW_MAP }),
+        info: () => ({ scene: drawn.scene, geometries: renderer.info.memory.geometries, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures, target: drawn.target, buffer: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], shadow: SHADOW_MAP }),
         // (the sky drawn or not: with none, what is not black is the thing itself, for a capture's numbers)
         sky: (on) => (sky.visible = on),
         prop: propGroup,
+        falcon,
+        mouth: MOUTH,
+        // (how many pixels across and high the Falcon is drawn in the last view, its box's corners on the screen)
+        falconPx: () => {
+          if (!falcon) return null;
+          const b = new THREE.Box3().setFromObject(falcon);
+          const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera));
+          const xs = pts.map((v) => ((v.x + 1) / 2) * W);
+          const ys = pts.map((v) => ((1 - v.y) / 2) * H);
+          return { w: Math.round(Math.max(...xs) - Math.min(...xs)), h: Math.round(Math.max(...ys) - Math.min(...ys)), at: [Math.round((Math.max(...xs) + Math.min(...xs)) / 2), Math.round((Math.max(...ys) + Math.min(...ys)) / 2)] };
+        },
+        size: SIZE,
+        // (behind the Falcon along the mouth's way, above and aside, in station lengths, looking at the station's middle)
+        falconView: ({ back = 1.2, up = 0.3, side = 0.2, sun } = {}) => {
+          if (!falcon) return false;
+          const face = new THREE.Vector3(...MOUTH.face).normalize();
+          const across = new THREE.Vector3().crossVectors(Math.abs(face.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), face).normalize();
+          const c = falcon.position.clone().addScaledVector(face, back * SIZE).addScaledVector(new THREE.Vector3(0, 1, 0), up * SIZE).addScaledVector(across, side * SIZE);
+          const az = Math.atan2(c.x, c.z) * (180 / Math.PI);
+          return view({ az, el: Math.asin(c.y / c.length()) * (180 / Math.PI), dist: c.length() / SIZE, sun: sun ?? [az + 40, 30] });
+        },
         scene,
         renderer,
         built,
