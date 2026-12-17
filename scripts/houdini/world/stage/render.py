@@ -27,6 +27,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -426,6 +427,16 @@ def main(argv=None):
         LOG(f'left out of this frame: {", ".join(a.off)}')
         layers = [l for l in layers if l[0] not in a.off]
     layers = loadable(a.master, layers)
+    if any(l[0] == 'ground-patches' for l in layers):
+        import ground
+        on_land = {os.path.normcase(os.path.abspath(p['file'])) for p in ground.patches(a.master, a.place) if p['fits']}
+        keep = []
+        for l in layers:
+            if l[0] == 'ground-patches' and os.path.normcase(os.path.abspath(os.path.join(a.master, *l[1].split('/')))) not in on_land:
+                LOG(f'left out of this frame: {l[1]} was made on another land and would not lie on this one')
+                continue
+            keep.append(l)
+        layers = keep
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
@@ -480,6 +491,13 @@ def main(argv=None):
                     return 124
                 if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
                     return code or 1
+                # husk ends with 0 even when the card's device has failed and no ray was traced
+                lg.flush()
+                text = open(log_path, errors='replace').read()
+                if 'registered a critical error' in text or re.search(r'Camera Rays:\s+0\s*$', text, re.M):
+                    LOG(f'{name} {stem}: the card failed during the render (see husk.log); no frame')
+                    os.replace(os.path.join(out, stem + '.exr'), os.path.join(out, stem + '-failed.exr'))
+                    return 2
         return 0
 
     if a.held:

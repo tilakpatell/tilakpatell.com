@@ -16,7 +16,7 @@ import os
 
 # (part, the part's own file under the master folder, the stand-ins under stage/)
 PARTS = [
-    ('cameras', 'stage/cameras.usda', []),
+    ('cameras', 'stage/{cameras}', ['stage/cameras.usda']),   # a land version's own, else the shared
     ('sky', 'sky/sky.usd', ['stage/standin/sky.usda']),
     ('placement', 'placement/{place}.usd', ['stage/standin/placed_{place}.usdc']),
     ('scale', 'life/scale/stand_{place}.usda', []),
@@ -24,13 +24,24 @@ PARTS = [
     ('weathering', 'weathering/out/*.usd*', []),
     # the real materials laid on the land by its masks (ground.py); never a flat stand-in colour
     ('surfaces-binding', 'surfaces/binding_{place}.usd', ['stage/ground_{place}.usda']),
-    ('ground-patches', 'surfaces/ground/*/ground_*.usdc', []),   # 40 m of 2 cm ground by each low camera
+    ('ground-patches', '{patches}/*/ground_*.usdc', []),   # 40 m of 2 cm ground by each low camera
     ('surfaces', 'surfaces/surfaces.usd', ['surfaces/surfaces.usda']),
     ('walls', 'walls/{place}/walls.usd', []),          # scanned rock over the cliffs
     ('town', 'town/street.usda', []),                  # Mos Eisley's first street, a place of its own
     ('land', 'land/{place}/land.usd', ['stage/standin/land_{place}.usdc']),
     ('land-region', 'land/region/land.usd', ['stage/standin/land_region.usdc']),
 ]
+
+
+def patch_dir(place):
+    """Surfaces' close ground patches for a land: surfaces/ground for the first
+    tile, surfaces/ground-v2 for mouth-v2, and so on."""
+    return 'surfaces/ground' if '-' not in place else f'surfaces/ground-{place.rsplit("-", 1)[1]}'
+
+
+def stage_name(place):
+    """The shared stage for the first tile; a land version's own beside it, so nothing published is overwritten."""
+    return 'tatooine.usda' if place == 'mouth' else f'tatooine_{place}.usda'
 
 
 def choose(master, place, exists=os.path.exists, find=None, log=None):
@@ -51,7 +62,8 @@ def choose(master, place, exists=os.path.exists, find=None, log=None):
             standins = []
         if part == 'surfaces-binding' and not land_own:
             standins = []           # the ground look reads the land lane's primvars
-        own = own.format(place=place)
+        own = own.format(place=place, patches=patch_dir(place),
+                         cameras='cameras.usda' if place == 'mouth' else f'cameras_{place}.usda')
         if '*' in own:
             found = find(own)
             out += [(part, p, 'own') for p in found]
@@ -87,12 +99,12 @@ def stage_usda(layers):
 def publish(master, place):
     """Write stage/tatooine.usda and stage/layers.json together, from what exists now."""
     layers = choose(master, place, log=lambda line: print('assemble: ' + line, flush=True))
-    path = os.path.join(master, 'stage', 'tatooine.usda')
+    path = os.path.join(master, 'stage', stage_name(place))
     tmp = path + '.new.usda'
     with open(tmp, 'w', newline='\n') as f:
         f.write(stage_usda(layers))
     os.replace(tmp, path)
-    lj = os.path.join(master, 'stage', 'layers.json')
+    lj = os.path.join(master, 'stage', 'layers.json' if place == 'mouth' else f'layers_{place}.json')
     with open(lj + '.new', 'w') as f:
         json.dump([dict(part=p, path=q, kind=k) for p, q, k in layers], f, indent=1)
     os.replace(lj + '.new', lj)
