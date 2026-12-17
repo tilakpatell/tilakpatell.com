@@ -1,0 +1,107 @@
+# Weather and light
+
+Part of [making a world](README.md). Held by `tat-weather`, who writes it as the work is done. Its tools are `scripts/houdini/world/sky/`, and the world's numbers are `scripts/houdini/world/recipes/<world>/sky.json`. It covers the suns, the sky, the air between the camera and the land, and later blown sand, storms, heat and night.
+
+## What goes in
+
+- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the site (`src/tatooine/sky/suns.js`): Tatoo I is 5,900 K, 0.33° in radius and 118 klux; Tatoo II is 4,600 K, 0.24° and 36 klux, 2.6° from Tatoo I and setting first.
+- **The planet.** Its radius (5,232 km), the latitude, the axial tilt, and the declination of the day the frames are taken.
+- **The air**, each number with its source in the recipe:
+  - molecules: Rayleigh scattering of a 1-bar dry air (Bucholtz 1995), with a scale height of 8 km;
+  - mineral dust: its optical depth at 550 nm, an Ångström exponent of 0.35, a single scattering albedo of 0.92 at 440 nm rising to 0.98 at 870 nm, and an asymmetry of 0.71 to 0.75 (AERONET's desert dust, Dubovik et al. 2002), with a scale height of 2 km (CALIPSO over the Sahara);
+  - ozone: a 300 DU column with its Chappuis band;
+  - the ground's albedo spectrum: iron-stained sand, low in the blue and about 0.5 in the red.
+- **The weather states.** Each is a dust load: `clear` 0.12, `typical` 0.25, `hazy` 0.45. Each setting names one.
+- **The settings.** `morning` (Tatoo I 18° up, in the east), `noon` (60°, south) and `sunset` (4°, west).
+- **The camera.** One response for every frame: a white balance, an incident meter, and a tone.
+
+## The tools, in order
+
+Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's.
+
+| step | command | what it does | time on the RTX 5090 PC |
+| --- | --- | --- | --- |
+| 1 | `python sky/test_atmosphere.py` | holds the model to measured Earth skies first | 30 s |
+| 2 | `python sky/make_sky.py --recipe … --out sky/build` | solves each setting's sky: a lat-long dome, 2048 x 1024, in cd/m², and the suns' colour and illuminance at the ground (`suns.json`) | 100 s a setting (16 cores) |
+| 3 | `hython sky/sky_usd.py --build sky/build --out sky` | publishes `sky/sky.usd` and the domes as EXR | 10 s |
+| 4 | `python sky/aerial.py --setting … --height …` | the air between camera and land, for a camera height | 25 s a table |
+| 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
+| 6 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed | 20 to 60 s a frame at 960 x 540 |
+
+How the sky is solved (`atmosphere.py`):
+
+- It works in 19 wavelengths, 380 to 740 nm, over a spherical planet with an atmosphere 100 km deep. The colour comes at the end, through the CIE 1931 observer to linear Rec.709.
+- Single scattering is marched along each view ray. Each step is integrated exactly for its own extinction, and the light toward each sun is read from a table of the air's columns.
+- Every higher order, by the air and off the ground, is traced by Monte Carlo at a quarter of the dome's resolution, then lightly blurred: it is smooth. In clear desert air it is a third of the sky's light, and 40% at sunset. It is solved rather than guessed because in measured haze it is most of the low sky ([Astra's haze](../superpowers/landed/orbit-planets/2026-12-16-astras-haze-is-the-measured-aerosol-the-horizon-without-a-line.md)).
+
+The air in front of the land (`aerial.py`, `apply_aerial.py`):
+
+- For each direction and distance (0 to 400 km), a table holds the land's light that gets through and the light the air adds. Single scattering is marched; the higher orders enter as the mean radiance round a point at each height, scaled row by row so that, looking out to space, the table gives the dome itself.
+- A frame's beauty and camera depth then give L = L_land·T + L_air per pixel, so far land meets the sky's horizon without a band. It is the same closed form the website uses (`src/tatooine/air/aerial.js`), so the port can carry the tables.
+
+## What comes out
+
+`C:\Users\tilak\tatooine-master\sky\`:
+
+- `sky.usd` (text USD, Y-up, metres): `/World/Sky`, with a variant set `setting` (morning, noon, sunset). In each variant:
+  - `Dome`: a DomeLight with the solved sky as a lat-long EXR in cd/m². Row 0 is the zenith and column 0 north, going clockwise, which is Karma's own mapping (measured).
+  - `TatooI` and `TatooII`: DistantLights at their true angular size (`angle` = 2 × radius), colour and illuminance.
+  - All of them carry `karma:light:renderlightgeo`, so the camera sees the sky and the suns' discs.
+- `<setting>/dome.exr`, `<setting>/suns.json`, `<setting>/aerial-<setting>-<height>m.npz`.
+- **Units.** A DistantLight's intensity is its disc's radiance, measured in Karma XPU: a white card square to a light of intensity 1 and 0.53° returns 2.13e-5, its solid angle over π. So intensity is the illuminance over the disc's solid angle. Every light carries an exposure of −13, so a render holds cd/m² × 2⁻¹³. Karma clamps indirect samples at a colour limit of 10, and absolute values (a noon sky is thousands of cd/m²) made the first frames 200 times too dark.
+- **To use it**: sublayer `sky.usd` and pick a setting, as `stage/tatooine.usda` does. Develop with `camera.develop(rgb / 2**-13, levelLux)`, where `levelLux` is in the setting's `suns.json`.
+
+## The camera (`camera.py`)
+
+1. **White balance.** A camera's Daylight preset: Bradford adaptation from the daylight locus at 5,500 K to D65.
+2. **Exposure.** An incident meter: a level 18% grey card in the setting's light lands on middle grey (sRGB 118), so EV100 = log2(E × 100 / 250).
+3. **Tone.** Scene values below 0.75 are kept. Above, a shoulder rolls to white about 3.5 stops over middle grey, on each pixel's largest channel, so hues hold.
+4. **Encoding.** sRGB.
+
+Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colour (mean ΔE 8.5) but pulled the chart's greys 4.5 L* toward the middle, and frames read flat beside photographs. This response gives ΔE 3.6, with the greys within 0.3 L*.
+
+## How it is checked
+
+- **Against measured skies.** `test_atmosphere.py`, our own sun, dust 0.1, sun at 60°:
+
+  | quantity | the model | measured range |
+  | --- | --- | --- |
+  | direct normal | 98 klux | 90 to 110 |
+  | diffuse on level ground | 19 klux | 11 to 22 |
+  | zenith | 4.9 kcd/m² | 2 to 8 |
+  | the sun's reddening at 4° | Beer–Lambert's | Beer–Lambert's |
+
+  The air's columns are checked against the Chapman function and direct integration, both within 1%.
+- **Against photographs, with a grey ball, a chrome ball and a chart** (`calibrate.py`, Tatooine, a clear day):
+
+  | setting | Tatoo I, II normal | suns on level | sky on level | level sun:shade | EV100 |
+  | --- | --- | --- | --- | --- | --- |
+  | morning | 52.6, 17.8 klux | 22.5 klux | 15.0 klux | 2.5 | 13.9 |
+  | noon | 88.1, 27.0 klux | 100 klux | 25 klux | 5.0 | 15.6 |
+  | sunset | 5.7, 0.5 klux | 0.4 klux | 4.2 klux | 1.1 | 10.9 |
+
+  The sky's light is bluer than the suns': open shade is B/R 1.16 at noon. That is less blue than Earth's 1.32, because the suns are redder and the sand's bounce is red. At 30° up the sky is xy (0.285, 0.293), near measured clear skies (about 0.27 to 0.28). Photographs' skies (xy 0.22 to 0.24) are a camera's picture style, past anything physical.
+- **The air at distance**: noon, looking level from 1.7 m.
+
+  | distance | the land's light through | the air adds |
+  | --- | --- | --- |
+  | 1 km | 92% | 1.0 kcd/m² |
+  | 5 km | 66% | 4.4 kcd/m² |
+  | 20 km | 21% | 10 kcd/m² |
+  | 60 km | 2% | 12.5 kcd/m² |
+
+  That is a visual range of about 53 km, Koschmieder's 3.912/σ for a clear desert.
+
+## What failed, and why
+
+- **Dust 0.22 as a clear day.** With 0.22, the suns at 4° were nearly gone (Tatoo I 1.5 klux against 4.2 klux of sky), and sunset went flat. Clean North African days measure 0.08 to 0.15, and the site's own clear day is 0.12. The fix is the weather states, with step 1 judged under `clear`.
+- **Frames 200 times too dark.** This was Karma's colour limit on absolute units. Fixed with the lights' exposure of −13.
+- **A black beauty with a depth AOV.** Karma's beauty must be the light path expression `C.*[LO]`, as Houdini's Karma Render Settings writes it (`render.py`). The depth keeps husk's defaults.
+- **Flat frames under ACES 2.0**: see the camera, above.
+- **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
+
+## Left
+
+- The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
+- The land's shade on the air (a canyon's shadowed air is lit as open air), and thin cloud.
+- Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.
