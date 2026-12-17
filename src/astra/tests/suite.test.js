@@ -39,6 +39,7 @@ export const SUITE = [
   'clouds.mjs',
   'coldforms.mjs',
   'companions.mjs',
+  'companions-tint.mjs',
   'continuity.mjs',
   'cover-world.mjs',
   'cover.mjs',
