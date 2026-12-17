@@ -49,11 +49,12 @@ const row = ({ shake = NONE, kick = NONE, at = 'none', pause = NONE, slow = { sc
     film: freeze({ ev: NONE, ms: NONE, vignette: NONE, ...film }),
   });
 
-// The design's numbers where it gives them (§5's table, §7.5); the rest are this table's, said in its pull request.
+// The design's numbers where it gives them (§5's table, §7.5), the kick's floors the lane manager's (#3001, 7800276851:
+// a kick under about two pixels at 1080p is not seen); the rest are this table's, said in its pull request.
 export const TABLE = freeze({
   // ship against ship
-  shieldsStruck: row({ kick: line(0, 0.15), at: 'hit', rumble: { weak: line(0.2, 0.3), ms: line(40) } }),
-  hullStruck: row({ shake: line(0, 0.7), kick: line(0, 0.4), at: 'hit', rumble: { strong: line(0.4, 0.5), weak: line(0.2, 0.3), ms: line(80) }, film: { ev: line(0.15), ms: line(80) } }),
+  shieldsStruck: row({ kick: line(0.1, 0.15), at: 'hit', rumble: { weak: line(0.2, 0.3), ms: line(40) } }),
+  hullStruck: row({ shake: line(0, 0.7), kick: line(0.25, 0.4), at: 'hit', rumble: { strong: line(0.4, 0.5), weak: line(0.2, 0.3), ms: line(80) }, film: { ev: line(0.15), ms: line(80) } }),
   systemOut: row({ rumble: { strong: line(0.35, 0.25), ms: line(1000) } }),
   shieldsGone: row({ rumble: { strong: line(0.5), weak: line(0.5), ms: line(70), pulses: 2, gap: 70 } }),
   critical: row({ film: { vignette: line(0.06) } }),
@@ -66,6 +67,9 @@ export const TABLE = freeze({
   // so each map's shake keeps its strength (the manager's rule for moving them onto the table)
   crash: row({ shake: line(0.5, 0.4), rumble: { strong: line(0.6, 0.4), weak: line(0.3), ms: line(120, 180) } }),
   glance: row({ shake: line(0, 0.6), rumble: { weak: line(0.1, 0.3), ms: line(40) } }),
+  // a controller on a sheet (the game UX and UI lane's menus): a confirm and a refusal, felt in the hand alone
+  sheetConfirm: row({ rumble: { weak: line(0.25), ms: line(25) } }),
+  sheetRefuse: row({ rumble: { strong: line(0.35), weak: line(0.2), ms: line(45), pulses: 2, gap: 45 } }),
   // sabers on foot
   parry: row({ kick: line(0.15, 0.2), at: 'clash', pause: line(60, 40), rumble: { strong: line(0.2), weak: line(0.7), ms: line(30) } }),
   perfectParry: row({ kick: line(0.4), at: 'clash', pause: line(100), rumble: { strong: line(0.3), weak: line(1), ms: line(30) } }),
