@@ -9,6 +9,7 @@
 //   node scripts/grip-shot.mjs <hero> <out.png> --poses clip@s,… [--cell 320x320]
 //   node scripts/grip-shot.mjs <hero> <out.png> --from <grip.json> [--worst 6]
 //     hero: a cast body on the game's rig (lib/cast/bodies.js); its files as skin-grip-check reads them
+//   node scripts/grip-shot.mjs <hero> <out.png> --gun <id> [--packs han,stance-p] --poses …   a game gun at Wep_Root, true size
 //   node scripts/grip-shot.mjs <figure.glb> <out.png> --anim <figure.anim> --tall <m> [--hiltlen 0.28] --poses clip@s,…
 //     a Seven Forms figure on its own clips, a hilt of known size on its `grip` node (rig-hilt-grip.mjs)
 //
@@ -50,7 +51,21 @@ async function main() {
     return `/${rel.startsWith("public/") ? rel.slice("public/".length) : rel}`;
   };
   const seven = typeof args.anim === "string";
-  const f = seven ? null : await filesOf(hero);
+  const gun = typeof args.gun === "string" ? args.gun : null;
+  const f = seven
+    ? null
+    : await filesOf(
+        hero,
+        gun
+          ? {
+              gun,
+              packs:
+                typeof args.packs === "string"
+                  ? args.packs.split(",")
+                  : undefined,
+            }
+          : {},
+      );
   const poses =
     typeof args.from === "string"
       ? posesFrom(

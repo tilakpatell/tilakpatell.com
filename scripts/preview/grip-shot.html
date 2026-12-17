@@ -74,7 +74,8 @@
         for (const g of packs) for (const c of g.animations) all.set(c.name, c);
         clips = clipsFor(root, all);
         const hilt = hiltG.scene;
-        const fit = hiltFit((({ min, max }) => ({ min: min.toArray(), max: max.toArray() }))(new THREE.Box3().setFromObject(hilt)), Number(q.get('len')));
+        // (len=own: a game gun, modelled at its true size in the socket's frame)
+        const fit = q.get('len') === 'own' ? { scale: 1 } : hiltFit((({ min, max }) => ({ min: min.toArray(), max: max.toArray() }))(new THREE.Box3().setFromObject(hilt)), Number(q.get('len')));
         hilt.scale.setScalar(fit.scale);
         holder.add(hilt);
         socket = root.getObjectByName('Wep_Root');
