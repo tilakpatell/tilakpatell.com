@@ -6,8 +6,9 @@
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 //   tableOf(pictures) → the census of the report’s pictures as a Markdown table, the evidence README’s columns
 
-// in the order they are shot
-export const SURFACES = ['flight', 'gunner', 'capital', 'galaxy', 'flagship', 'foot', 'menus', 'others'];
+// in the order they are shot, a module each under ./surfaces/ (the gunner, the capital ship’s stations, the galaxy,
+// the flown capital, on foot, the menus and other worlds follow on claude/combat-ui-shots-2)
+export const SURFACES = ['flight'];
 
 export function parseArgs(argv, env = {}) {
   const a = {};
