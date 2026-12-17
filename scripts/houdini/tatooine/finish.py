@@ -111,6 +111,8 @@ def main():
     ap.add_argument('dir')
     ap.add_argument('--out', required=True)
     ap.add_argument('--id', required=True)
+    ap.add_argument('--tile', help="also write the shared set (share.py) for this tile name into OUT/share")
+    ap.add_argument('--wind-ms', type=float, default=6.0, help="near-ground wind at full speed, m/s (the recipe's windMs)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     z = np.load(os.path.join(a.dir, 'layout.npz'))
@@ -196,6 +198,16 @@ def main():
     if not region:
         meta['window'] = {'x0': x0, 'z0': z0, 'size': (n - 1) * cell, 'centre': [x0 + (n - 1) * cell / 2, z0 + (n - 1) * cell / 2]}
     json.dump(meta, open(out('meta.json'), 'w'), indent=1)
+    if a.tile:
+        import share as S
+        fields = dict(sl=sl, hard=hard, rock=rock, bedrock=bedrock, talus=talus, deposit=deposit, salt=salt, flow=flow, sandM=sand,
+                      wash=k['wash'], thread=k['thread'], strata=strata, vx=vx, vz=vz, speed=speed)
+        if 'crack' in k:
+            fields['crack'] = k['crack']
+        S.share(os.path.join(a.out, 'share'), a.tile, h, fields, cell, x0, z0,
+                {'id': a.id, 'beds': meta['beds'], 'seed': L.SEED, 'licence': meta['licence'], 'script': 'scripts/houdini/tatooine/{layout,detail,erode,finish,share}.py',
+                 'erosion': meta['erosion']}, a.wind_ms)
+        log('shared set written to', os.path.join(a.out, 'share'))
     share = {q: round(float((cls == i).mean()) * 100, 1) for i, q in enumerate(('reg', 'sand', 'rock', 'talus', 'salt', 'damp', 'badlands', 'wash', 'pad', 'pit'), 1)}
     log(f'{a.id} written; share of the ground, %: {share}')
 

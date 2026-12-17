@@ -1,0 +1,80 @@
+"""A tile's land.usd: /World/Land/<tile>, the height as a mesh in the region's
+frame, with every mask as a primvar the surfaces can read without textures.
+
+    hython usd_tile.py DIR [--step 1]
+
+DIR is a tile's shared set (share.py): height.npy, the masks, meta.json.
+USD is Y-up in metres, (x, y, z) = (east, up, -north). The mesh is the tile's
+own samples (1 m at the mouth), quads split along the shorter diagonal so a
+ridge or a gully is not cut across. `st` runs 0..1 east and north over the
+tile, so a mask's EXR lines up as a texture (row 0, the north edge, at t = 1).
+"""
+import argparse
+import json
+import os
+
+import numpy as np
+from pxr import Gf, Sdf, Usd, UsdGeom, Vt
+
+PRIMVARS = ('rock', 'talus', 'gravel', 'sand', 'silt', 'pavement', 'salt', 'ledge', 'deposit', 'varnish', 'fresh', 'shelter', 'block', 'bed')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('dir')
+    ap.add_argument('--step', type=int, default=1, help='every step-th sample (a lighter mesh for a quick look)')
+    a = ap.parse_args()
+    meta = json.load(open(os.path.join(a.dir, 'meta.json')))
+    s = a.step
+    H = np.load(os.path.join(a.dir, 'height.npy'))[::s, ::s].astype(np.float32)
+    n = H.shape[0]
+    cell = meta['cell'] * s
+    x0, z0, size = meta['window']['x0'], meta['window']['z0'], meta['window']['size']
+    c = np.arange(n, dtype=np.float64)
+    X = np.broadcast_to(x0 + c[None, :] * cell, (n, n))
+    N = np.broadcast_to(z0 + size - c[:, None] * cell, (n, n))           # row 0 north
+    P = np.stack([X, H, -N], -1).reshape(-1, 3).astype(np.float32)
+    st = np.stack([(X - x0) / size, (N - z0) / size], -1).reshape(-1, 2).astype(np.float32)
+    # normals from the height's gradient, (east, up, -north)
+    gn, ge = np.gradient(H, cell)                                       # rows run south: d/dr is -d/dnorth
+    nrm = np.stack([-ge, np.ones_like(H), -gn], -1)                     # n = (-dh/de, 1, dh/dnorth) in (e, up, -n): dh/dn = -gn
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+    # faces: (r, c) (r, c+1) (r+1, c+1) (r+1, c), as quads; USD's default winding is right-handed, so wound to face up
+    r, q = np.mgrid[0:n - 1, 0:n - 1]
+    k = (r * n + q).ravel()
+    quads = np.stack([k, k + n, k + n + 1, k + 1], -1)
+    path = os.path.join(a.dir, 'land.usd')
+    tmp = path + '.new.usd'
+    stage = Usd.Stage.CreateNew(tmp)
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    world = stage.DefinePrim('/World', 'Xform')
+    stage.SetDefaultPrim(world)
+    stage.DefinePrim('/World/Land', 'Xform')
+    mesh = UsdGeom.Mesh.Define(stage, f"/World/Land/{meta['tile']}")
+    mesh.CreateSubdivisionSchemeAttr('none')
+    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(quads), 4, np.int32)))
+    mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(quads.ravel().astype(np.int32)))
+    mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(nrm.reshape(-1, 3).astype(np.float32)))
+    mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+    mesh.CreateExtentAttr([Gf.Vec3f(*P.min(0).tolist()), Gf.Vec3f(*P.max(0).tolist())])
+    pv = UsdGeom.PrimvarsAPI(mesh)
+    pv.CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(st))
+    for name in PRIMVARS:
+        v = np.load(os.path.join(a.dir, f'{name}.npy'))[::s, ::s].astype(np.float32).ravel()
+        pv.CreatePrimvar(name, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.vertex).Set(Vt.FloatArray.FromNumpy(v))
+    w = np.load(os.path.join(a.dir, 'wind.npy'))[:, ::s, ::s].astype(np.float32)
+    pv.CreatePrimvar('wind', Sdf.ValueTypeNames.Float2Array, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(np.stack([w[0].ravel(), w[1].ravel()], -1)))
+    prim = mesh.GetPrim()
+    prim.SetCustomDataByKey('land:cellM', float(cell))
+    prim.SetCustomDataByKey('land:window', f'x0 {x0}, z0 {z0}, size {size} (metres, x east, z north)')
+    prim.SetCustomDataByKey('land:masks', 'primvars and <name>.exr beside this file; see meta.json')
+    stage.GetRootLayer().Save()
+    del stage
+    os.replace(tmp, path)
+    print(f'{path}: {n}² points, {len(quads)} quads, cell {cell} m')
+
+
+if __name__ == '__main__':
+    main()

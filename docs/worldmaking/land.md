@@ -2,15 +2,100 @@
 
 Part of [making a world](README.md). Held by `tat-land`, who writes it as the work is done.
 
-What this page will hold: the form of the land at every scale, from the region’s bake to the canyon mouth at 1 m and below; the masks every other part reads; the light maps.
+The form of the land at every scale, from the region’s bake to the canyon mouth at 0.5 m; the masks every other part reads; the light maps. The tools are in `scripts/houdini/tatooine/`; the numbers are in `scripts/houdini/world/recipes/tatooine/land.json`.
 
-Its sections, as each is learnt:
+## The order the land is made in
 
-- **What goes in**, and where it comes from.
-- **The tool**: the command, and the settings that matter.
-- **What comes out**, where it is published and in what format.
-- **How it is checked**, against what.
-- **How long it took**, on which machine.
-- **What failed, and why**, with a before and after.
+1. **The layout** (`layout.py`): the column of beds, hard cliff formers over soft slope formers; stream power over the 24 km region at 24 m (Braun and Willett), which says where the canyons run and how far each point is, as a run along the column, from the nearest floor.
+2. **The walls** (`walls.py`): each hard bed broken along joints, at any window and cell. This replaced the layout’s own walls, which were that run read through the column with noise added (see *What failed*).
+3. **The walls near a camera, in three dimensions** (`walls3d.py`, `wallmesh.py`): what a height field cannot hold.
+4. **Erosion** (`erode.py`, Houdini’s Heightfield Erode) and **detail** (`detail.py`) for the ground between the walls.
+5. **The masks** (`finish.py`, `share.py`) and **the mesh** (`usd_tile.py`), published to the shared folder.
+6. **The light** (`light_data.py`): sky visibility, near occlusion and eight horizon angles, from the very height the game draws.
 
-Nothing here yet: the work started on 17 December 2026.
+## What goes in
+
+- The region’s recipe and the column of beds (`layout.py`, its `COLUMN`).
+- The drainage net at 24 m, cached as `net.npz` (made once by `layout.py`, about 20 minutes).
+- The walls recipe, `walls` in `land.json`: the joint sets’ bearings and their spacing as a share of the bed’s thickness, the brink’s missing blocks, gullies, aprons, laminae.
+- Real ground to measure against (*How it is checked*).
+
+## The tool
+
+### The walls by joints (`walls.py`)
+
+```
+python walls.py --window X0,Z0,SIZE --cell 0.5 --out DIR [--net NET.npz] [--recipe land.json]
+```
+
+- **Joints.** Each hard bed has two or three sets of joints at the recipe’s bearings (33°, 118°, and a patchy 74°), spaced from a lognormal spread whose middle is tied to the bed’s thickness: a 48 m caprock breaks into blocks tens of metres across, a 4 m ledge into blocks of a few metres. Joints wander a little and step sideways now and then.
+- **A block stands whole or is gone.** It stands when enough of it, a share drawn per block between 0.35 and 0.9, lies behind the smooth line the run gives; so the wall in plan is joint faces and corners. Some blocks at the brink are gone; a finer set of joints there takes out smaller ones; any sliver thinner than a metre or a fifth of the bed is taken away (it would fall).
+- **The face.** How far in from the brink line the face stands at each height: the bed’s own slope, its laminae (0.12 to 2.5 m, lognormal about 0.5 m) each weathered back by its softness, up to 0.7 m, and the brink rounded over (15% of the bed, at most 2.5 m). The brink line is a signed distance softened over a metre: a joint drawn on a grid is a staircase with the grid’s period, and through an 85° face a 0.1 m wobble in plan is a flute down the whole wall.
+- **Tops.** Brink blocks have settled, each its own amount, up to 5% of the bed: steps across the top. Joints open across the top, wider and deeper toward the brink.
+- **Soft beds** climb from the foot of the next cliff back at their own angle; where they do not reach the brink below, a bench is left (the `ledge` mask). Rills run straight down them, 1 to 6 m apart.
+- **Gullies.** Where a joint meets the brink, some open into slots a few metres into the rock, with a chute below, deeper and wider downhill.
+- **Aprons** of fallen rock under every wall that feeds one: concave, about 38° under the wall easing to 26° at the toe, as high as a share of the wall above, with lumps the size of what falls (a fifth of the bed’s blocks at the top, all of it at the toe), cut by the chutes. Only on the bench the wall stands on.
+
+Every distance is Euclidean (scipy’s EDT), so nothing lines up with the grid.
+
+### The walls near a camera (`walls3d.py`, `wallmesh.py`)
+
+```
+python walls3d.py WORK --box X0,Z0,X1,Z1 --voxel 0.4 --out VOL.npz
+hython wallmesh.py VOL.npz OUT.usd [--reduce 35]
+```
+
+A density volume at 0.2 m from the height field, and on it:
+
+- under every hard bed, the soft bed below cut back into it, 0.3 to 2 m deep and up to 3 m high, deepest at the contact: the overhang that makes a caprock read as one;
+- partings, the bedding planes inside a bed, every 0.6 to 9 m: each a notch 0.15 to 0.7 m high and up to a metre deep, open along some stretches of the face and shut along others;
+- slabs fallen from the layer between two partings: the plan cut into cells about 3.5 m across, each gone to its own depth (up to 1.3 m) or not at all, so a scar has a flat back and square edges;
+- chips, a few centimetres to 0.12 m, over every face;
+- loose pieces not joined to the rest taken away.
+
+Houdini meshes it (Convert Volume at 0.5, PolyReduce to half, normals with a 35° cusp) and writes a USD mesh. The land’s mesh leaves a hole under the box. A 120 m box at 0.2 m is 314 million voxels.
+
+## What comes out
+
+In the shared folder, `land/<tile>/`:
+
+- `height.npy`, `height.exr` (metres), `heights.json` (where each height grid lies, for cameras and placement).
+- The sixteen masks, each as `.npy` and `.exr` (channel `Y`; `wind` as `X`, `Z`).
+- `meta.json`: window, cell, row order (row 0 south in `.npy`), units, and what each mask means.
+- `land.usd`: `/World/Land/<tile>`, a mesh with normals, `st` and every mask as a primvar.
+- `masks-sheet.jpg`: all masks on one page.
+
+## How it is checked
+
+Against 1 m lidar of real ground of the same kind, by `measure.py`: relief after the slope is taken out, over 1, 2, 8, 64 m; slopes and how much of the land lies in each band; needles (a cell more than 15 m above its four neighbours); grid bias (how much of the land’s ridges and valleys run within 2° of the grid’s axes and diagonals, against elsewhere: 1 is none); drainage density; the slope of the height spectrum from 4 to 128 m.
+
+| source | what | licence |
+| --- | --- | --- |
+| USGS 3DEP 1 m, tile `USGS_1M_12_x51y425_UT_StatewideSouth_2020_A20` (Factory Butte, Utah: a hard cap over Mancos shale, badlands) | cliffs, rubble, shale slopes | public domain (United States Geological Survey) |
+
+| measure | lidar, cliffs | lidar, shale | ours |
+| --- | --- | --- | --- |
+| relief over 8 m | 1.06 m | 0.15 m | 4.9 m (crop c2, before the walls were meshes) |
+| slope, 99th percentile | 75.7° | 26° | |
+| land between 32 and 37° | 7.4% | | 10.8% |
+| needles | 0 | 0 | 87 |
+| grid bias | 1.01 | 0.99 | 0.93 |
+| drainage density | 22.0 km/km² | 17.8 km/km² | 17.4 km/km² |
+| spectrum slope | 4.0 | 4.5 | 2.9 |
+
+Ours is far too rough at a few metres (relief over 8 m five times the cliffs’ lidar, a spectrum much too flat), partly the height field’s vertical faces at 0.5 m; the needles are thin blocks left standing. The measure has to be split by kind of ground (wall, apron, bench, floor) before it can say more.
+
+## How long it took
+
+On the desktop (RTX 5090, 16 cores): `walls.py` over a 600 m square at 0.5 m, 75 to 125 seconds; a 120 m wall volume at 0.2 m, 25 seconds; its mesh in Houdini, about two minutes; a clay frame in Karma XPU at 1920 x 1080 and 32 samples, 30 seconds. The light over the game’s 2,049² heights, 20 seconds.
+
+## What failed, and why
+
+- **Curtains.** The layout’s first walls were the run from the floor read through the column, with billow noise bitten out and ridged noise as flutes. Erosion rounded the flutes into evenly spaced folds ending in wax cones: curtains, not rock. Rock breaks along joints; the walls are now made that way.
+- **Ribs on the faces.** A height field at 0.5 m cannot draw an 85° face running across its grid: each cell is a riser, and the faces read as organ pipes. Faces near a camera are meshes from a volume; the height field keeps the far land and the game.
+- **Flutes from the grid.** With the faces as meshes, a 1 m flute ran down every face: the brink line was the edge of a mask on the grid, a staircase of the grid’s period, and an 85° face turns a 0.1 m wobble in plan into a flute down the whole wall. The brink line is now softened over a metre.
+- **Laminae too small to see.** Thin beds of about half a metre cannot live in a 0.5 m height field on an 85° face (seven samples over 40 m of height), and recesses of a voxel or two vanish on a 40 m face. The faces need structure a few metres across: partings and fallen slabs.
+- **Detail only at the top and foot of a face.** The volume first added its detail where the vertical distance to the height field was under 4 m; on an 85° face that is a sliver at the top and the foot. It now judges depth across the face.
+- **Melted wax** (open). Recesses applied to the height field’s vertical distance, scaled by a slope that varies smoothly, round every edge into bulbs. Next: each hard bed as a horizontal signed distance, rock where the distance inside its brink is more than its face profile and its recesses, with the ground, benches and tops from a height field with the faces taken out.
+- **Light from behind the camera.** The first frames of the wall had the sun behind the camera, the flattest light there is; relief disappears. The wall shot is lit across the face.
+- **A black sky.** Karma’s distant light reads its intensity as radiance over the sun’s half-degree disc unless `normalize` is on; the sun was 30 times too dim and the sky lit everything. The clay frames set `normalize`, and expose on the ground only.

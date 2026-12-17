@@ -1,0 +1,120 @@
+{
+ "about": "Tatooine's land: the numbers scripts/houdini/tatooine/ reads. Metres, degrees; bearings clockwise from north.",
+ "mouth": {
+  "window": [
+   3976,
+   776,
+   2048
+  ],
+  "cell": 1.0,
+  "crop": [
+   4950,
+   1300,
+   600
+  ],
+  "cropCell": 0.5,
+  "note": "the canyon mouth in layout v2 is about (5280, 1540); the tile is centred on (5000, 1800)"
+ },
+ "windMs": 6.0,
+ "walls": {
+  "joints": [
+   {
+    "bearing": 33.0,
+    "spacing": 1.0,
+    "spread": 0.55
+   },
+   {
+    "bearing": 118.0,
+    "spacing": 1.5,
+    "spread": 0.6
+   },
+   {
+    "bearing": 74.0,
+    "spacing": 2.8,
+    "spread": 0.7,
+    "patchy": true
+   }
+  ],
+  "fineJoints": 0.32,
+  "standShare": [
+   0.35,
+   0.9
+  ],
+  "missingAtBrink": 0.14,
+  "fineMissing": 0.2,
+  "gullyChance": 0.3,
+  "apronDeg": [
+   32.0,
+   37.0
+  ],
+  "apronFeed": [
+   0.12,
+   0.65
+  ],
+  "rillDepthM": [
+   0.06,
+   0.45
+  ],
+  "laminaM": [
+   0.12,
+   2.5
+  ],
+  "laminaRecessM": 0.7,
+  "brinkRoundM": [
+   0.06,
+   1.0
+  ],
+  "blockDrop": 0.05,
+  "jointGrooveM": [
+   0.25,
+   1.6
+  ]
+ },
+ "wallsNear": {
+  "voxelM": 0.2,
+  "keepPolygonsPercent": 25,
+  "undercutM": [
+   0.3,
+   2.0
+  ],
+  "undercutHighM": [
+   0.6,
+   3.0
+  ],
+  "spallCellM": 2.5,
+  "spallDeepestM": 0.45
+ },
+ "targets": {
+  "about": "what real ground of the same kind measures (measure.py on USGS 3DEP 1 m lidar); natural ground must hold the floor values",
+  "floor": {
+   "reliefRms1mM": 0.02,
+   "reliefRms8mM": 0.2,
+   "needlesOver15m": 0,
+   "gridBiasMax": 1.1
+  },
+  "cliffs": {
+   "source": "USGS_1M_12_x51y425_UT_StatewideSouth_2020_A20, window centre (7200, 1800) 1200 m",
+   "relief2m": 0.191,
+   "relief8m": 1.058,
+   "relief64m": 5.84,
+   "slopeP50": 4.6,
+   "slopeP90": 38.1,
+   "slopeP99": 75.7,
+   "band32to37Percent": 7.4,
+   "band75to90Percent": 1.1,
+   "gridBias": 1.008,
+   "drainageKmPerKm2": 21.99,
+   "spectrumSlope": 4.0
+  },
+  "shale": {
+   "source": "the same tile, window centre (7100, 5600) 1200 m",
+   "relief2m": 0.023,
+   "relief8m": 0.154,
+   "relief64m": 1.07,
+   "slopeP99": 26.0,
+   "gridBias": 0.99,
+   "drainageKmPerKm2": 17.83,
+   "spectrumSlope": 4.46
+  }
+ }
+}
