@@ -21,9 +21,9 @@ python walls3d.py WORK --box X0,Z0,X1,Z1 --voxel 0.2 --out VOL.npz
 hython wallmesh.py VOL.npz OUT.usd --reduce 35
 ```
 
-`walls3d.py` (venv, numba) fills a density volume across each hard bed from its signed distance in plan (`walls3d.py:130`, `density`): rock where the distance inside the brink is more than the bed’s face profile at that height, less what has come away. What comes away, by rule: partings 1.5 to 12 m apart, each a notch 0.3 to 1.2 m high and up to 1.5 m deep, open along 60% of a face (`walls3d.py:111`); slabs fallen from between two partings, in cells about 7 m across, three in ten gone to their own depth up to 0.6 m (`walls3d.py:93`); chips up to 0.25 m over a quarter of a face (`walls3d.py:73`); and under every hard bed the soft bed cut back 0.3 to 2 m, the overhang that makes a caprock read as one. Pieces not joined to the rest are removed.
+`walls3d.py` (venv, numba) fills a density volume across each hard bed from its signed distance in plan (`walls3d.py:130`, `density`): rock where the distance inside the brink is more than the bed’s face profile at that height, less what has come away. What comes away, by rule: partings 1.5 to 12 m apart, each a notch 0.3 to 1.2 m high and up to 1.5 m deep, open along 60% of a face (`walls3d.py:47` for the numbers, `:111` for the partings); slabs fallen from between two partings, in cells about 7 m across, three in ten gone to their own depth up to 0.6 m (`walls3d.py:93`); chips in cells about 1.5 m across, flattened along the beds, each gone up to 0.25 m or not at all (`walls3d.py:73`); and under every hard bed the soft bed cut back 0.3 to 2 m, the overhang that makes a caprock read as one. Pieces not joined to the rest are removed.
 
-`wallmesh.py` brings it into Houdini and back out (`wallmesh.py:34` to `51`): a volume from the array, **Convert Volume** at iso 0.5, **PolyReduce 2.0** to the share asked (35% by default), **Normal** on points with a 35° cusp, then `pxr` writes the mesh with `orientation = leftHanded`, because Houdini winds polygons clockwise seen from outside and USD’s default is the other way (`wallmesh.py:70`). The land’s mesh leaves a hole under the box.
+`wallmesh.py` brings it into Houdini and back out (`wallmesh.py:35` to `51`): a volume from the array, **Convert Volume** at iso 0.5, **PolyReduce 2.0** to the share asked (35% by default), **Normal** on points with a 35° cusp, then `pxr` writes the mesh with `orientation = leftHanded`, because Houdini winds polygons clockwise seen from outside and USD’s default is the other way (`wallmesh.py:73`). The land’s mesh leaves a hole under the box.
 
 Numbers (proven): a 120 m box at 0.2 m is 314 million voxels; the volume takes 25 s and the mesh about two minutes. The manager’s check (`M/notes/check/tat-land.md`) asked for the front 2 m of a face seen by `wall` and `walk` at 0.1 m as a narrow-band distance field, 0.4 m behind it: a 0.4 m voxel cannot hold beds or joints under about 1 m (planned).
 
@@ -65,13 +65,13 @@ Poly Haven’s licence page says every asset is CC0 and no credit is required ([
 
 ### One colour for all (in test)
 
-Scans of nine cliffs from four countries have nine colours, and a wall made of them would look patched. `texprep.py` moves each to the rock it stands for, keeping its grain:
+Scans of nine cliffs from several countries have nine colours, and a wall made of them would look patched. `texprep.py` moves each to the rock it stands for, keeping its grain:
 
-1. Everything green is taken out: in log colour ratios, rock has red over green and green over blue above zero; moss, grass and lichen have red over green at or below zero, grey-blue stains green over blue at or below zero (`texprep.py:103`). Those texels take the local rock’s values round them.
+1. Everything green is taken out: in log colour ratios, rock has red over green and green over blue above zero; moss, grass and lichen have red over green at or below zero, grey-blue stains green over blue at or below zero (`texprep.py:108`). Those texels take the local rock’s values round them.
 2. Each texel is split into log luminance and two log colour ratios (`texprep.py:106`). Their mean and spread are moved to the target’s, and the scan’s fine variation is kept (`texprep.py:139`, `move`, never more than three spreads).
 3. The linear mean is then put exactly on the target, since the mean of exp(log) is above exp of the mean log (`texprep.py:153`).
 
-Targets, linear albedo (`texprep.py:28`): limestone (0.347, 0.309, 0.262), the surfaces lane’s `limestone_cap` as it renders, log-luminance spread 0.22, its colour spread floored by us so the rock is not one paint; sandstone (0.40, 0.29, 0.19), ours, from two Sidi Bouhlel photographs and the land’s old base colour. The same move is how the models lane recolours scanned stones to the bed they fell from ([placing](placing.md)). The surfaces lane holds each bed’s colour, so a wall and the stones under it share it.
+Targets, linear albedo (`texprep.py:24` to `31`): limestone (0.347, 0.309, 0.262), the surfaces lane’s `limestone_cap` as it renders, log-luminance spread 0.22, its colour spread floored (ours) so the rock is not one paint; sandstone (0.40, 0.29, 0.19), ours, from two photographs of Sidi Bouhlel (the canyon in Tunisia where the films’ Jundland scenes were shot) and the land stand-in’s base (0.42, 0.29, 0.19). The same move is how the models lane recolours scanned stones to the bed they fell from ([placing](placing.md)). The surfaces lane holds each bed’s colour, so a wall and the stones under it share it.
 
 ### The close-up layer (in test)
 

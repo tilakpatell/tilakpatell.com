@@ -85,7 +85,7 @@ A trap to check: the walls’ displacement is a PNG (`disp_8k.png`, `long_publis
 - Set **`lumacoeffs` to (0, 0, 0)**, so the blend does not weigh by brightness and every map (colour, height, roughness) blends at the same places.
 - Set **`falloffcontrast` to 4**. Under 1 the blend is soft and averages two reliefs to half their depth in bands along every hexagon edge: flat stripes, the wax look in a pattern.
 - `falloff` 0.25; `rotationrange` per surface (ripples turn only a few degrees, stones freely); `tiling` 1 / tile size in metres.
-- Texture coordinates from world position: (x, −z), so they run east and north (`library.py:74`).
+- Texture coordinates from world position: (x, −z), so they run east and north (`library.py:74`). **A precision risk** (found by reading, not seen yet): the plan says textures read an `st` primvar in metres from the patch’s own corner, not world position (`M/PLAN.md`, “The frame”), because between 4 and 8 km from the origin a float32 position moves in steps of about 0.5 mm, which is one texel of these tiles. The mouth is about 5 km out. If close-up grain looks blocky or shimmers, this is the first suspect; the fix is an `st` in metres from the tile’s own corner.
 - **Not for rippled sand or jointed rock**: a hexagon edge cuts a ripple crest or a joint in a straight line. Those are laid as one bent tiling ([ground up close](ground.md)).
 
 ## Blending layers (in test)

@@ -69,7 +69,7 @@ Tatoo II leads Tatoo I by 2.6° (`binary`), so it sets first. At noon the sky ad
 
 `aerial.py` (venv) writes, for a camera height, a table of what the air between the camera and a point adds and takes away, by direction and distance (0, then 10 m to 400 km, log-spaced): `aerial-<setting>-<height>m.npz`, made at 0.3, 1.7, 30, 120 and 2,000 m. `apply_aerial.py` looks up every pixel of a frame by its direction and depth: L = L_land × T + L_air. Higher orders enter as an even glow from the mean light round each height, scaled so that looking out to space the table gives the dome itself, so the far land meets the horizon without a step. **Not held**: the shade of the land on the air; a canyon’s shadowed air is lit as open air.
 
-Done after the render, not in it, because Karma’s volumes over 400 km would cost minutes a frame for the same answer. It needs a depth pass: `Pz` with Karma’s default settings ([rendering](rendering.md)). The same tables are what the website uses (`src/tatooine/air/aerial.js`, [faster](faster.md)).
+Done after the render, not in it, because Karma’s volumes over 400 km would cost minutes a frame for the same answer. It needs a depth pass: `Pz` with Karma’s default settings ([rendering](rendering.md)). The website does not read these tables: its own aerial perspective (`src/tatooine/air/aerial.js` on `main`) uses the closed form of the same single-scattering sum, L = L₀T + (S/σ)(1 − T), over the air numbers in `src/tatooine/sky/air.js`, which the recipe also starts from. So the game and the frames share their air, not their code ([faster](faster.md)).
 
 ## Blown sand (in test)
 

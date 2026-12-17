@@ -11,7 +11,7 @@ Part of [Houdini, step by step](README.md). Everything on Tatooine was made by s
 
 ## The line every job starts with (proven)
 
-The PC is shared by about ten sessions and by the owner, whose own use comes first. On 17 December four jobs at normal priority took the processor from the others and stopped a set of renders. From then on every Python, `hython`, `husk` or Blender job starts below normal priority with four threads. In Git Bash:
+The PC is shared by about ten sessions and by the owner, whose own use comes first. On 17 December four of the lanes’ jobs ran at normal priority, took the processor from the rocks, and the five judged shots were stopped because the PC was too busy (`M/PLAN.md`). From then on every Python, `hython`, `husk` or Blender job starts below normal priority with four threads. In Git Bash:
 
 ```bash
 OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 NUMBA_NUM_THREADS=4 HOUDINI_MAXTHREADS=4 nice -n 10 hython script.py ...
@@ -35,7 +35,7 @@ python -I C:\houdini-space\tools\take_place.py status
 
 `stage/render.py:461` shows the use: each `husk` call is wrapped by `take_place.py`, and several frames in a row become one job (`take_place.py ... -- <a script>` round `render.py --held`).
 
-**What failed.** Lanes first wrote their own locks. On 17 December three such scripts took places from jobs still running, because Windows does not know a process number written by Git Bash, and one left a place with no name in it, which shut a third of the queue for an hour. A render once took a place on the card and then waited eight minutes for the processor, holding the place. So: the shared tool only, and it waits before it takes the place.
+**What failed.** Lanes first wrote their own locks. On 17 December three such scripts took places from jobs still running, because Windows does not know a process number written by Git Bash, and one left a place with no name in it, which shut a third of the queue for an hour. The scene lane also once held a place on the card while its job waited for the processor. So: the shared tool only, and it waits before it takes the place.
 
 ## What starts slowly (proven)
 
@@ -59,23 +59,23 @@ So the rules that matter for a Houdini lane:
 
 Python loops over points are slow; whole buffers are not.
 
-- **A height field from numpy**: make a `heightfield` SOP at the right size and cell, then a Python SOP that calls `prim.setAllVoxelsFromString(buf)` for each layer, the buffers parked in `hou.session` (`land/hf.py:30`). Back out: `np.frombuffer(prim.allVoxelsAsString(), np.float32).reshape(r[1], r[0]).T` (`hf.py:76`). Houdini’s voxel order is x fastest, so the array is transposed both ways.
-- **A volume from numpy**: `hou.Geometry().createVolume(nx, ny, nz, bbox)` and `setAllVoxelsFromString`, saved as `.bgeo.sc` and read by a File SOP (`land/wallmesh.py:34`).
+- **A height field from numpy**: make a `heightfield` SOP at the right size and cell, then a Python SOP that calls `prim.setAllVoxelsFromString(buf)` for each layer, the buffers parked in `hou.session` (`land/hf.py:26` to `44`). Back out: `np.frombuffer(prim.allVoxelsAsString(), np.float32).reshape(r[1], r[0]).T` (`hf.py:76`). Houdini’s voxel order is x fastest, so the array is transposed both ways.
+- **A volume from numpy**: `hou.Geometry().createVolume(nx, ny, nz, bbox)` and `setAllVoxelsFromString`, saved as `.bgeo.sc` and read by a File SOP (`land/wallmesh.py:35`).
 - **Points from numpy**: `geo.createPoints(...)` then `setPointFloatAttribValues('orient', array.ravel().tolist())` for each attribute (`placement/settle.py:66`).
-- **A mesh out of Houdini**: `geo.pointFloatAttribValuesAsString('P')` into numpy, then `pxr` writes the USD (`land/wallmesh.py:52` to `76`). This keeps the USD exactly as we want it: Y up, metres, our prim path, our custom data.
+- **A mesh out of Houdini**: `geo.pointFloatAttribValuesAsString('P')` into numpy, then `pxr` writes the USD (`land/wallmesh.py:54` to `76`). This keeps the USD exactly as we want it: Y up, metres, our prim path, our custom data.
 
 ## Errors and their cures
 
 | seen | cause | cure |
 | --- | --- | --- |
-| `hou.OperationFailed: The attempted operation failed. Error while cooking.` with nothing else | a node deep in the network failed; the exception does not say which | catch it and print `n.errors()` for every child (`models/rocks.py`, round its `mark.cook`); `land/hf.py:71` checks `node.errors()` after every cook |
+| `hou.OperationFailed: The attempted operation failed. Error while cooking.` with nothing else | a node deep in the network failed; the exception does not say which | catch it and print `n.errors()` for every child (`models/rocks.py:623`); `land/hf.py:71` checks `node.errors()` after every cook |
 | an erosion mask had no effect | the erosion nodes read masks from their second input only | wire the masks to input 1 (`land/hf.py:47`) |
 | `ModuleNotFoundError: No module named 'pxr'` | `pxr` is in `hython`, not in the venv | write USD from `hython` |
 | a numba step crawls in `hython` | `hython` has no numba; the code falls back to plain loops | run it in the venv and hand over `.npz` |
 | a rock lay on its side | the PLY importer took Z as up | import with forward −Z, up Y; or write USD, which carries its own up axis (`docs/worldmaking/models.md` on the models branch) |
-| the USD failed to write | a hyphen in a prim name (`cap-01`) | `Tf.MakeValidIdentifier(name)` (`placement/usd.py:39`) |
+| the USD failed to write | a hyphen in a prim name (`cap-01`) | `Tf.MakeValidIdentifier(name)` (`placement/usd.py:42`) |
 | Blender would not start from a script | `powershell -File` read `--source` as one of its own parameters | pass the command quoted through `-Command` |
 | Windows said access is denied when publishing | a render had the file open | retry the rename for up to a minute (`M/PLAN.md`, “To publish”) |
 | a still came out as a sequence | `husk` renders every frame stored in the USD | `--frame 1 --frame-count 1` |
 | a render went to the processor | the card was full and Karma XPU fell back to its Embree device | `KARMA_XPU_DISABLE_EMBREE_DEVICE=1` |
-| PolyReduce’s target menu has another name in this build | `target` or `reductiontarget` | try both, as `walls/long_prep.py:99` does |
+| PolyReduce’s target menu has another name in this build | `target` or `reductiontarget` | try both, as `walls/long_prep.py:101` does |

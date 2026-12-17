@@ -20,9 +20,9 @@ Part of [Houdini, step by step](README.md). How the form of the ground is made, 
 
 ## A height map from a solve (in test)
 
-Tatooine has no real elevation data, so its land is solved from causes. The decision, and why: a noise height map with erosion on top was the 16 December bake, and its cliffs read as noise. Real plateaus like the Tunisian ones round Tamerza and Mides, where the films were shot, are hard beds over soft ones cut by rivers, so the land is built that way.
+Tatooine has no real elevation data, so its land is solved from causes. The decision, and why: a noise height map with erosion on top was the 16 December bake, and its cliffs read as noise. The plateaus round Tamerza and Mides in Tunisia, the real places the Jundland is modelled on (`layout.py:9`), are hard beds over soft ones cut by rivers, so the land is built that way.
 
-1. **The column** (`layout.py:46`, `COLUMN`): fifteen beds from the bottom up, each `(thickness m, angle its face stands at in degrees, hardness 0 to 1, name)`. The caprock is `(48, 82, 0.95)`, a marl `(30, 33, 0.18)`. Hard beds stand as cliffs, soft ones as slopes. A tilt (the beds dip gently south-west) is added to every height before the column is read.
+1. **The column** (`layout.py:46`, `COLUMN`): fifteen beds from the bottom up, each `(thickness m, angle its face stands at in degrees, hardness 0 to 1, name)`. The caprock is `(48, 82, 0.95)`, a marl `(30, 33, 0.18)`. Hard beds stand as cliffs, soft ones as slopes. The beds dip gently under the plateau: a tilt of −0.0013 times the layout’s raw slope field plus a slow wander of 10 m over 7 km, is added to every height before the column is read (`layout.py:176`).
 2. **The drainage** (`layout.py:261`, `evolve`): a stream-power model on a 1,025² grid (24 m a cell over 24,576 m, `LEM = 1025`), after Braun and Willett: every step fills pits (`_flood`), finds each cell’s receiver with a jittered steepest descent (`_receivers`, jitter 0.6 to 1.4 so channels do not follow the grid), and cuts by `K A^m S` with m = 0.45 (`_cut`). It takes about 20 minutes and is cached as `net.npz`, so the walls can be made again in seconds.
 3. **What every point knows**: which canyon it is in, and how far it stands from the nearest floor, measured along the column. Every wall is read from that.
 
@@ -53,11 +53,11 @@ python walls.py --window X0,Z0,SIZE --cell 0.5 --out DIR --net NET.npz --recipe 
 ```
 
 - **Joints**: two or three sets at the recipe’s bearings, 33°, 118° and a patchy 74° (`recipes/tatooine/land.json`, `walls.joints`), spaced lognormally about a middle tied to the bed’s thickness. The manager’s rule for that middle (`M/notes/check/tat-land.md`): s = 4.5 t / (6.8 + t) metres for a bed t metres thick, so 0.3 m in a 0.5 m bed and 1.2 m in a 2.5 m bed, from fifteen Moenkopi sandstone beds with a loose fit (R² 0.56), so photographs overrule it.
-- **A block stands whole or is gone** (`walls.py:136`, `standing`): it stands when a share of it, drawn per block between 0.35 and 0.9 (`standShare`), lies behind the smooth line the drainage gives. Slivers thinner than a metre or a fifth of the bed are removed: they would fall.
+- **A block stands whole or is gone** (`walls.py:136`, `standing`): it stands when a share of it, drawn per block between 0.35 and 0.9 (`standShare`), lies behind the smooth line the drainage gives. Pieces too small to stand are removed: a piece smaller than 12 m², or than six tenths of the bed across squared, would fall (the land page, “Pillars on nothing”).
 - **The brink line is a signed distance softened over a metre** (`walls.py:148`, `signed`). A joint drawn on a grid is a staircase with the grid’s period, and through an 85° face a 0.1 m wobble in plan becomes a flute down the whole wall.
 - **Soft beds** climb from the foot of the next cliff at their own angle; where they do not reach the brink below, a bench is left: the `ledge` mask.
 - **Aprons** of fallen rock lie only where they join the foot of their wall, at most 55% of the wall’s height, concave from about 38° to 26° (`apronDeg`, `apronFeedMax`). Before that rule, a thin ledge standing as scattered blocks got the caprock apron’s height, up to 60 m, as one-cell spikes: 62 needles in a 600 m crop.
-- **Every distance is Euclidean** (scipy’s distance transform, `walls.py:235`), so nothing lines up with the grid.
+- **Every distance is Euclidean** (scipy’s distance transform, `walls.py:237`), so nothing lines up with the grid.
 
 Timing (proven): 75 to 125 s for a 600 m square at 0.5 m.
 
@@ -81,10 +81,10 @@ Three rules, each learnt the hard way.
 hython usd_tile.py OUT/share [--step 1]
 ```
 
-- Quads over the samples (`usd_tile.py:47`), wound to face up, subdivision `none`, vertex normals from the height’s gradient, `st` 0 to 1 east and north so the EXRs map straight on, and **every mask as a vertex primvar of the same name** (`wind` as `float2`), so a material reads `geompropvalue` without a texture ([materials](materials.md)).
+- Quads over the samples (`usd_tile.py:42`), wound to face up, subdivision `none`, vertex normals from the height’s gradient, `st` 0 to 1 east and north so the EXRs map straight on, and **every mask as a vertex primvar of the same name** (`wind` as `float2`), so a material reads `geompropvalue` without a texture ([materials](materials.md)).
 - It is written beside the old file and renamed over it (`os.replace`), so a render never reads half a file.
 - The 2,049² tile with fourteen primvars is a 370 MB `land.usd` (measured in `M/land/mouth/`). The `.npy` set beside it is 16.8 MB a mask.
-- **A precision trap** (in test): `usd_tile.py` writes region coordinates straight into float32 points. At 5 km from the region’s centre a float32 can only take steps of about 0.5 mm, and one pixel of the `ground` shot is 0.23 mm of ground. The plan’s rule is to keep points near the thing’s own origin and put it in place with a double-precision translate (`M/PLAN.md`, “The frame”). The town and the wear tool keep it; the land tile does not yet. Its 1 m mesh does not show it, but a finer close mesh would.
+- **A precision trap** (in test): `usd_tile.py` writes region coordinates straight into float32 points. Between 4 and 8 km from the coordinates’ origin a float32 can only take steps of 2^−11 m, about 0.5 mm (the mouth tile is centred near (5,000, 1,800)), and one pixel of the `ground` shot is 0.23 mm of ground. The plan’s rule is to keep points near the thing’s own origin and put it in place with a double-precision translate (`M/PLAN.md`, “The frame”). The town and the wear tool keep it; the land tile does not yet. Its 1 m mesh does not show it, but a finer close mesh would.
 
 ## Light maps (proven)
 

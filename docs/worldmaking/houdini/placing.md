@@ -2,7 +2,7 @@
 
 Part of [Houdini, step by step](README.md). How a million stones, blocks and plants are put where their causes left them, rested on the ground and on each other, and handed to Karma as instances with light copies for distance. The placement lane’s own page is [placement](../placement.md) (fuller on `claude/tatooine-placement-fee6e0`); references here are to `scripts/houdini/world/placement/` on that branch, with the numbers in `recipes/tatooine/placement.json`.
 
-**Where it stands, 17 December.** The mouth tile is placed (`M/placement/mouth/`, 1,212,306 instances, 48 MB `mouth.usd`, under five minutes). Stones near the three low cameras are laid on the 5 mm ground patches. The models they instance are still stand-in rocks for most families, so a frame cannot yet be judged on the stones’ look; the laying is **proven by measurement**, the look **in test**.
+**Where it stands, 17 December.** The mouth tile is placed (`M/placement/mouth/`, 1,212,306 instances, 48 MB `mouth.usd`, under five minutes). Stones near the three low cameras are laid on the 5 mm ground patches. The laying is **proven by measurement**; the stones’ look depends on the scanned models now going in, and is **in test**.
 
 ## The idea: by cause, never by noise
 
@@ -51,8 +51,8 @@ A stone on the ground has sunk by a share of its height that depends on what it 
 `usd.py` (`hython`) writes one **PointInstancer** a model at `/World/Placed/<tile>/<model>` (`M/PLAN.md`’s prim paths). A PointInstancer is one USD prim that draws one prototype at many points; Karma keeps one copy of the mesh on the card however many times it is drawn.
 
 - Its one prototype references the model’s own file, with a translate that puts the bottom centre of its box at the origin and a −90° turn about X when the file is Z-up, both as `protos.py` measured them.
-- Per instance: `positions` (float32), `orientations` (`quath`), `scales`, and the primvars `size` and `sink`, so a material can darken a buried foot.
-- Model names pass through `Tf.MakeValidIdentifier` (`usd.py:39`): a hyphen in `cap-01` once broke the write.
+- Per instance: `positions` (float32), `orientations` (`quath`), `scales`, and `primvars:size` and `primvars:sink` (`usd.py:60`), so a material can read a stone’s size and how deep it sits. **A trap, found by reading**: they are made with `CreateAttribute`, which sets no interpolation, and a primvar with none is `constant`: one value for the whole instancer, not one an instance. Make them with `UsdGeom.PrimvarsAPI(inst).CreatePrimvar(name, type, UsdGeom.Tokens.vertex)` before any material relies on them. Not yet tested in a frame.
+- Model names pass through `Tf.MakeValidIdentifier` (`usd.py:42`): a hyphen in `cap-01` once broke the write.
 - The old file is moved to `old/` before the new one is renamed in.
 
 **The precision trap again** (in test): positions are region coordinates in float32 (`usd.py` docstring). At 5 km out that is 0.5 mm steps, fine for a stone’s place but not for a stone sitting 2.7 mm into a 5 mm patch. Place each tile’s instancer under an Xform with a double-precision translate to the tile’s centre, and write positions from there.
@@ -63,7 +63,7 @@ A stone on the ground has sunk by a share of its height that depends on what it 
 
 ## The site
 
-`merge.py` also writes `instances.bin` and `instances.json` for the website: per instance its model, position, turn and size, packed. The game draws them with three.js instancing. How much of the million it can carry is open ([faster](faster.md)).
+`merge.py` also writes `instances.bin` and `instances.json` for the website: eleven little-endian float32 numbers an instance (44 bytes; `merge.py:43`), so the mouth’s 1,212,306 are about 53 MB. The game’s ground already reads an `instances.bin` (`src/tatooine/land/ground.js:85` on `main`). How many of the million it can draw on a laptop is not measured ([faster](faster.md)).
 
 ## For another world
 

@@ -58,7 +58,7 @@ python ground.py ground walk wall [--size 40] [--cell 0.005] [--ahead 18]
 
 - The window is centred 18 m in front of the camera (`ground.py:75`); 40 m at 5 mm is 8,001² samples, the land’s height by a cubic spline (`ground.py:85`).
 - **Each surface is laid in its own way** (`ground.py:135`, `_lay`): sand as one tiling turned to the patch’s mean wind and bent gently (0.25 m over 3 to 12 m), because hexagons would cut ripple crests in straight lines; stone in random hexagons that turn freely; the cap as one bent tiling, because a joint cut at a hexagon’s edge would show. Inside a hexagon the tile is its own; near the edges the higher of two shows.
-- **Surfaces meet by height.** Each surface’s height is lifted by its mask (the land’s 1 m masks by a cubic spline, their edges moved by noise from 8 cm to 6 m, `ground.py:263`), and the highest shows over 2 mm. So sand fills the lows between stones; a border is never a cross-fade.
+- **Surfaces meet by height.** Each surface’s height is lifted by its mask (the land’s 1 m masks by a cubic spline, their edges moved by noise from 8 cm to 6 m, `ground.py:264`), and the highest shows over 2 mm. So sand fills the lows between stones; a border is never a cross-fade.
 - Placement’s contact maps add fines at stones’ feet, sand tails in their lee, mounds round shrubs, and hollows where floods scoured (`ground.py:233`).
 
 Out, per shot: `height.npy` (256 MB), `albedo.png`, `rough.png`, `which.png` (which surface shows), `ground.json` (the window: sample (r, c) at east = eastM + c·cellM, north = northM + sizeM − r·cellM). About 1.2 GB a shot with the texture caches.

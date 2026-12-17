@@ -56,7 +56,7 @@ Most of the work is not done in Houdini’s node graph at all. Fields, solves an
 
 | program | has | does not have | used for |
 | --- | --- | --- | --- |
-| `hython` (Houdini 22.0.508’s own Python 3.13) | `hou`, `pxr`, OpenImageIO | numba (`pack.py` in placement falls back to plain loops when it is missing) | anything that cooks nodes, writes USD with `pxr`, or reads EXR with OpenImageIO |
+| `hython` (Houdini 22.0.508’s own Python) | `hou`, `pxr`, OpenImageIO | numba (`pack.py` in placement falls back to plain loops when it is missing) | anything that cooks nodes, writes USD with `pxr`, or reads EXR with OpenImageIO |
 | the terrain venv, `C:\Users\tilak\houdini-terrain\venv\Scripts\python.exe` | numpy, scipy, numba, Pillow | `pxr` (three lanes hit `No module named 'pxr'` on 17 December) | layouts, walls, masks, surfaces, the sky’s solve, placement’s laying |
 | Blender 5.2 (`blender -b --python`) | `bpy`, Cycles | Karma | scanned stones and plants, baking maps, turntables (the models lane) |
 
