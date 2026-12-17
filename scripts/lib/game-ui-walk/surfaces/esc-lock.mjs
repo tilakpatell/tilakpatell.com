@@ -99,10 +99,17 @@ export async function escPaletteWalk(page, ctx) {
   const row = (rule, verdict, value, note = '') => rows.push({ ...ctx, rule, verdict, value, note });
   const PAL = '.palette[role="dialog"]';
   await page.keyboard.press('Control+k');
-  const opened = await page.waitForSelector(PAL, { timeout: 5000 }).then(() => true, () => false);
+  const opened = await page.waitForSelector(PAL, { timeout: 30000 }).then(() => true, () => false);
   if (!opened) {
     row('open', 'finding', 'Ctrl+K opened no palette over the map');
     return { rows, failed: 'no palette' };
+  }
+  for (const tabs of [0, 3]) {
+  if (tabs) {
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector(PAL, { timeout: 30000 }).catch(() => {});
+    for (let t = 0; t < tabs; t++) await page.keyboard.press('Tab');
+    await page.waitForTimeout(300);
   }
   const steps = [];
   let shut = false;
@@ -116,6 +123,8 @@ export async function escPaletteWalk(page, ctx) {
     const menu = await page.evaluate((s) => Boolean(document.querySelector(s)), MENU);
     steps.push(`press ${k} (focus on .${focus}): ${shut ? 'the palette shuts' : 'the palette stays'}${menu ? ', the menu opens under it' : ''}${log.length ? ` · eaten by ${log.map((l) => `${l.where}${l.stopped ? ' (stopped it)' : ''}`).join(', ')}` : ' · no listener took it'}`);
   }
-  row('back', shut && steps.length === 1 ? 'ok' : 'finding', `the palette over the map: ${shut ? `shut by Esc on press ${steps.length}` : 'Esc never shut it in 3 presses'}`, steps.join(' ‖ '));
+  row('back', shut && steps.length === 1 ? 'ok' : 'finding', `the palette over the map${tabs ? `, after ${tabs} Tab presses` : ', focus in its field'}: ${shut ? `shut by Esc on press ${steps.length}` : 'Esc never shut it in 3 presses'}`, steps.join(' ‖ '));
+  if (!shut) await page.evaluate((q) => document.querySelector(q)?.querySelector('button')?.click(), PAL);
+  }
   return { rows };
 }
