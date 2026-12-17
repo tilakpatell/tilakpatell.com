@@ -48,13 +48,34 @@ def faces(tile, P):
     return x, z, tile.H[r, c], w[r, c], tile.m['bed'][r, c] if 'bed' in tile.m else np.zeros(r.size)
 
 
+def bed_limits(beds, P):
+    """The largest block each bed can drop, metres, by index. A hard bed parts
+    along joints spaced about as far apart as the bed is thick (Price and
+    Cosgrove; Ladeira and Price, 1981), so its blocks are as big as the bed,
+    to the recipe's largest; a soft bed (shale, marl) breaks into chips and
+    flakes of a few centimetres to a few tens."""
+    lim = {}
+    for b in beds:
+        t = b['topM'] - b['bottomM']
+        if b.get('hardness', 0.5) >= P.get('hardMin', 0.5):
+            lim[b['index']] = float(np.clip(t * P.get('jointPerThickness', 0.8), P['dmin'] * 4, P['dmax']))
+        else:
+            lim[b['index']] = P.get('softMaxM', 0.3)
+    return lim
+
+
 def block_limit(tile, bed, x, z, P):
-    """The largest block a face can drop, metres. From the land's `block` map
-    when it has one; else from the bed: each bed gets a joint spacing of its
-    own between the recipe's bounds, harder caprock beds (odd indices in the
-    stand-in) the larger."""
-    if 'block' in tile.m:
-        return np.maximum(tile.mask('block', x, z), P['dmin'] * 2)
+    """The largest block a face can drop, metres. From the bed at the face
+    when the land lists its beds (their thickness and hardness); else each bed
+    gets a joint spacing of its own between the recipe's bounds.
+
+    The land's `block` map lies on the talus, not the face: it is what the
+    land expects to find there, and the run is checked against it (see
+    `against_land`), not forced to it."""
+    beds = tile.meta.get('beds') if isinstance(tile.meta, dict) else None
+    if beds and isinstance(beds[0], dict) and 'topM' in beds[0]:
+        lim = bed_limits(beds, P)
+        return np.array([lim.get(int(b), P.get('softMaxM', 0.3)) for b in bed])
     lo, hi = P['bedJointM']
     h = (np.sin(bed.astype(np.float64) * 12.9898 + 78.233) * 43758.5453) % 1.0
     return lo + (hi - lo) * h
@@ -130,4 +151,25 @@ def fall(tile, rng, n, P, near=None):
               (z[i] < tile.z0 + 2) | (z[i] > tile.z0 + (tile.n - 3) * tile.cell)
         alive[i[out]] = False
     phi = np.degrees(np.arctan(tan_phi))
-    return dict(x=x, z=z, D=D, sx=fx[pick], sz=fz[pick], sh=h0, run=run, phi=phi, moving=alive)
+    return dict(x=x, z=z, D=D, sx=fx[pick], sz=fz[pick], sh=h0, run=run, phi=phi, moving=alive, bed=fbed[pick])
+
+
+def against_land(tile, x, z, D, cell=10.0, q=0.9):
+    """The run against the land's `block` map: in each cell of `cell` metres
+    that holds blocks, the size the land expects there beside the q-th
+    percentile of the blocks that came to rest in it. Returns (land, ours)
+    arrays over the cells, empty if the land has no map."""
+    if 'block' not in tile.m:
+        return np.zeros(0), np.zeros(0)
+    k = np.floor((x - tile.x0) / cell).astype(np.int64) * 100000 + np.floor((z - tile.z0) / cell).astype(np.int64)
+    land, ours = [], []
+    for key in np.unique(k):
+        s = k == key
+        if s.sum() < 20:
+            continue
+        bl = tile.mask('block', x[s], z[s])
+        if np.median(bl) <= 0:
+            continue
+        land.append(float(np.median(bl)))
+        ours.append(float(np.quantile(D[s], q)))
+    return np.array(land), np.array(ours)

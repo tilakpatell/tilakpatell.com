@@ -34,6 +34,7 @@ All in `scripts/houdini/world/placement/`. The numbers are in `scripts/houdini/w
 | `finish.py` | Python | settled and loose stones to the placement: sinks, `placed.npz`, `instances.bin`, the contact map |
 | `usd.py` | hython | point instancers at `/World/Placed/<tile>/<model>` |
 | `clay.py`, `tonemap.py` | hython, Python | a clay render (one grey, a sun and a sky) of a placement, from the eye and from straight above |
+| `photocount.py` | Python | counts the stones in a photograph taken straight down (scale from a thing of known size in it): sizes, stones a square metre, cover; draws its size curve beside a placement's |
 
 ### One apron, from the start
 
@@ -51,12 +52,12 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 
 ## Fallen rock
 
-**In:** the land's height, `rock` and `bed` masks, and `block` (the size of fallen blocks) when the land gives it. The stand-in has no `block`: each bed gets a joint spacing between `bedJointM`'s bounds.
+**In:** the land's height, `rock` and `bed` masks, and the land's list of beds (`meta.json`: each bed's top, bottom and hardness). The stand-in has no list: each bed gets a joint spacing between `bedJointM`'s bounds.
 
 **How:**
 
 1. *Faces.* A cell drops rock when it is steeper than `faceSlopeDeg` and barer than `faceRockMin`. It drops in proportion to its face area.
-2. *Sizes.* Each block's b axis is drawn from a power law, N(>D) proportional to D^-b, between `dmin` and the face's joint spacing. Rockfall inventories give b between 1.5 and 3; a surface count of talus gives a shallower b than the deposit as a whole, because fines fall between the blocks and out of sight. `b` is 1.8 until it is fitted to counts from photographs.
+2. *Sizes.* Each block's b axis is drawn from a power law, N(>D) proportional to D^-b, between `dmin` and the largest block its bed can drop. A hard bed (`hardness` of `hardMin` or more) parts along joints spaced about as far apart as the bed is thick, so its largest block is `jointPerThickness` of its thickness, to `dmax`; a soft bed (shale, marl) breaks into chips no bigger than `softMaxM`. The land's `block` map lies on the talus, not on the faces: it is what the land expects to find there, and the run is checked against it (`againstLandBlock` in `apron.json`: the land's size beside the 90th percentile of the blocks that stopped in each 10 m cell), not forced to it. Each block is given a model of its bed's family (caps from the caprocks, sandstone from the other hard beds; marl and shale from the soft ones when those models exist). Rockfall inventories give b between 1.5 and 3; a surface count of talus gives a shallower b than the deposit as a whole, because fines fall between the blocks and out of sight. `b` is 1.8 until it is fitted to counts from photographs.
 3. *Runout.* Every block starts on its face and steps downhill (on the land blurred by `pathSmoothM`, so it sees the slope and not each pit), keeping `momentum` of its direction and wandering by `wander`. It stops where its energy line, drawn from where it fell at the reach angle phi, meets the ground, and never on a slope over `reposeDeg`. phi is lower for bigger blocks, tan phi going as (D / `phiRefM`)^-`phiSizeExp`: so the apron is sorted, fine at its head and coarse at its toe, with the biggest blocks out on the floor beyond it (Evans and Hungr, 1993, give shadow angles of 22 to 30 degrees for the outermost blocks).
 4. *Laying.* Biggest first, each block rests on what is under the inner 80% of its footprint. One that would sit more than `perch` of its height above the ground rolls on downhill by its radius, up to `rollTries` times; one that finds no place is left out (it fell into a gap, out of sight).
 5. *Settling.* Blocks of `simMinM` and over go to Bullet, dropped `dropM` above where they were laid, turned at random with a tilt (`tiltSdDeg`) and a share on edge (`edgeShare`). They settle on the land's mesh and on each other until they sleep (`sleepS`), with sandstone's density and a rough friction. Smaller ones lie square to the ground where they were laid.
@@ -88,6 +89,8 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **The cause.** Wind takes the fines from between the stones of an old surface and dust settling under them lifts them, so one layer is left, packed until the stones touch, flattest face up, on silt. Heat and salt break the big ones down, so there are few.
 
 **How** (`pavement.py`, the recipe's `pavement` block): stones are dealt to reach `cover` with log-normal sizes (`d50`, `sigma`), and laid biggest first by `pack.py` with no perching, so a stone that falls on another slides aside to the nearest room (`slideTries`). The room it needs is `nest` of its width: rounded edges pass each other as real ones do. Each lies square to the ground with a small tilt (`tiltSdDeg`) and is sunk by `sink` of its height into the silt. Where: the land's `pavement` mask; on the stand-in, `--mask` takes the reg away from the washes and the rock.
+
+**The count it is fitted to.** `photocount.py` on the `ground` reference (`refs/ground/DesertPavementMojave2010.jpg`, public domain), scaled by the boot in it (about 11 cm across, so 0.0117 cm a pixel, good to some 15%): 1,383 stones a square metre with a b axis over 8 mm, 680 over 1 cm, 77 over 2 cm, 8 over 4 cm, the largest 6.4 cm; log-normal, d50 4.9 mm, sigma 0.63. The first patch (d50 3 cm) had five times the photograph's stones over 5 cm: the recipe now takes the photograph's d50 and sigma and its count over `dmin` (`perM2AboveMin`). Under `dmin` (8 mm) is half the photograph's cover: that gravel is the surface's own (the surfaces lane's displacement), not instances. The count's limits: the threshold misses grey stones as pale as the sand (the cover it gives, 35% over 2 mm, is low), and the watershed that parts touching stones cuts a few big ones in two.
 
 **Cost:** a 6 m square at 1 cm: 19,411 stones, 65% cover, laid in 6 s. A square metre of 3 cm pavement is about 540 stones: pavement is instanced only near the cameras (the ground and walk shots); farther out it is the surfaces lane's texture.
 

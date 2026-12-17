@@ -104,14 +104,20 @@ class Tile:
                   'deposit', 'varnish', 'fresh', 'shelter', 'bed', 'block', 'wind'):
             p = os.path.join(d, k + '.npy')
             if os.path.exists(p):
-                a = np.load(p)
-                masks[k] = a[::-1] if a.ndim == 2 else a[::-1, :, :]
-        cell = meta.get('step', meta.get('cell', 1.0))
+                a = np.load(p, mmap_mode='r')
+                if a.ndim == 3 and a.shape[0] == 2:      # wind: [2, n, n], x east and z north
+                    a = np.moveaxis(a, 0, -1)
+                masks[k] = np.ascontiguousarray(a[::-1])
+        cell = meta.get('cell', meta.get('step', 1.0))
         n = H.shape[0]
-        cx, cz = meta['centre']
-        half = cell * (n - 1) / 2
-        datum = meta.get('datumM', 0.0)
-        return cls(H + datum, masks, cx - half, cz - half, cell, meta)
+        if 'window' in meta:
+            x0, z0 = meta['window']['x0'], meta['window']['z0']
+        else:
+            cx, cz = meta['centre']
+            x0 = cx - cell * (n - 1) / 2
+            z0 = cz - cell * (n - 1) / 2
+        # heights are in the region's datum already (land's notes); a tile that says otherwise gives datumM
+        return cls(H + meta.get('datumM', 0.0), masks, x0, z0, cell, meta)
 
     @classmethod
     def _load_standin(cls, d, meta):

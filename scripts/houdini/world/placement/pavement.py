@@ -53,8 +53,12 @@ def where(tile, X, Z, use_mask):
 def build(tile, protos, R, box, rng, use_mask=False):
     P = R['pavement']
     x0, z0, size = box
-    d2 = P['d50'] ** 2 * math.exp(2 * P['sigma'] ** 2)
-    n = int(size * size * P['cover'] / (P['shape'] * d2))
+    if P.get('perM2AboveMin'):
+        # the count a photograph gave, stones larger than dmin a square metre (photocount.py)
+        n = int(size * size * P['perM2AboveMin'])
+    else:
+        d2 = P['d50'] ** 2 * math.exp(2 * P['sigma'] ** 2)
+        n = int(size * size * P['cover'] / (P['shape'] * d2))
     x = rng.uniform(x0, x0 + size, n)
     z = rng.uniform(z0, z0 + size, n)
     w = where(tile, x, z, use_mask)

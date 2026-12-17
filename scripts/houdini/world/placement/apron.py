@@ -25,9 +25,35 @@ from tile import Tile  # noqa: E402
 RECIPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'placement.json')
 
 
-def choose_protos(rng, D, protos):
-    """A model for each stone, any of them for now; its scale from the b axis."""
+def family_of_bed(bed):
+    """Which family of model a bed breaks into: the caps from the caprocks,
+    sandstone from the other hard beds, marl or shale from the soft ones."""
+    name = bed.get('name', '')
+    if 'caprock' in name:
+        return 'cap'
+    if bed.get('hardness', 0.5) >= 0.5:
+        return 'sandstone'
+    return 'shale' if 'shale' in name else 'marl'
+
+
+def choose_protos(rng, D, protos, bed=None, beds=None):
+    """A model for each stone: one of its bed's family when the models say
+    their family and the land lists its beds (the nearest hard family when
+    that family is not made yet), else any; its scale from the b axis."""
     k = rng.integers(0, len(protos), D.size)
+    fams = [p.get('family') for p in protos]
+    if bed is not None and beds and any(fams):
+        by_index = {b['index']: family_of_bed(b) for b in beds if 'index' in b}
+        fallback = {'marl': 'shale', 'shale': 'marl', 'cap': 'sandstone', 'sandstone': 'cap'}
+        for fam in set(by_index.values()):
+            want = fam if fam in fams else fallback.get(fam)
+            if want not in fams:
+                want = next(f for f in ('sandstone', 'cap') if f in fams) if any(f in fams for f in ('sandstone', 'cap')) else None
+            if want is None:
+                continue
+            pool = np.array([i for i, f in enumerate(fams) if f == want])
+            sel = np.isin(bed.astype(int), [i for i, f in by_index.items() if f == fam])
+            k[sel] = pool[rng.integers(0, pool.size, sel.sum())]
     b = np.array([p['b'] for p in protos])[k]
     c = np.array([p['c'] for p in protos])[k]
     return k, D / b, c / b
@@ -42,12 +68,17 @@ def build(tile, protos, R, box, n_blocks, seed=None):
     inside = (B['x'] >= x0) & (B['x'] <= x0 + size) & (B['z'] >= z0) & (B['z'] <= z0 + size)
     x, z, D = B['x'][inside], B['z'][inside], B['D'][inside]
     run = B['run'][inside]
-    proto, scale, flat = choose_protos(rng, D, protos)
+    proto, scale, flat = choose_protos(rng, D, protos, B['bed'][inside], tile.meta.get('beds'))
     order, px, pz, base, ok, top = pack.lay(tile, x, z, D, flat, R['pack'], cell=R['pack']['cellM'],
                                             area=(x0, z0, x0 + size, z0 + size))
     o = order[ok]
     S = dict(x=px[ok], z=pz[ok], base=base[ok], D=D[o], proto=proto[o], scale=scale[o], flat=flat[o], run=run[o])
-    return S, top, dict(fallen=int(n_blocks), inside=int(inside.sum()), laid=int(ok.sum()))
+    land, ours = rockfall.against_land(tile, S['x'], S['z'], S['D'])
+    check = dict(cells=int(land.size))
+    if land.size:
+        check.update(landMedianM=round(float(np.median(land)), 2), oursD90MedianM=round(float(np.median(ours)), 2),
+                     ratioQuartiles=np.quantile(ours / land, [0.25, 0.5, 0.75]).round(2).tolist())
+    return S, top, dict(fallen=int(n_blocks), inside=int(inside.sum()), laid=int(ok.sum()), againstLandBlock=check)
 
 
 def split_for_settle(tile, S, R, protos, rng, origin):
