@@ -47,12 +47,30 @@ def smoothstep(x, a, b):
 
 
 def derived_tile():
-    H = np.load(STANDIN['file'])[::-1].astype(np.float32)      # south first
-    cell = STANDIN['size'] / (STANDIN['samples'] - 1)
-    n = H.shape[0]
+    """The region's height at 4 m from land/region when it is published (else the stand-in), masks derived."""
+    from ground import Ground
+    G = Ground(['land/region'], standin=False)
+    if G.tiles:
+        cell = 4.0
+        n = 6145
+        x0 = z0 = -12288.0
+        H = np.empty((n, n), np.float32)
+        X = x0 + np.arange(n) * cell
+        for r0 in range(0, n, 512):
+            Z = z0 + np.arange(r0, min(r0 + 512, n)) * cell
+            XX, ZZ = np.meshgrid(X, Z)
+            H[r0:r0 + len(Z)] = G.h(XX, ZZ)
+        H = np.nan_to_num(H, nan=float(np.nanmin(H)))
+        src = 'land/region (heights only: masks derived)'
+    else:
+        H = np.load(STANDIN['file'])[::-1].astype(np.float32)      # south first
+        cell = STANDIN['size'] / (STANDIN['samples'] - 1)
+        n = H.shape[0]
+        x0, z0 = STANDIN['x0'], STANDIN['z0']
+        src = 'stage/standin/region_height.npy, masks derived'
     gz, gx = np.gradient(H, cell)
     s = np.degrees(np.arctan(np.hypot(gx, gz))).astype(np.float32)
-    zc = (STANDIN['z0'] + np.arange(n) * cell)[:, None].astype(np.float32)
+    zc = (z0 + np.arange(n) * cell)[:, None].astype(np.float32)
     rock = smoothstep(s, 30, 42)
     talus = smoothstep(s, 16, 26) * (1 - rock)
     salt = ((H < 3.0) & (s < 1.0)).astype(np.float32)
@@ -60,7 +78,7 @@ def derived_tile():
     gravel = (1 - smoothstep(s, 8, 18)) * (1 - np.clip(sand / 0.5, 0, 1)) * (1 - salt)
     masks = dict(rock=rock, talus=talus, salt=salt, sand=sand, gravel=gravel.astype(np.float32),
                  deposit=(0.6 * gravel).astype(np.float32))
-    return Tile(H, masks, STANDIN['x0'], STANDIN['z0'], cell, dict(source='stage/standin/region_height.npy, masks derived'))
+    return Tile(H, masks, x0, z0, cell, dict(source=src))
 
 
 def anchors():
@@ -255,5 +273,6 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
