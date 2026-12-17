@@ -140,6 +140,8 @@ DEFAULTS = {
     # photon-limited evaporation (EVAPORATE) and how fast a front eats in (units a
     # second at unit density); `along`: the drawn billows' share of the light's axis taken out
     "photon": 1.0, "eat": 0.12, "along": 0.85, "diffuse": 0.12,
+    # 1: the solver keeps only the tiles that hold something (a 768 solve is about 50 GB dense, more than the card)
+    "sparse": 0.0,
 }
 
 
@@ -169,7 +171,7 @@ def build(geo, cloud, star, res, opts, opencl=True):
     net = geo.createNode("dopnet", "photoevaporation")
     size = 2.0
     box = net.createNode("smokeobject_sparse", "cloud")
-    set_parms(box, divsize=size / res, clampsize=1, maxsizex=size, maxsizey=size, maxsizez=size, addflamefield=0, sparsesolve=0)
+    set_parms(box, divsize=size / res, clampsize=1, maxsizex=size, maxsizey=size, maxsizez=size, addflamefield=0, sparsesolve=int(opts["sparse"]))
 
     source = net.createNode("volumesource", "first_frame")
     set_parms(source, input="sop", soppath=cloud.path(), resizefields=1, numvolumes=1)

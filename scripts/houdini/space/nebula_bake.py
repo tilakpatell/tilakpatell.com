@@ -419,6 +419,9 @@ def main():
         dust = np.minimum(dust, np.percentile(dust[dust > 0.05], 99.0))
     ion, lit = np.clip(cubes["ion"], 0, 1), np.clip(cubes["lit"], 0, 1)
     np.save(os.path.join(folder, "lit-%d.npy" % args.res), lit.astype(np.float16))  # preview only; the site's march works it out itself
+    # (its true size: the dust's height set to the real column's, nebula_extent.py;
+    # measured at the bake's own size, before the tiers halve it)
+    size = extent.measure(dust, *extent.TALLEST[args.family]) if args.family in extent.TALLEST else None
     tiers = []
     n = args.res
     while n >= 64:
@@ -443,9 +446,8 @@ def main():
         "box": [-1, 1], "solve": dict(opts, scheme="photoevaporation in Houdini Pyro (OpenCL)") if solved else {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
-    if args.family in extent.TALLEST:
-        # (its true size: the dust's height set to the real column's, nebula_extent.py)
-        meta["extent"] = extent.measure(dust, *extent.TALLEST[args.family])
+    if size is not None:
+        meta["extent"] = size
     if moved is not None:
         # (only where there is gas or dust: the open box's rest means nothing, and
         # filtered across a column's edge it would bend the grain there)
