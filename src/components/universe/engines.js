@@ -153,7 +153,7 @@ export const HERO_ENGINES = {
   // The Falcon’s broad, shallow sublight band (hulls.js), as the sections of
   // one light round the curve of its stern (falconBand).
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, 0, Math.cos(a) * FALCON_RIM], 0.005),
-  xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
+  xwing: at(XWING_ENGINES, 0.012, '#ff6a3c'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
   cruiser: at([[0, 0, 0.162]], 0.03, CRUISER_CAN.colour),
   // The Star Destroyer’s drives, measured from its model (shipModelsCore.js’s
@@ -167,7 +167,7 @@ export const MOUNTED_ENGINES = {
   // (the hero X-wing's four glow discs, galaxy/hero/xwing.glb, measured on the
   // hull: ±1.494 across, 0.749 over and 0.783 under its middle, mouths 5.61
   // behind it, on a hull 12.262 long; the nozzle as wide as the game's was)
-  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [sx * 1.494, y, 5.611].map((v) => (v * 0.36) / 12.262))), 0.0085, '#ffb0c8'),
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [sx * 1.494, y, 5.611].map((v) => (v * 0.36) / 12.262))), 0.0085, '#ff6a3c'),
   // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
   destroyer: destroyerDrives(),
@@ -177,7 +177,7 @@ export const ENGINES = {
   // by hand where its engines aren't one in the middle of its stern, or its
   // glow isn't the guess's
   // (the hero X-wing's, as MOUNTED_ENGINES has them, on a hull 1 long, nose +z)
-  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [(sx * 1.494) / 12.262, y / 12.262, -5.611 / 12.262])), 0.024, '#ffb0c8', true),
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [(sx * 1.494) / 12.262, y / 12.262, -5.611 / 12.262])), 0.024, '#ff6a3c', true),
   tie: at([[0, 0, -0.3]], 0.25, '#ff8a6a', true),
   interceptor: at([[0, 0, -0.3]], 0.22, '#ff8a6a', true),
   tiebomber: at([[-0.22, 0, -0.45], [0.22, 0, -0.45]], 0.18, '#ff8a6a', true),
