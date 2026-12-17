@@ -17,7 +17,7 @@ import { markdown, plan, tally } from './lib/game-ui-walk/report.mjs';
 import { wordsTable } from './lib/game-ui-walk/rules.mjs';
 import { keysWalk, padWalk, touchWalk, words } from './lib/game-ui-walk/surfaces/esc-menu.mjs';
 import { sheetWalk } from './lib/game-ui-walk/surfaces/shell.mjs';
-import { escLockWalk, spyEscape } from './lib/game-ui-walk/surfaces/esc-lock.mjs';
+import { escLockWalk, escPaletteWalk, spyEscape } from './lib/game-ui-walk/surfaces/esc-lock.mjs';
 
 // the shell's sheets over a place, each by the hand: rows of every sheet in turn, the page reloaded between none
 const sheets = (names) => async (page, ctx) => {
@@ -59,12 +59,12 @@ const SURFACE = {
     walk: { keys: keysWalk, xbox: (p, c) => padWalk(p, c, 'xbox'), dualsense: (p, c) => padWalk(p, c, 'playstation'), touch: touchWalk },
   },
   'esc-lock-ground': {
-    route: '#/galaxy/tatooine/surface',
+    route: '#/galaxy/dagobah/surface',
     store: { 'tp-universe-ship': '"xwing"', 'tp-3d': 'on' },
     session: { 'tp-galaxy-intro': '1' },
     init: spyEscape,
-    place: 'on foot on a galaxy world (Tatooine, GroundMenu)',
-    ready: (page) => page.waitForFunction(() => document.querySelector('.hud-pause-chip') && document.querySelector('.surface-page canvas'), null, { timeout: 400000, polling: 500 }),
+    place: 'on foot on a galaxy world (Dagobah, GroundMenu)',
+    ready: (page) => page.waitForFunction(() => document.querySelector('.hud-pause-chip') && document.querySelector('.surface-page')?.dataset.phase === 'walk', null, { timeout: 400000, polling: 500 }),
     walk: { keys: escLockWalk },
   },
   'esc-lock-galaxy': {
@@ -75,6 +75,13 @@ const SURFACE = {
     place: 'flying in the galaxy (Tatooine)',
     ready: (page) => page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
     walk: { keys: escLockWalk },
+  },
+  'esc-palette-map': {
+    route: '#/universe',
+    init: spyEscape,
+    place: 'the universe map, in quiet flight',
+    ready: (page) => page.waitForFunction(() => window.__universeDebug?.state?.ship && !window.__universeDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
+    walk: { keys: escPaletteWalk },
   },
   'shell-map': {
     route: '#/universe',

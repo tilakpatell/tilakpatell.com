@@ -91,3 +91,31 @@ export async function escLockWalk(page, ctx) {
   }
   return { rows };
 }
+
+// the command palette over the map, which Esc leaves open (surface 2): which listener eats that Esc, and in how many
+// presses it shuts, if it does
+export async function escPaletteWalk(page, ctx) {
+  const rows = [];
+  const row = (rule, verdict, value, note = '') => rows.push({ ...ctx, rule, verdict, value, note });
+  const PAL = '.palette[role="dialog"]';
+  await page.keyboard.press('Control+k');
+  const opened = await page.waitForSelector(PAL, { timeout: 5000 }).then(() => true, () => false);
+  if (!opened) {
+    row('open', 'finding', 'Ctrl+K opened no palette over the map');
+    return { rows, failed: 'no palette' };
+  }
+  const steps = [];
+  let shut = false;
+  for (let k = 1; k <= 3 && !shut; k++) {
+    const n = await page.evaluate(() => window.__escLog.length);
+    const focus = await page.evaluate(() => document.activeElement?.className?.toString?.().slice(0, 30) ?? '');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    const log = await page.evaluate((i) => window.__escLog.slice(i), n);
+    shut = !(await page.evaluate((s) => Boolean(document.querySelector(s)), PAL));
+    const menu = await page.evaluate((s) => Boolean(document.querySelector(s)), MENU);
+    steps.push(`press ${k} (focus on .${focus}): ${shut ? 'the palette shuts' : 'the palette stays'}${menu ? ', the menu opens under it' : ''}${log.length ? ` · eaten by ${log.map((l) => `${l.where}${l.stopped ? ' (stopped it)' : ''}`).join(', ')}` : ' · no listener took it'}`);
+  }
+  row('back', shut && steps.length === 1 ? 'ok' : 'finding', `the palette over the map: ${shut ? `shut by Esc on press ${steps.length}` : 'Esc never shut it in 3 presses'}`, steps.join(' ‖ '));
+  return { rows };
+}

@@ -5,9 +5,9 @@
 //   plan({ surfaces, hands }) → the jobs asked for, in order; throws on a name it does not know
 //   tally(rows) → { surface: { hand: { ok, finding, absent } } }
 //   markdown(rows) → a table a surface: the hand and size, the rule, the verdict, what was found, a note
-export const SURFACES = ['esc-map', 'shell-map', 'shell-classic', 'esc-galaxy', 'esc-lock-ground', 'esc-lock-galaxy'];
+export const SURFACES = ['esc-map', 'shell-map', 'shell-classic', 'esc-galaxy', 'esc-lock-ground', 'esc-lock-galaxy', 'esc-palette-map'];
 // (Esc where the pointer is held is a key's question: keys alone, at the desk)
-const ONLY = { 'esc-lock-ground': [['keys', 'desk']], 'esc-lock-galaxy': [['keys', 'desk']] };
+const ONLY = { 'esc-lock-ground': [['keys', 'desk']], 'esc-lock-galaxy': [['keys', 'desk']], 'esc-palette-map': [['keys', 'desk']] };
 const HAND_SIZES = [
   ['keys', 'desk'],
   ['xbox', 'desk'],
