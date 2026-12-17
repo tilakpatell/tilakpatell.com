@@ -9,9 +9,15 @@ cylinder of light down the axis (the heart's glow the bake's light comes
 from) and a sphere far down it (the white heart). The gas scatters
 ultramarine, as the films' walls do.
 
+The solve is one period of the tube and BLEND more (hyperspace_bake.py), so it
+is laid --tiles times a period apart, each tile's end fading into the next
+one's start, as the site's march repeats it: with one, the camera saw the gas
+end and a black hole where the heart should be. The heart stands past the last
+tile, as big on screen as it was at 40.
+
   hython scripts/houdini/ships/hyperspace_twin.py --vdb <dir>/tunnel.vdb --out <file>.exr
       [--w 1920 --h 1080] [--spp 64] [--engine xpu] [--density 8 --axis 40 --heart 300]
-      [--exposure 3] [--inspect]
+      [--exposure 3] [--tiles 5] [--inspect]
 """
 
 import argparse
@@ -33,6 +39,9 @@ ap.add_argument("--axis", type=float, default=40.0, help="the axis light's inten
 ap.add_argument("--heart", type=float, default=300.0, help="the heart's intensity")
 ap.add_argument("--exposure", type=float, default=3.0, help="the PNG beside the EXR: linear scale before the 2.2 gamma")
 ap.add_argument("--inspect", action="store_true", help="print the stage's prims and bindings, render nothing")
+ap.add_argument("--tiles", type=int, default=5, help="how many periods of the solve, end to end down the tube")
+ap.add_argument("--period", type=float, default=24.0, help="the bake's PERIOD down the tube")
+ap.add_argument("--blend", type=float, default=2.0, help="the bake's BLEND: how far its end fades into its start")
 ap.add_argument("--core", type=float, default=0.5, help="the clear core's radius (the bake's rhoIn): the site reads no gas inside it")
 args = ap.parse_args()
 t0 = time.time()
@@ -64,8 +73,24 @@ clip = geo.createNode("volumewrangle", "core")
 clip.setInput(0, f)
 clip.parm("snippet").set(
     f"float rho = length(set(@P.x, @P.y)); f@density *= smooth({args.core - 0.06}, {args.core}, rho);"
+    # (and, as the bake fades its end into its start, a tile's last BLEND radii fade out as the next
+    # one's first fade in, so tiles one period apart sum to one everywhere)
+    f" f@density *= clamp(@P.z / {args.blend}, 0, 1) * clamp(({args.period} + {args.blend} - @P.z) / {args.blend}, 0, 1);"
 )
 f = clip
+# (one period down the tube, the bake's, laid end to end)
+box = f.geometry().boundingBox()
+period = args.period
+print(f"[{time.time() - t0:6.1f}s] the solve: z {box.minvec()[2]:.2f} to {box.maxvec()[2]:.2f}, a period of {period:.2f}, {args.tiles} of them", flush=True)
+if args.tiles > 1:
+    merge = geo.createNode("merge", "tiles")
+    for k in range(args.tiles):
+        x = geo.createNode("xform", f"tile{k}")
+        x.setInput(0, f)
+        x.parm("tz").set(k * period)
+        merge.setInput(k, x)
+    f = merge
+far = args.tiles * period + args.blend  # (the gas's far end)
 
 st = hou.node("/stage")
 imp = st.createNode("sopimport", "gas")
@@ -103,21 +128,22 @@ axis = st.createNode("light::2.0", "heart_glow")
 axis.setInput(0, cam)
 axis.parm("primpath").set("/tunnel/lights/axis")
 axis.parm("lighttype").set("UsdLuxCylinderLight")
-find(axis, "inputslength").set(60.0)
+find(axis, "inputslength").set(far + 20.0)
 find(axis, "inputsradius").set(0.04)
 find(axis, "inputsintensity").set(args.axis)
 tuple_of(axis, "inputscolor").set((0.7, 0.85, 1.0))
-axis.parmTuple("t").set((0, 0, 30)) if axis.parmTuple("t") else None
+axis.parmTuple("t").set((0, 0, (far + 20.0) / 2)) if axis.parmTuple("t") else None
 axis.parm("ry").set(90)  # (a cylinder light lies along x: turn it down the tube)
 
 heart = st.createNode("light::2.0", "heart")
 heart.setInput(0, axis)
 heart.parm("primpath").set("/tunnel/lights/heart")
 heart.parm("lighttype").set("UsdLuxSphereLight")
-find(heart, "inputsradius").set(0.6)
+heart_z = max(40.0, far + 6.0)
+find(heart, "inputsradius").set(0.6 * (heart_z - args.z) / (40.0 - args.z))  # (as big on screen as at 40)
 find(heart, "inputsintensity").set(args.heart)
 tuple_of(heart, "inputscolor").set((0.95, 0.97, 1.0))
-heart.parmTuple("t").set((0, 0, 40)) if heart.parmTuple("t") else None
+heart.parmTuple("t").set((0, 0, heart_z)) if heart.parmTuple("t") else None
 
 k = st.createNode("karma", "render")
 k.setInput(0, heart)
