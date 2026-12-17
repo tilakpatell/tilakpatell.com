@@ -65,7 +65,9 @@ class Writer:
         p = UsdGeom.Xform.Define(self.st, self.name(tag))
         p.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(x, y, -z))
         p.AddRotateYOp().Set(float(yaw))
-        if scale != 1.0:
+        if isinstance(scale, (tuple, list)):
+            p.AddScaleOp().Set(Gf.Vec3f(*[float(v) for v in scale]))
+        elif scale != 1.0:
             p.AddScaleOp().Set(Gf.Vec3f(scale, scale, scale))
         p.GetPrim().GetReferences().AddReference(ptr.replace('\\', '/'))
 
@@ -170,9 +172,14 @@ def house_meta(name):
         return None
 
 
-def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
-    """props: scan -> (pointer, meta). corridor(c) -> bool. sites: market goods sites (plan)."""
+def build(plan, rec, props, corridor, sites, out_path, vap_spots=(), places=None, placed=(), polys=()):
+    """props: scan -> (pointer, meta). corridor(c) -> bool. sites: market goods sites (plan). With the game's
+    dressing kit (town/dress, dress.py) its lean-to awnings, stalls and roof pieces replace our hessian awnings
+    and roof units; places, placed ((x, z, r) already taken) and polys (footprints) let it find room."""
+    import dress
     import make_houses as mh
+    kit = dress.load()
+    views = []
     g = ground.Ground(plan)
     W = Writer(out_path)
     counts = {}
@@ -196,10 +203,11 @@ def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
         tl = math.tan(math.radians(meta.get('leanDeg', 2.0)))
         y0 = float(g.height(*c))
 
-        def face(e, along, y, out=0.0):
+        def face(e, along, y, out=0.0, fp=fp, tl=tl):
             p0, u, nn, L_ = hs.edge_frame(fp, e)
             k = out - tl * y
             return p0[0] + u[0] * along + nn[0] * k, p0[1] + u[1] * along + nn[1] * k, nn, u, L_
+        views.append((h, fp, meta, y0, face))
 
         # wall boxes beside doors
         for d in h.get('doors', []):
@@ -216,8 +224,8 @@ def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
                     x, z, nn, u, _ = face(d['edge'], along, y + ms[1] / 2, ms[2] / 2 + 0.01)
                     W.ref('box', props[s][0], x, y0 + max(0.0, y - ms[1] / 2) - (0.03 if y == 0 else 0), z, yaw_to(*nn))
                     counts['wall boxes'] = counts.get('wall boxes', 0) + 1
-            # an awning over a street door
-            if rng.random() < 0.35:
+            # an awning over a street door (the game's lean-tos instead, when the kit is there)
+            if not kit and rng.random() < 0.35:
                 p0, u, nn, L_ = hs.edge_frame(fp, d['edge'])
                 hw = d['width'] / 2 + rng.uniform(0.5, 0.9)
                 a0, a1 = d['at'] - hw, d['at'] + hw
@@ -246,7 +254,7 @@ def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
                 W.mesh('pipe', P, F_, S_, 'metal')
                 counts['pipes'] = counts.get('pipes', 0) + 1
         # a unit on a flat roof
-        if h.get('roof') in ('flat', 'terrace') and 'exterior_aircon_unit' in props and rng.random() < 0.45:
+        if not kit and h.get('roof') in ('flat', 'terrace') and 'exterior_aircon_unit' in props and rng.random() < 0.45:
             ry = h['eaves'] - meta.get('parapet', 0.4)
             ang = rng.uniform(0, 2 * math.pi)
             rr = rng.uniform(0.0, 1.2)
@@ -254,7 +262,7 @@ def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
             counts['roof units'] = counts.get('roof units', 0) + 1
     # the market's awnings over the goods: hessian on four poles
     rng = hs.rng_for(SEED, 'fit:market')
-    for (x, z) in sites:
+    for (x, z) in ([] if kit else sites):
         if rng.random() < 0.6:
             w_, d_ = rng.uniform(2.4, 3.2), rng.uniform(2.0, 2.6)
             yb, yf = rng.uniform(2.3, 2.6), rng.uniform(2.0, 2.2)
@@ -281,5 +289,8 @@ def build(plan, rec, props, corridor, sites, out_path, vap_spots=()):
             x, z = f['at']
             W.ref('cantina', props[f['scan']][0], x, float(g.height(x, z)) + f.get('y', 0.0), z, f.get('yaw', 0.0), f.get('scale', 1.0))
             counts['cantina fittings'] = counts.get('cantina fittings', 0) + 1
+    if kit:
+        counts.update(dress.place(W, g, kit, views, sites, places or {}, list(placed) + [(x, z, 0.5) for x, z in vap_spots], polys,
+                                  mh.bay_specs(plan, rec)[0]))
     W.save()
     return counts

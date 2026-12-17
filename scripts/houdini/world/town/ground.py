@@ -1,20 +1,33 @@
-"""The town's stand-in ground, until tat-land makes the valley: a plane that
-falls 1 in 200 to the north-west (ours) with sand relief, and the docking bays'
-pits cut into it.
+"""The town's ground: tat-land's land/region (through its pointer, land/region/heights.json, 4 m),
+with the sand's fine relief on it and the docking bays' pits cut into it.
 
-Relief (ours, after the flat sandy floors of Ajim and the film's town): long
-swells of +-0.35 m over 100 to 300 m, drifts of +-0.10 m over 10 to 40 m, lumps
-and wheel-worn hollows of +-0.03 m over 1 to 4 m. Value noise from a fixed seed
-and the place, so any patch agrees with its neighbour.
+The land gives the long shape (Mos Eisley sits on a playa at about 61.3 m, rising to 62-66 m at the
+town's north-east edge and falling to 56.5 m to the south-west). On it, ours (after the flat sandy floors
+of Ajim and the film's town): drifts of +-0.04 m over 17 m, lumps and wheel-worn hollows of +-0.03 m over
+1 to 4 m. The relief stays under 0.07 m, so a house the placement lane seats on the bare land
+(footings 0.3 m under its lowest ground) still meets this ground. Value noise from a fixed seed and the
+place, so any patch agrees with its neighbour.
+
+Heights are in the plan frame: metres above the land at the plan's origin (DATUM, the land's own height
+there, about 61.28 m above the 5,232.5 km datum sphere). To set the town in the region, translate it by
+(origin.region x, DATUM, -origin.region z); Ground(...).datum and town.usd's customData say the number.
+Outside land/region (it ends 10.9 km west and 9.9 km north of the town) the ground eases from the region's
+edge to its mean over 3 km: a stand-in for the horizon of the town's own frames only (the stage has the
+planet).
 
 Three grids, each near its own origin (a double3 translate puts it in place):
-near  0.3 m over the first district, town 4 m over the town, far 100 m to 15 km.
+near  0.3 m over the first district, town 4 m over the town, far 200 m to 60 km.
 """
+import json
 import math
+import os
 
 import numpy as np
 
-FALL = 1 / 200.0
+MASTER = os.environ.get('TATOOINE_MASTER', 'C:/Users/tilak/tatooine-master')
+LAND = os.path.join(MASTER, 'land', 'region')
+FINE_ONLY = 20.0          # relief bands of cells under this stay; the land gives the longer ones
+EDGE_EASE = 3000.0        # outside the region: from its edge to its mean over this many metres
 NEAR = (-140.0, -120.0, 140.0, 140.0)
 NEAR_STEP = 0.3
 TOWN_STEP = 4.0
@@ -45,6 +58,65 @@ BANDS = [  # (cell m, amplitude m, seed)
 ]
 
 
+class RegionLand:
+    """tat-land's land/region through its pointer: heights.json names the tiles (row 0 north, column 0
+    west, samples over x0..x0+size and z0..z0+size, z true north). Bilinear; the first tile that holds a
+    point wins."""
+
+    def __init__(self, folder=LAND):
+        with open(os.path.join(folder, 'heights.json'), encoding='utf-8') as f:
+            self.meta = json.load(f)
+        try:
+            with open(os.path.join(folder, 'current.json'), encoding='utf-8') as f:
+                self.version = json.load(f)['version']
+        except OSError:
+            self.version = '?'
+        self.tiles = [(t, np.load(os.path.join(folder, t['file']), mmap_mode='r')) for t in self.meta['tiles']]
+        self.x0 = min(t['x0'] for t, _ in self.tiles)
+        self.z0 = min(t['z0'] for t, _ in self.tiles)
+        self.x1 = max(t['x0'] + t['size'] for t, _ in self.tiles)
+        self.z1 = max(t['z0'] + t['size'] for t, _ in self.tiles)
+        self.mean = float(np.mean([float(np.mean(a[::64, ::64])) for _, a in self.tiles]))
+
+    def _inside(self, X, Z):
+        out = np.full(X.shape, np.nan)
+        for t, a in self.tiles:
+            n = t['samples'] - 1
+            tx0, tz0, size = t['x0'], t['z0'], t['size']
+            m = (X >= tx0) & (X <= tx0 + size) & (Z >= tz0) & (Z <= tz0 + size) & np.isnan(out)
+            if not m.any():
+                continue
+            c = (X[m] - tx0) / size * n
+            r = (tz0 + size - Z[m]) / size * n
+            i = np.clip(np.floor(c).astype(np.int64), 0, n - 1)
+            j = np.clip(np.floor(r).astype(np.int64), 0, n - 1)
+            fc, fr = c - i, r - j
+            out[m] = ((a[j, i] * (1 - fc) + a[j, i + 1] * fc) * (1 - fr)
+                      + (a[j + 1, i] * (1 - fc) + a[j + 1, i + 1] * fc) * fr)
+        return out
+
+    def height(self, X, Z):
+        X, Z = np.broadcast_arrays(np.asarray(X, dtype=np.float64), np.asarray(Z, dtype=np.float64))
+        shape = X.shape
+        X, Z = X.reshape(-1), Z.reshape(-1)
+        cx = np.clip(X, self.x0, self.x1)
+        cz = np.clip(Z, self.z0, self.z1)
+        y = self._inside(cx, cz)
+        d = np.hypot(X - cx, Z - cz)
+        y = y + (self.mean - y) * (1 - np.exp(-d / EDGE_EASE))
+        return y.reshape(shape)
+
+
+_LAND = None
+
+
+def region_land():
+    global _LAND
+    if _LAND is None:
+        _LAND = RegionLand()
+    return _LAND
+
+
 class Ground:
     def __init__(self, plan, bay_over=None):
         """bay_over: {bay id: (radius, depth)} for bays whose pit is the game's own piece (the pit is
@@ -53,16 +125,19 @@ class Ground:
         self.bays = [dict(b, radius=bay_over[b['id']][0], depth=bay_over[b['id']][1] + 0.4) if bay_over and b['id'] in bay_over else b
                      for b in plan.get('bays', [])]
         self.wreck = plan.get('wreck', {}).get('centre', [-230.0, 260.0])
+        self.origin = plan.get('origin', {}).get('region', [0.0, 0.0])
+        self.land = region_land()
+        self.datum = float(self.land.height(np.array([self.origin[0]]), np.array([self.origin[1]]))[0])
 
     def base(self, x, z, fine=True):
         x = np.asarray(x, dtype=np.float64)
         z = np.asarray(z, dtype=np.float64)
-        u = (x - z) * math.sqrt(0.5)
-        y = FALL * 3000.0 * np.tanh(u / 3000.0)        # the fall eases out beyond 3 km, so the far plain stays level
+        X, Z = np.broadcast_arrays(x, z)
+        y = self.land.height(X + self.origin[0], Z + self.origin[1]).reshape(X.shape) - self.datum
         for cell, amp, seed in BANDS:
-            if not fine and cell < 4 * TOWN_STEP / 2:
+            if cell >= FINE_ONLY or (not fine and cell < 4 * TOWN_STEP / 2):
                 continue
-            y = y + amp * value_noise(x, z, cell, seed)
+            y = y + amp * value_noise(X, Z, cell, seed)
         return y
 
     def height(self, x, z, fine=True):

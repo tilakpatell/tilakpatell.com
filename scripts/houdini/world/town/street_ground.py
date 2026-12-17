@@ -3,7 +3,7 @@
     hython street_ground.py VERSION_DIR      (after ground_masks.py has written VERSION_DIR/masks.exr)
 
 Writes VERSION_DIR/ground.usdc and the pointer town/ground/street/street_ground.usd + current.json:
-  /World/Ground/street        the recipe's ground box at 0.4 m faces on ground.py's stand-in heights,
+  /World/Ground/street        the recipe's ground box at 0.4 m faces on ground.py's heights (land/region),
                               true displacement (faces over 0.25 m, PLAN.md 11:56). Primvars: `st`
                               the weathering traces' frame (0..1 over their far box), `uvm` metres
                               from the box's south-west corner
@@ -213,7 +213,7 @@ def main():
     os.replace(tmp, out)
     version = os.path.basename(os.path.normpath(vdir))
     meta = dict(version=version, tool='scripts/houdini/world/town/street_ground.py, ground_masks.py', made=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-                box=box, faceM=step, frame='plan (x east, z north); USD z = -north', heights='ground.py stand-in (the town is outside land/mouth-v2)',
+                box=box, faceM=step, frame='plan (x east, z north); USD z = -north', heights=f'ground.py: land/region {gr.land.version} plus the sand relief, metres above the land at the plan origin ({gr.datum:.3f} m over the datum sphere)', regionTranslate=[gr.origin[0], round(gr.datum, 3), -gr.origin[1]],
                 scans={k: dict(size_m=v[0], relief_m=v[1], files=f'town/ground/scans/{k}/ (Poly Haven, CC0, 4K)') for k, v in LAYERS.items()},
                 masks=json.load(open(os.path.join(vdir, 'masks.json'))), colour=rec['ground'], traces=f'weathering/traces/street/{ver} (its st frame)',
                 seconds=round(time.time() - t0, 1))
