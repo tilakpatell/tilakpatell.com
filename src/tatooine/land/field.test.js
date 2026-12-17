@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createField, sampleField } from './field.js'
+import { createField, fieldLevels, sampleField } from './field.js'
 
 const planeField = () => {
   const f = createField(33, 320)
@@ -41,5 +41,34 @@ describe('the height field', () => {
     expect(outside).toBeCloseTo(inside, 2)
     const far = sampleField(f, 160 + f.skirt + 10, 0)
     expect(far[1]).toBe(0)
+  })
+})
+
+describe("the field's low-passed levels", () => {
+  it('halves each level as a mip chain does, down to 4 samples', () => {
+    const levels = fieldLevels(createField(2049, 24576))
+    expect(levels.map((l) => l.width)).toEqual([2049, 1024, 512, 256, 128, 64, 32, 16, 8, 4])
+    for (const l of levels) expect(l.data.length).toBe(l.width * l.height)
+  })
+
+  it('keeps a plane a plane, each sample at its place on the field', () => {
+    const f = createField(65, 640)
+    for (let j = 0; j < 65; j++) for (let i = 0; i < 65; i++) f.data[j * 65 + i] = 3 * i - 2 * j + 7
+    const [, one, two] = fieldLevels(f)
+    // level 1's sample k stands on the field's sample 2k (inside the edge, where the tent is whole)
+    expect(one.data[5 * one.width + 4]).toBeCloseTo(3 * 8 - 2 * 10 + 7, 5)
+    expect(two.data[3 * two.width + 2]).toBeCloseTo(3 * 8 - 2 * 12 + 7, 5)
+  })
+
+  it('smooths a cliff a coarse read would catch at its top or its foot', () => {
+    // a 1-sample-wide wall 100 m high every 4th column
+    const f = createField(65, 640)
+    for (let j = 0; j < 65; j++) for (let i = 0; i < 65; i++) f.data[j * 65 + i] = i % 4 === 0 ? 100 : 0
+    const [, one, two] = fieldLevels(f)
+    // at level 1 the wall is still there, half as tall; at level 2 the field is its mean
+    // (inside the edge, where the clamped tent counts the first wall twice)
+    const inside = (l) => [...l.data].filter((_, k) => k % l.width > 0 && k % l.width < l.width - 1)
+    expect(Math.max(...inside(one))).toBeCloseTo(50, 5)
+    for (const v of inside(two)) expect(v).toBeCloseTo(25, 5)
   })
 })
