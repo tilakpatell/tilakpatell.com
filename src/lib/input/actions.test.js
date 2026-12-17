@@ -80,11 +80,11 @@ describe('the table', () => {
     }
   });
 
-  it('marks a pad unread only where no code reads one: the Destroyer’s stations and the duel, and the gunner’s pick and swap', () => {
+  it('marks a pad unread only where no code reads one: the Destroyer’s stations and the duel', () => {
     const unread = (f) => actionsOf(f).filter((a) => a.unread.includes('pad')).map((a) => a.id);
     expect(unread('flight')).toEqual([]);
     expect(unread('foot')).toEqual([]);
-    expect(unread('gunner')).toEqual(['pick', 'swap']);
+    expect(unread('gunner')).toEqual([]);
     for (const f of ['helm', 'battery', 'sortie', 'duel']) for (const a of actionsOf(f)) if (a.pad.length) expect(a.unread, `${f}.${a.id}`).toContain('pad');
   });
 

@@ -85,7 +85,7 @@ describe('what a prompt shows', () => {
     expect(capOf('flight', 'boost', { hand: 'touch' })).toBe(null);
     expect(capOf('helm', 'target', { hand: 'pad', family: 'xbox' })).toBe(null); // (the grammar’s RB, not read aboard yet)
     expect(capOf('flight', 'weapon1', { hand: 'pad', family: 'xbox' })).toBe(null);
-    expect(capOf('gunner', 'aimLeft', { hand: 'keys' })).toBe(null);
+    expect(capOf('duel', 'guard', { hand: 'keys' })).toBe(null); // (the right button alone, today)
     expect(capOf('flight', 'nothing', { hand: 'keys' })).toBe(null);
   });
 

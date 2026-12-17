@@ -63,11 +63,17 @@ import { AIM } from '../targeting';
 import { WEAPONS } from '../../../lib/arms/ship';
 import { crewOf, pairFor } from './pairs';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
+import { bindingsOf } from '../../../lib/input/remap';
+import { pressOf } from '../../../lib/input/press';
+import { loadHands } from '../../../lib/input/store';
+import { createGunnerHands, gunnerPad } from './gunnerHands';
 import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
 // the keys a gunner's seat keeps from the flight (the flight's own, and its own)
 const KEPT = new Set(['w', 'a', 's', 'd', 'q', 'e', 'r', 'g', 'v', 'x', 'b', 'f', 'z', 't', 'c', 'escape', ' ', 'shift', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3']);
+// the keys that lay the guns (gunnerHands.js's layKeys), by the names press.js gives them
+const LAYING = new Set(['w', 'a', 's', 'd', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']);
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 // (what's drawn over the sky in a station's first cube: nothing, its shaders not made yet)
@@ -89,6 +95,12 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let heat = COLD;
   let trigger = { mouse: false, key: false, touch: false, pad: false };
   let zoom = { held: false, k: 0 };
+  // (the gunner's hands: the keys by their place through the visitor's bindings, the laying keys held, the pad's last frame)
+  const hands = bindingsOf('gunner', loadHands(globalThis.localStorage));
+  const seatHands = createGunnerHands();
+  const laying = new Set();
+  let leaveKey = false;
+  let padWas = null;
   let lastShot = -Infinity;
   let firing = 0;
   let target = null;
@@ -179,6 +191,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     trigger = { mouse: false, key: false, touch: false, pad: false };
     zoom.held = false;
     drag = null;
+    laying.clear();
+    leaveKey = false;
   };
   const sit = (next, ship = null) => {
     const was = role;
@@ -269,16 +283,21 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         api.wantPick = false;
         api.pick(targets, ship);
       }
-      // a pad: the right stick aims, the right trigger fires, the left holds the sight, B leaves
+      // a pad (gunnerHands.js): the right stick aims, RT fires, LT holds the sight, RB picks, Y swaps, Start backs out, X held leaves
       const pad = typeof navigator !== 'undefined' ? [...(navigator.getGamepads?.() ?? [])].find(Boolean) : null;
-      if (pad) {
-        const sx = Math.abs(pad.axes[2] ?? 0) > 0.12 ? pad.axes[2] : 0;
-        const sy = Math.abs(pad.axes[3] ?? 0) > 0.12 ? pad.axes[3] : 0;
-        if (sx || sy) want = turnWant(want, sx * STEER.pad * dt * (1 - zoom.k * STEER.zoom), sy * STEER.pad * dt * (1 - zoom.k * STEER.zoom), m.arc);
-        trigger.pad = (pad.buttons[7]?.value ?? 0) > 0.4;
-        zoom.held = zoom.held || (pad.buttons[6]?.value ?? 0) > 0.4;
-        if (pad.buttons[1]?.pressed) act('leave');
-      }
+      const p = gunnerPad(pad, padWas);
+      padWas = pad ? { axes: [...pad.axes], buttons: pad.buttons.map((b) => ({ pressed: b.pressed, value: b.value })) } : null;
+      const slow = 1 - zoom.k * STEER.zoom;
+      if (p.aim.x || p.aim.y) want = turnWant(want, p.aim.x * STEER.pad * dt * slow, p.aim.y * STEER.pad * dt * slow, m.arc);
+      trigger.pad = p.fire;
+      zoom.held = zoom.held || p.zoom;
+      if (p.pick) api.wantPick = true;
+      if (p.swap) act('swap');
+      if (p.out) act('leave');
+      // the arrows and W A S D lay the guns, eased in (up on the keys is up); E or X held leaves
+      const lay = seatHands.lay(laying, dt);
+      if (lay.turn || lay.climb) want = turnWant(want, lay.turn * STEER.keys * dt * slow, -lay.climb * STEER.keys * dt * slow, m.arc);
+      if (seatHands.leaving(leaveKey || p.leave, dt)) act('leave');
       aim = stepAim(aim, want, m.arc, m.slew, dt);
       zoom.k += ((zoom.held ? 1 : 0) - zoom.k) * (reduced ? 1 : 1 - Math.exp(-dt * 10));
       const dirShip = dirOf(aim);
@@ -480,7 +499,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       mesh.children[1].rotation.x = pilotAim.p;
     },
     key(e, down) {
-      const key = e.key.toLowerCase();
+      // (by its place, through the visitor's hands: lib/input/press.js)
+      const key = pressOf('gunner', hands, e.code, e.key) ?? '';
       // (C: a pilot offers the controls, as a gunner asks for them)
       if (role === 'pilot' && key === 'c') {
         if (down && !e.repeat) act('swap');
@@ -493,8 +513,13 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (key === 'f') trigger.key = down;
       if (key === 'z') zoom.held = down;
       if (key === 't' && down) api.wantPick = true;
-      if (key === 'c' && down) act('swap');
+      if ((key === 'r' || key === 'c') && down) act('swap');
       if (key === 'escape' && down) act('leave');
+      if (key === 'e') leaveKey = down;
+      if (LAYING.has(key)) {
+        if (down) laying.add(key);
+        else laying.delete(key);
+      }
       return true;
     },
     pointer(e, type) {

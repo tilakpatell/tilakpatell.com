@@ -99,22 +99,23 @@ const FLIGHT = [
   out('Flight menu'),
 ];
 
-// ── The gunner's seats, on the universe map (ride/ride.js) ──
+// ── The gunner's seats, on the universe map (ride/ride.js, ride/gunnerHands.js) ──
 // The mouse aims (pointer lock), its left button fires and its right holds
-// the sight; the keys only fire, sight, pick and swap. The pad is read by
-// ride.js itself, from the browser's list with its own dead zone (0.12):
-// the right stick aims, RT fires, LT holds the sight, B leaves. Touch is
-// GunnerHud.jsx's three buttons and a drag over the view.
+// the sight; the arrows and W A S D lay the guns, eased. A pad's right stick
+// aims through padShape.js, RT fires, LT holds the sight, RB picks, Y swaps,
+// Start backs out and X held leaves. Touch is GunnerHud.jsx's three buttons
+// and a drag over the view. (The hands' design: the gunner's seats.)
 const GUNNER = [
-  axis('aimLeft', 'Aim left', 'aimX', -1, [], ['rx-'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimRight', 'Aim right', 'aimX', 1, [], ['rx+'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimUp', 'Aim up', 'aimY', 1, [], ['ry-'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimDown', 'Aim down', 'aimY', -1, [], ['ry+'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimLeft', 'Aim left', 'aimX', -1, ['ArrowLeft', 'KeyA'], ['rx-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimRight', 'Aim right', 'aimX', 1, ['ArrowRight', 'KeyD'], ['rx+'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimUp', 'Aim up', 'aimY', 1, ['ArrowUp', 'KeyW'], ['ry-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimDown', 'Aim down', 'aimY', -1, ['ArrowDown', 'KeyS'], ['ry+'], 'gunner-drag', { mouse: 'move' }),
   act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'gunner-fire', { mouse: 'left' }),
   act('zoom', 'Hold the sight', 'hold', ['KeyZ'], ['lt'], 'gunner-zoom', { mouse: 'right', toggle: true }),
-  act('pick', 'Pick a target', 'press', ['KeyT'], ['rb'], 'gunner-target', { unread: ['pad'] }),
-  act('swap', 'Swap seats', 'press', ['KeyC'], ['y'], 'gunner-swap', { unread: ['pad'] }),
-  out('Leave the guns', ['b']),
+  act('pick', 'Pick a target', 'press', ['KeyT'], ['rb'], 'gunner-target'),
+  act('swap', 'Swap seats', 'press', ['KeyR', 'KeyC'], ['y'], 'gunner-swap'),
+  act('leave', 'Hold to leave', 'hold', ['KeyE'], ['x']),
+  out('Leave the guns', ['start']),
 ];
 
 // ── The Star Destroyer's helm (runtime/imperial/tour.js; capital/helmRules.js's helmInput) ──
