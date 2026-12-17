@@ -119,6 +119,7 @@ import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { bindingsOf } from '../../lib/input/remap';
 import { pressOf } from '../../lib/input/press';
 import { createChord } from '../../lib/input/chord';
+import { legends } from '../../lib/input/legend';
 import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
@@ -2974,7 +2975,10 @@ export async function create(canvas, ctx) {
   const held = new Set(); // the flight keys down now
   // (a key read by its place, through the visitor's hands: lib/input, the hands' design)
   const hands = bindingsOf('flight', loadHands(globalThis.localStorage));
-  const keyOf = (e) => pressOf('flight', hands, e.code, e.key) ?? '';
+  const keyOf = (e) => {
+    legends.learn(e); // (the visitor's own legend for that place, for the prompts: lib/input/legend.js)
+    return pressOf('flight', hands, e.code, e.key) ?? '';
+  };
   const onKeyDown = (e) => {
     setPadInUse(false); // (the keys again: the HUD and the help name them)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
