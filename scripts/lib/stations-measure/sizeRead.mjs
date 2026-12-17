@@ -104,6 +104,56 @@ export async function readSize(root) {
     .map((s) => ({ what: s.what, volume: s.size[0] * s.size[1] * s.size[2] }))
     .sort((a, b) => a.volume - b.volume);
 
+  // the landing in metres and seconds (the manager's review, 7798846735, item 2): every speed and time the dock states
+  const dr = await imp(`${U}/places/dockRun.js`);
+  const be = await imp(`${U}/places/bayEntry.js`);
+  const ds = await imp(`${U}/places/dockStates.js`);
+  const hr = await imp(`${U}/places/hangarRun.js`);
+  const { SHAFT } = await imp(`${U}/places/liftShaft.js`);
+  const PLs = `${U}/places`;
+  const ms = (u) => m(u); // map units a second → metres a second
+  const clearAt = (r) => {
+    let t = 0;
+    while (!dr.launchClear({ r }, t) && t < 120) t += 0.01;
+    return Number(t.toFixed(2));
+  };
+  const homeBerth = stationOf('home').berth;
+  const mouths = [
+    ...HOME_IDS.filter((id) => !ownBay(id)).map((id) => ({ what: `${NAME[id]}’s hung bay`, r: BAY.r * byId(id).size })),
+    ...[S0, S1].map((S) => ({ what: `a generated station at size ${S} (st-own-mining)`, r: null, S })),
+  ];
+  const { planMouth } = await imp(`${U}/places/stationPlans.js`);
+  for (const mo of mouths) if (mo.S) mo.r = planMouth('st-own-mining').r * SPAN * mo.S;
+  const landing = {
+    speeds: [
+      { what: 'the run in’s pace (RUN.speed)', value: dr.RUN.speed, unit: 'map units a second', ms: ms(dr.RUN.speed), where: `${PLs}/dockRun.js:98` },
+      { what: 'a way in is fast from (ENTRY.fast)', value: be.ENTRY.fast, unit: 'map units a second', ms: ms(be.ENTRY.fast), where: `${PLs}/bayEntry.js:63` },
+      { what: 'a way in is hot (a crash) from (ENTRY.hot)', value: be.ENTRY.hot, unit: 'map units a second', ms: ms(be.ENTRY.hot), where: `${PLs}/bayEntry.js:63` },
+      ...Object.entries(be.LAUNCH_WAYS).map(([k, w]) => ({ what: `a launch, ${k}: top speed (accel ${w.accel} u/s², ${Math.round(ms(w.accel))} m/s²; off the deck in ${w.rise} s)`, value: w.speed, unit: 'map units a second', ms: ms(w.speed), where: `${PLs}/bayEntry.js:73` })),
+      ...Object.entries(homeBerth.speeds).map(([k, v]) => ({ what: `Home’s and Projects’ hangar: a way in, ${k}`, value: v, unit: 'metres a second', ms: v, where: `${PLs}/home/station/home/plan.js (BERTH.speeds)` })),
+      ...Object.entries(homeBerth.launch).map(([k, w]) => ({ what: `Home’s and Projects’ hangar: a launch, ${k}: top speed (accel ${w.accel} m/s²; off the deck in ${w.rise} s)`, value: w.speed, unit: 'metres a second', ms: w.speed, where: `${PLs}/home/station/home/plan.js (BERTH.launch)` })),
+      { what: 'the lift shaft’s ride (SHAFT.speed)', value: SHAFT.speed, unit: 'metres a second', ms: SHAFT.speed, where: `${PLs}/liftShaft.js:32` },
+    ],
+    phases: {
+      inward: [
+        { phase: 'run in to the mouth (distance ÷ RUN.speed, held to RUN.min … RUN.max)', s: [dr.RUN.min, dr.RUN.max], where: `${PLs}/dockRun.js:98` },
+        { phase: 'settle in the bay (RUN.settle)', s: [dr.RUN.settle, dr.RUN.settle], where: `${PLs}/dockRun.js:98` },
+        { phase: 'seal: the doors shut, the air, the hoist (SEAL.time)', s: [ds.SEAL.time, ds.SEAL.time], where: `${PLs}/dockStates.js:103` },
+        { phase: 'the lift down (LIFT, small … big)', s: [ds.LIFT.small, ds.LIFT.big], where: `${PLs}/dockStates.js:102` },
+      ],
+      outward: [
+        { phase: 'the lift up (LIFT, small … big)', s: [ds.LIFT.small, ds.LIFT.big], where: `${PLs}/dockStates.js:102` },
+        { phase: 'vent: lowered, the air out, the doors open (VENT.time)', s: [ds.VENT.time, ds.VENT.time], where: `${PLs}/dockStates.js:104` },
+        { phase: 'the launch, until clear of the mouth’s field (launchClear, by the mouth)', s: [Math.min(...mouths.map((x) => clearAt(x.r))), Math.max(...mouths.map((x) => clearAt(x.r)))], where: `${PLs}/dockRun.js:306` },
+      ],
+    },
+    mouths: mouths.map((x) => ({ what: x.what, r: x.r, metres: m(x.r), field: m(dr.fieldOf({ r: x.r })), clear: clearAt(x.r), stops: Object.fromEntries(Object.entries(be.SETTLE).map(([k, v]) => [k, m(v.reach * x.r)])) })),
+    secondRuler: { what: 'hangarRun.js keeps its own table of hull lengths beside src/data/hulls.js', where: `${PLs}/hangarRun.js:45`, table: hr.HULLS },
+  };
+  const sum = (list, i) => list.reduce((n, p) => n + p.s[i], 0);
+  landing.eToWalking = [sum(landing.phases.inward, 0), sum(landing.phases.inward, 1)];
+  landing.boardToFlying = [sum(landing.phases.outward, 0), sum(landing.phases.outward, 1)];
+
   // 3. the sheet at true size
   const earth = 2 * EARTH_R; // map units: the home system's Earth as the map draws it (lib/space/milkyway.js EARTH_R, a radius)
   const homeHull = stations.find((s) => /^Home, on main/.test(s.what));
@@ -143,5 +193,5 @@ export async function readSize(root) {
       },
     ],
   });
-  return { stations, intent, walked, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
+  return { stations, intent, walked, landing, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
 }

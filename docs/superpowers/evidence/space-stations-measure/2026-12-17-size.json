@@ -550,6 +550,257 @@
    ]
   }
  ],
+ "landing": {
+  "speeds": [
+   {
+    "what": "the run in’s pace (RUN.speed)",
+    "value": 5,
+    "unit": "map units a second",
+    "ms": 185.1851851851852,
+    "where": "src/components/universe/places/dockRun.js:98"
+   },
+   {
+    "what": "a way in is fast from (ENTRY.fast)",
+    "value": 4,
+    "unit": "map units a second",
+    "ms": 148.14814814814815,
+    "where": "src/components/universe/places/bayEntry.js:63"
+   },
+   {
+    "what": "a way in is hot (a crash) from (ENTRY.hot)",
+    "value": 9,
+    "unit": "map units a second",
+    "ms": 333.3333333333333,
+    "where": "src/components/universe/places/bayEntry.js:63"
+   },
+   {
+    "what": "a launch, slow: top speed (accel 2.5 u/s², 93 m/s²; off the deck in 1.1 s)",
+    "value": 3.3,
+    "unit": "map units a second",
+    "ms": 122.22222222222221,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "a launch, fast: top speed (accel 11 u/s², 407 m/s²; off the deck in 0.45 s)",
+    "value": 10,
+    "unit": "map units a second",
+    "ms": 370.3703703703704,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "a launch, burst: top speed (accel 14 u/s², 519 m/s²; off the deck in 0.3 s)",
+    "value": 12,
+    "unit": "map units a second",
+    "ms": 444.44444444444446,
+    "where": "src/components/universe/places/bayEntry.js:73"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, slow",
+    "value": 25,
+    "unit": "metres a second",
+    "ms": 25,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, fast",
+    "value": 60,
+    "unit": "metres a second",
+    "ms": 60,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a way in, hot",
+    "value": 110,
+    "unit": "metres a second",
+    "ms": 110,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.speeds)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, slow: top speed (accel 12 m/s²; off the deck in 1.6 s)",
+    "value": 45,
+    "unit": "metres a second",
+    "ms": 45,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, fast: top speed (accel 60 m/s²; off the deck in 0.7 s)",
+    "value": 150,
+    "unit": "metres a second",
+    "ms": 150,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "Home’s and Projects’ hangar: a launch, burst: top speed (accel 60 m/s²; off the deck in 0.7 s)",
+    "value": 150,
+    "unit": "metres a second",
+    "ms": 150,
+    "where": "src/components/universe/places/home/station/home/plan.js (BERTH.launch)"
+   },
+   {
+    "what": "the lift shaft’s ride (SHAFT.speed)",
+    "value": 6,
+    "unit": "metres a second",
+    "ms": 6,
+    "where": "src/components/universe/places/liftShaft.js:32"
+   }
+  ],
+  "phases": {
+   "inward": [
+    {
+     "phase": "run in to the mouth (distance ÷ RUN.speed, held to RUN.min … RUN.max)",
+     "s": [
+      3,
+      8
+     ],
+     "where": "src/components/universe/places/dockRun.js:98"
+    },
+    {
+     "phase": "settle in the bay (RUN.settle)",
+     "s": [
+      0.8,
+      0.8
+     ],
+     "where": "src/components/universe/places/dockRun.js:98"
+    },
+    {
+     "phase": "seal: the doors shut, the air, the hoist (SEAL.time)",
+     "s": [
+      4.7,
+      4.7
+     ],
+     "where": "src/components/universe/places/dockStates.js:103"
+    },
+    {
+     "phase": "the lift down (LIFT, small … big)",
+     "s": [
+      2,
+      4
+     ],
+     "where": "src/components/universe/places/dockStates.js:102"
+    }
+   ],
+   "outward": [
+    {
+     "phase": "the lift up (LIFT, small … big)",
+     "s": [
+      2,
+      4
+     ],
+     "where": "src/components/universe/places/dockStates.js:102"
+    },
+    {
+     "phase": "vent: lowered, the air out, the doors open (VENT.time)",
+     "s": [
+      3.9,
+      3.9
+     ],
+     "where": "src/components/universe/places/dockStates.js:104"
+    },
+    {
+     "phase": "the launch, until clear of the mouth’s field (launchClear, by the mouth)",
+     "s": [
+      3.31,
+      6.15
+     ],
+     "where": "src/components/universe/places/dockRun.js:306"
+    }
+   ]
+  },
+  "mouths": [
+   {
+    "what": "Experience’s hung bay",
+    "r": 3.0368799999999996,
+    "metres": 112.47703703703702,
+    "field": 337.4311111111111,
+    "clear": 3.59,
+    "stops": {
+     "slow": 78.7339259259259,
+     "fast": 168.71555555555554,
+     "hot": 247.44948148148146
+    }
+   },
+   {
+    "what": "Résumé’s hung bay",
+    "r": 2.72272,
+    "metres": 100.84148148148148,
+    "field": 302.52444444444444,
+    "clear": 3.31,
+    "stops": {
+     "slow": 70.58903703703703,
+     "fast": 151.26222222222222,
+     "hot": 221.85125925925925
+    }
+   },
+   {
+    "what": "Contact’s hung bay",
+    "r": 2.9321600000000005,
+    "metres": 108.59851851851855,
+    "field": 325.79555555555567,
+    "clear": 3.5,
+    "stops": {
+     "slow": 76.01896296296297,
+     "fast": 162.89777777777783,
+     "hot": 238.9167407407408
+    }
+   },
+   {
+    "what": "Terminal’s hung bay",
+    "r": 2.72272,
+    "metres": 100.84148148148148,
+    "field": 302.52444444444444,
+    "clear": 3.31,
+    "stops": {
+     "slow": 70.58903703703703,
+     "fast": 151.26222222222222,
+     "hot": 221.85125925925925
+    }
+   },
+   {
+    "what": "a generated station at size 18 (st-own-mining)",
+    "r": 2.922703639514731,
+    "metres": 108.24828294499005,
+    "field": 324.7448488349701,
+    "clear": 3.49,
+    "stops": {
+     "slow": 75.77379806149303,
+     "fast": 162.37242441748506,
+     "hot": 238.1462224789781
+    }
+   },
+   {
+    "what": "a generated station at size 36 (st-own-mining)",
+    "r": 5.845407279029462,
+    "metres": 216.4965658899801,
+    "field": 649.4896976699403,
+    "clear": 6.15,
+    "stops": {
+     "slow": 151.54759612298605,
+     "fast": 324.7448488349701,
+     "hot": 476.2924449579562
+    }
+   }
+  ],
+  "secondRuler": {
+   "what": "hangarRun.js keeps its own table of hull lengths beside src/data/hulls.js",
+   "where": "src/components/universe/places/hangarRun.js:45",
+   "table": {
+    "falcon": 34.75,
+    "xwing": 13.4,
+    "rv": 8.2,
+    "cruiser": 6,
+    "eta2": 5.47,
+    "destroyer": 1600
+   }
+  },
+  "eToWalking": [
+   10.5,
+   17.5
+  ],
+  "boardToFlying": [
+   9.21,
+   14.05
+  ]
+ },
  "density": {
   "busy": {
    "m2": 1.4,
