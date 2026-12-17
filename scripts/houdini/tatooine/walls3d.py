@@ -122,8 +122,33 @@ def partings(seed, lo, hi, R):
 
 
 @njit(cache=True, inline='always')
-def bil(a, r0, c0, w00, w01, w10, w11):
-    return a[r0, c0] * w00 + a[r0, c0 + 1] * w01 + a[r0 + 1, c0] * w10 + a[r0 + 1, c0 + 1] * w11
+def bspw(t):
+    """The cubic B-spline's four weights at t in [0, 1). Read bilinearly, a 1 m field is a flat facet in every cell with a crease
+    at every grid line: a face built on it at 0.2 m is a row of columns a metre apart. The B-spline is smooth through the lines."""
+    t2, t3 = t * t, t * t * t
+    return ((1 - t) ** 3 / 6, (3 * t3 - 6 * t2 + 4) / 6, (-3 * t3 + 3 * t2 + 3 * t + 1) / 6, t3 / 6)
+
+
+@njit(cache=True, inline='always')
+def bsp(a, rr, cc, wr, wc):
+    acc = 0.0
+    for p in range(4):
+        row = 0.0
+        for q in range(4):
+            row += a[rr[p], cc[q]] * wc[q]
+        acc += row * wr[p]
+    return acc
+
+
+@njit(cache=True, inline='always')
+def bsp3(a, j, rr, cc, wr, wc):
+    acc = 0.0
+    for p in range(4):
+        row = 0.0
+        for q in range(4):
+            row += a[j, rr[p], cc[q]] * wc[q]
+        acc += row * wr[p]
+    return acc
 
 
 @njit(parallel=True, cache=True)
@@ -147,24 +172,25 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
         am_ = np.empty(nb)
         north = vz0 - k * v                      # z = -north: k runs south
         r = (north - z0) / cell
-        r0 = min(max(int(r), 0), n0 - 2)
-        fr = min(max(r - r0, 0.0), 1.0)
+        r0 = min(max(int(math.floor(r)), 0), n0 - 1)
+        wr = bspw(min(max(r - r0, 0.0), 1.0))
+        rr = (max(r0 - 1, 0), r0, min(r0 + 1, n0 - 1), min(r0 + 2, n0 - 1))
         for i in range(nx):
             east = vx0 + i * v
             c = (east - x0) / cell
-            c0 = min(max(int(c), 0), n1 - 2)
-            fc = min(max(c - c0, 0.0), 1.0)
-            w00, w01, w10, w11 = (1 - fr) * (1 - fc), (1 - fr) * fc, fr * (1 - fc), fr * fc
-            gg = bil(g, r0, c0, w00, w01, w10, w11)
-            tl = bil(tilt, r0, c0, w00, w01, w10, w11)
-            cr = bil(cut_r, r0, c0, w00, w01, w10, w11)
-            cu = bil(cut_u, r0, c0, w00, w01, w10, w11)
+            c0 = min(max(int(math.floor(c)), 0), n1 - 1)
+            wc = bspw(min(max(c - c0, 0.0), 1.0))
+            cc = (max(c0 - 1, 0), c0, min(c0 + 1, n1 - 1), min(c0 + 2, n1 - 1))
+            gg = bsp(g, rr, cc, wr, wc)
+            tl = bsp(tilt, rr, cc, wr, wc)
+            cr = bsp(cut_r, rr, cc, wr, wc)
+            cu = bsp(cut_u, rr, cc, wr, wc)
             top = gg
             for j in range(nb):
-                s_[j] = sd[j, r0, c0] * w00 + sd[j, r0, c0 + 1] * w01 + sd[j, r0 + 1, c0] * w10 + sd[j, r0 + 1, c0 + 1] * w11
-                cp_[j] = cap[j, r0, c0] * w00 + cap[j, r0, c0 + 1] * w01 + cap[j, r0 + 1, c0] * w10 + cap[j, r0 + 1, c0 + 1] * w11
-                dr_[j] = drop[j, r0, c0] * w00 + drop[j, r0, c0 + 1] * w01 + drop[j, r0 + 1, c0] * w10 + drop[j, r0 + 1, c0 + 1] * w11
-                am_[j] = amp[j, r0, c0] * w00 + amp[j, r0, c0 + 1] * w01 + amp[j, r0 + 1, c0] * w10 + amp[j, r0 + 1, c0 + 1] * w11
+                s_[j] = bsp3(sd, j, rr, cc, wr, wc)
+                cp_[j] = bsp3(cap, j, rr, cc, wr, wc)
+                dr_[j] = bsp3(drop, j, rr, cc, wr, wc)
+                am_[j] = bsp3(amp, j, rr, cc, wr, wc)
                 if s_[j] > -2.0:
                     top = max(top, cp_[j] - tl)
             for jy in range(ny):
