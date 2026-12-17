@@ -1,3 +1,4 @@
+/* global window, document, requestAnimationFrame */
 // The Star Destroyer's bridge glass from the universe map's lift, in a browser: the Destroyer
 // flown on the map, gone below (L's decks), the hangar lift taken (aboard/ShipLift.jsx), the
 // tour's bridge opened and the eye put at the glass over the bow, so the world and the sun her
