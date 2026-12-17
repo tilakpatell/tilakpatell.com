@@ -13,18 +13,22 @@ const [W, H] = (typeof args.size === 'string' ? args.size : '1600x900').split('x
 const meta = JSON.parse(await readFile(`${base}.json`, 'utf8'));
 const buf = await readFile(`${base}.bin`);
 const f = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
-const reach = meta.reach95 * Number(args.reach ?? 1.3);
+// (an ion tail's bake, comet_ion.py's: five floats a point, its length 1, its weight the fifth)
+const ion = meta.streamers > 0;
+const stride = ion ? 5 : 6;
+const wAt = ion ? 4 : 3;
+const reach = (ion ? 1 : meta.reach95) * Number(args.reach ?? (ion ? 1.05 : 1.3));
 
 // (x along the image from a little left of the head, the other axis up; half the height each view)
 function view(axis) {
   const h = H / 2;
   const img = new Float32Array(W * h);
   const scale = (W * 0.9) / reach;
-  for (let i = 0; i < f.length; i += 6) {
+  for (let i = 0; i < f.length; i += stride) {
     const px = Math.round(W * 0.06 + f[i] * scale);
     const py = Math.round(h / 2 - f[i + axis] * scale);
     if (px < 0 || px >= W || py < 0 || py >= h) continue;
-    img[py * W + px] += f[i + 3];
+    img[py * W + px] += f[i + wAt];
   }
   return img;
 }
@@ -38,9 +42,10 @@ const tone = (v) => Math.round(255 * Math.min(1, Math.log1p(v * 4000 / most) / M
   for (let j = 0; j < img.length; j++) {
     const t = tone(img[j]);
     const o = (k * img.length + j) * 3;
-    out[o] = t;
-    out[o + 1] = Math.round(t * 0.94);
-    out[o + 2] = Math.round(t * 0.82);
+    // (dust warm white; the ions' CO+ blue)
+    out[o] = ion ? Math.round(t * 0.45) : t;
+    out[o + 1] = Math.round(t * (ion ? 0.7 : 0.94));
+    out[o + 2] = ion ? t : Math.round(t * 0.82);
   }
 });
 await sharp(out, { raw: { width: W, height: H, channels: 3 } }).jpeg({ quality: 90 }).toFile(`${base}-preview.jpg`);
