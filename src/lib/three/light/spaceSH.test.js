@@ -160,3 +160,18 @@ describe('discAlbedo: a world seen whole, from the colour its page is drawn in',
     expect(sat(disc)).toBeLessThan(0.5 * sat(page));
   });
 });
+
+describe('a world’s light as one way and one irradiance', () => {
+  it('points at the world’s lit face and takes what a face turned to it takes', async () => {
+    const { planetSH, shDominant, shIrradiance } = await import('./spaceSH');
+    const sh = planetSH({ toCentre: [3, 0, 0], R: 1, sun: [-1, 0, 0], albedo: [0.3, 0.3, 0.3], E: [2.35, 2.35, 2.35], rings: 24, spokes: 48 });
+    const d = shDominant(sh);
+    expect(d.dir[0]).toBeGreaterThan(0.99);
+    expect(d.E[1]).toBeCloseTo(shIrradiance(sh, ...d.dir)[1], 9);
+    expect(d.E[1]).toBeGreaterThan(0);
+  });
+  it('is nothing for light from all round, or none', async () => {
+    const { shDominant, shZero } = await import('./spaceSH');
+    expect(shDominant(shZero())).toBe(null);
+  });
+});
