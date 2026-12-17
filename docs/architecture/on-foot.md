@@ -19,6 +19,10 @@ The code that plays each step is mapped where it lives (the universe map’s gro
 
 ## Where things live
 
+### The character
+
+- `src/character/` — the one character every ground adopts, written new and importing nothing but three.js ([the design](../superpowers/specs/2026-12-17-one-character-from-landing-to-lift-off-design.md)); held to that by `fence.test.js`, which also keeps three.js to drawing files under a `draw/` folder. Its rules are pure and tested, each beside its test: `numbers.js` is the one set of numbers (speeds, weight, the body, the feet, the camera), frozen, each with where it comes from; `intent.js` the hands as plain data (`intentOf`, `checkIntent`), which each ground maps its keys, controller and thumbs to; `ground.js` the ground’s face (`heightAt`, `normalAt`, `underfoot`, `solids.near`, `doors`) checked (`checkGround`), with the flat, slope, stair and crest grounds the rules are tested on; `shapes.js` the solids from above (a circle, a turned box, a wall) and what a ray meets; `meet.js` the body’s circle moved through the solids (`meet`): a wall slid along, never passed, a corner left, a 0.9 m door passed and a 0.6 m gap not, another body stepped round. The bounds are proved in `proofs/Proofs/Character.lean` ([its note](../stack/lean/Character.md)).
+
 ### The film
 
 - `scripts/lib/path-film/` — the path film’s rules, pure and tested (`rules.mjs`, `rules.test.mjs`); the probe it puts in the page (`probe.mjs`); and `publish.mjs`, which puts a run’s sheets on the public bucket under a new path of its own (`node scripts/lib/path-film/publish.mjs <dir> <prefix>`, keys from `ACCESS_KEY` and `SECRET_ACCESS_KEY`), never overwriting. The rules give the game times a strip is drawn at (`filmTimes`); a foot’s plants and how far each slid, a planted sole’s float and sink, the stride against its clip, the largest joint change between two drawn frames, a change of clip under 80 ms, turning, the camera’s distance, height, jumps and dips under the ground, the time from a press to the first move, every veil or cut between landing and lift-off, and the lane’s bar (`judge`: break, rough or absent).
