@@ -57,6 +57,9 @@ scripts/gen3d/cache/
 scripts/motion/cache/
 scripts/motion/__pycache__/
 scripts/asteroid-bake/__pycache__/
+# the far galaxies' bake (scripts/houdini/space/galaxies/): its byte code, and its atlases copied in to shoot them
+scripts/houdini/space/galaxies/__pycache__/
+/public/houdini-space/galaxies/
 # what the AI tests leave to look at: the render tier's PNGs, the nightly's results (CI keeps them as artifacts)
 scripts/ai-e2e/render/out/
 scripts/ai-e2e/results/
