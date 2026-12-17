@@ -126,16 +126,17 @@ describe('census', () => {
 
   it('finds the smallest type and every run under the house floor', () => {
     expect(FLOOR_PX).toBeCloseTo(11.2, 5);
-    const rows = [row({ text: 'tiny', font: { family: 'Inter', size: 9, weight: 400 } }), row({ text: 'fine', font: { family: 'Inter', size: 12, weight: 400 } }), row({ text: 'edge', font: { family: 'Inter', size: 11.2, weight: 400 } })];
+    const rows = [row({ text: 'tiny', cls: 'fc-unit', font: { family: 'Inter', size: 9, weight: 400 } }), row({ text: 'fine', font: { family: 'Inter', size: 12, weight: 400 } }), row({ text: 'edge', font: { family: 'Inter', size: 11.2, weight: 400 } })];
     const c = census(rows, VIEW);
     expect(c.smallestPx).toBe(9);
-    expect(c.underFloor).toEqual([{ text: 'tiny', px: 9 }]);
+    // (named by where it is, not by its words)
+    expect(c.underFloor).toEqual([{ what: 'div.fc-unit', px: 9 }]);
   });
 
   it('finds text bare over the picture: no glass under it and no shadow', () => {
-    const rows = [row({ text: 'bare' }), row({ text: 'on glass', glass: true }), row({ text: 'shadowed', textShadow: true }), row({ text: 'own glass', bg: 'rgba(0,0,0,0.8)' })];
+    const rows = [row({ text: 'bare', tag: 'span', cls: 'universe-lock-tag' }), row({ text: 'on glass', glass: true }), row({ text: 'shadowed', textShadow: true }), row({ text: 'own glass', bg: 'rgba(0,0,0,0.8)' })];
     const c = census(rows, VIEW);
-    expect(c.bareText).toEqual(['bare']);
+    expect(c.bareText).toEqual(['span.universe-lock-tag']);
   });
 
   it('lists what carries a filter, a mask, a shadow or a running animation', () => {

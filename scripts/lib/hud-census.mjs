@@ -19,9 +19,10 @@
 //   keyCaps, icons, canvases
 //   typeSizes, faces, weights   the distinct type sizes (px), faces (the first family named) and weights on screen
 //   colours              distinct colours of ink and borders, quantised
-//   smallestPx, underFloor      the smallest type, and every run under the house floor (0.7 rem: FLOOR_PX)
-//   bareText             text drawn bare over the picture: no glass under it (its own background or an ancestor’s
-//                        inside the HUD) and no text shadow
+//   smallestPx, underFloor      the smallest type, and every run under the house floor (0.7 rem: FLOOR_PX), by
+//                        the element it is in (tag.class), not by its words
+//   bareText             the elements whose text is drawn bare over the picture: no glass under it (its own
+//                        background or an ancestor’s inside the HUD) and no text shadow
 //   animating, filters, masks, shadows   what runs an animation (by name), and how many carry a filter, a mask or a
 //                        box shadow
 
@@ -152,8 +153,8 @@ export function census(rows, view) {
     weights: sorted(new Set(texts.map((r) => Number(r.font.weight)))),
     colours: colours.size,
     smallestPx: sizes.length ? Math.min(...sizes) : null,
-    underFloor: texts.filter((r) => r.font.size < FLOOR_PX - 1e-6).map((r) => ({ text: ownText(r).slice(0, 40), px: r.font.size })),
-    bareText: texts.filter((r) => !r.glass && !r.textShadow && !painted(r.bg)).map((r) => ownText(r).slice(0, 40)),
+    underFloor: texts.filter((r) => r.font.size < FLOOR_PX - 1e-6).map((r) => ({ what: what(r), px: r.font.size })),
+    bareText: texts.filter((r) => !r.glass && !r.textShadow && !painted(r.bg)).map(what),
     animating: on.filter((r) => r.anim?.length).map((r) => ({ what: what(r), names: r.anim })),
     filters: on.filter((r) => r.filter).length,
     masks: on.filter((r) => r.mask).length,
