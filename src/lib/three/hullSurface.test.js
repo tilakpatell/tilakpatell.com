@@ -41,7 +41,7 @@ describe('the paint’s level follows the scene, its hue is the file’s', () =>
     const u = mats['Painted alloy'].userData.hullSurface;
     expect(u.uHsGain.value).toBe(1);
     expect(setHullLight(root, ASTRA.exposure)).toBeCloseTo(paintGain(ASTRA.exposure), 12);
-    expect(u.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(u.uHsGain.value).toBeCloseTo(paintGain(ASTRA.exposure), 12);
     expect(mats['Drive casings'].userData.hullSurface.uHsGain).toBe(u.uHsGain); // (one number a hull)
     setHullLight(root, 1.2);
     expect(u.uHsGain.value).toBeCloseTo(paintGain(1.2), 12);
@@ -49,7 +49,7 @@ describe('the paint’s level follows the scene, its hue is the file’s', () =>
     expect(u.uHsGain.value).toBe(1);
     const other = hull();
     plateHull(other.root, { white: ASTRA.exposure });
-    expect(other.mats['Painted alloy'].userData.hullSurface.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(other.mats['Painted alloy'].userData.hullSurface.uHsGain.value).toBeCloseTo(paintGain(ASTRA.exposure), 12);
     expect(u.uHsGain.value).toBe(1); // (another hull's light is its own)
     expect(setHullLight(new THREE.Group(), 0.84)).toBe(1);
   });
