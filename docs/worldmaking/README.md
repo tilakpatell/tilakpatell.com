@@ -21,7 +21,7 @@ Sixteen steps, in order. Each says what goes in, the tool and its command, the s
 | 7 | **Built things** | `models/<name>/` for buildings, machines and props | [built things](built-things.md) |
 | 8 | **Where everything stands, and why** | `placement/<tile>.usd` | [placement](placement.md) |
 | 9 | **Light, air and weather** | `sky/sky.usd`, one camera response for every lane | [weather and light](weather-and-light.md) |
-| 10 | **People, animals and the ship** | `life/` | [people and ships](people-and-ships.md) |
+| 10 | **People, creatures, droids and the ship** | `life/` | [people and creatures](people-and-creatures.md) |
 | 11 | **One place passes, whole** | the seven shots at 3840 x 2160 in three lights, each beside its photographs | [assembly](assembly.md), [what photoreal is](what-photoreal-is.md) |
 | 12 | **The region from the same recipe** | every kind of land the region holds, with no hand work a recipe cannot repeat | [land](land.md) |
 | 13 | **The planet** | a global map with causes, the named places where the sources put them, the region set in without a seam | [planet](planet.md) |
@@ -43,7 +43,7 @@ One session a part. A part’s page is written by its holder as it works: what g
 | rocks and plants | [models](models.md) | `scripts/houdini/world/models/` |
 | buildings, machines, props | [built things](built-things.md) | `scripts/houdini/world/built/` |
 | where everything stands, and why | [placement](placement.md) | `scripts/houdini/world/placement/` |
-| people, droids, animals, the crew on foot, the ship on the ground | [people and ships](people-and-ships.md) | `scripts/houdini/world/life/` |
+| people, droids, animals, the crew on foot, the ship on the ground | [people and creatures](people-and-creatures.md) | `scripts/houdini/world/life/` |
 | suns, sky, dust, sand in the air, storms, night | [weather and light](weather-and-light.md) | `scripts/houdini/world/sky/` |
 | the research, the true sizes, the planet | [planet](planet.md), [making planets different](making-planets-different.md) | `scripts/houdini/world/planet/` |
 
