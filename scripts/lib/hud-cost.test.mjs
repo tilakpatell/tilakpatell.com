@@ -15,6 +15,9 @@ import {
   forcedOf,
   recalcElements,
   sourceLine,
+  writeSpread,
+  hudCommits,
+  gapTo,
 } from './hud-cost.mjs';
 
 describe('a spread of samples', () => {
@@ -314,5 +317,42 @@ describe('a served line, back to its source', () => {
   });
   it('keeps the line when the words are nowhere', () => {
     expect(sourceLine(served, source, 2)).toBe(2);
+  });
+});
+
+describe('DOM writes, frame by frame', () => {
+  it('counts every frame, those with no write too, the idle ones apart', () => {
+    const recs = [
+      { frame: 1, old: 'a', now: 'b' },
+      { frame: 1, old: 'b', now: 'c' },
+      { frame: 3, old: 'x', now: 'x' },
+      { frame: 3, old: 'y', now: 'z' },
+      { frame: 3, old: 'y', now: 'q' },
+      { frame: 9, old: 'q', now: 'r' },
+    ];
+    expect(writeSpread(recs, [1, 2, 3, 4])).toEqual({ p50: 2, max: 3, idlePerFrame: 0.25 });
+  });
+});
+
+describe('commits that render the HUD', () => {
+  it('are those that render one of its components, counted a frame', () => {
+    const commits = [{ names: ['UniverseMap', 'GunnerHud', 'Face'] }, { names: ['Comms'] }, { names: ['Vitals'] }, { names: [] }];
+    expect(hudCommits(commits, 100)).toEqual({ commits: 2, perFrame: 0.02, by: [['Face', 1], ['GunnerHud', 1], ['Vitals', 1]] });
+  });
+});
+
+describe('the gap to the target', () => {
+  it('says each measure beside its target, and how far over', () => {
+    expect(gapTo({ name: 'x', writesP50: 6, hudLayers: 1, ms: { hudOf60: 0.2 } }, { writesP50: 4, hudLayers: 2, missing: 1 })).toEqual([
+      { what: 'writesP50', is: 6, target: 4, gap: 2 },
+      { what: 'hudLayers', is: 1, target: 2, gap: 0 },
+    ]);
+  });
+});
+
+describe('the budget reads whatever measures its table names', () => {
+  it('holds any number in the row', () => {
+    const table = { default: { hudLayers: 2, radarFontSets: 0 } };
+    expect(overBudget({ name: 'a', hudLayers: 3, radarFontSets: 0 }, table, { timing: false })).toEqual([{ scene: 'a', what: 'hudLayers', is: 3, max: 2 }]);
   });
 });

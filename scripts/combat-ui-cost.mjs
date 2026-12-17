@@ -32,7 +32,7 @@ import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.m
 import { FILES, scan } from './lib/hud-cost-scan.mjs';
 import { HUD, MARKS } from './lib/hud-cost-page.mjs';
 import { SCENES, scenes as openers } from './lib/hud-cost-scenes.mjs';
-import { commitsBy, forcedOf, frameShare, layersOf, metricsDelta, overBudget, perFrame, recalcElements, shareOf, sourceLine, spread, traceTotals, writesByTarget } from './lib/hud-cost.mjs';
+import { commitsBy, forcedOf, frameShare, layersOf, metricsDelta, overBudget, perFrame, recalcElements, shareOf, sourceLine, writeSpread, hudCommits, gapTo, spread, traceTotals, writesByTarget } from './lib/hud-cost.mjs';
 
 const HERE = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -225,6 +225,7 @@ async function measure(name) {
   const frames = Object.fromEntries(VARIANTS.map((v) => [v, 0]));
   const start = Date.now();
   const layerSamples = [];
+  const endless = []; // (the HUD's never-ending animations running, at the end of each HUD block)
   const block = async (v, n) => {
     await page.evaluate(
       ({ v, all, marks, scene }) =>
@@ -252,7 +253,10 @@ async function measure(name) {
     frames[v] += n;
     // the compositor's layers, at the end of each block with the HUD as it is: how many there are moves with the
     // fight (a lock, a warning, a hit), so the worst moment is kept
-    if (v === 'hud') layerSamples.push(await layers(cdp, page));
+    if (v === 'hud') {
+      layerSamples.push(await layers(cdp, page));
+      endless.push(await page.evaluate((sel) => window.__hudCost.endlessNow(sel), HUD));
+    }
   };
   // the main pass: the variants in turn, a block each, till each has its frames
   for (let done = 0; done < FRAMES; done += BLOCK) for (const v of VARIANTS) await block(v, Math.min(BLOCK, FRAMES - done));
@@ -272,6 +276,9 @@ async function measure(name) {
       sightDraws: c.sightDraws,
       sightTris: c.sightTris,
       radar: c.radar,
+      radarDraws: c.radarDraws,
+      radarFonts: c.radarFonts,
+      frameIds: c.frameIds,
     };
   });
   // the trace: a shorter pass, the variants in turn again
@@ -356,13 +363,36 @@ async function measure(name) {
   };
   row.frameShare = frameShare(row.share.frameMs.delta);
   // what the budget reads
+  const hudFrames = C.frameIds.filter((f) => f.variant === 'hud').map((f) => f.id);
+  const ws = writeSpread(
+    C.muts.filter((m) => m.variant === 'hud'),
+    hudFrames,
+  );
+  const hudSecs = C.dt.filter((x) => x.variant === 'hud').reduce((a, x) => a + x.ms, 0) / 1000;
+  row.hudCommits = hudCommits(
+    C.commits.filter((c) => c.variant === 'hud'),
+    frames.hud,
+  );
+  row.endless = endless;
+  // (the manager's measures, 17 Dec: what the budget's table holds a scene to)
   row.held = {
     name,
-    commitsPerFrame: v.hud.commitsPerFrame,
-    layoutsPerFrame: v.hud.perFrame.LayoutCount,
-    forcedLayouts: v.hud.trace ? +(v.hud.trace.forced.count / TRACE).toFixed(3) : null,
-    writesPerFrame: v.hud.writes.perFrame,
-    recalcElementsPerFrame: v.hud.trace?.recalcElementsPerFrame ?? null,
+    pageCommitsPerFrame: v.hud.commitsPerFrame,
+    hudCommitsPerFrame: row.hudCommits.perFrame,
+    writesP50: ws.p50,
+    writesMax: ws.max,
+    idleWritesPerFrame: ws.idlePerFrame,
+    layoutsAdded: +Math.max(0, v.hud.perFrame.LayoutCount - v.none.perFrame.LayoutCount).toFixed(3),
+    forcedPerFrame: v.hud.trace ? +(v.hud.trace.forced.count / TRACE).toFixed(3) : null,
+    recalcsAdded: +Math.max(0, v.hud.perFrame.RecalcStyleCount - v.none.perFrame.RecalcStyleCount).toFixed(3),
+    hudLayers: layerRow.hud,
+    hudLayerMB: +(layerRow.hudBytes / 1048576).toFixed(2),
+    endlessAnimations: endless.length ? Math.max(...endless) : 0,
+    sightDraws: v.hud.sightDraws.p95,
+    sightTris: v.hud.sightTris.p95,
+    radarDrawsPerSecond: hudSecs > 0 ? +(C.radarDraws.filter((x) => x === 'hud').length / hudSecs).toFixed(2) : 0,
+    radarDrawsPerFrame: frames.hud ? +(C.radarDraws.filter((x) => x === 'hud').length / frames.hud).toFixed(3) : 0,
+    radarFontSets: frames.hud ? +(C.radarFonts.filter((x) => x === 'hud').length / frames.hud).toFixed(3) : 0,
     ms: { hudOf60: row.frameShare.of60, hudOf120: row.frameShare.of120 },
   };
   return row;
@@ -415,6 +445,11 @@ if (args.check) {
   const table = JSON.parse(await readFile(join(HERE, 'scripts/combat-ui-cost.budget.json'), 'utf8'));
   const over = report.scenes.filter((r) => r.held).flatMap((r) => overBudget(r.held, table, { timing }));
   for (const o of over) console.log(`OVER ${o.scene}: ${o.what} ${o.is} (budget ${o.max})`);
+  // each measure beside the design's target, and the gap still to close (the table's `target`: not held yet)
+  for (const r of report.scenes.filter((x) => x.held)) {
+    const gaps = gapTo(r.held, { ...(table.target ?? {}), ...(table.targets?.[r.scene] ?? {}) });
+    console.log(`${r.scene}: ${gaps.map((g) => `${g.what} ${g.is} (target ${g.target}${g.gap ? `, ${g.gap} over` : ''})`).join(' · ')}`);
+  }
   if (over.length) failed++;
   else console.log('within the budget');
 }

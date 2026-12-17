@@ -128,7 +128,8 @@ export const rankOffenders = (rows) =>
     .sort((a, b) => b.ms - a.ms)
     .map((r, i) => ({ rank: i + 1, ...r }));
 
-// the counts a scene is held to; milliseconds only where the frame's time means something (a real GPU)
+// the counts a scene is held to (any number its row names); milliseconds only where the frame's time means
+// something (a real GPU)
 export const COUNTS = ['commitsPerFrame', 'layoutsPerFrame', 'forcedLayouts', 'writesPerFrame', 'recalcElementsPerFrame'];
 const rowFor = (table, name) =>
   table.default
@@ -144,7 +145,7 @@ const rowFor = (table, name) =>
 export const overBudget = (scene, table, { timing }) => {
   const row = rowFor(table, scene.name);
   const over = [];
-  for (const k of COUNTS) if (row[k] != null && scene[k] != null && scene[k] > row[k]) over.push({ scene: scene.name, what: k, is: scene[k], max: row[k] });
+  for (const [k, max] of Object.entries(row)) if (typeof max === 'number' && typeof scene[k] === 'number' && scene[k] > max) over.push({ scene: scene.name, what: k, is: scene[k], max });
   if (timing) for (const [k, max] of Object.entries(row.ms ?? {})) if (scene.ms?.[k] != null && scene.ms[k] > max) over.push({ scene: scene.name, what: `ms.${k}`, is: scene.ms[k], max });
   return over;
 };
@@ -192,3 +193,33 @@ export const sourceLine = (served, source, line) => {
   });
   return best ?? line;
 };
+
+// DOM writes a frame over the frames recorded (`frames`, their numbers), a frame with none counted as none: the
+// middle and the worst, and the writes that change nothing, a frame
+export const writeSpread = (records, frames) => {
+  const n = new Map(frames.map((f) => [f, 0]));
+  let idle = 0;
+  for (const r of records) {
+    if (!n.has(r.frame)) continue;
+    n.set(r.frame, n.get(r.frame) + 1);
+    if (r.old === r.now) idle++;
+  }
+  const s = spread([...n.values()]);
+  return { p50: s.p50, max: s.max, idlePerFrame: frames.length ? round(idle / frames.length) : 0 };
+};
+
+// the components that are the fight's HUD: a commit that renders one is the HUD's (the page's own commits are not)
+export const HUD_COMPONENTS = ['FlightHud', 'HeldButton', 'Cluster', 'Vitals', 'Arms', 'Powers', 'Abilities', 'Reticle', 'GunnerHud', 'Faces', 'Face', 'PowerBar', 'AttackSight', 'HudShift', 'FlightSettings', 'WarHud', 'StarfighterHud', 'Interior'];
+export const hudCommits = (commits, frames, names = HUD_COMPONENTS) => {
+  const set = new Set(names);
+  const hud = commits.filter((c) => c.names.some((n) => set.has(n)));
+  const by = new Map();
+  for (const c of hud) for (const n of new Set(c.names)) if (set.has(n)) by.set(n, (by.get(n) ?? 0) + 1);
+  return { commits: hud.length, perFrame: frames > 0 ? round(hud.length / frames) : 0, by: [...by.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
+};
+
+// each measure beside its target, and how far over it is (0 when within)
+export const gapTo = (held, target) =>
+  Object.entries(target)
+    .filter(([k, t]) => typeof t === 'number' && typeof held[k] === 'number')
+    .map(([k, t]) => ({ what: k, is: held[k], target: t, gap: round(Math.max(0, held[k] - t)) }));

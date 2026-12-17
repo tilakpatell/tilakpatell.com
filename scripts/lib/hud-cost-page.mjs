@@ -44,6 +44,12 @@ export function instrument() {
     muts: [],
     frames: 0,
     radar: { calls: 0, ms: 0 },
+    radarFonts: [],
+    radarDraws: [],
+    frameNo: 0,
+    frameIds: [],
+    drew: false,
+    endless: [],
     draws: [],
     sight: [],
     sightDraws: [],
@@ -121,8 +127,23 @@ export function instrument() {
       const r = real.apply(this, a);
       C.radar.ms += performance.now() - t;
       C.radar.calls++;
+      C.drew = true;
       return r;
     };
+  }
+  // the radar's font, set inside its draw: counted (a canvas font is resolved against the page's style)
+  const fontDesc = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  if (fontDesc?.set) {
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'font', {
+      configurable: true,
+      get() {
+        return fontDesc.get.call(this);
+      },
+      set(v) {
+        if (C.on && this.canvas.classList?.contains('fc-radar')) C.radarFonts.push(C.variant);
+        fontDesc.set.call(this, v);
+      },
+    });
   }
   // a label for an element: its tag and first class, so the writes group by what they are
   const label = (n) => {
@@ -140,6 +161,7 @@ export function instrument() {
         if (!el?.closest?.(sel)) continue;
         if (r.type === 'attributes')
           C.muts.push({
+            frame: C.frameNo,
             variant: C.variant,
             target: label(r.target),
             type: 'attributes',
@@ -149,6 +171,7 @@ export function instrument() {
           });
         else if (r.type === 'characterData')
           C.muts.push({
+            frame: C.frameNo,
             variant: C.variant,
             target: label(r.target),
             type: 'characterData',
@@ -157,6 +180,7 @@ export function instrument() {
           });
         else
           C.muts.push({
+            frame: C.frameNo,
             variant: C.variant,
             target: label(r.target),
             type: 'childList',
@@ -182,6 +206,11 @@ export function instrument() {
       let last = performance.now();
       const tick = (now) => {
         C.dt.push({ variant: C.variant, ms: now - last });
+        // (the writes seen since the last frame belong to the frame just drawn; the next ones to the next)
+        C.frameIds.push({ variant: C.variant, id: C.frameNo });
+        C.frameNo++;
+        if (C.drew) C.radarDraws.push(C.variant);
+        C.drew = false;
         last = now;
         const info = renderer?.()?.info?.render;
         if (info) {
@@ -208,6 +237,13 @@ export function instrument() {
       };
       requestAnimationFrame(tick);
     });
+  // the HUD's animations that never end and are running now
+  C.endlessNow = (sel) =>
+    document.getAnimations().filter((a) => {
+      const t = a.effect?.target;
+      const el = t?.nodeType === 1 ? t : t?.parentElement;
+      return a.playState === 'running' && a.effect?.getTiming?.().iterations === Infinity && el?.closest?.(sel);
+    }).length;
   // the ways the HUD goes away: `none` everything, `marks` the overlay's marks alone, `sight` the scene's sight layer
   // alone, `hud` nothing (the HUD as it is)
   C.away = (variant, { all, marks, scene }) => {
