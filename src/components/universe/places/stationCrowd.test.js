@@ -5,7 +5,7 @@ import { MOVES } from './homeMoves';
 import { interiorOf } from './interior';
 import { kitOf } from './insideKit';
 import { spotsOf } from './spots';
-import { CLIPS, NEAR, clipOf, crowdInside, phaseOf } from './stationCrowd';
+import { CLIPS, NEAR, REACH, clipOf, crowdInside, phaseOf } from './stationCrowd';
 
 describe('a station’s crowd, drawn', () => {
   it('has a far cut’s distance on every level, nearer on the lower ones', () => {
@@ -15,6 +15,14 @@ describe('a station’s crowd, drawn', () => {
     expect(NEAR.high).toBeLessThan(NEAR.ultra);
   });
 
+  it('draws a body with no far cut out to a reach on Low and Mid only, past its near cut, and every one on High and Ultra', () => {
+    expect(Object.keys(REACH).sort()).toEqual(Object.keys(LEVEL).sort());
+    expect(REACH.low).toBeGreaterThan(NEAR.low);
+    expect(REACH.low).toBeLessThanOrEqual(REACH.mid);
+    expect(REACH.mid).toBeGreaterThan(NEAR.mid);
+    expect(REACH.high).toBe(Infinity);
+    expect(REACH.ultra).toBe(Infinity);
+  });
   it('plays a clip for what each is doing, from the ones it bakes: one of a group talks, the rest listen', () => {
     const p = (does) => ({ id: `x:${does}`, does });
     expect(clipOf(p('sit'))).toBe(MOVES.sit);

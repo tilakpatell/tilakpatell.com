@@ -10,6 +10,7 @@
 // (crowdShare.js's LEVEL), the far cut's distance (NEAR) and nothing else.
 //
 //   NEAR: { [tier]: metres } a copy is its full body within; past it, its far cut
+//   REACH: { [tier]: metres } a body with no far cut is drawn out to (Infinity on High and Ultra)
 //   CLIPS: the clips a station's crowd may play (homeMoves.js's MOVES, the clip library's)
 //   clipOf(person, i) → the clip a person plays for what it does (i: its place in its group: one talks,
 //     the rest listen); phaseOf(person) → where in it, by its id, so a room is never in step
@@ -40,6 +41,9 @@ import { crowdOf } from './crowdShare';
 
 export const PAD_R = 9; // metres: a generated bay's pad, insideKit.js's PAD (18 m a side) over two
 export const NEAR = Object.freeze({ low: 6, mid: 9, high: 12, ultra: 16 });
+// metres a body with no far cut is drawn out to, a level (crowd.js's cutOf): Low's and Mid's shorter draw distance
+// (lib/shed.js's order, before a mesh's lighter cut; a body given one is drawn far, past NEAR, as far as the room goes)
+export const REACH = Object.freeze({ low: 12, mid: 16, high: Infinity, ultra: Infinity });
 export const CLIPS = Object.freeze([MOVES.idle, MOVES.idle2, MOVES.walk, MOVES.talk, MOVES.listen, MOVES.reach, MOVES.sit]);
 
 function hash(text) {
@@ -93,7 +97,7 @@ export function createStationCrowd({ people = [], tier = 'high', shows = () => t
   const snap = (e) => ({ id: e.p.id, body: e.p.body, room: roomOf(e), x: e.copy.x, y: e.p.y ?? 0, z: e.copy.z, yaw: e.copy.face, tall: e.p.tall, r: radiusOf(e.p.tall), does: e.walk ? 'walk' : e.does, held: e.held });
   // (one crowd for the whole station, so each body is baked once and drawn once whatever room it is in; a copy in a
   // room the plan does not show, or given up, is drawn at no size, and its spot with it)
-  const crowd = createCrowd({ people: all.map((e) => e.copy), clips: [...CLIPS], near, bodies: rowsOf([...new Set(people.map((p) => p.body))]) });
+  const crowd = createCrowd({ people: all.map((e) => e.copy), clips: [...CLIPS], near, reach: REACH[tier] ?? Infinity, bodies: rowsOf([...new Set(people.map((p) => p.body))]) });
   crowd.group.name = 'crowd';
   // (a soft dark spot under everyone, as under a cast row: one draw, on every level, so nobody floats)
   const tex = blobTexture();

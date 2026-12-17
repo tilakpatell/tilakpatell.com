@@ -16,8 +16,9 @@
 // ([r, g, b], near 1) shifts an undyed copy's whole colour, so two of one
 // body are not one picture (a station's crowd).
 //
-//   createCrowd({ people, clips, props, near, fps, lo, bodies }) → { group, ready: Promise<boolean>,
+//   createCrowd({ people, clips, props, near, reach, fps, lo, bodies }) → { group, ready: Promise<boolean>,
 //     update(t, eye), dispose }
+//   reach: metres a body with no far cut is drawn out to (Infinity, unless a level sheds; cutOf)
 //   bodies: { [id]: { url, lo?, h } }, bodies of the caller's own beside folk.js's (a station's crowd,
 //     universe/places/crowdFolk.js): a person whose `body` is one is baked from its row, its far cut
 //     its `lo` (else its `.lo.glb`)
@@ -459,7 +460,17 @@ export function closeOf(d2, near, was) {
   return d2 < r * r;
 }
 
-export function createCrowd({ people = [], clips = [], props = {}, near = 16, fps = FPS, lo = true, bones = [], bodies: rows = null } = {}) {
+// which cut a copy is drawn in, `d2` (squared metres) from the eye: 'near' within `near`, its far cut past it
+// where its body has one; a body with none is drawn whole out to `reach` and not past it (a weak machine's
+// shorter draw distance: lib/shed.js's order), each edge held by NEAR_BAND as closeOf holds the near cut;
+// `was` the copy's last ('near' | 'far' | null)
+export function cutOf(d2, near, reach, far, was) {
+  if (far) return closeOf(d2, near, was == null ? undefined : was === 'near') ? 'near' : 'far';
+  if (!Number.isFinite(reach)) return 'near';
+  return closeOf(d2, reach, was === undefined ? undefined : was === 'near') ? 'near' : null;
+}
+
+export function createCrowd({ people = [], clips = [], props = {}, near = 16, reach = Infinity, fps = FPS, lo = true, bones = [], bodies: rows = null } = {}) {
   const group = new THREE.Group();
   group.name = 'crowd';
   const uTime = { value: 0 };
@@ -697,8 +708,9 @@ export function createCrowd({ people = [], clips = [], props = {}, near = 16, fp
           const dx = eye.x - p.x;
           const dy = eye.y - (p.y ?? 0);
           const dz = eye.z - p.z;
-          const close = !b.far || (wasClose[i] = closeOf(dx * dx + dy * dy + dz * dz, near, wasClose[i]));
-          const im = close ? b.near : b.far;
+          const cut = (wasClose[i] = cutOf(dx * dx + dy * dy + dz * dz, near, reach, Boolean(b.far), wasClose[i]));
+          if (!cut) continue;
+          const im = cut === 'near' ? b.near : b.far;
           const k = im.count++;
           mx.compose(pos.set(p.x, p.y ?? 0, p.z), q.setFromEuler(e.set(0, p.face ?? 0, 0)), sc.setScalar(s));
           im.setMatrixAt(k, mx);
