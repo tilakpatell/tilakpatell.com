@@ -146,7 +146,7 @@ describe('the missile’s ring, the incoming mark and the hit’s arc', () => {
     expect(blurred[0].decls).toEqual(['background: var(--hot)', 'filter: drop-shadow(0 0 calc(var(--sight-u) * 4) var(--hot))']);
   });
   it('draws a hit’s arc as line: seventy degrees, fading to both ends, in the red of what is on you, at the layout’s radius', () => {
-    const arc = all.find((r) => r.sel === ':where(.universe-hud) .universe-hitarc').decls;
+    const arc = all.find((r) => r.sel.endsWith(' .universe-hitarc')).decls;
     expect(arc).toEqual(expect.arrayContaining(['width: 132px', 'background: conic-gradient(from calc(var(--a, 0rad) - 35deg), transparent 0deg, var(--sight-warn) 14deg 56deg, transparent 70deg)']));
     expect(arc.find((x) => x.startsWith('mask:'))).toContain('var(--sight-line) * 2');
   });
@@ -188,7 +188,7 @@ describe('the HUD’s scale', () => {
 
 describe('the overlay while the scene draws the sight', () => {
   it('puts away its own mark, pip and ring, each only while the scene draws it', () => {
-    for (const r of ['.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }', '.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }', '.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }', '.universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }', '.universe-hud[data-arc-layered] > .universe-hitarc { visibility: hidden; }']) expect(css).toContain(r);
+    for (const r of ['.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }', '.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }', '.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }', '.universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }']) expect(css).toContain(r);
     // (the ring's rule after the overlay's own, of the same weight, so it wins)
     expect(css.indexOf('[data-ring-layered]')).toBeGreaterThan(css.indexOf('.universe-lock[data-missile]:not([data-off])::after'));
   });

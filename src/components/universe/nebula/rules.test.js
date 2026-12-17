@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../palette';
 import { nebulaBudget } from '../budget';
 import { createNebulae } from './index';
-import { FORMS, INSIDE_MOST, LIGHT_EVERY, marchWork, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, ADAPT, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
+import { FORMS, columnOf, INSIDE_MOST, LIGHT_EVERY, marchWork, MARCH_CORE, MID_STEPS, PAINT_IN, SLOT_STEPS, PAINT_OUT, checkDesc, detailAt, paintAt, ADAPT, adaptGain, envelope, frontMean, insideOf, marchAt, marchLengths, marchSlope, marchStart, midSteps, placement, seedOf, skyShare, slotShare, stepsAt, youngStars } from './rules';
 
 const len = (a) => Math.hypot(...a);
 describe('where a nebula is drawn', () => {
@@ -242,6 +242,19 @@ describe('the eye’s adaptation to the glow round it', () => {
     }
     expect(was).toBeCloseTo(1 / (1 + ADAPT), 12);
     expect(ADAPT).toBe(3); // (a quarter at the middle: rules.js says why)
+  });
+});
+
+describe('the eye inside a remnant', () => {
+  it('adapts to a hollow shell’s gas, not a ball’s: more than twice as bright at its middle, a cloud’s heart unchanged', () => {
+    const shell = adaptGain(skyShare(0, 1) * columnOf('shell'));
+    const ball = adaptGain(skyShare(0, 1) * columnOf('cloud'));
+    expect(ball).toBeCloseTo(0.25, 6);
+    expect(shell).toBeGreaterThan(2 * ball);
+    expect(columnOf('shell')).toBeCloseTo(FORMS.shell.outer - FORMS.shell.inner, 9);
+    for (const f of ['cloud', 'nursery', 'vortex', 'rift']) expect(columnOf(f)).toBe(1);
+    // (far off it is the same: the share is a third of a per cent at ten radii, either way)
+    expect(adaptGain(skyShare(10, 1) * columnOf('shell'))).toBeGreaterThan(0.99);
   });
 });
 
