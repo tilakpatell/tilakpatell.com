@@ -170,6 +170,7 @@ import { dockFee, holdWorth, payout } from './market/sinks';
 import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
+import { createPressHeld, wantsDockCode } from './places/pressHeld';
 import { aboardOf } from './aboard/index';
 import { spotSign } from './places/homeWords';
 import { takeBack } from '../../lib/homeLanded';
@@ -1252,6 +1253,19 @@ export async function create(canvas, ctx) {
   // prompt are the station walk's
   const falconWalk = createAboard({ scene, map, renderer, tier });
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
+  // (a press made while the dock's code comes is kept and answered as it arrives: places/pressHeld.js)
+  const pressHeld = createPressHeld();
+  const holdPress = (kind, id) => {
+    pressHeld.hold(kind, id);
+    dockCode.want().then(() => {
+      const h = pressHeld.held;
+      if (!h) return;
+      const a = pressHeld.answer((h.kind === 'home' ? homeLandable() : dockable())?.station.id ?? null);
+      if (a) (a.kind === 'home' ? homePress : dockPress)();
+      ctx.invalidate();
+    });
+    return true;
+  };
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
@@ -5909,11 +5923,7 @@ export async function create(canvas, ctx) {
   const dockPress = () => {
     const b = dockable();
     if (!b) return false;
-    if (!dockCode.value) {
-      dockCode.want();
-      state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
-      return true;
-    }
+    if (!dockCode.value) return holdPress('dock', b.station.id);
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind })) return false;
     powers.cancel();
     dropAuto();
@@ -5935,11 +5945,7 @@ export async function create(canvas, ctx) {
     const b = homeLandable();
     if (!b) return false;
     homeAgain = false;
-    if (!dockCode.value) {
-      dockCode.want();
-      state.note = { text: DOCK_WORDS.wait, until: wall() + 2 };
-      return true;
-    }
+    if (!dockCode.value) return holdPress('home', b.station.id);
     // (a hull the station's own hangar has no pad for does not come in: it holds off, and says why)
     const tooBig = dock.refuses(b.station, state.kind);
     if (tooBig) {
@@ -6094,7 +6100,7 @@ export async function create(canvas, ctx) {
   let dockWas = null;
   let homeStepping = false;
   const dockChanged = () => {
-    if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)) || aboardOf(state.kind))) dockCode.want(); // (parked by a station: its code fetched before E; or flying a ship with decks, before L)
+    if (!dockCode.value && (places.docked() || (state.at && homeLand.berth(state.at)) || aboardOf(state.kind) || wantsDockCode({ going: state.auto?.id, jumping: state.jump?.id, aimed: state.aim, at: state.at, station: (id) => byId(id)?.kind === 'core' }))) dockCode.want(); // (parked by a station, or one picked, aimed at or jumped to: its code fetched before E, places/pressHeld.js; or flying a ship with decks, before L)
     if (homeBack && !homeBack.station && state.ship) homeOut();
     if (homeBack?.station) homeLaunch();
     const info0 = dock.phase === 'inside' && dock.info();
@@ -6411,12 +6417,12 @@ export async function create(canvas, ctx) {
       plain = true;
     } else if (dockable()) {
       // (parked by a station with a bay: E docks, places/dockScene.js)
-      text = DOCK_WORDS.dock(dockable().station.name);
+      text = pressHeld.waiting(dockable().station.id) ? DOCK_WORDS.wait : DOCK_WORDS.dock(dockable().station.name); // (a press kept till the code comes: places/pressHeld.js)
       cap = 'E';
       shown = keyCap() ?? 'E';
     } else if (homeLandable()) {
       // (at a home station: E lands in its bay, places/homeBays.js)
-      text = HOME_WORDS.land(homeLandable().station.name);
+      text = pressHeld.waiting(homeLandable().station.id) ? DOCK_WORDS.wait : HOME_WORDS.land(homeLandable().station.name); // (a press kept till the code comes: places/pressHeld.js)
       cap = 'E';
       shown = keyCap() ?? 'E';
     } else if (!onFoot() && flying() && !state.dive && !state.auto && !state.jump && !state.at && thingPlay.near()) {
