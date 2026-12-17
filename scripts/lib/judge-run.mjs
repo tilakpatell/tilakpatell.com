@@ -154,3 +154,7 @@ export function verdict(worlds, records, faults) {
   if (high) why.push(`${high} high fault${high === 1 ? '' : 's'}`);
   return { complete, measured: whole, part, notMeasured, high, switchMayFlip: complete && high === 0, why: why.join('; ') || 'the survey is complete and reports no high fault' };
 }
+
+// The survey's own worlds: worlds.json less its `named` rows (a named world drawn as the site makes it), which are
+// judged only when asked for by name, into their own folder, so the survey's verdict is always over the same list.
+export const surveyWorlds = (worlds) => worlds.filter((w) => !w.named);

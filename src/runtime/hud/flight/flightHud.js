@@ -25,7 +25,10 @@
 // And the quiet HUD's presence (../presence.js): from the record's threats,
 // hits, lock and shields, the cluster's root is marked data-fight, data-target
 // and data-low each frame (quiet.css shows and hides by them; a world that
-// isn't quiet has the marks and nothing reads them).
+// isn't quiet has the marks and nothing reads them); and, from those with the
+// systems' least share (the lamps' record) and a missile on you, the fight's
+// one state, data-state on the cluster's root and on the overlay, written
+// when it changes (no sheet reads it yet: the combat UI's design, §3.2).
 
 import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
@@ -46,6 +49,17 @@ export const pokeHud = (root, now = clockNow()) => {
   if (root) poked.set(root, now);
 };
 
+// the least share of the ship's systems the lamps read (frame.js's LAMPS), or null with none (on foot)
+const leastOf = (dm) => {
+  if (!dm) return null;
+  let least = 1;
+  for (let i = 0; i < LAMPS.length; i++) {
+    const h = dm[LAMPS[i][0]];
+    if (typeof h === 'number' && h < least) least = h;
+  }
+  return least;
+};
+
 // a target's side, said on its card
 const SIDE_WORD = { foe: 'Foe', friend: 'Friend', neutral: 'Neutral' };
 
@@ -53,7 +67,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
-  const sense = { threats: 0, hit: false, kill: false, lock: false, shields: null }; // (the presence's input, one record)
+  // (the presence's input, one record; lost stays false: the record carries no ship lost yet)
+  const sense = { threats: 0, hit: false, kill: false, lock: false, shields: null, systems: null, missile: false, lost: false };
   let lastPoke = -Infinity;
   const radarOpts = { range: 0, dpr: 1 }; // (the radar's options, one record)
   const edge = { x: 0, y: 0, angle: 0 };
@@ -132,6 +147,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   const flag = (b, name, on) => {
     if (b && !same(b, name, on)) b.el.toggleAttribute(name, on);
   };
+  const attr = (b, name, v) => {
+    if (b && !same(b, name, v)) b.el.setAttribute(name, v);
+  };
   const text = (b, s) => {
     if (b && !same(b, 'text', s)) b.el.textContent = s;
   };
@@ -142,6 +160,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // a number slot)
   // a record's distance (`dist`, or its own words, `text`): the number
   // compared first, the words made only when it's new
+  // (the lock's tag and the target's card say the same range: its words made once for the two)
+  const made = { d: new Float64Array(1), s: '' };
+  made.d[0] = NaN;
   const dist = (b, rec) => {
     if (!b) return;
     const words = rec.text ?? null;
@@ -151,7 +172,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     }
     if (b.d[0] === rec.dist) return;
     b.d[0] = rec.dist;
-    text(b, distText(rec.dist));
+    if (made.d[0] !== rec.dist) {
+      made.d[0] = rec.dist;
+      made.s = distText(rec.dist);
+    }
+    text(b, made.s);
   };
   // a part at a point, in tenths of a pixel (whole numbers)
   const tenths = (v) => Math.round(v * 10);
@@ -361,10 +386,14 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     sense.kill = Boolean(f.reticle.kill);
     sense.lock = Boolean(f.lock.on);
     sense.shields = v && v.max > 0 ? v.value / v.max : null;
+    sense.systems = leastOf(f.damage);
+    sense.missile = Boolean(f.incoming?.on);
     const st = presence.step(now, sense);
     flag(c, 'data-fight', st.fight);
     flag(c, 'data-target', st.target);
     flag(c, 'data-low', st.low);
+    attr(c, 'data-state', st.state);
+    attr(e.root, 'data-state', st.state);
   }
 
   // the parts round the overlay
@@ -404,8 +433,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         flag(e.lamps, 'data-on', hurt);
         put(e.lampsWord, 'word', worst < 0 ? -1 : worst * 1000 + Math.max(0, Math.round(least * 100)), lampWord);
       }
-      const t = f.target;
-      flag(e.target, 'data-on', Boolean(t));
+      // (the target's card, but while the quiet HUD hides it, quiet.css: nothing written to what isn't shown; written
+      // whole again once it shows, since what was skipped was never marked written)
+      const c = e.cluster?.classList;
+      const t = c && c.contains('fc-quiet') && !c.contains('fc-foot') ? undefined : f.target;
+      if (t !== undefined) flag(e.target, 'data-on', Boolean(t));
       if (t) {
         text(e.tName, t.name);
         dist(e.tDist, t);

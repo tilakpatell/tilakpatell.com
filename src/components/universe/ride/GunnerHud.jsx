@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import TouchButton from '../../../runtime/hud/TouchButton.jsx';
 import { MOUNTS } from '../../../lib/flight/turret';
 import { blockedWedge, say } from './hudBits';
@@ -55,7 +55,11 @@ function SwapButton({ className, ask, take }) {
   );
 }
 
-export default function GunnerHud({ hudRef }) {
+// (drawn once: it takes only its ref, so the map round it rendering again never draws it again, every face with it;
+// the HUD's cost, combat UI)
+export default memo(GunnerHud);
+
+function GunnerHud({ hudRef }) {
   const [touch, setTouch] = useState(false);
   useEffect(() => {
     const q = window.matchMedia?.('(pointer: coarse)');

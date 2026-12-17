@@ -18,6 +18,7 @@ import { createFight } from './capital/fight';
 import { createBridgeGlass } from './capital/bridgeGlass';
 import { outsideFor } from './capital/space';
 import { setShip } from './shipState';
+import { bakeTourRoom } from './roomBake';
 import { setOutside, STANDING } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
@@ -350,6 +351,8 @@ export function create(canvas, ctx) {
         }
         maps.forEach((map) => { map.anisotropy = aniso; });
         built.set(id, room);
+        // (its baked light, once published for the room as built: ./roomBake.js)
+        bakeTourRoom(id, room.scene, level, { invalidate });
         return room;
       } catch (err) {
         maps.forEach((map) => map.dispose());

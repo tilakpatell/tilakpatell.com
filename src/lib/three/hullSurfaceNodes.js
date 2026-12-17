@@ -16,7 +16,7 @@ import { asNode, follow, onColor, wrap } from './hookNodes';
 import { LEVEL } from './hullLevel';
 import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
 
-export { SCARS, SURFACE, SURFACE_ON, fieldTone, scar, setHullLight } from './hullPaint';
+export { SCARS, SURFACE, SURFACE_ON, blockTone, fieldTone, scar, setHullLight } from './hullPaint';
 export { HARDPOINTS, turretAt } from './destroyerTurrets';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -57,8 +57,9 @@ function layer(u) {
   const q = select(abs(nrm.y).greaterThan(0.5), pos.zx, vec2(pos.z, pos.y.mul(2).add(pos.x.mul(0.37))));
   const a = cell(q, vec2(...SURFACE.field));
   const b = cell(q.add(7.3), vec2(...SURFACE.plate));
+  const k = cell(q.add(41.9), vec2(...SURFACE.block));
   // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
-  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(1), u.layer);
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(1), u.layer);
   // grime: broad stains, and streaks drawn aft
   const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
   const grime = smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).mul(u.layer);

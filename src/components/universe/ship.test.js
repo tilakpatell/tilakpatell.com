@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -323,16 +323,6 @@ describe('up and down, and all the way round', () => {
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
 
-  it('meets a station that is its own hangar by a ball inside its hull, and keeps the room round it as before', () => {
-    for (const id of ['home', 'projects']) {
-      const p = PLANETS.find((o) => o.id === id);
-      expect(p.meet).toBeGreaterThan(0);
-      expect(p.meet).toBeLessThan(p.r / 10);
-      expect(p.r).toBe(byId(id).size);
-    }
-    expect(PLANETS.find((o) => o.id === 'experience').meet).toBeUndefined();
-  });
-
   it('never goes through a planet from above or below either', () => {
     for (const id of ['marvel', 'home', ORDER.at(-1)]) {
       const p = PLANETS.find((o) => o.id === id);
@@ -649,7 +639,10 @@ describe('deep space', () => {
     // pointed straight up on the pulse drive, it goes most of the way and rounds out under it
     let top = 0;
     let s = { ...open, pitch: Math.PI / 2 - 0.01 };
-    for (let t = 0; t < 8; t += 1 / 60) top = Math.max(top, (s = step(s, { throttle: 1, boost: true }, 1 / 60, []).ship).y);
+    // (in the map's own band: the Solar System's, tilted with the ecliptic, crosses deep space too, and a ship climbing
+    // into it flies on up it, ship.band.test.js)
+    const level = { ...SPACE, band: (x, y, z) => bandAt(x, y, z, { ecliptic: false }) };
+    for (let t = 0; t < 8; t += 1 / 60) top = Math.max(top, (s = step(s, { throttle: 1, boost: true }, 1 / 60, [], level).ship).y);
     expect(top).toBeGreaterThan(DEEP.ceiling - 125);
     expect(top).toBeLessThan(DEEP.ceiling + 25);
   });

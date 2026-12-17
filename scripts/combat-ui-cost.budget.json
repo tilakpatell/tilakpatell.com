@@ -1,0 +1,22 @@
+{
+  "about": "What scripts/combat-ui-cost.mjs --check holds each scene to. `default` and `scenes` are today's measured values (17 Dec 2026, software GL), so the bench is green on main and catches a regression; the pieces that rebuild the HUD move them down to `target`, the design's numbers (the combat UI manager, 17 Dec), printed beside each measure with its gap. Counts only; `ms` is held only with --timing, on a real GPU, and is set when the desktop's run comes back.",
+  "target": {
+    "hudCommitsPerFrame": 0,
+    "pageCommitsPerFrame": 0.02,
+    "writesP50": 4,
+    "writesMax": 12,
+    "idleWritesPerFrame": 0,
+    "layoutsAdded": 0,
+    "forcedPerFrame": 0,
+    "recalcsAdded": 0.05,
+    "hudLayers": 2,
+    "hudLayerMB": 1,
+    "endlessAnimations": 0,
+    "sightDraws": 2,
+    "sightTris": 400,
+    "radarDrawsPerSecond": 20,
+    "radarFontSets": 0
+  },
+  "default": {},
+  "scenes": {}
+}

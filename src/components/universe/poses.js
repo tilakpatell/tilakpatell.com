@@ -26,7 +26,7 @@
 // nose. A held pose ends the arrival's crossing (arrival/firstMinute.js), so
 // it's measured without one, however long the page took to draw.
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, RIM, SUN } from './layout';
-import { orbitOf } from '../../lib/space/milkyway';
+import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { UNIVERSE, fullSector, nearestOfKind, orbitAt, stationsOf } from '../expanse/shared/gen';
 import { resolvePlace } from './places/resolve';
 import { parkPlace } from './places/park';
@@ -309,11 +309,15 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (p.sunward) {
     // out from the sun a way, the eye further out on the same line (a
     // little aside), so the ship's against the sun
-    const level = unit([0.6, 0, 0.8]);
-    const away = add(level.map((v) => v * Math.cos(p.up)), UP, Math.sin(p.up));
+    // (level in the Sun's own plane, the ecliptic tilted onto the map, lib/space/milkyway.js's eclipticToMap: the
+    // Solar System's band a ship flies in there, ship.js's bandAt; its up the ecliptic's north)
+    const flat = unit([0.6, 0, 0.8]);
+    const level = eclipticToMap(flat);
+    const up = eclipticToMap(UP);
+    const away = add(level.map((v) => v * Math.cos(p.up)), up, Math.sin(p.up));
     const at = add(sun, away, p.sunward);
-    const eye = add(add(at, away, p.back), turnY(level, Math.PI / 2), p.side);
-    return { name, at, heading: headingOf(turnY(level, Math.PI + p.turn)), eye, look: at };
+    const eye = add(add(at, away, p.back), eclipticToMap(turnY(flat, Math.PI / 2)), p.side);
+    return { name, at, heading: headingOf(eclipticToMap(turnY(flat, Math.PI + p.turn))), eye, look: at };
   }
   if (p.station) {
     const k = parkAt(p.station, [0, HOME_RADIUS]);
@@ -329,9 +333,10 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   }
   if (name === 'belt') {
     const R = orbitOf(p.au);
-    const at = [sun[0] + R * Math.cos(p.angle), sun[1], sun[2] + R * Math.sin(p.angle)];
+    // (on the ring in the Sun's own plane, the ecliptic tilted onto the map: lib/space/milkyway.js's eclipticToMap)
+    const at = add(sun, eclipticToMap([Math.cos(p.angle), 0, Math.sin(p.angle)]), R);
     // along the ring, the way the rocks go round
-    const heading = headingOf([-Math.sin(p.angle), 0, Math.cos(p.angle)]);
+    const heading = headingOf(eclipticToMap([-Math.sin(p.angle), 0, Math.cos(p.angle)]));
     return { name, at, heading, ...chase(at, heading, p) };
   }
   if (p.nebula) {
