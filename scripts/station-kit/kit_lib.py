@@ -205,11 +205,15 @@ def bake(high, low, kind, im, selected, cage=0.08, reach=0.2, **kw):
     sc.render.bake.cage_extrusion = cage
     sc.render.bake.max_ray_distance = reach
     sc.render.bake.margin = 16
+    # (the low is hidden from the high's rays, so it never shades the high's occlusion)
+    rays = ('visible_diffuse', 'visible_glossy', 'visible_transmission', 'visible_shadow', 'visible_volume_scatter')
+    for a in rays: setattr(low, a, not selected)
     t = time.time()
     bpy.ops.object.bake(type=kind, **kw)
+    for a in rays: setattr(low, a, True)
     log(f'baked {im.name} in {time.time() - t:.1f}s')
 
-def wear(m, ao_img, base=None):
+def wear(m, ao_img, base=None, live_ao=False):
     """A low material's colour, roughness, metalness and emission, each to be baked as emission.
 
     The paint (m['paint']): color, rough, chip (how chipped: 0 none, 1 bare everywhere), chip_scale,
@@ -225,7 +229,10 @@ def wear(m, ao_img, base=None):
     out = N.new('ShaderNodeOutputMaterial')
     tc = N.new('ShaderNodeTexCoord')
     uv = N.new('ShaderNodeUVMap')
-    ao = N.new('ShaderNodeTexImage'); ao.image = ao_img; L.new(uv.outputs['UV'], ao.inputs['Vector'])
+    if live_ao:   # (baking the high's colour onto the low: the high has no UVs, so its occlusion is traced as it shades)
+        ao = N.new('ShaderNodeAmbientOcclusion'); ao.samples = 16; ao.only_local = True; ao.inputs['Distance'].default_value = p.get('ao_dist', 0.15)
+    else:
+        ao = N.new('ShaderNodeTexImage'); ao.image = ao_img; L.new(uv.outputs['UV'], ao.inputs['Vector'])
     def node(kind, **kw):
         n = N.new(kind)
         for k, v in kw.items(): setattr(n, k, v)
@@ -321,21 +328,27 @@ def scan_grain(scans, name='PaintedMetal004_4K-PNG', metres=2.0):
     log(f'grain: {name} at {metres} m, mean {gm:.3f}, roughness mean {rm:.3f}')
     return dict(grain=g, rough=r, metres=metres, mean=gm, rmean=rm)
 
-def bake_all(high, low, size, samples=64, base=None, cage=0.08, reach=0.2):
-    """Normal and occlusion from the high, then the wear material's channels; the maps saved as PNG masters."""
+def bake_all(high, low, size, samples=64, base=None, cage=0.08, reach=0.2, colour_from='high'):
+    """Normal and occlusion from the high, then the wear material's channels; the maps saved as PNG masters.
+
+    colour_from 'high': the high's own materials are baked across (a bolt in steel, a cable black, a lens lit,
+    though the low has none), their occlusion traced as they shade; 'low': the low's materials, by its baked
+    occlusion. The high and low share their materials."""
     gpu()
     IMG = images(size)
     sc.cycles.samples = 1
     bake(high, low, 'NORMAL', IMG['normal'], True, cage, reach, normal_space='TANGENT')
     sc.cycles.samples = samples
     bake(high, low, 'AO', IMG['ao'], True, cage, reach)
-    EMIT = {m.name: wear(m, IMG['ao'], base) for m in low.data.materials}
-    sc.cycles.samples = 4
+    across = colour_from == 'high'
+    mats = {m.name: m for o in (low, high) for m in o.data.materials}
+    EMIT = {n: wear(m, IMG['ao'], base, live_ao=across) for n, m in mats.items()}
+    sc.cycles.samples = 16 if across else 4
     for ch in ('color', 'roughness', 'metalness', 'emission'):
-        for m in low.data.materials:
-            em, nodes = EMIT[m.name]
+        for n, m in mats.items():
+            em, nodes = EMIT[n]
             m.node_tree.links.new(nodes[ch], em.inputs['Color'])
-        bake(high, low, 'EMIT', IMG[ch], False)
+        bake(high, low, 'EMIT', IMG[ch], across, cage, reach)
     sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
     sc.render.image_settings.file_format = 'PNG'
     return IMG
