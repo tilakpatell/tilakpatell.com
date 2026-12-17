@@ -5,8 +5,8 @@
 // nearest foe in the arc (the dev hook again: only the aim wanted, the turret slewing at its own rate) and holds the
 // trigger. Over `SECONDS` of the fight's own clock (in software GL a frame is about a second, the clock's steps
 // capped), every frame read: the pilot's choice, the ship's speed, the foes in the arc and the gun's reach, shots,
-// hits (the reticle's flash), kills and shields; a strip of frames every `EVERY` seconds of the clock. A pair of TIEs
-// is sent at the start, as the lane's cost bench sends its pack.
+// foes downed and shields; a strip of frames every `EVERY` seconds of the clock. A pair of TIEs
+// is sent at the start, and again two seconds after the last is gone, as the lane's cost bench keeps its fight.
 // With the dev server up (npx vite --port 5173):
 //   node scripts/gunner-pilot-check.mjs [out dir] [quality]
 //   SECONDS (30), EVERY (3), W, H (1280 × 720), PORT (5173), CHROME, BOT=0 (no bot aim: the turret held where the
@@ -75,6 +75,21 @@ try {
       let bd = Infinity;
       let inArc = 0;
       const foes = (u.hunters?.targets ?? []).filter((f) => !f.prey);
+      // (who went down: a foe gone from the targets since the last read that the hunters hold as dead, or no longer hold)
+      const was = window.__gpFoes ?? new Set();
+      const now = new Set(foes.map((f) => f.id));
+      let down = 0;
+      for (const id of was) if (!now.has(id)) {
+        const h = (u.hunters?.live ?? []).find((x) => x.id === id || x.target?.id === id);
+        if (!h || !h.alive) down += 1;
+      }
+      window.__gpFoes = now;
+      // (the fight kept going for the whole run, as the cost bench keeps its own: a new pair two seconds after the last is gone)
+      window.__gpQuiet = foes.length ? s.clock : (window.__gpQuiet ?? s.clock);
+      if (!foes.length && s.clock - window.__gpQuiet > 2) {
+        u.hunters.pack('empire', sh, { size: 2, ace: false, kinds: ['tie', 'tie'], skill: 'regular', more: 0 });
+        window.__gpQuiet = s.clock;
+      }
       for (const f of foes) {
         const r = [f.at.x - sh.x, f.at.y - sh.y, f.at.z - sh.z];
         const dist = Math.hypot(...r);
@@ -93,7 +108,7 @@ try {
         const n = Math.hypot(...l);
         u.gunner('falcon', { y: Math.atan2(-l[0], -l[2]), p: Math.asin(l[1] / n) });
       }
-      return { clock: s.clock, mode: p?.mode ?? null, speed: p?.speed ?? sh.speed, bank: p?.bank ?? 0, foes: foes.length, inArc, near: Number.isFinite(bd) ? bd : null, shots: d.shots, hit: s.hitMark, kills: s.kills, shield: s.shield, target: d.target };
+      return { clock: s.clock, mode: p?.mode ?? null, speed: p?.speed ?? sh.speed, bank: p?.bank ?? 0, foes: foes.length, inArc, near: Number.isFinite(bd) ? bd : null, shots: d.shots, down, shield: s.shield, target: d.target };
     }, bot);
 
   const rows = [];
@@ -117,7 +132,7 @@ try {
   let inArc = 0;
   let still = 0;
   let first = null;
-  let hits = 0;
+  let downs = 0;
   const modes = {};
   for (let i = 1; i < rows.length; i++) {
     const dt = rows[i].t - rows[i - 1].t;
@@ -126,11 +141,11 @@ try {
       if (first === null) first = rows[i - 1].t;
     }
     if (rows[i - 1].speed < 0.5) still += dt;
-    if (rows[i].hit > rows[i - 1].hit + 0.05) hits += 1;
+    downs += rows[i].down;
     modes[rows[i - 1].mode] = (modes[rows[i - 1].mode] ?? 0) + dt;
   }
   const last = rows[rows.length - 1];
-  const sum = { bot, seconds: +last.t.toFixed(1), frames: rows.length, wallSeconds: Math.round(wall / 1000), inArc: +(inArc / last.t).toFixed(2), firstInArc: first === null ? null : +first.toFixed(1), still: +still.toFixed(1), shots: last.shots - rows[0].shots, hits, kills: last.kills - rows[0].kills, shield: [rows[0].shield, last.shield], modes: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, +v.toFixed(1)])), errors: errors.slice(0, 5) };
+  const sum = { bot, seconds: +last.t.toFixed(1), frames: rows.length, wallSeconds: Math.round(wall / 1000), inArc: +(inArc / last.t).toFixed(2), firstInArc: first === null ? null : +first.toFixed(1), still: +still.toFixed(1), shots: last.shots - rows[0].shots, downs, shield: [rows[0].shield, last.shield], modes: Object.fromEntries(Object.entries(modes).map(([k, v]) => [k, +v.toFixed(1)])), errors: errors.slice(0, 5) };
   writeFileSync(`${out}/fight.json`, JSON.stringify({ sum, rows }, null, 1));
   console.log(JSON.stringify(sum));
 } finally {
