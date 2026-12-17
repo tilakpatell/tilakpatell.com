@@ -444,19 +444,25 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
 
 // A home station is parked at STAND_OFF clear of its body, nose on its mouth (data/stationSizes.js; the stations
 // manager's ruling, 7799935884 §3 on #3001, 2026-12-17), on the side parkAt picks (dx, dz, a unit vector out from the
-// station): the bay turned to face that side (homeBay.js turns it toward you), and the ship out along the mouth's
-// face, level with it, the least way that is STAND_OFF from the mouth and from the body's ball (HOME_BODY's share of
-// the station's size, and STAND_OFF again). The mouth is straight ahead of the nose (homeBays.js's mouthAt).
+// station): the bay turned to face that side (homeBay.js turns it toward you), hung at the body's foot STAND_OFF under
+// it, and the ship out along the mouth's face, level with it, the least way that is STAND_OFF from the mouth and from
+// the body's box (HOME_BODY: `r` of the station's size level from its axis, from `foot` under its middle to `top` over
+// it). The mouth is straight ahead of the nose (homeBays.js's mouthAt).
+export const bodyGap = (at, u, q) => {
+  const b = HOME_BODY[u.id] ?? { r: 1, foot: 1, top: 1 };
+  const y = q[1] - at[1];
+  const dy = Math.max(0, -b.foot * u.size - y, y - b.top * u.size);
+  const dr = Math.max(0, Math.hypot(q[0] - at[0], q[2] - at[2]) - b.r * u.size);
+  return Math.hypot(dy, dr);
+};
 export function homeParkAt(at, u, dx, dz) {
-  const mouth = mouthAt(at, u.size, Math.atan2(dx, dz), ownBay(u.id));
+  const mouth = mouthAt(at, u.size, Math.atan2(dx, dz), ownBay(u.id), u.id);
   const clear = STAND_OFF.metres * MAP_METRE;
-  const ball = (HOME_BODY[u.id] ?? 1) * u.size + clear;
   const f = mouth.face;
-  const o = [mouth.at[0] - at[0], mouth.at[1] - at[1], mouth.at[2] - at[2]];
-  const b = o[0] * f[0] + o[1] * f[1] + o[2] * f[2];
-  const c = o[0] * o[0] + o[1] * o[1] + o[2] * o[2] - ball * ball;
-  // (the least k ≥ clear with |o + f·k| ≥ ball: the larger root of k² + 2bk + c, f a unit vector)
-  const k = Math.max(clear, -b + Math.sqrt(Math.max(0, b * b - c)));
+  const q = (k) => [mouth.at[0] + f[0] * k, mouth.at[1], mouth.at[2] + f[2] * k];
+  // (the least k ≥ clear whose point is clear of the body: a tenth of a unit at a time, a reach out at most)
+  let k = clear;
+  while (k < clear + 2 * u.size && bodyGap(at, u, q(k)) < clear) k += 0.1;
   return { x: mouth.at[0] + f[0] * k, y: mouth.at[1], z: mouth.at[2] + f[2] * k, heading: headingTo(-f[0], -f[2]) };
 }
 

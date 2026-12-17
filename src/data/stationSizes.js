@@ -17,8 +17,8 @@
 //   PARTS → { storey, door, plate }: { metres | range, source }
 //   MOUTH → { [BAY class]: { width, height, source } }, mouthFor(hull id) → its mouth by hulls.js's bayOf, or null
 //   HANGAR → { freighter: { width, depth, height, pads: [r…], source } }: the room behind a freighter's mouth
-//   STAND_OFF → { metres, source }: how far clear of a station's body a ship parks; HOME_BODY → { [home id]: share }:
-//     each home station's body, half its longest side in its stated radius
+//   STAND_OFF → { metres, source }: how far clear of a station's body a ship parks; HOME_BODY → { [home id]: { r, foot, top } }:
+//     each home station's body, its box in its stated radius: { r, foot, top }
 //   CROWD → { busy: m² a person, source }, holds(m²) → how many people a floor holds at it
 
 import { BAY, bayOf } from './hulls';
@@ -96,12 +96,20 @@ export const mouthFor = (id) => {
 // A parked ship stands STAND_OFF clear of the nearest part of the station's body, nose on its mouth (the stations
 // manager's ruling, 7799935884 §3 on #3001, 2026-12-17): a true distance, never a multiple of the radius, so a
 // station nine times the volume fills the frame when you arrive at it, its plates countable and its mouth in sight.
-// The body is HOME_BODY's ball: half its longest side, in its stated radius (u.size), as the stations' measure builds
-// each (`node scripts/stations-measure.mjs --size`, 2026-12-17, on #3268: Home 1,860 m of 1,369, its hull hung under
-// it; Projects 1,407 of 1,369; Experience 1,347 of 1,323; Résumé 753 of 1,186; Contact 1,025 of 1,278; Terminal
-// 1,212 of 1,186). A body grows with its station, so the share holds at any size.
+// The body is HOME_BODY's: its box as stations.js builds it (scripts/lib/stations-measure/bodies.mjs, headless,
+// 2026-12-17), in its stated radius (u.size): `r` the most it reaches out level from its axis, `foot` how far its
+// lowest part is under its middle, `top` how far its highest is over it (under it, negative: the Résumé's projector
+// hangs below its middle). Its bay or its own hull hangs at its foot (places/homeBays.js's dropOf). A body grows with
+// its station, so the shares hold at any size.
 export const STAND_OFF = Object.freeze({ metres: 800, source: 'the stations manager, 7799935884 §3: a parked ship 800 m clear of the body (21.6 map units)' });
-export const HOME_BODY = Object.freeze({ home: 1.359, projects: 1.028, experience: 1.018, resume: 0.635, contact: 0.802, terminal: 1.022 });
+export const HOME_BODY = Object.freeze({
+  home: Object.freeze({ r: 1.446, foot: 1.135, top: 1.582 }),
+  experience: Object.freeze({ r: 1.021, foot: 0.334, top: 0.732 }),
+  projects: Object.freeze({ r: 1.035, foot: 0.638, top: 0.777 }),
+  resume: Object.freeze({ r: 0.635, foot: 0.964, top: -0.515 }),
+  contact: Object.freeze({ r: 0.799, foot: 0.913, top: 0.691 }),
+  terminal: Object.freeze({ r: 0.64, foot: 0.94, top: 1.104 }),
+});
 
 // ── the room behind a freighter's mouth ──
 // Home's and Projects' bay (their plan.js's HANGAR, the owner 2026-12-14: “Scale the ship correctly in the

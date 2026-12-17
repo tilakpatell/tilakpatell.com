@@ -22,13 +22,16 @@
 //     (the tunnel through the bay’s model is low in it: its mouth at the tunnel’s middle), the tunnel’s floor
 //     under the mouth and its back wall in from the mouth (homeBay.js's TUNNEL, grown: half of 5.07 of the
 //     model's 12 across, and 0.24 + 4.5 of them, at the bay's 0.62)
-//   bayAt(at, size) → [x, y, z]: the bay’s middle, where the map draws it
-//   mouthAt(at, size, yaw, own?) → { at, face, r, deck, room, shape? }: its mouth (dockRun.js’s shape), the bay
+//   GAP, footOf(id), dropOf(id, size): the gap from a body's foot to its bay's roof (map units, the stand-off), the
+//     foot (stationSizes.js's HOME_BODY, in the station's sizes), and how far under the station's middle its bay's
+//     middle hangs (map units; BAY.drop of the size for any other)
+//   bayAt(at, size, id?) → [x, y, z]: the bay’s middle, where the map draws it
+//   mouthAt(at, size, yaw, own?, id?) → { at, face, r, deck, room, shape? }: its mouth (dockRun.js’s shape), the bay
 //     turned by yaw about y (facing (sin yaw, 0, cos yaw), as three.js turns a group); own: a station with its own
 //     hangar (ownBay), whose door is the mouth, in metres (METRE), and whose hull is met (`shape`, hullShape)
 //   ownBay(id) → the station's module where it has its own hangar (a berth and a hull), else null
-//   ownDoorAt(own, size) → [x, y, z]: that hull's door's middle in the bay's frame before it turns, the hull's middle
-//     under the station's where the old bay's was (BAY.drop of its size down)
+//   ownDoorAt(own, size, id?) → [x, y, z]: that hull's door's middle in the bay's frame before it turns, the hull's
+//     middle under the station's, its roof GAP under the body's foot
 //   hullShape(berth, hull) → { s, hull, tunnel }: the hull's boxes in the mouth's frame, what bayMeets meets
 //   screenUrl(id, tier, mode) → the picture of a station’s page (scripts/home-screens.mjs), in the site’s
 //     mode ('light' | 'dark', the page’s html[data-mode]): on its screen inside (homeDress.js), and over
@@ -50,6 +53,7 @@
 import { isHome } from './homePlan';
 import { stationOf } from './home';
 import { METRE } from '../foot';
+import { HOME_BODY, STAND_OFF } from '../../../data/stationSizes';
 
 export const WAY_KEY = 'tp-home-way';
 export const WAYS = Object.freeze(['walk', 'page']);
@@ -124,7 +128,16 @@ export function bayMeets(mouth, from, to) {
   return { at: pt, normal: normal.map((v) => v / n), tunnel };
 }
 
-export const bayAt = (at, size) => [at[0], at[1] - BAY.drop * size, at[2]];
+// The bay hangs at its body's foot (data/stationSizes.js's HOME_BODY), its roof GAP under it, since the stations grew
+// to their true size (2026-12-17; the stations manager's ruling, 7799935884 §4): BAY.drop of the size under the
+// middle till then, 3.3 to 3.8 km down a mast once grown. GAP is the stand-off (STAND_OFF, 800 m: a true length, map
+// units), so a ship parked that far off the mouth is that far clear of the body too. One not in HOME_BODY keeps BAY.drop.
+export const GAP = STAND_OFF.metres * METRE;
+const ROOF = HULL.high - BAY.low; // (the old bay's roof over its middle, in the station's sizes)
+export const footOf = (id) => HOME_BODY[id]?.foot ?? null;
+// (in map units, for a station of `size`)
+export const dropOf = (id, size) => (footOf(id) === null ? BAY.drop * size : footOf(id) * size + GAP + ROOF * size);
+export const bayAt = (at, size, id = null) => [at[0], at[1] - dropOf(id, size), at[2]];
 
 // (a station's own hull, as its plan gives it (the dock's frame, metres), in the mouth's frame: out along the face
 // from the door's middle, across it, up; the dock's +x is the mouth's −a)
@@ -134,11 +147,11 @@ export function hullShape(berth, hull) {
   return Object.freeze({ s: METRE, hull: Object.freeze(hull.solid.map(box)), tunnel: Object.freeze(hull.open.map(box)) });
 }
 
-// A station's own hull hangs under it on a mast where the old bay hung (BAY.drop of its size down, clear of the
-// station's own trusses, which a run in toward a hull close under it flew through), its middle under the
-// station's: where its door's middle is then, in the bay's frame before it turns (the station's middle the
-// origin, the face +z, the dock's +x +x), map units; homeHull.js draws the hull round it
-export function ownDoorAt(own, size) {
+// A station's own hull hangs under it at its body's foot, its roof GAP under it (it hung BAY.drop of the size
+// down till 2026-12-17, clear of the station's own trusses, which a run in toward a hull close under it flew
+// through), its middle under the station's: where its door's middle is then, in the bay's frame before it turns
+// (the station's middle the origin, the face +z, the dock's +x +x), map units; homeHull.js draws the hull round it
+export function ownDoorAt(own, size, id = null) {
   const d = own.berth.door;
   const all = own.hull.solid;
   const x0 = Math.min(...all.map((b) => b.x0));
@@ -147,18 +160,19 @@ export function ownDoorAt(own, size) {
   const z1 = Math.max(...all.map((b) => b.z1));
   const y0 = Math.min(...all.map((b) => b.y0));
   const y1 = Math.max(...all.map((b) => b.y1));
-  return [(d.x - (x0 + x1) / 2) * METRE, -BAY.drop * size + (d.y - (y0 + y1) / 2) * METRE, (d.z - (z0 + z1) / 2) * METRE];
+  const middle = footOf(id) === null ? -BAY.drop * size : -footOf(id) * size - GAP - ((y1 - y0) / 2) * METRE;
+  return [(d.x - (x0 + x1) / 2) * METRE, middle + (d.y - (y0 + y1) / 2) * METRE, (d.z - (z0 + z1) / 2) * METRE];
 }
 
-export function mouthAt(at, size, yaw, own = null) {
+export function mouthAt(at, size, yaw, own = null, id = null) {
   const face = [Math.sin(yaw), 0, Math.cos(yaw)];
   if (own?.berth && own.hull) {
-    const [dx, dy, dz] = ownDoorAt(own, size);
+    const [dx, dy, dz] = ownDoorAt(own, size, id);
     const r = own.berth.reach * METRE;
     const mid = [at[0] + face[0] * dz + face[2] * dx, at[1] + dy, at[2] + face[2] * dz - face[0] * dx];
     return { at: mid, face, r, deck: own.berth.door.y * METRE - REST, room: (own.berth.door.z - own.berth.back) * METRE - r * 0.45, shape: hullShape(own.berth, own.hull) };
   }
-  const [x, y, z] = bayAt(at, size);
+  const [x, y, z] = bayAt(at, size, id);
   const out = BAY.depth * size;
   return { at: [x + face[0] * out, y - BAY.low * size, z + face[2] * out], face, r: BAY.r * size, deck: BAY.floor * size - REST, room: BAY.back * size - BAY.r * size * 0.45 };
 }
@@ -188,6 +202,6 @@ export function homeBerth(u, yaw, at) {
   if (!u || !isHome(u.id) || !at) return null;
   return {
     station: { id: u.id, name: u.place, size: 'middle', seed: seedOf(u.id), type: 'home', family: 'own', home: u.id, sells: [], colour: u.accent, to: u.to },
-    mouth: mouthAt(at, u.size, yaw, ownBay(u.id)),
+    mouth: mouthAt(at, u.size, yaw, ownBay(u.id), u.id),
   };
 }

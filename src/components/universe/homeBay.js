@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGLTF } from '../../lib/three/gltfCache';
-import { BAY, mouthAt, ownBay } from './places/homeBays';
+import { BAY, HULL, dropOf, footOf, mouthAt, ownBay } from './places/homeBays';
 import { buildHomeHull } from './homeHull';
 import { homeUrl } from './places/homeDress';
 
@@ -84,16 +84,18 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
   const s = u.size;
   const group = new THREE.Group();
   group.name = `home-bay-${u.id}`;
-  group.position.y = -BAY.drop * s;
+  group.position.y = -dropOf(u.id, s);
   p.group.add(group);
   const own = [];
   const keep = (x) => (own.push(x), x);
   const glow = (colour, k = 1, more = {}) => keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(k), toneMapped: false, ...more }));
 
-  // the mast, from the station’s underside down to the bay’s roof
-  const mastLen = BAY.drop * s - 0.5 * s;
+  // the mast, from the station’s underside down to the bay’s roof: since the bay hangs at the body's foot
+  // (2026-12-17), across the gap and a little into the body (it ran from half the size under the middle to BAY.drop)
+  const top = (footOf(u.id) ?? 0.5) * s - 0.05 * s;
+  const mastLen = dropOf(u.id, s) - (HULL.high - BAY.low) * s - top;
   const mast = new THREE.Mesh(keep(new THREE.CylinderGeometry(s * 0.035, s * 0.05, mastLen, 10)), keep(new THREE.MeshStandardMaterial({ color: u.palette.dark, metalness: 0.6, roughness: 0.45 })));
-  mast.position.y = -0.5 * s - mastLen / 2;
+  mast.position.y = -top - mastLen / 2;
   p.group.add(mast);
 
   // the bay, its model when it comes, a plain hull meanwhile
@@ -371,7 +373,7 @@ export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = 
     // its mouth where the map draws it (the station’s group in the map’s frame, unturned)
     mouth() {
       const [x, y, z] = p.group.position.toArray();
-      return mouthAt([x, y, z], s, group.rotation.y);
+      return mouthAt([x, y, z], s, group.rotation.y, null, u.id);
     },
     film(bay, t = 0) {
       film = bay ?? null;

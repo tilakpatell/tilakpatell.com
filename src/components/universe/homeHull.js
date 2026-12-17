@@ -38,7 +38,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepa
   const group = new THREE.Group();
   group.name = `home-hull-${u.id}`;
   p.group.add(group);
-  const door = ownDoorAt(own, s);
+  const door = ownDoorAt(own, s, u.id);
   const d = own.berth.door;
   const all = own.hull.solid;
   const bound = (k, f) => f(...all.map((b) => b[k]));
@@ -138,7 +138,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepa
     yaw: () => group.rotation.y,
     // its door where the map draws it (homeBays.js's mouthAt, the same sums)
     mouth() {
-      return mouthAt(p.group.position.toArray(), s, group.rotation.y, own);
+      return mouthAt(p.group.position.toArray(), s, group.rotation.y, own, u.id);
     },
     // (its door is a field, always open: no blast doors, no lamps to turn)
     film() {},
