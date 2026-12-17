@@ -33,6 +33,15 @@ export const REMNANT_SIZE = Object.freeze({ low: 129, mid: 257, high: 513, ultra
 // stay inside the sphere the cloud is drawn in).
 export const REMNANT_LOOK = Object.freeze({ gain: 0.012, lag: 0.006, edge: 0.035, reach: 0.85 });
 
+// How strong each line is beside H-alpha, by the shock's speed (the light map's
+// G, the shock's speed over the fastest radiative one's). Radiative shock models
+// (Raymond; Hartigan, Raymond and Hartmann 1987): [O III] 500.7 nm is all but
+// absent below about 80 km/s and climbs to H-alpha's own strength or more past
+// about 100, so it comes on over a narrow range of speed, not in proportion to
+// it; [S II] 672 nm stands at 0.4 to 1 of H-alpha in a remnant, more in the
+// slower shocks (the very ratio that tells a remnant from an H II region).
+export const REMNANT_LINES = Object.freeze({ oxygen: Object.freeze({ from: 0.25, to: 0.6, strength: 1.4 }), sulphur: Object.freeze({ slow: 0.8, fast: 0.4 }) });
+
 // The lines: [O III] 500.7 nm at the front, H-alpha 656 nm and [S II] 672 nm
 // behind it, each as the eye takes it (narrowband natural: teal, red, a
 // deeper red), and how much of the piece's light is in it: oxygen's by how
@@ -96,7 +105,9 @@ uniform float uN;
 uniform float uLag;
 uniform float uLineLag;
 uniform vec3 uLineColour;
-uniform vec3 uLineWeight; // (fast, all, slow)
+uniform vec3 uLineWeight; // (oxygen's, hydrogen's, sulphur's: which line this copy is)
+uniform vec3 uOxygen; // (from, to, strength)
+uniform vec2 uSulphur; // (slow, fast)
 out vec3 vWorld;
 out vec3 vNormal;
 out vec3 vLight;
@@ -118,7 +129,10 @@ void main() {
   vec3 n = normalize(cross(di, dj) + 1e-9) * (mod(f, 2.) < .5 ? 1. : -1.);
   vec3 s = texelFetch(uLight, texel(i, j, f), 0).rgb;
   float flux = s.r * s.r;
-  float weight = dot(uLineWeight, vec3(s.g, 1., 1. - s.g));
+  // (each line's strength beside H-alpha by the shock's speed, REMNANT_LINES)
+  float oxygen = uOxygen.z * smoothstep(uOxygen.x, uOxygen.y, s.g);
+  float sulphur = mix(uSulphur.x, uSulphur.y, s.g);
+  float weight = dot(uLineWeight, vec3(oxygen, 1., sulphur));
   // (the cooler lines sit behind the front, the way it came from)
   p -= n * uLag * uLineLag * s.b;
   vLight = uLineColour * flux * weight;
@@ -173,6 +187,8 @@ export function createRemnantShell(which, tier, { fetchJson = (url) => fetch(url
     uLag: { value: 0 },
     uGain: { value: REMNANT_LOOK.gain },
     uEdge: { value: REMNANT_LOOK.edge },
+    uOxygen: { value: new THREE.Vector3(REMNANT_LINES.oxygen.from, REMNANT_LINES.oxygen.to, REMNANT_LINES.oxygen.strength) },
+    uSulphur: { value: new THREE.Vector2(REMNANT_LINES.sulphur.slow, REMNANT_LINES.sulphur.fast) },
   };
   const state = { ready: false, asked: false, disposed: false, centre: new THREE.Vector3(), reach: 1, textures: [], geometry: null, materials: [] };
   const shell = {

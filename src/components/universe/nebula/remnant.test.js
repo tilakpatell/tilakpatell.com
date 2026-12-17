@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createRemnantShell, LINES, REMNANT_LOOK, REMNANT_SIZE, remnantGrid, remnantMember, remnantSize } from './remnant';
+import { createRemnantShell, LINES, REMNANT_LINES, REMNANT_LOOK, REMNANT_SIZE, remnantGrid, remnantMember, remnantSize } from './remnant';
 
 describe('a remnant shell behind its switch', () => {
   it('is off unless the page names a member, and the Veil unless it names a cloud', () => {
@@ -37,6 +37,14 @@ describe('a remnant shell behind its switch', () => {
     expect(LINES.map((l) => l.lag)).toEqual([...LINES.map((l) => l.lag)].sort((a, b) => a - b));
     expect(LINES[0].lag).toBe(0);
     expect(REMNANT_LOOK.reach).toBeLessThan(1);
+  });
+
+  it('lights oxygen only in the faster shocks, sulphur at 0.4 to 1 of hydrogen', () => {
+    const { oxygen, sulphur } = REMNANT_LINES;
+    expect(oxygen.from).toBeGreaterThan(0);
+    expect(oxygen.to).toBeGreaterThan(oxygen.from);
+    for (const s of [sulphur.slow, sulphur.fast]) expect(s >= 0.4 && s <= 1).toBe(true);
+    expect(sulphur.slow).toBeGreaterThan(sulphur.fast);
   });
 
   it('holds no cloud and loads nothing with the switch off', () => {
