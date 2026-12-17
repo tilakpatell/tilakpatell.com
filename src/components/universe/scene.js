@@ -392,6 +392,7 @@ import { createArrivalPulse } from './arrivalPulse';
 const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
 const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be locked on to
+const SOLO_QUIET = 4; // seconds alone on the guns with nothing after the ship before a pack comes (ride/gunnerPilot.js flies the fight)
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
 const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour: shotLooks.js, which the other pilots' shots wear too)
 const IDLE = 40000; // ms sitting still before the crew get bored
@@ -2466,6 +2467,7 @@ export async function create(canvas, ctx) {
   let playing = { kind: null, who: null };
   let gunnerKind = () => null; // (once the ride's made: the gunner's own ship's kind, from the room)
   let gunnerWho = () => null; // (and who they said they are)
+  let soloQuiet = 0; // (seconds alone on the guns with no fight: a pack comes at SOLO_QUIET)
   let crewSeen = 0;
   const crewNow = (kind) => cabCrew(kind, { playing: playing.kind === kind ? playing.who : null, gunnerKind: gunnerKind(), gunnerWho: gunnerWho() });
   const dropCab = () => {
@@ -4655,7 +4657,7 @@ export async function create(canvas, ctx) {
     state.clock += dt;
     standing.side(lawAt(state.kind, holderNow)?.id ?? sideOf(state.kind));
     for (const e of standing.tick(dt)) stood(e);
-    const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen && !ride.gunner() ? state.ship : null; // (a gunner has no ship of their own to be after)
+    const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen && (!ride.gunner() || ride.solo()) ? state.ship : null; // (a gunner has no ship of their own to be after; alone, the one their pilot flies is: ride/gunnerPilot.js)
     // (held where they are while the menu's up, frozen: given no ship, a pack takes it as the prey gone and breaks off,
     // so a fight would end, and its lock with it, at every look at the menu)
     // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
@@ -6857,7 +6859,7 @@ export async function create(canvas, ctx) {
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
     if (state.dive?.generated) moving = landing.ride(dt, t);
-    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
+    else if (flying() && !state.dive && !props.frozen) moving = dock.hides() ? dockFrame(dt) : footOn() ? footFrame(dt, t) : (ride.seated() === 'gunner' && ride.drive(state.ship, dt, now, net, ride.solo() ? { foes: hunters?.targets ?? [], shield: state.shield } : null)) || fly(feel.step(dt), t); // (slowed a moment by a hitstop)
     // (a frame the ship didn't fly, landed, on foot, put away: the missile lock lets go, and its note with it)
     if (state.missile.flew) state.missile.flew = false;
     else {
@@ -6867,9 +6869,17 @@ export async function create(canvas, ctx) {
         missileLockSound(LOCK_QUIET, true);
       }
     }
-    if (ride.gunner()) moving = ride.step(dt, now, state.ship, pilots.targets) ?? true;
+    if (ride.gunner()) moving = ride.step(dt, now, state.ship, ride.solo() ? [...pilots.targets, ...(hunters?.targets ?? [])] : pilots.targets) ?? true;
     else if (footOn()) footFrame(0, t); // (frozen: held where it is)
     else if (dock.hides()) dockFrame(0);
+    // (alone on the guns, a fight finds you: a pack after the ship once nothing has been for a few seconds)
+    if (ride.solo() && hunters && !hunters.active && !state.crash) {
+      soloQuiet += dt;
+      if (soloQuiet > SOLO_QUIET) {
+        soloQuiet = 0;
+        hunters.pack(pickFaction(sideFor(state.kind), 'hunt') ?? 'empire', state.ship, { size: 2, ace: false, heat: state.heat });
+      }
+    } else soloQuiet = 0;
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
     const offered = capitalNear && canChoose() ? capitalNear : null;
