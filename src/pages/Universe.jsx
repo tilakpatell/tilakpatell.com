@@ -9,6 +9,7 @@ import { DIVE_MS, backOnMap, beyondPlan, crashPlan, divingNow, enterPlan, landAc
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
+import { dockAct } from '../components/universe/dockAct';
 import { canonicalPlace, isPlaceId } from '../components/universe/places/ids';
 import { cardRow } from '../components/universe/places/pageCard';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
@@ -542,7 +543,15 @@ export default function Universe({ ask = false }) {
       navigate(to, nav);
     }, plan.delay);
   };
-  const enter = () => go(universe);
+  // the card's one act (dockAct.js): at a home station “Dock”, which docks parked there and flies there from anywhere
+  // else; never the page, which is the card's “Open the page” (openPage); a world's own verb as before
+  const enter = () => {
+    const act = dockAct(universe, { crew: Boolean(crew), live: map.current.live, at });
+    if (act === 'dock') return void map.current.dockAt?.(universe.id);
+    if (act === 'fly') return void travel(universe.id, drive);
+    go(universe);
+  };
+  const openPage = () => go(universe);
   // Landed at a home station (places/homeBays.js): into its page, your crew on it (lib/homeLanded.js). Through its
   // screen, the screen filled the view as the scene's last frame, so the picture of the page on it is over the
   // change, and goes as the page comes (WayCover.jsx's 'screen'); straight in, the map washes out in the station's
@@ -994,6 +1003,7 @@ export default function Universe({ ask = false }) {
         onFly={ship ? (id) => travel(id, drive) : null}
         onSelect={select}
         onEnter={enter}
+        onPage={openPage}
         onWhole={whole}
         leaving={Boolean(leaving)}
         ship={ship}

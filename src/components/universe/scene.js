@@ -8422,6 +8422,13 @@ export async function create(canvas, ctx) {
       heard();
       intoWorld();
     },
+    // the place card's Dock (dockAct.js): what E does parked at `id`, its dock run or its page's way in; false elsewhere
+    dockAt(id) {
+      if (!id || state.at !== id || onFoot()) return false;
+      heard();
+      if (!homePress() && !approach && !goIn(state.at)) props.onLand?.();
+      return true;
+    },
     // the phone's Switch button, on foot: play the other one; in a station (its View), your own eyes and back
     swap() {
       if (dock.hides()) return void dock.first();
