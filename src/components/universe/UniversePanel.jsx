@@ -16,7 +16,8 @@ import Face from './Faces';
 import { useTouring } from '../tour/useTouring';
 import ModelCredits from '../ModelCredits';
 import { CopyButton } from '../ui';
-import { ABOUT, PICK_A_SHIP, moonWay } from './words';
+import { ABOUT, PICK_A_SHIP, STATION_ACTS, moonWay } from './words';
+import { enterLabel } from './dockAct';
 import PlaceCard from './places/PlaceCard';
 
 // Beside the map (a bottom sheet on a phone). With nothing selected: the
@@ -150,7 +151,7 @@ function Exits({ onClassic }) {
   );
 }
 
-export default function UniversePanel({ universe, wonder = null, docked = null, at = null, onFly = null, onSelect, onEnter, onWhole, leaving, ship, loadout, onShip, onHangar, onClassic, tucked: tuckedAsked = false, onTuck, onNav }) {
+export default function UniversePanel({ universe, wonder = null, docked = null, at = null, onFly = null, onSelect, onEnter, onPage = null, onWhole, leaving, ship, loadout, onShip, onHangar, onClassic, tucked: tuckedAsked = false, onTuck, onNav }) {
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller flying the ship: its buttons in the keymap)
   // (out of hiding while a tour runs: its stops are on it)
   const touring = useTouring();
@@ -384,9 +385,17 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
           <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <button type="button" className="btn btn-primary universe-enter mt-4" onClick={onEnter} disabled={leaving}>
-        {crew ? (universe.go ?? (core ? 'Dock at' : 'Land on')) : 'Go to'} {universe.place} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
-      </button>
+      {/* (one act, one name: at a home station “Dock”, which E is too; the page its own act beside it, dockAct.js) */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-primary universe-enter" onClick={onEnter} disabled={leaving}>
+          {enterLabel(universe, { crew })} <RiArrowRightLine className="h-4 w-4" aria-hidden="true" />
+        </button>
+        {core && crew && onPage && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onPage} disabled={leaving}>
+            {STATION_ACTS.page}
+          </button>
+        )}
+      </div>
       {Card && (
         <ul className="universe-card mt-4" key={universe.id}>
           <Card moon={universe} />

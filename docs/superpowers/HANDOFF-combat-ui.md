@@ -6,6 +6,7 @@ Everything a player sees, hears and feels in a fight that is not the world itsel
 
 - `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md`: the design, one quiet instrument for every fight (the language, presence, the clutter budget, flight, being hit, capital ships, sabers, the camera, input, accessibility, the cost’s budget, the order of work).
 - `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-first-amendment-design.md`: what the design’s frames changed in it (rule 5’s shadow on words, a casing on marks, a skin’s text face, the flanks by the view’s height, a meter’s weight, the way out as a pause mark), with the frames’ rounds of judgement.
+- `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-second-amendment-design.md`: what round three changed (the battery’s ring in ink until it closes, Fire’s glyph a bolt, a place for each verb in every touch layout, the stick in the lower left with the plot above it, a station’s view by touch, the plot’s wings swept no more than 15°, a cap from the hands’ table).
 - `docs/superpowers/specs/2026-12-15-lock-on-and-flight-sight-design.md`: the flight sight, whose language the design makes the whole interface’s; built in `src/runtime/hud/flight/` (`flight.css`, `FlightHud.jsx`).
 - `docs/superpowers/specs/2026-11-18-quiet-hud-design.md`: the quiet HUD, whose coming and going the design finishes.
 - `docs/decisions/2026-12-07-the-universe-wears-a-character.md`: the skins, which keep their accent, their sight’s cut and their radar’s face in a fight (design §3.7).
