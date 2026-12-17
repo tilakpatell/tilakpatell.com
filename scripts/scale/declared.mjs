@@ -66,7 +66,7 @@ export const DECLARED = [
   { match: 'models/galaxy/troops/', is: 'person', fit: 1.83, lane: LANE.rigging, why: 'deathstar/inside/scene/figures.js' },
   { match: 'models/invincible/', is: 'person', fit: 1.78, lane: LANE.rigging, why: 'universe/landings/landings.js' },
   { match: 'models/hogwarts/creatures/', is: 'creature', fit: 2.9, lane: LANE.worlds, why: 'hogwarts/world/grounds/dementorFigure.js' },
-  { match: 'models/universe/peoples/', is: 'creature', fit: true, lane: LANE.rigging, why: 'expanse/flight/peopleRules.js fitOf (height 1.2 to 1.95 m, length 0.45 to 7 m)' },
+  { match: 'models/universe/peoples/', is: 'creature', fit: true, lane: LANE.rigging, why: 'the peoples’ rules, fitOf (height 1.2 to 1.95 m, length 0.45 to 7 m)' },
 
   // ── hulls ──
   ...hulls,
@@ -82,11 +82,11 @@ export const DECLARED = [
   { match: 'models/hogwarts/cast/', is: 'person', ...FIT('hogwarts/cast/figures.js'), lane: LANE.rigging },
   { match: 'models/middleearth/cast/', is: 'person', ...FIT('middleearth/cast3d.js'), lane: LANE.rigging },
   { match: 'models/office/cast/', is: 'person', ...FIT('office/people.js: height × 1.06'), lane: LANE.rigging },
-  { match: 'models/flight/wonders/', is: 'building', ...FIT('expanse/flight/wonderModels.js: to its built shape’s box'), lane: LANE.worlds },
+  { match: 'models/flight/wonders/', is: 'building', ...FIT('the wonders’ models: to its built shape’s box'), lane: LANE.worlds },
   { match: 'models/gen3d/', is: 'prop', ...FIT('42 callers, each sizing its own (galaxy/models.js REMADE, tatooine/life/draw.js, landings sizeFor)'), lane: LANE.detail },
   { match: 'games/meshy/', is: 'person', ...FIT('rickmorty/citadel/crowd.js TALL, cybertron/rollout/meshyCast.js'), lane: LANE.worlds },
   { match: 'astra/plants/', is: 'plant', ...FIT('astra/sourced.js: to a height from the plant’s index'), lane: LANE.astra },
   { match: 'astra/rocks/', is: 'rock', ...FIT('astra/rocks.js: each stone to its r metres'), lane: LANE.astra },
-  { match: 'kit/space/', is: 'building', ...FIT('universe/places/homeCast.js (astronauts 1.5 m), lib/land/flight/landmarkTables.js size'), lane: LANE.worlds },
+  { match: 'kit/space/', is: 'building', ...FIT('universe/places/homeCast.js (astronauts 1.5 m), the landmark tables’ size'), lane: LANE.worlds },
   { match: 'models/cybertron/', is: 'walker', ...FIT('cybertron/game/catalog.js metres'), lane: LANE.worlds },
 ];
