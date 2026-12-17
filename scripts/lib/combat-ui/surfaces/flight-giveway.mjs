@@ -10,7 +10,8 @@
 //   fight-ends    the foe cleared and the fight’s time run out on the held clock (presence.js’s FIGHT_MS): they come
 //                 back; 0 is the frame the map left fight
 // What the page said at each picture: the map’s state and what is away, the caption, whether the card’s face shows,
-// and the navigation mark’s opacity (a part leaving over 400 ms, coming back over 150).
+// and each give-way part’s opacity (a part leaving over 400 ms, coming back over 150). The page’s timers follow its
+// held clock (below), so a crew line’s time to be read is the game’s, not the wall’s.
 import { openUniverse } from '../../flight-open.mjs';
 
 const TIMES = [0, 50, 100, 150, 250, 400, 416];
@@ -24,7 +25,21 @@ const hands = () => {
   const d = window.__universeDebug;
   const frame = (n = 1) => window.__universe().frames(n);
   const map = () => document.querySelector('.universe-map');
+  const PARTS_SEL = { nav: '.universe-hud > span.universe-nav', jump: '.universe-jump, .fc-jump:not(.fc-home)', help: '.universe-prompt[data-note], .universe-hint', hold: '.universe-cargo', view: ".view-switch[data-size='hud']", height: '.universe-alt', law: '.universe-wanted-word' };
   const S = (window.__gw = { d, frame, map });
+  // the page's timers on its held clock while a strip holds it (the stepped clock's limit: setTimeout runs on the
+  // wall's time, so a crew line's time to be read would run out between pictures): a timer of 100 ms or more fires
+  // once performance.now() (the held time while held) has passed its time; shorter ones as they were
+  if (!window.__gwTimers) {
+    const real = window.setTimeout.bind(window);
+    window.__gwTimers = real;
+    window.setTimeout = (fn, ms = 0, ...a) => {
+      if (!(ms >= 100)) return real(fn, ms, ...a);
+      const due = performance.now() + ms;
+      const poll = () => (performance.now() >= due ? fn(...a) : real(poll, 20));
+      return real(poll, 20);
+    };
+  }
   // on the held clock: a frame at a time until `ok`, at most n
   S.stepUntil = async (ok, n = 600) => {
     for (let i = 0; i < n; i++) {
@@ -59,13 +74,17 @@ const hands = () => {
     const m = map();
     const cap = document.querySelector('.universe-caption');
     const face = document.querySelector('.universe-line .universe-portrait');
-    const nav = document.querySelector('.universe-hud > span.universe-nav');
+    const op = (sel) => {
+      const el = [...document.querySelectorAll(sel)].find((e) => e.getBoundingClientRect().width > 0);
+      return el ? Number(getComputedStyle(el).opacity).toFixed(2) : '-';
+    };
     return {
       state: m?.getAttribute('data-state') ?? null,
       away: m?.getAttribute('data-away') ?? null,
       caption: cap && !cap.hidden ? cap.textContent.trim() : null,
       cardFace: Boolean(face && getComputedStyle(face).display !== 'none' && face.getBoundingClientRect().width > 0),
-      navOpacity: nav ? Number(getComputedStyle(nav).opacity).toFixed(2) : null,
+      // (each part that gives way, by its opacity, where it is on the page: '-' where it is not)
+      parts: Object.entries(PARTS_SEL).map(([k, sel]) => `${k} ${op(sel)}`).join(', '),
       reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     };
   };
@@ -83,7 +102,15 @@ export async function run(ctx) {
 
   for (const reduced of [false, true]) {
     const tag = reduced ? '-reduced' : '';
-    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    if (reduced) {
+      // (the map is made again on the media's change: the page opened afresh preferring reduced motion, the runner's
+      // hold put back, then the hands)
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universeDebug?.state?.ship && document.querySelector('.universe-map'), null, { timeout: 180000 });
+      await ctx.use(page, opened.errors);
+      await page.evaluate(hands);
+    }
     await ev(() => window.__gw.rest());
     const calm = await ev(() => window.__gw.stepUntil(() => window.__gw.map()?.getAttribute('data-state') === 'calm', 30));
     if (!calm) {
@@ -110,7 +137,16 @@ export async function run(ctx) {
     await ctx.strip(
       `voice${tag}`,
       async () => {
-        ok = await ev(async () => window.__gw.say('Two more coming round.') && window.__gw.stepUntil(() => document.querySelector('.universe-caption')?.hidden === false, 60));
+        ok = await ev(async () => {
+          const S = window.__gw;
+          // (the fight again: shooting the last strip took the wall's time, which the page's clock catches up on)
+          if (!S.d.hunters.targets.length) S.d.hunters.pack('empire', S.d.state.ship, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+          await S.stepUntil(() => S.d.hunters.targets.length, 240);
+          S.d.hurt(1);
+          if (!(await S.stepUntil(() => S.map()?.getAttribute('data-state') === 'fight', 30))) return false;
+          await S.stepUntil(() => document.querySelector('.universe-caption')?.hidden !== false, 240); // (a line already up, said out)
+          return S.say('Two more coming round.') && S.stepUntil(() => document.querySelector('.universe-caption')?.hidden === false, 60);
+        });
       },
       TIMES,
       said,
@@ -122,6 +158,12 @@ export async function run(ctx) {
       async () => {
         ok = await ev(async () => {
           const S = window.__gw;
+          // (a fight first, settled: the last strip's shooting took the wall's time, which the page's clock catches up on)
+          if (!S.d.hunters.targets.length) S.d.hunters.pack('empire', S.d.state.ship, { size: 1, ace: false, kinds: ['tie'], more: 0 });
+          await S.stepUntil(() => S.d.hunters.targets.length, 240);
+          S.d.hurt(1);
+          if (!(await S.stepUntil(() => S.map()?.getAttribute('data-state') === 'fight', 30))) return false;
+          await window.__cu.step(600);
           S.d.hunters.clear();
           S.d.state.lock = null;
           S.d.state.shield = 100;

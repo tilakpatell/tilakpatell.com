@@ -31,6 +31,13 @@ describe('what gives way in a fight, the sheet', () => {
     expect(sheet.match(/@media \(prefers-reduced-motion: reduce\)/g)).toHaveLength(1);
     expect(sheet.split('@media (prefers-reduced-motion: reduce)')[1]).toMatch(/transition:\s*none/);
   });
+  it('comes back by the same selector it leaves by, so the leave (later) wins while away, at any weight', () => {
+    // (a return rule weighed more than a part's leave, and the part left over ENTER_MS: seen in the strips, 17 Dec)
+    const back = rules.filter((r) => /opacity \d+ms ease-out/.test(r.body)).flatMap((r) => r.sel.split(/,\s*(?![^()]*\))/).map((x) => x.trim()));
+    const leaves = rules.filter((r) => /opacity \d+ms ease-in/.test(r.body)).flatMap((r) => r.sel.split(/,\s*(?![^()]*\))/).map((x) => x.trim()));
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const l of leaves) expect(back, l).toContain(l.replace(/\[data-away~='[a-z]+'\]/, '[data-away]'));
+  });
   it('adds no filter, mask or zoom', () => {
     expect(sheet).not.toMatch(/\bfilter:|\bzoom:|\bmask:(?!\s*none)/);
   });

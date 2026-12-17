@@ -7,9 +7,17 @@
    parts on the page round it (the comms, the view switch, the help over the galaxy) under the page that holds the
    map. */
 
-/* coming back: over ENTER_MS (the map is marked from its first flying frame on, so this is the return) */
-.universe-map[data-away] :is(.universe-hud > span.universe-nav, .fc-jump:not(.fc-home), .universe-jump, .universe-cargo, .universe-alt, .universe-wanted-word, .universe-wanted-bounty),
-:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) :is(.universe-prompt[data-note], .universe-hint, .view-switch[data-size='hud'], .universe-portrait) {
+/* coming back: over ENTER_MS (the map is marked from its first flying frame on, so this is the return). Each by the
+   selector it leaves by, with [data-away] for [data-away~='<part>']: the two weigh the same, so the leave below, later
+   in the sheet, wins while a part is away (a return weighed more would make it leave over ENTER_MS) */
+.universe-map[data-away] .universe-hud > span.universe-nav,
+.universe-map[data-away] :is(.fc-jump:not(.fc-home), .universe-jump),
+.universe-map[data-away] .universe-cargo,
+.universe-map[data-away] .universe-alt,
+.universe-map[data-away] :is(.universe-wanted-word, .universe-wanted-bounty),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) :is(.universe-prompt[data-note], .universe-hint),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) .view-switch[data-size='hud'],
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) .universe-portrait {
   transition: opacity 150ms ease-out, visibility 0s linear 0s;
 }
 
