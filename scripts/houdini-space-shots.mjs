@@ -1,10 +1,10 @@
 // The Houdini bricks in the game: the Cradle on the universe map from fixed
 // poses, each shot twice, as it is today and with a baked member as its form
-// (`?houdini=<member>`, src/components/universe/nebula/houdiniShape.js), so a
+// (`?houdini=<member>@cradle`, src/components/universe/nebula/houdiniShape.js), so a
 // bake is judged where a visitor sees it, in the game's own light, and never
 // from an offline preview (the owner's rule, #3001 comment 7785849611).
 //
-//   node scripts/houdini-space-shots.mjs [--member pillars-1] [--size 3840x2160]
+//   node scripts/houdini-space-shots.mjs [--member pillars-1] [--cloud cradle] [--size 3840x2160]
 //     [--quality ultra] [--shots front,near,side] [--only on|off] [--tune 26,150,1,1.5]
 //     [--from <url of the bricks' folder>] [--out lab/houdini-space] [--url http://127.0.0.1:5173]
 //
@@ -32,6 +32,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = parseArgs(process.argv.slice(2));
 const text = (name, or) => (typeof args[name] === 'string' ? args[name] : or);
 const member = text('member', 'pillars-1');
+// (the cloud the brick stands in, by its id: the Cradle, whose poses these are)
+const cloud = text('cloud', 'cradle');
 const tier = text('quality', 'ultra');
 const [W, H] = text('size', '3840x2160').split('x').map(Number);
 const out = resolve(ROOT, text('out', process.env.OUT || 'lab/houdini-space'));
@@ -119,7 +121,7 @@ try {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
   page.on('console', (m) => m.type() === 'error' && /shader|program|GLSL|WebGL/i.test(m.text()) && errors.push(m.text().slice(0, 1500)));
-  await page.goto(`${base}/?quality=${tier}&calibrate=off&houdini=${member}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${base}/?quality=${tier}&calibrate=off&houdini=${member}@${cloud}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 250 });
   await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
   report.renderer = await page.evaluate(() => {
@@ -155,13 +157,13 @@ try {
     );
     if (!warm) {
       warm = true;
-      await page.waitForFunction(() => window.__universe().frames(2).then(() => window.__shapeUniforms().uNurseryReady?.value !== 0 && window.__shapeUniforms().uShapeReady?.value === 1), null, { timeout: 300000, polling: 1000 });
-      if (tune.length === 4) await page.evaluate((t) => window.__shapeUniforms().uShapeTune.value.set(...t), tune);
+      await page.waitForFunction(() => window.__universe().frames(2).then(() => window.__shapeUniforms().uNurseryReady?.value !== 0 && window.__shapeUniforms().uShapeReady0?.value === 1), null, { timeout: 300000, polling: 1000 });
+      if (tune.length === 4) await page.evaluate((t) => window.__shapeUniforms().uShapeTune0.value.set(...t), tune);
     }
     for (const on of sides) {
       const real = await page.evaluate(async (ready) => {
         const { renderer, post, THREE } = window.__universeDebug;
-        window.__shapeUniforms().uShapeReady.value = ready;
+        window.__shapeUniforms().uShapeReady0.value = ready;
         if (post) post.sharpness = 1; // (the pace softens a slow frame: a picture is drawn at the screen's own pixels)
         await window.__universe().frames(6);
         const t0 = performance.now();

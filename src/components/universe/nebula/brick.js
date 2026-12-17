@@ -12,14 +12,14 @@
 // distance, as in Hubble's plate, never a blur, and never a shape the noise
 // drew. Round the edge the thin dust the solve left lets the glow through.
 //
-// nebBrickAt(q, side, dust, glow): at q (the brick's box, -1 to 1), how thick
+// nebBrickAt(shape, star, tune, q, seed, c0, c1, c2, dust, glow): at q (the brick's box, -1 to 1), how thick
 //   the dust is and the light given off there: the ionised skin on the faces
 //   the cluster still reaches, a thin warm rim in hydrogen's and sulphur's
 //   lines, fainter oxygen where it has thinned, and none on a shadowed side;
 //   and the dust, lit by the cluster through what is left of its light (the
 //   solve's), mostly by how much light is left and a little by its slope, so
 //   a column reads as gas, not as rock.
-// nebBrickNear(q): whether anything is near enough to march finely for (the
+// nebBrickNear(shape, q): whether anything is near enough to march finely for (the
 //   brick's coarse mip, its mean over 16 voxels).
 export const BRICK_STEPS = Object.freeze({ low: 3, mid: 4, high: 5, ultra: 8 });
 
@@ -29,18 +29,14 @@ export const BRICK_STEPS = Object.freeze({ low: 3, mid: 4, high: 5, ultra: 8 });
 // the look of pillars-4 at 256 in the game at 4K.
 export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 
+// (houdiniShapeMarch.js's contract: the brick's texture, toward its light and its tune are handed in)
 export const BRICK = /* glsl */ `
-#ifdef NEB_SHAPE
-uniform highp sampler3D uShape;
-uniform float uShapeReady;
-uniform vec4 uShapeTune; // (BRICK_TUNE)
-uniform vec3 uShapeStar; // (toward the cluster that lights it, the brick's axes)
-bool nebBrickNear(vec3 q) {
+bool nebBrickNear(highp sampler3D uShape, vec3 q) {
   if (any(greaterThan(abs(q), vec3(1.06)))) return false;
   vec4 s = textureLod(uShape, q * .5 + .5, 4.);
   return s.r + s.g > .004;
 }
-void nebBrickAt(vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
+void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
   dust = 0.;
   glow = vec3(0.);
   if (any(greaterThan(abs(q), vec3(1.)))) return;
@@ -78,5 +74,4 @@ void nebBrickAt(vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, ou
   vec3 lamp = vec3(1., .80, .62) * (s.b * (.6 + .55 * toward)) + (oxygen * .08 + sulphur * .06) * ajar + vec3(.010, .008, .009);
   glow += dust * vec3(.62, .40, .27) * (.85 + .3 * grain.z) * lamp * uShapeTune.z * .5;
 }
-#endif
 `;
