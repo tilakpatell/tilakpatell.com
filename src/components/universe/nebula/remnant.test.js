@@ -39,6 +39,13 @@ describe('a remnant shell behind its switch', () => {
     expect(REMNANT_LOOK.reach).toBeLessThan(1);
   });
 
+  it('sets its lines apart by the cooling zone’s true depth, so a thread is one thread', () => {
+    // (a reach of 42 ly, the Veil's mean radius; the zone about 10^16 cm, a hundredth of a light-year)
+    const apartLy = REMNANT_LOOK.lag * Math.max(...LINES.map((l) => l.lag)) * 42;
+    expect(apartLy).toBeGreaterThan(0.003);
+    expect(apartLy).toBeLessThan(0.03);
+  });
+
   it('lights oxygen only in the faster shocks, sulphur at 0.4 to 1 of hydrogen', () => {
     const { oxygen, sulphur } = REMNANT_LINES;
     expect(oxygen.from).toBeGreaterThan(0);

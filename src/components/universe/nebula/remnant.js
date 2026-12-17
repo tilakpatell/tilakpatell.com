@@ -30,8 +30,12 @@ export const REMNANT_SIZE = Object.freeze({ low: 129, mid: 257, high: 513, ultra
 // Its look: the light's gain, how far behind the front the cooler lines sit
 // (of the reach, at the longest lag), the least |cos| a sheet is seen at, and
 // where its mean radius sits in its cloud (of the cloud's radius: its bulges
-// stay inside the sphere the cloud is drawn in).
-export const REMNANT_LOOK = Object.freeze({ gain: 0.012, lag: 0.006, edge: 0.035, reach: 0.85 });
+// stay inside the sphere the cloud is drawn in). The lag is the cooling zone's
+// true depth: about 10^16 cm behind a 100 km/s shock (Hester 1987, the Cygnus
+// Loop's filaments as edge-on sheets), a hundredth of a light-year, 0.00024 of
+// a reach of 42 ly. (It was 0.006, a quarter of a light-year: each thread then
+// showed as three side by side, the review of 17 December.)
+export const REMNANT_LOOK = Object.freeze({ gain: 0.012, lag: 0.00024, edge: 0.035, reach: 0.85 });
 
 // How strong each line is beside H-alpha, by the shock's speed (the light map's
 // G, the shock's speed over the fastest radiative one's). Radiative shock models
