@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { alignOf, carryFrame, hipsOffset, sourceOf } from "./rig-carry.mjs";
+import {
+  alignOf,
+  carryFrame,
+  hipsOffset,
+  reflectX,
+  sideSwap,
+  sourceOf,
+} from "./rig-carry.mjs";
 
 const BONES = ["Hips", "Spine", "LeftArm"];
 const PARENT = { Hips: null, Spine: "Hips", LeftArm: "Spine" };
@@ -75,6 +82,44 @@ describe("rig-carry", () => {
         .distanceTo(new THREE.Vector3(1, 0, 0)),
     ).toBeLessThan(1e-6);
     expect(Object.keys(a)).toEqual(["LeftArm"]);
+  });
+
+  it("mirrors: the left arm's raise becomes the right arm's, reflected", () => {
+    const B = ["Hips", "Spine", "LeftArm", "RightArm"];
+    const P = {
+      Hips: null,
+      Spine: "Hips",
+      LeftArm: "Spine",
+      RightArm: "Spine",
+    };
+    const t = {
+      bones: B.map((b) => ({ name: b, src: b, parent: P[b], between: I() })),
+      rest: Object.fromEntries(B.map((b) => [b, I()])),
+    };
+    const posed = {
+      Hips: I(),
+      Spine: I(),
+      LeftArm: turn(0, 0, 1, 70),
+      RightArm: I(),
+    };
+    const out = carryFrame(
+      B,
+      P,
+      (b) => posed[b].clone(),
+      sourceOf(B, P, () => I()),
+      I(),
+      t,
+      {},
+      true,
+    );
+    // (a left arm raised out along +x turns about +z; its mirror, the right arm out along -x, about -z)
+    expect(out.RightArm.angleTo(turn(0, 0, 1, -70))).toBeLessThan(1e-6);
+    expect(out.LeftArm.angleTo(I())).toBeLessThan(1e-6);
+    expect(sideSwap("LeftForeArm")).toBe("RightForeArm");
+    expect(sideSwap("Spine")).toBe("Spine");
+    expect(
+      reflectX(turn(0, 1, 0, 30)).angleTo(turn(0, 1, 0, -30)),
+    ).toBeLessThan(1e-6);
   });
 
   it("moves the hips in the parent’s frame and out of its scale", () => {

@@ -18,7 +18,8 @@
 // named as the library names it, with extras { source, fps, loop }.
 //
 //   node scripts/rig-carry.mjs --to <body.glb> --skeleton <clips-pack.glb> --out <clips-x.glb>
-//        --clips jump.land,stand.up,… [--pack carry] [--fps 30] [--hands idle]
+//        --clips jump.land,stand.up,draw.shoot!=draw.pistol,… [--pack carry] [--fps 30] [--hands idle]
+//     (`from=to` names the carried clip; a `!` after the source mirrors it, left for right)
 //
 //   carryFrame(srcLocals, source, target) → { [target bone]: Quaternion }   one frame (pure maths)
 //   sourceOf(bones, parents, localOf, hipsParentQ) → each role bone's turn in the model's space, chained from the hips
@@ -101,6 +102,7 @@ export function carryFrame(
   hipsParentQ,
   target,
   align = {},
+  mirror = false,
 ) {
   const posed = sourceOf(
     STROKE_BONES,
@@ -111,8 +113,11 @@ export function carryFrame(
   const placed = {};
   const out = {};
   for (const { name, src, parent, between } of target.bones) {
-    if (!posed[src] || !sourceRest[src]) continue;
-    const d = posed[src].clone().multiply(sourceRest[src].clone().invert());
+    // (mirrored: the other side's turn, reflected through the figure's middle, x = 0)
+    const from = mirror ? sideSwap(src) : src;
+    if (!posed[from] || !sourceRest[from]) continue;
+    const d = posed[from].clone().multiply(sourceRest[from].clone().invert());
+    if (mirror) reflectX(d);
     const w = align[name]
       ? d.multiply(align[name]).multiply(target.rest[name])
       : d.multiply(target.rest[name]);
@@ -125,6 +130,15 @@ export function carryFrame(
   }
   return out;
 }
+
+// a bone's name on the other side, and a turn reflected through the plane x = 0 (as its mirror image turns)
+export const sideSwap = (b) =>
+  b.startsWith("Left")
+    ? `Right${b.slice(4)}`
+    : b.startsWith("Right")
+      ? `Left${b.slice(5)}`
+      : b;
+export const reflectX = (q) => q.set(q.x, -q.y, -q.z, q.w);
 
 // the hips' local offset for a move in the model's space: into the parent's frame, out of its scale
 export function hipsOffset(delta, parentQ, parentScale, k = 1) {
@@ -209,8 +223,13 @@ export async function carry({
   const nodes = new Map(droot.listNodes().map((n) => [n.getName(), n]));
   const buffer = droot.listBuffers()[0] ?? doc.createBuffer();
   const report = [];
-  for (const name of clips) {
-    const e = lib.CLIPS[name];
+  for (const spec of clips) {
+    // (`from=to` renames, a `!` after the source mirrors it: `draw.shoot!=draw.pistol`)
+    const [fromSpec, to] = spec.split("=");
+    const mirror = fromSpec.endsWith("!");
+    const from = mirror ? fromSpec.slice(0, -1) : fromSpec;
+    const name = to ?? from;
+    const e = lib.CLIPS[from];
     if (!e) {
       report.push({ name, error: "not in the library" });
       continue;
@@ -282,10 +301,12 @@ export async function carry({
         sParentQ,
         target,
         align,
+        mirror,
       );
       for (const b of target.bones)
         (q[b.name] ?? target.local[b.name]).toArray(rot[b.name], f * 4);
       const delta = sHips.getWorldPosition(hp).sub(sHipsRest);
+      if (mirror) delta.x = -delta.x;
       hipsOffset(delta, tParentQ, tParentS, k)
         .add(tRest.get("Hips").p)
         .toArray(hips, f * 3);
@@ -391,7 +412,7 @@ export async function carry({
         );
     }
     anim.setExtras({
-      source: `crowd library ${name} (${e.url})`,
+      source: `crowd library ${from}${mirror ? ", mirrored" : ""} (${e.url})`,
       fps,
       loop: Boolean(e.loop),
     });
