@@ -11,6 +11,7 @@ import { poseFor } from '../poses';
 import { EDGE, HOME_START, PACE, SOLIDS, ceilingAt } from '../ship';
 import { byId } from '../universes';
 import { ARRIVAL_WORDS } from '../words';
+import { nameNear } from '../aim';
 import { ARRIVAL_FRAME, ARRIVAL_ID, ARRIVAL_VIEW, STATIONS, arrivalAt, arrivalLane, arrivalPark, arrivalShot, isMeasured } from './parks';
 
 // The canvas left open by the panel, HUD and touch controls. The small
@@ -142,6 +143,8 @@ describe('the arrival', () => {
         const apart = Math.acos(dot(unit(sub(POSITIONS[EARTH], at(p.ship))), p.toWorld));
         expect(apart, where).toBeGreaterThan(er + hr);
         expect(shot.stations.map((station) => station.id).sort()).toEqual([...STATIONS].sort());
+        // (and on approach, so its name shows: aim.js's nameNear, within NAME_NEAR of its reach)
+        expect(nameNear(p.dist, REACH[HOME_START.id]), where).toBe(true);
       }
     }
   });
