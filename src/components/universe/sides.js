@@ -30,7 +30,7 @@
 //   or built; the cast's own kind if none).
 
 // a weighted pick from [[id, weight]…]
-import { classRow } from '../../lib/combat/flight/classes';
+import { classOf, classRow } from '../../lib/combat/flight/classes';
 import { bodyOf, cutsOf } from '../../lib/cast/bodies';
 import { pacedAll } from './ship';
 
@@ -344,8 +344,14 @@ export const PLATING = { per: 4, floor: 4 };
 // hits (a fighter's guns land about seven a second held on a target); a row tuned above that (an ace, a rebel with
 // shields) keeps its own. A kind with no class, and a corvette or a capital ship (fought by their parts), keep the row's.
 export const ON_TARGET = 7;
+// Only the gunship for now (the orchestrator's ruling on #2883, way (b), its first step: #3001, 7797934434).
+// The bomber was to come with it, but the fight bench's packs fly TIE bombers, and at their class's hull a
+// pad's jinking pilot won 27 of 40 against the line's 28 (30 before): it comes with the fighters' step, which
+// slows the hunters' hit budget on Normal to pay for the longer fight. A gunship at its class's hull leaves
+// every line of the bench where it was.
+export const HEAVY = new Set(['gunship']);
 export const classHull = (id, tuned = Infinity) => {
-  const row = id ? classRow(id) : null;
+  const row = id && HEAVY.has(classOf(id)) ? classRow(id) : null;
   // (and never more than a second of that fire for each hit its row was tuned at: a pickup with a gun on it, tuned
   // as a one-hit kill, is not made a gunship's hull by flying as one)
   return row && !row.parts && Number.isFinite(row.lasts) ? Math.min(Math.round(row.lasts * ON_TARGET), Math.round(tuned * ON_TARGET)) : 0;

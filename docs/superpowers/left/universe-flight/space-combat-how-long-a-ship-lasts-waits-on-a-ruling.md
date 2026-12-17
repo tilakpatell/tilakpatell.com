@@ -1,7 +1,14 @@
-# How long a ship lasts, by class: built, and held by the fight bench until the owner rules
+# How long a ship lasts, by class: the gunship landed, the bomber and the fighters wait on the hunters' budget
 
-On `claude/space-combat-lasts` (a draft pull request, not to merge as it is). The design’s §4.4: `universe/sides.js`’s `plated` gives a kind at least its class’s hull (`classHull`: `lib/combat/flight/classes.js`’s `lasts` × `ON_TARGET`, 7 hits a second on target, and never more than a second of that for each hit its row was tuned at), so a TIE is seven hits where it was four, a TIE bomber 18 where it was 12, a gunboat 21 where it was 16; an ace, a rebel with shields and one-hit fodder in a heavy class keep their rows. Its own tests pass (549 in the fight’s folders).
+The space combat design’s §4.4 gives every kind at least its class’s hull. `universe/sides.js`’s `classHull` is `lib/combat/flight/classes.js`’s `lasts` × `ON_TARGET` (7 hits a second on target), never more than a second of that for each hit the row was tuned at. It came in #2883, held then by the fight bench. The orchestrator ruled way (b) (#3001, 7797934434): keep the bench’s lines, and pay for longer fights with a slower hit budget for the hunters on Normal.
 
-It fails two lines of the living cast’s fight bench (`npx vitest run --config vitest.ai.config.js scripts/ai-e2e/fight-bench.test.mjs`), which is a gate and is not loosened without the owner’s word: “lets a pilot who flies the pursuit and jinks win hurt, not untouched” asks for 28 wins of 40 on Normal, and with a TIE at seven hits a pad’s pilot wins 25 and a thumb’s 27; at six, 26 and 26; even at five a thumb’s wins 26. That line was already at its edge after the enemy pilot’s piece: any hull added to the fighters takes a competent pilot under seven wins in ten.
+**Landed:** the gunship at its class’s hull alone (`HEAVY`). The rest of the bench and the dogfight bot’s table are unchanged by it.
 
-The two aims pull against each other, and it is the owner’s to say which gives: fights long enough to be fights for a pad and a thumb (they clear four fighters in under eight seconds and are never shot down), or a jinking pilot winning seven in ten. The ways through, for whoever picks this up with that word: (a) move the bench’s line for that pilot to 25 of 40 and land this as it is; (b) keep the line and pay for the longer fight elsewhere, by giving the hunters a slower hit budget on Normal (`src/lib/npc/pressure.js`’s `base`, the living cast’s and proved in Lean), so a fight is longer and no deadlier; (c) leave the fighters at four hits and lengthen only the heavy classes (a bomber, a gunship), which the bench’s packs hardly fly.
+**Left, in one pull request:**
+- **What it adds:** the bomber and the fighters at their class’s hulls.
+- **What it costs:** the fight bench’s packs fly TIE bombers. The bomber alone takes a pad’s jinking pilot to 27 of 40 against the line’s 28 (30 on `main`). With the fighters too, the pad wins 25 and the thumb 27.
+- **What pays for it:** the hunters’ hit budget on Normal (`src/lib/npc/pressure.js`’s `base`, the living cast’s), slowed in proportion, so a longer fight costs the pilot no more than today.
+- **What holds it:**
+  - the fight bench before and after (`npx vitest run --config vitest.ai.config.js scripts/ai-e2e/fight-bench.test.mjs`);
+  - the dogfight bot’s table (`node scripts/dogfight-bot.mjs --json`);
+  - the Lean proof of the budget, restated in the same pull request (`proofs/Proofs/`). If the toolchain cannot be fetched, `pressure.js` is not touched.
