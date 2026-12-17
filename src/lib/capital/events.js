@@ -48,6 +48,9 @@ export const EVENTS = Object.freeze({
   // are drawn and announced from these
   'attack-begin': row(['attack', 'target', 'ends'], () => 'flown', (e) => e.target, (e) => (e.attack === 'broadside' || e.attack === 'orbitalStrike' ? 0.8 : 0.5)),
   'attack-end': row(['attack', 'target'], () => 'flown', (e) => e.target, () => 0.2),
+  // a launch: which ship and which bay (its mouth's place and axis in space), how many are coming out in it, and
+  // whom they are sent at (`to`), so the fighters are seen coming out and not simply found on your tail
+  launch: row(['ship', 'side', 'kind', 'count', 'mouth'], (e) => e.ship, (e) => e.target ?? null, (e) => Math.min(1, 0.3 + (e.count ?? 1) / 24)),
 });
 
 export function shape(e, t) {

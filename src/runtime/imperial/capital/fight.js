@@ -37,14 +37,17 @@
 //     A fight made again for the same ship begins a new engagement (lib/capital/flown.js's holder.begin)
 //   Every drained event is in lib/capital/events.js's table, its common fields filled (`at`, `by`, `to`,
 //     `weight`); a heavy attack gives { type: 'attack-begin', attack, target, ends } and { type: 'attack-end',
-//     attack, target }; every bolt carries `born` and `muzzle`, read for its flash and sound
+//     attack, target }; a launch from the bay { type: 'launch', ship, side, kind, count, fighters, mouth: { at, axis }
+//     (in space), to } (how many, from which mouth, at whom); every bolt carries `born` and `muzzle`, read for its
+//     flash and sound
 
 import { addFoe, createBattle, gunWorks, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
 import { bearingOf, shipFire } from './gunnery';
-import { fromShip, turnToShip } from './space';
+import { fromShip, turnFromShip, turnToShip } from './space';
+import { MOUTH } from './sortieRules';
 import { HULLS } from '../../../data/hulls';
 import { MASS_PER_M3 } from '../../../lib/capital/helm';
 import { createOutcome, shipLost, stepOutcome, systemChanges } from '../../../lib/capital/outcome';
@@ -76,6 +79,8 @@ export function createFight(watch, { onFighterHit = null } = {}) {
   let outcome = createOutcome();
   // the heavy attacks under way with the target each began on, and when each was last made ready again
   const attacking = {};
+  // how many of the ship's own fighters the battle held at the last step (a launch is what has been added since)
+  let friends = 0;
   const cooled = Object.fromEntries(Object.entries(watch.ship().attacks ?? {}).map(([id, a]) => [id, a.ready ?? 0]));
   let systems = watch.ship().systems;
   // the enemy's capitals as the outcome reads them
@@ -139,6 +144,16 @@ export function createFight(watch, { onFighterHit = null } = {}) {
         }
       }
       const t = battle.time;
+      // a launch from the bay: the fighters added since the last step, as one event a target (which bay, how many, at whom)
+      if (battle.friends.length > friends) {
+        const out = battle.friends.slice(friends);
+        const mouth = { at: fromShip(watch.pose, MOUTH.at), axis: turnFromShip(watch.pose, MOUTH.axis) };
+        for (const target of new Set(out.map((f) => f.target))) {
+          const these = out.filter((f) => f.target === target);
+          events.push({ type: 'launch', t, at: [...mouth.at], ship: 'flown', side: 'ours', kind: these[0].kind, count: these.length, fighters: these.map((f) => f.id), mouth, to: target ?? null });
+        }
+      }
+      friends = battle.friends.length;
       // a heavy attack beginning and ending: which, and on what (the tractor's hold and the strike are drawn from these)
       // (begun when its cooldown starts again; ended when it leaves the ship's `active`, or at once for one
       // that lasts no time, the squadrons' launch)

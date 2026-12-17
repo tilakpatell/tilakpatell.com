@@ -10,6 +10,7 @@
 - **`runtime/imperial/capital/fight.js`**:
   - every drained event is shaped; a fight test holds every event of a 30 s battle whole, its weight between 0 and 1;
   - a heavy attack gives `attack-begin` and `attack-end`, with which attack and on what (a squadrons’ launch begins and ends in one step);
+  - a launch from the bay gives `launch`: which ship and which mouth (its place and axis in space), how many (`count`, with the fighters’ ids) and at whom (`to`), as the UX lane asked (#3001, 7798623827), so the fighters are seen coming out;
   - every bolt carries `born` and `muzzle` (`battle.js`’s `spawnBolt`, and the fight for bolts pushed elsewhere), so a shot needs no event.
 
 Nothing is drawn, and no picture changes.

@@ -3,7 +3,7 @@ import { COMMON, EVENTS, missing, shape } from './events';
 
 // The table is only ever added to: every name here stays in it for good. A new type is added to this
 // list in the pull request that gives it; none is ever taken out.
-const NAMES = ['hit', 'kill', 'spent', 'part', 'struck', 'fighter-hit', 'section-break', 'phase', 'system-out', 'system-back', 'ship-lost', 'fight-end', 'attack-begin', 'attack-end'];
+const NAMES = ['hit', 'kill', 'spent', 'part', 'struck', 'fighter-hit', 'section-break', 'phase', 'system-out', 'system-back', 'ship-lost', 'fight-end', 'attack-begin', 'attack-end', 'launch'];
 
 describe('the events table', () => {
   it('holds every type it ever held', () => {

@@ -229,13 +229,14 @@ describe('the fight’s events, as the table has them', () => {
     expect(seen.has('hit') || seen.has('spent')).toBe(true);
   });
 
-  it('says when a heavy attack begins and ends, which, and on what', () => {
+  it('says when a heavy attack begins and ends, which, and on what, and the launch it makes', async () => {
     const w = createWatch();
     const fight = createFight(w);
     fight.arm(side, { squadron: 0, range: 3000 });
     w.spawn('command');
     fight.nextTarget();
-    expect(w.holder.give({ type: 'attack', by: 'officer', id: 'squadrons' }, w.now).ok).toBe(true);
+    const { readyAttack } = await import('./attackRules');
+    expect(readyAttack(w, fight, 'squadrons', 'officer').ok).toBe(true);
     const events = [];
     for (let t = 0; t < 40; t += 0.1) {
       w.step(0.1);
@@ -248,6 +249,12 @@ describe('the fight’s events, as the table has them', () => {
     expect(begin.ends).toBe(begin.t);
     expect(events.find((e) => e.type === 'attack-end')).toMatchObject({ attack: 'squadrons', t: begin.t });
     expect(events.filter((e) => e.type === 'attack-begin')).toHaveLength(1);
+    // the launch it made: which bay, how many, at whom
+    const launch = events.find((e) => e.type === 'launch');
+    expect(launch).toMatchObject({ ship: 'flown', side: 'ours', kind: 'tie', count: 6, to: 'moncal-1' });
+    expect(launch.mouth.at).toHaveLength(3);
+    expect(launch.mouth.axis).toHaveLength(3);
+    expect(launch.fighters).toHaveLength(6);
   });
 
   it('gives every bolt the time it was fired and the muzzle it left, so a shot needs no event', () => {
