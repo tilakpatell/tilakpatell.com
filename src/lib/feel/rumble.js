@@ -6,7 +6,11 @@
 //
 //   effectsOf(rumble) → [{ startDelay, duration, strongMagnitude, weakMagnitude }] (none for null or a silent one)
 //   createRumble({ pads }) → { play(rumble), stop() }
-//     pads: a list, or a way to read one (() => navigator.getGamepads()); none: nothing is played
+//     pads: a list, or a way to read one (padsInUse, or () => navigator.getGamepads()); none: nothing is played
+//   padsInUse() → the browser's pads while one is flying (lib/padInUse.js), else none: read only as an event
+//     plays, never a frame, so the maps' own reading of the pad (games/pad.js) stays the one poll
+
+import { padInUse } from '../padInUse.js';
 
 const unit = (v) => (v > 0 ? (v < 1 ? v : 1) : 0);
 const ms = (v) => (v > 0 ? Math.round(v) : 0);
@@ -44,4 +48,13 @@ export function createRumble({ pads = null } = {}) {
       for (const p of list()) motorOf(p)?.reset?.()?.catch?.(quiet);
     },
   };
+}
+
+export function padsInUse() {
+  if (!padInUse() || typeof navigator === 'undefined') return [];
+  try {
+    return navigator.getGamepads?.() ?? [];
+  } catch {
+    return []; // (blocked by a permissions policy)
+  }
 }
