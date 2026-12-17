@@ -19,6 +19,16 @@ node --env-file=<main checkout>/.env.local scripts/houdini/world/people/meshy.mj
 
 The rules are `scripts/houdini/world/people/cast.mjs` (tested beside it): the prompts (never naming the films, never asking for lettering), and the five cuts of a body. Meshy's task ids are kept in `people/tasks.json`, Tripo's in `people/tripo-tasks.json`, so nothing is paid for twice.
 
+**Where the 2017 game has the thing, it is the start** (the characters and models manager, 7802094675). Its bodies are read from `C:\Users\tilak\Downloads\BF2_Extract\web\models\characters\`, their maps from `D:\BF2_Assets` (`masters`, and `derived/textures` for the rebuilt normals and occlusion-roughness-metal maps), and nothing in those folders is changed:
+
+```
+node scripts/houdini/world/people/game.mjs <path under characters/, no .glb> lab/people/game/<name>.glb   # one part, every map embedded at its fullest copy
+node scripts/houdini/world/people/dress.mjs <out.glb> <head.glb> <hair.glb> <shirt.glb> …                # parts on one 248-joint skeleton, matched by joint name
+node scripts/houdini/world/people/bake.mjs <dressed.glb> <out.glb> scripts/houdini/world/recipes/tatooine/farmer.json
+```
+
+A person's parts (heads, hair, shirts, vests, trousers, boots, hands) are all bound to the same 248-joint skeleton in the same rest pose, so dressing is merging them and letting every skin share the first part's joints. Each part keeps its own meshes and named materials, so the eyes, teeth and loose cloth stay separate and the weathering tool finds each material by name. The game's maps stop at 2,048 even in the masters, so `bake.mjs` raises them to 4,096 (8,192 for a face) by baking in what the game's shader layered on at run time: the detail normal and smoothness that `materials.jsonl` names, one of three slices per texel by the AOSlice map's green channel, at its `Detail_Tiling`. Where the game laid no detail (tiling 0), the recipe names one of the game's own single detail maps. Each garment is then recoloured for the desert, keeping the game's own light and shade; dust is laid where the wear mask and the creases put it; and skin gets pores and is held to a skin roughness. The game's three whole Mos Eisley civilians (`npc/humans/civ_moseisley_0*`) are crowd bodies, at 6,000 to 8,000 triangles with one 512 map bound to the wrong atlas, so the crowd cut is all they serve.
+
 **Meshy and Tripo, judged on the same picture.** For the first body of each kind, the one lifted picture goes to both: Meshy's image to 3D (`latest`, 300k triangles, 8K PBR, remeshed) and Tripo's (HD v3.5, detailed geometry, 300k faces, extreme 8K PBR textures, lighting removed). Both are scaled to the same true size and drawn side by side, whole and at 100%, with their triangles, maps, credits and minutes. The winner makes the rest of that kind.
 
 ## What comes out
@@ -40,4 +50,5 @@ Three sets of animal bodies stood on `main`: the galaxy surface's (512 maps, 10k
 
 ## How long it took, and what failed
 
-Written as the first pairs are made.
+- **The pair (17 December):** each model took about 2.5 minutes in either tool. Meshy cost 9 credits for the lifted picture and 35 for the model; Tripo's tools show no cost. Both give one material with an 8K colour map and 4K normal and metal-roughness maps, and no occlusion. Tripo's GLB comes about 1 m tall, compressed (meshopt) and quantized, and turned as the picture's camera was. So `ground.mjs` dequantizes first, then finds the heading from the footprint (`heading.mjs`: an animal's long axis to +Z). Turned without the dequantize, the model draws black. Note that `grounded()` takes its yaw in radians. Judged in #3001 (comment 7802525353): Tripo won both, by a little on the Tusken and clearly on the bantha's coat.
+- **The first farmer (17 December):** baking the 8K face took 3 to 5 minutes, and each 4K garment 10 to 70 seconds, at below-normal priority with 4 threads.
