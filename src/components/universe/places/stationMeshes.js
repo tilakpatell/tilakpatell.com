@@ -16,9 +16,12 @@ import { GRIME, RoomMaterial, hullGeometry, hullMaterials } from '../../../lib/t
 import { glintGeometry, glintMaterial } from './stationGlints';
 import { PART } from './stationKitSizes';
 import { stone } from '../../../lib/three/stone';
+import { FINE } from '../../../lib/three/hull/build';
 import { buildStation } from './stationPlans';
 
-export const DETAIL = Object.freeze({ low: 0.45, mid: 0.75, high: 1, ultra: 1 });
+// (Low builds the same parts as the rest, its fine ones too: lib/three/hull's FINE, fewer segments round; the rule
+// that every level is the same picture, measured at 63,400 triangles a station against 14,900 at 0.45)
+export const DETAIL = Object.freeze({ low: FINE, mid: 0.75, high: 1, ultra: 1 });
 export const FAR = 0.3;
 // the key's shadow (spaceLight.js's, framed round the ship and a station by it): the hull's solid slots throw it
 // and take it, the bay only takes it (its light is its own strips'), glass, rooms and lamps neither

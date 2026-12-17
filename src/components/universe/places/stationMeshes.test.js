@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { FINE } from '../../../lib/three/hull/build';
 import { DETAIL, FAR, FINE_READ, SHADOW, stationMeshes } from './stationMeshes';
 import { GRIME, HullMaterial } from '../../../lib/three/hull/materials';
 
@@ -51,6 +52,7 @@ describe('a planned station’s meshes', () => {
     expect(DETAIL.ultra).toBe(1);
     expect(DETAIL.mid).toBeLessThan(DETAIL.high);
     expect(DETAIL.low).toBeLessThan(DETAIL.mid);
+    expect(DETAIL.low).toBeGreaterThanOrEqual(FINE); // (Low draws the same parts: only fewer segments round)
     expect(FAR).toBeLessThan(DETAIL.low);
     const tris = async (o) => {
       const cut = await stationMeshes('st-own-mining', { materials, ...o });
