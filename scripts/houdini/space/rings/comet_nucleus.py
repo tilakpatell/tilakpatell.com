@@ -14,6 +14,7 @@ import json
 import math
 import os
 import random
+import struct
 
 import hou
 
@@ -109,13 +110,27 @@ mesh = geo.createNode('convertvdb', 'mesh')
 mesh.setInput(0, soft)
 mesh.parm('conversion').set(2)
 mesh.parm('adaptivity').set(a.adapt)
+tri = geo.createNode('divide', 'triangles')
+tri.setInput(0, mesh)
 nrm = geo.createNode('normal')
-nrm.setInput(0, mesh)
+nrm.setInput(0, tri)
 nrm.parm('type').set(0)  # points
 nrm.setDisplayFlag(True)
 
 g = nrm.geometry()
 g.saveToFile(a.out + '.ply')
+# and for the page: uint32 points, triangles; float32 x y z a point; int8 normals (×127) a point,
+# padded to 4 bytes; uint32 three a triangle (cometBakes.js reads it)
+P = g.pointFloatAttribValues('P')
+N = g.pointFloatAttribValues('N')
+tris = [v.point().number() for prim in g.prims() for v in prim.vertices()]
+np_, nt = len(P) // 3, len(tris) // 3
+pad = (4 - (np_ * 3) % 4) % 4
+with open(a.out + '.mesh.bin', 'wb') as f:
+    f.write(struct.pack('<2I', np_, nt))
+    f.write(struct.pack('<%df' % len(P), *P))
+    f.write(struct.pack('<%db' % len(N), *[max(-127, min(127, round(c * 127))) for c in N]) + b'\0' * pad)
+    f.write(struct.pack('<%dI' % len(tris), *tris))
 # the jets' roots: the widest pits, as directions out from the middle
 roots = []
 for p in size.geometry().points():
