@@ -7,7 +7,8 @@
 //   addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit })
 //     a foe: a ship (struck anywhere inside its radius) or a fighter (`small`); `orbit`
 //     ({ round: () => [x, y, z], r, rate, phase, lift }) flies it round a moving point instead of straight
-//   spawnBolt(battle, { kind, at, velocity, by }) → bolt   kind: lib/capital/batteries.js's KINDS
+//   spawnBolt(battle, { kind, at, velocity, by }) → bolt   kind: lib/capital/batteries.js's KINDS; the bolt
+//     carries `born` (the battle's time it was fired) and `muzzle` (where it left), for a flash and a sound
 //   stepBattle(battle, dt) → [event]   foes moved, bolts flown, hits taken
 //     event: { type: 'hit' | 'kill' | 'spent', at, kind, foe, shield: bool }
 //     A bolt strikes the first foe whose sphere its step crosses. An ion bolt takes shields and
@@ -62,7 +63,8 @@ export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 
 }
 
 export function spawnBolt(battle, { kind, at, velocity, by = 'ship' }) {
-  const bolt = { kind, at: [...at], velocity: [...velocity], by, flown: 0 };
+  // (born and muzzle: a shot's flash and sound are read off the bolt, not an event a shot: lib/capital/events.js)
+  const bolt = { kind, at: [...at], velocity: [...velocity], by, flown: 0, born: battle.time, muzzle: [...at] };
   battle.bolts.push(bolt);
   return bolt;
 }

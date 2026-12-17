@@ -29,8 +29,11 @@ describe('which star lights a point', () => {
   });
 
   it('the home sun lights the home system from where it is', () => {
+    // (the key points from the Sun to the point: up the ecliptic's tilt from below, milkyway.js's eclipticToMap)
     const l = lightAt([200, 0, 0]);
-    expect(l.key.dir).toEqual(close([1, 0, 0]));
+    const way = [200 - SUN.at[0], -SUN.at[1], -SUN.at[2]];
+    const len = Math.hypot(...way);
+    expect(l.key.dir).toEqual(close(way.map((v) => v / len)));
     expect(l.key.strength).toBeCloseTo(2.35, 1);
   });
 
