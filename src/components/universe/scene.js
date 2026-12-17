@@ -173,6 +173,7 @@ import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { ABOARD_WORDS, CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, STATION_ACTS, THINGS } from './words';
 import { flyOffer, homeMarks, homePlaces } from './homeMarks';
+import { nextHome } from './nextHome';
 import { paintHomeNames } from './homeNames';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
@@ -1277,6 +1278,7 @@ export async function create(canvas, ctx) {
   const markV = new THREE.Vector3();
   let homeReach = null;
   let homeTripped = false;
+  let homeLeft = null; // (the home station just left: the one prompt then offers the next in the owner's order, nextHome.js, J13)
   let namesEl = null; // (and the page's element for their names, homeNames.js: handle.homeNames)
   let namesPick = null;
   const homeMarksNow = () => {
@@ -1301,7 +1303,8 @@ export async function create(canvas, ctx) {
   };
   const homeFlyTo = () => {
     if (state.auto || state.at) homeTripped = true;
-    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped });
+    if (state.auto) homeLeft = null; // (a trip of your own choosing: the offer goes)
+    return flyOffer(homeMarksNow(), { at: state.at, tripped: homeTripped }) ?? (homeLeft && !state.at ? nextHome(homeSix, homeLeft) : null);
   };
   // E on the name aimed at, or at the start Home: the page flies there as the card's Dock does (pages/Universe.jsx)
   const flyPress = () => {
@@ -5623,6 +5626,7 @@ export async function create(canvas, ctx) {
       const left = state.at;
       state.at = now;
       if (left) emit({ type: 'depart', id: left }); // (the page's market on a place's card goes with it)
+      if (left) homeLeft = homeSix.some((p) => p.id === left) ? left : null;
       if (now) {
         if (state.sel !== now) {
           state.sel = now;
