@@ -111,6 +111,8 @@ The map builder calls the same `layLine` for the map’s line and for the galaxy
 
 The player’s own ship has no captain while the player commands it. At any station but command (and in the fighter), `officer.js` (the bridge officer) is its captain, and it now takes the same five rules through the holder’s orders, as it already levels the ship and heaves to.
 
+**Whose the guns are.** The guns of every capital ship are a builder’s of their own in this lane (`session_01P9RHcRc3wEsfojtAYCM79Z`; #3001, 7798489721, on the owner’s words in 7798238728). That builder owns `runtime/imperial/capital/turretsAim.js`, `foeAim.js` and `destroyerGuns.js`, and `lib/capital/destroyerHardpoints.js`. It is where a gun’s own shape and place become a part of a ship’s parts row, so that a gun can be laid on, struck and knocked out as a part. The hit shapes are settled with the destruction lane in that comment’s §2. This design keeps the rules of gunnery and the fight (`batteries.js`, `gunnery.js`, `battle.js` and the rest). Its pieces read the guns’ mounts and arcs from those files, and ask on #3001 before a line in them changes.
+
 **Struck by parts, not spheres.** A bolt meets a capital’s hull where it meets the hull’s boxes: its body box, then the sections and system boxes of its parts row, in the ship’s frame. That point says which section and which face it lands on (§4). The sphere stays only as the cheap first test, before the boxes are tried.
 
 ## 3. Phases, and how a ship decides
