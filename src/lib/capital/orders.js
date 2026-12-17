@@ -28,13 +28,17 @@
 //   damage(ship, id, amount) → ship   a hit on one system (systems.js's hit)
 //   stepShip(ship, dt, now, { engines = effects' turn, crews = 2 } = {}) → ship   the helm toward the
 //     course on what is left of the engines, the bay's launch and landing on, every battery cooled, an
-//     attack whose time is up taken off `active`, and the crews' repairs
+//     attack whose time is up taken off `active`, and the crews' repairs (`ship.crews`, once an end
+//     has set them, over the scene's); a lost ship neither steers nor repairs
+//   endShip(ship, end) → ship   the engagement's end on the ship (./outcome.js's { how, why, t }), once:
+//     its orders refused by outcome.js's `refusal` from then on ('lost', 'ended'), its crews ENDS gives
 
 import { createAttacks, ready } from './attacks';
 import { cool, canFire, fire, layoutFor } from './batteries';
 import { createBay, commandOf, land, launch, stepBay } from './hangar';
 import { helmFor, stepHelm } from './helm';
 import { createSystems, effectsOf, hit, repair } from './systems';
+import { ENDS, refusal } from './outcome';
 
 export const STATION_OF = Object.freeze({ course: 'command', target: 'command', attack: 'command', fire: 'gunnery', launch: 'hangar', land: 'hangar' });
 
@@ -54,6 +58,7 @@ export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
     active: {},
     systems: createSystems({ batteries: guns }),
     last: null,
+    end: null,
   };
 }
 
@@ -68,6 +73,8 @@ export const damage = (ship, id, amount) => ({ ...ship, systems: hit(ship.system
 
 export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = effects.launches !== false } = {}) {
   if (!o || !Object.hasOwn(STATION_OF, o.type)) return no(ship, 'type');
+  const ended = refusal(ship.end, o.type, now);
+  if (ended) return no(ship, ended);
   if (o.by === 'player') {
     // the player flies the fighter or stands at one station; the ship's own orders are the officer's then
     const out = commandOf(ship.bay) === 'ship';
@@ -107,6 +114,14 @@ export function stepShip(ship, dt, now, { engines = effectsOfShip(ship).turn, cr
   const batteries = {};
   for (const [id, b] of Object.entries(ship.batteries)) batteries[id] = cool(b, dt);
   const active = Object.fromEntries(Object.entries(ship.active ?? {}).filter(([, ends]) => now < ends));
-  const systems = ship.systems ? repair(ship.systems, dt, { crews }) : ship.systems;
-  return { ...ship, motion: stepHelm(ship.motion, ship.course, ship.helm, dt, { engines }), bay: stepBay(ship.bay, now), batteries, active, systems };
+  const lost = ship.end?.how === 'lost';
+  // (a lost ship drifts as she was: nobody is at the helm or the repairs)
+  const systems = ship.systems && !lost ? repair(ship.systems, dt, { crews: ship.crews ?? crews }) : ship.systems;
+  const motion = lost ? ship.motion : stepHelm(ship.motion, ship.course, ship.helm, dt, { engines });
+  return { ...ship, motion, bay: stepBay(ship.bay, now), batteries, active, systems };
+}
+
+export function endShip(ship, end) {
+  if (ship.end || !end || !Object.hasOwn(ENDS, end.how)) return ship;
+  return { ...ship, end: { how: end.how, why: end.why ?? null, t: end.t ?? 0 }, crews: ENDS[end.how].crews };
 }

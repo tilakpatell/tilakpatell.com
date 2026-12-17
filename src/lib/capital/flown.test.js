@@ -45,3 +45,12 @@ describe('the one ship of a flown hull', () => {
     expect(h.hurt('engines', 100).systems.engines.out).toBe(true);
   });
 });
+
+describe('the end of the one ship’s engagement', () => {
+  it('is the ship’s wherever it is read, and refuses through the same give', () => {
+    const h = flown('destroyer');
+    h.end({ how: 'lost', why: 'sections', t: 3 });
+    expect(flown('destroyer').ship().end).toEqual({ how: 'lost', why: 'sections', t: 3 });
+    expect(h.give({ type: 'course', by: 'officer', yaw: 1 }, 4)).toEqual({ ok: false, why: 'lost' });
+  });
+});

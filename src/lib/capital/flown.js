@@ -9,12 +9,13 @@
 //   holder.give(o, now, ctx) → { ok, why }   ./orders.js's `order`; the ship kept when accepted
 //   holder.step(dt, now, opts) → ship        ./orders.js's `stepShip`, once a frame by whoever draws
 //   holder.hurt(id, amount) → ship           ./orders.js's `damage`
+//   holder.end(end) → ship                   ./orders.js's `endShip`: the engagement's end, once
 //   holder.subscribe(fn) → off               told of every accepted order and every refusal:
 //     fn({ ok, why, order, ship })
 //   release(hull)   the holder forgotten (a test, or a hull that is gone)
 
 import { HULLS } from '../../data/hulls';
-import { createShip, damage, order, stepShip } from './orders';
+import { createShip, damage, endShip, order, stepShip } from './orders';
 
 const held = new Map();
 
@@ -37,6 +38,10 @@ export function flown(hull, make) {
     },
     hurt(id, amount) {
       ship = damage(ship, id, amount);
+      return ship;
+    },
+    end(end) {
+      ship = endShip(ship, end);
       return ship;
     },
     subscribe(fn) {
