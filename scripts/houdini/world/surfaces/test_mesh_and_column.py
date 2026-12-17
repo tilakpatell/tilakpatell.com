@@ -37,7 +37,8 @@ def test_resample_is_bilinear():
 def test_column_follows_beds():
     beds = [dict(index=1, name='grey marl', bottomM=0.0, topM=10.0, hardness=0.2, kind='soft'),
             dict(index=2, name='caprock', bottomM=10.0, topM=20.0, hardness=0.95, kind='hard')]
-    z0, col = binding.column(beds, binding.recipe())
+    z0, col, lam = binding.column(beds, binding.recipe())
+    assert len(np.unique(lam[:, 0])) > 20                         # each lamina its own shift
     z = z0 + np.arange(len(col)) * binding.COLUMN_CELL_M
     cap = col[(z > 10.5) & (z < 19.5)]
     assert np.allclose(cap[:, :3].mean(0), [0.347, 0.309, 0.262], atol=0.02)

@@ -62,6 +62,8 @@ EDGE = 0.08         # how sharp the border is, in score
 NOISE = 0.35        # how far the border wanders, in score, over NOISE_M
 NOISE_M = 3.0
 COLUMN_CELL_M = 0.05
+SINK_M = 0.3        # how far the land sinks under a close patch
+SINK_INSIDE_M = 0.3 # from the patch's edge inward
 
 
 def recipe():
@@ -70,12 +72,15 @@ def recipe():
 
 def column(beds, rc, seed=7):
     """The rock column by height above the beds' datum: RGBA, rgb linear
-    albedo, a the bed's hardness; one texel every COLUMN_CELL_M."""
+    albedo, a the bed's hardness; one texel every COLUMN_CELL_M. And each
+    lamina's own two random numbers (lam, n x 3), which shift the scan inside
+    it, so a scan never lines up from one lamina to the next."""
     lo = min(b['bottomM'] for b in beds)
     hi = max(b['topM'] for b in beds)
     n = int(math.ceil((hi - lo) / COLUMN_CELL_M)) + 1
     z = lo + np.arange(n) * COLUMN_CELL_M
     col = np.zeros((n, 4), np.float32)
+    lamr = np.zeros((n, 3), np.float32)
     rng = np.random.default_rng(seed)
     for b in beds:
         c = np.array(rc['beds'][b['name']]['albedo'], np.float32)
@@ -90,10 +95,11 @@ def column(beds, rc, seed=7):
             k = 1 + lam['tone'] * float(rng.standard_normal())
             band = (z >= t) & (z < t + th)
             tone[band] = k
+            lamr[band] = rng.random(3)
             t += th
         col[sel, :3] = c[None] * tone[sel, None]
         col[sel, 3] = b['hardness']
-    return z[0], col
+    return z[0], col, lamr
 
 
 def fit_datum(meshes, beds):
@@ -198,8 +204,10 @@ def make(place, patches, dry=False):
     ver = f'v{(vers[-1] + 1) if vers else 1:03d}'
     vdir = os.path.join(sdir, ver)
     os.makedirs(vdir)
-    z0, col = column(beds, rc)
+    z0, col, lamr = column(beds, rc)
     write_exr(os.path.join(vdir, 'column.exr'), np.repeat(col[None], 4, 0))   # 4 rows, so no filter reads past it
+    write_exr(os.path.join(vdir, 'laminae.exr'), np.repeat(lamr[None], 4, 0))
+    wins = windows(os.path.join(SHARED, *patches.split('/'))) if patches else []
     zspan = len(col) * COLUMN_CELL_M
     scans = rc['scans']
     lum = {s['asset']: scan_mean_lum(s['asset']) for s in scans.values()}
@@ -316,6 +324,22 @@ def make(place, patches, dry=False):
             a2 = node(f'n{ax}_2', 'ND_multiply_float', in1=(F, o(a)), in2=(F, o(a)))
             wts.append(node(f'n{ax}_4', 'ND_multiply_float', in1=(F, o(a2)), in2=(F, o(a2))))
         wsum = node('nw_sum', 'ND_add_float', in1=(F, o(node('nw_xy', 'ND_add_float', in1=(F, o(wts[0])), in2=(F, o(wts[1]))))), in2=(F, o(wts[2])))
+        # each lamina, and inside it each joint block (rc['jointBlockM'] across), shifts the scan its own way:
+        # the scan never runs on across a bedding plane or a joint, and a 2 m scan shows no grid on a 100 m face
+        lamimg = node('laminae', 'ND_image_color3', C, texcoord=(V2, o(cuv)),
+                      file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(os.path.join(vdir, 'laminae.exr').replace('\\', '/'))),
+                      uaddressmode=(S, 'clamp'), vaddressmode=(S, 'clamp'), filtertype=(S, 'closest'))
+        stage.GetPrimAtPath(lamimg.GetPath()).GetAttribute('inputs:file').SetColorSpace('raw')
+        lsep = node('lam_sep', 'ND_separate3_color3', F, ('outr', 'outg', 'outb'), **{'in': (C, o(lamimg))})
+        Pjx = node('Pjx', 'ND_multiply_float', in1=(F, (Psep, 'outx')), in2=(F, 1.0 / rc['jointBlockM']))
+        Pjz = node('Pjz', 'ND_multiply_float', in1=(F, (Psep, 'outz')), in2=(F, 1.0 / rc['jointBlockM']))
+        lz = node('lam_z', 'ND_multiply_float', in1=(F, (lsep, 'outb')), in2=(F, 997.0))
+        blk = node('block_p', 'ND_combine3_vector3', V, in1=(F, o(Pjx)), in2=(F, o(lz)), in3=(F, o(Pjz)))
+        cu = node('block_u', 'ND_cellnoise3d_float', position=(V, o(blk)))
+        cv = node('block_v', 'ND_cellnoise3d_float', position=(V, o(node('block_p2', 'ND_add_vector3', V, in1=(V, o(blk)), in2=(V, (11.0, 0.0, 23.0))))))
+        shift = node('shift', 'ND_combine2_vector2', V2,
+                     in1=(F, o(node('shift_u', 'ND_add_float', in1=(F, (lsep, 'outr')), in2=(F, o(cu))))),
+                     in2=(F, o(node('shift_v', 'ND_add_float', in1=(F, (lsep, 'outg')), in2=(F, o(cv))))))
         tex = {}
         for kind, sc_ in scans.items():
             asset, width = sc_['asset'], sc_['widthM']
@@ -327,6 +351,7 @@ def make(place, patches, dry=False):
                 # each side turned and shifted its own way, so the three never line up
                 uv = node(f'{kind}_{ax}_uv', 'ND_combine2_vector2', V2, in1=(F, o(pu)), in2=(F, o(pv)))
                 uv = node(f'{kind}_{ax}_uvo', 'ND_add_vector2', V2, in1=(V2, o(uv)), in2=(V2, (0.37 * (j + 1), 0.61 * (j + 1))))
+                uv = node(f'{kind}_{ax}_uvs', 'ND_add_vector2', V2, in1=(V2, o(uv)), in2=(V2, o(shift)))
                 im = node(f'{kind}_{ax}', 'ND_image_color3', C, texcoord=(V2, o(uv)), file=(Sdf.ValueTypeNames.Asset, f))
                 stage.GetPrimAtPath(im.GetPath()).GetAttribute('inputs:file').SetColorSpace('srgb_texture')
                 wn = node(f'{kind}_{ax}_w', 'ND_divide_float', in1=(F, o(wts[j])), in2=(F, o(wsum)))
@@ -356,6 +381,23 @@ def make(place, patches, dry=False):
         if displaced:
             flatw = node('flatw', 'ND_subtract_float', in1=(F, 1.0), in2=(F, o(rw)))
             d = node('disp_ground', 'ND_multiply_float', in1=(F, o(gdsp)), in2=(F, o(flatw)))
+            # the land's faces left at a patch's border (their centre outside it) sink under the patch
+            # inside its edge, so the land's own displacement never shows through along the seam
+            under = None
+            for k, (_, e, n_, s_) in enumerate(wins):
+                m = SINK_INSIDE_M
+                tests = [((Psep, 'outx'), e + m, True), ((Psep, 'outx'), e + s_ - m, False),
+                         ((Psep, 'outz'), -(n_ + s_) + m, True), ((Psep, 'outz'), -n_ - m, False)]
+                inside = None
+                for j, (val, edge, above) in enumerate(tests):
+                    t = node(f'patch{k}_t{j}', 'ND_ifgreater_float', value1=(F, val), value2=(F, edge),
+                             in1=(F, 1.0 if above else 0.0), in2=(F, 0.0 if above else 1.0))
+                    inside = t if inside is None else node(f'patch{k}_i{j}', 'ND_multiply_float', in1=(F, o(inside)), in2=(F, o(t)))
+                under = inside if under is None else node(f'patch{k}_or', 'ND_max_float', in1=(F, o(under)), in2=(F, o(inside)))
+            if under is not None:
+                sink = node('sink', 'ND_multiply_float', in1=(F, o(under)), in2=(F, -SINK_M))
+                d = node('disp_sunk', 'ND_add_float', in1=(F, o(d)), in2=(F, o(sink)))
+                bound += SINK_M
             dis = node('displacement', 'ND_displacement_float', Sdf.ValueTypeNames.Token, displacement=(F, o(d)), scale=(F, 1.0))
             mat.CreateDisplacementOutput('mtlx').ConnectToSource(dis.ConnectableAPI(), 'out')
         return mat, bound
@@ -371,7 +413,6 @@ def make(place, patches, dry=False):
     hs.CreateOutput('out', Sdf.ValueTypeNames.Token)
     hole.CreateSurfaceOutput('mtlx').ConnectToSource(hs.ConnectableAPI(), 'out')
 
-    wins = windows(os.path.join(SHARED, *patches.split('/'))) if patches else []
     cut = {}
     for prim, mat, disp in [(land.GetPrimAtPath(land_path), land_mat, True)] + [(w, wall_mat, False) for w in walls]:
         if not prim:

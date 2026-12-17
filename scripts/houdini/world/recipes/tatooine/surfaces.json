@@ -128,16 +128,16 @@
  "rockColumn": {
   "about": "The cliffs' rock by bed (binding.py): linear albedo of each bed of land/<place>/meta.json, by its name; laminae inside a bed by its kind; the scans that give the face its texture at their scanned width.",
   "beds": {
-   "lower shale": {"albedo": [0.22, 0.205, 0.185], "source": "ours: grey-brown shale, darker than the marls (Tamerza and Chebika photographs)"},
-   "grey marl": {"albedo": [0.30, 0.285, 0.255], "source": "ours: olive-grey marl of the Tunisian canyons"},
-   "lower ledge": {"albedo": [0.33, 0.28, 0.22], "source": "ours: a hard limestone or sandstone ledge, buff"},
-   "banded marl": {"albedo": [0.32, 0.29, 0.245], "source": "ours"},
-   "middle cliff": {"albedo": [0.36, 0.31, 0.25], "source": "ours: the second cap, a little warmer than the top one"},
-   "parting": {"albedo": [0.26, 0.235, 0.205], "source": "ours: a thin clay parting, darker"},
-   "upper ledge": {"albedo": [0.33, 0.28, 0.22], "source": "ours"},
-   "gypsum marl": {"albedo": [0.40, 0.37, 0.32], "source": "ours: gypsum makes the marl paler"},
-   "thin ledge": {"albedo": [0.33, 0.28, 0.22], "source": "ours"},
-   "sandy marl": {"albedo": [0.36, 0.31, 0.245], "source": "ours"},
+   "lower shale": {"albedo": [0.20, 0.17, 0.14], "source": "ours: grey-brown shale, darker than the marls (Tamerza and Chebika photographs)"},
+   "grey marl": {"albedo": [0.27, 0.235, 0.19], "source": "ours: olive-grey marl of the Tunisian canyons"},
+   "lower ledge": {"albedo": [0.33, 0.255, 0.18], "source": "ours: a hard limestone or sandstone ledge, buff"},
+   "banded marl": {"albedo": [0.31, 0.25, 0.185], "source": "ours"},
+   "middle cliff": {"albedo": [0.35, 0.275, 0.20], "source": "ours: the second cap, a little warmer than the top one"},
+   "parting": {"albedo": [0.22, 0.18, 0.14], "source": "ours: a thin clay parting, darker"},
+   "upper ledge": {"albedo": [0.33, 0.255, 0.18], "source": "ours"},
+   "gypsum marl": {"albedo": [0.37, 0.32, 0.25], "source": "ours: gypsum makes the marl paler"},
+   "thin ledge": {"albedo": [0.32, 0.25, 0.175], "source": "ours"},
+   "sandy marl": {"albedo": [0.35, 0.27, 0.19], "source": "ours"},
    "caprock": {"albedo": [0.347, 0.309, 0.262], "source": "the guide (manager, 17 Dec 11:09 UTC): the scanned limestone boulder namaqualand_boulder_02 measured linear; pale limestone caps as at the filming places"},
    "red shale": {"albedo": [0.30, 0.20, 0.15], "source": "ours: iron-stained shale"},
    "red ledge": {"albedo": [0.34, 0.24, 0.18], "source": "ours"},
@@ -153,7 +153,10 @@
    "soft": {"asset": "worn_rock_natural_01", "widthM": 2.0}
   },
   "varnish": [0.12, 0.092, 0.07],
-  "varnishCover": 0.35,
+  "varnishCover": 0.0,
+  "varnishWhy": "varnish, streaks and wear are the weathering lane's layers; the rock here stays clean",
+  "jointBlockM": 1.3,
+  "jointBlockWhy": "joints in bedded limestone about a bed thick (0.6-2.2 m, the cap recipe): the scan is shifted block by block",
   "faceFromDeg": [40, 55],
   "roughness": 0.82
  }
