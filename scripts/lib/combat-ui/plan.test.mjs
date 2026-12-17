@@ -13,6 +13,11 @@ describe('parseArgs', () => {
     expect(a.serve).toBe(false);
   });
 
+  it('shoots only the states whose names start with --only’s prefixes', () => {
+    expect(parseArgs([], {}).only).toEqual([]);
+    expect(parseArgs(['--only', 'seat-,missile'], {}).only).toEqual(['seat-', 'missile']);
+  });
+
   it('starts its own server with --serve', () => {
     expect(parseArgs(['--serve'], {}).serve).toBe(true);
   });
