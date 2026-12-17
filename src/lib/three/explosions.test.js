@@ -128,4 +128,23 @@ describe('explosions', () => {
       }
     }
   });
+
+  it('is as big and as slow as the dead ship’s fireball, in metres, for a take that states its size', async () => {
+    const meta = { ...META, extentMetres: [36.5, 36.5, 36.5], radiusMetres: 11.4 };
+    const load = () => Promise.resolve({ pos: new THREE.Texture(), neg: new THREE.Texture(), mv: new THREE.Texture(), meta });
+    // (sizes in metres here: one unit a metre)
+    const fx = createExplosions({ parent: new THREE.Group(), load, library: LIBRARY, pool: 2, metresOf: (size) => size });
+    await fx.ready;
+    fx.burst(new THREE.Vector3(), 7.24); // a TIE
+    fx.burst(new THREE.Vector3(), 90); // a GR-75
+    fx.update(0.5);
+    const [tie, gr75] = fx.meshes.filter((m) => m.name === 'blast').map((m) => m.material.uniforms);
+    expect(tie.uRadius.value).toBeGreaterThan(18.25 * 0.99);
+    expect(tie.uRadius.value).toBeLessThan(18.25 * 1.01);
+    expect(gr75.uRadius.value).toBeCloseTo((18.25 * 90) / 11.4, -1);
+    // half a second in, the TIE's fireball is well along and the GR-75's has barely begun
+    expect(fx.active).toBe(2);
+    fx.update(1.5); // two seconds: the TIE's is over, the GR-75's is not
+    expect(fx.active).toBe(1);
+  });
 });

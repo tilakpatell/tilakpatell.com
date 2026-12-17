@@ -61,7 +61,8 @@ ap.add_argument("--take", type=int, default=1)
 ap.add_argument("--frames", type=int, default=48)
 ap.add_argument("--fps", type=float, default=30)
 ap.add_argument("--tile", type=int, default=512)
-ap.add_argument("--voxel", type=float, default=0.012)
+ap.add_argument("--voxel", type=float, default=0.012, help="the voxel, in final radii (the log says it in metres)")
+ap.add_argument("--radius", type=float, default=None, help="the fireball's final radius in metres (default: its size's, RADIUS_M)")
 ap.add_argument("--opencl", action="store_true")
 ap.add_argument("--spp", type=int, default=64)
 ap.add_argument("--cpu", action="store_true", help="render in Karma CPU (no card: for checking the pipeline on a probe's solve)")
@@ -78,9 +79,18 @@ CACHE = f"{OUT}/cache/{NAME}"
 FRAMES = f"{OUT}/frames/{NAME}"
 for d in (OUT, CACHE, FRAMES):
     os.makedirs(d, exist_ok=True)
-HALF = 1.6  # the domain's half width, in final radii: room for the lobes
-# Karma reads density as the medium's extinction; SIGMA sets how thick the blast reads
-SIGMA = 14.0
+# The solve is in metres. Its source is shaped in units of R_UNIT, the radius the gas reaches (its 90% radius as
+# it goes dark, measured by --probe), and L is the metres in one of those units, so that radius comes out at the
+# size's RADIUS_M: the CCPS fireball law (diameter 5.8 M^(1/3) m, duration 0.45 M^(1/3) s below 30 t,
+# 2.6 M^(1/6) s above, for a burning mass M kg), from the dead ship's burning mass (on #3307).
+RADIUS_M = {"fighter": 11.4, "freighter": 90.0, "section": 290.0}
+R_UNIT = 1.25
+L = (args.radius or RADIUS_M[args.size]) / R_UNIT
+# the domain's half width: room for the lobes, and the gas thinned away before the walls (no tile cut by its box)
+HALF_U = 2.0
+HALF = HALF_U * L
+# Karma reads density as the medium's extinction, per metre; SIGMA sets how thick the blast reads (14 over a unit)
+SIGMA = 14.0 / L
 t0 = time.time()
 
 
@@ -88,7 +98,7 @@ def say(*a):
     print(f"[{time.time() - t0:7.1f}s]", *a, flush=True)
 
 
-# what tells the sizes and the families apart (the solve is in units of the blast's final radius)
+# what tells the sizes and the families apart (the shape and the source in units of R_UNIT / 1.25; the solver in metres)
 SIZES = {
     # lobes: fuel and bays that let go first; burn: how long the fire lasts, in seconds; swell: how fast it grows
     "fighter": dict(lobes=5, burn=0.55, swell=1.0, grain=1.0),
@@ -126,7 +136,7 @@ def volume(name, rank="scalar", div=None):
     v.parm("rank").set(rank)
     v.parmTuple("size").set((2 * HALF, 2 * HALF, 2 * HALF))
     v.parm("uniformsamples").set("size")
-    v.parm("divsize").set(div or args.voxel * 2)
+    v.parm("divsize").set(div or args.voxel * 2 * L)
     return v
 
 
@@ -154,7 +164,7 @@ for _ in range(40):
     dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
 widths = 0.3 + 0.35 * rng.random(S["lobes"])
 lobe_code = "\n".join(
-    f"    {{ vector d = set({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}); float c = dot(normalize(@P + 1e-6), d) + 0.12 * cn;"
+    f"    {{ vector d = set({d[0]:.4f}, {d[1]:.4f}, {d[2]:.4f}); float c = dot(normalize(P + 1e-6), d) + 0.12 * cn;"
     f" float w = smooth({math.cos(w):.4f}, 1.0, c); lobe = max(lobe, w * {g:.3f}); push += d * w * {g:.3f}; }}"
     for d, g, w in zip(dirs, gains, widths)
 )
@@ -191,13 +201,15 @@ wr.parm("snippet").set(R_CODE + f"""
 float seed = {seed:.3f};
 float t = (@Frame - 1) / {args.fps:.3f};
 float dt = 1.0 / {args.fps:.3f};
-float r = length(@P);
+float L = {L:.4f};
+vector P = @P / L;  // (the source is shaped in units; the solve is in metres)
+float r = length(P);
 float lobe = 0; vector push = 0;
 // (the cones' edges broken by noise, so the lobes do not show as wedges)
-float cn = onoise(normalize(@P + 1e-6) * 3.0 + seed * 1.7, 2, 0.5, 1.0);
+float cn = onoise(normalize(P + 1e-6) * 3.0 + seed * 1.7, 2, 0.5, 1.0);
 {lobe_code}
 // a lumpy core: three octaves of noise on its radius, finer for the bigger blasts
-float n = onoise(@P * 6.0 * {S['grain']:.2f} + seed, 3, 0.6, 1.0) * 0.5;
+float n = onoise(P * 6.0 * {S['grain']:.2f} + seed, 3, 0.6, 1.0) * 0.5;
 // (VEX smooth() wants its edges in order: 1 - smooth(inner, outer, r) is 1 inside, 0 outside)
 float core = 1.0 - smooth(0.07, 0.13 + 0.05 * lobe, r + 0.04 * n);
 float lobed = (1.0 - smooth(0.1, 0.24, r - 0.08 * lobe + 0.05 * n)) * min(lobe, 1.0);
@@ -214,17 +226,19 @@ f@divergence = {DIV_GAIN:.3f} * 3.0 * dR(t) / Rt * (1.0 + {F['lobing']:.2f} * lo
 // blast's middle stays where the ship was; the lobes are all in the swell)
 v@v = 0;
 // the thinning
-f@thin = pow(R(max(t - dt, 0.0)) / Rt, {F['thinning']:.2f});
+// (and near the box's walls the gas is thinned away, so none is cut by them: to a third a frame at the wall)
+float wall = max(max(abs(P.x), abs(P.y)), abs(P.z));
+f@thin = pow(R(max(t - dt, 0.0)) / Rt, {F['thinning']:.2f}) * (1.0 - 0.65 * smooth({0.78 * HALF_U:.3f}, {0.97 * HALF_U:.3f}, wall));
 """)
 
 solve = geo.createNode("pyrosolver", "solve")
 solve.setInput(0, wr)
-solve.parm("divsize").set(args.voxel)
+solve.parm("divsize").set(args.voxel * L)
 solve.parm("startframe").set(1)
 solve.parm("srclimitframerange").set(0)
 solve.parm("enable_buoyancy").set(1 if F["buoyancy"] > 0 else 0)
 if F["buoyancy"] > 0:
-    solve.parm("buoyancylift").set(F["buoyancy"])
+    solve.parm("buoyancylift").set(F["buoyancy"] * L)
 solve.parm("enable_density_gravity").set(0)
 solve.parm("enable_dissipation").set(1)
 solve.parm("dissipation").set(F["dissipation"])
@@ -232,20 +246,20 @@ solve.parm("dissipation_clampbelow").set(1e-4)  # (the default, 0.005, cuts off 
 solve.parm("tempcooling").set(F["cooling"])
 solve.parm("flames_lifespan").set(S["burn"])
 solve.parm("enable_disturbance").set(1)
-solve.parm("disturbance").set(F["disturbance"])
-solve.parm("disturbance_refscale").set(0.4)
-solve.parm("disturbance_blocksize").set(0.02 * S["grain"])
+solve.parm("disturbance").set(F["disturbance"] * L)
+solve.parm("disturbance_refscale").set(0.4 * L)
+solve.parm("disturbance_blocksize").set(0.02 * S["grain"] * L)
 solve.parm("disturbance_thresholdfield").set("density")
 solve.parm("enable_turbulence").set(1)
-solve.parm("turbulence").set(F["turbulence"])
-solve.parm("turbulence_swirlsize").set(0.25)
+solve.parm("turbulence").set(F["turbulence"] * L)
+solve.parm("turbulence_swirlsize").set(0.25 * L)
 solve.parm("turbulence_levels").set(3)
 solve.parm("turbulence_seed").set(args.take)
 solve.parm("enable_shredding").set(1)
 solve.parm("shredding").set(1.0)
 if F["wind"] > 0:
     solve.parm("enable_wind").set(1)
-    solve.parm("wind_strength").set(F["wind"])
+    solve.parm("wind_strength").set(F["wind"] * L)
     solve.parmTuple("wind_direction").set((1, 0, 0.3))
 if args.opencl:
     solve.parm("solver").set("gpu")
@@ -272,7 +286,7 @@ rop.parmTuple("f").set((1, args.frames, 1))
 if args.hip:
     hou.hipFile.save(f"{OUT}/{NAME}.hip")
 if not args.skip_solve:
-    say(f"solving {args.frames} frames at {args.voxel} ({args.family}, {args.size}, take {args.take}, opencl={args.opencl})")
+    say(f"solving {args.frames} frames at {args.voxel} units, {args.voxel * L:.3f} m, in a box {2 * HALF:.1f} m a side, for a fireball {R_UNIT * L:.1f} m in radius ({args.family}, {args.size}, take {args.take}, opencl={args.opencl})")
     rop.render(verbose=False)
     say("solved")
 
@@ -377,9 +391,9 @@ if args.probe:
             w = a.sum() + 1e-9
             return [float((a * xs[None, None, :]).sum() / w), float((a * xs[None, :, None]).sum() / w), float((a * xs[:, None, None]).sum() / w)]
         fcum = np.cumsum(fl.ravel()[order]) / (fl.sum() + 1e-9)
-        fr90 = float(rr.ravel()[order][min(np.searchsorted(fcum, 0.9), fcum.size - 1)])
+        fr90 = float(rr.ravel()[order][min(np.searchsorted(fcum, 0.9), fcum.size - 1)]) / L
         say(f"   flame r90 {fr90:.2f} at {np.round(centroid(fl), 2)}; density at {np.round(centroid(dn), 2)}; temp r90-ish max where {np.unravel_index(tp.argmax(), tp.shape)}")
-        say(f"frame {f:2d}: R {plan:.2f} r90 {r90:.2f}  mass {tot * pc ** 3:.4f}  dens max {dn.max():.2f}  temp max {tp.max():.2f}  flame max {fl.max():.2f}  heat max {heat.max():.3f}  cover {(alpha > 0.05).mean():.3f}  speed {speed:.2f}  box {box.sizevec()[0]:.2f}")
+        say(f"frame {f:2d}: R {plan:.2f} r90 {r90 / L:.2f} ({r90:.1f} m)  mass {tot * (pc / L) ** 3:.4f}  dens max {dn.max():.2f}  temp max {tp.max():.2f}  flame max {fl.max():.2f}  heat max {heat.max():.3f}  cover {(alpha > 0.05).mean():.3f}  speed {speed / L:.2f}  box {box.sizevec()[0] / L:.2f}")
     cols = int(math.ceil(math.sqrt(args.frames)))
     rows = int(math.ceil(args.frames / cols))
     sheet = np.zeros((rows * P, cols * P, 3))
@@ -589,7 +603,7 @@ meta = {
     "name": NAME, "family": args.family, "size": args.size, "take": args.take,
     "frames": n, "fps": args.fps, "cols": cols, "rows": rows, "tile": T,
     "light": light_top, "heat": heat_top, "motion": mv_top, "thickness": thick_top,
-    "halfWidth": HALF, "top": TOP, "glowFrom": GLOW_FROM, "sigma": SIGMA, "voxel": args.voxel, "spp": args.spp,
+    "halfWidth": HALF_U, "unitMetres": L, "radiusMetres": R_UNIT * L, "extentMetres": [2 * HALF] * 3, "voxelMetres": args.voxel * L, "top": TOP, "glowFrom": GLOW_FROM, "sigma": SIGMA, "voxel": args.voxel, "spp": args.spp,
     "encoding": {"pos": "R +X, G +Y, B +Z (sqrt of light/light), A opacity", "neg": "R -X, G -Y, B -Z (sqrt of light/light), A sqrt(heat/heat)", "mv": "RG 0.5 + 0.5 * motion/motion (tiles a frame, +x right, +y up), B sqrt(thickness/thickness), A the temperature the eye sees, / top"},
     "houdini": hou.applicationVersionString(), "renderer": "Karma XPU", "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",
     "licence": "Houdini Education: non-commercial",

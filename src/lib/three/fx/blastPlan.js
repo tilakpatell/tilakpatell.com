@@ -188,3 +188,37 @@ export function sparkAt(s, at, t, family) {
     width: s.width,
   };
 }
+
+// How big a ship's death is, in metres, and how long it lasts: the table on #3307. The fireball's final radius for
+// a ship `metres` long (its row in data/hulls.js) runs log to log between three rows: a TIE (60 kg burning), a GR-75
+// (30 t) and one section of a Star Destroyer (1,000 t), each sized by the CCPS fireball law; past them, in proportion.
+export const FIREBALLS = [
+  [7.24, 11.4],
+  [90, 90],
+  [200, 290],
+];
+export function fireballRadius(metres) {
+  const rows = FIREBALLS;
+  if (metres <= rows[0][0]) return (rows[0][1] * metres) / rows[0][0];
+  const last = rows[rows.length - 1];
+  if (metres >= last[0]) return (last[1] * metres) / last[0];
+  let i = 0;
+  while (metres > rows[i + 1][0]) i++;
+  const [[l0, r0], [l1, r1]] = [rows[i], rows[i + 1]];
+  return r0 * Math.exp((Math.log(metres / l0) / Math.log(l1 / l0)) * Math.log(r1 / r0));
+}
+
+// its time to dark, in seconds, for a fireball `radius` metres: the CCPS law (diameter 5.8 M^(1/3) m; duration
+// 0.45 M^(1/3) s below 30 t, 2.6 M^(1/6) s above), its burning mass M worked back from its size
+export function darkSeconds(radius) {
+  const mass = ((2 * radius) / 5.8) ** 3;
+  return mass < 30000 ? 0.45 * Math.cbrt(mass) : 2.6 * mass ** (1 / 6);
+}
+
+// a take baked at one size, played for a ship `metres` long: { half: the card's half width in metres, rate: how much
+// faster than baked it plays } (slower, for a bigger one); null for a take with no stated size
+export function blastScale(meta, metres) {
+  if (!(meta?.extentMetres?.[0] > 0 && meta.radiusMetres > 0)) return null;
+  const radius = fireballRadius(metres);
+  return { half: ((meta.extentMetres[0] / 2) * radius) / meta.radiusMetres, rate: darkSeconds(meta.radiusMetres) / darkSeconds(radius) };
+}

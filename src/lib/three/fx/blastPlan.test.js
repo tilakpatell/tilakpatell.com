@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
+import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastScale, blastTake, darkSeconds, fireballRadius, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
 
 const META = { name: 'vacuum-fighter-1', frames: 48, fps: 30, cols: 7, rows: 7, halfWidth: 1.6, top: 1.6, curve: { heat: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 20)), temp: Array.from({ length: 48 }, (_, i) => Math.max(0, 1 - i / 30)) } };
 
@@ -105,5 +105,34 @@ describe('blastPlan', () => {
     // its streak is its shutter's worth of flight, and it cools
     expect(p1.heat).toBeGreaterThan(p2.heat);
     expect(Math.hypot(p1.head[0] - p1.tail[0], p1.head[1] - p1.tail[1], p1.head[2] - p1.tail[2])).toBeGreaterThan(0);
+  });
+
+  it('sizes the fireball from the dead ship’s length, in metres: the table on #3307', () => {
+    expect(fireballRadius(7.24)).toBeCloseTo(11.4, 1); // a TIE
+    expect(fireballRadius(90)).toBeCloseTo(90, 0); // a GR-75
+    expect(fireballRadius(200)).toBeCloseTo(290, 0); // a Star Destroyer's section
+    const x = fireballRadius(13.4); // an X-wing: between the rows, and growing with the ship
+    expect(x).toBeGreaterThan(11.4);
+    expect(x).toBeLessThan(90);
+    expect(fireballRadius(3.62)).toBeCloseTo(5.7, 1); // (past the rows, in proportion)
+    expect(fireballRadius(400)).toBeCloseTo(580, 0);
+  });
+
+  it('a bigger fireball lasts longer: the CCPS fireball law, about 1.8 s, 14.5 s and 26 s', () => {
+    expect(darkSeconds(11.4)).toBeCloseTo(1.76, 1);
+    expect(darkSeconds(90)).toBeCloseTo(14.2, 0); // (the law's two branches meet at 30 t, 14.0 s and 14.5 s)
+    expect(darkSeconds(290)).toBeCloseTo(26, 0);
+    for (const [a, b] of [[5, 11.4], [11.4, 90], [90, 290]]) expect(darkSeconds(b)).toBeGreaterThan(darkSeconds(a));
+  });
+
+  it('plays a take at the dead ship’s size and pace, from the size it was baked at', () => {
+    const baked = { extentMetres: [36.5, 36.5, 36.5], radiusMetres: 11.4 };
+    const tie = blastScale(baked, 7.24);
+    expect(tie.half).toBeCloseTo(18.25, 1); // (the card's half width, in metres)
+    expect(tie.rate).toBeCloseTo(1, 2);
+    const gr75 = blastScale(baked, 90);
+    expect(gr75.half).toBeCloseTo((18.25 * 90) / 11.4, 0);
+    expect(gr75.rate).toBeCloseTo(darkSeconds(11.4) / darkSeconds(90), 3); // slower
+    expect(blastScale({}, 7.24)).toBe(null); // (a take with no stated size: the old sizing)
   });
 });

@@ -7,10 +7,15 @@
 //
 // createExplosionsWith({ blastMaterial, sparkMaterial }, opts) → what
 // ../explosions.js's createExplosions returns
+//   (opts.metresOf(size): the dead ship's length in metres from a burst's
+//   size, by default the map's (data/hulls.js's MAP_METRE); a take that
+//   states its size is played as big and as slow as that ship's fireball,
+//   blastPlan.js's blastScale)
 
 import * as THREE from 'three';
 import { assetUrl } from '../../assetBase';
-import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
+import { MAP_METRE } from '../../../data/hulls';
+import { BLASTS, blackbody, blastFiles, blastFrame, blastKind, blastLight, blastScale, blastTake, sixWay, sparkAt, sparkPlan, tileOf } from './blastPlan';
 
 const RADIUS = 1.1; // the gas's full radius over the blast's size (2.2 times its size across)
 const SPARKS = 28; // a blast's, on the full level
@@ -46,7 +51,7 @@ function loadBlast(name, level) {
   return Promise.all([tex(files.pos), tex(files.neg), tex(files.mv), fetch(assetUrl(files.meta)).then((r) => r.json())]).then(([pos, neg, mv, meta]) => ({ pos, neg, mv, meta }));
 }
 
-export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent, small = false, pool = 6, level = small ? 'low' : 'high', family = 'vacuum', light = null, kindOf = blastKind, load = loadBlast, library = BLASTS } = {}) {
+export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent, small = false, pool = 6, level = small ? 'low' : 'high', family = 'vacuum', light = null, kindOf = blastKind, metresOf = (size) => size / MAP_METRE, load = loadBlast, library = BLASTS } = {}) {
   const n = small ? Math.max(2, Math.floor(pool / 2)) : pool;
   const quad = new THREE.PlaneGeometry(2, 2);
   const takes = new Map(); // name → { pos, neg, mv, meta } once loaded
@@ -64,7 +69,7 @@ export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent,
     mesh.renderOrder = 6;
     mesh.name = 'blast';
     parent?.add(mesh);
-    return { mesh, u, live: false, t: 0, size: 0, tint: null, name: null, rate: 1, spin: 0, at: new THREE.Vector3(), sparks: [] };
+    return { mesh, u, live: false, t: 0, size: 0, metres: 0, tint: null, name: null, rate: 1, jitter: 1, scale: undefined, spin: 0, at: new THREE.Vector3(), sparks: [] };
   });
   // every blast's sparks, one draw
   const most = SPARKS * n;
@@ -116,7 +121,8 @@ export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent,
       if (!name) return;
       const b = blasts[next];
       next = (next + 1) % n;
-      Object.assign(b, { live: true, t: 0, size, tint, name, rate: 0.92 + r() * 0.16, spin: r() * Math.PI * 2 });
+      const jitter = 0.92 + r() * 0.16;
+      Object.assign(b, { live: true, t: 0, size, metres: metresOf(size), tint, name, rate: jitter, jitter, scale: undefined, spin: r() * Math.PI * 2 });
       b.at.copy(at);
       b.mesh.position.copy(at);
       b.sparks = sparkPlan(size, family, r, mode === 'pop' || small ? SPARKS / 2 : SPARKS);
@@ -161,6 +167,11 @@ export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent,
         if (b.live) b.t += dt;
         const take = b.live ? takes.get(b.name) : null;
         const meta = take?.meta;
+        // (as big and as slow as the dead ship's fireball, once its take says the size it was baked at)
+        if (meta && b.scale === undefined) {
+          b.scale = blastScale(meta, b.metres);
+          b.rate = b.jitter * (b.scale?.rate ?? 1);
+        }
         if (b.live && meta && blastFrame(meta, b.t, b.rate).done) b.live = false;
         // (a blast whose take is still loading waits for it; one never loaded is gone in two seconds)
         if (b.live && !meta && b.t > 2) b.live = false;
@@ -192,7 +203,8 @@ export function createExplosionsWith({ blastMaterial, sparkMaterial }, { parent,
         u.uLightTop.value = meta.light;
         u.uHeatTop.value = 1;
         u.uHalf.value = meta.halfWidth;
-        u.uRadius.value = RADIUS * b.size * meta.halfWidth;
+        // (the card's half width: in metres, turned to the parent's units by the ship's own size; else as before)
+        u.uRadius.value = b.scale ? (b.scale.half * b.size) / b.metres : RADIUS * b.size * meta.halfWidth;
         u.uSpin.value.set(Math.cos(b.spin), Math.sin(b.spin));
         const w = sixWay([toSun.x, toSun.y, toSun.z], b.spin);
         u.uSunPos.value.set(...w.pos);

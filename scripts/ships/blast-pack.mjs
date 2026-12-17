@@ -86,6 +86,8 @@ async function main() {
   const out = arg('--out', 'public/blasts/v1');
   mkdirSync(out, { recursive: true });
   const meta = JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8'));
+  // (every flipbook states its true size: docs/health/SCALE.md; a bake from before the solve was in metres has none)
+  if (!(meta.extentMetres?.length === 3 && meta.extentMetres.every((m) => m > 0))) throw new Error(`${name}: no extentMetres in its JSON: bake it again in metres`);
   const maps = {};
   for (const k of ['pos', 'neg', 'mv']) maps[k] = await raw(join(dir, `${name}-${k}.png`));
   for (const tile of SIZES) for (const k of ['pos', 'neg', 'mv']) await pack(maps[k], tile, meta, join(out, `${name}-${k}-${tile}.webp`));
