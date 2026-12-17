@@ -600,6 +600,17 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED, lift_from=None):
         lz = np.load(os.path.join(lift_from, 'layout.npz'))
         lc, lx0, lz0 = float(lz['cell']), float(lz['x0']), float(lz['z0'])
         lift = map_coordinates(np.load(os.path.join(lift_from, 'walls.npz'))['lift'], [(Z - lz0) / lc, (X - lx0) / lc], order=1, mode='nearest').astype(np.float32)
+        # the finer land has its own small hollows the coarse lift does not know (a floor a little lower where the brink runs
+        # otherwise): those deeper than 1 m are filled from their outlet here, as drain() does
+        h2 = hs - tilt + lift
+        more = (flood(h2, edge_seed(h2.shape), 0.01 * cell) - h2).astype(np.float32)
+        lab_m, nl_m = label(more > 0.05)
+        if nl_m:
+            mx_m = np.zeros(nl_m + 1, np.float32)
+            np.maximum.at(mx_m, lab_m.ravel(), more.ravel())
+            more = np.where(mx_m[lab_m] > 1.0, more, 0).astype(np.float32)
+        lift = lift + more
+        log(f'lift from {lift_from}; {(more > 0.05).mean() * 100:.2f}% of the window filled more here, at most {more.max():.1f} m')
     else:
         lift = drain(hs - tilt, info['floor'], cell)
     hs, hg, pre = hs + lift, hg + lift, pre + lift
