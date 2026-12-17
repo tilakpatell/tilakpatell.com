@@ -1,11 +1,14 @@
 // The hands' table (src/lib/input/actions.js) held to the scenes' own
-// modules that export a binding: the universe map's and the galaxy's pad
+// modules that export a binding, and the wired fights' handlers to the names
+// press.js hands them (at the foot): the universe map's and the galaxy's pad
 // presses, the pad's flight and the walk, the aids, the act, the jettison
 // and the planet's power. It lives here, outside both, because src/lib
 // imports no page (docs/health/RULES.md, "Layers"); what src/lib and the
 // runtime export, and the scenes' key maps read as text, are held in
 // src/lib/input/actions.test.js.
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { qwertyKey } from '../src/lib/input/press.js';
 import { actionsOf, actionOf } from '../src/lib/input/actions.js';
 import { PAD_PRESSES, padAxes, DEFAULTS as FLIGHT_DEFAULTS } from '../src/components/universe/controls.js';
 import { AID_KEYS, AID_PAD } from '../src/components/universe/market/aidUse.js';
@@ -71,5 +74,46 @@ describe('on foot, held to footInput.js', () => {
   it('names each pad press as FOOT_PRESSES does', () => {
     const AS = { out: 'board', swap: 'swap', todo: 'todo' };
     for (const [button, does] of Object.entries(FOOT_PRESSES)) expect(actionOf('foot', AS[does])?.pad, `${button} → ${does}`).toContain(button);
+  });
+});
+
+// Flight on both maps and the gunner's seats read their keys through
+// lib/input/press.js: each scene's handler compares the name press.js gives
+// an action's key. Here every action with a key is found compared in its
+// scene (or held through its key map, `KEYS`, or by the seat's own names),
+// so nothing in a wired fight is left “not yet read from the table”.
+const source = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+const compares = (text, name) => text.includes(`key === '${name}'`) || text.includes(`key === "${name}"`);
+const inKeyMap = (text, name) => {
+  const line = text.split('\n').find((l) => l.startsWith('const KEYS = {'));
+  return new RegExp(`(?:'${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'|\\b${name}\\b):`).test(line ?? '');
+};
+
+describe('the wired fights compare what press.js hands them', () => {
+  const MAPS = { universe: '../src/components/universe/scene.js', galaxy: '../src/components/galaxy/scene.js' };
+  // (read elsewhere by name: the aids by aidUse.js's AID_KEYS, the weapons by number in one test, the planet's power by PLANET_KEY, the menu by the page)
+  const ELSEWHERE = new Set(['cell', 'pack', 'weapon2', 'weapon3', 'planetPower', 'out']);
+
+  for (const [map, file] of Object.entries(MAPS)) {
+    it(`flight on the ${map} map`, () => {
+      const text = source(file);
+      for (const a of actionsOf('flight')) {
+        if (ELSEWHERE.has(a.id) || (a.maps && !a.maps.includes(map))) continue;
+        for (const code of a.keys) {
+          const name = qwertyKey(code);
+          expect(compares(text, name) || inKeyMap(text, name), `${map}: ${a.id} (${code} → '${name}')`).toBe(true);
+        }
+      }
+    });
+  }
+
+  it('the gunner’s seats', () => {
+    const text = source('../src/components/universe/ride/ride.js') + source('../src/components/universe/ride/gunnerHands.js');
+    for (const a of actionsOf('gunner')) {
+      for (const code of a.keys) {
+        const name = qwertyKey(code);
+        expect(compares(text, name) || text.includes(`'${name}'`), `${a.id} (${code} → '${name}')`).toBe(true);
+      }
+    }
   });
 });
