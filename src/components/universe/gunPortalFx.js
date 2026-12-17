@@ -20,7 +20,8 @@
 //   stand(at, normal): one stood open at `at` with no shot (`normal` the way into it), as a way out of somewhere
 
 import * as THREE from 'three';
-import { GUN, gunOpen, gunSpot } from './gunPortal';
+import { DROPS, GUN, gunOpen, gunSpot, lipDrops } from './gunPortal';
+import { MAP_METRE } from '../../data/hulls';
 import { RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { SWIRL_HALF, createSwirlMaterial, loadSwirl } from '../../lib/three/portalSwirl';
 import { device } from '../../lib/device';
@@ -58,7 +59,7 @@ void main() {
 }`;
 const GLOW_COLOUR = new THREE.Color(0.3, 1, 0.24);
 const GLOW_BLUE = new THREE.Color(0.24, 0.3, 1);
-const GLOW_PEAK = 9; // the door's light on what is near it, open (tuned on the 4K frames)
+const GLOW_PEAK = 28; // the door's light on what is near it, open: its hull rim, glass and pods green from the doorstep (9 lit one edge)
 
 // One light for the doors on a map, in it from the start (a light added or taken away
 // recompiles every lit thing), counted so the last door to go takes it. A door in a
@@ -178,8 +179,17 @@ export function createGunPortal(parent) {
   const hit = new THREE.Mesh(spotGeo, hitMat);
   hit.renderOrder = 7;
   hit.frustumCulled = false;
+  // the drops the lip throws, real drops a few centimetres across whatever the door (gunPortal.js's lipDrops):
+  // wet, dark goo lit from inside, drawn out along the way they fly
+  const dropGeo = new THREE.IcosahedronGeometry(1, 2);
+  const dropMat = new THREE.MeshStandardMaterial({ color: 0x062a08, roughness: 0.06, metalness: 0, emissive: 0x2cff1c, emissiveIntensity: 1.6 });
+  const drops = new THREE.InstancedMesh(dropGeo, dropMat, DROPS.count);
+  drops.name = 'gun-portal-drops';
+  drops.count = 0;
+  drops.frustumCulled = false;
+  drops.renderOrder = 5;
   const door = new THREE.Group(); // the portal's own frame: +z back at the ship
-  door.add(haze, swirl, gooMesh, mask, hit);
+  door.add(haze, swirl, gooMesh, mask, hit, drops);
   group.add(door);
   // the bolt: a quad along its way (turned about it to face the eye isn't
   // worth it: two crossed quads read from anywhere)
@@ -211,6 +221,10 @@ export function createGunPortal(parent) {
   const q = new THREE.Quaternion();
   const zAxis = new THREE.Vector3(0, 0, 1);
   const v = new THREE.Vector3();
+  const dropM = new THREE.Matrix4();
+  const dropQ = new THREE.Quaternion();
+  const dropS = new THREE.Vector3();
+  const xAxis = new THREE.Vector3(1, 0, 0);
   // (the shared light let go, dark, for the next door that opens)
   const glowOff = () => {
     if (glowLight.owner !== door) return;
@@ -295,6 +309,17 @@ export function createGunPortal(parent) {
       gooMesh.visible = face && goo.ready;
       swirl.visible = face && !goo.ready;
       haze.visible = face;
+      // the lip's drops, from when it has nearly opened (their clock the splat's)
+      const thrown = face ? lipDrops(age - GUN.bolt, { r: GUN.r, metre: MAP_METRE, open: o, seed }) : [];
+      thrown.forEach((d, i) => {
+        dropQ.setFromUnitVectors(xAxis, v.set(d.dir[0], d.dir[1], 0));
+        dropM.compose(v.set(d.x, d.y, d.z), dropQ, dropS.set(d.size * d.stretch, d.size, d.size));
+        drops.setMatrixAt(i, dropM);
+      });
+      drops.count = thrown.length;
+      drops.visible = thrown.length > 0;
+      if (thrown.length) drops.instanceMatrix.needsUpdate = true;
+      dropMat.emissive.copy(uBlue.value ? GLOW_BLUE : GLOW_COLOUR);
       // its light on what is near it: in front of it, on the ship's side, as bright as it is open
       if (glowLight.owner === null || glowLight.owner === door) {
         glowLight.owner = door;
@@ -341,9 +366,10 @@ export function createGunPortal(parent) {
       glowOff();
       parent.remove(group);
       letGo(glowLight);
-      for (const m of [swirlMat, hazeMat, boltMat, maskMat, hitMat, headMat, muzzleMat]) m.dispose();
+      for (const m of [swirlMat, hazeMat, boltMat, maskMat, hitMat, headMat, muzzleMat, dropMat]) m.dispose();
       goo.dispose();
-      for (const g of [swirl.geometry, haze.geometry, gooMesh.geometry, boltGeo, mask.geometry, spotGeo]) g.dispose();
+      for (const g of [swirl.geometry, haze.geometry, gooMesh.geometry, boltGeo, mask.geometry, spotGeo, dropGeo]) g.dispose();
+      drops.dispose();
     },
   };
 }

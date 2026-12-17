@@ -42,6 +42,44 @@ export const GUN = {
   catch: 1.3, // how far out of its rim a ship still goes in (a forgiving aim), in radii
 };
 
+// The drops the door's lip throws: real drops of goo a few centimetres across, the same size whatever the door
+// (they are not in the baked face, which grows with it), flung off the turning lip along its turn and a little
+// out, shrinking as they go. `count` at once, each `life` seconds; `lip` the solve's speed at the lip in lip radii a
+// second (portal_swirl.py's vt(1)), `out` how far out they go for each of that, `size` their radius in metres.
+export const DROPS = Object.freeze({ count: 28, life: 0.9, lip: 1.15, out: 0.35, size: Object.freeze([0.025, 0.08]), stretch: 2.4 });
+
+const hash = (n) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+// lipDrops(age, { r, metre, open, seed }) → [{ x, y, z, size, stretch, dir: [dx, dy] }] in the door's own frame (its
+// face the xy plane, z out of its front), r the lip's radius and metre a metre, both in map units; the same moment
+// always the same drops, none till the door is nearly open
+export function lipDrops(age, { r, metre, open = 1, seed = 0 } = {}) {
+  if (!(open > 0.8) || !(r > 0) || !(metre > 0)) return [];
+  const out = [];
+  const speed = DROPS.lip * r;
+  for (let i = 0; i < DROPS.count; i++) {
+    const k = age / DROPS.life + hash(i * 3.7 + seed * 101.3);
+    const round = Math.floor(k);
+    const t = (k - round) * DROPS.life;
+    const h = hash(i * 7.1 + round * 13.3 + seed * 17.9);
+    const th = h * Math.PI * 2;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const vx = -s * speed + c * speed * DROPS.out;
+    const vy = c * speed + s * speed * DROPS.out;
+    const lip = r * (1.01 + 0.02 * hash(h * 31.1));
+    const big = DROPS.size[0] + (DROPS.size[1] - DROPS.size[0]) * hash(h * 53.7) ** 2;
+    const size = big * metre * Math.sqrt(Math.max(0, 1 - t / DROPS.life));
+    if (size <= 0) continue;
+    const v = Math.hypot(vx, vy);
+    out.push({ x: c * lip + vx * t, y: s * lip + vy * t, z: speed * 0.12 * t, size, stretch: 1 + DROPS.stretch * Math.min(1, t / 0.12), dir: [vx / v, vy / v] });
+  }
+  return out;
+}
+
 // (from: the jump's portal as tall as the screen and closing in, 0.29 s short of its flash: jumps/timing.js's portalAt;
 // most: seconds the map waits on the page's flash before it takes the ship through itself; held: and once
 // the page's overlay has the jump, still loading or slow to start, so the map never goes through first and

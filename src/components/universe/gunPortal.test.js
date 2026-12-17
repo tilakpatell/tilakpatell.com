@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CROSS, GUN, gunHit, gunOpen, gunSpot, gunTransit } from './gunPortal';
+import { CROSS, DROPS, GUN, gunHit, gunOpen, gunSpot, gunTransit, lipDrops } from './gunPortal';
+import { MAP_METRE } from '../../data/hulls';
 import { T } from '../hyperspace3d/timeline';
 import { portalAt } from '../jumps/timing';
 import { POSITIONS, inSector, sectorOf } from './layout';
@@ -100,5 +101,39 @@ describe('flying into a Rick portal', () => {
     expect(CROSS.held).toBeGreaterThan(CROSS.most * 4);
     // (a safety only: an overlay that hangs still lets the ship go in the end)
     expect(Number.isFinite(CROSS.held)).toBe(true);
+  });
+});
+
+describe('the drops the lip throws', () => {
+  const r = 4.5 * MAP_METRE; // (a 9 m door: the cruiser's)
+  const at = (age, o = {}) => lipDrops(age, { r, metre: MAP_METRE, open: 1, ...o });
+
+  it('are real drops of a few centimetres, the same size whatever the door', () => {
+    const small = at(3.1);
+    const big = at(3.1, { r: r * 6 });
+    expect(small.length).toBeGreaterThan(DROPS.count / 3);
+    for (const d of small) {
+      expect(d.size / MAP_METRE).toBeGreaterThan(0.005);
+      expect(d.size / MAP_METRE).toBeLessThanOrEqual(DROPS.size[1] + 1e-9);
+    }
+    const mean = (ds) => ds.reduce((s, d) => s + d.size, 0) / ds.length;
+    expect(mean(big)).toBeCloseTo(mean(small), 9);
+  });
+
+  it('leave from the lip and fly out past it, the way the goo turns', () => {
+    for (const d of at(5.2)) {
+      const out = Math.hypot(d.x, d.y);
+      expect(out).toBeGreaterThanOrEqual(r * 0.99);
+      // (round the way the lip turns: counter-clockwise, the solve's own)
+      expect(d.x * d.dir[1] - d.y * d.dir[0]).toBeGreaterThan(0);
+    }
+    const early = at(4.0).map((d) => Math.hypot(d.x, d.y));
+    expect(Math.max(...early)).toBeLessThan(r * 3);
+  });
+
+  it('are none while the door is still spilling open, and the same every time for the same moment', () => {
+    expect(at(1, { open: 0.3 })).toEqual([]);
+    expect(at(2.75)).toEqual(at(2.75));
+    expect(at(2.75, { seed: 1 })).not.toEqual(at(2.75));
   });
 });
