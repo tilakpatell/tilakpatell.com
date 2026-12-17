@@ -33,12 +33,14 @@ def write(j, out):
     groups = {}
     for it in items:
         key = it['kind'] + (f"_{int(round(it['e'] * 100)):03d}" if it['kind'] == 'house' else '')
+        if it['model'] and it['kind'] != 'vaporator':
+            key += '_' + os.path.basename(it['model'])[:-4]
         groups.setdefault(key, []).append(it)
     for key, L in groups.items():
         kind = L[0]['kind']
         p = f'{base}/{key}'
         protos, idx, sc = [], [], []
-        if kind == 'vaporator' and L[0]['model']:
+        if L[0]['model']:
             U.proto_ref(st, p + '/proto', L[0]['model'])     # the bucket models' origin is the ground: no shift
             sc = np.ones((len(L), 3))
             standin = 0.0
