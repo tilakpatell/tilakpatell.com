@@ -118,8 +118,13 @@ export async function installProbe(METRE) {
     const c = centre();
     return c && d?.foot?.phase ? p.clone().sub(c).normalize() : new V(0, 1, 0);
   };
+  // (the planet goes round its star while you stand on it: the frame goes with its middle)
+  const drift = () => {
+    const c = centre();
+    return c && frame.c ? c.clone().sub(frame.c) : new V();
+  };
   const local = (p) => {
-    const q = p.clone().sub(frame.o);
+    const q = p.clone().sub(drift()).sub(frame.o);
     return [q.dot(frame.e) / METRE, q.dot(frame.u) / METRE, q.dot(frame.n) / METRE].map((v) => Math.round(v * 1000) / 1000);
   };
   const groundUnder = (p, up) => {
@@ -186,7 +191,7 @@ export async function installProbe(METRE) {
       const p = f ? (bone(f, /hips|pelvis/i) ?? f.skeleton.bones[0]).getWorldPosition(new V()) : (last.camera ?? d?.camera ?? new THREE.Object3D()).getWorldPosition(new V());
       const u = upAt(p);
       const e = new V(1, 0, 0).cross(u).lengthSq() > 1e-6 ? new V(0, 0, 1).cross(u).normalize() : new V(0, 1, 0).cross(u).normalize();
-      frame = { o: p, u, e, n: u.clone().cross(e).normalize() };
+      frame = { o: p, u, e, n: u.clone().cross(e).normalize(), c: centre() };
       refreshSolids();
       return true;
     },
@@ -210,6 +215,7 @@ export async function installProbe(METRE) {
         ship: d?.state?.ship ? { speed: Math.round((d.state.ship.speed ?? 0) * 1000) / 1000 } : null,
       };
       const info = d?.foot?.info?.() ?? null;
+      const s0 = S();
       const sf = !d && window.__surface?.();
       if (sf) {
         out.health = sf.health;
@@ -232,6 +238,8 @@ export async function installProbe(METRE) {
         out.shipDist = Math.round(info.ship.dist * 10) / 10;
         out.near = info.near ? { label: info.near.label ?? null, says: Boolean(info.near.say) } : null;
         out.hand = info.hand?.name ?? null;
+        // (the game's own camera distance, in metres: a cross-check on the probe's)
+        if (s0?.cam?.dist != null) out.camDistGame = Math.round((s0.cam.dist / METRE) * 100) / 100;
       }
       const s = S();
       if (s?.troops) out.troopState = s.troops.map((o) => ({ id: o.id, kind: o.kind, alive: o.alive, dead: Math.round((o.dead ?? 0) * 100) / 100 }));

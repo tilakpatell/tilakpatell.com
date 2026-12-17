@@ -105,7 +105,8 @@ function filmer(page, plan, tag) {
       const a = todo.shift();
       await a.run();
     }
-    const out = { id, title, hand, how, start, span, fps, frames, presses, clips: await page.evaluate((t) => window.__pathProbe.clips(t), frames[0]?.t ?? 0) };
+    const nth = strips.filter((x) => x.id === id).length;
+    const out = { id, file: nth ? `${id}-${nth + 1}` : id, title, hand, how, start, span, fps, frames, presses, clips: await page.evaluate((t) => window.__pathProbe.clips(t), frames[0]?.t ?? 0) };
     strips.push(out);
     await sheet(page, plan, tag, out, shots);
     console.log(`filmed ${id} · ${title} · ${frames.length} frames · phases ${[...new Set(frames.map((f) => f.phase))].join(",")} · body in ${frames.filter((f) => f.body).length}`);
@@ -129,14 +130,14 @@ async function sheet(page, plan, tag, s, shots) {
     .join('');
   await p.setViewportSize({ width: cols * (tw + 4) + 8, height: 200 });
   await p.setContent(`<style>body{margin:4px;background:#111;color:#ddd;font:11px system-ui}h1{font-size:13px;margin:2px 0 4px}main{display:grid;grid-template-columns:repeat(${cols},${tw}px);gap:4px}figure{margin:0}img{width:${tw}px;height:${th}px;display:block}figcaption{padding:1px 2px}</style><h1>${plan.ground === 'map' ? 'development only: a visitor never sees this · ' : ''}${s.id} · ${s.title} · ${tag} · ${s.how}</h1><main>${cells}</main>`);
-  await p.screenshot({ path: join(plan.out, `${tag}-${s.id}.jpg`), fullPage: true, type: 'jpeg', quality: 80 });
+  await p.screenshot({ path: join(plan.out, `${tag}-${s.file}.jpg`), fullPage: true, type: 'jpeg', quality: 80 });
   await p.close();
-  s.sheet = `${tag}-${s.id}.jpg`;
+  s.sheet = `${tag}-${s.file}.jpg`;
   // the worst frame at full size: the one the camera jumped at, else the last
   const c = s.frames.length > 1 ? cameraTrack(s.frames.filter((f) => f.cam)) : null;
   const at = c?.jump?.at != null ? s.frames.findIndex((f) => f.t === c.jump.at) : s.frames.length - 1;
-  writeFileSync(join(plan.out, `${tag}-${s.id}-worst.jpg`), shots[Math.max(0, at)]);
-  s.worst = { file: `${tag}-${s.id}-worst.jpg`, at: s.frames[Math.max(0, at)]?.ft ?? null };
+  writeFileSync(join(plan.out, `${tag}-${s.file}-worst.jpg`), shots[Math.max(0, at)]);
+  s.worst = { file: `${tag}-${s.file}-worst.jpg`, at: s.frames[Math.max(0, at)]?.ft ?? null };
 }
 
 // What a strip's numbers say (rules.mjs), and the bar's word for it.
@@ -298,7 +299,11 @@ async function playMap(page, plan, film, log) {
       const m = Math.hypot(...f0);
       if (m > 1e-9) S.me.f = f0.map((x) => x / m);
     });
-    await film.strip('P9', 'back aboard: walk to the ship, G', { span: 8000, fps: 8, acts: [keyAct(page, 100, 'w', 'down'), keyAct(page, 5500, 'w', 'up'), keyAct(page, 5700, 'g')] });
+    // the long walk is not filmed: W held until the ship is 8 m off (or a minute of game time)
+    await page.keyboard.down('w');
+    for (let i = 0; i < 120 && ((await page.evaluate(() => window.__universeDebug.foot.info()?.ship.dist)) ?? 0) > 8; i++) await film.step(500);
+    note('P9', 'hands', `walked to the ship with W held: ${await page.evaluate(() => Math.round(window.__universeDebug.foot.info()?.ship.dist ?? -1))} m off after the unfilmed walk`);
+    await film.strip('P9', 'back aboard: the last metres, its prompt, G', { span: 6000, fps: 8, acts: [keyAct(page, 2500, 'w', 'up'), keyAct(page, 2800, 'g')] });
   }
   if (want('P10')) await film.strip('P10', 'lift-off', { span: 5000, fps: 15, how: 'nothing pressed' });
   return tag;
@@ -430,7 +435,7 @@ async function main() {
     const film = filmer(page, plan, { map: `map-${plan.planet}-${plan.ship}-${plan.quality}`, galaxy: `galaxy-${plan.world}-${plan.ship}-${plan.quality}`, tatooine: `tatooine-${plan.quality}` }[plan.ground]);
     const tag = await { map: playMap, galaxy: playGalaxy, tatooine: playTatooine }[plan.ground](page, plan, film, log);
     for (const s of film.strips) s.tag = tag;
-    const results = film.strips.map((s) => ({ ...measure(s), title: s.title, sheet: `${tag}-${s.id}.jpg`, worst: s.worst }));
+    const results = film.strips.map((s) => ({ ...measure(s), title: s.title, sheet: s.sheet, worst: s.worst }));
     writeFileSync(join(plan.out, `${tag}.json`), JSON.stringify({ plan, log, results, errors: [...new Set(errors)].slice(0, 40), raw: film.strips.map(({ id, title, frames, clips, presses }) => ({ id, title, presses, clips, frames: frames.map((f) => ({ ...f, joints: undefined })) })) }, null, 1));
     for (const r of results) console.log(`${r.id.padEnd(4)} ${(r.verdict ?? 'ok').padEnd(6)} ${r.title} :: ${JSON.stringify({ slide: r.slideCm, sole: r.soleCm, stride: r.stride, pop: r.pop, cam: r.camera, cuts: r.cuts.length, resp: r.response, prompts: r.prompts, phases: r.phases })}`);
     for (const l of log) console.log(`note ${l.step} [${l.how}] ${l.words}`);
