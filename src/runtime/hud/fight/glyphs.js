@@ -48,7 +48,8 @@ export const GLYPHS = Object.freeze({
   'm-finisher': [{ d: 'M0 -11V11' }, { d: 'M-2.2 -6.6A7 7 0 0 0 -2.2 6.6M2.2 -6.6A7 7 0 0 1 2.2 6.6' }],
   'm-tail': [{ d: 'M-8 2L0 -4L8 2M-5 7L0 3.2L5 7' }],
   'm-pause': [{ d: 'M-3 -6V6M3 -6V6' }],
-  't-fire': [{ c: [0.0, 0.0, 3.0] }, { d: 'M0 -9V-6M0 9V6M-9 0H-6M9 0H6' }],
+  // (Fire: a bolt of two short strokes, the second amendment; a power's mark is a ring, so Fire is not one)
+  't-fire': [{ d: 'M2.5 -8.5L-3 -0.5' }, { d: 'M3 0.5L-2.5 8.5' }],
   't-boost': [{ d: 'M-6 2L0 -4L6 2M-6 8L0 2L6 8' }],
   't-target': [{ d: 'M-8 -4V-8H-4M4 -8H8V-4M8 4V8H4M-4 8H-8V4' }],
   't-line': [{ d: 'M-7 -5H7M-7 0H7M-7 5H3' }],

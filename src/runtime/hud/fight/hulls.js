@@ -2,7 +2,8 @@
 // abstract plan, told apart by its proportions alone, never an outline of a film's ship. Every cut has the same five,
 // named for src/lib/combat/flight/shipDamage.js's four systems where they sit: `guns` ahead, `wingL` and `wingR` either
 // side (both the rules' `wings`), `engines` astern, `heart` (the shield generator, the rules' `shields`) at the middle.
-// In a box of 24 about the middle, as glyphs.js. Pure data.
+// A straight wing sweeps no more than 15° (the second amendment), so the four parts sit at the four quarters and a
+// half-length wing never reads as a clock's hand. In a box of 24 about the middle, as glyphs.js. Pure data.
 
 // the rules' system each stroke belongs to
 export const PART_OF = Object.freeze({
@@ -16,8 +17,8 @@ export const PART_OF = Object.freeze({
 export const HULLS = Object.freeze({
   xwing: [
     { d: 'M0 -10.5V-4', part: 'guns' },
-    { d: 'M-2 -1L-9.5 3.5', part: 'wingL' },
-    { d: 'M2 -1L9.5 3.5', part: 'wingR' },
+    { d: 'M-2.5 0.5L-10 2.5', part: 'wingL' },
+    { d: 'M2.5 0.5L10 2.5', part: 'wingR' },
     { d: 'M-3 8H3', part: 'engines' },
     { c: [0.0, 0.0, 1.4], part: 'heart' },
   ],
@@ -44,8 +45,8 @@ export const HULLS = Object.freeze({
   ],
   destroyer: [
     { d: 'M0 -11V-7', part: 'guns' },
-    { d: 'M-1.5 -5L-7.5 6.5', part: 'wingL' },
-    { d: 'M1.5 -5L7.5 6.5', part: 'wingR' },
+    { d: 'M-3 1L-10 2.5', part: 'wingL' },
+    { d: 'M3 1L10 2.5', part: 'wingR' },
     { d: 'M-8 9H8', part: 'engines' },
     { c: [0.0, 0.0, 1.6], part: 'heart' },
   ],

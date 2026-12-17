@@ -124,11 +124,28 @@ export async function run(ctx) {
   await shotIf('first-flight-hint', hint, 'the opener saves the intro and the tour as seen (tp-intro, tp-tour), and no first-flight hint was on the page');
 
   await ev(() => window.__fl.rest());
+  // the pictures the chase block took on 2026-12-17’s run (eight: its weak spot was absent, and an absent state takes
+  // no number), skipped under --only so the seat’s pictures keep the numbers that run gave them
+  const BLOCK = 8;
   for (const seat of ['chase', 'seat']) {
+    if (!ctx.want(`${seat}-`)) {
+      ctx.skip(BLOCK);
+      continue;
+    }
     if (seat === 'seat') {
-      await page.keyboard.press('v');
-      await page.waitForTimeout(800);
+      // posed first (a pose puts the eye back behind the ship), then V, and frames stepped until the map itself says
+      // the view is the seat’s: wall time alone does not bring it under a page this slow
       await ev(() => window.__fl.rest());
+      await page.keyboard.press('v');
+      const view = await ev(async () => {
+        for (let i = 0; i < 240 && window.__universe().view === 'chase'; i++) await window.__fl.frame();
+        await window.__fl.frame(20);
+        return window.__universe().view;
+      });
+      if (view === 'chase') {
+        for (const s of ['rest-quiet', 'pack-arriving', 'pick-far', 'pick-near', 'now', 'hit', 'weak-spot', 'kill', 'pick-behind']) ctx.absent(`seat-${s}`, 'V and 240 frames stepped left the view at chase');
+        continue;
+      }
     }
     await shot(`${seat}-rest-quiet`);
     // a pack arriving: four TIEs called after you, a moment for the fight’s HUD to come out
@@ -180,8 +197,12 @@ export async function run(ctx) {
     }
     await shotIf(`${seat}-pick-behind`, await put([-20, 4]), 'no TIE came to be picked');
   }
-  await page.keyboard.press('v');
-  await page.waitForTimeout(800);
+  if (ctx.want('seat-')) {
+    await page.keyboard.press('v');
+    await ev(async () => {
+      for (let i = 0; i < 240 && window.__universe().view !== 'chase'; i++) await window.__fl.frame();
+    });
+  }
 
   // a friend picked: a wingman squarely ahead, held (flight-sight-shots.mjs)
   const friend = await ev(async () => {

@@ -61,6 +61,79 @@ describe('drawRadar', () => {
   });
 });
 
+// (the HUD's cost, combat UI: a canvas's font set in a frame makes the browser work out the page's style there and
+// then, and a size read in a frame lays it out; so neither is done in a draw, only when the look or the size changes)
+describe('what a draw asks of the page', () => {
+  const was = { cs: globalThis.getComputedStyle, ro: globalThis.ResizeObserver };
+  let told = [];
+  beforeEach(() => {
+    globalThis.getComputedStyle = () => ({ fontFamily: 'monospace' });
+    told = [];
+    globalThis.ResizeObserver = class {
+      constructor(f) {
+        this.f = f;
+      }
+      observe(el) {
+        told.push(() => this.f([{ target: el }]));
+      }
+    };
+  });
+  afterEach(() => {
+    globalThis.getComputedStyle = was.cs;
+    globalThis.ResizeObserver = was.ro;
+  });
+  // a canvas that counts its size read and its font set
+  const counted = (width = 100) => {
+    const n = { reads: 0, fonts: 0 };
+    const g = new Proxy({}, { get: () => () => {}, set: (_, k) => (k === 'font' && n.fonts++, true) });
+    const cv = {
+      n,
+      w: width,
+      _width: 0,
+      get width() {
+        return this._width;
+      },
+      set width(v) {
+        this._width = v;
+      },
+      height: 0,
+      get clientWidth() {
+        n.reads++;
+        return this.w;
+      },
+      getContext: () => g,
+    };
+    return cv;
+  };
+  it('sets the font once, not at every draw', () => {
+    const cv = counted();
+    for (let i = 0; i < 5; i++) drawRadar(cv, [point(0.1, 0.1)], { range: 40, dpr: 1 });
+    expect(cv.n.fonts).toBe(1);
+  });
+  it('reads its size where it is told of a resize, never in a draw after the first', () => {
+    const cv = counted();
+    drawRadar(cv, [], { range: 40, dpr: 1 });
+    const first = cv.n.reads;
+    for (let i = 0; i < 5; i++) drawRadar(cv, [], { range: 40, dpr: 1 });
+    expect(cv.n.reads).toBe(first);
+    cv.w = 120;
+    told.at(-1)();
+    const atResize = cv.n.reads;
+    drawRadar(cv, [], { range: 40, dpr: 2 });
+    expect(cv.n.reads).toBe(atResize);
+    expect(cv.width).toBe(240);
+  });
+  it('sets the font again after the canvas is resized, which clears it', () => {
+    const cv = counted();
+    drawRadar(cv, [], { range: 40, dpr: 1 });
+    cv.w = 120;
+    told.at(-1)();
+    drawRadar(cv, [], { range: 40, dpr: 1 });
+    drawRadar(cv, [], { range: 40, dpr: 1 });
+    expect(cv.n.fonts).toBe(2);
+  });
+});
+
 // (lane 2, slice 3: a contact's side by its shape as well as its colour, so it reads without colour)
 describe('a contact’s glyph', () => {
   it('is a dot for a foe, a diamond for an ally and a ring for a neutral, each its own', () => {

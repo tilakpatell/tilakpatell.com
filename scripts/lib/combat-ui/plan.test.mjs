@@ -13,13 +13,18 @@ describe('parseArgs', () => {
     expect(a.serve).toBe(false);
   });
 
+  it('shoots only the states whose names start with --only’s prefixes', () => {
+    expect(parseArgs([], {}).only).toEqual([]);
+    expect(parseArgs(['--only', 'seat-,missile'], {}).only).toEqual(['seat-', 'missile']);
+  });
+
   it('starts its own server with --serve', () => {
     expect(parseArgs(['--serve'], {}).serve).toBe(true);
   });
 
   it('reads the flags, and OUT over --out (the desktop runner sets it)', () => {
-    const a = parseArgs(['--surfaces', 'flight,gunner', '--sizes', '3840x2160', '--quality', 'ultra,low', '--out', 'x', '--tag', 'before', '--port', '5188'], { OUT: 'from-env' });
-    expect(a.surfaces).toEqual(['flight', 'gunner']);
+    const a = parseArgs(['--surfaces', 'flight', '--sizes', '3840x2160', '--quality', 'ultra,low', '--out', 'x', '--tag', 'before', '--port', '5188'], { OUT: 'from-env' });
+    expect(a.surfaces).toEqual(['flight']);
     expect(a.sizes).toEqual(['3840x2160']);
     expect(a.quality).toEqual(['ultra', 'low']);
     expect(a.out).toBe('from-env');

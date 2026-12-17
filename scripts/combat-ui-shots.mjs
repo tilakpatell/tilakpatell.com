@@ -16,15 +16,17 @@
 //
 // Here, against a dev server already up (software GL shows layout and behaviour, never looks or frame times):
 //   npx vite --port 5173 --host 127.0.0.1
-//   node scripts/combat-ui-shots.mjs [--surfaces flight,gunner,capital,galaxy,flagship,foot,menus,others]
+//   node scripts/combat-ui-shots.mjs [--surfaces flight]
 //     [--sizes 1920x1080,1180x820t,820x1180t] [--quality low] [--out lab/combat-ui-shots] [--tag before] [--port 5173]
 //   (a size ending in t is a tablet by touch; 3840x2160 and 1280x720 on request; OUT over --out; --serve starts a
-//   dev server of its own with hot reload off, for a long run here: a shared one restarted mid-run reloads the page)
+//   dev server of its own with hot reload off, for a long run here: a shared one restarted mid-run reloads the page;
+//   --only seat-,missile shoots again only the states whose names start so, each under the number a full run gives it)
 //
 // On the owner’s desktop (its RTX 5090; the manager starts it, scripts/desktop/README.md, “Proofs on the desktop’s
 // GPU”; the runner serves the dev server on 5173 and sets OUT):
-//   node scripts/desktop/proof.mjs script --ref claude/combat-ui-shots --script combat-ui-shots --args "--quality ultra --sizes 3840x2160,1920x1080"
-//   node scripts/desktop/proof.mjs script --ref claude/combat-ui-shots --script combat-ui-shots --args "--quality low --sizes 3840x2160,1920x1080"
+//   node scripts/desktop/proof.mjs script --ref claude/combat-ui-shots --script combat-ui-shots --args "--surfaces flight --quality ultra --sizes 3840x2160,1920x1080"
+//   node scripts/desktop/proof.mjs script --ref claude/combat-ui-shots --script combat-ui-shots --args "--surfaces flight --quality low --sizes 3840x2160,1920x1080"
+//   (one quality a run: the runner stops a script at 40 minutes)
 //
 // Writes, under OUT:
 //   <surface>/<nn>-<state>-<size>-<quality>[-<tag>].png and the same with -plate
@@ -75,8 +77,15 @@ async function shootSurface(surface, size, quality) {
       await page.evaluate(install, { roots });
     },
     // a state shot: the picture, then the plate, no frame drawn between; the count of the picture
+    // whether a state is asked for (--only); a surface skips the driving of a block of states none of which is
+    want: (prefix) => !opts.only.length || opts.only.some((o) => o.startsWith(prefix) || prefix.startsWith(o)),
+    // a block of states not driven: their numbers taken, so the next state’s name is as in a full run
+    skip: (k) => {
+      n += k;
+    },
     shot: async (state, said = () => null) => {
       n++;
+      if (opts.only.length && !opts.only.some((o) => state.startsWith(o))) return;
       const name = shotName({ surface, n, state, size, quality, tag: opts.tag });
       const plateName = shotName({ surface, n, state, size, quality, tag: opts.tag, plate: true });
       mkdirSync(join(opts.out, surface), { recursive: true });
@@ -101,6 +110,7 @@ async function shootSurface(surface, size, quality) {
       }
     },
     absent: (state, why) => {
+      if (opts.only.length && !opts.only.some((o) => state.startsWith(o))) return;
       report.absent.push({ surface, state, size, quality, why });
       console.log(`absent ${surface} ${state} ${size} ${quality}: ${why}`);
     },

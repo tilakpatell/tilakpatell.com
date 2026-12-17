@@ -1,13 +1,14 @@
 // What scripts/combat-ui-shots.mjs is asked to do: its arguments in the house’s way (as capital-check.mjs reads
 // them) and the names of what it writes. Pure, tested in plan.test.mjs.
 //
-//   parseArgs(argv, env) → { surfaces, sizes, quality, out, port, tag, serve }
+//   parseArgs(argv, env) → { surfaces, sizes, quality, out, port, tag, serve, only }
 //   sizeOf('1180x820t')  → { width, height, touch, name }: a size ending in `t` is a tablet by touch
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 //   tableOf(pictures) → the census of the report’s pictures as a Markdown table, the evidence README’s columns
 
-// in the order they are shot
-export const SURFACES = ['flight', 'gunner', 'capital', 'galaxy', 'flagship', 'foot', 'menus', 'others'];
+// in the order they are shot, a module each under ./surfaces/ (the gunner, the capital ship’s stations, the galaxy,
+// the flown capital, on foot, the menus and other worlds follow on claude/combat-ui-shots-2)
+export const SURFACES = ['flight'];
 
 export function parseArgs(argv, env = {}) {
   const a = {};
@@ -28,6 +29,8 @@ export function parseArgs(argv, env = {}) {
     tag: a.tag && a.tag !== true ? String(a.tag) : null,
     // (a dev server of its own, hot reload off: one restarted under a run reloads its page)
     serve: a.serve === true || a.serve === 'true',
+    // (shoot again only the states whose names start so; the others keep their numbers, so names match a full run)
+    only: a.only && a.only !== true ? list(a.only, '') : [],
   };
 }
 
