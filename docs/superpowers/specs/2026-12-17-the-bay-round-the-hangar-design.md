@@ -10,7 +10,7 @@ The hull's well, read from the owner's file (`public/models/imperial/star-destro
 
 ## The design, by part
 
-**1. The mouth.** The opening a visitor stands at is the opening seen from space. A fighter leaves its rack, crosses the deck to the flight line, goes out through the hangar's fore aperture into the well, and drops through the well's opening along −y. So `MOUTH.at` becomes the well's middle **fore of the owner's room**: hull `[0, −60, −172]` (z between the aperture at −145 and the opening's fore edge at −200), `axis` unchanged, `width` and `height` the opening's measured size once the outside builder has confirmed it (about 55 × 55 m from today's read, not 150). `lib/capital/hangar.js`'s `landingOk` funnel and `BAY` (launch 4 s, land 6 s) are unchanged; only where the funnel stands moves. That is one constant in the engagement builder's file, asked of it through the manager, with its test.
+**1. The mouth.** The opening a visitor stands at is the opening seen from space. A fighter leaves its rack, crosses the deck to the flight line, goes out through the hangar's fore aperture into the well, and drops through the well's opening along −y. So `MOUTH.at` becomes the well's middle **fore of the owner's room**: hull `[0, −60, −172]` (z between the aperture at −145 and the opening's fore edge at −200), `axis` unchanged. Ruled 17 December (#3001, 7801614720, ruling 5): the opening on the owner's hull wins and the rules follow it. The engagement's builder confirms the outline (the outside builder is closed): a test that reads the opening off the owner's file, the funnel's width and height set from it (about 55 × 55 m from today's read, not 150), and a software-GL frame from below with the funnel's box drawn. `lib/capital/hangar.js`'s `landingOk` and `BAY` (launch 4 s, land 6 s) are unchanged; only where the funnel stands and its size move, and every landing test still passes through the true opening.
 
 **2. The deck's plan, in hull metres** (y −52, the owner's deck height, everywhere):
 
@@ -20,6 +20,7 @@ The hull's well, read from the owner's file (`public/models/imperial/star-destro
 | port hall | −60 … −19.4 | −141.5 … −81.6 | 8 fighters, two racks of four along its walls, his rack's pitch (12.8 m) and turn |
 | starboard hall | 19.4 … 60 | the same | 8 fighters, the same |
 | the well's gallery | −40 … 40 | −200 … −141.5 | no fighters: the open well, a walkway along its rim at deck height, the aperture of each section opening onto it |
+| the visitor's bay | −30 … 30 | −250 … −200 | one visiting ship on a pad (part 4a) |
 
 Each hall is reached by a personnel door in the owner's side wall (his walls kept: a door set in them, as the orchestrator ruled on 16 December), `SIZES.door` (2.1 × 1.0 m), a join in `shipWalk.js`'s `JOINS` with leaves drawn apart from his batches. Each hall has its own fore aperture onto the well's gallery, 30 m wide and 14 m high, the same height above the deck as his. A hall is 40.6 × 22 × 60 m, a doorway apart from his room, built and freed by `lib/rooms/stream.js` like every other room.
 
@@ -32,7 +33,14 @@ Each hall is reached by a personnel door in the owner's side wall (his walls kep
 
 Instanced, one draw a part of the file a hall, as in his room (#3302).
 
-**4. The complement and the racks.** The engagement's design (#3298, §5) gives the Destroyer four squadrons of six and the player's own fighter, 25. The three sections rack **24** at true size. The plan's figure is 24 with the player's fighter one of them, the berth beside the flight line nearest the aperture (his room's row at z −22.2, port side). That is the engagement builder's constant to change, asked through the manager.
+**4. The complement and the racks.** Ruled 17 December (ruling 5): the racks hold **24**, her four squadrons of six, as the engagement's design has them; the player's craft is not a 25th rack. It stands on the flight line if a 7.24 × 7.09 m footprint there is clear of every launch path by 1 m. **It is not**: the owner's flight line is the lane between his racks, 10.0 m wide (|x| < 5, `hangar.js`'s `walkable`), and every one of his eight fighters crosses it to reach the aperture. A craft 7.09 m in span standing in it leaves 1.45 m each side, where a fighter of the same span passing it needs 7.09 + 2 × 1 = 9.09 m. Aft of his last row (z 22.4 to 29.6 in his room) it would clear the row at 16.2 by 1.1 m, but it would stand across the aft airlock's doorway and the lift officer's post (`HANGAR_CREW`), so it is not put there either. **So the player's craft takes the rack nearest the aperture**: the owner's room, port side, the row at room z −22.2 (hull `[−9.78, −52, −134.2]`), and her squadrons read **6, 6, 6 and 5**. The engagement's constant follows: a complement of 24 with the player's craft one of them.
+
+**4a. A visitor's berth** (ruled 17 December, for the characters in the open world lane, 7801170607). A bay fore of the well, hull x −30 … 30, z −250 … −200, its deck at y −52, 22 m high (60 × 50 × 22 m; inside the hull: its half-beam at z −250 is 167 m). Its aft end opens onto the well through an aperture 48 m wide and 14 m high. Its pad takes a ship up to `HULLS`'s `BAY.freighter`, 44 m long: **the largest row that fits is `ghost` (43.9 m)**; any smaller row stands on the same marks. The ship comes up through the mouth, turns over the well to face aft, and moves fore, stern first, onto the pad, so it leaves nose first:
+- **where it stands and faces:** its middle at hull `[0, −52, −226]`, facing aft (+z, towards the well), its keel on the deck;
+- **where its crew steps out:** on the pad's port side, hull `[−14, −52, −226]`, 6 m clear of the largest hull's side;
+- **the door they face:** a personnel door (`SIZES.door`, 2.1 × 1.0 m) in the bay's aft wall at hull `[−27, −52, −200]`, onto the gallery's rim walkway, from which the owner's aperture and each hall's are reached on foot.
+
+The pad's numbers go in `shipPlan.js` with the rest (`ROOMS.visitorBay` and `VISITOR`: `{ stands, faces, steps, door, row: 'ghost' }`), a test holding the largest row's length inside the pad with 2 m all round and the ship's path from the mouth to the pad clear of the halls' and the owner's apertures.
 
 **5. The launch's path** (the engagement's launch cycle: one fighter a mouth every 3 s, formed up 400 m out along the axis). For each berth, a path in hull metres the launch rules can read, held in `shipPlan.js` as data with its test: the berth, the berth's own section's aperture (a hall's fighters leave by their hall's aperture, his by his), the well's middle at deck height, `MOUTH.at`, then 400 m along −y. Recovery runs it backwards through the same funnel, every 5 s. The path is data for the launch rules; drawing a launch along it is not part of this plan.
 
@@ -55,11 +63,11 @@ Each is the site's own design, made in metres, with colour, normal, roughness an
 9. **MODEL ORDER · coolant tank cluster** · three upright pressure tanks on a skid with valves and gauges · each tank 1.6 m across × 3.2 m tall, skid 5.5 × 2.2 m · against each hall's side walls · seen from 1 to 30 m.
 10. **MODEL ORDER · strip lamp bank** · a ceiling light bank of three linear tubes in a deep housing · 6 m × 1.2 m × 0.6 m · the halls' ceilings, as the owner's room's banks are placed (`HANGAR_FIXTURES`) · seen from the deck at 15 to 40 m; its emitting face matches its fixture row's size for the bake.
 
-Each order goes to the models builder as written (the manager sends them as `MODEL ORDER` comments); its file's bounds are held to the size above by a test before it is placed.
+Each order goes to the models builder as written (the manager sends them as `MODEL ORDER` comments, ruled 17 December); its file's bounds are held to the size above by a test before it is placed.
 
 ## What is tested and how it is checked
 
-- `shipPlan.js` gains `ROOMS.portHall`, `ROOMS.starboardHall` and `ROOMS.wellGallery` with their boxes, the two side doors as joins, and the launch paths; tests hold each box inside the hull (`inHull`), clear of the owner's room, each path from its berth to the moved `MOUTH`, and every placed model's bounds to its order's size.
+- `shipPlan.js` gains `ROOMS.portHall`, `ROOMS.starboardHall`, `ROOMS.wellGallery` and `ROOMS.visitorBay` with their boxes, the two side doors as joins, and the launch paths; tests hold each box inside the hull (`inHull`), clear of the owner's room, each path from its berth to the moved `MOUTH`, and every placed model's bounds to its order's size.
 - The halls' frames in a browser with `scripts/imperial-tour-check.mjs` (calls and triangles a view, at each level, `--against` Ultra), and on the RTX 5090 at Ultra and Low, 3,840 × 2,160, with a person, a door and a fighter in frame.
 
 ## Not in scope
