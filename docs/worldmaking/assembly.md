@@ -42,6 +42,26 @@ python assemble.py --swap 2              # publish: stage/tatooine.usda points a
 - **The people for scale stand on the drawn ground** (the close patch where it reaches), not the 1 m land: the patch stands up to 37 cm off the raster (NEWS, 17 December).
 - **No displacement on a mesh already finer than 0.25 m.** The close patches are 2 cm meshes and the land's wall meshes 0.2 m; diced again by Karma they filled the card's 32 GB (black frames, `cudaErrorMemoryAllocation`). Their displacement is cut in the stage; detail below the mesh needs a normal map from the surfaces lane.
 
+## The whole stage, packaged (`stage/full`)
+
+`hython full.py --version v002` builds the world as one package: `stage/full/<version>/tatooine_full.usda`, sublayers only, every part through its own published pointer, resolved at build time to the version folder (a part's `current.json`, or a pointer layer's single sublayer). Each part is its own sublayer, listed with its version, prim count and bytes on disk in `manifest.json`; `stage/full/switches.json` turns a part off. `--swap` publishes: `stage/full/tatooine_full.usda` and `current.json` point at the version.
+
+| part | what | from |
+| --- | --- | --- |
+| sphere | the stage bent onto the planet; on only for shots wider than 2 km | `sphere.py` |
+| cameras, figures | every shot; our own 1.75 m figure before each camera (no game or film figure) | `cameras.py`, `figure.py` |
+| lineup, context | every model at its true size in a labelled row; and in its place (the Pit, Mos Espa, the palace, the homestead, the canyon walk) | `lineup.py`, `gen_convert.py` |
+| stones, placement-region | placement's stones for the land, else tat-scene's re-seat from the scanned limestone set; placement's other places | `stones.py` |
+| weathering, cuts, surfaces-binding, ground-patches, surfaces, walls | each lane's newest for the land in use | their pointers |
+| town | Mos Eisley set at its region origin | `town/street.usda` |
+| land, horizon | the land in use; the planet map when it has a USD, else the region stand-in | their pointers |
+
+`hython render_full.py --shots all --size 960x540` renders every shot from the current package into `renders/<date>-full-<shot>/`, each with `settings.json` (parts, versions, seconds, peak memory, the horizon check), and a summary and contact sheet in `renders/<date>-full-<version>/`.
+
+**The sphere.** The stage's frame is the planet's chart: azimuthal equidistant about lat 33.6, lon 8.0, metres of arc, heights radial over the 5,232.5 km datum. Bent, a point at arc distance d and height y lies (R + y) sin(d/R) out along its bearing and (R + y) cos(d/R) − R up. Big meshes get every point bent, instancers their positions, placed things and cameras ride the point under their origin (cameras turn with the ground). The ground drops d²/2R: 0.4 m at 2 km, so near shots stay flat. The horizon from height h is √(2Rh): 4.6 km from 2 m, 160 km from 2 km.
+
+**The checks before husk** (`looks.py`, `scale_check.py`): a visible prim with no material, a plain grey base colour, a texture that does not resolve, a model whose size disagrees with `planet/sizes.json` (its range, or 5%), or a shot with no 1.8 m person (within 5%) stops the frame.
+
 ## The real ground on the land
 
 `ground.py` (hython) lays `desert_pavement`, `wash_sand_rippled` and `limestone_cap` on the land by the land lane’s masks, which `land.usd` carries as vertex primvars (`sand`, `silt`, `gravel`, `pavement`, `rock`, `ledge`, `talus` and others). It copies each surface’s own texture nodes out of `surfaces.usda`, renamed, so it follows whatever the surfaces lane publishes, and blends them on their inputs, never as finished surfaces:
