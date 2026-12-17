@@ -42,7 +42,8 @@ export async function run(ctx) {
   const press = async (key, padButton) => (hands === 'pad' && padButton != null ? ctx.pad(padButton) : hands === 'touch' ? null : page.keyboard.press(key));
   // the way to open the menu by the hand in use: Esc, Start, a tap on the chip
   const openMenu = async () => (hands === 'touch' ? page.tap('.hud-pause-chip') : press('Escape', 9));
-  const closeMenu = async () => (hands === 'touch' ? page.tap('.hud-pause-close') : press('Escape', 1));
+  // (by touch, the close button the menu draws: on a tablet its corner × is not drawn, and the foot’s Back to flying is the way out)
+  const closeMenu = async () => (hands === 'touch' ? page.tap(await page.evaluate(() => (document.querySelector('.hud-pause-close')?.getClientRects().length ? '.hud-pause-close' : '.hud-pause-resume'))) : press('Escape', 1));
 
   // shut: the chip
   if (await ctx.until(() => Boolean(document.querySelector('.hud-pause-chip')), null, 20000)) await ctx.shot('chip', SAID);
