@@ -15,6 +15,10 @@ describe('your hands in a duel', () => {
     const fwd = duelControls({ move: 1, yaw: Math.PI / 2 });
     expect(fwd.wx).toBeCloseTo(1, 9);
     expect(fwd.wz).toBeCloseTo(0, 9);
+    // (right, looking along +z, is −x: three's axes, as the fight is drawn)
+    const right = duelControls({ strafe: 1 });
+    expect(right.wx).toBeCloseTo(-1, 9);
+    expect(right.wz).toBeCloseTo(0, 9);
     const diag = duelControls({ move: 1, strafe: 1 });
     expect(Math.hypot(diag.wx, diag.wz)).toBeCloseTo(1, 9);
     const c = duelControls({ strike: 'heavy', block: true, special: true, dodge: true, form: 3, run: 1 });

@@ -33,9 +33,9 @@ export function duelControls({ move = 0, strafe = 0, run = false, strike = null,
   const c = idleControls();
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
-  // (right of forward on the fight's ground)
-  const rx = fz;
-  const rz = -fx;
+  // (right of forward on the fight's ground, drawn as three's x and z: a figure facing +z has its right at −x)
+  const rx = -fz;
+  const rz = fx;
   let wx = fx * move + rx * strafe;
   let wz = fz * move + rz * strafe;
   const l = Math.hypot(wx, wz);

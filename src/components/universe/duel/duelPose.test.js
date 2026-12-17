@@ -13,6 +13,8 @@ describe('a fighter drawn', () => {
     expect(poseOf({ state: 'hit' }, 0.2)).toEqual({ clip: 'Hit_Reaction_1', t: 0.2, loop: false });
     expect(poseOf({ state: 'stagger' }, 0.1).clip).toBe('Face_Punch_Reaction_1');
     expect(poseOf({ state: 'idle', dodgeT: 0.3 }, 0.1).clip).toBe('Stand_Dodge');
+    // (a dodge back is the hop back, played over the rules' dodge so it lands as the dodge ends)
+    expect(poseOf({ state: 'idle', dodgeT: 0.3 }, 0.45, {}, { dodge: 'back' })).toMatchObject({ clip: 'Back_Jump', t: expect.closeTo(0.93, 2) });
     expect(poseOf({ state: 'idle', dead: true }, 1).clip).toBe('dying_backwards');
   });
   it('walks the way they move against the way they face, and stands at guard when still', () => {
