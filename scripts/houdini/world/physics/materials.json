@@ -78,7 +78,7 @@
       "bekker": { "n": 0.2, "kc": 2.56, "kphi": 43.12, "c": 1.38, "phiDeg": 38.0, "K": 0.01, "src": "wong2008 Table 2.3: sandy loam at 22% moisture (LLL)" },
       "reposeDeg": 20, "reposeSrc": "estimate: wet mud flows back slowly",
       "displace": 0.95, "displaceWhy": "estimate: saturated soil is near incompressible, everything pressed down goes up and out",
-      "rimWidthOverSink": 1.2, "slump": true, "slumpSeconds": 3.0, "holdsWall": true, "wetPrint": true,
+      "rimWidthOverSink": 1.2, "slump": true, "slumpSeconds": 3.0, "layerDepthM": 0.10, "layerWhy": "estimate: the mud is a wet layer over firm dry ground (a vaporator's drip or a spill does not soak deep in a desert), so nothing sinks more than the layer; under it the print stops", "holdsWall": true, "wetPrint": true,
       "mpm": { "E": 5e6, "nu": 0.45, "frictionDeg": 20, "cohesion": 2e3, "src": "das2010 soft clay to loose silt, near incompressible" },
       "rigid": { "friction": 0.35, "restitution": 0.0, "rolling": 0.25, "why": "estimate: slick wet surface, energy taken by the mud" },
       "emit": { "dust": 0.0, "scatter": 0.0, "splash": 1.0, "splashDropMm": [2, 15], "src": "estimate" }

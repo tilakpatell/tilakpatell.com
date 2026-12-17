@@ -3,7 +3,9 @@ for renders and Astra. numpy only (the CLI's EXR output needs OpenImageIO, so ru
 it with hython).
 
 footsteps JSON: list of {"p":[x,y,z], "headingRad": rotation about +Y (0 = facing +Z),
-"load", "material", "t", optional "weight", optional "lengthM" (tread segments)}.
+"load", "material", "t", optional "weight", optional "side" ("R" default, "L" mirrors X),
+optional "lengthM" (tread segments)}. Stamps are right feet in the body frame: +X is the body's
+right, so with heading pi/2 (walking +X) the right is +Z and the left is -Z.
 
 Grid: height_grid[iz, ix]; sample [iz, ix] is at world (ox + ix*px, oz + iz*px)
 with origin_xz = (ox, oz) the centre of sample [0, 0].
@@ -112,8 +114,11 @@ def apply_stamps(height_grid, origin_xz, px, footsteps, stamps_root):
         else:
             half = None
             w0, w1 = sz0 - pxs / 2, sz0 + (nzs - 0.5) * pxs
-        xs = [px_ + u * c + w * s for u in (u0, u1) for w in (w0, w1)]
-        zs = [pz_ - u * s + w * c for u in (u0, u1) for w in (w0, w1)]
+        # stamp +X is the body's right: world right = (-cos, sin) in (x, z) for heading th,
+        # so walking +X (th = pi/2) the right foot lands on the +Z side. 'L' mirrors X.
+        sgn = -1.0 if str(fs.get("side", "R")).upper().startswith("L") else 1.0
+        xs = [px_ - sgn * u * c + w * s for u in (u0, u1) for w in (w0, w1)]
+        zs = [pz_ + sgn * u * s + w * c for u in (u0, u1) for w in (w0, w1)]
         i0 = max(int(math.floor((min(xs) - ox) / px)) - 1, 0)
         i1 = min(int(math.ceil((max(xs) - ox) / px)) + 1, nx - 1)
         j0 = max(int(math.floor((min(zs) - oz) / px)) - 1, 0)
@@ -124,7 +129,7 @@ def apply_stamps(height_grid, origin_xz, px, footsteps, stamps_root):
         gz = oz + px * np.arange(j0, j1 + 1)
         GX, GZ = np.meshgrid(gx, gz)
         dx, dz = GX - px_, GZ - pz_
-        u = dx * c - dz * s                                  # right
+        u = sgn * (-dx * c + dz * s)                         # stamp X (right; mirrored for L)
         w = dx * s + dz * c                                  # forward
         fx = (u - sx0) / pxs
         fz = (w - sz0) / pxs

@@ -43,11 +43,18 @@ def cell(load, mat, max_sink):
         out["crustHolds"] = True
     else:
         z = (p / (bek["kc"] / b + bek["kphi"])) ** (1.0 / bek["n"])
-        if z > max_sink:
+        layer = mat.get("layerDepthM")
+        if layer is not None and layer < max_sink:
+            if z > layer:                      # a wet layer over firm ground: nothing sinks below it
+                z = layer
+                out["layerLimited"] = True
+        elif z > max_sink:
             z = max_sink
             out["clamped"] = True
 
-    rim_w = mat.get("rimWidthOverSink", 0.0) * z
+    # rim width: scaled by sinkage, but never narrower than 3 grains (d50) or 5 mm
+    d50 = (mat.get("d50mm") or 0.0) / 1000.0
+    rim_w = max(mat.get("rimWidthOverSink", 0.0) * z, 3.0 * d50, 0.005) if z > 0 else 0.0
     perimeter = 2.0 * (b + area / b)
     volume = area * z
     rim_h = mat.get("displace", 0.0) * volume / (perimeter * rim_w) if rim_w > 0 else 0.0
@@ -77,7 +84,7 @@ def main():
         f.write("\n")
 
     names = list(mats)
-    print("z in cm (* = crust holds, ! = clamped); rows loads, cols materials")
+    print("z in cm (* = crust holds, ! = clamped, ^ = limited by the layer depth); rows loads, cols materials")
     print("%-12s" % "" + "".join("%11s" % n for n in names))
     for ln in loads:
         row = ""
@@ -88,6 +95,8 @@ def main():
                 s += "*"
             if c.get("clamped"):
                 s += "!"
+            if c.get("layerLimited"):
+                s += "^"
             row += "%11s" % s
         print("%-12s" % ln + row)
     print("wrote", DST)

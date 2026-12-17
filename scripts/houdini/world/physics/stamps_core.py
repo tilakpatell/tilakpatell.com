@@ -139,21 +139,49 @@ def _boot_weight(z):
     return ws[i] + (ws[i + 1] - ws[i]) * t
 
 
-def shape_boot(X, Z, wrap=False, scale=1.0):
+FOOT_K = 0.03
+
+
+def shape_boot(X, Z, wrap=False, scale=1.0, lugs=True):
+    """A RIGHT foot in the body frame: +Z toe, +X lateral (outer) side. `lugs` False drops the
+    tread lugs / cloth ridges (the ground grains are bigger than they are)."""
     xs, zs = X / scale, Z / scale
     heel = ellipse(xs, zs, 0, -0.09, 0.040, 0.050)
+    arch = ellipse(xs, zs, 0.012, -0.015, 0.030, 0.060)   # the lateral side carries the arch
     ball = ellipse(xs, zs, 0, 0.06, 0.050, 0.075)
     toe = ellipse(xs, zs, 0, 0.11, 0.040, 0.030)
-    sdf = smin(smin(heel, ball), toe) * scale
+    sdf = smin(smin(smin(heel, arch, FOOT_K), ball, FOOT_K), toe, FOOT_K) * scale
     f = _boot_weight(zs)
-    if not wrap:
-        sq = np.where(np.sin(2 * math.pi * zs / 0.012) >= 0, 1.0, -1.0)
-        tread = ((zs < -0.04) & (zs > -0.14)) | ((zs > 0.01) & (zs < 0.10))
-        f = f * (1.0 + 0.15 * sq * tread)
-    else:
-        f = f * (1.0 + 0.05 * value_noise(xs, zs, 0.01, seed=3)
-                 + 0.04 * np.sin(2 * math.pi * (xs + zs) / 0.02))
+    if lugs:
+        if not wrap:
+            sq = np.where(np.sin(2 * math.pi * zs / 0.012) >= 0, 1.0, -1.0)
+            tread = ((zs < -0.04) & (zs > -0.14)) | ((zs > 0.01) & (zs < 0.10))
+            f = f * (1.0 + 0.15 * sq * tread)
+        else:
+            f = f * (1.0 + 0.05 * value_noise(xs, zs, 0.01, seed=3)
+                     + 0.04 * np.sin(2 * math.pi * (xs + zs) / 0.02))
     return sdf, f
+
+
+def components(mask):
+    """Number of 4-connected components of a boolean mask (no scipy)."""
+    todo = np.argwhere(mask)
+    seen = np.zeros(mask.shape, bool)
+    n = 0
+    nz, nx = mask.shape
+    for z0, x0 in todo:
+        if seen[z0, x0]:
+            continue
+        n += 1
+        stack = [(z0, x0)]
+        seen[z0, x0] = True
+        while stack:
+            z, x = stack.pop()
+            for zz, xx in ((z + 1, x), (z - 1, x), (z, x + 1), (z, x - 1)):
+                if 0 <= zz < nz and 0 <= xx < nx and mask[zz, xx] and not seen[zz, xx]:
+                    seen[zz, xx] = True
+                    stack.append((zz, xx))
+    return n
 
 
 def shape_bantha(X, Z):
@@ -225,12 +253,14 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
     margin = max(1.5 * rim_w, 0.05)
     periodic_z = kind == "tread"
 
+    # lugs and cloth ridges only print where the sinkage is deeper than 3 grains
+    lugs = z > 3.0 * (mat.get("d50mm") or 0.0) / 1000.0
     if kind == "boot":
-        fn = lambda X, Z: shape_boot(X, Z)                                   # noqa: E731
+        fn = lambda X, Z: shape_boot(X, Z, lugs=lugs)                        # noqa: E731
     elif kind == "wrap":
-        fn = lambda X, Z: shape_boot(X, Z, wrap=True)                        # noqa: E731
+        fn = lambda X, Z: shape_boot(X, Z, wrap=True, lugs=lugs)             # noqa: E731
     elif kind == "wrap07":
-        fn = lambda X, Z: shape_boot(X, Z, wrap=True, scale=0.7)             # noqa: E731
+        fn = lambda X, Z: shape_boot(X, Z, wrap=True, scale=0.7, lugs=lugs)  # noqa: E731
     elif kind == "bantha":
         fn = shape_bantha
     elif kind == "dewback":
@@ -249,6 +279,9 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
     X, Z = np.meshgrid(x0 + px * np.arange(nx), z0 + px * np.arange(nz))
     sdf, mult = fn(X, Z)
     inside = sdf < 0
+    n_comp = components(inside)
+    if kind in ("boot", "wrap", "wrap07"):
+        assert n_comp == 1, "%s/%s: foot outline has %d regions, expected 1" % (load_name, mat_name, n_comp)
 
     height = np.zeros((nz, nx))
     rim = np.zeros((nz, nx))
@@ -258,8 +291,7 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
     if holds:
         height = -0.002 * inside
     elif z > 0:
-        depth_e = 0.15 * z if mat.get("holdsWall") else z / math.tan(math.radians(mat["reposeDeg"]))
-        depth_e = max(depth_e, 1e-9)
+        depth_e = max(0.15 * z, 1e-9)                       # a steep wall; slump lays it back to repose
         height = -z * mult * smoothstep(0.0, depth_e, -sdf)
         vp = float(-height.sum() * px * px)
         vr = mat.get("displace", 0.0) * vp
@@ -269,13 +301,13 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
         if vr > 0 and w > 0:
             d = np.maximum(sdf, 0.0)
             f = np.where(sdf > 0, (d / w) * np.exp(1.0 - d / w), 0.0)
-            # fade the tail to zero at the canvas edge (no step where the stamp is blitted)
-            ex0, ex1 = x0 - px / 2, x0 + (nx - 0.5) * px
-            dedge = np.minimum(X - ex0, ex1 - X)
-            if not periodic_z:
-                ez0, ez1 = z0 - px / 2, z0 + (nz - 0.5) * px
-                dedge = np.minimum(dedge, np.minimum(Z - ez0, ez1 - Z))
-            f = f * smoothstep(0.0, 0.4 * margin, dedge)
+            if kind in ("boot", "wrap", "wrap07"):          # push-off: the toe end throws more forward
+                # (the clamp is eased with smoothstep: a bare ramp has a kink along the whole line Z = 0
+                # that shows as a straight crease across the stamp in the hillshade)
+                f = f * (1.0 + 0.5 * smoothstep(0.0, 0.14, Z))
+            # fade the long tail to zero before the canvas edge (no step where the stamp is
+            # blitted); by distance from the print, so there is no square frame at the edge
+            f = f * (1.0 - smoothstep(0.35 * margin, 0.95 * margin, sdf))
             if mat_name == "gravel":
                 c = max(mat.get("d50mm") or 12.0, 1.0) / 1000.0
                 f1, _ = worley(X, Z, c, seed=11)
@@ -312,6 +344,8 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
         "volPrintM3": vp, "volRimM3": float(rim.sum() * px * px),
         "pKPa": p_kpa, "crustHolds": holds, "crustBroken": bool("crust" in mat and not holds and z > 0),
         "materialsVersion": version, "tileableZ": periodic_z,
+        "layerLimited": bool(cell.get("layerLimited")), "contactComponents": int(n_comp),
+        "lugs": bool(lugs), "side": "R (body frame: +X = the right side of the body)",
     }
     if periodic_z:
         meta["periodZM"] = TREAD_PERIOD

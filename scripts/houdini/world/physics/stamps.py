@@ -107,7 +107,7 @@ def main():
                 "load": ln, "material": mn, "dir": "%s/%s" % (ln, mn), "pixelM": m["pixelM"],
                 "sizePx": m["sizePx"], "zM": m["zM"], "rimPeakM": m["rimPeakM"],
                 "rimWidthM": m["rimWidthM"], "pKPa": m["pKPa"], "crustHolds": m["crustHolds"],
-                "tileableZ": m["tileableZ"]})
+                "tileableZ": m["tileableZ"], "layerLimited": m.get("layerLimited", False)})
     with open(os.path.join(base, "index.json"), "w") as f:
         json.dump(index, f, indent=1)
     with open(os.path.join(OUT, "stamps", "current.json"), "w") as f:
@@ -124,6 +124,8 @@ def main():
         for c, mn in enumerate(mnames):
             m = made[(ln, mn)]["meta"]
             tag = "%s" % ("crust holds" if m["crustHolds"] else "z %.1f cm" % (m["zM"] * 100))
+            if m.get("layerLimited"):
+                tag += " (layer limit)"
             sheet.paste(cell_image(made[(ln, mn)], ("%s / %s" % (ln, mn), tag), font), (c * CELL, r * CELL))
     for c, ln in enumerate(hover):
         m = made[(ln, "any")]["meta"]

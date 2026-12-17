@@ -5,7 +5,7 @@ Copies the HDA to $TAT_SHARED/physics/hda/ (default C:/Users/tilak/tatooine-mast
 
 Input 0: a heightfield (needs a 'height' layer).
 Input 1: points with s@load, s@material (else the 'material' parm), f@heading (radians
-about +Y, 0 = facing +Z), optional f@weight.
+about +Y, 0 = facing +Z), optional s@side ('R' default, 'L' mirrors), optional f@weight.
 A Python SOP inside adds the stamps into 'height' and max-combines wet, disturbed,
 contact and crack into heightfield layers (created matching 'height' if missing).
 """
@@ -73,10 +73,12 @@ if pts_geo is not None:
         mat = pts_geo.pointStringAttribValues("material") if pts_geo.findPointAttrib("material") else [""] * n
         head = pts_geo.pointFloatAttribValues("heading") if pts_geo.findPointAttrib("heading") else [0.0] * n
         wt = pts_geo.pointFloatAttribValues("weight") if pts_geo.findPointAttrib("weight") else [1.0] * n
+        side = pts_geo.pointStringAttribValues("side") if pts_geo.findPointAttrib("side") else [""] * n
         for i in range(n):
             steps.append({"p": [float(P[i, 0]), float(P[i, 1]), float(P[i, 2])],
                           "headingRad": float(head[i]), "load": load[i],
-                          "material": mat[i] or default_mat, "weight": float(wt[i]), "t": i})
+                          "material": mat[i] or default_mat, "weight": float(wt[i]),
+                          "side": side[i] or "R", "t": i})
 
 res = bake.apply_stamps(base, info["origin"], info["px"], steps, stamps_root)
 
@@ -117,7 +119,7 @@ def build():
     d.setComment("Footprint and track stamps by load and material: adds stamps (Bekker sinkage, "
                  "push-up rim, slump to repose) into a heightfield's height layer and max-combines "
                  "wet, disturbed, contact, crack layers. Input 1: points with s@load, s@material, "
-                 "f@heading (rad about Y, 0 = +Z), optional f@weight.")
+                 "f@heading (rad about Y, 0 = +Z), optional s@side (R default, L mirrors), optional f@weight.")
     ptg = d.parmTemplateGroup()
     ptg.append(hou.StringParmTemplate("material", "Default Material", 1, default_value=("sand",),
                                       help="Used for points without s@material"))

@@ -38,15 +38,39 @@ def footsteps():
     t = 0
     for k in range(8):                                   # step length 0.75 m, feet alternate
         x = -2.625 + 0.75 * k
-        z = 0.08 if k % 2 == 0 else -0.08
+        # facing +X with Y up, right is +Z and left is -Z
+        side, z = ("R", 0.08) if k % 2 == 0 else ("L", -0.08)
         fs.append({"p": [x, 0.0, z], "headingRad": math.pi / 2, "load": "person",
-                   "material": band(x), "t": t})
+                   "material": band(x), "side": side, "t": t})
         t += 1
     for k in range(4):                                   # bantha lane at z = -0.6, in sand
         fs.append({"p": [-2.4 + 1.2 * k, 0.0, -0.6], "headingRad": math.pi / 2, "load": "bantha",
                    "material": "sand", "t": t})
         t += 1
     return fs
+
+
+def close_crops(fs):
+    """test_walk_close.png: per band a 1.5 m x 0.5 m crop round the person lane, 2 mm/px,
+    hillshade x2, baked straight from the stamps (person steps only), four crops stacked."""
+    from PIL import ImageDraw, ImageFont
+    person = [f for f in fs if f["load"] == "person"]
+    px = 0.002
+    tint = {"sand": (0.93, 0.85, 0.68), "mud": (0.62, 0.52, 0.42), "gravel": (0.7, 0.7, 0.68),
+            "hardpan": (0.8, 0.74, 0.66)}
+    font = ImageFont.load_default(size=14)
+    crops = []
+    for n, a, b in BANDS:
+        nx, nz = int(round((b - a) / px)), int(round(0.5 / px))
+        res = bake.apply_stamps(np.zeros((nz, nx)), (a + px / 2, -0.25 + px / 2), px, person, ROOT)
+        sh = sc.hillshade(res["height"], px, 2.0)
+        im = Image.fromarray((np.clip(sh[..., None] * np.array(tint[n]), 0, 1) * 255).astype(np.uint8))
+        dr = ImageDraw.Draw(im)
+        dr.text((6, 4), "%s  x %.1f..%.1f m, z -0.25..0.25  (2 mm/px, hillshade x2)" % (n, a, b),
+                fill=(255, 255, 255), font=font)
+        crops.append(np.asarray(im))
+        crops.append(np.full((4, nx, 3), 20, np.uint8))
+    Image.fromarray(np.concatenate(crops, axis=0)).save(os.path.join(ROOT, "test_walk_close.png"))
 
 
 def main():
@@ -67,7 +91,7 @@ def main():
     pts.parm("python").set(
         "import hou, json\n"
         "geo = hou.pwd().geometry()\n"
-        "for a, t in (('load', ''), ('material', '')):\n"
+        "for a, t in (('load', ''), ('material', ''), ('side', '')):\n"
         "    geo.addAttrib(hou.attribType.Point, a, t)\n"
         "geo.addAttrib(hou.attribType.Point, 'heading', 0.0)\n"
         "for s in json.load(open(%r)):\n"
@@ -75,6 +99,7 @@ def main():
         "    p.setPosition(hou.Vector3(*s['p']))\n"
         "    p.setAttribValue('load', s['load'])\n"
         "    p.setAttribValue('material', s['material'])\n"
+        "    p.setAttribValue('side', s.get('side', 'R'))\n"
         "    p.setAttribValue('heading', s['headingRad'])\n" % fjson.replace("\\", "/"))
     stamp = g.createNode("tat_physics::stamp::1.0")
     stamp.setInput(0, hf)
@@ -112,11 +137,13 @@ def main():
     xs = ox + info["px"] * np.arange(grid.shape[1])
     res = {}
     zs_ = oz + info["px"] * np.arange(grid.shape[0])
+    person_only = bake.apply_stamps(np.zeros_like(grid), info["origin"], info["px"],
+                                    [f for f in fs if f["load"] == "person"], ROOT)["height"]
     lane = np.abs(zs_) < 0.3                             # the person's lane only (the bantha is at z = -0.6)
     for n, a, b in BANDS:
         cols = (xs >= a) & (xs < b)
         sel = grid[:, cols]
-        pl = grid[lane][:, cols]
+        pl = person_only[lane][:, cols]
         res[n] = {"minM": float(sel.min()), "maxM": float(sel.max()),
                   "personLaneMinM": float(pl.min()), "personLaneMaxM": float(pl.max())}
     res["hdaVsBakeMaxAbsM"] = diff
@@ -145,6 +172,7 @@ def main():
         m = (xw >= a) & (xw < b)
         rgb[:, m, :] = np.array(tint[n])[None, None, :] * sh[:, m, None]
     Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).save(os.path.join(ROOT, "test_walk.png"))
+    close_crops(fs)
     print("heights:", json.dumps({k: v for k, v in res.items() if k in dict((b[0], 0) for b in BANDS)}))
     assert diff < 1e-3, "HDA and bake differ by %g m" % diff
 
