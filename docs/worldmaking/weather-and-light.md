@@ -26,7 +26,8 @@ Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's.
 | 3 | `hython sky/sky_usd.py --build sky/build --out sky` | publishes `sky/sky.usd` and the domes as EXR | 10 s |
 | 4 | `python sky/aerial.py --setting … --height …` | the air between camera and land, for a camera height | 25 s a table |
 | 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
-| 6 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed | 20 to 60 s a frame at 960 x 540 |
+| 6 | `hython sky/airboards.py --master … --settings …` | the air's test card: grey and white boards at 1, 5, 20 and 60 km, the same size in the frame, measured against the sky beside them | 15 s a light |
+| 7 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
 
 How the sky is solved (`atmosphere.py`):
 
@@ -98,6 +99,8 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **Frames 200 times too dark.** This was Karma's colour limit on absolute units. Fixed with the lights' exposure of −13.
 - **A black beauty with a depth AOV.** Karma's beauty must be the light path expression `C.*[LO]`, as Houdini's Karma Render Settings writes it (`render.py`). The depth keeps husk's defaults.
 - **Flat frames under ACES 2.0**: see the camera, above.
+- **A grey band along the horizon.** The test card showed the sky darkest in the last 2° above the horizon, where a clear sky is brightest. The solve had no such dip (single and higher orders together are flat to 0.05°). It came from blurring and enlarging the coarse grid of higher orders across the horizon: below it, a ray from the ground meets the ground at once and has next to no air, and that mixed into the rows above. Each hemisphere is now smoothed on its own (`make_sky.py`).
+- **Three of the five shots black.** In the assembled stage the coarse land stand-in, `/World/Land/region`, still covers the mouth tile, 35 to 90 m above the walk, ground and wall cameras, so no light reached them. That is for the stage to fix; until then `shots.py --hide /World/Land/region` renders without it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 
 ## Left

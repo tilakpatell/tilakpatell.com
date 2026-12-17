@@ -43,10 +43,16 @@ def solve(recipe, setting, height, quick):
     mdirs = A.latlong_dirs(mw, mh).reshape(-1, 3)
     _, mult = sky.radiance(mdirs, suns, height=height, paths=paths)
     t2 = time.time()
-    # the higher orders are smooth: a light blur takes the Monte Carlo grain out, then up to the dome's size
+    # the higher orders are smooth: a light blur takes the Monte Carlo grain out, then up to the dome's size.
+    # Each hemisphere on its own: below the horizon a ray meets the ground at once and has next to no air,
+    # so blurring or enlarging across the horizon darkened the brightest band of the sky (2026-12-17).
     mult = mult.reshape(mh, mw, -1)
-    mult = np.stack([gaussian_filter(mult[..., b], 1.0, mode=("nearest", "wrap")) for b in range(mult.shape[-1])], -1)
-    mult = zoom(mult, (h / mh, w / mw, 1), order=1, mode="nearest", grid_mode=True)
+
+    def smooth(half, rows):
+        half = np.stack([gaussian_filter(half[..., b], 1.0, mode=("nearest", "wrap")) for b in range(half.shape[-1])], -1)
+        return zoom(half, (rows / half.shape[0], w / mw, 1), order=1, mode="nearest", grid_mode=True)
+
+    mult = np.concatenate([smooth(mult[: mh // 2], h // 2), smooth(mult[mh // 2:], h - h // 2)], 0)
     spec = single.reshape(h, w, -1) + mult
     rgb = A.spectrum_to_rec709(spec, sky.nm).astype(np.float32)
     # the sky's illuminance on level ground and the share of it from higher orders
