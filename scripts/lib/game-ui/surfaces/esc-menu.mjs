@@ -75,7 +75,7 @@ export async function run(ctx) {
     // the first frame after the press: is the body still coming?
     if (await ctx.until((w) => { const b = document.querySelector('.hud-pause-body'); return Boolean(b) && (w.some((x) => b.textContent.includes(x)) || b.dataset.tab !== undefined); }, WAITING, 3000)) {
       if (await page.evaluate(waitingIn, WAITING)) {
-        await ctx.shot(`tab-${id}-loading`, SAID);
+        await ctx.shot(`tab-${id}-loading`, SAID, {}, () => { const b = document.querySelector('.hud-pause-body'); return Boolean(b) && ['One moment…', 'Unrolling the chart…'].some((x) => b.textContent.includes(x)); });
         const loaded = await ctx.until((w) => { const b = document.querySelector('.hud-pause-body'); return b && !w.some((x) => b.textContent.includes(x)); }, WAITING, 60000);
         ctx.note(`tab ${id}: its body said it was coming for ${Date.now() - t0} ms after the press (wall clock, software GL; the first time the tab is opened in this page)${loaded ? '' : ', and was still coming after 60 s'}`);
       } else ctx.absent(`tab-${id}-loading`, `its body was there by the first look after the press (${Date.now() - t0} ms, wall clock): nothing said it was coming`);
@@ -107,6 +107,9 @@ export async function run(ctx) {
     if (!(await ctx.until(() => !document.querySelector('.hud-pause[role="dialog"]'), null, 5000))) ctx.note(`the menu did not close on ${hands === 'pad' ? 'B' : hands === 'touch' ? 'its close button' : 'Esc'} within 5 s`);
   }
 
+  // opened by its own keys, from shut: I, O, M, H and C, then 1 to 7 with it open (keys alone: a pad and a finger have none)
+  if (hands === 'keys' && ctx.want('key-')) await keysOpen(ctx, page);
+
   // the same three with motion reduced: each must be a cut
   if (ctx.want('motion-')) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -118,6 +121,110 @@ export async function run(ctx) {
     await ctx.settle(500);
     await ctx.strip('motion-close', closeMenu, { said: SAID, reduced: true });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+  await ctx.closeAll();
+
+  // the six dresses on the first tab, a page a ship (the saved ship is the dress; the house look is no ship), at the
+  // desk by keys only: a dress is the same by every hand
+  if (hands === 'keys' && ctx.size === '1920x1080') {
+    for (const ship of DRESSES) await dress(ctx, ship);
+    await skin(ctx);
+    await galaxy(ctx);
+  }
+}
+
+export const DRESSES = ['xwing', 'falcon', 'cruiser', 'rv', 'destroyer', 'house'];
+
+// a ship’s dress: the map opened with that ship saved (the house look: no ship saved), the menu opened on its first tab
+async function dress(ctx, ship) {
+  const state = `dress-${ship}`;
+  if (!ctx.want(state)) return;
+  const house = ship === 'house';
+  const page = await ctx.open('#/universe', { store: { 'tp-universe-ship': house ? null : `"${ship}"`, 'tp-flight-menu-tab': '"ship"' }, wait: house ? () => typeof window.__universe === 'function' && window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on' : READY });
+  await ctx.settle(1500);
+  await page.keyboard.press('Escape');
+  if (!(await ctx.until((d) => document.querySelector('.hud-pause[role="dialog"]')?.dataset.dress === d, ship, 15000))) {
+    const said = await page.evaluate(SAID);
+    ctx.absent(state, `the menu did not open in the ${ship} dress within 15 s (open: ${said.open}, dress: ${said.dress})`);
+  } else {
+    await ctx.settle(800);
+    await ctx.shot(state, SAID);
+  }
+  await ctx.closeAll();
+}
+
+// a world’s skin: the ship put beside a hand-made world (Hogwarts’ grounds), until <html> says data-hud-skin is the
+// world’s; then the menu
+async function skin(ctx) {
+  if (!ctx.want('skin')) return;
+  const page = await ctx.open('#/universe', { wait: READY });
+  await ctx.settle(1500);
+  let on = null;
+  for (const off of [2500, 1200, 600, 300]) {
+    await page.evaluate((d) => {
+      const at = window.__universeDebug.home.at('potter');
+      if (at) window.__universeDebug.teleport(at[0], at[1], at[2] + d);
+    }, off);
+    if (await ctx.until(() => !['falcon', 'house', undefined].includes(document.documentElement.dataset.hudSkin), null, 8000)) {
+      on = await page.evaluate(() => document.documentElement.dataset.hudSkin);
+      break;
+    }
+  }
+  if (!on) {
+    const at = await page.evaluate(() => window.__universeDebug.home.at('potter') ?? null);
+    ctx.absent('skin', `no world’s skin came on beside Hogwarts (its place: ${JSON.stringify(at)}); data-hud-skin stayed ${await page.evaluate(() => document.documentElement.dataset.hudSkin ?? 'unset')}`);
+  } else {
+    await ctx.settle(2500); // (the shift: hudSkin.js’s SHIFT, 560 out and 760 in)
+    await page.keyboard.press('Escape');
+    if (await ctx.until(isOpen, null, 10000)) {
+      await ctx.settle(800);
+      await ctx.shot('skin', SAID);
+    } else ctx.absent('skin', `the skin ${on} came on, and the menu did not open on Esc within 10 s`);
+  }
+  await ctx.closeAll();
+}
+
+// the same menu in the galaxy, at Tatooine (flight-open.mjs’s openGalaxy’s saves and waits)
+async function galaxy(ctx) {
+  if (!ctx.want('galaxy-open')) return;
+  const page = await ctx.open('#/galaxy/tatooine', { store: { 'tp-universe-ship': '"xwing"' }, session: { 'tp-gl-anyway': 'true', 'tp-galaxy-intro': '1' }, wait: () => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump });
+  await ctx.settle(4000);
+  await page.keyboard.press('Escape');
+  if (await ctx.until(isOpen, null, 15000)) {
+    await ctx.settle(800);
+    await ctx.shot('galaxy-open', SAID);
+  } else ctx.absent('galaxy-open', 'the galaxy’s menu did not open on Esc within 15 s');
+  await ctx.closeAll();
+}
+
+// shut, a key; open on its tab? Then 1 to 7 along the tabs
+async function keysOpen(ctx, page) {
+  const want = { i: 'cargo', o: 'settings', m: 'map', h: 'ship', c: 'ship' };
+  for (const [k, tab] of Object.entries(want)) {
+    const state = `key-${k}`;
+    if (await page.evaluate(isOpen)) {
+      await page.keyboard.press('Escape');
+      await ctx.until(() => !document.querySelector('.hud-pause[role="dialog"]'), null, 5000);
+    }
+    await ctx.settle(300);
+    await page.keyboard.press(k);
+    if (await ctx.until(isOpen, null, 4000)) {
+      await ctx.until(tabIs, tab, 6000);
+      await ctx.settle(500);
+      await ctx.shot(state, SAID);
+    } else ctx.absent(state, `${k.toUpperCase()} with the menu shut opened nothing within 4 s (the map’s own use of the key, or none)`);
+  }
+  if (!(await page.evaluate(isOpen))) {
+    await page.keyboard.press('Escape');
+    await ctx.until(isOpen, null, 5000);
+  }
+  for (let i = 1; i <= TABS.length; i++) {
+    const state = `key-${i}`;
+    await page.keyboard.press(String(i));
+    if (await ctx.until(tabIs, TABS[i - 1], 6000)) {
+      await ctx.settle(500);
+      await ctx.shot(state, SAID);
+    } else ctx.absent(state, `${i} with the menu open did not bring ${TABS[i - 1]} within 6 s (it showed ${await page.evaluate(() => document.querySelector('.hud-pause-body')?.dataset.tab ?? 'nothing')})`);
   }
 }
 

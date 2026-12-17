@@ -31,7 +31,7 @@
 // reasons; the notes; each run’s page errors); census.md (the counts as tables); sheets/<surface>-<size>-<hands>.webp
 // (a contact sheet under 1 MB); webp/… (each picture as a WebP under 1 MB, for the pictures’ branch).
 // Exit 1 only if a surface failed to open or a run threw; an absent state is not a failure.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -128,10 +128,13 @@ async function shootSurface(surface, size, quality, hands) {
       await page.waitForTimeout(ms);
       await page.evaluate((b) => Object.assign(window.__checkPad.buttons[b], { pressed: false, value: 0 }), i);
     },
-    // a state: the picture and its plate, no frame drawn between; what the page said, the census, the five counts
-    async shot(state, said = () => null, extra = {}) {
+    // a state: the picture and its plate, no frame drawn between; what the page said, the census, the five counts.
+    // `holds`: the page’s word that the state still held once the picture was taken (asked again after it); a picture
+    // it held for is kept, one it did not is thrown away and the state written absent (a picture in software GL takes
+    // a second or more, and a passing state can be gone by its end)
+    async shot(state, said = () => null, extra = {}, holds = null) {
       n++;
-      if (!planned(surface, state.replace(/^motion-[^/]*$/, (m) => m))) report.notes.push({ surface, size, hands, text: `shot a state the plan does not name: ${state}` });
+      if (!planned(surface, state)) report.notes.push({ surface, size, hands, text: `shot a state the plan does not name: ${state}` });
       if (opts.only.length && !opts.only.some((o) => state.startsWith(o))) return;
       const name = shotName({ surface, n, state, size, quality, hands, tag: opts.tag, frame: extra.frame ?? null, reduced: extra.reduced ?? false });
       const plateName = name.replace(/\.png$/, '-plate.png');
@@ -140,6 +143,11 @@ async function shootSurface(surface, size, quality, hands) {
       try {
         const before = await page.evaluate(() => window.__cu.drawn());
         await page.screenshot({ path: join(opts.out, name), timeout: 180000 });
+        if (holds && !(await page.evaluate(holds).catch(() => false))) {
+          rmSync(join(opts.out, name), { force: true });
+          ctx.absent(state, 'it was gone by the time its picture was taken (the page no longer said it held)');
+          return;
+        }
         const rows = await page.evaluate(() => window.__cu.read());
         const says = await page.evaluate(said).catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
         await page.evaluate(() => window.__cu.plate());
@@ -163,6 +171,7 @@ async function shootSurface(surface, size, quality, hands) {
       await page.evaluate(() => window.__guxClock.cause());
       await cause();
       const t0 = Date.now();
+      n++; // (a strip’s frames share one number)
       for (const t of stripTimes(lasts)) {
         if (t > 400) {
           // a thing that lasts: the wall’s clock, its animations let go
@@ -170,10 +179,9 @@ async function shootSurface(surface, size, quality, hands) {
           const wait = t - (Date.now() - t0);
           if (wait > 0) await page.waitForTimeout(wait);
         } else await page.evaluate((ms) => window.__guxClock.at(ms), t);
-        n--; // (a strip’s frames share one number)
+        n--;
         await ctx.shot(state, said, { frame: t, reduced });
       }
-      n++;
       await page.evaluate(() => window.__guxClock.release());
     },
     absent(state, why) {
