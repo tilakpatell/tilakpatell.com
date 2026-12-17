@@ -167,6 +167,36 @@ What failed:
 - **`heights.json`** lists the fine tile first.
 - **Publishing** is by version and pointer: `land/mouth-v3/land.usd` (a small USDA), `current.json` and `heights.json` point at `v002/`. The first v3 is kept whole in `v001/`.
 
+### The region and the heartland (`heartland.py`, `heartland_usd.py`, `sphere.py`; in test)
+
+The region's first land was a 12 m stand-in, and two things gave it away from the air:
+
+- terraces like contour lines;
+- an orange seam round the canyon mouth, which had been made on its own.
+
+The region is now made by the same recipe as the mouth, in tiles, so that it is one land.
+
+1. **One drainage lift for the whole area.**
+   - `walls.py` runs once over the whole area at 16 m (32 m for the heartland). Every finer tile then takes that land's fill with `--lift-from`.
+   - Each tile was drained on its own before. Then its canyons climbed to the plateau at its edges, and two tiles disagreed where they met.
+   - The fill is taken as a level, not as a lift. Added to a finer land whose brinks lie a little otherwise, the lift stood up as a rim of spikes along every edge of a fill.
+2. **Basins stay basins** (`--basin-km2 0.5`).
+   - A closed basin larger than half a square kilometre that lies mostly off the canyon floors is a playa. Those are real in a desert, so it is left as it is.
+   - Filled flat as the mouth tile's drain did it, a basin became a featureless plane tens of metres high: 64% of a 4 km test window. The canyon floors are still filled from their mouths.
+3. **4 m tiles of 8 km, made apart with 512 m more on every side** (`tiles.py`), then blended over their 1,024 m of overlap. No tile's edge shows, even where its walls and aprons do not know the rock beyond.
+4. **The canyon mouth is met, not overwritten.** It keeps its own land, `land/mouth-v<N>`. The region leaves the mouth's window out, and over the 300 m round it the region eases its heights into the mouth tile's edge.
+5. **The film places get 1 m windows of 2 km** (form13 on), with their last 64 m eased into the tiles.
+6. **Streamed USD.** `land/region/land.usd` holds one payload per tile and one per place under `/World/Land/region`:
+   - Each tile file has a `lod` variant set, `4m` and `16m`. Tiles within 3 km of a place or of the mouth choose `4m`; the rest choose `16m`.
+   - Each mesh carries `st` over the whole area, eight masks as primvars (the rest are `.npy` beside it) and normals.
+7. **The sphere.** Every tile is a chart on Tatooine's sphere: radius 5,232.5 km, azimuthal equidistant about 33.6 N, 8.0 E, x east, z north, in metres of arc, with heights radial above the datum.
+   - `heights.json` states the anchor, the radius and the chart.
+   - It also states `sphere.check_tile` on the tile furthest from the anchor: its corners' chart distances against their great-circle distances agree to 0.0 m, and the round trip as well. Along its 8 km edges the chart is longer than the great circle by 0.06 to 0.16 m, the chart's own distortion (1 in 50,000).
+
+`land/region` v001 is the 24 km region: nine tiles, with no places yet. v002 is the heartland (FINISH.md, 18:40 UTC): x -42 to +14 km and z -23 to +52 km, 70 tiles, and 13 film places at 1 m.
+
+What is still wrong: the layout's river network (`net.npz`) covers only the 24 km region. Outside it, the heartland is plains and one long escarpment, without canyons, until the network is solved over the whole area.
+
 ## What comes out
 
 `land.usd` brings the wall meshes in as sublayers from `walls/` beside it (`/World/Land/<tile>_walls/w0`, ...), with the height field’s quads under each wall’s box left out.
