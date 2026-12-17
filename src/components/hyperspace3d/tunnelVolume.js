@@ -18,11 +18,17 @@
 // the noise in their place. Until the cube is here, tunnel.js draws its noise
 // walls, so a jump is never held for it.
 //
-// volumeOf(level) → { size, steps, url }; volumeUniforms() → the uniforms
+// volumeOf(level) → { size, steps, url, meta }; volumeUniforms() → the uniforms
 // (a 1-voxel stand-in bound until the cube comes); TUNNEL_VOLUME_GLSL;
-// segmentOf(depth01, segments, size) → where a depth reads (tested, as the GLSL)
+// segmentOf(depth01, segments, size) → where a depth reads (tested, as the GLSL);
+// loadTunnelVolume(uniforms, opts) → { cancel, dispose }: fetches the device's
+// cube (from the bucket, lib/assetBase.js) and its scales, decoded off the main
+// thread, and binds them; on any failure the noise walls stay.
 
 import * as THREE from 'three';
+import { assetUrl } from '../../lib/assetBase';
+import { device } from '../../lib/device';
+import { loadSliceAtlas } from '../../lib/three/sliceAtlas';
 
 // the bake's numbers (hyperspace_bake.py's PERIOD, R_IN, R_OUT, SEGMENTS)
 export const BAKE = Object.freeze({ period: 24, rhoIn: 0.5, rhoOut: 1.2, segments: 4 });
@@ -38,7 +44,7 @@ export const STEPS_MOST = 24;
 
 export function volumeOf(level) {
   const { size, steps } = LEVELS[level] ?? LEVELS.mid;
-  return { size, steps, url: `/hyperspace/tunnel-${size}.webp` };
+  return { size, steps, url: `/hyperspace/tunnel-${size}.webp`, meta: `/hyperspace/tunnel-${size}.json` };
 }
 
 // Where a point a share `d` (0..1) of the way down the period reads: the
@@ -66,6 +72,46 @@ export function volumeUniforms() {
     uVolTop: { value: new THREE.Vector2(1, 1) }, // densityMax, lightMax
     uVolShell: { value: new THREE.Vector4(BAKE.rhoIn, BAKE.rhoOut, BAKE.segments, BAKE.period) },
   };
+}
+
+// Fetch the device's cube and bind it: round the tube it repeats, down and out
+// it is read by hand (volAt). `load` and `json` are the slice atlas's loader and
+// a JSON fetch (tests give their own).
+export function loadTunnelVolume(u, { level = device().detail, load = loadSliceAtlas, json = fetchJson, url = assetUrl } = {}) {
+  const v = volumeOf(level);
+  const job = load(url(v.url), v.size);
+  let texture = null;
+  let gone = false;
+  const done = Promise.all([job.promise, json(url(v.meta))])
+    .then(([tex, meta]) => {
+      if (gone) return tex.dispose();
+      texture = tex;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.needsUpdate = true;
+      u.uVol.value = tex;
+      u.uVolSize.value = v.size;
+      u.uVolSteps.value = v.steps;
+      u.uVolTop.value.set(meta.densityMax, meta.lightMax);
+      u.uVolShell.value.set(meta.rhoIn ?? BAKE.rhoIn, meta.rhoOut ?? BAKE.rhoOut, meta.segments ?? BAKE.segments, meta.period ?? BAKE.period);
+      u.uVolOn.value = 1;
+    })
+    .catch(() => {}); // (the noise walls stay)
+  return {
+    done,
+    cancel: () => job.cancel?.(),
+    dispose() {
+      gone = true;
+      job.cancel?.();
+      texture?.dispose();
+      u.uVolOn.value = 0;
+    },
+  };
+}
+
+async function fetchJson(href) {
+  const r = await fetch(href);
+  if (!r.ok) throw new Error(`tunnel volume: ${r.status}`);
+  return r.json();
 }
 
 // (sampler3D needs WebGL 2: the overlay's renderer is one; tunnel.js declares the uniforms)
@@ -113,20 +159,22 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
     float rho = rin + (float(i) + jitter) * dr;
     float depth = slope * rho;
     float around = (ang + depth * uWind + time * uTurn) / TAU;
-    float down = (depth * 1.6 + time * uFlow * 0.6) / uVolShell.w;
+    float down = (depth * 0.8 + time * uFlow * 0.3) / uVolShell.w; // (drawn out down the tube, as the films' walls stream)
     vec3 s = volAt(around, down, rho);
     float dens = s.r * s.r * uVolTop.x;
     float light = s.g * s.g * uVolTop.y;
     // its colour: navy where the gas is unlit, ultramarine through azure to pale as it is lit,
     // the hot gas lavender
     float l = clamp(light / max(uVolTop.y, 1e-4), 0.0, 1.0);
-    vec3 c = mix(body, lit, smoothstep(0.05, 0.45, l));
-    c = mix(c, pale, smoothstep(0.45, 0.95, l));
-    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.7);
-    float a = 1.0 - exp(-dens * ds * 22.0);
-    acc += T * (c * (0.25 + 3.2 * l) + deep * 0.5) * a;
+    vec3 c = mix(body, lit, smoothstep(0.1, 0.6, l));
+    c = mix(c, pale, smoothstep(0.7, 1.0, l) * 0.6);
+    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.6);
+    float a = 1.0 - exp(-dens * ds * 40.0);
+    acc += T * (c * (0.6 + 2.2 * l) + deep * 0.5) * a;
     T *= 1.0 - a;
   }
+  // a soft shoulder: the brightest gas burns toward white as film does, never clips flat
+  acc = 1.25 * (1.0 - exp(-acc * 0.95));
   return vec4(acc + T * deep, 1.0 - T);
 }
 `;

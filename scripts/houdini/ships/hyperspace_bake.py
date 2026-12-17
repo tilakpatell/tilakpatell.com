@@ -26,9 +26,11 @@ Each voxel stores, as the site's slice atlases do (src/lib/three/sliceAtlas.js):
   hython scripts/houdini/ships/hyperspace_bake.py --out <dir> [--n 256]
       [--frames 72] [--voxel 0.02] [--opencl] [--seed 7] [--hip]
 
-Writes <dir>/tunnel-<n>.png (lossless; scripts/ships/hyperspace-pack.mjs
-makes the WebP), <dir>/meta.json and, with --vdb, <dir>/tunnel.vdb (the solve's
-last frame in world space, for the Karma twin: hyperspace_twin.py).
+Writes <dir>/tunnel-<n>.png and tunnel-<n>.json (its scales), for n and each
+half of it down to 128 (scripts/ships/hyperspace-pack.mjs makes the lossless
+WebPs the site streams), walls-unrolled.png for the notes and, with --vdb,
+<dir>/tunnel.vdb (the solve's last frame in world space, for the Karma twin:
+hyperspace_twin.py).
 """
 
 import argparse
@@ -180,8 +182,12 @@ if args.vdb:
     keep.setInput(0, solve)
     keep.parm("group").set("@name=density @name=temperature")
     keep.parm("negate").set(1)
+    # (a .vdb holds VDB primitives only: Pyro's fields are Houdini volumes)
+    tovdb = geo.createNode("convertvdb", "to_vdb")
+    tovdb.setInput(0, keep)
+    tovdb.parm("conversion").set("vdb")
     rop = geo.createNode("rop_geometry", "write")
-    rop.setInput(0, keep)
+    rop.setInput(0, tovdb)
     rop.parm("sopoutput").set(os.path.join(args.out, "tunnel.vdb").replace("\\", "/"))
     rop.parm("trange").set(0)
     rop.render()
@@ -264,26 +270,6 @@ def enc(a, top):
     return np.clip(np.rint(np.sqrt(np.clip(a / top, 0, 1)) * 255), 0, 255).astype(np.uint8) if top > 0 else np.zeros(a.shape, np.uint8)
 
 
-dtop, ltop = float(D.max()), float(light.max())
-tnorm = T / max(float(T.max()), 1e-6)
-# (rho, z, theta) -> the cube: x = theta, y = z within a segment, z = segment * RHO_N + rho
-cube = np.zeros((N, N, N, 4), np.uint8)  # (z, y, x, c)
-for s in range(SEGMENTS):
-    zsl = slice(s * N, (s + 1) * N)
-    block = slice(s * RHO_N, (s + 1) * RHO_N)
-    cube[block, :, :, 0] = enc(D[:, zsl], dtop)
-    cube[block, :, :, 1] = enc(light[:, zsl], ltop)
-    cube[block, :, :, 2] = np.clip(np.rint(tnorm[:, zsl] * 255), 0, 255).astype(np.uint8)
-cube[..., 3] = 255
-
-cols = 1 << math.ceil(math.log2(math.sqrt(N)))
-rows = math.ceil(N / cols)
-atlas = np.zeros((rows * N, cols * N, 4), np.uint8)
-for z in range(N):
-    c, r = z % cols, z // cols
-    atlas[r * N:(r + 1) * N, c * N:(c + 1) * N] = cube[z]
-
-
 def write_png(path, rgba):
     h, w, _ = rgba.shape
     raw = b"".join(b"\x00" + rgba[y].tobytes() for y in range(h))
@@ -295,16 +281,52 @@ def write_png(path, rgba):
         f.write(chunk(b"IEND", b""))
 
 
-write_png(os.path.join(args.out, f"tunnel-{N}.png"), atlas)
-# an unrolled look at the walls, for the notes: the densest radius, the whole period
+def halve(a):
+    """(rho, z, theta) box-filtered to half on every axis, in linear values."""
+    r, z, t = (d // 2 for d in a.shape)
+    return a[:2 * r, :2 * z, :2 * t].reshape(r, 2, z, 2, t, 2).mean(axis=(1, 3, 5))
+
+
+def write_cube(D, light, T, n):
+    """One cube of n: the atlas PNG and its scales (tunnel-<n>.png, tunnel-<n>.json)."""
+    rho_n = n // SEGMENTS
+    assert D.shape == (rho_n, n * SEGMENTS, n), D.shape
+    dtop, ltop = float(D.max()), float(light.max())
+    tnorm = T / max(float(T.max()), 1e-6)
+    # (rho, z, theta) -> the cube: x = theta, y = z within a segment, z = segment * rho_n + rho
+    cube = np.zeros((n, n, n, 4), np.uint8)  # (z, y, x, c)
+    for s in range(SEGMENTS):
+        zsl = slice(s * n, (s + 1) * n)
+        block = slice(s * rho_n, (s + 1) * rho_n)
+        cube[block, :, :, 0] = enc(D[:, zsl], dtop)
+        cube[block, :, :, 1] = enc(light[:, zsl], ltop)
+        cube[block, :, :, 2] = np.clip(np.rint(tnorm[:, zsl] * 255), 0, 255).astype(np.uint8)
+    cube[..., 3] = 255
+    cols = 1 << math.ceil(math.log2(math.sqrt(n)))
+    rows = math.ceil(n / cols)
+    atlas = np.zeros((rows * n, cols * n, 4), np.uint8)
+    for z in range(n):
+        c, r = z % cols, z // cols
+        atlas[r * n:(r + 1) * n, c * n:(c + 1) * n] = cube[z]
+    write_png(os.path.join(args.out, f"tunnel-{n}.png"), atlas)
+    meta = {
+        "size": n, "cols": cols, "rows": rows, "segments": SEGMENTS, "period": PERIOD,
+        "rhoIn": R_IN, "rhoOut": R_OUT, "densityMax": dtop, "lightMax": ltop, "kappa": KAPPA,
+        "frames": args.frames, "voxel": args.voxel, "seed": args.seed,
+        "houdini": hou.applicationVersionString(), "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",
+    }
+    with open(os.path.join(args.out, f"tunnel-{n}.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    say("wrote", f"tunnel-{n}.png", meta)
+    return dtop
+
+
+# the asked cube, and each half of it down to 128 (Low and Mid draw the same walls from a smaller cube)
+dtop = write_cube(D, light, T, N)
+n, d, l, t = N, D, light, T
+while n > 128:
+    n, d, l, t = n // 2, halve(d), halve(l), halve(t)
+    write_cube(d, l, t, n)
+# an unrolled look at the walls, for the notes: a middle radius, the whole period
 flat = np.concatenate([enc(D[RHO_N // 2, s * N:(s + 1) * N], dtop) for s in range(SEGMENTS)], axis=0)
 write_png(os.path.join(args.out, "walls-unrolled.png"), np.stack([flat, flat, flat, np.full(flat.shape, 255, np.uint8)], -1))
-meta = {
-    "size": N, "cols": cols, "rows": rows, "segments": SEGMENTS, "period": PERIOD,
-    "rhoIn": R_IN, "rhoOut": R_OUT, "densityMax": dtop, "lightMax": ltop, "kappa": KAPPA,
-    "frames": args.frames, "voxel": args.voxel, "seed": args.seed,
-    "houdini": hou.applicationVersionString(), "solver": "Pyro Solver SOP (" + solve.parm("solver").evalAsString() + ")",
-}
-with open(os.path.join(args.out, "meta.json"), "w") as f:
-    json.dump(meta, f, indent=1)
-say("wrote", os.path.join(args.out, f"tunnel-{N}.png"), meta)

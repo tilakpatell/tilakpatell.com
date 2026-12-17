@@ -1,0 +1,17 @@
+{
+ "size": 128,
+ "cols": 16,
+ "rows": 8,
+ "segments": 4,
+ "period": 24.0,
+ "rhoIn": 0.5,
+ "rhoOut": 1.2,
+ "densityMax": 0.2810727059841156,
+ "lightMax": 0.2732623219490051,
+ "kappa": 9.0,
+ "frames": 60,
+ "voxel": 0.02,
+ "seed": 7,
+ "houdini": "22.0.508",
+ "solver": "Pyro Solver SOP (gpu)"
+}

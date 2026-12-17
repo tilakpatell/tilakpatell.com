@@ -57,6 +57,10 @@ const PICTURED = /\.(panorama|gradient|clouds)\.ktx2$|\.lut33\.png$/;
 // its index src/data/bf2017/sounds.json committed beside them); until they
 // are published they are served from public/ like any committed audio
 export const SOUNDS = 'audio/galaxy/bf2017';
+// the volumes baked ahead in Houdini (scripts/houdini/ships/hyperspace_bake.py,
+// scripts/ships/hyperspace-pack.mjs): the slice atlases as lossless WebP; the
+// JSON that says each one's size and range stays committed beside it
+export const BAKES = 'hyperspace';
 const CUTS = ['lod1', 'far', 'ultra', 'max'];
 // A level pack's text stays in git (level.json, its parts' JSON, the README:
 // the tests, the sites and the other lanes read them, and they are small);
@@ -140,6 +144,10 @@ export function gameFiles(credits, publicDir, hulls = hullRows()) {
   for (const abs of walk(join(publicDir, SOUNDS)).filter((f) => f.endsWith('.mp3'))) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'sound' });
+  }
+  for (const abs of walk(join(publicDir, BAKES)).filter((f) => f.endsWith('.webp'))) {
+    const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+    out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'bake' });
   }
   return [...out.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
 }

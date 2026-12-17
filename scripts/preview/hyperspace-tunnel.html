@@ -32,7 +32,7 @@
       const W = Number(q.get('w') ?? 1920);
       const H = Number(q.get('h') ?? 1080);
       const T = Number(q.get('t') ?? 2.4);
-      const vol = q.get('vol') ?? '/hyperspace/tunnel-128.png';
+      const vol = q.get('vol') ?? '/hyperspace/tunnel-256.webp';
       const N = Number(q.get('n') ?? 128);
       const steps = Number(q.get('steps') ?? 24);
       const split = q.get('split') ?? '1';
@@ -85,7 +85,7 @@
         u.uAmount.value = 1;
       }
       if (vol) {
-        const meta = await (await fetch(vol.replace(/tunnel-\d+\.(png|webp)$/, 'meta.json'))).json().catch(() => ({}));
+        const meta = await (await fetch(vol.replace(/\.(png|webp)$/, '.json'))).json().catch(() => ({}));
         volU.uVol.value = await cube(vol, N);
         volU.uVolOn.value = 1;
         volU.uVolSize.value = N;

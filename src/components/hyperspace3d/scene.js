@@ -47,6 +47,7 @@ import { rideShip } from './rideShip';
 import { heartFlicker, ridePicture } from './ridePicture';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
+import { loadTunnelVolume } from './tunnelVolume';
 import { isCrossing } from './crossing';
 import { REVERSION, REVERSION_END, dropOutAt } from './reversion';
 import { createPace, shows } from './pace';
@@ -351,7 +352,10 @@ function makeStage() {
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
   const passes = [tunnel, glow, stars, flash];
   scene.add(...passes);
-  return Object.assign(stage, { gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash, passes });
+  // the walls made ahead (tunnelVolume.js), fetched as the stage is made and bound when they come:
+  // the tunnel's one program reads them, so nothing links again
+  const volume = loadTunnelVolume(tunnelU);
+  return Object.assign(stage, { gl, scene, view, look, starU, glowU, flashU, tunnelU, stars, tunnel, glow, flash, passes, volume });
 }
 
 // As a jump finds it: every pass there to be linked and drawn, nothing
@@ -392,6 +396,7 @@ const keep = createKeep({
   },
   drop(stage) {
     stage.onLost = null;
+    stage.volume?.dispose();
     stage.canvas.remove();
     stage.scene.traverse((o) => {
       o.geometry?.dispose();
