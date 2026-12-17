@@ -67,14 +67,15 @@ function clockScript() {
   };
 }
 
-export async function openBlastPage({ base, quality = 'ultra', width = 3840, height = 2160, ship = 'xwing', store = {} } = {}) {
+// `surface`: a Star Wars world's name, to open its ground (`#/galaxy/<world>/surface`) in place of the universe map
+export async function openBlastPage({ base, quality = 'ultra', width = 3840, height = 2160, ship = 'xwing', store = {}, surface = null } = {}) {
   const exe = process.env.CHROME ?? (existsSync(LOCAL) ? LOCAL : undefined);
   const browser = await chromium.launch({ executablePath: exe, args: ARGS });
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
   await ctx.addInitScript(clockScript);
   await ctx.addInitScript(
     ({ q, s, more }) => {
-      const put = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': `"${s}"`, 'tp-sound': 'off', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-quality': q, ...more };
+      const put = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': `"${s}"`, 'tp-sound': 'off', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-quality': q, 'tp-galaxy-panel': '"tucked"', 'tp-worlds': '"load"', ...more };
       for (const [k, v] of Object.entries(put)) window.localStorage.setItem(k, v);
       window.__tpKeepFrames = true;
     },
@@ -84,15 +85,28 @@ export async function openBlastPage({ base, quality = 'ultra', width = 3840, hei
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 300)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
-  await page.goto(`${base}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
-  await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
-  const gpu = await page.evaluate(() => {
-    const r = window.__universeDebug.renderer;
+  let renderer;
+  if (surface) {
+    await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/${surface}/surface`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+    await page.waitForFunction(() => Boolean(window.__surfaceScene?.renderer && window.__surface), null, { timeout: 600000, polling: 500 });
+    await page.waitForFunction(() => !window.__RUNTIME__ || window.__RUNTIME__.status === 'on', null, { timeout: 600000, polling: 2000 }).catch(() => {});
+    await page.evaluate(() => window.__surface.gameFx.ready);
+    renderer = '__surfaceScene';
+  } else {
+    await page.goto(`${base}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
+    await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
+    renderer = '__universeDebug';
+  }
+  const gpu = await page.evaluate((where) => {
+    const r = window[where].renderer;
+    r.domElement.setAttribute('data-blast-shot', '');
     const gl = r.getContext?.();
     const ext = gl?.getExtension?.('WEBGL_debug_renderer_info');
-    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (r.isWebGPURenderer ? 'webgpu' : 'unknown');
-  });
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : r.isWebGPURenderer ? 'webgpu' : 'unknown';
+  }, renderer);
+  // (the HUD hidden: everything but the game's own canvas)
+  await page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas[data-blast-shot] { visibility: visible !important }' });
   return {
     browser,
     page,

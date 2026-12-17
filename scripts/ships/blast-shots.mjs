@@ -256,9 +256,6 @@ for (const level of LEVELS) {
   mkdirSync(dir, { recursive: true });
   const p = await openBlastPage({ base: BASE, quality: level, width: W, height: H });
   console.log(`${level}: ${W}x${H} on ${p.gpu}`);
-  // (the HUD hidden: everything but the game's own canvas)
-  await p.page.evaluate(() => window.__universeDebug.renderer.domElement.setAttribute('data-blast-shot', ''));
-  await p.page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas[data-blast-shot] { visibility: visible !important }' });
   await p.page.evaluate(HANDS);
   const report = { level, size: [W, H], gpu: p.gpu, scenes: {} };
   for (const name of ONLY) {
