@@ -870,12 +870,12 @@
       "picture": "flight/09-seat-rest-quiet-1920x1080-low.png",
       "plate": "flight/09-seat-rest-quiet-1920x1080-low-plate.png",
       "held": true,
-      "frame": 703,
+      "frame": 184,
       "sightInPlate": [
         "sight-reticle"
       ],
       "said": {
-        "view": "chase",
+        "view": "cockpit",
         "lock": null,
         "shield": 100,
         "hunters": 0,
@@ -885,26 +885,26 @@
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 1220",
+        "tag": "",
         "lamps": null,
         "cluster": [
           "on"
         ]
       },
       "census": {
-        "rows": 35,
-        "cover": 0.0209,
-        "coverMiddle": 0,
+        "rows": 33,
+        "cover": 0.02,
+        "coverMiddle": 0.0095,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom"
         ],
         "panels": 18,
-        "textThings": 16,
-        "words": 19,
+        "textThings": 14,
+        "words": 16,
         "keyCaps": 2,
         "icons": 4,
         "canvases": 1,
@@ -925,7 +925,7 @@
           600,
           700
         ],
-        "colours": 8,
+        "colours": 7,
         "smallestPx": 11.2,
         "underFloor": [],
         "bareText": [
@@ -951,7 +951,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 18,
+        ".universe-hud": 14,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -970,27 +970,27 @@
       "picture": "flight/10-seat-pack-arriving-1920x1080-low.png",
       "plate": "flight/10-seat-pack-arriving-1920x1080-low-plate.png",
       "held": true,
-      "frame": 725,
+      "frame": 205,
       "sightInPlate": [
         "sight-reticle"
       ],
       "said": {
-        "view": "chase",
-        "lock": 8,
+        "view": "cockpit",
+        "lock": 1,
         "shield": 100,
         "hunters": 4,
         "reticle": [],
         "pick": [
-          "tough",
           "off",
-          "left",
-          "west"
+          "west",
+          "tough",
+          "left"
         ],
         "lead": null,
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 46.5",
+        "tag": "Cinder 67.4",
         "lamps": null,
         "cluster": [
           "on",
@@ -998,19 +998,19 @@
         ]
       },
       "census": {
-        "rows": 38,
-        "cover": 0.0219,
-        "coverMiddle": 0,
+        "rows": 36,
+        "cover": 0.0209,
+        "coverMiddle": 0.0091,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom"
         ],
         "panels": 19,
-        "textThings": 18,
-        "words": 22,
+        "textThings": 16,
+        "words": 19,
         "keyCaps": 2,
         "icons": 4,
         "canvases": 1,
@@ -1031,7 +1031,7 @@
           600,
           700
         ],
-        "colours": 8,
+        "colours": 7,
         "smallestPx": 11.2,
         "underFloor": [],
         "bareText": [
@@ -1057,7 +1057,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 18,
+        ".universe-hud": 16,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -1076,14 +1076,14 @@
       "picture": "flight/11-seat-pick-far-1920x1080-low.png",
       "plate": "flight/11-seat-pick-far-1920x1080-low-plate.png",
       "held": true,
-      "frame": 747,
+      "frame": 227,
       "sightInPlate": [
         "sight-layer",
         "sight-reticle"
       ],
       "said": {
-        "view": "chase",
-        "lock": 12,
+        "view": "cockpit",
+        "lock": 5,
         "shield": 100,
         "hunters": 1,
         "reticle": [],
@@ -1094,7 +1094,7 @@
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 560",
+        "tag": "Cinder 260",
         "lamps": null,
         "cluster": [
           "on",
@@ -1102,128 +1102,19 @@
         ]
       },
       "census": {
-        "rows": 47,
-        "cover": 0.0291,
-        "coverMiddle": 0,
+        "rows": 36,
+        "cover": 0.0201,
+        "coverMiddle": 0.0099,
         "cells": [
           "top-left",
-          "top",
           "left",
-          "bottom-left",
-          "bottom"
-        ],
-        "panels": 25,
-        "textThings": 20,
-        "words": 26,
-        "keyCaps": 2,
-        "icons": 5,
-        "canvases": 1,
-        "typeSizes": [
-          11.2,
-          12,
-          13,
-          13.4,
-          15.2,
-          16
-        ],
-        "faces": [
-          "archivo variable",
-          "jetbrains mono"
-        ],
-        "weights": [
-          400,
-          500,
-          600,
-          700
-        ],
-        "colours": 8,
-        "smallestPx": 11.2,
-        "underFloor": [],
-        "bareText": [
-          "span.hud-label",
-          "b.hud-vitals-n",
-          "b.fc-speed-n"
-        ],
-        "animating": [],
-        "filters": 0,
-        "masks": 4,
-        "shadows": 3
-      },
-      "roots": {
-        ".view-switch-where": 1,
-        ".kbd": 1,
-        ".universe-labels": 1,
-        ".universe-label": 19,
-        ".universe-tags": 1,
-        ".universe-twinkle": 2,
-        ".universe-place-tag": 6,
-        ".universe-place-mark": 5,
-        ".universe-stick": 2,
-        ".universe-alt": 2,
-        ".hud-cluster": 58,
-        ".universe-wanted": 8,
-        ".universe-hud": 18,
-        ".universe-siege": 2,
-        ".gunner-hud": 1,
-        ".universe-cargo": 5,
-        ".universe-comms": 13,
-        ".universe-earn": 1,
-        ".universe-toprow": 13,
-        ".universe-fade": 1,
-        ".saber-progress": 1,
-        ".hilt": 1
-      }
-    },
-    {
-      "surface": "flight",
-      "state": "seat-pick-near",
-      "size": "1920x1080",
-      "quality": "low",
-      "picture": "flight/12-seat-pick-near-1920x1080-low.png",
-      "plate": "flight/12-seat-pick-near-1920x1080-low-plate.png",
-      "held": true,
-      "frame": 768,
-      "sightInPlate": [
-        "sight-layer",
-        "sight-pip",
-        "sight-reticle"
-      ],
-      "said": {
-        "view": "chase",
-        "lock": 12,
-        "shield": 100,
-        "hunters": 1,
-        "reticle": [
-          "hot"
-        ],
-        "pick": [
-          "tough"
-        ],
-        "lead": [],
-        "arc": null,
-        "warn": null,
-        "incoming": null,
-        "tag": "Cinder 59.0",
-        "lamps": null,
-        "cluster": [
-          "on",
-          "target"
-        ]
-      },
-      "census": {
-        "rows": 38,
-        "cover": 0.0221,
-        "coverMiddle": 0,
-        "cells": [
-          "top-left",
-          "top",
-          "left",
+          "middle",
           "bottom-left",
           "bottom"
         ],
         "panels": 19,
-        "textThings": 18,
-        "words": 22,
+        "textThings": 16,
+        "words": 19,
         "keyCaps": 2,
         "icons": 4,
         "canvases": 1,
@@ -1244,7 +1135,7 @@
           600,
           700
         ],
-        "colours": 8,
+        "colours": 7,
         "smallestPx": 11.2,
         "underFloor": [],
         "bareText": [
@@ -1271,6 +1162,113 @@
         ".hud-cluster": 58,
         ".universe-wanted": 8,
         ".universe-hud": 16,
+        ".universe-siege": 2,
+        ".gunner-hud": 1,
+        ".universe-cargo": 5,
+        ".universe-earn": 1,
+        ".universe-toprow": 13,
+        ".universe-fade": 1,
+        ".saber-progress": 1,
+        ".hilt": 1
+      }
+    },
+    {
+      "surface": "flight",
+      "state": "seat-pick-near",
+      "size": "1920x1080",
+      "quality": "low",
+      "picture": "flight/12-seat-pick-near-1920x1080-low.png",
+      "plate": "flight/12-seat-pick-near-1920x1080-low-plate.png",
+      "held": true,
+      "frame": 249,
+      "sightInPlate": [
+        "sight-layer",
+        "sight-pip",
+        "sight-reticle"
+      ],
+      "said": {
+        "view": "cockpit",
+        "lock": 5,
+        "shield": 100,
+        "hunters": 1,
+        "reticle": [
+          "hot"
+        ],
+        "pick": [
+          "tough"
+        ],
+        "lead": [],
+        "arc": null,
+        "warn": null,
+        "incoming": null,
+        "tag": "Cinder 29.0",
+        "lamps": null,
+        "cluster": [
+          "on",
+          "target"
+        ]
+      },
+      "census": {
+        "rows": 36,
+        "cover": 0.0206,
+        "coverMiddle": 0.0117,
+        "cells": [
+          "top-left",
+          "left",
+          "middle",
+          "bottom-left",
+          "bottom"
+        ],
+        "panels": 19,
+        "textThings": 16,
+        "words": 19,
+        "keyCaps": 2,
+        "icons": 4,
+        "canvases": 1,
+        "typeSizes": [
+          11.2,
+          12,
+          13,
+          13.4,
+          16
+        ],
+        "faces": [
+          "archivo variable",
+          "jetbrains mono"
+        ],
+        "weights": [
+          400,
+          500,
+          600,
+          700
+        ],
+        "colours": 7,
+        "smallestPx": 11.2,
+        "underFloor": [],
+        "bareText": [
+          "span.hud-label",
+          "b.hud-vitals-n",
+          "b.fc-speed-n"
+        ],
+        "animating": [],
+        "filters": 0,
+        "masks": 3,
+        "shadows": 2
+      },
+      "roots": {
+        ".view-switch-where": 1,
+        ".kbd": 1,
+        ".universe-labels": 1,
+        ".universe-label": 19,
+        ".universe-tags": 1,
+        ".universe-twinkle": 2,
+        ".universe-place-tag": 6,
+        ".universe-place-mark": 5,
+        ".universe-stick": 2,
+        ".universe-alt": 2,
+        ".hud-cluster": 58,
+        ".universe-wanted": 8,
+        ".universe-hud": 15,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -1289,15 +1287,15 @@
       "picture": "flight/13-seat-now-1920x1080-low.png",
       "plate": "flight/13-seat-now-1920x1080-low-plate.png",
       "held": true,
-      "frame": 771,
+      "frame": 252,
       "sightInPlate": [
         "sight-layer",
         "sight-pip",
         "sight-reticle"
       ],
       "said": {
-        "view": "chase",
-        "lock": 12,
+        "view": "cockpit",
+        "lock": 5,
         "shield": 100,
         "hunters": 1,
         "reticle": [
@@ -1310,7 +1308,7 @@
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 59.0",
+        "tag": "Cinder 29.0",
         "lamps": null,
         "cluster": [
           "on",
@@ -1318,19 +1316,19 @@
         ]
       },
       "census": {
-        "rows": 38,
-        "cover": 0.0221,
-        "coverMiddle": 0,
+        "rows": 36,
+        "cover": 0.0206,
+        "coverMiddle": 0.0117,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom"
         ],
         "panels": 19,
-        "textThings": 18,
-        "words": 22,
+        "textThings": 16,
+        "words": 19,
         "keyCaps": 2,
         "icons": 4,
         "canvases": 1,
@@ -1351,7 +1349,7 @@
           600,
           700
         ],
-        "colours": 8,
+        "colours": 7,
         "smallestPx": 11.2,
         "underFloor": [],
         "bareText": [
@@ -1377,7 +1375,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 16,
+        ".universe-hud": 15,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -1396,7 +1394,7 @@
       "picture": "flight/14-seat-hit-1920x1080-low.png",
       "plate": "flight/14-seat-hit-1920x1080-low-plate.png",
       "held": true,
-      "frame": 773,
+      "frame": 255,
       "sightInPlate": [
         "sight-layer",
         "sight-pip",
@@ -1404,8 +1402,8 @@
         "sight-ticks"
       ],
       "said": {
-        "view": "chase",
-        "lock": 12,
+        "view": "cockpit",
+        "lock": 5,
         "shield": 100,
         "hunters": 1,
         "reticle": [
@@ -1419,7 +1417,7 @@
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 59.0",
+        "tag": "Cinder 29.0",
         "lamps": null,
         "cluster": [
           "on",
@@ -1428,20 +1426,20 @@
         ]
       },
       "census": {
-        "rows": 72,
-        "cover": 0.0371,
-        "coverMiddle": 0,
+        "rows": 70,
+        "cover": 0.0355,
+        "coverMiddle": 0.0117,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom",
           "bottom-right"
         ],
         "panels": 37,
-        "textThings": 35,
-        "words": 41,
+        "textThings": 33,
+        "words": 38,
         "keyCaps": 12,
         "icons": 7,
         "canvases": 1,
@@ -1490,7 +1488,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 16,
+        ".universe-hud": 15,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -1509,13 +1507,13 @@
       "picture": "flight/15-seat-kill-1920x1080-low.png",
       "plate": "flight/15-seat-kill-1920x1080-low-plate.png",
       "held": true,
-      "frame": 1218,
+      "frame": 700,
       "sightInPlate": [
         "sight-reticle",
         "sight-ticks"
       ],
       "said": {
-        "view": "chase",
+        "view": "cockpit",
         "lock": null,
         "shield": 100,
         "hunters": 0,
@@ -1528,7 +1526,7 @@
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 99.0",
+        "tag": "Cinder 119.0",
         "lamps": null,
         "cluster": [
           "on",
@@ -1537,20 +1535,20 @@
         ]
       },
       "census": {
-        "rows": 78,
-        "cover": 0.044,
-        "coverMiddle": 0,
+        "rows": 76,
+        "cover": 0.0432,
+        "coverMiddle": 0.0095,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom",
           "bottom-right"
         ],
         "panels": 42,
-        "textThings": 35,
-        "words": 42,
+        "textThings": 33,
+        "words": 39,
         "keyCaps": 12,
         "icons": 8,
         "canvases": 1,
@@ -1582,17 +1580,10 @@
           "span.hud-label",
           "b.fc-kills-n"
         ],
-        "animating": [
-          {
-            "what": "button.hud-power",
-            "names": [
-              "hud-power-full"
-            ]
-          }
-        ],
+        "animating": [],
         "filters": 0,
         "masks": 4,
-        "shadows": 4
+        "shadows": 3
       },
       "roots": {
         ".view-switch-where": 1,
@@ -1607,7 +1598,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 22,
+        ".universe-hud": 21,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -1627,26 +1618,26 @@
       "picture": "flight/16-seat-pick-behind-1920x1080-low.png",
       "plate": "flight/16-seat-pick-behind-1920x1080-low-plate.png",
       "held": true,
-      "frame": 1240,
+      "frame": 722,
       "sightInPlate": [
         "sight-reticle"
       ],
       "said": {
-        "view": "chase",
-        "lock": 14,
+        "view": "cockpit",
+        "lock": 7,
         "shield": 100,
         "hunters": 1,
         "reticle": [],
         "pick": [
           "tough",
           "off",
-          "south"
+          "east"
         ],
         "lead": null,
         "arc": null,
         "warn": null,
         "incoming": null,
-        "tag": "Cinder 220",
+        "tag": "Cinder 1020",
         "lamps": null,
         "cluster": [
           "on",
@@ -1654,20 +1645,20 @@
         ]
       },
       "census": {
-        "rows": 38,
-        "cover": 0.022,
-        "coverMiddle": 0,
+        "rows": 36,
+        "cover": 0.021,
+        "coverMiddle": 0.0091,
         "cells": [
           "top-left",
-          "top",
           "left",
+          "middle",
           "bottom-left",
           "bottom",
           "bottom-right"
         ],
         "panels": 19,
-        "textThings": 18,
-        "words": 22,
+        "textThings": 16,
+        "words": 19,
         "keyCaps": 2,
         "icons": 4,
         "canvases": 1,
@@ -1688,7 +1679,7 @@
           600,
           700
         ],
-        "colours": 8,
+        "colours": 7,
         "smallestPx": 11.2,
         "underFloor": [],
         "bareText": [
@@ -1714,7 +1705,7 @@
         ".universe-alt": 2,
         ".hud-cluster": 58,
         ".universe-wanted": 8,
-        ".universe-hud": 18,
+        ".universe-hud": 17,
         ".universe-siege": 2,
         ".gunner-hud": 1,
         ".universe-cargo": 5,
@@ -3688,5 +3679,10 @@
       "errors": [],
       "opened": true
     }
-  ]
+  ],
+  "reshot": {
+    "what": "the eight seat- states, shot again from the seat",
+    "args": "--serve --surfaces flight --sizes 1920x1080 --only seat- --out lab/seat",
+    "made": "2026-12-17T08:23:07.966Z"
+  }
 }
