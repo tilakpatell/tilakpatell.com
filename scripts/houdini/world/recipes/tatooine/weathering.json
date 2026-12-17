@@ -122,6 +122,8 @@
       "kit": {
         "streakCatchM2": [0.02, 2.0],
         "topInflowM2": 0.3,
+        "heightM": 5.2,
+        "heightSource": "ours: the catchments above are for a piece 5.2 m tall (rock_face_01); a taller piece's grow with its height, else al_khubayb_cliff ran 65% streak (v001)",
         "gains": [0.3, 0.7, 2.2],
         "gainsSource": "ours: a scan is a photograph of rock that has weathered already, its varnish and streaks are in its colour; so little varnish is added (0.3 of the land walls), streaks at 0.7, and the dust that falls on Tatooine today at 2.2",
         "source": "ours: a scanned piece is 5 to 10 m of a cliff that goes on above it; each point along its top takes the water of a strip 0.3 m wide and 1 m up, and its streaks start at smaller catchments than the land's 0.2 m walls"

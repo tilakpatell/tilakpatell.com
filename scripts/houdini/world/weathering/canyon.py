@@ -821,36 +821,49 @@ def kit_piece(master, rs, kit_id, version, seed):
     kdir = os.path.join(master, "walls", "kit", kit_id)
     cur = json.load(open(os.path.join(kdir, "current.json")))
     kv = cur["version"]
-    src = os.path.join(kdir, kv, "piece.usda")
+    src = os.path.join(kdir, cur.get("path") or f"{kv}/piece.usda")
     st = Usd.Stage.Open(src)
-    prim = st.GetPrimAtPath("/piece/rock")
-    m = read_mesh(prim)
+    root = st.GetDefaultPrim().GetPath()
     rk = rs["walls"]["kit"]
-    w = wear_on_mesh(m["P"], m["counts"], m["idx"], {}, rs["walls"], seed, outward=(0.0, 0.0, 1.0),
-                     catch=rk["streakCatchM2"], top_inflow=rk["topInflowM2"])
+    meshes = []
+    for prim in Usd.PrimRange(st.GetDefaultPrim()):
+        if prim.GetTypeName() == "Mesh":
+            mm = read_mesh(prim)
+            # a taller piece gathers more water before it runs dark: the thresholds grow with its height
+            tall = max(1.0, float(np.ptp(mm["P"][:, 1])) / rk["heightM"])
+            mm["w"] = wear_on_mesh(mm["P"], mm["counts"], mm["idx"], {}, rs["walls"], seed, outward=(0.0, 0.0, 1.0),
+                                   catch=[c * tall for c in rk["streakCatchM2"]], top_inflow=rk["topInflowM2"])
+            meshes.append(mm)
+    m, w = meshes[0], meshes[0]["w"]
     out = os.path.join(master, "weathering", "out", "kit", kit_id, version)
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "piece.usda")
     if os.path.exists(path):
         os.remove(path)
     lay = Sdf.Layer.CreateNew(path)
-    lay.defaultPrim = "piece"
+    lay.defaultPrim = root.name
     lay.pseudoRoot.SetInfo("metersPerUnit", 1.0)
     lay.pseudoRoot.SetInfo("upAxis", "Y")
-    pc = _prim(lay, "/piece")
+    pc = _prim(lay, root)
     pc.referenceList.Prepend(Sdf.Reference(os.path.relpath(src, out).replace("\\", "/")))
-    rk = _prim(lay, "/piece/rock", spec="over")
-    for k in ("varnish", "streak", "dust"):
-        _attr(rk, f"primvars:weather_{k}", Sdf.ValueTypeNames.FloatArray, Vt.FloatArray.FromNumpy(w[k]), interp="vertex")
-    _prim(lay, "/piece/Looks", spec="over")
-    for lod in ("near", "mid"):
-        mp = Sdf.Path(f"/piece/Looks/{lod}")
-        mprim = st.GetPrimAtPath(mp)
-        if not mprim:
+    for mm in meshes:
+        for anc in Sdf.Path(mm["path"]).GetPrefixes():
+            if not lay.GetPrimAtPath(anc):
+                _prim(lay, anc, spec="over")
+        sp_ = lay.GetPrimAtPath(mm["path"])
+        for k in ("varnish", "streak", "dust"):
+            _attr(sp_, f"primvars:weather_{k}", Sdf.ValueTypeNames.FloatArray, Vt.FloatArray.FromNumpy(mm["w"][k]), interp="vertex")
+    for mprim in Usd.PrimRange(st.GetDefaultPrim()):
+        if mprim.GetTypeName() != "Material" or not mprim.GetChild("surface"):
             continue
-        _prim(lay, mp, spec="over")
         surf = mprim.GetChild("surface")
         bc = surf.GetAttribute("inputs:base_color").GetConnections()
+        if not bc:
+            continue
+        mp = mprim.GetPath()
+        for anc in mp.GetPrefixes():
+            if not lay.GetPrimAtPath(anc):
+                _prim(lay, anc, spec="over")
         rc = surf.GetAttribute("inputs:specular_roughness").GetConnections()
         base, rough = wear_nodes(lay, mp, bc[0], rc[0] if rc else None, None, rs["walls"], P_world=False,
                                  gains=tuple(rs["walls"]["kit"]["gains"]))
@@ -913,7 +926,7 @@ def main(argv=None):
     seed = int(R["seed"])
     wind = json.load(open(R["wind"]["file"]))
     toward = float(wind["places"]["canyon_mouth"].get("toward", (wind["places"]["canyon_mouth"]["from"] + 180) % 360))
-    parts = [p for p in a.parts.split(",") if p]
+    parts = [p for p in a.parts.split(",") if p and p != "none"]
     out = os.path.join(a.master, "weathering", "out", "canyon", a.version)
     if os.path.exists(os.path.join(out, "meta.json")) and parts:
         raise SystemExit(f"{out} is published already: never change a version, take the next")
@@ -974,7 +987,14 @@ def main(argv=None):
         lay.Save()
         meta["parts"]["walls"] = st
     for k in a.kit:
-        _, s = kit_piece(a.master, rs, k, a.version, seed)
+        if os.path.exists(os.path.join(a.master, "weathering", "out", "kit", k, a.version, "meta.json")):
+            log(f"kit {k}: {a.version} is published already, left as it is")
+            continue
+        try:
+            _, s = kit_piece(a.master, rs, k, a.version, seed)
+        except Exception as e:  # noqa: BLE001 - one piece that does not read must not stop the others
+            log(f"kit {k}: not weathered: {e}")
+            continue
         meta.setdefault("kit", {})[k] = s
         if a.publish:
             # the name the walls lane references, as walls/kit/<id>/piece.usd is laid out
