@@ -40,15 +40,37 @@ def bed_colours(bed, shared):
     return bed["fresh"], bed["weathered"], "the recipe"
 
 
+BLENDER = os.environ.get("BLENDER", r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe")
+TAKE_PLACE = r"C:\houdini-space\tools\take_place.py"
+INSIDE = False  # True inside a place the queue gave us: Blender is run directly
+
+
 def blender(script, *args):
-    # quoted, so that PowerShell passes '--source' and the like through as text,
-    # not as parameter names of its own
-    q = lambda s: "'" + str(s).replace("'", "''") + "'"
-    line = "& " + " ".join(q(x) for x in (os.path.join(HERE, "blender.ps1"), os.path.join(HERE, script), *args)) + "; exit $LASTEXITCODE"
-    cmd = ["powershell", "-NoProfile", "-Command", line]
+    """Blender in the background, its useful lines printed. Outside a place,
+    through blender.ps1 (the queue); inside one (--inside), directly."""
+    if INSIDE:
+        cmd = [BLENDER, "-b", "-t", "4", "--python-exit-code", "1", "--python", os.path.join(HERE, script), "--", *map(str, args)]
+    else:
+        # quoted, so that PowerShell passes '--source' and the like through as
+        # text, not as parameter names of its own
+        q = lambda s: "'" + str(s).replace("'", "''") + "'"
+        line = "& " + " ".join(q(x) for x in (os.path.join(HERE, "blender.ps1"), os.path.join(HERE, script), *args)) + "; exit $LASTEXITCODE"
+        cmd = ["powershell", "-NoProfile", "-Command", line]
     r = subprocess.run(cmd, env=ENV, capture_output=True, text=True)
-    keep = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith("[") or "rror" in l or "Traceback" in l or ": x " in l]
-    print("\n".join(keep[-12:]), flush=True)
+    keep = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith("[") or "rror" in l or "Traceback" in l or ": x " in l or l.startswith("sunk") or l.startswith("ground:")]
+    print("\n".join(keep[-14:]), flush=True)
+    return r.returncode
+
+
+def queued(name, minutes, waited):
+    """One stone, its scan and its frames, as one job in the desktop's queue."""
+    cmd = [sys.executable, "-I", TAKE_PLACE, "tat-models", f"scanned stone {name}: make and three frames", str(minutes), "solve"]
+    if waited:
+        cmd += ["--waited", str(waited)]
+    cmd += ["--", sys.executable, "-I", os.path.abspath(__file__), "--only", name, "--inside"]
+    r = subprocess.run(cmd, env=ENV, capture_output=True, text=True)
+    out = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+    print("\n".join(out[-24:]), flush=True)
     return r.returncode
 
 
@@ -58,7 +80,13 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--no-frames", action="store_true")
+    ap.add_argument("--inside", action="store_true", help="already in a place the queue gave: run Blender directly")
+    ap.add_argument("--queue", action="store_true", help="each stone its own job in the desktop's queue (take_place.py)")
+    ap.add_argument("--minutes", type=int, default=20)
+    ap.add_argument("--waited", type=int, default=0, help="minutes the first stone already waited in the queue")
     a = ap.parse_args()
+    global INSIDE
+    INSIDE = a.inside
     r = json.load(open(a.recipe, encoding="utf-8"))
     sc = r["rocks"]["scanned"]
     shared = r["shared"]
@@ -67,6 +95,12 @@ def main():
     items = [it for it in sc["items"] if not only or f"{it['id']}-{it['bed']}" in only]
     if a.first:
         items = items[:a.first]
+    if a.queue:
+        for i, it in enumerate(items):
+            name = f"{it['id']}-{it['bed']}"
+            print(f"== {name}: queued", flush=True)
+            queued(name, a.minutes, a.waited if i == 0 else 0)
+        return
     for it in items:
         name = f"{it['id']}-{it['bed']}"
         out = os.path.join(shared, "models", name)
@@ -91,7 +125,8 @@ def main():
         if not a.no_frames:
             frames = os.path.join(shared, "models", "_test", "frames")
             blender("turntable.py", "--model", os.path.join(out, f"{name}.usd"), "--out", frames, "--name", name,
-                    "--views", "whole,near", "--samples", "96")
+                    "--views", "whole,near,base", "--samples", "96",
+                    "--ground", os.path.join(shared, "surfaces", sc.get("ground", "desert_pavement")))
 
 
 main()

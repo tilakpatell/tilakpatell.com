@@ -42,6 +42,8 @@ def parse():
     p.add_argument("--light-tris", type=int, default=2500)
     p.add_argument("--light-res", type=int, default=2048)
     p.add_argument("--skirt", type=float, default=0.04, help="metres above the lowest point where flat faces are the scan's ground")
+    p.add_argument("--skirt-up", type=float, default=0.3, help="the ground grows through faces whose normal's z is above this")
+    p.add_argument("--skirt-rise", type=float, default=0.25, help="... and whose middle is below this share of the stone's height")
     return p.parse_args(argv)
 
 
@@ -108,24 +110,75 @@ def main():
         bpy.data.objects.remove(o, do_unlink=True)
     full.name = a.name
 
-    # The scan's own ground: a flat skirt round the stone's foot. Faces that lie
+    # The scan's own ground: a skirt round the stone's foot, flat where it lies
+    # on the ground and tilted where it rides up over sand. Seeds are faces lying
     # flat (normal within about 35 degrees of up) within `skirt` of the lowest
-    # point are that ground, not stone; our land and placement bed it instead.
+    # point; from them the cut grows through every touching face that still
+    # faces up (normal z above `skirt_up`) and lies low (below `skirt_rise` of
+    # the stone's height). A stone's own foot bulges out and faces sideways or
+    # down, so the growth stops there. Then only the largest connected piece is
+    # kept (scraps of ground go), and the hole underneath is closed.
     skirt_faces = 0
     _, axes_as_scanned = bounds(full)
     if a.skirt > 0:
         import bmesh
         bm = bmesh.new()
         bm.from_mesh(full.data)
-        z0 = min(v.co.z for v in bm.verts)
-        dead = [f for f in bm.faces if f.normal.z > 0.82 and f.calc_center_median().z - z0 < a.skirt]
-        skirt_faces = len(dead)
-        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        bm.faces.ensure_lookup_table()
+        zs = [v.co.z for v in bm.verts]
+        z0, z1 = min(zs), max(zs)
+        rise = a.skirt_rise * (z1 - z0)
+        centre_z = {f.index: f.calc_center_median().z - z0 for f in bm.faces}
+        seeds = [f for f in bm.faces if f.normal.z > 0.82 and centre_z[f.index] < a.skirt]
+        dead = set(f.index for f in seeds)
+        todo = list(seeds)
+        while todo:
+            f = todo.pop()
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index in dead:
+                        continue
+                    if g.normal.z > a.skirt_up and centre_z[g.index] < rise:
+                        dead.add(g.index)
+                        todo.append(g)
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in dead], context="FACES")
+        bm.faces.index_update()
+        bm.faces.ensure_lookup_table()
+        seen, pieces = set(), []
+        for f in bm.faces:
+            if f.index in seen:
+                continue
+            piece, stack = [], [f]
+            seen.add(f.index)
+            while stack:
+                h = stack.pop()
+                piece.append(h)
+                for e in h.edges:
+                    for g in e.link_faces:
+                        if g.index not in seen:
+                            seen.add(g.index)
+                            stack.append(g)
+            pieces.append(piece)
+        # a scan of a pile is several stones: keep every piece that stands up,
+        # drop the ones that stay low (ground) or are tiny (crumbs of it)
+        total = sum(len(p) for p in pieces)
+        def scrap(p):
+            top = max(v.co.z for f in p for v in f.verts) - z0
+            return len(p) < 0.01 * total or top < rise
+        gone = [p for p in pieces if scrap(p)]
+        scraps = [f for p in gone for f in p]
+        bmesh.ops.delete(bm, geom=scraps, context="FACES")
         loose = [v for v in bm.verts if not v.link_faces]
         bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        # close the underside, so no light leaks in and no edge shows
+        open_edges = [e for e in bm.edges if e.is_boundary]
+        filled = bmesh.ops.holes_fill(bm, edges=open_edges, sides=0)
+        bmesh.ops.triangulate(bm, faces=filled["faces"])
+        skirt_faces = len(dead) + len(scraps)
         bm.to_mesh(full.data)
         bm.free()
-        log(f"skirt: {skirt_faces} faces of the scan's own ground taken off")
+        log(f"skirt: {len(dead)} faces of the scan's own ground and {len(scraps)} in {len(gone)} scraps taken off, {len(pieces) - len(gone)} pieces kept; "
+            f"{len(open_edges)} open edges closed underneath")
 
     # the site's frame: the footprint's middle at the origin, the lowest point on the ground
     vs = [v.co for v in full.data.vertices]

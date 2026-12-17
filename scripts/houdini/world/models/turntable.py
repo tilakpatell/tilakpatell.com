@@ -53,6 +53,7 @@ def args_after_dashes():
     p.add_argument("--ground-metres", type=float, default=2.0)
     p.add_argument("--no-person", action="store_true")
     p.add_argument("--near-height", type=float, default=None)
+    p.add_argument("--sink", type=float, default=None, help="metres into the ground; by default meta.json's `sink`")
     p.add_argument("--exposure", type=float, default=None, help="stops; by default set so the suns read as a camera metered for them would")
     return p.parse_args(argv)
 
@@ -149,6 +150,13 @@ def image(path, colour):
 
 
 def ground(folder, metres):
+    """A scan folder (diff, rough, nor_gl, disp) or one of the surfaces lane's
+    (`surface.json`: tileM, albedo, rough, height in metres)."""
+    spec = os.path.join(folder, "surface.json")
+    if os.path.exists(spec):
+        with open(spec) as f:
+            s = json.load(f)
+        return surface_ground(folder, s)
     bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0))
     g = bpy.context.object
     g.name = "ground"
@@ -191,6 +199,49 @@ def ground(folder, metres):
             nt.links.new(nm.outputs["Normal"], bump.inputs["Normal"])
         nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
     g.data.materials.append(m)
+    return g
+
+
+def surface_ground(folder, s):
+    """Tatooine's own ground from the surfaces lane: its albedo, roughness and
+    height (metres) on a tile of `tileM`, the height as bump of its true depth."""
+    bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 0, 0))
+    g = bpy.context.object
+    g.name = "ground"
+    m = bpy.data.materials.new("ground")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    k = 1.0 / float(s.get("tileM", 2.0))
+    mp.inputs["Scale"].default_value = (k, k, k)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    def tex(file, colour):
+        p = os.path.join(folder, file)
+        if not file or not os.path.exists(p):
+            return None
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = image(p, colour)
+        nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+        return t
+
+    d = tex(s.get("albedo", {}).get("file", "albedo.png"), True)
+    if d:
+        nt.links.new(d.outputs["Color"], b.inputs["Base Color"])
+    r = tex(s.get("rough", {}).get("file", "rough.png"), False)
+    if r:
+        nt.links.new(r.outputs["Color"], b.inputs["Roughness"])
+    hs = s.get("height", {})
+    h = tex(hs.get("file", "height.png"), False)
+    if h:
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = float(hs.get("maxM", 0.01)) - float(hs.get("minM", 0.0))
+        nt.links.new(h.outputs["Color"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    g.data.materials.append(m)
+    print(f"ground: {s.get('name', folder)}, a tile of {1 / k:g} m")
     return g
 
 
@@ -299,6 +350,18 @@ def main():
     for o in meshes:
         olo, ohi = bounds([o])
         print(f"  {o.name}: {len(o.data.polygons)} faces, from {tuple(round(v, 2) for v in olo)} to {tuple(round(v, 2) for v in ohi)}")
+    # bedded as placement beds it: `sink` metres into the ground (meta.json beside the model)
+    sink = a.sink
+    meta_path = os.path.join(os.path.dirname(a.model), "meta.json")
+    if sink is None and os.path.exists(meta_path):
+        with open(meta_path) as f:
+            sink = json.load(f).get("sink")
+    if sink:
+        for o in objs:
+            if o.parent is None:
+                o.location.z -= sink
+        bpy.context.view_layer.update()
+        print(f"sunk {sink:.3f} m into the ground")
     lo, hi = bounds(meshes)
     size = hi - lo
     print(f"{name}: x {size.x:.2f} m, depth {size.y:.2f} m, height {size.z:.2f} m above {lo.z:.2f}")
@@ -353,6 +416,20 @@ def main():
                     loc = mid
                 eye = loc + out * 1.0
                 eye.z = max(eye.z, 0.1)
+                aim(cam, eye, loc)
+            elif view == "base":
+                # the foot where it meets the ground, from a crouch 1.2 m off
+                cam = camera(f"base{turn:g}", 50)
+                mid = mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, max(0.03, min(0.12, hi.z * 0.15))))
+                az = math.radians(turn)
+                out = mathutils.Vector((math.sin(az), -math.cos(az), 0))
+                start = mid + out * (radius * 3 + 5)
+                hit, loc, *_ = sc.ray_cast(deps, start, -out)
+                if not hit:
+                    loc = mid
+                loc.z = 0.0
+                eye = loc + out * 1.2
+                eye.z = 0.35
                 aim(cam, eye, loc)
             else:
                 continue
