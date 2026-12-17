@@ -114,7 +114,7 @@ def make(shot):
         sv = np.load(os.path.join(d, L['st'])).reshape(-1, 2)
         assert sv.shape[0] == k * k, (L['st'], sv.shape, k)
         pv.CreatePrimvar(f'tat_st_{i}', Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex).Set(Vt.Vec2fArray.FromNumpy(np.ascontiguousarray(sv, np.float32)))
-    pv.CreatePrimvar('karma:object:displacementbound', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(bound)
+    pv.CreatePrimvar('karma:object:displacebound', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(bound)
     pv.CreatePrimvar('karma:object:dicingquality', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(1.0)
 
     mat = UsdShade.Material.Define(stage, f'/World/Looks/ground_{shot}')

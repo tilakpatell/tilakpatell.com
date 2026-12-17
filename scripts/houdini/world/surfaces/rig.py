@@ -86,7 +86,7 @@ def build(path, surface, sun_alt, look_usd, bound, res, camname, sun_az=45.0, hi
     mesh.SetNormalsInterpolation('vertex')
     mesh.CreateExtentAttr([(-3, -bound, -3), (3, bound, 3)])
     pv = UsdGeom.PrimvarsAPI(mesh)
-    pv.CreatePrimvar('karma:object:displacementbound', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(bound)
+    pv.CreatePrimvar('karma:object:displacebound', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(bound)
     pv.CreatePrimvar('karma:object:dicingquality', Sdf.ValueTypeNames.Float, UsdGeom.Tokens.constant).Set(1.0)
     UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(UsdShade.Material(stage.GetPrimAtPath(f'/World/Looks/{surface}')))
 

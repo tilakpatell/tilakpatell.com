@@ -118,7 +118,7 @@
     "reliefM": 0.035,
     "source": "Joint spacing in bedded limestone comparable to bed thickness, 0.5-3 m (Narr and Suppe 1991, J. Struct. Geol. 13: 1037); solution pits and karren of 1-5 cm on bare carbonate in arid lands (Ford and Williams 2007, Karst Hydrogeology and Geomorphology, ch. 9)."
    },
-   "albedo": {"fresh": [0.43, 0.38, 0.31], "weathered": [0.31, 0.262, 0.205], "sandInJoints": [0.43, 0.345, 0.26], "varnish": [0.12, 0.092, 0.07], "varnishCover": 0.22,
+   "albedo": {"fresh": [0.43, 0.38, 0.31], "weathered": [0.31, 0.262, 0.205], "sandInJoints": [0.43, 0.345, 0.26], "varnish": [0.12, 0.092, 0.07], "varnishCover": 0.0, "varnishWhy": "varnish, streaks, dust and wear are the weathering lane's layers over this clean rock",
               "why": "Arid limestone caprock weathers buff to tan with a reddish-brown rind and patches of thin dark varnish on old exposed faces, not the blue-grey of wet karst (Dorn 1998, Rock Coatings; Tunisian caprock photographs)"},
    "roughness": [0.72, 0.9],
    "albedoSource": "Limestone visible reflectance 0.4-0.6 fresh, 0.25-0.4 weathered (USGS splib07 calcite and limestone records; to be convolved). Cream-grey hue from photographs of the Tamerza and Chebika caps."

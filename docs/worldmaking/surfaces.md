@@ -66,7 +66,7 @@ For `walk`, `ground` and `wall`, a 40 m square of the land is made at 5 mm, cent
 
 ## The material library (`library.py`)
 
-One file, `~/tatooine-master/surfaces/surfaces.usda`, a material a surface at `/World/Looks/<surface>`, written as UsdShade with MaterialX node ids (`ND_hextiledimage_color3`, `ND_standard_surface_surfaceshader`, `ND_displacement_float`), so any stage can sublayer it. The texture coordinate is world position (x, north) in metres: no uvs needed. `hextiledimage` exists for colour only in MaterialX 1.39.5, so height and roughness travel as the red and green of one raw EXR. Hexagons blend with `falloffcontrast` 4: under 1 the blend is soft, and relief averaged across a wide blend comes out flat in bands. Each material’s custom data carries `tat:displacementBoundM`, which a mesh using it sets as `primvars:karma:object:displacementbound`. Specular IOR 1.55 (quartz and calcite). Written beside the old file and renamed over it; the last two stay in `surfaces/old/`.
+One file, `~/tatooine-master/surfaces/surfaces.usda`, a material a surface at `/World/Looks/<surface>`, written as UsdShade with MaterialX node ids (`ND_hextiledimage_color3`, `ND_standard_surface_surfaceshader`, `ND_displacement_float`), so any stage can sublayer it. The texture coordinate is world position (x, north) in metres: no uvs needed. `hextiledimage` exists for colour only in MaterialX 1.39.5, so height and roughness travel as the red and green of one raw EXR. Hexagons blend with `falloffcontrast` 4: under 1 the blend is soft, and relief averaged across a wide blend comes out flat in bands. Each material’s custom data carries `tat:displacementBoundM`, which a mesh using it sets as `primvars:karma:object:displacebound`. Specular IOR 1.55 (quartz and calcite). Written beside the old file and renamed over it; the last two stay in `surfaces/old/`.
 
 ## The rig (`rig.py`)
 
@@ -98,6 +98,8 @@ Ripples: Bagnold 1941, *The Physics of Blown Sand*; Sharp 1963, *J. Geol.* 71; N
 
 ## Left
 
+- Publish the v2 ground patches (staged in `surfaces/ground/_v2/`, passing the proof), after one change: a 2 cm mesh of 4 million quads, displaced again by Karma, filled the card’s 32 GB in the canyon pictures. The mesh must be coarser (the land’s own grid, about 0.25 m) and carry the patch’s height in its displacement map, or carry no displacement and a normal map.
+- Varnish, streaks, dust and wear are the weathering lane’s layers; the rock materials here stay clean (`varnishCover` 0).
 - Albedo from USGS splib07 spectra convolved to linear Rec.709, replacing the first targets in the recipe.
 - The rest of the canyon mouth’s surfaces: wash gravel, cobble bar, silt with curled cracks, fine rubble, weathered shale, sandstone, marl and gypsum beds, dust on ledges, wind-packed sand; then dune sand, salt crust, cracked salt flat, plaster and mud brick.
 - Rock by its bed: a triplanar material per `bed`, laid along the bedding, varnish, fresh breaks, streaks and salt at the foot.
