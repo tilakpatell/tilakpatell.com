@@ -30,6 +30,12 @@ Every part publishes one USD file into the shared working folder on the desktop 
 | `judge.py` | one sheet a shot: the frame beside its photographs, four crops at 100%, the two charts and the numbers, each photograph measured at the frame’s width; `judge.png` and `judge.json` beside the frame | — |
 | `commons.py` | finds and fetches reference photographs from Wikimedia Commons, free licences only, with their credits | — |
 
+### The smoothness gate
+
+The owner, 17 December 2026: “anything like this weird smoothness should not be like that everything should have textures and stuff and be very good and photorealistic”. So smoothness is not left to the eye alone. The judge’s sheet carries a verdict, `pass` or `FAIL: SMOOTH`, from one number: the frame’s power at the finest sizes (2 to 4 pixels a cycle) over its power at middle sizes (16 to 32 pixels), as a fraction of the median of the same ratio in the shot’s photographs. Under 0.5 fails, whatever else is in the frame.
+
+Render noise looks like fine detail, so a single render cannot be measured this way: one noisy render of a smooth surface scored 8.5 times the photographs’ detail. `render.py --pair` renders the frame twice with different seeds, and the gate keeps only what the two have in common (the real part of one’s spectrum times the other’s conjugate), which takes away about 97% of the noise (`test_metrics.py`). Photographs keep their own sensor noise and JPEG loss, so the bar errs strict on the first and lenient on the second; the eye still decides.
+
 ## The reference photographs
 
 `refs/<shot>/` in the working folder, credited in `refs/credits.json` (title, author, licence, page): three to six a shot, Tunisia first (Tamerza, Tamaghza, Mides, Sidi Bouhlel, Chott el Djerid), and for the ground, sand ripples in the Negev, the reg of Adrar and two desert pavements. Not in git and not on the bucket: they are other people’s photographs, kept only to judge beside.

@@ -35,6 +35,38 @@ class Metrics(unittest.TestCase):
         self.assertGreater(s_white, -0.6)           # white noise is flat
         self.assertLess(s_smooth, s_white - 2)        # blur kills the fine detail
 
+    def test_the_gate_fails_a_blurred_copy_of_a_photograph(self):
+        from scipy.ndimage import gaussian_filter
+        n = 256
+        rough = gaussian_filter(self.rng.random((n, n)), 0.7)
+        soft = gaussian_filter(rough, 2.0)
+        s_rough = metrics.spectrum(grey(rough))['fineShare']
+        s_soft = metrics.spectrum(grey(soft))['fineShare']
+        self.assertEqual(metrics.smooth_gate(s_rough, [s_rough])['verdict'], 'pass')
+        self.assertEqual(metrics.smooth_gate(s_soft, [s_rough, s_rough * 1.1])['verdict'], 'FAIL: SMOOTH')
+
+    def test_render_noise_is_not_taken_for_detail(self):
+        from scipy.ndimage import gaussian_filter
+        n = 256
+        soft = gaussian_filter(self.rng.random((n, n)), 3.0)
+        soft = (soft - soft.min()) / np.ptp(soft)
+        a = soft + self.rng.normal(0, 0.05, soft.shape)
+        b = soft + self.rng.normal(0, 0.05, soft.shape)
+        rough = gaussian_filter(self.rng.random((n, n)), 0.7)
+        one = metrics.spectrum(grey(a))['fineShare']
+        pair = metrics.cross_fine_share(grey(a), grey(b))
+        clean = metrics.spectrum(grey(soft))['fineShare']
+        real = metrics.spectrum(grey(rough))['fineShare']
+        self.assertGreater(one, 1000 * clean)               # one noisy render looks detailed
+        self.assertLess(pair, one / 20)                     # the pair takes nineteen-twentieths of that away
+        self.assertLess(pair, real / 100)                   # and what is left is far under real detail
+
+    def test_the_gate_ignores_brightness_and_contrast(self):
+        img = self.rng.random((128, 128))
+        a = metrics.spectrum(grey(img))['fineShare']
+        b = metrics.spectrum(grey(0.2 + 0.3 * img))['fineShare']
+        self.assertAlmostEqual(a, b, places=9)
+
     def test_a_tiled_texture_repeats_and_noise_does_not(self):
         tile = self.rng.random((32, 32))
         tiled = np.tile(tile, (8, 8))

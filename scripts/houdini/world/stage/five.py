@@ -40,7 +40,7 @@ def main():
     recipe = json.load(open(render.RECIPE))
     frames = []
     for shot in recipe['shots']:
-        argv = [shot, a.light, '--spp', a.spp, '--master', a.master] + (['--label', a.label] if a.label else []) + (['--size', a.size] if a.size else [])
+        argv = [shot, a.light, '--spp', a.spp, '--master', a.master, '--pair'] +(['--label', a.label] if a.label else []) + (['--size', a.size] if a.size else [])
         out = render.main(argv)
         frames.append((shot, os.path.join(out, 'frame.png')))
     path = os.path.join(a.master, 'renders', f'{datetime.date.today().isoformat()}-five-{a.light}' + (f'-{a.label}' if a.label else '') + '.png')

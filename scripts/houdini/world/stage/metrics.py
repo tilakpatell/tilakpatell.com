@@ -60,7 +60,52 @@ def spectrum(img, n=None):
     f = np.arange(radial.size)
     band = (f >= max(2, m // 64)) & (f <= m // 4)
     slope = float(np.polyfit(np.log(f[band]), np.log(radial[band] + 1e-20), 1)[0])
-    return dict(slope=slope, radial=radial[: m // 2].tolist())
+    return dict(slope=slope, radial=radial[: m // 2].tolist(), fineShare=fine_share(radial, m))
+
+
+# the gate: fine detail (2 to 4 px a cycle) against middle detail (16 to 32 px)
+FINE, MID = (0.25, 0.5), (1 / 32, 1 / 16)
+SMOOTH_FLOOR = 0.5
+
+
+def fine_share(radial, m):
+    """Power at the finest sizes over power at middle sizes: scale-free, so a
+    darker or flatter-lit picture is not called smooth for that alone."""
+    radial = np.asarray(radial, np.float64)
+    f = np.arange(radial.size) / m
+    fine = radial[(f >= FINE[0]) & (f < FINE[1])]
+    mid = radial[(f >= MID[0]) & (f < MID[1])]
+    if not fine.size or not mid.size:
+        return float('nan')
+    return float(fine.mean() / max(mid.mean(), 1e-30))
+
+
+def cross_fine_share(img_a, img_b, n=None):
+    """fine_share of what two renders of the same frame with different seeds
+    have in common: the real part of one's spectrum times the other's
+    conjugate keeps the picture and averages the render noise away, so noise
+    is never taken for detail."""
+    a, b = _square(luma(img_a), n), _square(luma(img_b), n)
+    m = a.shape[0]
+    win = np.outer(np.hanning(m), np.hanning(m))
+    fa = np.fft.fftshift(np.fft.fft2((a - a.mean()) * win))
+    fb = np.fft.fftshift(np.fft.fft2((b - b.mean()) * win))
+    p = np.real(fa * np.conj(fb))
+    c = m // 2
+    yy, xx = np.indices(p.shape)
+    r = np.hypot(yy - c, xx - c).astype(int)
+    radial = np.bincount(r.ravel(), p.ravel()) / np.maximum(np.bincount(r.ravel()), 1)
+    return fine_share(np.maximum(radial, 0), m)
+
+
+def smooth_gate(frame_share, ref_shares, floor=SMOOTH_FLOOR):
+    """FAIL when the frame keeps less than `floor` of the photographs' median
+    share of fine detail: soft form, blurred texture, a denoiser's smear."""
+    refs = [s for s in ref_shares if s == s]
+    if not refs or frame_share != frame_share:
+        return dict(verdict='no photographs', ratio=float('nan'))
+    ratio = frame_share / float(np.median(refs))
+    return dict(verdict='pass' if ratio >= floor else 'FAIL: SMOOTH', ratio=float(ratio), floor=floor)
 
 
 def detail(y, sigma=2.0):

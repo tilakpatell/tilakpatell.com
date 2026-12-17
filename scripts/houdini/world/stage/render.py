@@ -37,7 +37,7 @@ RECIPE = os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json')
 LOG = lambda *a: print(f"[{time.strftime('%H:%M:%S')}]", *a, flush=True)
 
 
-def top_layer(stage_rel, shot, setting, width, height, crop=None, limits=(4, 2, 6)):
+def top_layer(stage_rel, shot, setting, width, height, crop=None, limits=(4, 2, 6), seed=1):
     """The render's own layer: the stage under it, the sky's setting, the
     camera and size. crop = (x0, y0, size) as fractions of the frame's width
     and height: a 100% window of the full-size frame."""
@@ -74,6 +74,7 @@ def Scope "Render"
         int karma:global:volumelimit = {volume}
         int karma:global:reflectlimit = {glossy}
         float karma:global:colorlimit = 1000
+        int karma:global:randomseed = {seed}
     }}
 }}
 '''
@@ -97,9 +98,10 @@ def free_card_mb():
         return None
 
 
-def tonemap(exr, png, key_grey=0.18):
+def tonemap(exr, png, key_grey=0.18, scale=None):
     """Auto-exposure on the log-average (as an eye adapts), then the ACES 2.0
-    SDR view of Houdini's OCIO config. No grade: the frame as lit."""
+    SDR view of Houdini's OCIO config. No grade: the frame as lit. `scale`
+    fixes the exposure instead (a pair's second frame takes the first's)."""
     import numpy as np
     import OpenImageIO as oiio
     import PyOpenColorIO as ocio
@@ -107,7 +109,9 @@ def tonemap(exr, png, key_grey=0.18):
     px = oiio.ImageBuf(exr).get_pixels(oiio.FLOAT)[..., :3].copy()
     lum = px @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     key = float(np.exp(np.mean(np.log(np.maximum(lum, 0) + 1e-6))))
-    px *= key_grey / max(key, 1e-9)
+    if scale is None:
+        scale = key_grey / max(key, 1e-9)
+    px *= scale
     cfg = ocio.GetCurrentConfig()
     display = 'sRGB - Display'
     views = list(cfg.getViews(display))
@@ -117,7 +121,7 @@ def tonemap(exr, png, key_grey=0.18):
     proc.applyRGB(flat)
     out = np.clip(flat.reshape(px.shape), 0, 1)
     Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(png)
-    return dict(view=view, logAverage=key, exposureScale=key_grey / max(key, 1e-9))
+    return dict(view=view, logAverage=key, exposureScale=scale)
 
 
 def main(argv=None):
@@ -129,6 +133,7 @@ def main(argv=None):
     ap.add_argument('--spp', type=int, default=None, help='samples a pixel; 64 quick, 512 judge')
     ap.add_argument('--crop', default=None, help='x0,y0,size as fractions: a 100%% window of the full frame')
     ap.add_argument('--denoise', action='store_true', help='also write frame-denoised.png, to compare')
+    ap.add_argument('--pair', action='store_true', help="a second render with another seed (frame-b), so the judge's smoothness gate can tell detail from noise")
     ap.add_argument('--engine', default='xpu', choices=('xpu', 'cpu'))
     ap.add_argument('--label', default='')
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
@@ -155,25 +160,38 @@ def main(argv=None):
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
     out = os.path.join(a.master, 'renders', name)
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, 'render.usda'), 'w', newline='\n') as f:
-        f.write(top_layer('../../stage/tatooine.usda', a.shot, a.light, w, h, crop))
-
+    runs = [('frame', 1)] + ([('frame-b', 2)] if a.pair else [])
+    if not a.pair:
+        for stale in ('frame-b.exr', 'frame-b.png', 'render-b.usda'):
+            if os.path.exists(os.path.join(out, stale)):
+                os.remove(os.path.join(out, stale))
     renderer = 'BRAY_HdKarmaXPU' if a.engine == 'xpu' else 'BRAY_HdKarma'
+    cmds = []
+    for stem, seed in runs:
+        layer = 'render.usda' if stem == 'frame' else 'render-b.usda'
+        with open(os.path.join(out, layer), 'w', newline='\n') as f:
+            f.write(top_layer('../../stage/tatooine.usda', a.shot, a.light, w, h, crop, seed=seed))
+        cmds.append((stem, [os.path.join(HOUDINI_BIN, 'husk.exe'), '--renderer', renderer, '--settings', '/Render/frame',
+                            '--pixel-samples', str(spp), '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
+                            '--make-output-path', layer]))
     exr = os.path.join(out, 'frame.exr')
-    cmd = [os.path.join(HOUDINI_BIN, 'husk.exe'), '--renderer', renderer, '--settings', '/Render/frame',
-           '--pixel-samples', str(spp), '--output', exr, '--verbose', '2', '--make-output-path', 'render.usda']
-    pixels = w * h * (crop[2] ** 2 * w / h if crop else 1)
+    cmd = cmds[0][1]
+    pixels = w * h * (crop[2] ** 2 * w / h if crop else 1) * len(runs)
     minutes = a.minutes or max(1.0, pixels * spp / (3840 * 2160 * 512) * 20)
     big = a.judge or minutes > 2 or pixels > 1920 * 1080
     free = free_card_mb()
-    LOG(f'{name}: {w}x{h}{" crop " + a.crop if crop else ""}, {spp} spp, {renderer}, card free {free} MB, lock {"yes" if big else "no"}')
+    LOG(f'{name}: {w}x{h}{" crop " + a.crop if crop else ""}, {spp} spp, {renderer}, {len(runs)} seed(s), card free {free} MB, lock {"yes" if big else "no"}')
 
     t0 = time.time()
     log_path = os.path.join(out, 'husk.log')
 
     def run():
         with open(log_path, 'w') as lg:
-            return subprocess.call(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT)
+            for stem, c in cmds:
+                code = subprocess.call(c, cwd=out, stdout=lg, stderr=subprocess.STDOUT)
+                if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
+                    return code or 1
+        return 0
 
     if big:
         with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(min(45, max(1, round(minutes)))), log=LOG):
@@ -192,6 +210,8 @@ def main(argv=None):
     LOG(f'rendered in {seconds:.0f}s -> {exr}')
 
     tm = tonemap(exr, os.path.join(out, 'frame.png'))
+    if a.pair:
+        tonemap(os.path.join(out, 'frame-b.exr'), os.path.join(out, 'frame-b.png'), scale=tm['exposureScale'])
     den = None
     if a.denoise:
         dexr = os.path.join(out, 'frame-denoised.exr')

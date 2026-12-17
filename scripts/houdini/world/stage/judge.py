@@ -91,6 +91,13 @@ def judge(render_dir, refs_root, out=None):
     numbers = {'frame': metrics.all_numbers(arr(frame))}
     for f, im in refs:
         numbers[f] = metrics.all_numbers(arr(im))
+    ref_shares = [numbers[f]['spectrum']['fineShare'] for f, _ in refs]
+    pair = os.path.join(render_dir, 'frame-b.png')
+    if os.path.exists(pair):
+        share = metrics.cross_fine_share(arr(frame), arr(load(pair)))
+        gate = metrics.smooth_gate(share, ref_shares)
+    else:
+        gate = dict(verdict='no pair: render with --pair', ratio=float('nan'))
 
     # layout: the frame and the photographs on top, crops, charts, the numbers
     top_h = 540
@@ -105,6 +112,9 @@ def judge(render_dir, refs_root, out=None):
     x = 0
     sheet.paste(fr, (0, 0))
     d.text((6, 4), f"ours: {shot} / {st['light']}  {st['width']}x{st['height']} {st['spp']}spp  commit {str(st.get('commit'))[:10]}", fill=COLOURS[0])
+    bad = gate['verdict'] != 'pass'
+    d.rectangle([0, top_h - 34, fr.width, top_h], fill=(170, 20, 20) if bad else (20, 110, 40))
+    d.text((8, top_h - 26), f"{gate['verdict']}: fine detail {gate['ratio']:.2f} of the photographs' (floor {metrics.SMOOTH_FLOOR})", fill=(255, 255, 255))
     x = fr.width + 10
     for i, (f, t) in enumerate(thumbs[:3]):
         sheet.paste(t, (x, 0))
@@ -128,7 +138,8 @@ def judge(render_dir, refs_root, out=None):
     out = out or os.path.join(render_dir, 'judge.png')
     sheet.save(out)
     with open(os.path.join(render_dir, 'judge.json'), 'w') as f:
-        json.dump({k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope']} for k, v in numbers.items()}, f, indent=1)
+        json.dump(dict(gate=gate, images={k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope'], 'fineShare': v['spectrum']['fineShare']} for k, v in numbers.items()}), f, indent=1)
+    numbers['_gate'] = gate
     return out, numbers
 
 
@@ -139,8 +150,10 @@ def main():
     ap.add_argument('--out', default=None)
     a = ap.parse_args()
     out, numbers = judge(a.render_dir, a.refs, a.out)
+    gate = numbers.pop('_gate')
     for k, v in numbers.items():
-        print(f'{k[:44]:44s} {summary(v)}')
+        print(f'{k[:44]:44s} {summary(v)}  fine share {v["spectrum"]["fineShare"]:.2e}')
+    print(f"gate: {gate['verdict']} ({gate['ratio']:.2f} of the photographs' fine detail)")
     print(out)
 
 
