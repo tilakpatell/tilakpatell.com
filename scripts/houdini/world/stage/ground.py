@@ -230,6 +230,23 @@ def write(master, place):
 
     # the binding and the three displacement settings, on the land and on its wall
     # meshes; the walls carry no masks, so they are marked rock, all over
+    # the walls get a copy with no displacement: diced, nine 120 m boxes already at
+    # 0.2 m filled the card's 32 GB (17 Dec); and the walk patch's displacement is cut
+    # (with it husk sat 25 minutes on one thread, without it walk rendered in 127 s)
+    flat = mpath.GetParentPath().AppendChild(f'ground_{tile}_walls')
+    Sdf.CopySpec(lay, mpath, lay, flat)
+    fm = lay.GetPrimAtPath(flat)
+    for prop in list(fm.properties):
+        if 'displacement' in prop.name and prop.name.startswith('outputs:'):
+            fm.RemoveProperty(prop)
+    Sdf.CreatePrimInLayer(lay, '/World/Looks')
+    for cut in ('ground_walk',):
+        pm = Sdf.CreatePrimInLayer(lay, f'/World/Looks/{cut}')
+        if pm.specifier != Sdf.SpecifierDef:
+            pm.specifier = Sdf.SpecifierOver
+        for out in ('outputs:mtlx:displacement', 'outputs:displacement'):
+            o = Sdf.AttributeSpec(pm, out, Sdf.ValueTypeNames.Token)
+            o.connectionPathList.ClearEditsAndMakeExplicit()
     Sdf.CreatePrimInLayer(lay, '/World/Land').specifier = Sdf.SpecifierOver
     walls = land_walls(master, place)
     for path in [f'/World/Land/{tile}'] + walls:
@@ -240,8 +257,8 @@ def write(master, place):
         land.specifier = Sdf.SpecifierOver
         land.SetInfo('apiSchemas', Sdf.TokenListOp.Create(prependedItems=['MaterialBindingAPI']))
         r = Sdf.RelationshipSpec(land, 'material:binding')
-        r.targetPathList.Prepend(mpath)
-        for name, t, v in (('primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int, 1),
+        r.targetPathList.Prepend(flat if path in walls else mpath)
+        for name, t, v in (('primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int, 0 if path in walls else 1),
                            ('primvars:karma:object:dicingquality', F, 1.0),
                            ('primvars:karma:object:displacebound', F, round(bound * 1.1, 4))):
             Sdf.AttributeSpec(land, name, t).default = v
