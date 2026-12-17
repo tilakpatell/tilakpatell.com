@@ -37,7 +37,7 @@
   },
   "cloth": {
     "chroma": [1.25, 0.72],
-    "lum": 0.3,
+    "lum": 0.2,
     "why": "ours: sacking bleached by the suns, paler and less red than the scan (hessian_230, 1.41 / 0.53, lum 0.19)"
   },
   "vaporator": {
@@ -55,6 +55,20 @@
     {"name": "street_back", "eye": [6.0, 1.7, 44.0], "look": [2.0, 2.0, -20.0], "mm": 28, "note": "down the main street from the cantina square, the other way: ours"},
     {"name": "district_high", "eye": [-55.0, 40.0, -45.0], "look": [8.0, 0.0, 30.0], "mm": 28, "note": "40 m over the south-west of the first district, the street and the cantina in front: ours"}
   ],
+  "bays": {
+    "why": "the game's own docking bays at their true size: the Falcon's bay (dockingbay_01: 62 m across, its floor 8.56 m below the street, as placed in the level) for plan bays of 24 m radius and more, the round pit (moseisley_dockingbay_01a: 35 m across, 13.1 m deep, rim at street level) for the rest. Plan houses within the piece's radius and 1.5 m are not built",
+    "large_from_radius": 24.0,
+    "large": {"pieces": ["dockingbay_01_mesh", "dockingbay_01_floor_mesh", "dockingbay_01_interior_a_mesh", "dockingbay_01_floor_landingpad_mesh"], "radius": 31.0, "depth": 8.56, "y": -8.56},
+    "small": {"pieces": ["moseisley_dockingbay_01a_mesh"], "radius": 17.6, "depth": 13.14, "y": 0.0}
+  },
+  "bucket_houses": {
+    "why": "a plan house outside the street cameras' sight becomes the game's own house when one of its size (within 15% on both sides) and kind of roof exists; else our own house stands",
+    "tolerance": 0.15,
+    "dome": ["moseisley_dome_01a_mesh", "moseisley_dome_02a_mesh", "moseisley_dome_03a_mesh"],
+    "flat": ["moseisley_house_02a_mesh", "moseisley_house_02b_mesh", "moseisley_house_02c_mesh", "moseisley_house_02d_mesh", "moseisley_house_02f_mesh",
+             "moseisley_house_02h_mesh", "moseisley_house_02i_mesh", "moseisley_house_02j_mesh", "house_01a_mesh", "moseisley_house_04_mesh"],
+    "terrace": ["moseisley_house_03a_mesh", "house_01a_mesh", "junkyardhouse_01_mesh"]
+  },
   "landmarks": [
     {
       "id": "cantina",

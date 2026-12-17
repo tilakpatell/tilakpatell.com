@@ -46,9 +46,12 @@ BANDS = [  # (cell m, amplitude m, seed)
 
 
 class Ground:
-    def __init__(self, plan):
+    def __init__(self, plan, bay_over=None):
+        """bay_over: {bay id: (radius, depth)} for bays whose pit is the game's own piece (the pit is
+        cut a little deeper than the piece's floor, so the piece's floor is what shows)."""
         self.plan = plan
-        self.bays = plan.get('bays', [])
+        self.bays = [dict(b, radius=bay_over[b['id']][0], depth=bay_over[b['id']][1] + 0.4) if bay_over and b['id'] in bay_over else b
+                     for b in plan.get('bays', [])]
         self.wreck = plan.get('wreck', {}).get('centre', [-230.0, 260.0])
 
     def base(self, x, z, fine=True):

@@ -311,7 +311,8 @@ def main():
     plan = json.load(open(f'{M}/plan.json', encoding='utf-8'))
     things = {t['id']: t for t in json.load(open(f'{M}/things.json', encoding='utf-8'))}
     places = json.load(open(f'{M}/work/cast-places.json', encoding='utf-8'))['places']
-    g = ground.Ground(plan)
+    import make_houses as mh0
+    g = ground.Ground(plan, mh0.bay_specs(plan, rec)[1])
     props = {}
     for kind, (scans, _) in KINDS.items():
         for s in scans:

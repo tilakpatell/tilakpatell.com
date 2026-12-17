@@ -18,7 +18,15 @@ OUT = r'C:/Users/tilak/tatooine-master/town/work/game'
 NAMES = ['cantina_01_interior_01_mesh', 'cantina_interiorfloor_01_mesh', 'cantina_01_exterior_01_mesh', 'cantina_01_dome_01_mesh',
          'cantina_dometrim_01_mesh', 'cantina_doortrim_01_mesh', 'moseisley_tower_01a_mesh', 'moseisley_tower_02a_mesh',
          'moseisley_tower_03a_mesh', 'moseisley_tower_05_mesh', 'moseisley_tower_06a_mesh', 'moseisley_tower_top_01_mesh',
-         'moseisley_tower_top_02_mesh', 'moseisley_tower_top_03_mesh']
+         'moseisley_tower_top_02_mesh', 'moseisley_tower_top_03_mesh',
+         # docking bays: the Falcon's (dockingbay_01, 62 m, floor 8.6 m down) and the round pit (35 m, 13 m deep)
+         'dockingbay_01_mesh', 'dockingbay_01_floor_mesh', 'dockingbay_01_interior_a_mesh', 'dockingbay_01_floor_landingpad_mesh',
+         'dockingbay_gate_01_mesh', 'moseisley_dockingbay_01a_mesh',
+         # houses that stand where a plan house of their size and roof stands
+         'moseisley_house_02a_mesh', 'moseisley_house_02b_mesh', 'moseisley_house_02c_mesh', 'moseisley_house_02d_mesh',
+         'moseisley_house_02f_mesh', 'moseisley_house_02h_mesh', 'moseisley_house_02i_mesh', 'moseisley_house_02j_mesh',
+         'moseisley_dome_01a_mesh', 'moseisley_dome_02a_mesh', 'moseisley_dome_03a_mesh', 'house_01a_mesh', 'moseisley_house_03a_mesh',
+         'moseisley_house_04_mesh', 'junkyardhouse_01_mesh']
 
 
 def main():
