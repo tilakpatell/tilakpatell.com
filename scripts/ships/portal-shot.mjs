@@ -156,6 +156,24 @@ try {
     for (const at of AT) {
       await runTo(at);
       await page.screenshot({ path: name(at), timeout: 300000, animations: 'allow' });
+      // (beside each picture: every light that is on and how far from the camera, the tone mapping, the HUD's notes:
+      // what lit the cruiser white on Low in the before set, "Missile shaken off" on the screen each time)
+      const lit = await page
+        .evaluate(() => {
+          const d = window.__universeDebug ?? window.__CURVE__;
+          if (!d?.scene || !d?.camera) return null;
+          const lights = [];
+          const p = d.camera.position.clone();
+          d.scene.traverse((o) => {
+            if (!o.isLight || !o.visible || !(o.intensity > 0)) return;
+            const w = o.getWorldPosition(p.clone());
+            lights.push({ kind: o.type, name: o.name, intensity: +o.intensity.toFixed(3), colour: o.color.getHexString(), reach: o.distance ?? null, fromCamera: +w.distanceTo(d.camera.position).toFixed(4) });
+          });
+          const hud = [...document.querySelectorAll('[class*=hud] *, [class*=Hud] *')].map((e) => e.childElementCount === 0 && e.textContent.trim()).filter((t) => t && /missile|shaken|hit|shield/i.test(t));
+          return { toneMapping: d.renderer?.toneMapping, exposure: d.renderer?.toneMappingExposure, lights: lights.sort((a, b) => b.intensity - a.intensity).slice(0, 16), hud: [...new Set(hud)].slice(0, 8) };
+        })
+        .catch(() => null);
+      if (lit) writeFileSync(name(at).replace(/\.png$/, '.json'), JSON.stringify(lit, null, 1));
       const seen = await inGame().catch(() => ({ ok: false }));
       console.log(`${name(at)} at ${Math.round(ran)} ms of the game's${seen.ok ? '' : ` NOT THE GAME: ${JSON.stringify(seen)}`}`);
     }

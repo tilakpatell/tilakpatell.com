@@ -91,7 +91,26 @@ try {
       const m = Array.isArray(o.material) ? o.material[0] : o.material;
       out.push({ path: path.join(' < '), kind: o.type, share: +share.toFixed(2), dist: +dist.toFixed(3), r: +r.toFixed(3), blending: m?.blending, colour: m?.color?.getHexString?.(), map: Boolean(m?.map), toneMapped: m?.toneMapped, opacity: m?.opacity, shader: m?.type });
     });
-    return { cam: cam.position.toArray().map((x) => +x.toFixed(2)), ship: [d.state.ship.x, d.state.ship.y, d.state.ship.z].map((x) => +x.toFixed(2)), hud: document.body.innerText.includes('shaken off'), out: out.sort((a, b) => b.share - a.share).slice(0, 40) };
+    // the ship's own materials, and what lights it (the cruiser draws white on Low: what is past white?)
+    const sp = new V(d.state.ship.x, d.state.ship.y, d.state.ship.z);
+    const mats = new Map();
+    const lights = [];
+    d.scene.traverse((o) => {
+      if (o.isLight && o.visible && o.intensity > 0) {
+        o.getWorldPosition(p);
+        lights.push({ name: o.name || o.type, kind: o.type, intensity: +o.intensity.toFixed(3), dist: +p.distanceTo(sp).toFixed(3), colour: o.color.getHexString(), range: o.distance ?? null });
+      }
+      if (!o.isMesh || !o.visible) return;
+      o.getWorldPosition(p);
+      if (p.distanceTo(sp) > 0.4) return;
+      for (const m of [o.material].flat()) {
+        if (!m || mats.has(m.uuid)) continue;
+        mats.set(m.uuid, { mesh: o.name, type: m.type, colour: m.color?.getHexString?.(), emissive: m.emissive?.getHexString?.(), emissiveIntensity: m.emissiveIntensity, envMapIntensity: m.envMapIntensity, env: Boolean(m.envMap), toneMapped: m.toneMapped, roughness: m.roughness, metalness: m.metalness, blending: m.blending, defines: Object.keys(m.defines ?? {}).join(' ') });
+      }
+    });
+    const r = d.renderer;
+    const look = { toneMapping: r.toneMapping, exposure: r.toneMappingExposure, outputColorSpace: r.outputColorSpace, lights: lights.sort((a, b) => a.dist - b.dist).slice(0, 12), shipMats: [...mats.values()].slice(0, 30) };
+    return { look, cam: cam.position.toArray().map((x) => +x.toFixed(2)), ship: [d.state.ship.x, d.state.ship.y, d.state.ship.z].map((x) => +x.toFixed(2)), hud: document.body.innerText.includes('shaken off'), out: out.sort((a, b) => b.share - a.share).slice(0, 40) };
   }, HIDE);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${prefix}-${scene}-${LEVEL}${HIDE.length ? '-hid' : ''}.png` });
