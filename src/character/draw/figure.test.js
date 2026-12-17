@@ -125,6 +125,10 @@ describe('the drawn body, headless', () => {
     const f = await figure()
     for (const r of ['walk', 'run', 'sprint', 'walkBack', 'runBack', 'walkLeft', 'runLeft', 'walkRight', 'runRight']) expect(f.clips[r].speed, r).toBeGreaterThan(0.3)
     expect(f.clips.walk.speed).toBeLessThan(f.clips.run.speed)
+    expect(f.clips.run.speed).toBeLessThan(f.clips.sprint.speed)
+    // each the nearest to its speed: a walk's 1.4, a run's 3.4
+    expect(Math.abs(f.clips.walk.speed - 1.4)).toBeLessThan(0.2)
+    expect(Math.abs(f.clips.run.speed - 3.4)).toBeLessThan(0.3)
     expect(f.ankle).toBeGreaterThan(0.04)
     expect(f.ankle).toBeLessThan(0.2)
   })

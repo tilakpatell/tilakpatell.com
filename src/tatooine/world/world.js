@@ -18,6 +18,7 @@ import { fly, lookDirection, walk, WALK } from './view.js'
 const SKY = import.meta.glob('../sky/light.js')
 const LIFE = import.meta.glob('../life/draw.js')
 const SKY_STATE = import.meta.glob('../sky/state.js')
+const PATH = import.meta.glob('../path/walk.js')
 
 function standInLight(scene) {
   const sun = new THREE.DirectionalLight(0xfff1dc, 3.2)
@@ -98,6 +99,7 @@ export async function createTatooineWorld({ canvas, view }) {
     : null
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }
+  const path = /[?&]path\b/.test(location.hash) && PATH['../path/walk.js'] ? (await PATH['../path/walk.js']()).createPath({ scene, camera, canvas, ground, light, quality: view.quality, state }) : null
   const keys = new Set()
   const at = [0, 0, 0, 0]
   const sampleAt = (x, z) => ground.sample(x, z)
@@ -165,14 +167,15 @@ export async function createTatooineWorld({ canvas, view }) {
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
-    if (state.mode === 'walk') {
+    if (path) path.update(dt)
+    else if (state.mode === 'walk') {
       const s = walk(state, keys, dt, sampleAt)
       state.x = s.x
       state.z = s.z
       state.stride = s.stride
       state.bob = s.bob
     } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
-    place()
+    if (!path) place()
     const t = worldTime()
     light.update(t, dt)
     life?.update(t, dt, camera, light.state, light.heat)
@@ -192,6 +195,7 @@ export async function createTatooineWorld({ canvas, view }) {
       canvas.removeEventListener('pointerdown', press)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
+      path?.dispose()
       life?.dispose()
       props?.dispose()
       light.dispose?.()

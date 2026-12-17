@@ -22,7 +22,7 @@ export function allowed(file, spec) {
   if (spec.startsWith('node:') || spec === 'vitest') return /\.test\.m?js$/.test(file)
   if (!spec.startsWith('.')) return false
   const target = relative(src, resolve(dirname(file), spec))
-  return target.startsWith('tatooine/') || target.startsWith('tatooine\\') || /^astra[/\\][^/\\]+\.js$/.test(target)
+  return target.startsWith('tatooine/') || target.startsWith('tatooine\\') || /^astra[/\\][^/\\]+\.js$/.test(target) || /^character[/\\]/.test(target)
 }
 
 describe('the Tatooine import fence', () => {

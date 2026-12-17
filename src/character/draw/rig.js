@@ -31,8 +31,10 @@ const clip = (file, loop = true) => Object.freeze({ url: `${MESHY_CLIPS}/${file}
 export const ROLES = Object.freeze({
   idle: clip('rick-idle'),
   walk: Object.freeze({ url: `${FOLK}/quill-walk.glb`, loop: true }),
-  run: clip('rick-run'),
-  sprint: clip('ual-sprint'),
+  // by what they measure on the figure, not their names: the pack's sprint covers 3.5 m/s at
+  // its own rate (a run's 3.4), Rick's run 4.6 (the nearest to a sprint's 6)
+  run: clip('ual-sprint'),
+  sprint: clip('rick-run'),
   walkBack: clip('act-walk.back'),
   runBack: clip('ual-jog.back'),
   walkLeft: clip('ual-walk.left'),
