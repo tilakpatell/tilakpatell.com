@@ -173,12 +173,17 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
       return state;
     },
     lights: () => lightsOf(nozzles, kind, level).map((l, i) => ({ ...l, strength: l.strength * (uniforms.uBankDim.value[i] ?? 1) })),
-    // A part of the model that glows with the engines without being a nozzle's inside (the part the X-wing's file
-    // lays across each mouth): its own emissive, in its own colour, from `idle` with the engines out to `full`
-    // at full thrust, by the bank's glow, so it spools and cools with it.
+    // A part the model's file lays across a mouth (the X-wing's): drawn as the hot gas between the throat and the
+    // mouth (nozzleGlow.js's uBankHaze), brightest down the axis and as bright as the throat, not as a flat pane of
+    // its own emissive (at boost that was a pink-white disc over each bell, hiding the throat and its vanes). Its own
+    // emissive still follows the glow from `idle` to `full`, for a shader that has not taken the bank.
     follow(material, idle, full) {
       followers.push({ material, idle, full });
       material.emissiveIntensity = idle + (full - idle) * state.glow;
+      if (!material.userData.engineHaze) {
+        material.userData.engineHaze = true;
+        material.needsUpdate = true;
+      }
     },
     set(next) {
       level = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
