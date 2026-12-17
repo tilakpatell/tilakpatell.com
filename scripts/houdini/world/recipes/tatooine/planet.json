@@ -545,7 +545,7 @@
         320
       ],
       "heightM": 500,
-      "coneM": 350,
+      "coneM": 0,
       "coneWidth": 0.22
     },
     "reliefKm": 150,
@@ -770,7 +770,7 @@
       }
     },
     "streaks": {
-      "amp": 0.1,
+      "amp": 0.03,
       "sizeKm": 6,
       "stepKm": 4
     },

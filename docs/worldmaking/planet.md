@@ -74,6 +74,7 @@ In `C:\Users\tilak\tatooine-master\planet\`:
   - Faces and (s, t) as `cubeface.js`; cell-centred; row 0 is t = −1.
   - The fields: `height`, `sand` (m), `salt`, `flow` (log₁₀ m²), `province`, `dune`, `rdp_dp`, `bed`, `slope`, `wind_east`, `wind_north` (the mean of the two seasons), `wind1_*` and `wind2_*` (each season's), `drift_east`, `drift_north` (the resultant drift: the way the sand goes), `old_sea`, `sea_depth` (m), `rock`, `ranges`, `basalt`, `relief` (m above the 150 km mean).
   - `meta.json` adds, for the 4096 map, the region's centre, its datum and the seam's numbers.
+  - Every `meta.json` carries a manifest (`manifest.py`): the recipe's sha256, every tool's, the inputs' meta files', the versions of Python, numpy, numba and scipy, the machine, and each output's sha256 and size. The same manifest means the same map.
 
 ## How it is checked
 
@@ -116,6 +117,8 @@ On the desktop (16 cores, numba; no graphics card), 17 December 2026:
   - the clouds are clustered puffs, about 3.5% of the disc. Thresholding plain noise had made thin curly threads, which read as hair;
   - the shot `canon` is lit from one side, as the film's is.
   - Still short at 100%: below about 5 km the basins are smooth, the cloud edges come from noise, and the limb's blue is thinner than the film's.
+- **A pale line along the cube's seams, seen from orbit.** The face-edge cells held 4 to 14 times the sand of the cells beside them (237 m against 17 m at 2048; one edge cell in ten over 600 m). The routing is conserved and right for a steady wind, but under the real winds an edge cell's inflow spreads to 1.3 where the interior's stays under 1.1, and over a thousand hops that piles a ridge one cell wide. Until the transport is rewritten without seams, a seam cell's sand is held to its neighbours' median (about half of them are).
+- **Volcanic cones read as stamped rings.** They are ours, not the sources', so they are left out (`volcanic.coneM` 0); the low basalt shields stay.
 - **The region's provinces did not land at first.** The kinds were brought up to 4096 by an index that left the array not contiguous, so writing through a flattened view wrote into a copy. The sand and salt, made another way, landed. Now the kinds are made contiguous.
 - **No escarpment anywhere, at any size.** The threshold was 4°, and the steepest 0.1% of 4 km samples is 1.4°. The map was also too flat below 80 km: its fine relief was 40 m spread over five octaves, so about 2.5 m at 5 km. The dissection step and the escarpment's share replace both.
 - **The region's kinds stopped at a square.** Its sand sea ended in a straight line where the planet said bedded rock. Its sand is now carried out as its height is.

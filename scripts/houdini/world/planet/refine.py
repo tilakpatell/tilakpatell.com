@@ -249,6 +249,8 @@ def main():
         "heightRangeM": [float(h.min()), float(h.max())],
         "seconds": round(time.time() - T0, 1),
     })
+    from manifest import manifest
+    meta["manifest"] = manifest(a.recipe, out, (a.coarse, a.region))
     (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     log("done")
 

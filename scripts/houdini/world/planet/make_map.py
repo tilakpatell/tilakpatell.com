@@ -270,6 +270,19 @@ def main():
         Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, rev, np.float32(Sd["rate"]))
     B += Q
     sand_m = (B / max(supply.mean(), 1e-9) * Sd["meanDepthM"]).astype(np.float32)
+    # a known fault: the hop-by-hop routing converges slightly along the cube's seams (the edge cells'
+    # inflow spreads to 1.3 where the interior's stays under 1.1), and over a thousand hops that piles
+    # sand into ridges one cell wide. Until the transport is rewritten, a seam cell's sand is held to
+    # its neighbours' median
+    face = np.arange(len(sand_m)) // (N * N)
+    seam = np.any((nbr >= 0) & (nbr // (N * N) != face[:, None]), axis=1)
+    si = np.nonzero(seam)[0]
+    nb = nbr[si]
+    vals = np.where(nb >= 0, sand_m[np.maximum(nb, 0)], np.nan)
+    med = np.nanmedian(vals, axis=1).astype(np.float32)
+    piled = sand_m[si] > med
+    sand_m[si] = np.minimum(sand_m[si], med)
+    log(f"seams: {piled.mean() * 100:.0f}% of {len(si):,} seam cells held to their neighbours' median")
     # an erg's edge: sand sheets and streaks thin out over tens of kilometres beyond it
     sheet = causes.smooth_km(sand_m, N, cell_km, Sd["sheetKm"], nbr)
     sand_m = np.maximum(sand_m, Sd["sheetShare"] * sheet).astype(np.float32)
@@ -335,6 +348,8 @@ def main():
         "shares": {names[k]: round(float((prov == k).mean()), 4) for k in names},
         "seconds": round(time.time() - T0, 1),
     }
+    from manifest import manifest
+    meta["manifest"] = manifest(args.recipe, out, ())
     (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     log("shares:", meta["shares"])
     log("done")
