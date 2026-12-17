@@ -62,19 +62,27 @@ def stage_usda(layers):
                       '    upAxis = "Y"', '    subLayers = [', f'        {subs}', '    ]', ')', ''])
 
 
+def publish(master, place):
+    """Write stage/tatooine.usda and stage/layers.json together, from what exists now."""
+    layers = choose(master, place)
+    path = os.path.join(master, 'stage', 'tatooine.usda')
+    tmp = path + '.new.usda'
+    with open(tmp, 'w', newline='\n') as f:
+        f.write(stage_usda(layers))
+    os.replace(tmp, path)
+    lj = os.path.join(master, 'stage', 'layers.json')
+    with open(lj + '.new', 'w') as f:
+        json.dump([dict(part=p, path=q, kind=k) for p, q, k in layers], f, indent=1)
+    os.replace(lj + '.new', lj)
+    return layers
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
     a = ap.parse_args()
-    layers = choose(a.master, a.place)
-    path = os.path.join(a.master, 'stage', 'tatooine.usda')
-    tmp = path + '.new.usda'
-    with open(tmp, 'w', newline='\n') as f:
-        f.write(stage_usda(layers))
-    os.replace(tmp, path)
-    with open(os.path.join(a.master, 'stage', 'layers.json'), 'w') as f:
-        json.dump([dict(part=p, path=q, kind=k) for p, q, k in layers], f, indent=1)
+    layers = publish(a.master, a.place)
     for part, p, kind in layers:
         print(f'{part:12s} {kind:9s} {p}')
 

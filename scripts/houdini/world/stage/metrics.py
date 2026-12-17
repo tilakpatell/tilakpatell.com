@@ -99,12 +99,18 @@ def cross_fine_share(img_a, img_b, n=None):
 
 
 FLAT_LIMIT = 0.15          # PLAN.md: more than 15% of the ground and rock flat fails
-TILES_ACROSS = 48
+TILES_ACROSS = 30          # 32 px tiles on a 960 frame, as the manager measures
 
 
-def _highpass(L, sigma=1.5):
+def _linear_luma(img):
+    a = np.where(img[..., :3] <= 0.04045, img[..., :3] / 12.92, ((img[..., :3] + 0.055) / 1.055) ** 2.4)
+    return a @ np.array([0.2126, 0.7152, 0.0722])
+
+
+def _highpass(L, scale=1.0):
+    """Contrast at about 3 to 8 pixels (of a 960 frame): a 1.2 px blur less a 4 px one."""
     from scipy.ndimage import gaussian_filter
-    return L - gaussian_filter(L, sigma)
+    return gaussian_filter(L, 1.2 * scale) - gaussian_filter(L, 4.0 * scale)
 
 
 def sky_tiles(img, n):
@@ -125,29 +131,37 @@ def tile_detail(img, n, pair=None):
     """Fine contrast in each n x n tile: the high-passed luma's spread over
     the tile's mean luma. With `pair` (a second render, another seed) only
     what both share counts, so render noise is not taken for detail."""
-    L = luma(img)
+    L = _linear_luma(img)
     h, w = L.shape
     rows, cols = h // n, w // n
     tiles = lambda A: A[:rows * n, :cols * n].reshape(rows, n, cols, n)
-    a = tiles(_highpass(L))
+    scale = w / 960
+    a = tiles(_highpass(L, scale))
     mean = tiles(L).mean(axis=(1, 3))
     if pair is None:
         spread = a.std(axis=(1, 3))
     else:
-        b = tiles(_highpass(luma(pair)))
+        b = tiles(_highpass(_linear_luma(pair), scale))
         cov = (a * b).mean(axis=(1, 3)) - a.mean(axis=(1, 3)) * b.mean(axis=(1, 3))
         spread = np.sqrt(np.maximum(cov, 0))
-    return spread / (mean + 0.02)
+    return spread / np.maximum(mean, 1e-3)
 
 
-FLAT_FLOOR = 0.02          # fine contrast under this is flat: set from the photographs (assembly.md)
+FLAT_FLOOR = 0.02          # contrast under this is flat (the manager's measure; assembly.md)
 
 
-def flat_share(img, pair=None, floor=FLAT_FLOOR, across=TILES_ACROSS):
-    """Share of the ground-and-rock tiles that are flat, and how many tiles counted."""
+def flat_share(img, pair=None, floor=FLAT_FLOOR, across=TILES_ACROSS, depth=None):
+    """Share of the ground-and-rock tiles that are flat, and how many tiles counted.
+    `depth` (metres, inf for sky, the frame's size) marks the sky exactly; else
+    the sky is told by colour."""
     n = max(8, img.shape[1] // across)
     d = tile_detail(img, n, pair)
-    sky = sky_tiles(img, n)
+    if depth is not None:
+        rows, cols = d.shape
+        far = ~np.isfinite(depth) | (depth > 1e6)
+        sky = far[:rows * n, :cols * n].reshape(rows, n, cols, n).mean(axis=(1, 3)) > 0.5
+    else:
+        sky = sky_tiles(img, n)
     land = ~sky
     if not land.any():
         return dict(share=float('nan'), tiles=0, verdict='no ground')

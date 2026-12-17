@@ -93,7 +93,7 @@ def save_srgb(path, rgb, size=None):
     img.save(path)
 
 
-def grid_mesh(stage, prim_path, H, x0, z0, step, sink=None):
+def grid_mesh(stage, prim_path, H, x0, z0, step, sink=None, hole=None):
     """A mesh over heights H (rows north first, corner-aligned), its st over
     [0, 1] with v = 1 at the north edge, smooth normals from the heights."""
     from pxr import UsdGeom, Vt, Sdf, Gf
@@ -112,14 +112,20 @@ def grid_mesh(stage, prim_path, H, x0, z0, step, sink=None):
     P = np.stack([E, Y, -N], -1).reshape(-1, 3).astype(np.float32)
     r, c = np.meshgrid(np.arange(n - 1), np.arange(n - 1), indexing='ij')
     i0 = (r * n + c).ravel()
-    idx = np.stack([i0, i0 + n, i0 + n + 1, i0 + 1], -1).ravel().astype(np.int32)
+    quads = np.stack([i0, i0 + n, i0 + n + 1, i0 + 1], -1)
+    if hole is not None:
+        # no face over the hole's window: another tile's land is there, and
+        # this one's heights need not agree with it
+        inside = ((E > hole['x0']) & (E < hole['x0'] + hole['size']) & (N > hole['z0']) & (N < hole['z0'] + hole['size'])).ravel()
+        quads = quads[~inside[quads].any(axis=1)]
+    idx = quads.ravel().astype(np.int32)
     u = (cols / (n - 1)).astype(np.float32)
     U, V = np.meshgrid(u, 1 - u)
     st = np.stack([U, V], -1).reshape(-1, 2).astype(np.float32)
     mesh = UsdGeom.Mesh.Define(stage, prim_path)
     mesh.CreateSubdivisionSchemeAttr('none')
     mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
-    mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full((n - 1) ** 2, 4, np.int32)))
+    mesh.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(quads), 4, np.int32)))
     mesh.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(idx))
     mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(nrm.reshape(-1, 3).astype(np.float32)))
     mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
@@ -218,7 +224,7 @@ def land(tile, region, out, sink_window=None):
 
     def write_region(p):
         st = new_stage(p)
-        mesh = grid_mesh(st, '/World/Land/region', sub, -rsize / 2, -rsize / 2, step, sink=sink)
+        mesh = grid_mesh(st, '/World/Land/region', sub, -rsize / 2, -rsize / 2, step, sink=None if sink_window else sink, hole=sink_window)
         bind(mesh.GetPrim(), plain_look(st, '/World/Looks/standin_region', 'region_albedo.png'))
         st.GetRootLayer().Save()
     publish(os.path.join(out, 'land_region.usdc'), write_region)

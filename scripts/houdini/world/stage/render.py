@@ -75,6 +75,38 @@ def Scope "Render"
         int karma:global:reflectlimit = {glossy}
         float karma:global:colorlimit = 1000
         int karma:global:randomseed = {seed}
+        rel products = </Render/frame/product>
+    }}
+}}
+
+over "Render"
+{{
+    over "frame"
+    {{
+        def RenderProduct "product"
+        {{
+            rel orderedVars = [</Render/frame/vars/C>, </Render/frame/vars/depth>]
+        }}
+        def Scope "vars"
+        {{
+            def RenderVar "C"
+            {{
+                uniform string sourceName = "C.*[LO]"
+                uniform token sourceType = "lpe"
+                uniform token dataType = "color4f"
+                string driver:parameters:aov:name = "C"
+                string driver:parameters:aov:husk:name = "C"
+                token driver:parameters:aov:husk:format = "color4f"
+                bool driver:parameters:aov:husk:multiSampled = 1
+            }}
+            def RenderVar "depth"
+            {{
+                uniform string sourceName = "Pz"
+                uniform token sourceType = "raw"
+                uniform token dataType = "float"
+                string driver:parameters:aov:name = "depth"
+            }}
+        }}
     }}
 }}
 '''
@@ -90,6 +122,64 @@ def git_commit():
 
 
 THREADS = 4
+WEATHER_BRANCH = 'origin/claude/tatooine-weather-75edea'
+CAMERA_PY = 'scripts/houdini/world/sky/camera.py'
+RENDER_SCALE = 2.0 ** -13      # the sky's lights carry an exposure of -13 (tat-weather's sky_usd.py)
+
+
+def weather_camera(master):
+    """tat-weather's camera.py, the lane's one camera response: from this tree
+    when it has it, else from weather's branch (copied into stage/.camera/),
+    with where it came from."""
+    import importlib.util
+    repo = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))
+    path = os.path.join(repo, *CAMERA_PY.split('/'))
+    source = 'tree'
+    if not os.path.exists(path):
+        d = os.path.join(master, 'stage', '.camera')
+        os.makedirs(d, exist_ok=True)
+        try:
+            commit = subprocess.check_output(['git', '-C', repo, 'rev-parse', WEATHER_BRANCH], text=True).strip()
+            text = subprocess.check_output(['git', '-C', repo, 'show', f'{WEATHER_BRANCH}:{CAMERA_PY}'], text=True, encoding='utf-8')
+        except Exception:
+            return None, None
+        path = os.path.join(d, 'camera.py')
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+        source = f'{WEATHER_BRANCH} {commit[:10]}'
+    spec = importlib.util.spec_from_file_location('weather_camera', path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod, source
+
+
+def develop(exr, png, master, setting, depth_npy=None):
+    """The frame through the lane's one camera response (tat-weather's): Daylight
+    white balance, an incident meter on the setting's level illuminance, a
+    photographic tone. Falls back to tonemap() when weather's file cannot be had."""
+    import numpy as np
+    import OpenImageIO as oiio
+    from PIL import Image
+    buf = oiio.ImageBuf(exr)
+    px = buf.get_pixels(oiio.FLOAT)[..., :3].copy()
+    if depth_npy:
+        for k in range(1, 4):
+            b = oiio.ImageBuf(exr, k, 0)
+            if b.has_error or not b.spec().channelnames:
+                break
+            if any(c.startswith('depth') for c in b.spec().channelnames):
+                np.save(depth_npy, b.get_pixels(oiio.FLOAT)[..., 0].astype(np.float32))
+                break
+    cam, source = weather_camera(master)
+    suns = os.path.join(master, 'sky', setting, 'suns.json')
+    if cam is None or not os.path.exists(suns):
+        tm = tonemap(exr, png)
+        return dict(tm, response='fallback: log-average and ACES 2.0 (weather camera not found)')
+    level = json.load(open(suns))['levelLux']
+    pic, dev = cam.develop(px / RENDER_SCALE, level)
+    Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)).save(png)
+    return dict(response='tat-weather camera.develop', source=source, levelLux=level,
+                **{k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()})
 
 
 def machine_state():
@@ -226,13 +316,16 @@ def main(argv=None):
     spp = a.spp or (512 if a.judge else 64)
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
-    layers = assemble.choose(a.master, a.place)
+    layers = assemble.publish(a.master, a.place)       # the shared stage, always whole
+    stage_rel = '../../stage/tatooine.usda'
     if a.no_person:
+        # this render only: a copy of the stage without the people, beside the shared one
         layers = [l for l in layers if l[0] != 'scale']
-    stage_path = os.path.join(a.master, 'stage', 'tatooine.usda')
-    with open(stage_path + '.new.usda', 'w', newline='\n') as f:
-        f.write(assemble.stage_usda(layers))
-    os.replace(stage_path + '.new.usda', stage_path)
+        p = os.path.join(a.master, 'stage', 'tatooine-noperson.usda')
+        with open(p + '.new.usda', 'w', newline='\n') as f:
+            f.write(assemble.stage_usda(layers))
+        os.replace(p + '.new.usda', p)
+        stage_rel = '../../stage/tatooine-noperson.usda'
 
     day = datetime.date.today().isoformat()
     name = f'{day}-{a.shot}-{a.light}' + (f'-{a.label}' if a.label else '')
@@ -248,7 +341,7 @@ def main(argv=None):
     for stem, seed in runs:
         layer = 'render.usda' if stem == 'frame' else 'render-b.usda'
         with open(os.path.join(out, layer), 'w', newline='\n') as f:
-            f.write(top_layer('../../stage/tatooine.usda', a.shot, a.light, w, h, crop, seed=seed))
+            f.write(top_layer(stage_rel, a.shot, a.light, w, h, crop, seed=seed))
         cmds.append((stem, [os.path.join(HOUDINI_BIN, 'husk.exe'), '--renderer', renderer, '--settings', '/Render/frame',
                             '--pixel-samples', str(spp), '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
                             '--make-output-path', layer]))
@@ -285,15 +378,16 @@ def main(argv=None):
         raise SystemExit(f'husk failed ({code}) after {seconds:.0f}s:\n{tail}')
     LOG(f'rendered in {seconds:.0f}s -> {exr}')
 
-    tm = tonemap(exr, os.path.join(out, 'frame.png'))
+    # one camera response for every frame of the lane: an incident meter, so both seeds get the same exposure
+    tm = develop(exr, os.path.join(out, 'frame.png'), a.master, a.light, depth_npy=os.path.join(out, 'depth.npy'))
     if a.pair:
-        tonemap(os.path.join(out, 'frame-b.exr'), os.path.join(out, 'frame-b.png'), scale=tm['exposureScale'])
+        develop(os.path.join(out, 'frame-b.exr'), os.path.join(out, 'frame-b.png'), a.master, a.light)
     den = None
     if a.denoise:
         dexr = os.path.join(out, 'frame-denoised.exr')
         subprocess.call([os.path.join(HOUDINI_BIN, 'idenoise.exe'), exr, dexr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if os.path.exists(dexr):
-            tonemap(dexr, os.path.join(out, 'frame-denoised.png'))
+            develop(dexr, os.path.join(out, 'frame-denoised.png'), a.master, a.light)
             den = 'frame-denoised.png'
 
     settings = dict(

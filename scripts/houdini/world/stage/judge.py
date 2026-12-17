@@ -37,12 +37,14 @@ def arr(im):
     return np.asarray(im, np.float64) / 255.0
 
 
-def crops(im, size):
+def crops(im):
+    """Four windows a quarter of the frame each way: 960 x 540 at 100% from a 3840 frame."""
+    cw, ch = im.width // 4, im.height // 4
     out = []
     for fx, fy in CROPS:
-        x = int(np.clip(fx * im.width - size / 2, 0, im.width - size))
-        y = int(np.clip(fy * im.height - size / 2, 0, im.height - size))
-        out.append((im.crop((x, y, x + size, y + size)), (x, y)))
+        x = int(np.clip(fx * im.width - cw / 2, 0, im.width - cw))
+        y = int(np.clip(fy * im.height - ch / 2, 0, im.height - ch))
+        out.append((im.crop((x, y, x + cw, y + ch)), (x, y)))
     return out
 
 
@@ -98,7 +100,11 @@ def judge(render_dir, refs_root, out=None, site=None):
         fb = arr(load(pair))
         share = metrics.cross_fine_share(arr(frame), fb)
         gate = metrics.smooth_gate(share, ref_shares)
-        flat = metrics.flat_share(arr(frame), fb)
+        dp = os.path.join(render_dir, 'depth.npy')
+        depth = np.load(dp) if os.path.exists(dp) else None
+        if depth is not None and depth.shape != (frame.height, frame.width):
+            depth = None
+        flat = metrics.flat_share(arr(frame), fb, depth=depth)
     else:
         gate = dict(verdict='no pair: render with --pair', ratio=float('nan'))
         flat = dict(verdict='no pair: render with --pair', share=float('nan'))
@@ -111,10 +117,10 @@ def judge(render_dir, refs_root, out=None, site=None):
     top_h = 540
     fr = frame.resize((round(frame.width * top_h / frame.height), top_h), Image.LANCZOS)
     thumbs = [(f, im.resize((round(im.width * top_h / im.height), top_h), Image.LANCZOS)) for f, im in refs]
-    crop_size = min(480, frame.height // 2)
-    cs = crops(frame, crop_size)
+    cs = crops(frame)
+    crop_w, crop_size = cs[0][0].size
     thumbs = thumbs[:2] if site else thumbs[:3]
-    sheet_w = max(fr.width * (2 if site else 1) + sum(t.width for _, t in thumbs) + 10 * (len(thumbs) + 1), 4 * (crop_size + 10), 1920)
+    sheet_w = max(fr.width * (2 if site else 1) + sum(t.width for _, t in thumbs) + 10 * (len(thumbs) + 1), 4 * (crop_w + 10), 1920)
     rows_h = top_h + 30 + crop_size + 30 + 300 + 30 + 18 * (len(numbers) + 2) + 20 + 14 * (len(refs) + 1)
     sheet = Image.new('RGB', (sheet_w, rows_h), (10, 10, 10))
     d = ImageDraw.Draw(sheet)
@@ -139,18 +145,20 @@ def judge(render_dir, refs_root, out=None, site=None):
         d.text((x + 6, 4), f, fill=COLOURS[(i + 1) % len(COLOURS)])
         x += t.width + 10
     y = top_h + 30
-    d.text((6, y - 20), f'four crops of our frame at 100% ({crop_size} px)', fill=(220, 220, 220))
+    d.text((6, y - 20), f'four crops of our frame at 100% ({crop_w} x {crop_size} px)', fill=(220, 220, 220))
     for i, (c, (cx, cy)) in enumerate(cs):
-        sheet.paste(c, (i * (crop_size + 10), y))
-        d.text((i * (crop_size + 10) + 6, y + 4), f'({cx}, {cy})', fill=(255, 255, 0))
+        sheet.paste(c, (i * (crop_w + 10), y))
+        d.text((i * (crop_w + 10) + 6, y + 4), f'({cx}, {cy})', fill=(255, 255, 0))
     y += crop_size + 30
     names = list(numbers)
     cw = sheet_w // 2 - 10
-    sheet.paste(chart(cw, 300, [(n, numbers[n]['luma']['hist']) for n in names], 'brightness histogram'), (0, y))
+    pushed = {f for f, _ in refs if credits.get(f'{shot}/{f}', {}).get('pushedColour')}
+    sheet.paste(chart(cw, 300, [(n, numbers[n]['luma']['hist']) for n in names if n not in pushed], 'brightness histogram (photographs with pushed colour left out)'), (0, y))
     sheet.paste(chart(cw, 300, [(n, numbers[n]['spectrum']['radial'][1:]) for n in names], 'detail by size: power against frequency (log-log)', logx=True, logy=True), (cw + 20, y))
     y += 330
     for i, n in enumerate(names):
-        d.text((6, y + 18 * i), f'{n[:44]:44s} {summary(numbers[n])}', fill=COLOURS[i % len(COLOURS)])
+        line = f'{n[:44]:44s} ' + ('colour pushed: left out of the colour numbers' if n in pushed else summary(numbers[n]))
+        d.text((6, y + 18 * i), line, fill=COLOURS[i % len(COLOURS)])
     y += 18 * len(names) + 10
     d.text((6, y), 'photographs: ' + '; '.join(f"{f}: {credits.get(f'{shot}/{f}', {}).get('author', '?')}, {credits.get(f'{shot}/{f}', {}).get('licence', '?')}, Wikimedia Commons" for f, _ in refs), fill=(160, 160, 160))
     out = out or os.path.join(render_dir, 'judge.png')
