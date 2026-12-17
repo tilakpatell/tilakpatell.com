@@ -98,7 +98,13 @@ const lockHtml = (p, cls = '') => {
   const arm = Math.min(14, Math.max(5, side / 5));
   const tag = p.tag ? `<span class="tag">${words('name', p.tag.name)}${p.tag.figure ? words('fig', p.tag.figure) : ''}</span>` : '';
   const bear = p.bear ? `<span class="bear">${mark(p.bear * 3 + 2, Array.from({ length: p.bear }, (_, i) => `<path d="M${(i - (p.bear - 1) / 2) * 6} -2V2" />`).join(''))}</span>` : '';
-  return { side, html: `<div class="corners ${cls}" style="--side:${side};--arm:${arm}"><i></i><i></i><i></i><i></i>${tag}${bear}</div>` };
+  const h = side / 2;
+  const w = p.line ? ` style="stroke-width:${p.line}"` : '';
+  // the four corners in the sight's line (or, for a strike that cannot be blocked, the warning's diamond 24 units across)
+  const body = cls.includes('diamond')
+    ? `<path${w} d="M0 -12L12 0L0 12L-12 0Z" />`
+    : `<path${w} d="M${-h} ${-h + arm}V${-h}H${-h + arm}M${h - arm} ${-h}H${h}V${-h + arm}M${h} ${h - arm}V${h}H${h - arm}M${-h + arm} ${h}H${-h}V${h - arm}" />`;
+  return { side, html: `<div class="corners ${cls}" style="--side:${side}">${mark(h + 4, body)}${tag}${bear}</div>` };
 };
 const lock = (p) => {
   const { side, html } = lockHtml(p, `${p.side ?? 'foe'}${p.unblockable ? ' diamond' : ''}`);
@@ -133,11 +139,12 @@ const hitring = (p) => {
 
 // the plot: a disc of 44 units, your hull at its middle in five strokes 26 across, the shields' share round it at 20,
 // the radar round that (§4.3, its sizes as ruled 17 December); from the seat the hull and shields alone
-const HULL_CLASS = { ok: '', worn: 'amber dashes', hurt: 'warn', lost: 'gone' };
+// worn: half its length, in amber; out: crossed in red; lost: gone (ruled 17 December)
+const HULL_CLASS = { ok: '', worn: 'amber halfway', hurt: 'warn', lost: 'gone' };
 const plot = (p) => {
   const hull = SKINS[frame.skin]?.hull ?? shipSkin.hull;
   let strokes = glyph(hull);
-  for (const [k, state] of Object.entries(p.hull ?? {})) strokes = strokes.replace(`class="s-${k}"`, `class="s-${k} ${HULL_CLASS[state] ?? ''}"`);
+  for (const [k, state] of Object.entries(p.hull ?? {})) strokes = strokes.replace(`class="s-${k}"`, `class="s-${k} ${HULL_CLASS[state] ?? ''}"${state === 'worn' ? ' pathLength="100"' : ''}`);
   const body = `<g transform="scale(${26 / 24})">${strokes}</g>`;
   const radar = p.radar === false ? '' : `<circle r="44" class="faint" /><path class="faint" d="M0 -44v4M0 44v-4M-44 0h4M44 0h-4" />`;
   const shields = p.ghost ? '' : arc(20, 0, 360 * p.share, p.share < 0.35 || p.warn ? 'warn' : '') + (p.share < 1 ? arc(20, 360 * p.share, 360, 'faint') : '');
@@ -213,19 +220,20 @@ const battery = (p) => {
   const blocked = p.blocked ? '<path class="warn thick" d="M-16 0H16" />' : '';
   el('reticle battery', px(p.at), mark(30, `<circle r="13" pathLength="360" class="sight-ring" /><circle r="1" class="dot" />${arc(9.5, -60, -60 + 120 * p.heat, p.heat > 0.8 ? 'amber' : '')}${bracket}${blocked}`));
 };
-// a duel's opponent: the lock at the chest, its guard over its head, its health under that (§7.1)
+// a duel's opponent (ruled 17 December): the lock's corners at the chest, 2 units thick (the warning's diamond 24
+// across for a strike that cannot be blocked); over its head the guard 3 units thick and 64 wide, shortening toward its
+// middle; its health under that 1.5 units; each on a track of ink at 0.25, and every mark cased (§7.1)
 const foe = (p) => {
   const [hx, hy] = px(p.head);
-  if (p.kind === 'foe') el('foe', px(p.at), lockHtml({ size: 10 }, p.unblockable ? 'warnc diamond' : '').html);
-  const g = 48 * (p.guard ?? 1);
+  if (p.kind === 'foe') el('foe', px(p.at), lockHtml({ size: 10, line: 2 }, p.unblockable ? 'warnc diamond' : '').html);
+  const g = 64 * (p.guard ?? 1);
   let guard;
-  if (p.broken) guard = '<path d="M-24 0h8M16 0h8" class="warn m2" />';
+  if (p.broken) guard = '<path d="M-32 0h11M21 0h11" class="warn" style="stroke-width:3" />';
   else if (p.kind === 'foe-near' && (p.guard ?? 1) >= 1 && !p.tough) guard = '';
-  else guard = `<path class="track m2" d="M-24 0H24" /><path class="m2" d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path class="m2" d="M${-g / 2} -4H${g / 2}" />` : ''}`;
-  // (at the opponent: the guard 2 units, its health a hairline of 1, each on a track of ink at 0.25)
-  const health = p.health != null && p.health < 1 ? `<path class="track hairl" d="M-24 6H24" /><path class="hairl" d="M-24 6H${-24 + 48 * p.health}" />` : '';
-  if (guard || health) el(`guard${p.kind === 'foe-near' ? ' near' : ''}`, [hx, hy], mark(28, guard + health));
-  if (p.broken) el('finisher', px(p.at), `${mark(12, glyphAt('m-finisher', 22, 'acc'))}${cap(p.cap)}`);
+  else guard = `<path class="track" style="stroke-width:3" d="M-32 0H32" /><path style="stroke-width:3" d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path style="stroke-width:3" d="M${-g / 2} -5H${g / 2}" />` : ''}`;
+  const health = p.health != null && p.health < 1 ? `<path class="track" style="stroke-width:1.5" d="M-32 7H32" /><path style="stroke-width:1.5" d="M-32 7H${-32 + 64 * p.health}" />` : '';
+  if (guard || health) el(`guard${p.kind === 'foe-near' ? ' near' : ''}`, [hx, hy], mark(36, guard + health));
+  if (p.broken) el('finisher', px(p.at), `${mark(14, glyphAt('m-finisher', 24, 'acc'))}${cap(p.cap)}`);
 };
 // you, at the left flank: a meter is heavier than a mark (ruled 17 December). Health 4 units thick and 120 long, the
 // Force 3 and ticked at a push's cost, the guard and stamina 2, each on a track of ink at 0.25; the stance's mark beside
@@ -245,25 +253,54 @@ const strip = (p) => {
     const [charge, cls] = STATE[st];
     const ring = st === 'cool' || st === 'refused' ? arc(15, 0, 360 * charge, st === 'refused' ? 'amber' : '') + arc(15, 360 * charge, 360, 'faint') : `<circle r="15" class="${cls}" />`;
     const nudge = st === 'refused' ? ' style="translate:calc(var(--u) * 3) 0"' : '';
-    const why = st === 'refused' ? words('label why', p.why) : '';
+    const why = '';
     return `<span class="power ${st === 'refused' ? 'cool' : st}"${nudge}>${mark(17, ring + glyphAt(p.glyph, 20, cls))}${st === 'ready' ? cap(p.cap) : ''}${why}<span class="sheet-cap">${{ ready: 'ready, first use', on: 'on', cool: 'cooling', refused: 'refused' }[st]}</span></span>`;
   });
   el('powers strip', px(p.at), items.join(''));
+  // a refusal's why goes in the caution line, where the eye is (ruled 17 December)
+  el('caution amber', [W / 2, H * 0.5 + 150 * U], `${mark(9, glyphAt('c-system', 16, 'amber'))}${words('prompt', p.why)}`);
 };
 
-// by touch: the left stick where the thumb lands, the right thumb's grid of rings, at the kit's sizes (§4.12)
+// by touch (ruled 17 December): one thumb's arc about the lower right corner. SLOTS are each control's place from the
+// corner, in the kit's pixels times the HUD's scale (up and left are negative), with its size: Fire (76) where the thumb
+// rests, 150 out on the diagonal; Boost (64) inside it, 66 out; Target (52) 96 above Fire; the line in hand (52) 92
+// left of Target; three powers (52) on the outer arc, 300 out at 110°, 145° and 170° from the right edge; the nose's
+// rocker (52, two halves) at the right edge, 236 up. The stick's ring where the thumb lands; the plot above its reach.
+const SLOTS = [
+  [-106, -106, 76],
+  [-47, -47, 64],
+  [-106, -202, 52],
+  [-198, -202, 52],
+  [-103, -282, 52],
+  [-246, -172, 52],
+  [-295, -52, 52],
+  [-30, -340, 52],
+];
 const touch = (p) => {
   el('stick', px(p.stick), '<i class="base"></i><i class="knob"></i>');
-  const sizes = [76, 64, 64, 52, 52, 52, 52, 52];
-  const spots = [[-92, -96], [-196, -60], [-80, -206], [-290, -32], [-196, -168], [-150, -290], [-40, -320], [-276, -138]];
+  const z = parseFloat(root.style.getPropertyValue('--hud-zoom')) || 1;
   p.buttons.forEach((b, i) => {
-    const id = b.startsWith('p-') ? b : `t-${b}`;
-    const d = el('tbtn', [W + spots[i][0], H + spots[i][1]], mark(14, glyphAt(id, 20)));
-    d.style.setProperty('--d', sizes[i]);
+    const [dx, dy, size] = SLOTS[i];
+    const inner = b === 'rocker' ? `${glyphAt('t-rock-up', 16, '', [0, -6])}${glyphAt('t-rock-down', 16, '', [0, 6])}<path class="faint" d="M-9 0H9" />` : glyphAt(b.startsWith('p-') ? b : `t-${b}`, 20);
+    const d = el('tbtn', [W + dx * z, H + dy * z], mark(14, inner));
+    d.style.setProperty('--d', size);
   });
 };
 
-const DRAW = { strip, reticle, lock, lead, hitring, plot, powers, caution, voice, gunline, throttle, tail, edge, esc, nav, killer, prompt, caption, objective, part, bay, helm, 'helm-teach': helmTeach, battery, foe, 'foe-near': foe, self, touch };
+// a battery's sight, close: each of its states drawn at four times with a caption, as the power's strip (§6.2)
+const bstrip = (p) => {
+  const one = (st) => {
+    const ring = st === 'reload' ? `${arc(13, 0, 250)}${arc(13, 250, 360, 'faint')}` : st === 'lead' ? '<circle r="13" pathLength="360" class="sight-ring" /><circle r="19" class="acc" />' : '<circle r="13" pathLength="360" class="sight-ring" />';
+    const heat = st === 'heat' ? arc(9.5, -60, 30, '') + arc(9.5, 30, 60, 'amber') : '';
+    const bracket = st === 'bracket' ? '<path class="hair" d="M22 -10h3v20h-3" />' : '';
+    const blocked = st === 'blocked' ? '<path class="warn" style="stroke-width:3" d="M-16 0H16" />' : '';
+    const cap = { lay: 'the lay', lead: 'the lead’s ring closing', heat: 'heat', reload: 'reload', bracket: 'the arc’s edge', blocked: 'blocked' }[st];
+    return `<span class="bstate">${mark(26, ring + '<circle r="1" class="dot" />' + heat + bracket + blocked)}<span class="sheet-cap">${cap}</span></span>`;
+  };
+  el('bstrip', px(p.at), p.states.map(one).join(''));
+};
+
+const DRAW = { strip, bstrip, reticle, lock, lead, hitring, plot, powers, caution, voice, gunline, throttle, tail, edge, esc, nav, killer, prompt, caption, objective, part, bay, helm, 'helm-teach': helmTeach, battery, foe, 'foe-near': foe, self, touch };
 
 const draw = async () => {
   const svg = await (await fetch(new URL('./glyphs.svg', import.meta.url))).text();
@@ -277,6 +314,20 @@ const draw = async () => {
   if (q.get('hud') !== 'off') for (const p of frame.parts) DRAW[p.kind]?.(p);
   const note = q.get('note');
   if (note) document.getElementById('note').textContent = note;
+  // the casing: under every mark a dark stroke one unit wider than its line on each side, round-ended (ruled 17 December)
+  for (const svg of document.querySelectorAll('svg.mk')) {
+    const k = svg.querySelector(':scope > g.k');
+    const i = svg.querySelector(':scope > g.i');
+    if (!k || !i) continue;
+    const ks = k.querySelectorAll('*');
+    const is = i.querySelectorAll('*');
+    is.forEach((e, n) => {
+      if (!ks[n] || e.tagName === 'g') return;
+      const w = parseFloat(getComputedStyle(e).strokeWidth) || 0;
+      const filled = getComputedStyle(e).fill !== 'none';
+      ks[n].style.strokeWidth = `${(filled && !w ? 0 : w) + 2}`;
+    });
+  }
   window.__frame = { id: frame.id, state: frame.state, census: census(frame), over: ['fight', 'critical'].includes(frame.state) ? overBudget(census(frame), hand) : [] }; // (the budget is a fight's: §3.3)
   document.body.dataset.ready = '';
 };

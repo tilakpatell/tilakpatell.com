@@ -62,12 +62,16 @@ body {
   left: calc(var(--s) * var(--u) / -2);
   top: calc(var(--s) * var(--u) / -2);
 }
-.mk .k { stroke: var(--keel); transform: translateY(1px); } /* (one unit down: the keel) */
+.mk .k { stroke: var(--keel); stroke-linecap: round; } /* (the casing: draw.js makes each stroke a unit wider each side) */
+.mk .k .dot { stroke: var(--keel); stroke-width: 2; }
 .mk .k * { stroke: var(--keel) !important; } /* (the keel takes no role's colour) */
 #lines { stroke-width: calc(var(--u) * 1); }
 #lines .k { stroke: var(--keel); }
 .mk .dot { fill: var(--ink); stroke: none; }
 .mk .k .dot { fill: var(--keel); }
+.mk .k * { stroke-linecap: round !important; stroke-dasharray: none; }
+.mk .halfway { stroke-dasharray: 50 100; stroke-dashoffset: -25; }
+.mk .k .halfway { stroke-dasharray: 50 100; stroke-dashoffset: -25; }
 .mk .acc { stroke: var(--hot); }
 .mk .warn { stroke: var(--warn); }
 .mk .amber { stroke: var(--amber); }
@@ -99,7 +103,8 @@ body {
 }
 .w.prompt { font-size: var(--fs-prompt); font-weight: 560; }
 .w.name { font-weight: 600; color: #fff; }
-.w.fig { color: rgb(255 255 255 / 0.78); font-weight: 500; }
+.w.fig { color: rgb(255 255 255 / 0.86); font-weight: 500; } /* (a name at full ink, a figure at 0.86, nothing fainter) */
+.w.name, .w.prompt, .voice .line { color: #fff; }
 .cap {
   display: inline-block;
   min-width: calc(var(--u) * 18);
@@ -114,7 +119,7 @@ body {
   box-shadow: inset 0 var(--u) 0 rgb(255 255 255 / 0.08);
 }
 
-/* the pick's corners, as flight.css draws them, each over its keel (::before, one unit down) */
+/* the pick's corners, as flight.css draws them (an arm a fifth of the side), here as svg so they take the casing */
 .corners {
   position: absolute;
   width: calc(var(--side) * var(--u));
@@ -123,30 +128,13 @@ body {
   top: calc(var(--side) * var(--u) / -2);
   color: var(--ink);
 }
-.corners > i {
-  position: absolute;
-  width: calc(var(--arm) * var(--u));
-  height: calc(var(--arm) * var(--u));
-  border: calc(var(--u) * 1.5) solid currentColor;
-}
-.corners > i::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--u) * -1.5);
-  top: calc(var(--u) * -0.5);
-  border: inherit;
-  border-color: var(--keel);
-  z-index: -1;
-}
-.corners > i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
-.corners > i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
-.corners > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
-.corners > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.corners > .mk { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); }
+.corners > .mk .i { stroke: currentColor; }
 .corners.friend { color: var(--friend); }
 .corners.acc { color: var(--hot); }
 .corners.warnc { color: var(--warn); }
 /* a strike that cannot be blocked: the corners turn into the warning's diamond (§7.4) */
-.corners.diamond { rotate: 45deg; scale: 0.9; }
+.corners.diamond { color: var(--warn); }
 /* the tag: the name and the range in one line beside the mark, joined by six units of line; no glass (§3.4) */
 .tag {
   position: absolute;
@@ -211,7 +199,7 @@ body {
 .esc .mk { left: 50% !important; top: 50% !important; translate: -50% -50%; }
 .esc .mk,
 .edge .mk { position: absolute; }
-.nav .navtag { position: absolute; left: 50%; bottom: calc(var(--u) * 10); translate: -50% 0; display: flex; gap: 0.45em; opacity: 0.85; }
+.nav .navtag { position: absolute; left: 50%; bottom: calc(var(--u) * 10); translate: -50% 0; display: flex; gap: 0.45em; }
 .edge { rotate: 0deg; }
 
 /* down: who did it, named under their mark; one prompt to fly again */
@@ -275,3 +263,10 @@ body {
 .strip .power { min-width: calc(var(--u) * 40); }
 .strip .why { position: absolute; top: calc(100% + var(--u) * 4); color: var(--amber); }
 .sheet-cap { position: absolute; top: calc(100% + var(--u) * 22); font: 500 calc(9px * var(--hud-zoom)) / 1 ui-monospace, monospace; color: rgb(255 255 255 / 0.62); white-space: nowrap; }
+
+/* the battery's sight, close: six states at four times (a sheet, not counted) */
+.bstrip { display: flex; gap: calc(var(--u) * 14); translate: -50% -50%; scale: 4; }
+.bstate { position: relative; display: grid; justify-items: center; width: calc(var(--u) * 52); height: calc(var(--u) * 52); }
+.bstate > .mk { position: absolute; left: 0; top: 0; width: calc(var(--u) * 52); height: calc(var(--u) * 52); }
+.bstate .sheet-cap { top: calc(100% + var(--u) * 2); font-size: calc(5px * var(--hud-zoom)); }
+.tbtn > .mk { position: absolute; }

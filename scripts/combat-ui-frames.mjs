@@ -256,6 +256,15 @@ const brightWords = async () => {
 
 const census = existsSync(new URL('./lib/hud-census.mjs', import.meta.url)) ? await import('./lib/hud-census.mjs') : null;
 
+// the frames drawn again at four times, cropped to what must be told apart
+const CROPS = {
+  'flight-critical': ['.plot'],
+  'saber-engaged': ['.guard', '.foe'],
+  'saber-unblockable': ['.guard', '.foe'],
+  'saber-broken': ['.guard', '.finisher'],
+  'saber-three': ['.guard', '.foe'],
+};
+
 const render = async () => {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: exe });
@@ -290,17 +299,22 @@ const render = async () => {
     // every word whose plate is bright under it: the brightest tenth of the plate's pixels under its box above half
     const bright = plate ? await page.evaluate(brightWords) : [];
     for (const b of bright) console.log(`  bright under “${b.text}”: the top tenth at ${b.p90.toFixed(2)}`);
-    // the plot at four times, hurt, so its strokes' states can be told apart (ruled 17 December)
-    if (f.id === 'flight-critical' && !skin && size === '1920x1080') {
-      const box = await page.locator('.plot').boundingBox();
+    // at four times, where a mark must be told apart (ruled 17 December): the plot hurt, the duel's marks
+    if (CROPS[f.id] && !skin && size === '1920x1080') {
+      const boxes = (await Promise.all(CROPS[f.id].map((sel) => page.locator(sel).first().boundingBox().catch(() => null)))).filter(Boolean);
+      const x0 = Math.min(...boxes.map((b) => b.x));
+      const y0 = Math.min(...boxes.map((b) => b.y));
+      const box = { x: x0, y: y0, width: Math.max(...boxes.map((b) => b.x + b.width)) - x0, height: Math.max(...boxes.map((b) => b.y + b.height)) - y0 };
+      const cw = Math.max(160, box.width + 60);
+      const ch = Math.max(140, box.height + 60);
       const big = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 4 });
       const bp = await big.newPage();
       await bp.addInitScript((d) => (window.__plateData = d), plate ? asData(plate) : null);
       await bp.goto(`${BASE}/scripts/preview/combat-ui/?${q}`);
       await bp.waitForSelector('body[data-ready]', { timeout: 30000 });
-      const png4 = await bp.screenshot({ clip: { x: box.x + box.width / 2 - 80, y: box.y + box.height / 2 - 70, width: 160, height: 140 } });
-      writeFileSync(join(OUT, 'flight-critical-plot-x4.png'), png4);
-      writeFileSync(join(OUT, 'flight-critical-plot-x4.webp'), Buffer.from(await toWebp(bp, png4), 'base64'));
+      const png4 = await bp.screenshot({ clip: { x: box.x + box.width / 2 - cw / 2, y: box.y + box.height / 2 - ch / 2, width: cw, height: ch } });
+      writeFileSync(join(OUT, `${f.id}-x4.png`), png4);
+      writeFileSync(join(OUT, `${f.id}-x4.webp`), Buffer.from(await toWebp(bp, png4), 'base64'));
       await big.close();
     }
     if (said.over.length) over += 1;

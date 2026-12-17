@@ -28,9 +28,12 @@ const SIGHT = new Set(['reticle', 'lock', 'lead', 'hitring', 'caution', 'gunline
 const LET_OFF = new Set(['voice']);
 
 // the flight's touch grid: at most eight under the right thumb (§4.12)
-const FLIGHT_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['fire', 'boost', 'target', 'p-salvo', 'p-focus', 'line', 'rock-up', 'rock-down'] };
-const SABER_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['strike', 'guard', 'dodge', 'stance', 'force', 'lock'] };
-const HELM_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['p-barrage', 'p-tractor', 'fire', 'target'] };
+// one thumb's arc about the lower right corner (ruled 17 December; draw.js's SLOTS are its radii): Fire where the thumb
+// rests, Boost inside it, Target above Fire, the line in hand beside Target, three powers on the outer arc, the nose's
+// rocker as one control of two halves at the edge. Eight, no more.
+const FLIGHT_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['fire', 'boost', 'target', 'line', 'p-salvo', 'p-focus', 'p-quad', 'rocker'] };
+const SABER_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['strike', 'guard', 'lock', 'stance', 'force', 'dodge'] };
+const HELM_TOUCH = { kind: 'touch', stick: [0.16, 0.74], buttons: ['fire', 'p-ground', 'target', 'p-barrage', 'p-ion', 'p-tractor', 'p-squadrons', 'p-orbital'] };
 
 // the flight's plot, whole, with a fight round it: two foes ahead and to the left, a friend astern
 const CONTACTS = [
@@ -78,7 +81,7 @@ export const FRAMES = [
     { kind: 'reticle', at: [0.5, 0.5] },
     { kind: 'lock', at: [0.71, 0.3], size: 14, side: 'foe', tag: { name: 'Interceptor', figure: '92' } },
     PLOT(),
-    POWERS(POWERS_READY.map((p, i) => (i === 0 ? { ...p, cap: 'Q' } : p))),
+    POWERS(POWERS_READY.map((p, i) => (i === 0 ? { ...p, cap: 'G' } : p))), // (the map's own keys: G, X and B)
     ESC,
   ]),
   flight('flight-fight', 'fight', [
@@ -107,7 +110,8 @@ export const FRAMES = [
     { kind: 'reticle', at: [0.5, 0.5] },
     { kind: 'hitring', at: [0.5, 0.5], bearing: 160, share: 0.2, hull: true },
     { kind: 'caution', at: [0.5, 0.5], shape: 'diamond', words: 'Missile · boost away', colour: 'warn', size: 'prompt' },
-    { kind: 'tail', at: [0.5, 0.78], amber: true },
+    // (12 units under the lowest point of your ship on the fight's plate, never on the hull: ruled 17 December)
+    { kind: 'tail', at: [0.5, 0.86], amber: true },
     { kind: 'edge', bearing: 200, what: 'missile' },
     PLOT({ share: 0.2, warn: true, hull: { ...WHOLE, engines: 'hurt', wingL: 'worn' } }),
     POWERS([
@@ -125,7 +129,7 @@ export const FRAMES = [
   ]),
   flight('flight-down', 'down', [
     { kind: 'killer', at: [0.64, 0.36], name: 'Ace interceptor' },
-    { kind: 'prompt', at: [0.5, 0.8], cap: 'Enter', words: 'Fly again' },
+    { kind: 'prompt', at: [0.5, 0.86], cap: 'Enter', words: 'Fly again' },
   ]),
   flight('flight-seat', 'fight', [
     { kind: 'reticle', at: [0.5, 0.5] },
@@ -151,8 +155,16 @@ export const FRAMES = [
   {
     id: 'powers-states', fight: 'flight', state: 'alert', view: 'sheet', plate: 'flight-fight', touch: FLIGHT_TOUCH, sheet: true,
     parts: [
-      { kind: 'strip', at: [0.5, 0.5], glyph: 'p-salvo', states: ['ready', 'on', 'cool', 'refused'], cap: 'Q', why: 'Not charged' },
+      { kind: 'strip', at: [0.5, 0.5], glyph: 'p-salvo', states: ['ready', 'on', 'cool', 'refused'], cap: 'G', why: 'Not charged' },
     ],
+  },
+
+  // a battery's sight close, its states at four times (§6.2): the lay, the lead's ring closing, heat, reload, the
+  // bracket at the arc's edge, a blocked gun
+  {
+    id: 'battery-states', fight: 'capital', state: 'alert', view: 'sheet', plate: 'capital-battery', touch: HELM_TOUCH, sheet: true,
+    parts: [{ kind: 'bstrip', at: [0.5, 0.48], states: ['lay', 'lead', 'heat', 'reload', 'bracket', 'blocked'] }],
+    skin: 'destroyer',
   },
 
   // capital ships (§6)
@@ -257,7 +269,12 @@ export const frameOf = (id, hand = 'keys') => {
   if (!f) return null;
   const parts = f.parts.filter(Boolean);
   if (hand !== 'touch') return { ...f, parts };
-  return { ...f, parts: [...parts.map((p) => (p.cap ? { ...p, cap: null } : p)).map((p) => (p.items ? { ...p, items: p.items.map((i) => ({ ...i, cap: null })) } : p)), f.touch] };
+  // by touch: no key caps; the powers are the thumb's grid's; the plot rides above the stick's reach at 58% down
+  const touched = parts
+    .filter((p) => p.kind !== 'powers')
+    .map((p) => (p.cap ? { ...p, cap: null } : p))
+    .map((p) => (p.kind === 'plot' ? { ...p, flank: null, at: [f.touch.stick[0], 0.58] } : p));
+  return { ...f, parts: [...touched, f.touch] };
 };
 
 const wordsIn = (text) => (text ? String(text).split(/\s+/).filter((w) => /\p{L}/u.test(w)).length : 0);
