@@ -49,6 +49,14 @@ const SURFACE = {
     ready: (page) => page.waitForFunction(() => window.__universeDebug?.state?.ship && !window.__universeDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
     walk: { keys: keysWalk, xbox: (p, c) => padWalk(p, c, 'xbox'), dualsense: (p, c) => padWalk(p, c, 'playstation'), touch: touchWalk },
   },
+  'esc-galaxy': {
+    route: '#/galaxy/tatooine',
+    store: { 'tp-universe-ship': '"xwing"', 'tp-3d': 'on' },
+    session: { 'tp-galaxy-intro': '1' },
+    place: 'the galaxy (Tatooine)',
+    ready: (page) => page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
+    walk: { keys: keysWalk, xbox: (p, c) => padWalk(p, c, 'xbox'), dualsense: (p, c) => padWalk(p, c, 'playstation'), touch: touchWalk },
+  },
   'shell-map': {
     route: '#/universe',
     place: 'the universe map, in quiet flight',
@@ -73,7 +81,7 @@ try {
     const s = SURFACE[job.surface];
     const ctx = { surface: job.surface, place: s.place, hand: job.hand, size: job.size };
     const t0 = Date.now();
-    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route, store: s.store });
+    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route, store: s.store, session: s.session });
     try {
       await s.ready(page);
       await page.waitForTimeout(2500);

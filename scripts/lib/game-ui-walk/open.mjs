@@ -31,12 +31,13 @@ export const BTN = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8
 
 export const SAVES = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-universe-ship': '"falcon"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-sound': 'off', 'tp-quality': 'low' };
 
-export async function openPage(browser, { hand, size, route = '#/universe', store = {}, port = process.env.PORT ?? '5173' }) {
+export async function openPage(browser, { hand, size, route = '#/universe', store = {}, session = {}, port = process.env.PORT ?? '5173' }) {
   const h = HANDS[hand];
   const viewport = SIZES[size] ?? size;
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, ...(h.touch ? { hasTouch: true, isMobile: true } : {}) });
-  await ctx.addInitScript(({ saves, padId }) => {
+  await ctx.addInitScript(({ saves, kept, padId }) => {
     for (const [k, v] of Object.entries(saves)) window.localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(kept)) window.sessionStorage.setItem(k, v);
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
     window.__tpKeepFrames = true;
     if (padId) {
@@ -44,7 +45,7 @@ export async function openPage(browser, { hand, size, route = '#/universe', stor
       window.__pad = pad;
       navigator.getGamepads = () => [pad];
     }
-  }, { saves: { ...SAVES, ...store }, padId: h.pad });
+  }, { saves: { ...SAVES, ...store }, kept: session, padId: h.pad });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 200)));
