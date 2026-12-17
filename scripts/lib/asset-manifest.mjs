@@ -53,6 +53,9 @@ const FILMS = 'films/bf2017';
 // beside them stay committed (the classic surface's, small)
 const PICTURE = 'textures/galaxy/bf2017/light';
 const PICTURED = /\.(panorama|gradient|clouds)\.ktx2$|\.lut33\.png$/;
+// a ship's light baked on the card (scripts/ship-light-bake.mjs): each level's WebP; the JSON beside them,
+// which the loader reads first, stays committed
+const LIGHT = 'ship-light';
 // the game's sounds (scripts/bf2017-sounds.mjs: the Hoth set as MP3, with
 // its index src/data/bf2017/sounds.json committed beside them); until they
 // are published they are served from public/ like any committed audio
@@ -146,6 +149,10 @@ export function gameFiles(credits, publicDir, hulls = hullRows()) {
   for (const abs of walk(join(publicDir, PICTURE)).filter((f) => PICTURED.test(f))) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');
     out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'picture' });
+  }
+  for (const abs of walk(join(publicDir, LIGHT)).filter((f) => f.endsWith('.webp'))) {
+    const path = abs.slice(publicDir.length + 1).split('\\').join('/');
+    out.set(path, { path, ...measure(publicDir, path), from: path, tier: 'light' });
   }
   for (const abs of walk(join(publicDir, SOUNDS)).filter((f) => f.endsWith('.mp3'))) {
     const path = abs.slice(publicDir.length + 1).split('\\').join('/');

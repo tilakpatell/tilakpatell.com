@@ -28,13 +28,15 @@
 // isn't quiet has the marks and nothing reads them); and, from those with the
 // systems' least share (the lamps' record) and a missile on you, the fight's
 // one state, data-state on the cluster's root and on the overlay, written
-// when it changes (no sheet reads it yet: the combat UI's design, §3.2).
+// when it changes (no sheet reads it yet: the combat UI's design, §3.2), and
+// handed to the scenes (../fightState.js).
 
 import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
 import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
+import { setFightState } from '../fightState.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
 import { LAMPS, lampOf } from './frame.js';
@@ -160,6 +162,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // a number slot)
   // a record's distance (`dist`, or its own words, `text`): the number
   // compared first, the words made only when it's new
+  // (the lock's tag and the target's card say the same range: its words made once for the two)
+  const made = { d: new Float64Array(1), s: '' };
+  made.d[0] = NaN;
   const dist = (b, rec) => {
     if (!b) return;
     const words = rec.text ?? null;
@@ -169,7 +174,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     }
     if (b.d[0] === rec.dist) return;
     b.d[0] = rec.dist;
-    text(b, distText(rec.dist));
+    if (made.d[0] !== rec.dist) {
+      made.d[0] = rec.dist;
+      made.s = distText(rec.dist);
+    }
+    text(b, made.s);
   };
   // a part at a point, in tenths of a pixel (whole numbers)
   const tenths = (v) => Math.round(v * 10);
@@ -387,6 +396,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(c, 'data-low', st.low);
     attr(c, 'data-state', st.state);
     attr(e.root, 'data-state', st.state);
+    setFightState(st.state); // (for the scenes: the film's vignette while critical, ../fightState.js)
   }
 
   // the parts round the overlay
@@ -426,8 +436,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         flag(e.lamps, 'data-on', hurt);
         put(e.lampsWord, 'word', worst < 0 ? -1 : worst * 1000 + Math.max(0, Math.round(least * 100)), lampWord);
       }
-      const t = f.target;
-      flag(e.target, 'data-on', Boolean(t));
+      // (the target's card, but while the quiet HUD hides it, quiet.css: nothing written to what isn't shown; written
+      // whole again once it shows, since what was skipped was never marked written)
+      const c = e.cluster?.classList;
+      const t = c && c.contains('fc-quiet') && !c.contains('fc-foot') ? undefined : f.target;
+      if (t !== undefined) flag(e.target, 'data-on', Boolean(t));
       if (t) {
         text(e.tName, t.name);
         dist(e.tDist, t);

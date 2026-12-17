@@ -57,6 +57,7 @@ scripts/gen3d/cache/
 scripts/motion/cache/
 scripts/motion/__pycache__/
 scripts/asteroid-bake/__pycache__/
+scripts/houdini/world/planet/__pycache__/
 # what the AI tests leave to look at: the render tier's PNGs, the nightly's results (CI keeps them as artifacts)
 scripts/ai-e2e/render/out/
 scripts/ai-e2e/results/

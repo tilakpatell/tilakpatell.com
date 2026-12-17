@@ -1,0 +1,14 @@
+{
+  "what": "variants.py's set: Tatooine's recipe with one knob turned at a time, to show what each knob does (docs/worldmaking/making-planets-different.md)",
+  "variants": {
+    "tatooine": {"label": "Tatooine as it is", "set": {}},
+    "wetter_past": {"label": "a wetter past: old seas over 62% (not 38%)", "set": {"map.sea.pastShare": 0.62, "map.sea.laterShare": 0.4}},
+    "low_gravity": {"label": "gravity 0.4 g: higher relief, thicker air", "set": {"body.gravityG": 0.4}},
+    "young": {"label": "young: one erosion pass, 60 volcanic fields, little sand", "set": {"map.rivers.passes": 1, "map.volcanic.count": 60, "map.sand.meanDepthM": 3}},
+    "windier": {"label": "windier: 3x what the wind carries, lower threshold", "set": {"map.sand.capacity": 0.012, "map.sand.thresholdMS": 3, "map.sand.meanDepthM": 30}},
+    "red_suns": {"label": "red suns: 3600 K and 3000 K", "set": {"suns.0.temperatureK": 3600, "suns.1.temperatureK": 3000}},
+    "wide_tropics": {"label": "hotter: the dry belt's edge at 48 deg (not 36)", "set": {"map.wind.belts.edge": 48}},
+    "thick_beds": {"label": "thick rock beds, more of them exposed", "set": {"map.beds.thicknessM": 400, "map.beds.aboveShare": 0.55, "map.beds.cliffShare": 0.5}},
+    "dusty": {"label": "dusty air: aerosol depth 0.6 (not 0.12)", "set": {"orbit.air.aod": 0.6}}
+  }
+}
