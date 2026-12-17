@@ -1,0 +1,65 @@
+// The baked galaxies at their real size, apart by the one distance law, turning (pure). The owner, 17 December:
+// galaxies are travelable, so "scaled right", with the systems inside them from the simulation; time may run "a
+// bit" faster than real, and nothing else is changed to look right.
+//
+// A galaxy's extent is a distance, not a body (docs/health/SCALE.md): it holds systems, so it is drawn by the law
+// that spaces the systems inside it, `betweenSystems` (../sizes.js). By that law a disc of 37,000 light-years is
+// as many systems across as a real one, and the systems the generator places inside it sit as far apart as real
+// stars do. The galaxies are spaced by the same law, as far apart as real neighbours.
+//
+//   REFERENCE → { [type]: { name, majorArcmin, mly } }: the real galaxy each baked type is sized by
+//   radiusLy({ majorArcmin, mly }) → its disc's radius in light-years, as src/astra/catalog.js sizes a catalogued
+//     galaxy (its distance times the tangent of half its major axis)
+//   galaxyRadiusLy(type, seed) → a member's radius: its reference's, spread 0.6 to 1.4 times by its seed (real discs
+//     of a type span about that)
+//   APART_LY, CELL_LY → light-years between neighbouring galaxies, and the cell that spaces them so (two cells in
+//     five hold a galaxy: galaxies.js)
+//   toMap(ly, law = betweenSystems) → map units
+//   TIME_LAPSE → years a second while a galaxy is watched from outside
+//   lapse(over) → years a second at `over` (distance over the galaxy's radius): TIME_LAPSE from four radii out,
+//     easing to none inside one and a half, so the systems a pilot flies among keep their places
+//   unitYears(radiusLy) → the simulation's unit of time for a galaxy that size (its radius over 220 km/s)
+//   advanceTurn(angle, seconds, { over, omega, radiusLy }) → the pattern's angle after `seconds` of play: the
+//     simulation's pattern speed (`omega`, radians a unit of time), at the lapse of where the eye is
+
+import { betweenSystems } from '../sizes.js';
+
+const ARCMIN = Math.PI / 180 / 60;
+// The major axis is OpenNGC's (the catalogue the site's galaxies come from), to be checked against the site's own
+// catalogue file; the distance is src/astra/catalog.js's (`near`, in millions of light-years, where it has one,
+// else its redshift law: NGC 1300 at z 0.00526 over 70 km/s/Mpc).
+export const REFERENCE = Object.freeze({
+  spiral: Object.freeze({ name: 'M51', majorArcmin: 11.2, mly: 23 }),
+  barred: Object.freeze({ name: 'NGC 1300', majorArcmin: 6.2, mly: 73.4 }),
+  lenticular: Object.freeze({ name: 'M104', majorArcmin: 8.7, mly: 29 }),
+  elliptical: Object.freeze({ name: 'M87', majorArcmin: 8.3, mly: 55 }),
+});
+
+export const radiusLy = ({ majorArcmin, mly }) => mly * 1e6 * Math.tan((majorArcmin * ARCMIN) / 2);
+
+export function galaxyRadiusLy(type, seed = 0.5) {
+  const ref = REFERENCE[type];
+  if (!ref) throw new Error(`no reference galaxy for ${type}`);
+  return radiusLy(ref) * (0.6 + 0.8 * Math.min(Math.max(seed, 0), 1));
+}
+
+// The Milky Way and Andromeda, 2.5 million light-years apart: neighbours in a group, the commonest place for a
+// large galaxy. With two cells in five holding one, the mean neighbour is (5/2)^(1/3) cells off.
+export const APART_LY = 2.5e6;
+export const CELL_LY = APART_LY / Math.cbrt(5 / 2);
+
+export const toMap = (ly, law = betweenSystems) => law(ly);
+
+export const TIME_LAPSE = 1e5;
+export function lapse(over) {
+  const s = Math.min(Math.max((over - 1.5) / 2.5, 0), 1);
+  return TIME_LAPSE * s * s * (3 - 2 * s);
+}
+
+// 220 km/s as a fraction of light's speed: a unit of the simulation's time is the radius crossed at that speed
+const V0 = 220 / 299792.458;
+export const unitYears = (radius) => radius / V0;
+
+export function advanceTurn(angle, seconds, { over, omega, radiusLy: radius }) {
+  return angle + (omega * lapse(over) * seconds) / unitYears(radius);
+}
