@@ -28,7 +28,10 @@ Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's. On t
 | 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
 | 6 | `hython sky/airboards.py --master … --settings …` | the air's test card: grey and white boards at 1, 5, 20 and 60 km, the same size in the frame, measured against the sky beside them | 15 s a light |
 | 7 | `python sky/streamers.py --camera <a shot's settings.json> --seed … --out sky/sand/<shot>.npz` | blown sand for a shot: the grains in the air at one moment (below) | 10 to 60 s |
-| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
+| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only. `--stage` and `--tile` take another land version | 20 to 60 s a frame at 960 x 540 |
+| 9 | `python sky/shade.py --tile mouth-v2 --fine 2 --out <staging>`, `streamers.py --shot … --tile … --wind planet/wind.json`, `hython sky/sand_usd.py <npz> <usdc>` | the land's shade in the air, and each shot's sand as a USD layer, for a land version | 2 min, 1 to 2 min a shot |
+| 10 | `python sky/publish.py --master … --version v00N --from-sky … --staging … --tile …` | publishes `sky/v00N/` whole, then the pointers (below) | 10 s |
+| 11 | `hython sky/redevelop.py <renders/folder>`; `python sky/sand_frame.py --from <scene folder> --out <folder>` | a scene frame with the published air and shade; the same shot rendered with the published sand | 10 s; 1 to 3 min at 960 x 540 |
 
 How the sky is solved (`atmosphere.py`):
 
@@ -148,12 +151,40 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **Grains under the drawn ground.** The ground as it renders stands 6 to 37 cm above the land's raster (`height.npy`). Grains now bounce off the surfaces lane's patch where it reaches (`streamers.py --ground-patch surfaces/ground/<shot>`) and off the raster beyond it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 
+## Land version 2 (sky `v002`, 17 December)
+
+What went in: `land/mouth-v2` (the floor lifted so it drains out of the mouth), the scene's v2 cameras (`stage/v2/cameras.usda`, the same eye and look as `recipes/tatooine/stage.json`, stood on the new heights), `planet/wind.json` version 2, and the surfaces lane's v2 ground patches (`surfaces/ground-v2/<shot>`).
+
+**The air.** The tables themselves depend only on the camera's height, not on the land, so they did not change. What depends on the land is the shade in the air, made again over v2 on a 2 m grid (it was 4 m): `python sky/shade.py --master … --tile mouth-v2 --fine 2 --out <staging>`, 2 minutes for the three settings on four threads. Where it puts the shade's top, against the ground:
+
+| shot | morning | noon | sunset |
+| --- | --- | --- | --- |
+| walk (floor 105.9 m) | 156.5 m: the floor is 50 m deep in the east wall's shade | 102.5 m: lit | 110.5 m: shaded 4.6 m deep |
+| wall (camera 165.1 m) | 161.8 m: lit, the face looks south-east | 158.7 m: lit | 181.7 m: shaded, the sun is behind the scarp |
+
+At the five shots' distances (the farthest land in `walk`, `ground` and `wall` is under 1 km, in `over` under 2 km) clear air takes away 2 to 8% of the land's light, so the scene's frames developed again with the shade (`redevelop.py`) are within a few levels of those without. That is right for a clear desert, with a visual range of about 53 km; only `far` and the step-2 `horizon` lean on the air. Before and after: `renders/2026-12-17-<shot>-morning-land2/frame.jpg` (the scene's, no shade) and `frame-air.jpg` (sky v002) beside it.
+
+**The camera.** Nothing changed: the incident meter on the setting's level light, Daylight 5,500 K, the photographic tone. Measured on the v2 frames, sunlit slopes facing the morning sun receive about twice the level card's light, so pale limestone lands near the shoulder, and the floor in the east wall's shade reads blue-grey. That is how an incident-metered photograph of the place looks. The flat, waxy look of the walls and floor in these frames comes from the stand-in materials and the forms, not from the light.
+
+**Blown sand.** `streamers.py --tile mouth-v2 --shot <shot> --wind planet/wind.json --place canyon_mouth --ground-patch surfaces/ground-v2/<shot>`. The gust at 1 m comes from wind.json's 14 m/s gusts at 10 m, down the log profile over a 1 mm pavement: 10.5 m/s, u* 0.61 m/s. The land's wind map over the walk view blows toward 68°, 2° from wind.json's "from 250". Hops: 5.6 cm at the median, 16 cm at the 90th percentile, 34 cm at the 99th; grains move at 4.75 m/s.
+
+| shot | grains drawn | points kept | nearest | card, with and without the sand |
+| --- | --- | --- | --- | --- |
+| walk | 1.95 M | 600 k | 4.4 m | 9.87 GiB, 9.84 GiB |
+| ground | 1.83 M | 600 k | 1.2 m | 16.97 GiB, 16.88 GiB |
+| wall | 0.87 M | 600 k | 27 m | not rendered |
+
+- **Keeping the card free.** At most 600,000 points a shot (`--max-points`). Grains nearer than twice the merge distance (8 m) are kept whole, because merged near grains read as glitter; when a low camera has more than 60% of the budget within that ring, the ring shrinks until it holds 60%. The far grains are thinned at random and each kept one grows by 1/√(share kept), so the area they cover holds. The sand adds about 0.1 GiB to the frame and 2 to 3 s at 960 x 540.
+- **Rendered** with `sand_frame.py`: the scene's own stage for the shot, the published sand layer over it, a 1/250 s shutter: `renders/2026-12-17-walk-morning-sand2/frame.jpg` and `renders/2026-12-17-ground-morning-sand2/frame.jpg` (960 x 540, 64 samples), after a 480 x 270 gate. In `walk` the floor is in shade and the sand barely shows (1.2% of pixels change by more than 6 levels, all low on the floor). In `ground` it shows as a low, fine veil along the floor 3 to 10 m away and across the figure's lower legs (5.3% of pixels). At 960 x 540 a grain is a twentieth of a pixel, so the veil is all that can show. It needs judging at 3840 x 2160, at noon and against a photograph of saltation.
+
 ## Left
 
 - The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
 - Whether sunset frames take −1.5 stops as part of the one camera response. That needs a desert sunset photographed with a meter reading.
 - The land's shade on the air is built for Tatoo I only. Tatoo II, about a quarter of the direct light in the morning, needs its own map and its own share of the air's single scattering.
-- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. Clip it in `sky_usd.py` before the lights are made.
+- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. `publish.py` clips it to 0 from sky `v002`; `sky_usd.py` still does not.
+- The scene's `stage/render.py` adds the air without the land's shade and reads the unversioned `sky/<setting>/`. It should take `apply_aerial.for_frame` and pass `cam_pos` and `shade`.
+- Blown sand at noon and at 3840 x 2160; dust lifted off the floor as a thin, ground-hugging haze (a volume) for windy settings; the sand for `people` and `ship` once they have ground patches.
 - Thin cloud: `cirrus.py` and the recipe's `cirrus` section draw a layer of ice at 9.5 km into each frame's sky, pixel by pixel. It is written but not yet judged: its first sky views developed black (wrong units, since mended), and none has been looked at since.
 - A test card for two suns: a pole, the grey and chrome balls and a wall, rendered with each sun alone and both, to measure the two shadows, their softness and the bands lit by one sun.
 - Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.
