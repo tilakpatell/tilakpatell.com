@@ -36,7 +36,7 @@ The census of each run is added below as a dated section: its command, the date,
 node scripts/combat-ui-shots.mjs --serve --surfaces flight --sizes 1920x1080 --out lab/combat-ui-shots
 ```
 
-Made in the cloud container, in software GL, which shows layout and behaviour, never looks or a frame’s time. 34 pictures, each with its plate, about 50 minutes. Every plate held its picture’s frame (the frame counter was the same before the picture and after its plate). The sight’s reticle, drawn in the scene itself, is in every plate (no dev hook turns it off); in 14 plates the pick’s mark, the lead pip, a hit’s ticks or the missile ring are there too, and the report names which. Each state is shot once its check holds (the mark on the page, the ship’s state), except `power-on`, `power-cooling` and `power-refused`, shot after the press and the wait with no check that the tile changed; the next run should check them. The pictures, the plates, the sheet (`flight-1920x1080.webp`) and the report are on `claude/combat-ui-pictures`, under `pictures/combat-ui-2026-12-17/`.
+Made in the cloud container, in software GL, which shows layout and behaviour, never looks or a frame’s time. 34 pictures, each with its plate, about 50 minutes. The eight `seat-` states were shot again the same day (`--only seat-`): on the first pass they were shot from behind, the view still the chase’s (V pressed before the pose, and too few frames stepped for the view to change); their rows here are the second pass’s, the view the cockpit’s. Every plate held its picture’s frame (the frame counter was the same before the picture and after its plate). The sight’s reticle, drawn in the scene itself, is in every plate (no dev hook turns it off); in 14 plates the pick’s mark, the lead pip, a hit’s ticks or the missile ring are there too, and the report names which. Each state is shot once its check holds (the mark on the page, the ship’s state), except `power-on`, `power-cooling` and `power-refused`, shot after the press and the wait with no check that the tile changed; the next run should check them. The pictures, the plates, the sheet (`flight-1920x1080.webp`) and the report are on `claude/combat-ui-pictures`, under `pictures/combat-ui-2026-12-17/`.
 
 | state | cover | mid | cells | panels | texts | words | caps | icons | sizes | faces | weights | colours | min px | <11.2 | bare | anim |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -48,14 +48,14 @@ Made in the cloud container, in software GL, which shows layout and behaviour, n
 | chase-hit | 3.6% | 0.0% | 6 | 37 | 33 | 38 | 12 | 7 | 5 | 2 | 4 | 8 | 11.2 | 0 | 5 | 0 |
 | chase-kill | 4.4% | 0.0% | 6 | 42 | 35 | 42 | 12 | 8 | 6 | 2 | 4 | 8 | 11.2 | 0 | 5 | 0 |
 | chase-pick-behind | 2.2% | 0.0% | 6 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-rest-quiet | 2.1% | 0.0% | 5 | 18 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-pack-arriving | 2.2% | 0.0% | 5 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-pick-far | 2.9% | 0.0% | 5 | 25 | 20 | 26 | 2 | 5 | 6 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-pick-near | 2.2% | 0.0% | 5 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-now | 2.2% | 0.0% | 5 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
-| seat-hit | 3.7% | 0.0% | 6 | 37 | 35 | 41 | 12 | 7 | 5 | 2 | 4 | 8 | 11.2 | 0 | 5 | 0 |
-| seat-kill | 4.4% | 0.0% | 6 | 42 | 35 | 42 | 12 | 8 | 6 | 2 | 4 | 8 | 11.2 | 0 | 5 | 1 |
-| seat-pick-behind | 2.2% | 0.0% | 6 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
+| seat-rest-quiet | 2.0% | 0.9% | 5 | 18 | 14 | 16 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
+| seat-pack-arriving | 2.1% | 0.9% | 5 | 19 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
+| seat-pick-far | 2.0% | 1.0% | 5 | 19 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
+| seat-pick-near | 2.1% | 1.2% | 5 | 19 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
+| seat-now | 2.1% | 1.2% | 5 | 19 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
+| seat-hit | 3.5% | 1.2% | 6 | 37 | 33 | 38 | 12 | 7 | 5 | 2 | 4 | 8 | 11.2 | 0 | 5 | 0 |
+| seat-kill | 4.3% | 0.9% | 6 | 42 | 33 | 39 | 12 | 8 | 6 | 2 | 4 | 8 | 11.2 | 0 | 5 | 0 |
+| seat-pick-behind | 2.1% | 0.9% | 6 | 19 | 16 | 19 | 2 | 4 | 5 | 2 | 4 | 7 | 11.2 | 0 | 3 | 0 |
 | chase-friend-picked | 2.2% | 0.0% | 5 | 19 | 18 | 21 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
 | chase-heavy-acquiring | 2.2% | 0.0% | 5 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
 | chase-heavy-locked | 2.2% | 0.0% | 5 | 19 | 18 | 22 | 2 | 4 | 5 | 2 | 4 | 8 | 11.2 | 0 | 3 | 0 |
