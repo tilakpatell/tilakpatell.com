@@ -88,12 +88,13 @@ def models(stage, master):
     return faults, unmatched
 
 
-def person(stage, shot):
+def person(stage, shot, path=None):
     """None when a 1.8 m figure (within 5%) stands for this shot, else the fault."""
     from pxr import UsdGeom
-    prim = stage.GetPrimAtPath(f'/World/Scale/{shot}')
+    path = path or f'/World/Scale/{shot}'
+    prim = stage.GetPrimAtPath(path)
     if not prim or not prim.IsValid():
-        return f'scale: no person for scale at /World/Scale/{shot}'
+        return f'scale: no person for scale at {path}'
     b = UsdGeom.BBoxCache(0, ['default', 'render']).ComputeWorldBound(prim).ComputeAlignedRange()
     if b.IsEmpty():
         return f'scale: /World/Scale/{shot} is empty'

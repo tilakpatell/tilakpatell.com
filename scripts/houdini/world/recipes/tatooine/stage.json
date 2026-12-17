@@ -74,7 +74,16 @@
     "figureFront": {"distanceM": 3.0, "eyeUpM": 1.5, "lookUpM": 1.0, "focal": 50},
     "figureClose": {"distanceM": 1.6, "eyeUpM": 1.6, "lookUpM": 1.45, "focal": 85}
   },
-  "town": {
+  "lineup": {"note": "every model in a row on the fan before the mouth (lineup.py), ours", "centreEast": 5120, "northFront": 1330, "northBack": 1385, "gapM": 4, "focal": 28},
+  "tourPlaces": {
+    "note": "the tour's places (planet/places.json, sizes.json, the briefs' placed_at): 'at' is region east, north; offsets east, north metres; a camera's eye and look are (east, up over the ground at 'at', north) offsets; yawDeg is USD rotateY (180 - compass facing)",
+    "canyon_walk": {"at": [5392, 1580], "models": [{"model": "tusken_tripo", "yawDeg": 200}]},
+    "pit": {"at": [10090, 28682], "models": [{"model": "sarlacc", "sinkM": -2.0}, {"model": "bantha_ii_skiff", "offset": [4, 2], "floatM": 1.2, "yawDeg": 65}, {"model": "khetanna", "offset": [-22, 10], "floatM": 2.0, "yawDeg": 65}], "camera": {"eye": [-70, 30, -60], "look": [-8, 2, 4], "focal": 28}},
+    "mos_espa": {"at": [3090, 8590], "models": [{"model": "anakin_home", "yawDeg": 90}], "camera": {"eye": [26, 1.7, 9], "look": [3, 3, -2], "focal": 28}},
+    "palace": {"at": [4090, 18290], "models": [{"model": "bf_jabba_palace"}], "camera": {"eye": [-130, 15, -160], "look": [0, 15, 0], "focal": 35}},
+    "palace_inside": {"at": [4090, 18290], "models": [{"model": "bf_jabba_palace_inside"}], "camera": {"eye": [0, 2.0, -6], "look": [0, 2.0, 14], "focal": 24}},
+    "homestead": {"at": [2998, -3601], "camera": {"eye": [-40, 1.7, -30], "look": [0, 0, 0], "focal": 28}}
+  },  "town": {
     "note": "Mos Eisley's plan origin in the region (town/town.usd's own doc string); its cameras in the plan frame",
     "origin": [-1370.0, 2340.0],
     "town_40m": {"what": "40 m over the first district, looking along the street", "eye": [3.2, 40.0, 30.0], "look": [8.0, 0.0, -60.0], "focal": 28}

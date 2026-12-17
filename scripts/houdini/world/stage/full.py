@@ -35,7 +35,7 @@ import cameras  # noqa: E402
 import scale  # noqa: E402
 
 RECIPE = os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json')
-ORDER = ['cameras', 'sky', 'figures', 'stones', 'vaporator', 'weathering', 'cuts', 'surfaces-binding',
+ORDER = ['cameras', 'sky', 'figures', 'lineup', 'context', 'stones', 'placement-region', 'vaporator', 'weathering', 'cuts', 'surfaces-binding',
          'ground-patches', 'surfaces', 'walls', 'town', 'land', 'horizon']
 
 
@@ -254,8 +254,22 @@ def main(argv=None):
     with open(os.path.join(vdir, 'figures.usda'), 'w', newline='\n') as f:
         f.write(scale.stand_usda(rows, rel(fig, vdir)).replace('1.8 m people for scale', 'our 1.75 m neutral figure for scale'))
 
+    # every model in a row, and in its place (lineup.py)
+    import lineup
+    from frame import look_at
+
+    def gvec(e, n):
+        e, n = np.atleast_1d(np.asarray(e, float)), np.atleast_1d(np.asarray(n, float))
+        h = drawn(e, n)
+        return np.array([v if v == v else ground_or_zero(hs, a, b) for v, a, b in zip(h, e, n)])
+    gat = lambda e, n: float(gvec(e, n)[0])
+    lp, labels, fixed = lineup.build(m, vdir, gvec, recipe, cameras, look_at)
+    cp, places = lineup.context(m, vdir, recipe, fixed, gat, look_at)
+    say(f'lineup: {len(labels)} models; places: {", ".join(places)}')
+
     # stones
-    parts = {}
+    parts = {'lineup': (lp, a.version, f'own: {len(labels)} models in a row on the fan'),
+             'context': (cp, a.version, 'own: the models in their places: ' + ', '.join(places))}
     own = os.path.join(m, 'placement', f'{place}.usd')
     if os.path.exists(own):
         parts['stones'] = resolve(m, own) + ('own',)
@@ -265,6 +279,10 @@ def main(argv=None):
         stones.main(['--master', m, '--place', place, '--out', out])
         parts['stones'] = (out, a.version, 'stand-in: tat-scene re-seat (stones.py), placement has nothing for this land')
 
+    # placement's other published places (the region's rocks and plants, Mos Eisley, the homestead, the heartland's)
+    others = [p for p in sorted(glob.glob(os.path.join(m, 'placement', '*.usd'))) if os.path.basename(p)[:-4] not in ('mouth', place) and not os.path.basename(p)[:-4].startswith('mouth-')]
+    if others:
+        parts['placement-region'] = [resolve(m, p) + ('own',) for p in others]
     vap = os.path.join(m, 'models', 'vaporator', 'vaporator.usd')
     if os.path.exists(vap):
         site = json.load(open(os.path.join(m, 'placement', 'sites', 'vaporator.json')))
@@ -321,6 +339,8 @@ def main(argv=None):
                 f'        double3 xformOp:translate = ({t["origin"][0]}, {oy:.3f}, {-t["origin"][1]})',
                 '        uniform token[] xformOpOrder = ["xformOp:translate"]',
                 '        over "Scale" (active = false)', '        {', '        }',
+                # placement's Mos Eisley holds every house at true size: the street file's own houses would stand twice
+                *(['        over "Town" (active = false)', '        {', '        }'] if os.path.exists(os.path.join(m, 'placement', 'mos_eisley.usd')) else []),
                 '        over "Cameras"', '        {', '            def Camera "town_40m"', '            {',
                 f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
                 '                float2 clippingRange = (0.1, 200000)',

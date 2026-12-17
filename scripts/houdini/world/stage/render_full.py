@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import render  # noqa: E402
 
 CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 'mouth_east', 'wash_up', 'fan_back',
-          'aerial_heartland', 'figure_front', 'figure_close']
+          'aerial_heartland', 'figure_front', 'figure_close', 'lineup', 'lineup_front', 'pit', 'mos_espa', 'palace', 'palace_inside', 'homestead']
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
          'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
 WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
@@ -63,7 +63,7 @@ def view_from_camera(stage_path, cam_path, width, height, air_height):
     X, Y = np.meshgrid(xs * tx, ys * ty)
     d = f[None, None] + X[..., None] * r + Y[..., None] * u
     d /= np.linalg.norm(d, axis=-1, keepdims=True)
-    return dict(dirs=d, cos=d @ f, height=air_height, eye=eye)
+    return dict(dirs=d, cos=d @ f, height=air_height, eye=eye, r=r, u=u, f=f, tx=tx, ty=ty)
 
 
 FIGURE_OF = {'walk_noon': 'walk', 'walk_sunset': 'walk', 'figure_front': 'walk', 'figure_close': 'walk'}
@@ -74,8 +74,9 @@ def person_fault(stage_path, name, cam):
     from pxr import Sdf, Usd
     import scale_check
     key = FIGURE_OF.get(name, name)
-    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(f'/World/Scale/{key}')]))
-    return scale_check.person(st, key)
+    path = '/World/Lineup/person' if name.startswith('lineup') else f'/World/Scale/{key}'
+    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(path)]))
+    return scale_check.person(st, key, path)
 
 
 def husk_memory(log_path):
@@ -85,6 +86,29 @@ def husk_memory(log_path):
         return None
     v, unit = hits[-1]
     return round(float(v) / (1024 if unit.upper() == 'M' else 1), 2)
+
+
+def draw_labels(png_paths, labels, view, W, H):
+    """Each model's name and height written over it in the frame (lineup shots)."""
+    from PIL import Image, ImageDraw
+    for p in png_paths:
+        im = Image.open(p).convert('RGB')
+        d = ImageDraw.Draw(im)
+        for lb in labels:
+            v = np.array(lb['anchor'], float) - view['eye']
+            z = v @ view['f']
+            if z <= 0:
+                continue
+            x = (v @ view['r']) / z / view['tx']
+            y = (v @ view['u']) / z / view['ty']
+            if abs(x) > 1 or abs(y) > 1:
+                continue
+            px, py = (x + 1) / 2 * W, (1 - y) / 2 * H
+            tw = 6 * len(lb['text'])
+            d.rectangle([px - tw / 2 - 2, py - 12, px + tw / 2 + 2, py], fill=(0, 0, 0))
+            d.text((px - tw / 2, py - 11), lb['text'], fill=(255, 230, 120))
+            d.line([px, py, px, py + 6], fill=(255, 230, 120))
+        im.save(p, quality=92) if p.endswith('.jpg') else im.save(p)
 
 
 def sheet(frames, out, cols=4, w=480):
@@ -182,6 +206,8 @@ def main(argv=None):
         dev = render.develop(os.path.join(out, 'frame.exr'), os.path.join(out, 'frame.png'), m, light,
                              depth_npy=os.path.join(out, 'depth.npy'), view=view, sky=sky)
         mem = husk_memory(log_path)
+        if name.startswith('lineup') and os.path.exists(os.path.join(vdir, 'lineup_labels.json')):
+            draw_labels([os.path.join(out, 'frame.png'), os.path.join(out, 'frame.jpg')], json.load(open(os.path.join(vdir, 'lineup_labels.json'))), view, W, H)
         horizon = None
         if wide and spec:
             import sphere
