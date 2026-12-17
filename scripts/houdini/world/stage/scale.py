@@ -72,10 +72,15 @@ def main(argv=None):
     hs = cameras.Heights.load(os.path.join(a.master, 'land', a.place, 'heights.json'),
                               os.path.join(a.master, 'land', 'region', 'heights.json'),
                               os.path.join(a.master, 'stage', 'standin', 'heights.json'))
+    # the one ground things stand on (NEWS 11:17): the close patch of this land where it reaches
+    import assemble
+    import carry
+    drawn = carry.Ground(a.master, a.place, assemble.patch_dir(a.place))
     rows = []
     for shot, s in recipe['shots'].items():
         e, n = stand_point(s['eye'], s['look'], WHERE.get(shot, (12.0, 0.0)))
-        rows.append((shot, e, n, hs(e, n), facing_deg((e, n), s['eye'])))
+        h = float(drawn(e, n))
+        rows.append((shot, e, n, h if h == h else hs(e, n), facing_deg((e, n), s['eye'])))
         print(f'{shot:7s} person at east {e:.1f} north {n:.1f}, ground {rows[-1][3]:.2f} m')
     p = os.path.join(a.master, 'life', 'scale', f'stand_{a.place}.usda')
     os.makedirs(os.path.dirname(p), exist_ok=True)

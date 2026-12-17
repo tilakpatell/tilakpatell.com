@@ -304,7 +304,9 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
             air = 'none: no table for this setting'
     level = json.load(open(suns))['levelLux']
     pic, dev = cam.develop(rgb, level)
-    Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)).save(png)
+    im = Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8))
+    im.save(png)
+    im.save(os.path.splitext(png)[0] + '.jpg', quality=92)      # the copy the owner looks at
     return dict(response='tat-weather camera.develop', source=source, levelLux=level, air=air,
                 **{k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()})
 
@@ -405,6 +407,7 @@ def main(argv=None):
     ap.add_argument('--label', default='')
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
+    ap.add_argument('--stage', type=int, default=None, help='the stage version, stage/v<N> (default: the land version)')
     ap.add_argument('--minutes', type=float, default=None, help='how long it is expected to take, for the lock')
     ap.add_argument('--held', action='store_true', help='a place on the card is already held for this (one take_place job around several renders)')
     ap.add_argument('--timeout', type=float, default=None, help='minutes after which a husk is stopped and the frame given up')
@@ -420,7 +423,7 @@ def main(argv=None):
     spp = a.spp or (512 if a.judge else 64)
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
-    layers = assemble.publish(a.master, a.place)       # the shared stage, always whole
+    layers = assemble.publish(a.master, a.place, a.stage)       # the stage (its version folder), always whole
     if a.no_person:
         layers = [l for l in layers if l[0] != 'scale']
     if a.off:

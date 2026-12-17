@@ -94,7 +94,7 @@ def out_type(kind):
         if not kind.startswith('ND_displacement') else Sdf.ValueTypeNames.Token
 
 
-def write(master, place):
+def write(master, place, version=None):
     src = Sdf.Layer.FindOrOpen(os.path.join(master, 'surfaces', 'surfaces.usda'))
     lay = Sdf.Layer.CreateAnonymous('.usda')
     lay.ImportFromString('#usda 1.0\n(\n    metersPerUnit = 1\n    upAxis = "Y"\n)\n')
@@ -231,7 +231,8 @@ def write(master, place):
     # the binding and the three displacement settings, on the land and on its wall
     # meshes; the walls carry no masks, so they are marked rock, all over
     # the walls get a copy with no displacement: diced, nine 120 m boxes already at
-    # 0.2 m filled the card's 32 GB (17 Dec); and the walk patch's displacement is cut
+    # 0.2 m filled the card's 32 GB (17 Dec); and every close patch's displacement is cut: its
+    # mesh is already 2 cm, finer than the 0.25 m below which nothing is displaced (NEWS, 11:56)
     # (with it husk sat 25 minutes on one thread, without it walk rendered in 127 s)
     flat = mpath.GetParentPath().AppendChild(f'ground_{tile}_walls')
     Sdf.CopySpec(lay, mpath, lay, flat)
@@ -240,7 +241,7 @@ def write(master, place):
         if 'displacement' in prop.name and prop.name.startswith('outputs:'):
             fm.RemoveProperty(prop)
     Sdf.CreatePrimInLayer(lay, '/World/Looks')
-    for cut in ('ground_walk',):
+    for cut in ('ground_walk', 'ground_ground', 'ground_wall'):
         pm = Sdf.CreatePrimInLayer(lay, f'/World/Looks/{cut}')
         if pm.specifier != Sdf.SpecifierDef:
             pm.specifier = Sdf.SpecifierOver
@@ -267,7 +268,9 @@ def write(master, place):
             rock.default = 1.0
             rock.SetInfo('interpolation', 'constant')
 
-    path = os.path.join(master, 'stage', f'ground_{place}.usda')
+    import assemble
+    path = os.path.join(master, *assemble.ground_look(assemble.stage_dir(place, version), place).split('/'))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     lay.Export(path + '.new.usda')
     os.replace(path + '.new.usda', path)
     return path, bound
@@ -277,11 +280,12 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
     ap.add_argument('--place', default='mouth')
+    ap.add_argument('--version', type=int, default=None, help='the stage version folder, stage/v<N>')
     a = ap.parse_args(argv)
     for p in patches(a.master, a.place):
         print(f'patch {os.path.basename(p["file"])}: heights {p["heights"][0]:.1f}..{p["heights"][1]:.1f}, '
               f'land {p["land"] if p["land"] is None else round(p["land"], 1)}: {"on the land" if p["fits"] else "not on this land, left out"}')
-    path, bound = write(a.master, a.place)
+    path, bound = write(a.master, a.place, a.version)
     print(path, f'bound {bound:.4f} m, walls bound: {len(land_walls(a.master, a.place))}')
 
 
