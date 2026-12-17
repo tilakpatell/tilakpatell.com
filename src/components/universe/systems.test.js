@@ -7,7 +7,7 @@ import { NEIGHBOURHOODS } from './neighbourhoods';
 import { byId } from './universes';
 import { WONDERS } from './deep';
 import { WORLD_CYCLE } from '../../lib/space/year';
-import { orbitOf } from '../../lib/space/milkyway';
+import { orbitOf, ECLIPTIC_TILT } from '../../lib/space/milkyway';
 
 const starOf = (id) => STARS.find((s) => s.id === id);
 
@@ -60,7 +60,11 @@ describe('the hand-made worlds’ systems', () => {
     // sun while it stood at home keep the rings they were laid on, round home, until each goes to its real host
     const earth = systemOf('travel');
     expect([earth.ring.centre[0], earth.ring.centre[2]]).toEqual([SUN.at[0], SUN.at[2]]);
-    expect(earth.ring.r).toBeCloseTo(orbitOf(1), 6);
+    // (a ring is level, at its world's own height, round its star's axis: Earth is held, an orbit off a Sun that stands
+    // over the map's plane by the ecliptic's tilt, milkyway.js's ECLIPTIC_TILT, so its level ring is the orbit's
+    // shadow on that height, and its card's distance, `out`, is the orbit's own)
+    expect(earth.ring.r).toBeCloseTo(orbitOf(1) * Math.cos(ECLIPTIC_TILT), 6);
+    expect(earth.out).toBeCloseTo(orbitOf(1), 6);
     for (const id of ['aurelia', 'glacia', 'wanderer']) expect([systemOf(id).ring.centre[0], systemOf(id).ring.centre[2]], id).toEqual([HOME_AT[0], HOME_AT[2]]);
   });
 

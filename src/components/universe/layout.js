@@ -24,7 +24,7 @@ import { MOONS, UNIVERSES, byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOME_SPREAD, ROCK_SCALE, SPREAD, SUN_SCALE } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
-import { EARTH_R, bodyRadius, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
+import { EARTH_R, bodyRadius, eclipticToMap, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
 // the Rick and Morty sector's worlds round its middle, on a golden-angle spiral, each the other side of the plane
@@ -116,7 +116,7 @@ export function sectorOut(x, z) {
 export const HOME_AT = Object.freeze([0, 0, 0]);
 // The Sun: Earth's orbit away on the law every system is drawn on (lib/space/milkyway.js: 150,000), and the law's
 // size (1,437). In the ring's own plane, which is the ecliptic's.
-export const SUN = { at: Object.freeze([-orbitOf(1), 0, 0]), r: starRadius(1) };
+export const SUN = { at: Object.freeze(eclipticToMap([-orbitOf(1), 0, 0]).map((v) => v + 0)), r: starRadius(1) }; // (one orbit off, the ecliptic tilted onto the map: milkyway.js's eclipticToMap)
 // Earth: the `travel` world, at home, the middle of the stations' ring
 export const EARTH = 'travel';
 // the Moon: its size and its way out from Earth on the same law
