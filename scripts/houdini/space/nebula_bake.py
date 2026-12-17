@@ -323,6 +323,7 @@ def main():
     ap.add_argument("--steps", type=int, default=5, help="advection steps (each resample blurs a little)")
     ap.add_argument("--solve", choices=("advect", "pyro"), default="advect", help="pyro: the photoevaporation solve (nebula_pyro.py)")
     ap.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="one of the solve's settings (nebula_pyro.DEFAULTS)")
+    ap.add_argument("--tune", help="the look the site gives this bake, gas,dust,face,size (meta.json's tune; brick.js's BRICK_TUNE without it)")
     ap.add_argument("--vdb", action="store_true", help="also write the fields as a VDB, for the Karma reference")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -384,6 +385,11 @@ def main():
         "box": [-1, 1], "solve": dict(opts, scheme="photoevaporation in Houdini Pyro (OpenCL)") if solved else {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
+    if args.tune:
+        tune = [float(v) for v in args.tune.split(",")]
+        if len(tune) != 4:
+            raise SystemExit("--tune takes four numbers: gas,dust,face,size")
+        meta["tune"] = tune
     with open(os.path.join(folder, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1)
     print(json.dumps({"folder": folder, "cookSeconds": round(cooked, 1), "tiers": [t["file"] for t in tiers]}))

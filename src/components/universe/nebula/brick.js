@@ -22,8 +22,10 @@
 export const BRICK_STEPS = Object.freeze({ low: 3, mid: 4, high: 5, ultra: 8 });
 
 // gas: the skin's light; dust: its opacity a radius; face: the light its faces
-// give back; fill: the brick's half width against the cloud's radius, inverted
-export const BRICK_TUNE = Object.freeze([260, 170, 5, 1.85]);
+// give back; fill: the brick's half width against the cloud's radius, inverted.
+// A bake's meta.json may carry its own (houdiniShape.js's shapeTune); this is
+// the look of pillars-4 at 256 in the game at 4K.
+export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 
 export const BRICK = /* glsl */ `
 #ifdef NEB_SHAPE
