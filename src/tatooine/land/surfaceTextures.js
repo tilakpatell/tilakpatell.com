@@ -32,11 +32,20 @@ export async function loadSurfaces(base, layers, quality = 'high') {
   const textures = {}
   const mean = layers.map(() => [0, 0, 0])
   const occlusion = layers.map(() => 1) // each scan's mean ambient occlusion (ARM's red)
+  // a map the bucket holds (index.json's url: the 4K maps) is asked there first,
+  // then the site's copy, then for 4K the site's 2K, drawn up to the size (git
+  // keeps no 4K map, scripts/tatooine/remote.mjs)
+  const urlsOf = (set, map) => {
+    const file = surfaceFile(set, map, px)
+    const url = index[set]?.files?.find((f) => f.file === file)?.url
+    return [...new Set([url, base + file, px > 2048 ? base + surfaceFile(set, map, 2048) : null].filter(Boolean))]
+  }
+  const pixelsAny = ([first, ...rest]) => pixels(first, px).catch((e) => (rest.length ? pixelsAny(rest) : Promise.reject(e)))
   for (const map of MAPS) {
     const data = new Uint8Array(px * px * 4 * layers.length)
     await Promise.all(
       layers.map(async (set, i) => {
-        const p = await pixels(base + surfaceFile(set, map, px), px)
+        const p = await pixelsAny(urlsOf(set, map))
         data.set(p, i * px * px * 4)
         if (map === 'color') {
           // the scan's mean colour, linear, from every 64th texel
