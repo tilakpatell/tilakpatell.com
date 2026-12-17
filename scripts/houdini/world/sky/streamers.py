@@ -236,15 +236,20 @@ def gust_at_1m(wind_json, place, z0):
     return gust10 * math.log(1.0 / z0) / math.log(10.0 / z0), float(p.get("from", w["region"]["from"])), gust10
 
 
-def thin(g_out, max_points, seed):
+def thin(g_out, max_points, seed, cam=None, near_m=8.0):
     """Keep at most max_points, each kept one standing for the dropped ones beside it: widths grow by
-    1/sqrt(share kept), so the area the grains cover, and so what the camera sees, holds."""
+    1/sqrt(share kept), so the area the grains cover, and so what the camera sees, holds. Grains nearer the
+    camera than near_m are all kept as they are (merged near grains read as glitter); the far ones give way."""
     if max_points <= 0 or len(g_out) <= max_points:
         return g_out, 1.0
-    share = max_points / len(g_out)
-    keep = np.random.default_rng(seed + 11).random(len(g_out)) < share
+    near = np.zeros(len(g_out), bool)
+    if cam is not None:
+        near = np.hypot(g_out[:, 0] - cam[0], g_out[:, 2] - cam[2]) < near_m
+    room = max(max_points - int(near.sum()), max_points // 4)
+    share = min(1.0, room / max(int((~near).sum()), 1))
+    keep = near | (np.random.default_rng(seed + 11).random(len(g_out)) < share)
     g = g_out[keep].copy()
-    g[:, 6] /= math.sqrt(share)
+    g[~near[keep], 6] /= math.sqrt(share)
     return g, share
 
 
@@ -354,7 +359,7 @@ def main():
     g_out = np.concatenate(parts)
     g_out[:, 1] += a.bed_offset
     drawn = len(g_out)
-    g_out, share = thin(g_out, a.max_points, a.seed)
+    g_out, share = thin(g_out, a.max_points, a.seed, cam=pos, near_m=2 * a.merge_from)
     # the grain's colour: the recipe's sand reflectance under daylight, as the ground's
     tab = recipe["air"]["groundAlbedo"]
     nm = np.array(sorted(float(k) for k in tab if not k.startswith("_")))

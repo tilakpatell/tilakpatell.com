@@ -67,6 +67,18 @@ What the walk shot shows: the walk camera stands on a desert pavement (gravel 0.
 - **Units.** A DistantLight's intensity is its disc's radiance, measured in Karma XPU: a white card square to a light of intensity 1 and 0.53° returns 2.13e-5, its solid angle over π. So intensity is the illuminance over the disc's solid angle. Every light carries an exposure of −13, so a render holds cd/m² × 2⁻¹³. Karma clamps indirect samples at a colour limit of 10, and absolute values (a noon sky is thousands of cd/m²) made the first frames 200 times too dark.
 - **To use it**: sublayer `sky.usd` and pick a setting, as `stage/tatooine.usda` does. Develop with `camera.develop(rgb / 2**-13, levelLux)`, where `levelLux` is in the setting's `suns.json`.
 
+### Published by version (from 17 December, sky `v002`)
+
+The sky is published the way the plan asks of every shared part: a whole new folder, then the pointers. `publish.py` (plain Python, the USD written as text, so it needs no Houdini) does it.
+
+- `sky/<version>/` is written complete under a temporary name (`sky/_making-<version>/`) and renamed once whole. It is never written again; `publish.py` refuses a version that exists.
+- In it, for each setting: `dome.exr`, `suns.json`, the air tables `aerial-<setting>-<h>m.npz` (hard links to the same files, so they cost no disk), and `shade-<tile>.npz`, the land's shade in the air over the land version named. Beside them: `rigs/<setting>.usda`, `sky.usd` (all three settings as the variant set), `sand/<shot>.usdc` and `.json`, and `meta.json`, which lists all of it and how to use each.
+- `sky/sky.usd` is now a pointer: a small text USD that only sublayers `./<version>/sky.usd`. Every stage that sublayers `sky/sky.usd` moves over at once. `sky/current.json` names the version for the tools that read the tables. Both are written beside and renamed over (`os.replace`), retried for a minute if a render holds the file.
+- The textures sit in a new folder for each version, so Karma's `.rat` copies beside them are new too and never stale.
+- **The light rigs** (`rigs/morning.usda`, `noon.usda`, `sunset.usda`): one setting each, `/World/Sky` with `Dome`, `TatooI` and `TatooII` and no variant set, for a render layer that wants one light only. Tatoo II's negative blue at sunset is clipped to 0 before its colour is formed.
+- **The air for a frame**: `apply_aerial.for_frame(master, setting, cameraHeightM)` returns the table nearest the camera's height (in log), the shade map and where they came from. Then `apply(rgb, depth, dirs, cos, table, cam_pos=eye, shade=shade)`. Without `cam_pos` and `shade` the air in a canyon's shadow is lit as open air, which is what the scene's frames did until now.
+- **A scene frame developed again** without the card: `hython sky/redevelop.py <renders/folder> --tile mouth-v2` reads the scene's `frame.exr`, `depth.npy` and `settings.json`, adds the published air with the land's shade, develops with the one camera and writes `frame-air.png`, `.jpg` (quality 92) and `.json` beside the frame.
+
 ## The camera (`camera.py`)
 
 1. **White balance.** A camera's Daylight preset: Bradford adaptation from the daylight locus at 5,500 K to D65.
