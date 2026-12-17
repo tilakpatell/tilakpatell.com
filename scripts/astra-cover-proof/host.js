@@ -45,7 +45,8 @@ try {
   await view.prepareGround((t) => (proof.stage = t));
   const height = (a, b) => terrainHeight(dir(a, b), o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0) * o.r;
   // hour angles: noon over the spot, the sun 6 degrees up rising and setting
-  const HOUR = { noon: 0, dawn: turn * 1.46, dusk: -turn * 1.46, overcast: 0 };
+  // (`low`: an afternoon sun about 25 degrees up, where relief reads and shade is still lit)
+  const HOUR = { noon: 0, dawn: turn * 1.46, dusk: -turn * 1.46, low: -turn * 1.1, overcast: 0 };
   // the site is fixed on the ground: the date turns the planet under the star
   const dateFor = (a, ha) => {
     if (Math.abs(rate) < 1e-12) return startDate;

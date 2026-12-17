@@ -101,6 +101,7 @@ export const ISLAND = {
     'scripts/atlas-dressing.mjs',
     'scripts/atlas-dressing-tasks.json',
     'scripts/own-world-shots.mjs',
+    'scripts/own-world-shots.test.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',

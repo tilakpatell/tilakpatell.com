@@ -56,7 +56,7 @@ const maw = wonder('maw');
 const lantern = wonder('lantern');
 export const LANDMARKS = [
   ...['ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism'].map((id) => star(wonder(id))),
-  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: SUN_REAL, colors: ['#fff6eb'], sector: 'main' },
+  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: SUN_REAL, colors: ['#ffffff'], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 1, r: twins.pair.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.pair.color], sector: 'main' },
   { id: 'lantern', kind: 'pulsar', group: 'lantern', r: lantern.r, least: LEAST.pulsar, real: reachOf(lantern) * PULSAR_REAL, colors: [lantern.color], sector: 'main' },

@@ -1,0 +1,22 @@
+{
+  "bantha": {
+    "task": "01a27f8f-89fc-73b6-a6ce-78220e094c0f",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "dewback": {
+    "task": "01a27f8f-9dd1-7444-91ed-75a42da60576",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "womp-rat": {
+    "task": "01a27f8f-b297-7709-9bca-490853798a4c",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "carrion-bird": {
+    "task": "01a27f8f-c4f2-7499-b8b4-9f21c1d370bf",
+    "asked": "2026-12-16",
+    "credits": 35
+  }
+}

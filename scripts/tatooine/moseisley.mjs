@@ -1,6 +1,6 @@
 // Mos Eisley, from the owner's bucket: the 2017 game's town (its buildings
 // as the site already serves them, levels/mp/tatooine_01's pack), each
-// building's lost plaster layer baked back in (./bake.mjs), packed for the
+// building's lost plaster layer baked back in (./plaster.mjs), packed for the
 // standalone Tatooine in public/models/galaxy/bf2017/mos-eisley/ in four cuts:
 //
 //   <name>.ultra.glb, <name>.hq.glb   the game's LOD 0, 4096 maps
@@ -37,7 +37,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PUBLIC, bucketEnv, objectUrl } from '../lib/bucket.mjs';
-import { bakeSheet, inpaint, junkMask, repeatsFor, stretch } from './bake.mjs';
+import { bakeSheet, inpaint, junkMask, repeatsFor, stretch } from './plaster.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LEVEL = join(ROOT, 'public', 'models', 'galaxy', 'bf2017', 'levels', 'tatooine');

@@ -93,14 +93,14 @@ describe('the map layout', () => {
 
 describe('the asteroid belt', () => {
   it('sits in the gap between the stations and the planets, touching neither', async () => {
-    const { BELT } = await import('./layout');
+    const { HOME_BAND } = await import('./layout');
     for (const id of ORDER) {
       const r = Math.hypot(POSITIONS[id][0], POSITIONS[id][2]);
-      expect(r + REACH[id] < BELT.inner || r - REACH[id] > BELT.outer, id).toBe(true);
+      expect(r + REACH[id] < HOME_BAND.inner || r - REACH[id] > HOME_BAND.outer, id).toBe(true);
     }
     // (round home still, outside the stations' ring and all Earth reaches, till it is rebuilt as the main belt)
-    expect(BELT.at).toBe(HOME_AT);
-    expect(BELT.inner).toBeGreaterThan(RING + 37);
+    expect(HOME_BAND.at).toBe(HOME_AT);
+    expect(HOME_BAND.inner).toBeGreaterThan(RING + 37);
   });
 });
 

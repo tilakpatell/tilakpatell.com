@@ -195,6 +195,10 @@
 :where(.universe-hud) .universe-lock > i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock > i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
 :where(.universe-hud) .universe-lock[data-on]:not([data-off]) { animation: sight-settle 180ms ease-out; }
+/* (drawn in the scene itself, at the target's depth: sightLayer.js. The overlay keeps the tag and the ring) */
+.universe-hud[data-layered] > .universe-lock:not([data-off]) > i { display: none; }
+.universe-hud[data-pip-layered] > .universe-lead > i { display: none; }
+.universe-hud[data-reticle-layered] > .universe-reticle > .sight { visibility: hidden; }
 @keyframes sight-settle {
   from { scale: 1.25; }
 }
@@ -211,6 +215,8 @@
   mask: radial-gradient(farthest-side, transparent calc(100% - var(--sight-line) - 0.5px), #000 calc(100% - var(--sight-line)));
 }
 :where(.universe-hud) .universe-lock[data-missile]:not([data-off])::after { background: var(--hot); filter: drop-shadow(0 0 calc(var(--sight-u) * 4) var(--hot)); }
+/* (drawn in the scene round the mark, the glow the map's own bloom: sightLayer.js) */
+.universe-hud[data-ring-layered] > .universe-lock:not([data-off])::after { content: none; }
 :where(.universe-hud) .universe-lock[data-missile] { color: var(--hot); }
 /* (no ring off the screen: there the mark is the arrow at the edge, which this rule once took away with the ring) */
 /* its side by shape as well as colour (lane 2, slice 3): a foe the four corners; a friend four arcs (the corners
