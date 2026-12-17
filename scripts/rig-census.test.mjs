@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupOf, isMeshySkeleton, refsOf, rowOf } from './rig-census.mjs';
-import { idleOf, matchInOrder, nearest, topFour } from './rig-weights.mjs';
+import { averageInfluences, idleOf, matchInOrder, nearest, topFour, weldGroups } from './rig-weights.mjs';
 
 const MESHY = 'Hips,Spine02,Spine01,Spine,neck,Head,head_end,headfront,LeftShoulder,LeftArm,LeftForeArm,LeftHand,RightShoulder,RightArm,RightForeArm,RightHand,LeftUpLeg,LeftLeg,LeftFoot,LeftToeBase,RightUpLeg,RightLeg,RightFoot,RightToeBase'.split(',');
 const row = (over) => ({ path: 'models/galaxy/crew/x.glb', skin: false, anims: 0, tris: 100, meshy: false, figure: true, refs: 'path', ...over });
@@ -80,5 +80,13 @@ describe('the rigger’s weights on the site’s file', () => {
     expect(matchInOrder(site, [site[0], [5, 5, 5], site[2], site[3], site[4]], 0.05)).toBe(null);
     expect(matchInOrder(site, [site[1], site[0], site[2], site[3], site[4]], 0.05)).toBe(null);
     expect(matchInOrder(site.slice(0, 2), site, 0.05)).toBe(null);
+  });
+
+  it('finds the vertices that stand together, and gives them one weighting', () => {
+    const pts = new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1e-7, 5, 5, 5]);
+    expect(weldGroups(pts, 1e-5)).toEqual([[0, 2], [1, 3]]);
+    const one = averageInfluences([[[1, 2, 0, 0], [0.5, 0.5, 0, 0]], [[1, 3, 0, 0], [1, 0, 0, 0]]]);
+    expect(one[0]).toEqual([1, 0.75]);
+    expect(one.reduce((s, [, w]) => s + w, 0)).toBeCloseTo(1, 6);
   });
 });

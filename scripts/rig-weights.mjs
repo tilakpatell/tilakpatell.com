@@ -17,10 +17,15 @@
 //
 //   node scripts/rig-weights.mjs prep <site.glb> <plain.glb>    a copy Blender can read
 //   node scripts/rig-weights.mjs put <site.glb> <rigger.glb> <out.glb> [--idle]
+//   node scripts/rig-weights.mjs weld <site.glb> <out.glb>      its own weights,
+//            one weighting where vertices stand together (a seam that
+//            opened as a crack when the figure bent), nothing else changed
 //
 //   nearest(points, queries) → index of each query's nearest point     (pure)
 //   topFour(joints, weights) → [[joint, weight] × 4], summing to 1     (pure)
 //   idleOf(joints, seconds) → { times, rot: { name: [quat…] } }        (pure)
+//   weldGroups(points, tol) → [[index…]] of vertices standing together  (pure)
+//   averageInfluences([[joints], [weights]]…) → their one four            (pure)
 //   matchInOrder(site, rigger, tol) → the file’s joint for each of the rigger’s (pure)
 
 import { fileURLToPath } from 'node:url';
@@ -90,6 +95,39 @@ export function topFour(joints, weights) {
   if (!(sum > 0)) return [[0, 1], [0, 0], [0, 0], [0, 0]];
   while (w.length < 4) w.push([0, 0]);
   return w.map(([j, x]) => [j, x / sum]);
+}
+
+// The vertices that stand in one place: a seam in the unwrap splits a point
+// of the surface into two or more vertices, and so does the edge where two
+// pieces of a figure (a shirt and the skin under it) were cut apart. Each
+// group of two or more within `tol` of its first, found through a grid.
+export function weldGroups(points, tol) {
+  const n = points.length / 3, cell = tol * 2 || 1e-9;
+  const grid = new Map(), groups = [];
+  const key = (x, y, z) => `${x},${y},${z}`;
+  for (let i = 0; i < n; i++) {
+    const x = points[i * 3], y = points[i * 3 + 1], z = points[i * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    let found = -1;
+    for (let a = -1; a <= 1 && found < 0; a++) for (let b = -1; b <= 1 && found < 0; b++) for (let c = -1; c <= 1 && found < 0; c++) {
+      for (const g of grid.get(key(cx + a, cy + b, cz + c)) ?? []) {
+        const f = groups[g][0];
+        if (Math.hypot(points[f * 3] - x, points[f * 3 + 1] - y, points[f * 3 + 2] - z) <= tol) { found = g; break; }
+      }
+    }
+    if (found < 0) { found = groups.push([]) - 1; (grid.get(key(cx, cy, cz)) ?? grid.set(key(cx, cy, cz), []).get(key(cx, cy, cz))).push(found); }
+    groups[found].push(i);
+  }
+  return groups.filter((g) => g.length > 1);
+}
+
+// Influences of several vertices as one: each joint's weight summed over
+// them, the four strongest kept, summing to one. influences: [[joints], [weights]] each.
+export function averageInfluences(influences) {
+  const sum = new Map();
+  for (const [js, ws] of influences) js.forEach((j, k) => { if (ws[k] > 0) sum.set(j, (sum.get(j) ?? 0) + ws[k]); });
+  const joints = [...sum.keys()];
+  return topFour(joints, joints.map((j) => sum.get(j)));
 }
 
 // Four weights as bytes of 255 (a normalized accessor, as the site's files
@@ -297,6 +335,49 @@ export async function put(site, rigged, out, { idle = false } = {}) {
   return { mode, joints: names.size, vertices: count, fit, same: await sameButSkin(site, out) };
 }
 
+// The file's own weights, made one where its vertices stand together, so a
+// seam cannot open as the figure bends; nothing else of the file changes.
+export async function weld(site, out) {
+  const doc = await io().read(site);
+  const skin = doc.getRoot().listSkins()[0];
+  if (!skin) throw new Error(`${site} has no skin`);
+  const parts = (await standing(doc)).filter((s) => s.prim.getAttribute('JOINTS_0'));
+  const total = parts.reduce((n, s) => n + s.pos.length, 0);
+  const pts = new Float32Array(total);
+  const at = []; // flat index → [part, vertex]
+  let o = 0;
+  parts.forEach((s, p) => { pts.set(s.pos, o); o += s.pos.length; for (let i = 0; i < s.pos.length / 3; i++) at.push([p, i]); });
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pts.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pts[i + k]); hi[k] = Math.max(hi[k], pts[i + k]); }
+  const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const groups = weldGroups(pts, diag * 1e-5);
+  // each part's influences, read once and written back once
+  const J = parts.map((s) => s.prim.getAttribute('JOINTS_0')), W = parts.map((s) => s.prim.getAttribute('WEIGHTS_0'));
+  const inf = (p, i) => [J[p].getElement(i, []), W[p].getElement(i, [])];
+  let changed = 0;
+  const newJ = J.map((a) => Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, [])));
+  const newW = W.map((a) => Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, [])));
+  for (const g of groups) {
+    const members = g.map((f) => at[f]);
+    const infls = members.map(([p, i]) => inf(p, i));
+    const same = infls.every(([js, ws]) => js.every((j, k) => j === infls[0][0][k]) && ws.every((w, k) => Math.abs(w - infls[0][1][k]) < 1 / 255));
+    if (same) continue;
+    const four = bytesOf(averageInfluences(infls));
+    for (const [p, i] of members) { newJ[p][i] = four.map(([j]) => j); newW[p][i] = four.map(([, w]) => w / 255); changed++; }
+  }
+  const buffer = doc.getRoot().listBuffers()[0], root = doc.getRoot();
+  const big = skin.listJoints().length > 255;
+  parts.forEach((s, p) => {
+    const Ja = big ? new Uint16Array(newJ[p].length * 4) : new Uint8Array(newJ[p].length * 4), Wa = new Uint8Array(newW[p].length * 4);
+    newJ[p].forEach((js, i) => js.forEach((j, k) => { Ja[i * 4 + k] = j; Wa[i * 4 + k] = Math.round(newW[p][i][k] * 255); }));
+    for (const k of ['JOINTS_0', 'WEIGHTS_0']) { const old = s.prim.getAttribute(k); s.prim.setAttribute(k, null); if (old && !old.listParents().some((x) => x !== root)) old.dispose(); }
+    s.prim.setAttribute('JOINTS_0', doc.createAccessor().setType('VEC4').setArray(Ja).setBuffer(buffer));
+    s.prim.setAttribute('WEIGHTS_0', doc.createAccessor().setType('VEC4').setArray(Wa).setNormalized(true).setBuffer(buffer));
+  });
+  await io().write(out, doc);
+  return { groups: groups.length, changed, vertices: total / 3, same: await sameButSkin(site, out) };
+}
+
 // What put promises to keep, read back from both files: every image's bytes,
 // every material, each primitive's UVs and (for weights) its positions and
 // the clips, the largest difference of each.
@@ -334,7 +415,11 @@ async function main() {
     const r = await put(rest[0], rest[1], rest[2], { idle: rest.includes('--idle') });
     console.log(`${r.mode}: ${r.joints} joints over ${r.vertices} vertices; the rigger's mesh off by ${(r.fit.mean * 100).toFixed(3)}% on average, ${(r.fit.worst * 100).toFixed(2)}% at worst`);
     console.log(`kept: images ${r.same.images ? 'same bytes' : 'CHANGED'}, materials ${r.same.materials ? 'same' : 'CHANGED'}, clips ${r.same.clips ? 'same' : 'CHANGED'}, UVs within ${r.same.uv.toExponential(1)}, ${r.mode === 'weights' ? `positions within ${r.same.pos.toExponential(1)}, ` : ''}its box where it was within ${(r.same.place * 100).toFixed(2)}% of its size`);
-  } else console.log('node scripts/rig-weights.mjs prep <site.glb> <plain.glb> | put <site.glb> <rigger.glb> <out.glb> [--idle]');
+  } else if (cmd === 'weld') {
+    const r = await weld(rest[0], rest[1]);
+    console.log(`weld: ${r.groups} places where vertices stand together over ${r.vertices} vertices; ${r.changed} vertices given their place's one weighting`);
+    console.log(`kept: images ${r.same.images ? 'same bytes' : 'CHANGED'}, materials ${r.same.materials ? 'same' : 'CHANGED'}, clips ${r.same.clips ? 'same' : 'CHANGED'}, UVs within ${r.same.uv.toExponential(1)}, positions within ${r.same.pos.toExponential(1)}, its box where it was within ${(r.same.place * 100).toFixed(2)}% of its size`);
+  } else console.log('node scripts/rig-weights.mjs prep <site.glb> <plain.glb> | put <site.glb> <rigger.glb> <out.glb> [--idle] | weld <site.glb> <out.glb>');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();

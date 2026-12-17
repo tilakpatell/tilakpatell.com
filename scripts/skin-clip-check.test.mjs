@@ -26,8 +26,9 @@ describe('the skin through every clip', () => {
     expect(regionOf('cape_01')).toBe('other');
   });
 
-  it('holds stretch worse high and squash and radius worse low', () => {
+  it('holds stretch and folds worse high and squash and radius worse low', () => {
     expect(worse('stretch', 3, 2)).toBe(true);
+    expect(worse('flip', 0.05, 0.01)).toBe(true);
     expect(worse('squash', 0.3, 0.5)).toBe(true);
     expect(worse('radius', 0.9, 0.5)).toBe(false);
   });
@@ -37,15 +38,17 @@ describe('the skin through every clip', () => {
     const s = spread('stretch', frames);
     expect(s.p95).toBeCloseTo(1 + 94 / 20);
     expect(s.bad).toBeCloseTo(frames.filter((x) => x > LINES.stretch).length / 100);
+    expect(spread('flip', [0, 0, 0.01, 0.001]).bad).toBe(0.25);
     const r = spread('radius', [0.2, 0.9, 0.9, 0.9]);
     expect(r.p95).toBe(0.2);
     expect(r.bad).toBe(0.25);
   });
 
   it('sums a figure to its worst of each, and its faults over every bone', () => {
-    const r = { worst: { A: { stretch: { v: 2, bad: 0.1 }, squash: { v: 0.6, bad: 0 }, radius: { v: 0.8, bad: 0.05 } }, B: { stretch: { v: 5, bad: 0.2 }, squash: { v: 0.4 }, radius: { v: 0.9 } } } };
+    const r = { worst: { A: { stretch: { v: 2, bad: 0.1 }, squash: { v: 0.6, bad: 0 }, radius: { v: 0.8, bad: 0.05 }, flip: { v: 0.01, bad: 0.5 } }, B: { stretch: { v: 5, bad: 0.2 }, squash: { v: 0.4 }, radius: { v: 0.9 }, flip: { v: 0.03, bad: 0.25 } } } };
     const s = summary(r);
-    expect(s).toMatchObject({ stretch: 5, squash: 0.4, radius: 0.8 });
+    expect(s).toMatchObject({ stretch: 5, squash: 0.4, radius: 0.8, flip: 0.03 });
     expect(s.faults).toBeCloseTo(0.35);
+    expect(s.folds).toBeCloseTo(0.75);
   });
 });

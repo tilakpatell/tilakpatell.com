@@ -12,7 +12,7 @@ It is not a package and nothing the browser is served imports it. It is installe
 
 - `scripts/rig-weights.mjs`: `prep` writes a plain copy of a site file for it to read (Blender, which it reads through, cannot open meshopt); `put` lays its output's weights, and for a creature its bones, on the site's own file.
 - `scripts/rig-census.mjs`: which files need it (the audit).
-- `scripts/skin-clip-check.mjs`: whether its weights beat a file’s own, joint by joint, over every clip the shared library can play on the figure (277, as the site retargets them), by stretch, squash and how far the skin pulls into the bone; `scripts/skin-shot.mjs` draws the worst of those moments on both files side by side (`scripts/preview/skin-shot.html`).
+- `scripts/skin-clip-check.mjs`: whether its weights beat a file’s own, joint by joint, over every clip the shared library can play on the figure (277, as the site retargets them), by stretch, squash, how far the skin pulls into the bone and the share of triangles a fold turns inside out (the dark cracks a picture shows), each vertex counted in the region of the bone it lies nearest, so both files are judged by the same regions; `scripts/skin-shot.mjs` draws the worst of those moments on both files side by side (`scripts/preview/skin-shot.html`).
 
 ## How the site uses it
 
@@ -44,4 +44,5 @@ The local changes, on 16 December 2026: the flash-attn shim; `sdpa` for `flash_a
 - Its weights are MIT (the Hugging Face card, `VAST-AI/SkinTokens`); the language model's config it downloads (`Qwen/Qwen3-0.6B`) is Apache-2.0.
 - `uv venv --python 3.11` failed on this desktop (it could not make the minor-version link); the venv was made from the full path of the Python uv had downloaded.
 - Handed Meshy’s skeleton, it may drop a leaf it finds nothing to weight (Rick’s and Morty’s `head_end`, the tip of the hair) and keep the rest in order: `put` matches its bones to the file’s by order and place (`matchInOrder`) and leaves that joint with no vertex.
+- `node scripts/rig-weights.mjs weld <site.glb> <out.glb>` gives vertices that stand together one weighting, so a seam cannot open. Meshy’s own weights on Rick, Morty, Walt and Jesse already agree at every such place (0 of 3,400 to 7,200 changed): their cracks are folds, not seams.
 - Its loader goes through Blender (`bpy` 5.0), which drops a file's meshopt, quantization and extensions: hence `prep` before and `put` after.

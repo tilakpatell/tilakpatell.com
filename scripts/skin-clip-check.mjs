@@ -14,6 +14,14 @@
 //            child) over the same at bind, the 1st percentile over the
 //            bone's vertices (an elbow that collapses or a wrist that
 //            twists like a sweet wrapper pulls the skin into the bone)
+//   flip     the share of the bone's triangles turned inside out: a fold
+//            that pushes skin through itself shows a triangle's back,
+//            which is not drawn, so the dark behind shows as a crack
+//
+// A vertex counts for the bone whose line it lies nearest at bind (a leaf,
+// the hand or the toe, carried on past its joint), read off the mesh and
+// the skeleton alone, so two weightings of one file are judged by the
+// same regions.
 //
 // Each is given as its worst over every frame of every clip, with where it
 // happened; as its 95th-worst percentile over those frames (`p95`), which
@@ -43,7 +51,8 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FRAMES = 12;
 // past these a fault shows in a picture: a band dragged four times its length, an edge folded to a third, skin pulled halfway into the bone
-export const LINES = { stretch: 4, squash: 1 / 3, radius: 0.5 };
+export const LINES = { stretch: 4, squash: 1 / 3, radius: 0.5, flip: 0.002 };
+export const KINDS = ['stretch', 'squash', 'radius', 'flip'];
 
 export function percentile(sorted, p) {
   if (!sorted.length) return NaN;
@@ -78,12 +87,12 @@ export function regionOf(bone) {
 }
 
 // stretch is worse high, squash and radius worse low
-export const worse = (kind, a, b) => (kind === 'stretch' ? a > b : a < b);
+export const worse = (kind, a, b) => (kind === 'stretch' || kind === 'flip' ? a > b : a < b);
 
 // A bone's frames, one measure: the worst-side 95th percentile and the share past its line.
 export function spread(kind, values) {
   const v = Float64Array.from(values).sort();
-  const p95 = kind === 'stretch' ? percentile(v, 0.95) : percentile(v, 0.05);
+  const p95 = worse(kind, 2, 1) ? percentile(v, 0.95) : percentile(v, 0.05);
   const bad = v.filter((x) => worse(kind, x, LINES[kind])).length / (v.length || 1);
   return { p95, bad };
 }
@@ -122,17 +131,14 @@ function prepare(gltf) {
   gltf.scene.updateMatrixWorld(true);
   return meshes.map((m) => {
     const g = m.geometry;
-    const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-    const n = pos.count;
+    const pa = g.attributes.position, n = pa.count;
+    // the positions as three reads them: a quantized file's are normalized integers, divided out here
+    const P = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
     const bones = m.skeleton.bones;
-    // each vertex's bone: the one it hangs from most
-    const top = new Int32Array(n);
-    for (let i = 0; i < n; i++) {
-      let best = 0, w = -1;
-      for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > w) { w = wk; best = si.getComponent(i, k); } }
-      top[i] = best;
-    }
-    // each bone's child, for its line (the first bone among its children)
+    // the bones a region can be (not the helpers that end a chain), each with its child for its line
+    const helper = (b) => /(_end|end|front)$/i.test(b.name) && !b.children.some((c) => c.isBone);
+    const real = bones.map((b) => !helper(b));
     const child = bones.map((b) => bones.indexOf(b.children.find((c) => c.isBone)));
     const index = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i);
     // unique edges
@@ -141,36 +147,82 @@ function prepare(gltf) {
       const key = a < b ? a * n + b : b * n + a;
       if (!seen.has(key)) { seen.add(key); edges.push(a, b); }
     }
-    return { m, n, top, child, edges: Uint32Array.from(edges), bones };
+    return { m, n, P, top: new Int32Array(n), child, real, index, edges: Uint32Array.from(edges), bones, T: new Float32Array(n * 12) };
   });
 }
 
 // three's skinning, flattened for speed: the bind matrix, each bone's
 // matrix times its inverse bind, the four weights, the bind's inverse.
+// Each vertex's whole matrix is kept too (world · inverse bind · its
+// weighted bones), so a triangle can be moved as one of its corners moves.
 function skin(mesh, out) {
-  const { m, n } = mesh;
+  const { m, n, T, P: p } = mesh;
   m.skeleton.update();
   const bm = m.skeleton.boneMatrices, g = m.geometry;
-  const p = g.attributes.position.array, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-  const B = m.bindMatrix.elements, Bi = m.bindMatrixInverse.elements, W = m.matrixWorld.elements;
+  const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const C = new THREE.Matrix4().multiplyMatrices(m.matrixWorld, m.bindMatrixInverse).elements, B = m.bindMatrix.elements;
+  const S = new Float64Array(16), CS = new Float64Array(16);
   for (let i = 0; i < n; i++) {
-    const x0 = p[i * 3], y0 = p[i * 3 + 1], z0 = p[i * 3 + 2];
-    const x = B[0] * x0 + B[4] * y0 + B[8] * z0 + B[12], y = B[1] * x0 + B[5] * y0 + B[9] * z0 + B[13], z = B[2] * x0 + B[6] * y0 + B[10] * z0 + B[14];
-    let sx = 0, sy = 0, sz = 0;
+    S.fill(0);
     for (let k = 0; k < 4; k++) {
       const w = sw.getComponent(i, k);
       if (!w) continue;
       const o = si.getComponent(i, k) * 16;
-      sx += w * (bm[o] * x + bm[o + 4] * y + bm[o + 8] * z + bm[o + 12]);
-      sy += w * (bm[o + 1] * x + bm[o + 5] * y + bm[o + 9] * z + bm[o + 13]);
-      sz += w * (bm[o + 2] * x + bm[o + 6] * y + bm[o + 10] * z + bm[o + 14]);
+      for (let e = 0; e < 16; e++) S[e] += w * bm[o + e];
     }
-    const lx = Bi[0] * sx + Bi[4] * sy + Bi[8] * sz + Bi[12], ly = Bi[1] * sx + Bi[5] * sy + Bi[9] * sz + Bi[13], lz = Bi[2] * sx + Bi[6] * sy + Bi[10] * sz + Bi[14];
-    out[i * 3] = W[0] * lx + W[4] * ly + W[8] * lz + W[12];
-    out[i * 3 + 1] = W[1] * lx + W[5] * ly + W[9] * lz + W[13];
-    out[i * 3 + 2] = W[2] * lx + W[6] * ly + W[10] * lz + W[14];
+    // CS = C · S, then T = CS · B (column-major, affine)
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) CS[c * 4 + r] = C[r] * S[c * 4] + C[4 + r] * S[c * 4 + 1] + C[8 + r] * S[c * 4 + 2] + C[12 + r] * S[c * 4 + 3];
+    const t = i * 12;
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) T[t + c * 3 + r] = CS[r] * B[c * 4] + CS[4 + r] * B[c * 4 + 1] + CS[8 + r] * B[c * 4 + 2] + CS[12 + r] * B[c * 4 + 3];
+    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+    out[i * 3] = T[t] * x + T[t + 3] * y + T[t + 6] * z + T[t + 9];
+    out[i * 3 + 1] = T[t + 1] * x + T[t + 4] * y + T[t + 7] * z + T[t + 10];
+    out[i * 3 + 2] = T[t + 2] * x + T[t + 5] * y + T[t + 8] * z + T[t + 11];
   }
   return out;
+}
+
+// The share of triangles, by region, turned inside out: each triangle as
+// skinned against the same triangle moved whole by its first corner's
+// matrix (how it would face had it not folded).
+function flips(mesh, posed) {
+  const { index, T, top, P: p } = mesh;
+  const at = (i, t) => [T[t] * p[i * 3] + T[t + 3] * p[i * 3 + 1] + T[t + 6] * p[i * 3 + 2] + T[t + 9], T[t + 1] * p[i * 3] + T[t + 4] * p[i * 3 + 1] + T[t + 7] * p[i * 3 + 2] + T[t + 10], T[t + 2] * p[i * 3] + T[t + 5] * p[i * 3 + 1] + T[t + 8] * p[i * 3 + 2] + T[t + 11]];
+  const normal = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; };
+  const per = new Map();
+  for (let k = 0; k + 2 < index.length; k += 3) {
+    const a = index[k], b = index[k + 1], c = index[k + 2], t = a * 12;
+    const P = (i) => [posed[i * 3], posed[i * 3 + 1], posed[i * 3 + 2]];
+    const got = normal(P(a), P(b), P(c)), want = normal(at(a, t), at(b, t), at(c, t));
+    const w = Math.hypot(...want), g = Math.hypot(...got);
+    if (w < mesh.tiny) continue; // (a sliver too small to see says nothing)
+    const d = (got[0] * want[0] + got[1] * want[1] + got[2] * want[2]) / (w * (g || 1));
+    const e = per.get(top[a]) ?? per.set(top[a], [0, 0]).get(top[a]);
+    e[1]++;
+    if (d < -0.5) e[0]++; // (turned well past edge on: its back shows)
+  }
+  return per;
+}
+
+// Each vertex's region: the bone whose line it lies nearest at bind.
+function regions(mesh, bind, lines) {
+  const { n, real, top, bones } = mesh;
+  const segs = lines.map(([a, c], k) => {
+    if (!real[k]) return null;
+    if (mesh.child[k] >= 0) return [a, c]; // (the head's child is its helper end: the line runs to the crown)
+    // a leaf, the hand or the toe: carried on past its joint, half its parent's length
+    const par = bones[k].parent?.isBone ? lines[bones.indexOf(bones[k].parent)][0] : null;
+    if (!par) return [a, a];
+    const d = [a[0] - par[0], a[1] - par[1], a[2] - par[2]];
+    return [a, [a[0] + d[0] * 0.5, a[1] + d[1] * 0.5, a[2] + d[2] * 0.5]];
+  });
+  for (let i = 0; i < n; i++) {
+    const q = [bind[i * 3], bind[i * 3 + 1], bind[i * 3 + 2]];
+    let best = 0, bd = Infinity;
+    segs.forEach((s, k) => { if (!s) return; const d = segmentDistance(q, s[0], s[1]); if (d < bd) { bd = d; best = k; } });
+    top[i] = best;
+  }
+  return segs;
 }
 
 const boneLines = (mesh) => mesh.bones.map((b, k) => {
@@ -184,9 +236,20 @@ const radii = (mesh, pos, lines) => {
   for (let i = 0; i < mesh.n; i++) { const [a, b] = lines[mesh.top[i]]; r[i] = segmentDistance([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], a, b); }
   return r;
 };
+// the regions' lines as the bones stand now, leaves carried on as at bind
+const posedLines = (mesh, segs) => boneLines(mesh).map(([a, c], k) => {
+  const s = segs[k];
+  if (!s) return [a, c];
+  if (mesh.child[k] >= 0) return [a, c];
+  // a leaf: its bind extension turned with the bone
+  const b = mesh.bones[k], ext = new THREE.Vector3(...s[1]).sub(new THREE.Vector3(...s[0]));
+  const q = b.getWorldQuaternion(new THREE.Quaternion()), q0 = mesh.bindQ[k];
+  ext.applyQuaternion(q0.clone().invert()).applyQuaternion(q);
+  return [a, [a[0] + ext.x, a[1] + ext.y, a[2] + ext.z]];
+});
 
 // One pose's numbers, bone by bone: { bone: { stretch, squash, radius } }
-function measure(mesh, bind, posed, bindR, posedR, floorLen, floorR) {
+function measure(mesh, bind, posed, bindR, posedR, floorLen, floorR, flipped) {
   const per = new Map();
   const at = (b) => per.get(b) ?? per.set(b, { e: [], r: [] }).get(b);
   const { edges, top } = mesh;
@@ -202,7 +265,8 @@ function measure(mesh, bind, posed, bindR, posedR, floorLen, floorR) {
   for (const [b, { e, r }] of per) {
     if (e.length < 20) continue; // (a bone with a handful of vertices says nothing)
     e.sort((x, y) => x - y); r.sort((x, y) => x - y);
-    out[mesh.bones[b].name] = { stretch: percentile(e, 0.999), squash: percentile(e, 0.001), radius: r.length >= 20 ? percentile(r, 0.01) : 1 };
+    const f = flipped.get(b);
+    out[mesh.bones[b].name] = { stretch: percentile(e, 0.999), squash: percentile(e, 0.001), radius: r.length >= 20 ? percentile(r, 0.01) : 1, flip: f && f[1] ? f[0] / f[1] : 0 };
   }
   return out;
 }
@@ -218,9 +282,11 @@ export async function checkFigure(file, clips, lib, frames = FRAMES) {
   for (const ms of meshes) ms.m.skeleton.pose();
   gltf.scene.updateMatrixWorld(true);
   const bind = meshes.map((ms) => skin(ms, new Float32Array(ms.n * 3)));
-  const bindLines = meshes.map(boneLines);
-  const bindR = meshes.map((ms, k) => radii(ms, bind[k], bindLines[k]));
+  const segs = meshes.map((ms, k) => regions(ms, bind[k], boneLines(ms)));
+  meshes.forEach((ms) => { ms.bindQ = ms.bones.map((b) => b.getWorldQuaternion(new THREE.Quaternion())); });
+  const bindR = meshes.map((ms, k) => radii(ms, bind[k], segs[k].map((s) => s ?? [[0, 0, 0], [0, 0, 0]])));
   const size = meshes.map((ms, k) => new THREE.Box3().setFromArray(bind[k]).getSize(new THREE.Vector3()).length());
+  meshes.forEach((ms, k) => { ms.tiny = (size[k] * 0.001) ** 2; }); // a triangle's doubled area under a millimetre's square on a 1.8 m figure
   const worst = {}; // bone → { stretch: { v, clip, t, p95, bad }, … }
   const all = {}; // bone → { stretch: [every frame's], … }
   const note = (bone, kind, v, clip, t) => {
@@ -244,9 +310,9 @@ export async function checkFigure(file, clips, lib, frames = FRAMES) {
       gltf.scene.updateMatrixWorld(true);
       meshes.forEach((ms, k) => {
         const posed = skin(ms, tmp[k]);
-        const r = radii(ms, posed, boneLines(ms));
-        const got = measure(ms, bind[k], posed, bindR[k], r, size[k] * 0.002, size[k] * 0.004);
-        for (const [bone, v] of Object.entries(got)) for (const kind of ['stretch', 'squash', 'radius']) note(bone, kind, v[kind], name, t);
+        const r = radii(ms, posed, posedLines(ms, segs[k]));
+        const got = measure(ms, bind[k], posed, bindR[k], r, size[k] * 0.002, size[k] * 0.004, flips(ms, posed));
+        for (const [bone, v] of Object.entries(got)) for (const kind of KINDS) note(bone, kind, v[kind], name, t);
       });
     }
     mixer.uncacheClip(clip);
@@ -259,30 +325,33 @@ export async function checkFigure(file, clips, lib, frames = FRAMES) {
 
 const fmt = (x) => (x == null ? '   -  ' : x.v.toFixed(2).padStart(6));
 const fmt95 = (x) => (x == null ? '  -  ' : x.p95.toFixed(2).padStart(5));
+const pct = (x) => (x == null ? '   -  ' : `${(x * 100).toFixed(2)}%`.padStart(6));
 const fmtBad = (x) => (x == null ? '  -  ' : `${(x.bad * 100).toFixed(1)}%`.padStart(5));
 function table(results) {
   const bones = [...new Set(results.flatMap((r) => Object.keys(r.worst)))].sort((a, b) => regionOf(a).localeCompare(regionOf(b)) || a.localeCompare(b));
   const lines = [];
   const head = ['bone'.padEnd(14), 'joint'.padEnd(8)];
-  for (const r of results) head.push(`| ${r.label.padEnd(22).slice(0, 22)}: worst st/sq/rad  p95 st/sq/rad  bad st/sq/rad`);
+  for (const r of results) head.push(`| ${r.label.padEnd(22).slice(0, 22)}: worst st/sq/rad  p95 st/sq/rad  bad st/sq/rad  flip worst/p95/bad`);
   lines.push(head.join(' '));
   for (const b of bones) {
     const row = [b.padEnd(14), regionOf(b).padEnd(8)];
-    for (const r of results) { const w = r.worst[b] ?? {}; row.push(`| ${fmt(w.stretch)}${fmt(w.squash)}${fmt(w.radius)}  ${fmt95(w.stretch)}${fmt95(w.squash)}${fmt95(w.radius)}  ${fmtBad(w.stretch)}${fmtBad(w.squash)}${fmtBad(w.radius)}`); }
+    for (const r of results) { const w = r.worst[b] ?? {}; row.push(`| ${fmt(w.stretch)}${fmt(w.squash)}${fmt(w.radius)}  ${fmt95(w.stretch)}${fmt95(w.squash)}${fmt95(w.radius)}  ${fmtBad(w.stretch)}${fmtBad(w.squash)}${fmtBad(w.radius)}  ${pct(w.flip?.v)}${pct(w.flip?.p95)}${fmtBad(w.flip)}`); }
     lines.push(row.join(' '));
   }
   return lines.join('\n');
 }
 // The figure's worst of each, and its faults: past-the-line frames summed over its bones.
 export function summary(r) {
-  let stretch = 1, squash = 1, radius = 1, faults = 0;
+  let stretch = 1, squash = 1, radius = 1, flip = 0, faults = 0, folds = 0;
   for (const w of Object.values(r.worst)) {
     if (w.stretch) stretch = Math.max(stretch, w.stretch.v);
     if (w.squash) squash = Math.min(squash, w.squash.v);
     if (w.radius) radius = Math.min(radius, w.radius.v);
+    if (w.flip) flip = Math.max(flip, w.flip.v);
     for (const k of ['stretch', 'squash', 'radius']) faults += w[k]?.bad ?? 0;
+    folds += w.flip?.bad ?? 0;
   }
-  return { stretch, squash, radius, faults };
+  return { stretch, squash, radius, flip, faults, folds };
 }
 
 async function main() {
@@ -315,12 +384,12 @@ async function main() {
     r.label = f.replace(/\\/g, '/').split('/').slice(-2).join('/');
     results.push(r);
     const s = summary(r);
-    console.log(`${r.label}: ${r.clips} clips × ${frames} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s; worst stretch ${s.stretch.toFixed(2)}, squash ${s.squash.toFixed(2)}, radius ${s.radius.toFixed(2)}; frames past a line, summed over bones and measures, ${(s.faults * 100).toFixed(1)}%`);
+    console.log(`${r.label}: ${r.clips} clips × ${frames} frames in ${((Date.now() - t0) / 1000).toFixed(0)} s; worst stretch ${s.stretch.toFixed(2)}, squash ${s.squash.toFixed(2)}, radius ${s.radius.toFixed(2)}, flip ${(s.flip * 100).toFixed(2)}%; frames past a line, summed over bones: stretch, squash and radius ${(s.faults * 100).toFixed(1)}%, folds ${(s.folds * 100).toFixed(1)}%`);
   }
   console.log(table(results));
   for (const r of results) {
     console.log(`\n${r.label}, where each worst happened:`);
-    for (const [b, w] of Object.entries(r.worst)) console.log(`  ${b.padEnd(14)} ${['stretch', 'squash', 'radius'].map((k) => w[k] ? `${k} ${w[k].v.toFixed(2)} (${w[k].clip} @${w[k].t.toFixed(2)}s)` : '').join('  ')}`);
+    for (const [b, w] of Object.entries(r.worst)) console.log(`  ${b.padEnd(14)} ${KINDS.map((k) => w[k] ? `${k} ${w[k].v.toFixed(2)} (${w[k].clip} @${w[k].t.toFixed(2)}s)` : '').join('  ')}`);
   }
   if (json) writeFileSync(json, JSON.stringify(results.map(({ file, label, clips, frames, worst }) => ({ file, label, clips, frames, worst, summary: summary({ worst }) })), null, 1));
 }
