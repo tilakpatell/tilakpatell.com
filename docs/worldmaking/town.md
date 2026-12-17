@@ -38,9 +38,9 @@ Settings that matter:
 | a house | `town/houses/<name>/v001/<name>.usdc`, `meta.json` (measured bounds, plan size, faces, materials), `credit.json`; pointer `town/houses/<name>/<name>.usd` and `current.json` |
 | the landmarks | `town/houses/cantina/`, `town/houses/market_spire/` (same layout; `credit.json` names the game's pieces) |
 | the town | `town/town.usd`: 358 houses and 2 landmarks under `/World/Town`, plan frame |
-| the street ground | `town/ground/street/v002/` (`ground.usdc`, `masks.exr`, `meta.json`); pointer `street_ground.usd` |
+| the street ground | `town/ground/street/v003/` (`ground.usdc`, `masks.exr`, `meta.json`); pointer `street_ground.usd` |
 | props | `town/props/<scan>/v001/` with measured bounds against Poly Haven's stated size |
-| the street | `town/street.usda`: traces, town, ground, 57 props, cameras `street` and `town`, the person |
+| the street | `town/street.usda`: traces, town, ground, 80 props, cameras `street` and `town`, the person |
 
 ## How it is checked
 
@@ -48,7 +48,15 @@ Measured bounds in every `meta.json`. Props: 18 of 19 within 5% of Poly Haven's 
 
 ## How long it took
 
-Houses: 360 in 34 s (four threads). Ground: masks about a minute, USD under a second. Street: a few seconds. A 480 x 270 gate frame: 257 s on the card.
+Houses: 360 in 34 s (four threads). Ground: masks about a minute, USD under a second. Street: a few seconds. A 480 x 270 gate frame: 257 s on the card. A 960 x 540 frame at 64 samples: 291 s, 43.6 GB of memory at most: the first try stopped at the queue's 40 GB while Karma wrote its .rat copies of every new texture, so street frames ask `--memory 56`.
+
+## The frames
+
+| frame | what it showed |
+| --- | --- |
+| `renders/2026-12-17-street-morning-houses-gate` (480 x 270) | houses and cantina right; the street a black mirror (the shader names, below) |
+| `renders/2026-12-17-street-morning-houses-v001` (960 x 540, ground v002) | plaster reads as plaster, with breaks to rubble and old ochre coat; the ground grey, like concrete, its relief too low |
+| `renders/2026-12-17-street-morning-houses-v001-ground-v003` (960 x 540, ground v003) | the ground warmer, ripples in the loose sand at the walls; the worst thing left: the street is an open plaza with almost nothing in it, and the ochre patches are too large and too clean-edged |
 
 ## What failed, and why
 
