@@ -78,7 +78,8 @@ def summary(n):
             f"spacing (Clark-Evans) {n['spacing']['clarkEvans']:.2f} of {n['spacing']['count']}")
 
 
-def judge(render_dir, refs_root, out=None):
+def judge(render_dir, refs_root, out=None, site=None):
+    """site: the running site's frame from the same camera, shown beside ours."""
     st = json.load(open(os.path.join(render_dir, 'settings.json')))
     shot = st['shot']
     frame = load(os.path.join(render_dir, 'frame.png'))
@@ -94,10 +95,17 @@ def judge(render_dir, refs_root, out=None):
     ref_shares = [numbers[f]['spectrum']['fineShare'] for f, _ in refs]
     pair = os.path.join(render_dir, 'frame-b.png')
     if os.path.exists(pair):
-        share = metrics.cross_fine_share(arr(frame), arr(load(pair)))
+        fb = arr(load(pair))
+        share = metrics.cross_fine_share(arr(frame), fb)
         gate = metrics.smooth_gate(share, ref_shares)
+        flat = metrics.flat_share(arr(frame), fb)
     else:
         gate = dict(verdict='no pair: render with --pair', ratio=float('nan'))
+        flat = dict(verdict='no pair: render with --pair', share=float('nan'))
+    flat['photographs'] = [metrics.flat_share(arr(im))['share'] for _, im in refs]
+    site_im = load(site, W) if site else None
+    if site_im is not None:
+        numbers['site'] = metrics.all_numbers(arr(site_im))
 
     # layout: the frame and the photographs on top, crops, charts, the numbers
     top_h = 540
@@ -105,7 +113,8 @@ def judge(render_dir, refs_root, out=None):
     thumbs = [(f, im.resize((round(im.width * top_h / im.height), top_h), Image.LANCZOS)) for f, im in refs]
     crop_size = min(480, frame.height // 2)
     cs = crops(frame, crop_size)
-    sheet_w = max(fr.width + sum(t.width for _, t in thumbs[:3]) + 10 * len(thumbs[:3]), 4 * (crop_size + 10), 1920)
+    thumbs = thumbs[:2] if site else thumbs[:3]
+    sheet_w = max(fr.width * (2 if site else 1) + sum(t.width for _, t in thumbs) + 10 * (len(thumbs) + 1), 4 * (crop_size + 10), 1920)
     rows_h = top_h + 30 + crop_size + 30 + 300 + 30 + 18 * (len(numbers) + 2) + 20 + 14 * (len(refs) + 1)
     sheet = Image.new('RGB', (sheet_w, rows_h), (10, 10, 10))
     d = ImageDraw.Draw(sheet)
@@ -115,7 +124,16 @@ def judge(render_dir, refs_root, out=None):
     bad = gate['verdict'] != 'pass'
     d.rectangle([0, top_h - 34, fr.width, top_h], fill=(170, 20, 20) if bad else (20, 110, 40))
     d.text((8, top_h - 26), f"{gate['verdict']}: fine detail {gate['ratio']:.2f} of the photographs' (floor {metrics.SMOOTH_FLOOR})", fill=(255, 255, 255))
+    flat_bad = flat['verdict'] != 'pass'
+    d.rectangle([0, top_h - 68, fr.width, top_h - 34], fill=(170, 20, 20) if flat_bad else (20, 110, 40))
+    d.text((8, top_h - 60), f"{flat['verdict']}: {flat['share']:.0%} of the ground and rock flat (limit {metrics.FLAT_LIMIT:.0%}; photographs "
+           + ', '.join(f'{v:.0%}' for v in flat['photographs']) + ')', fill=(255, 255, 255))
     x = fr.width + 10
+    if site_im is not None:
+        sv = site_im.resize((round(site_im.width * top_h / site_im.height), top_h), Image.LANCZOS)
+        sheet.paste(sv, (x, 0))
+        d.text((x + 6, 4), 'the site, same camera', fill=COLOURS[5])
+        x += sv.width + 10
     for i, (f, t) in enumerate(thumbs[:3]):
         sheet.paste(t, (x, 0))
         d.text((x + 6, 4), f, fill=COLOURS[(i + 1) % len(COLOURS)])
@@ -138,8 +156,9 @@ def judge(render_dir, refs_root, out=None):
     out = out or os.path.join(render_dir, 'judge.png')
     sheet.save(out)
     with open(os.path.join(render_dir, 'judge.json'), 'w') as f:
-        json.dump(dict(gate=gate, images={k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope'], 'fineShare': v['spectrum']['fineShare']} for k, v in numbers.items()}), f, indent=1)
+        json.dump(dict(gate=gate, flat=flat, images={k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope'], 'fineShare': v['spectrum']['fineShare']} for k, v in numbers.items()}), f, indent=1)
     numbers['_gate'] = gate
+    numbers['_flat'] = flat
     return out, numbers
 
 
@@ -148,12 +167,15 @@ def main():
     ap.add_argument('render_dir')
     ap.add_argument('--refs', default=r'C:\Users\tilak\tatooine-master\refs')
     ap.add_argument('--out', default=None)
+    ap.add_argument('--site', default=None, help="the running site's frame from the same camera, a third column")
     a = ap.parse_args()
-    out, numbers = judge(a.render_dir, a.refs, a.out)
+    out, numbers = judge(a.render_dir, a.refs, a.out, a.site)
     gate = numbers.pop('_gate')
+    flat = numbers.pop('_flat')
     for k, v in numbers.items():
         print(f'{k[:44]:44s} {summary(v)}  fine share {v["spectrum"]["fineShare"]:.2e}')
     print(f"gate: {gate['verdict']} ({gate['ratio']:.2f} of the photographs' fine detail)")
+    print(f"flat: {flat['verdict']} ({flat['share']:.0%} of the ground and rock; photographs {[round(v, 2) for v in flat['photographs']]})")
     print(out)
 
 

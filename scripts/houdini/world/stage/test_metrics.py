@@ -13,6 +13,36 @@ class Metrics(unittest.TestCase):
     def setUp(self):
         self.rng = np.random.default_rng(3)
 
+    def desert(self, h=270, w=480, sky_rows=90, rough=True):
+        """A blue sky over sandy ground, the ground grainy or smooth."""
+        from scipy.ndimage import gaussian_filter
+        img = np.zeros((h, w, 3))
+        img[:sky_rows] = (0.55, 0.65, 0.85)
+        g = self.rng.random((h - sky_rows, w))
+        g = gaussian_filter(g, 0.6 if rough else 6.0)
+        g = 0.5 + (g - g.mean()) / (g.std() + 1e-9) * 0.08
+        img[sky_rows:] = np.stack([g * 1.1, g * 0.85, g * 0.6], -1)
+        return np.clip(img, 0, 1)
+
+    def test_the_sky_is_not_counted_as_flat_ground(self):
+        r = metrics.flat_share(self.desert(rough=True))
+        self.assertEqual(r['verdict'], 'pass')
+        self.assertLess(r['share'], 0.05)
+        n = 480 // metrics.TILES_ACROSS
+        self.assertEqual(r['tiles'], (270 // n - 90 // n) * (480 // n))
+
+    def test_smooth_ground_fails_flat(self):
+        r = metrics.flat_share(self.desert(rough=False))
+        self.assertEqual(r['verdict'], 'FAIL: FLAT')
+        self.assertGreater(r['share'], 0.9)
+
+    def test_noise_on_smooth_ground_still_fails_flat_with_a_pair(self):
+        base = self.desert(rough=False)
+        a = np.clip(base + self.rng.normal(0, 0.03, base.shape), 0, 1)
+        b = np.clip(base + self.rng.normal(0, 0.03, base.shape), 0, 1)
+        self.assertEqual(metrics.flat_share(a)['verdict'], 'pass')          # one noisy render fools it
+        self.assertEqual(metrics.flat_share(a, b)['verdict'], 'FAIL: FLAT')  # the pair does not
+
     def test_histogram_and_percentiles(self):
         r = metrics.luma_histogram(grey(np.full((64, 64), 0.5)))
         self.assertAlmostEqual(r['p50'], 0.5)

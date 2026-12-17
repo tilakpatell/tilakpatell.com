@@ -36,6 +36,14 @@ The owner, 17 December 2026: “anything like this weird smoothness should not b
 
 Render noise looks like fine detail, so a single render cannot be measured this way: one noisy render of a smooth surface scored 8.5 times the photographs’ detail. `render.py --pair` renders the frame twice with different seeds, and the gate keeps only what the two have in common (the real part of one’s spectrum times the other’s conjugate), which takes away about 97% of the noise (`test_metrics.py`). Photographs keep their own sensor noise and JPEG loss, so the bar errs strict on the first and lenient on the second; the eye still decides.
 
+### The flat share
+
+PLAN’s limit: a frame fails if more than 15% of its ground and rock is flat. The judge cuts the frame into 48 tiles across, leaves out the sky (tiles that are neutral or blue, or among the brightest, and joined to the top edge: desert ground is redder than it is blue), and calls a tile flat when its fine contrast is under 0.02. Fine contrast is the spread of the luma less its 1.5-pixel blur, over the tile’s mean luma, and on a render it is what the seed pair shares, as for the smoothness gate; with no pair there is no verdict, because a single render’s noise reads as detail. The floor of 0.02 was set from the photographs: at it their ground is 0 to 2% flat (9% in one far view), and the paired noon frames on the stand-in land were 86% (`ground`), 82% (`wall`), 64% (`walk`), 56% (`over`) and 17% (`far`).
+
+### The site’s frame
+
+`judge.py --site FRAME.png` puts the running site’s frame from the same camera beside ours, with its numbers, so the Houdini frame, the site and the photographs are judged on one sheet (from step 4).
+
 ## The reference photographs
 
 `refs/<shot>/` in the working folder, credited in `refs/credits.json` (title, author, licence, page): three to six a shot, Tunisia first (Tamerza, Tamaghza, Mides, Sidi Bouhlel, Chott el Djerid), and for the ground, sand ripples in the Negev, the reg of Adrar and two desert pavements. Not in git and not on the bucket: they are other people’s photographs, kept only to judge beside.

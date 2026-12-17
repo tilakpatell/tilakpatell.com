@@ -38,7 +38,8 @@ class Lock(unittest.TestCase):
                 self.assertTrue(os.path.exists(self.path))
                 raise RuntimeError('render failed')
         self.assertFalse(os.path.exists(self.path))
-        lines = open(self.log).read().splitlines()
+        with open(self.log, encoding='utf-8') as f:
+            lines = f.read().splitlines()
         self.assertEqual([l.split(' | ')[3] for l in lines], ['start', 'end'])
 
     def test_takes_the_first_free_of_three_places(self):

@@ -98,6 +98,64 @@ def cross_fine_share(img_a, img_b, n=None):
     return fine_share(np.maximum(radial, 0), m)
 
 
+FLAT_LIMIT = 0.15          # PLAN.md: more than 15% of the ground and rock flat fails
+TILES_ACROSS = 48
+
+
+def _highpass(L, sigma=1.5):
+    from scipy.ndimage import gaussian_filter
+    return L - gaussian_filter(L, sigma)
+
+
+def sky_tiles(img, n):
+    """Tiles of sky: neutral or blue (desert ground is redder than it is
+    blue) or among the brightest, and joined to the top edge."""
+    from scipy.ndimage import label
+    h, w = img.shape[:2]
+    rows, cols = h // n, w // n
+    t = img[:rows * n, :cols * n, :3].reshape(rows, n, cols, n, 3).mean(axis=(1, 3))
+    lum = t @ np.array([0.2126, 0.7152, 0.0722])
+    cand = (t[..., 2] >= t[..., 0]) | (lum >= 0.85 * lum.max())
+    lab, _ = label(cand)
+    top = set(lab[0][lab[0] > 0].tolist())
+    return np.isin(lab, list(top)) if top else np.zeros_like(cand)
+
+
+def tile_detail(img, n, pair=None):
+    """Fine contrast in each n x n tile: the high-passed luma's spread over
+    the tile's mean luma. With `pair` (a second render, another seed) only
+    what both share counts, so render noise is not taken for detail."""
+    L = luma(img)
+    h, w = L.shape
+    rows, cols = h // n, w // n
+    tiles = lambda A: A[:rows * n, :cols * n].reshape(rows, n, cols, n)
+    a = tiles(_highpass(L))
+    mean = tiles(L).mean(axis=(1, 3))
+    if pair is None:
+        spread = a.std(axis=(1, 3))
+    else:
+        b = tiles(_highpass(luma(pair)))
+        cov = (a * b).mean(axis=(1, 3)) - a.mean(axis=(1, 3)) * b.mean(axis=(1, 3))
+        spread = np.sqrt(np.maximum(cov, 0))
+    return spread / (mean + 0.02)
+
+
+FLAT_FLOOR = 0.02          # fine contrast under this is flat: set from the photographs (assembly.md)
+
+
+def flat_share(img, pair=None, floor=FLAT_FLOOR, across=TILES_ACROSS):
+    """Share of the ground-and-rock tiles that are flat, and how many tiles counted."""
+    n = max(8, img.shape[1] // across)
+    d = tile_detail(img, n, pair)
+    sky = sky_tiles(img, n)
+    land = ~sky
+    if not land.any():
+        return dict(share=float('nan'), tiles=0, verdict='no ground')
+    share = float((d[land] < floor).mean())
+    return dict(share=share, tiles=int(land.sum()), median=float(np.median(d[land])),
+                verdict='pass' if share <= FLAT_LIMIT else 'FAIL: FLAT')
+
+
 def smooth_gate(frame_share, ref_shares, floor=SMOOTH_FLOOR):
     """FAIL when the frame keeps less than `floor` of the photographs' median
     share of fine detail: soft form, blurred texture, a denoiser's smear."""
