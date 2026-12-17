@@ -430,8 +430,13 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         touch = np.unique(lab_a[binary_dilation(om, iterations=2) & cand])
         valid = np.isin(lab_a, touch[touch > 0])
         # where the bench ends the rubble spills over the brink at its angle of rest, never stops in the air
-        to_brink = distance_transform_edt(valid | om, sampling=cell).astype(np.float32)
-        apron = np.where(valid, np.minimum(apron, pre + 0.2 + to_brink * np.tan(np.radians(ang))), -1e9)
+        # counted from the brink of the bench below, not from any edge of the apron: from an edge the rubble lay as a skin on the slope under it
+        if j > 0:
+            to_brink = distance_transform_edt(omega[j - 1], sampling=cell).astype(np.float32)
+            cap = hard[j - 1][1] + 0.2 + to_brink * np.tan(np.radians(ang))
+        else:
+            cap = np.full(X.shape, np.inf, np.float32)
+        apron = np.where(valid, np.minimum(apron, cap), -1e9)
         # cut by the chutes running on down
         apron = apron - gully * 0.8 - 0.6 * gullies(bx, bz, dout, seed + 440 + j, R, cell)
         # the size of what lies there: a fifth of the bed's blocks at the top, all of it at the toe
