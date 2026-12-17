@@ -422,6 +422,8 @@ float nebSceneEnd(vec3 rd) {
 #else
 uniform sampler2D uMarch0;
 uniform sampler2D uMarch1;
+uniform vec2 uMarchUsed0; // the texels of each slot its cloud was marched in (the pace's step marches it in a corner)
+uniform vec2 uMarchUsed1;
 uniform vec2 uViewport;
 uniform float uSlots;   // 0 in a pass that has no slots (a probe's capture): every cloud marched in its pixels
 #endif
@@ -551,10 +553,11 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
 // sixteen nearest texels, in nine linear reads. A slot is smaller than the
 // frame, and a plain linear read of it would facet the gas's edges. Its
 // lobes dip under nothing beside a bright edge: held at nothing, and what is
-// hidden at all of it.
-vec4 nebSlot(sampler2D slot, vec2 uv) {
+// hidden at all of it. Only the slot's 'used' corner was marched (index.js,
+// rules.js's slotFit): its texels are read, never one past its edge.
+vec4 nebSlot(sampler2D slot, vec2 uv, vec2 used) {
   vec2 size = vec2(textureSize(slot, 0));
-  vec2 at = uv * size;
+  vec2 at = uv * used;
   vec2 c = floor(at - .5) + .5;
   vec2 f = at - c;
   vec2 w0 = f * (-.5 + f * (1. - .5 * f));
@@ -562,9 +565,10 @@ vec4 nebSlot(sampler2D slot, vec2 uv) {
   vec2 w2 = f * (.5 + f * (2. - 1.5 * f));
   vec2 w3 = f * f * (-.5 + .5 * f);
   vec2 w12 = w1 + w2;
-  vec2 t0 = (c - 1.) / size;
-  vec2 t3 = (c + 2.) / size;
-  vec2 t12 = (c + w2 / w12) / size;
+  vec2 lo = vec2(.5), hi = used - .5;
+  vec2 t0 = clamp(c - 1., lo, hi) / size;
+  vec2 t3 = clamp(c + 2., lo, hi) / size;
+  vec2 t12 = clamp(c + w2 / w12, lo, hi) / size;
   vec4 sum = textureLod(slot, vec2(t0.x, t0.y), 0.) * (w0.x * w0.y)
     + textureLod(slot, vec2(t12.x, t0.y), 0.) * (w12.x * w0.y)
     + textureLod(slot, vec2(t3.x, t0.y), 0.) * (w3.x * w0.y)
@@ -648,8 +652,8 @@ void main() {
   if (vSlot > -0.5 && uSlots > 0.5) {
     // (marched already, in its slot: read back where this pixel is)
     vec2 uv = gl_FragCoord.xy / uViewport;
-    if (vSlot < 0.5) marched = nebSlot(uMarch0, uv);
-    else marched = nebSlot(uMarch1, uv);
+    if (vSlot < 0.5) marched = nebSlot(uMarch0, uv, uMarchUsed0);
+    else marched = nebSlot(uMarch1, uv, uMarchUsed1);
   } else marched = nebMarch(form, o, dirMap, b, sq, t0, t1);
   gl_FragColor = nebNatural(mix(marched, painted, far));
   #endif

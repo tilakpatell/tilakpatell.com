@@ -6852,7 +6852,7 @@ export async function create(canvas, ctx) {
     expanse.setStep(at.step, at.floor);
     places.setStep(at.step, at.floor);
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
-    deep.nebulae.setLevel(at.step); // (fewer steps near: budget.js's nebulaAtStep)
+    deep.nebulae.setLevel(at.step); // (less work near: budget.js's nebulaAtStep, off a slotted cloud's pixels)
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
     spaceLit.setStep(at.step); // (the live probe, then the shadow's sharpness, then the lights: ./spaceLight.js)
     return at;
