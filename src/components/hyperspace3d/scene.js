@@ -507,7 +507,11 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   // the ship that rides it (none, if the map has none to give or it won’t
   // copy: it rides without), added now so its shaders link with the rest
   // before the first frame
-  const ship = riding ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
+  // Every jump carries the page's own ship through (the standard's "inside" beat: your own ship in
+  // view, lit by the tunnel, its engines burning), not only a crossing's ride; only a ride holds the
+  // tunnel for it (timeline.js's RIDE), so no jump is the longer for its ship
+  const carried = riding || (!entry && Boolean(jumpShip()));
+  const ship = carried ? shipFor(cross ? cross.look : look, cross ? { from, name: crossing, aspect: () => camera.aspect } : null) : null;
   // (a crossing’s in a scene of its own, through the chase view’s lens, drawn over the rest;
   // held where that view has it as the gate’s crossing drops out of hyperspace onto the page’s own)
   if (ship && !ship.scene) scene.add(ship.holder, ...ship.lights);
