@@ -80,6 +80,43 @@ On the desktop (16 threads, RTX 5090), 4 threads below normal priority:
 - Some tall pieces stand where the 1 m land has steep cells behind them. The highest piece's top is at 343 m.
 - The layer goes under `walls/mouth/`, as the manager asked. tat-scene's assembler (`stage-2`) reads `walls/{place}/walls.usd`, so a stage for `mouth-v2` would look for `walls/mouth-v2/`. A stage for `mouth` (land v1) would also get these v2 walls.
 
+## Version 2 (17 December, 18:30 UTC)
+
+### The black cliffs were inside-out normals
+
+- The coordinator found that walk v001 rendered the rock near-black and cold.
+- `walls_swatch.py <piece>` renders one kit piece alone in noon sun at 480 x 270, with a 0.18 grey card beside it. It estimates the rock's albedo from the linear frame as 0.18 x rock / card, and sets that beside the linearised mean of the piece's albedo map.
+- `rock_face_01` gave 1.06 to 1.11 of its map: its colour reaches the render. `coastal_cliff_04` gave 0.16.
+- The binding was right: Standard Surface, colour map sRGB, roughness and normal maps raw. The fault was in the long cliff scans' meshes. Their authored faceVarying normals pointed opposite to their faces' winding on every face (mean up -0.51 against +0.49). Karma shaded every face from behind.
+- `kit_fix_normals.py` measures the share of faces whose normals disagree with the winding, and negates the normals above one half. It publishes v002 of each long scan (`coastal_cliff_01`, `_02`, `_04`, `al_khubayb_cliff`); the textures are hard links to v001.
+- After the fix, `coastal_cliff_04` renders at 1.03, 1.08 and 1.17 of its map's mean by channel. Blue sits highest because the sky fills the shade.
+- Swatch frames: `walls/work/swatch/<piece>-<lod>-noon/`.
+
+### Less repetition, capped height
+
+- Half the pieces are mirrored (`xformOp:scale (-1, 1, 1)`), chosen by a hash of the seed's place.
+- Each piece slides along the wall by up to 25% of its length, and turns up to 6 degrees.
+- A scan's whole height, its top included, may stand at most 1.5 m above the land within 15 m behind its face. So no piece stands in the air over the cliff top, and the 207 m Al Khubayb scan no longer fits anywhere near the cameras.
+
+### On land v3, and where the stage reads it
+
+- `walls_lay.py --land land/mouth-v3 --out walls/mouth-v3 --version v002 --point walls/mouth` (recipe `land` is now `land/mouth-v3`).
+  - Land v3 has ten wall meshes; w9 is where the wall shot looks.
+  - 6,554 pieces cover 92.7% of the faces over 50 degrees: 98.2% on the wall meshes, 91.7% on the 1 m land.
+- `walls/mouth-v2` v002 is laid on land v2: 7,553 pieces.
+- `walls/mouth/walls.usd` points at `mouth-v3/v002`.
+- Prim names cannot hold `-`, so the group is `/World/Walls/mouth_v3`.
+
+### Frames
+
+`walls_frames.py --land mouth-v3 --walls walls/mouth-v3/walls.usd --collect renders/2026-12-17-walls-v002`
+
+- Layers: the newest ground binding, `surfaces/binding_mouth-v2.usd` (v003), and under it `stage/ground_mouth-v3.usda` for w9.
+- Shot `cliff`: a camera of its own, 20 m in front of the dressed face nearest the mouth that turns to the morning suns, with level ground and no other piece between.
+- Frames: `walk-noon.jpg`, `walk-morning.jpg` and `cliff-noon.jpg` in `renders/2026-12-17-walls-v002/`. Each took 34 to 173 s and 26 GB of memory at most.
+- At noon the walls read as warm, layered limestone.
+- Still wrong: in the morning the canyon is in the suns' shadow. In `cliff` the face lies under its own overhang, and the ground in front carries green blotches from the ground look.
+
 ## What changes on another world
 
 Only the recipe: the steep angle, the box, the cameras, the tiers, and which scans go on hard and on soft beds. The kit is one folder a scan, each with its rock rectangle and bed lines.
