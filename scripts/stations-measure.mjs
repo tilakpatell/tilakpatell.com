@@ -12,6 +12,9 @@
 //                                                or on a listed one that now passes (the list only shrinks)
 //   node scripts/stations-measure.mjs --write-known   today's failures as the known list
 //   --only <station>                             one station's rows
+//   node scripts/stations-measure.mjs --assets   Part 2: what each station draws (its code's counts, every model's
+//                                                triangles, maps and channels, what a level fetches, what is shipped
+//                                                and never drawn), as JSON
 
 import './lib/stations-measure/resolve.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -26,6 +29,15 @@ const KNOWN = join(ROOT, 'scripts/lib/stations-measure/known-failures.json');
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+
+if (flag('--assets')) {
+  const { readAssets } = await import('./lib/stations-measure/assets.mjs');
+  const { bodiesOf } = await import('./lib/stations-measure/bodies.mjs');
+  const { homeThingsOf } = await import('../src/components/universe/places/homePlan.js');
+  const bodies = await bodiesOf(ROOT, ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']);
+  console.log(JSON.stringify(await readAssets(ROOT, { homeThingsOf, bodies }), null, 1));
+  process.exit(0);
+}
 
 const { things, ships, notes } = await readStations(ROOT);
 const rows = worstFirst(things.filter((t) => !only || t.station.toLowerCase().startsWith(only.toLowerCase())).map(measured));
