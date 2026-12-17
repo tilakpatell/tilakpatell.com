@@ -100,7 +100,7 @@ for kind in ('OPTIX', 'CUDA'):
         prefs.compute_device_type = kind; prefs.get_devices()
         if any(d.type == kind for d in prefs.devices): break
     except Exception: pass
-for d in prefs.devices: d.use = d.type in ('OPTIX', 'CUDA')
+for d in prefs.devices: d.use = d.type == prefs.compute_device_type
 sc.cycles.device = 'GPU'
 sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True

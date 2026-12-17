@@ -183,8 +183,8 @@ def build(hi):
     q = (lambda h, l: h if hi else l)
     parts = []
     # the sphere: gores welded on 8 meridians, polar caps, a girth ring
-    s = mesh_obj('sphere', sphere(q(384, 96), q(192, 48)), coll, M_TANK); shade(s); parts.append(s)
-    ring = mesh_obj('girth', sweep([(R * 1.0 * math.cos(a), R * 1.0 * math.sin(a), C) for a in [2 * math.pi * i / q(256, 72) for i in range(q(256, 72))]],
+    s = mesh_obj('sphere', sphere(q(384, 192), q(192, 96)), coll, M_TANK); shade(s); parts.append(s)
+    ring = mesh_obj('girth', sweep([(R * 1.0 * math.cos(a), R * 1.0 * math.sin(a), C) for a in [2 * math.pi * i / q(256, 72) for i in range(q(256, 128))]],
                                    [(0.0, -0.18), (0.16, -0.14), (0.16, 0.14), (0.0, 0.18)], closed=True), coll, M_TANK)
     # (the ring's profile in the path frame: x outward, y up)
     parts.append(ring)
@@ -325,7 +325,7 @@ for kind in ('OPTIX', 'CUDA'):
         prefs.compute_device_type = kind; prefs.get_devices()
         if any(d.type == kind for d in prefs.devices): break
     except Exception: pass
-for d in prefs.devices: d.use = d.type in ('OPTIX', 'CUDA')
+for d in prefs.devices: d.use = d.type == prefs.compute_device_type
 sc.cycles.device = 'GPU'
 log('devices:', [d.name for d in prefs.devices if d.use])
 
@@ -451,7 +451,7 @@ g = N.new('ShaderNodeGroup'); g.node_tree = grp
 L.new(tex('ao').outputs['Color'], g.inputs['Occlusion'])
 low.data.materials.clear(); low.data.materials.append(fin)
 
-# ── the cuts: .hq is the low as made; plain and .lo decimated, UVs kept ──
+# ── the cuts: .hq is the low as made (the bake's target); plain and .lo decimated from it, UVs kept ──
 def export(ob, path):
     bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format='GLB', export_yup=True, export_apply=True,

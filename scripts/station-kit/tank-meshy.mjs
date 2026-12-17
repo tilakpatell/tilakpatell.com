@@ -6,7 +6,7 @@
 // goes through (scripts/lib/meshy-spec.mjs), at 8K, as a hull piece is seen
 // up close.
 //
-//   node --env-file=.env.local scripts/station-kit/tank-meshy.mjs <balance|image|model|fetch>
+//   node --env-file=<the main checkout>/.env.local scripts/station-kit/tank-meshy.mjs <balance|image|model>
 //
 // Each paid step checks the live balance first and records its task id in
 // tank-tasks.json, so a step run again never pays twice. The key comes from
