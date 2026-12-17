@@ -140,5 +140,30 @@ class Site(unittest.TestCase):
         self.assertFalse(ps.in_frame(cam, np.array([0, 0, -10.0])))
         self.assertFalse(ps.in_frame(cam, np.array([20, 0, 10.0])))
 
+class Ground(unittest.TestCase):
+    def test_patch_is_laid_in_north_first(self):
+        import json as _json
+        import tempfile
+        n = 41
+        land = Tile(np.zeros((60, 60)), {'flow': np.linspace(0, 1, 60)[None, :].repeat(60, 0).astype(np.float32)}, 0, 0, 1.0)
+        with tempfile.TemporaryDirectory() as d:
+            # 4 m at 0.1 m, south-west corner (10, 20); height rises northward: north = northM + sizeM - r * cellM
+            r = np.arange(n)[:, None].repeat(n, 1)
+            north = 20 + 4 - r * 0.1
+            np.save(os.path.join(d, 'height.npy'), (north * 0.5).astype(np.float32))
+            _json.dump(dict(eastM=10, northM=20, sizeM=4, cellM=0.1, samples=n), open(os.path.join(d, 'ground.json'), 'w'))
+            g = land.with_ground(d, cell=0.5)
+            g.fine = (np.array(g.fine[0]),) + g.fine[1:]
+            w = land.with_ground(d, cell=0.5, window=(5, 15, 15))
+            w.fine = (np.array(w.fine[0]),) + w.fine[1:]
+        self.assertEqual((g.x0, g.z0, g.cell), (10, 20, 0.5))
+        self.assertAlmostEqual(float(g.height(11.0, 21.0)), 21.0 * 0.5, places=4)
+        self.assertAlmostEqual(float(g.height(13.0, 23.5)), 23.5 * 0.5, places=4)
+        self.assertAlmostEqual(float(g.height(12.03, 21.07)), 21.07 * 0.5, places=4)  # between grid cells: the patch itself
+        self.assertAlmostEqual(float(w.height(7.0, 17.0)), 0.0, places=4)  # outside the patch: the land
+        self.assertAlmostEqual(float(w.height(12.03, 21.07)), 21.07 * 0.5, places=4)
+        self.assertIsNotNone(g.crop(10, 20, 2).fine)
+        self.assertAlmostEqual(float(g.mask('flow', 12.0, 22.0)), float(land.mask('flow', 12.0, 22.0)), places=5)
+
 if __name__ == '__main__':
     unittest.main()

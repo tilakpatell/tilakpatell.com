@@ -47,6 +47,7 @@
   "settle": {
     "about": "The rigid-body solve (settle.py): stones of simMinM and over are dropped and settled by Bullet; smaller ones lie where pack.py set them.",
     "simMinM": 0.3,
+    "groundCellM": 0.1,
     "densityKgM3": 2300,
     "friction": 0.8,
     "bounce": 0.05,

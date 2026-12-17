@@ -73,6 +73,20 @@ def read_exr(path):
     return out
 
 
+def load_ground(patch_dir):
+    """The surfaces lane's ground patch: `height.npy` (row 0 north,
+    corner-aligned; the land's height plus the surface's) with a json beside
+    it giving `eastM`, `northM` (its south-west corner), `sizeM` and `cellM`.
+    Returns (heights, east0, north0, size, cell)."""
+    for f in sorted(os.listdir(patch_dir)):
+        if f.endswith('.json'):
+            d = json.load(open(os.path.join(patch_dir, f)))
+            if isinstance(d, dict) and 'eastM' in d and 'northM' in d:
+                return (np.load(os.path.join(patch_dir, 'height.npy'), mmap_mode='r'),
+                        float(d['eastM']), float(d['northM']), float(d['sizeM']), float(d['cellM']))
+    raise ValueError(f'{patch_dir}: no json with eastM and northM beside the height')
+
+
 class Tile:
     """Heights (metres, in the region's datum) and masks on a square grid.
 
@@ -85,6 +99,7 @@ class Tile:
         self.x0, self.z0, self.cell = float(x0), float(z0), float(cell)
         self.n = H.shape[0]
         self.meta = meta or {}
+        self.fine = None  # the surfaces lane's ground patch, when laid in (with_ground)
 
     # ---------------------------------------------------------- loading
     @classmethod
@@ -174,7 +189,8 @@ class Tile:
                 + a[r0 + 1, c0] * fr * (1 - fc) + a[r0 + 1, c0 + 1] * fr * fc)
 
     def height(self, X, Z):
-        return self._bilinear(self.H, X, Z)
+        h = self._bilinear(self.H, X, Z)
+        return self._fine(X, Z, h) if getattr(self, 'fine', None) is not None else h
 
     def mask(self, k, X, Z):
         return self._bilinear(self.m[k], X, Z)
@@ -206,6 +222,55 @@ class Tile:
         gz, gx = np.gradient(self.H, self.cell)
         return np.degrees(np.arctan(np.hypot(gx, gz)))
 
+    def attach_ground(self, patch_dir):
+        """Lay the surfaces lane's ground patch into this tile in place: from
+        now on `height` reads the patch inside its window (crops carry it)."""
+        self.fine = load_ground(patch_dir)
+        self.meta = dict(self.meta, ground=patch_dir)
+        return self
+
+    def with_ground(self, patch_dir=None, cell=0.1, window=None):
+        """This land with the surfaces lane's near-ground patch laid in, over
+        `window` (x0, z0, size; the patch's own when None) on a grid of `cell`
+        metres. Inside the patch `height` reads the patch itself at its full
+        resolution (the land's height plus the surface's, the file the
+        material uses), so stones settle and sink into the ground that is
+        drawn; outside it, the land. Masks are this tile's, resampled. The
+        patch's form is in `load_ground`."""
+        fine = load_ground(patch_dir) if patch_dir else self.fine
+        if fine is None:
+            raise ValueError('no ground patch: give patch_dir, or attach_ground first')
+        x0, z0, size = window if window else (fine[1], fine[2], fine[3])
+        n = int(round(size / cell)) + 1
+        X, Z = np.meshgrid(x0 + np.arange(n) * cell, z0 + np.arange(n) * cell)
+        masks = {k: self._bilinear(a, X, Z) for k, a in self.m.items()}
+        g = Tile(self.height(X, Z), masks, x0, z0, cell, dict(self.meta, ground=patch_dir or self.meta.get('ground')))
+        g.fine = fine
+        g.H = g.height(X, Z).astype(np.float32)
+        return g
+
+    def _fine(self, X, Z, h):
+        """Where the points fall in the ground patch, its height in place of h."""
+        Hp, e0, n0, size, c = self.fine
+        X = np.asarray(X, np.float64)
+        Z = np.asarray(Z, np.float64)
+        inside = (X >= e0) & (X <= e0 + size) & (Z >= n0) & (Z <= n0 + size)
+        if not np.any(inside):
+            return h
+        r = (n0 + size - Z[inside]) / c
+        cc = (X[inside] - e0) / c
+        m = Hp.shape[0]
+        r = np.clip(r, 0, m - 1.001)
+        cc = np.clip(cc, 0, Hp.shape[1] - 1.001)
+        r0 = np.floor(r).astype(np.int64)
+        c0 = np.floor(cc).astype(np.int64)
+        fr = r - r0
+        fc = cc - c0
+        v = (Hp[r0, c0] * (1 - fr) * (1 - fc) + Hp[r0, c0 + 1] * (1 - fr) * fc
+             + Hp[r0 + 1, c0] * fr * (1 - fc) + Hp[r0 + 1, c0 + 1] * fr * fc)
+        h = np.array(h, np.float64, copy=True)
+        h[inside] = v
+        return h
     def crop(self, x0, z0, size):
         """A new Tile, the square from (x0, z0) of `size` metres (snapped to
         samples), sharing nothing with this one."""
@@ -213,5 +278,7 @@ class Tile:
         r0 = int(round((z0 - self.z0) / self.cell))
         k = int(round(size / self.cell)) + 1
         sl = (slice(r0, r0 + k), slice(c0, c0 + k))
-        return Tile(self.H[sl].copy(), {n: a[sl].copy() for n, a in self.m.items()},
-                    self.x0 + c0 * self.cell, self.z0 + r0 * self.cell, self.cell, dict(self.meta))
+        t = Tile(self.H[sl].copy(), {n: a[sl].copy() for n, a in self.m.items()},
+                 self.x0 + c0 * self.cell, self.z0 + r0 * self.cell, self.cell, dict(self.meta))
+        t.fine = getattr(self, 'fine', None)
+        return t

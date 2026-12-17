@@ -170,6 +170,7 @@ def orient(tile, protos, proto, x, z, tdir, ldir, dip, kind, rng):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('tile')
+    ap.add_argument('--ground', default=None, help="the surfaces lane's ground patch (surfaces/ground/<shot>): heights from it where it lies")
     ap.add_argument('protos')
     ap.add_argument('out')
     ap.add_argument('--start', nargs=2, type=float, required=True)
@@ -183,6 +184,8 @@ def main():
     W = R['wash']
     protos = json.load(open(os.path.join(a.protos, 'protos.json')))['protos']
     T = Tile.load(a.tile)
+    if a.ground:
+        T.attach_ground(a.ground)
     x, z = a.start
     span = a.length + 60
     C = T.crop(x - span, z - span, 2 * span)
@@ -224,6 +227,8 @@ def main():
     lift = 0.5 * a_len * np.sin(tilt) + R['settle']['dropM']
     P = frames.region_to_houdini(px, base + lift, pz) - origin
     G = C.crop(area[0], area[1], max(area[2] - area[0], area[3] - area[1]))
+    if C.fine is not None:  # settle on the drawn ground, at `groundCellM`
+        G = C.with_ground(cell=R['settle'].get('groundCellM', 0.05), window=(G.x0, G.z0, (G.n - 1) * G.cell))
     np.savez(os.path.join(a.out, 'settle_in.npz'), P=P[big], orient=q[big], scale=scale[o][big], proto=proto[o][big],
              D=D[o][big], kind=kind[o][big], origin=origin, ground_H=G.H, ground_x0=G.x0, ground_z0=G.z0,
              ground_cell=G.cell, params=json.dumps(R['settle']))
