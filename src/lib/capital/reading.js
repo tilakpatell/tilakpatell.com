@@ -21,7 +21,7 @@
 //       (offArc: radians the target lies outside the arc, negative inside; flight: a bolt's seconds to it),
 //     targets: [{ id, kind, metres, range, bearing, shields, hull (meters), guns: [{ index, state }], inArc }],
 //     bay: { complement, ready, out, rows: [{ id, state, seconds }], landing: null | { speed, angle, off } (meters) },
-//     attacks: { [id]: { ready, wait, why } },
+//     attacks: { [id]: { ready, wait (meter: seconds left of its whole cooldown), why } },
 //     engagement: { phase, objective: { code, id }, end },
 //     orders: [{ type, why }]   the orders the held station may give, each with its refusal's code or null }
 //   systemsAlarm(systems) → 'none' | 'alert' | 'red'   the systems' own alarm (the decks' rule, kept here so the
@@ -176,7 +176,8 @@ function readAttacks(ship, now, facts) {
   const effects = effectsOf(ship.systems);
   return Object.fromEntries(Object.keys(ATTACKS).map((id) => {
     const r = available(ship.attacks, id, now, { effects, facts: { target: ship.target, ...facts } });
-    return [id, { ready: r.ok, wait: Math.max(0, (ship.attacks[id]?.ready ?? 0) - now), why: r.why }];
+    // (the wait a meter, its whole cooldown its greatest: the ring round the attack's glyph)
+    return [id, { ready: r.ok, wait: { value: Math.max(0, (ship.attacks[id]?.ready ?? 0) - now), max: ATTACKS[id].cooldown }, why: r.why }];
   }));
 }
 

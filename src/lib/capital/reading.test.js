@@ -113,10 +113,10 @@ describe('what the UI reads of the bay, the attacks, the engagement and the orde
   it('gives each heavy attack ready or its seconds to wait, and its refusal’s code', () => {
     const r = read(base());
     expect(Object.keys(r.attacks).sort()).toEqual(Object.keys(ATTACKS).sort());
-    expect(r.attacks.broadside).toMatchObject({ ready: false, wait: 0, why: 'target' });
+    expect(r.attacks.broadside).toMatchObject({ ready: false, wait: { value: 0, max: ATTACKS.broadside.cooldown }, why: 'target' });
     expect(r.attacks.squadrons).toMatchObject({ ready: true, why: null });
     const ship = order(ship0(), { type: 'attack', by: 'officer', id: 'squadrons' }, 10).ship;
-    expect(read(base({ ship, now: 20 })).attacks.squadrons).toMatchObject({ ready: false, wait: ATTACKS.squadrons.cooldown - 10, why: 'cooldown' });
+    expect(read(base({ ship, now: 20 })).attacks.squadrons).toMatchObject({ ready: false, wait: { value: ATTACKS.squadrons.cooldown - 10, max: ATTACKS.squadrons.cooldown }, why: 'cooldown' });
   });
 
   it('gives the phase, the objective with the id it points at, and the end with its cause', () => {
