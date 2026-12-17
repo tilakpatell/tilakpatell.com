@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TUNING } from './sevenForms.js';
 import { personaOf, authoredPersona } from '../npc/persona.js';
 import { LEVELS as PRESSURE } from '../npc/pressure.js';
 import { MIND, DUEL_LEVEL, meleeTokens, mindFor } from './sevenFormsCast.js';
@@ -48,12 +49,12 @@ describe('an opponent’s numbers come from the living cast (the design, section
     expect(mindFor({ level: 'hard', persona: person({ weakness: 'noNebula' }) }).dodgeSide).toBe(null);
   });
 
-  it('makes its role its body: fodder light, a heavy tough with unblockables, an ace feints at every level', () => {
+  it('makes its role its body: a heavy tough with unblockables, an ace feints at every level, all of one health', () => {
     const fodder = mindFor({ level: 'easy', persona: person({ role: 'fodder' }) });
     const heavy = mindFor({ level: 'easy', persona: person({ role: 'heavy' }) });
     const ace = mindFor({ level: 'easy', persona: person({ role: 'ace' }) });
-    expect(fodder).toMatchObject({ hpMax: 60, tough: false, unblockables: false });
-    expect(heavy).toMatchObject({ hpMax: 160, tough: true, unblockables: true });
+    expect(fodder).toMatchObject({ hpMax: TUNING.health, tough: false, unblockables: false });
+    expect(heavy).toMatchObject({ hpMax: TUNING.health, tough: true, unblockables: true });
     expect(ace.feint).toBe(true);
     expect(MIND.easy.feint).toBe(false);
     expect(mindFor({ level: 'easy', persona: person({ role: 'ace' }) }).unblockables).toBe(false);
@@ -73,5 +74,11 @@ describe('an opponent’s numbers come from the living cast (the design, section
   it('can be told not to read, for the tests that weigh reading', () => {
     expect(mindFor({ level: 'normal', read: false }).read).toBe(false);
     expect(mindFor({ level: 'normal' }).read).toBe(true);
+  });
+
+  it('gives a foe the same health at every level and in every role: a saber is deadly however hard the fight', () => {
+    const roles = [null, 'fodder', 'heavy', 'ace', 'grunt'];
+    const all = Object.keys(MIND).flatMap((level) => roles.map((role) => mindFor({ level, persona: role ? person({ role }) : null }).hpMax));
+    expect(new Set(all)).toEqual(new Set([TUNING.health]));
   });
 });

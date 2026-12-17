@@ -180,7 +180,8 @@ describe('a tell is motion, never a held frame (review point 4)', () => {
   });
 
   it('counts each later link’s floor from the end of the last live edge', () => {
-    const duel = createDuel({ a: { pos: [0, 0], hp: 1e6 }, b: { form: 1, pos: [0, 1.8] } });
+    // out of reach, so no link finds its target reeling (a strike on a reeling foe is not stretched)
+    const duel = createDuel({ a: { pos: [0, 0], hp: 1e6 }, b: { form: 1, pos: [0, 6] } });
     let edgeEnd = null;
     const gaps = [];
     run(duel, () => both(idle, { ...idle, special: true }), 6, (before, ev) => {
@@ -196,18 +197,21 @@ describe('a tell is motion, never a held frame (review point 4)', () => {
 });
 
 describe('the controls answer the hand (review point 5)', () => {
-  it('lets a guard cut a strike’s recovery once its edge has passed', () => {
-    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
-    fightStep(duel, both({ ...idle, heavy: true }), DT);
-    run(duel, () => both(), 2, () => {
-      if (duel.f[0].edgeDone && duel.f[0].state === 'attack') fightStep(duel, both({ ...idle, block: true }), DT);
-    });
-    expect(['block', 'idle']).toContain(duel.f[0].state);
-    const d2 = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
-    fightStep(d2, both({ ...idle, heavy: true }), DT);
-    while (!d2.f[0].edgeDone) fightStep(d2, both(), DT);
-    fightStep(d2, both({ ...idle, block: true }), DT);
-    expect(d2.f[0].state).toBe('block');
+  it('lets a guard cut the recovery of a strike that touched, with a link to come, once its edge has passed', () => {
+    // a light chain into a foe who stands: the first link touches, and a guard cuts what is left of it
+    const d = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 1.6], hp: 1e6 } });
+    fightStep(d, both({ ...idle, light: true }), DT);
+    while (!d.f[0].edgeDone) fightStep(d, both(), DT);
+    expect(d.f[0].hitDone).toBe(true);
+    fightStep(d, both({ ...idle, block: true }), DT);
+    expect(d.f[0].state).toBe('block');
+    // a heavy into the air touches nothing: it is open, and the guard waits for the opening to pass
+    const w = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    fightStep(w, both({ ...idle, heavy: true }), DT);
+    while (!w.f[0].edgeDone) fightStep(w, both(), DT);
+    fightStep(w, both({ ...idle, block: true }), DT);
+    expect(w.f[0].state).toBe('attack');
+    expect(w.f[0].openT).toBeGreaterThan(0);
   });
 
   it('lets a dodge leave the first part of a wind-up, and not the rest', () => {
@@ -367,3 +371,80 @@ describe('one clock (review point 9)', () => {
     expect(HITSTOP.parry).toBeGreaterThan(0);
   });
 });
+
+describe('three meters: health, guard and the Force (the manager’s order of 17 December)', () => {
+  it('refuses the player no strike and no dodge for want of breath', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 2.4] } });
+    const me = duel.f[0];
+    me.stamina = 0;
+    const ev = run(duel, (t) => both({ ...idle, light: t < DT }), 0.1);
+    expect(ev.some((e) => e.type === 'strike' && e.by === 0)).toBe(true);
+    const d = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 4] } });
+    const dodges = run(d, (t) => both({ ...idle, dodge: t % 0.8 < DT, dx: 1, dz: 0 }), 4).filter((e) => e.type === 'dodge' && e.by === 0);
+    expect(dodges.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('keeps an opponent’s breath: it paces its pressure, and is never shown', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 2.4] } });
+    expect(duel.f[0].breath).toBe(false);
+    expect(duel.f[1].breath).toBe(true);
+    duel.f[1].stamina = 0;
+    const ev = run(duel, (t) => both(idle, { ...idle, light: t < DT }), 0.2);
+    expect(ev.some((e) => e.type === 'strike' && e.by === 1)).toBe(false);
+  });
+
+  it('prices the player’s special in Force, 25 times its form’s cost, and refuses it without', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 2.4] } });
+    const me = duel.f[0];
+    me.force = 10;
+    const no = run(duel, (t) => both({ ...idle, special: t < DT }), 0.4);
+    expect(no.some((e) => e.type === 'strike' && e.by === 0)).toBe(false);
+    expect(no.find((e) => e.type === 'refused')).toMatchObject({ what: 'special', why: 'no Force' });
+    const d = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 2.4] } });
+    d.f[0].force = 60;
+    const yes = run(d, (t) => both({ ...idle, special: t < DT }), DT * 2);
+    expect(yes.some((e) => e.type === 'strike' && e.by === 0 && e.kind === 'special')).toBe(true);
+    expect(d.f[0].force).toBeCloseTo(60 - PACE.specialForce * d.f[0].form.cost, 0);
+  });
+
+  it('leaves a strike that touches nothing open: nothing cuts it, for the opening its form’s cost sets', () => {
+    for (const form of [1, 3]) {
+      const duel = createDuel({ a: { pos: [0, 0], form }, b: { pos: [0, 6] } });
+      const me = duel.f[0];
+      let whiffT = null;
+      let freeT = null;
+      run(duel, (t) => both({ ...idle, light: t < DT, block: whiffT !== null }), 3, (_, ev) => {
+        if (ev.some((e) => e.type === 'whiff' && e.by === 0)) whiffT = duel.time;
+        if (whiffT !== null && freeT === null && me.state === 'block') freeT = duel.time;
+      });
+      expect(whiffT).not.toBeNull();
+      expect(freeT - whiffT).toBeGreaterThanOrEqual(PACE.open * me.form.cost - DT);
+    }
+  });
+
+  it('makes a dodge chained within a second shorter in its untouchable time and longer to come out of', () => {
+    const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 5] } });
+    const me = duel.f[0];
+    run(duel, (t) => both({ ...idle, dodge: t < DT, dx: 1, dz: 0 }), DT * 2);
+    const first = { dur: me.dodgeDur, upTo: me.dodgeIF[1] };
+    run(duel, () => both(), PACE.dodge);
+    run(duel, (t) => both({ ...idle, dodge: t < DT, dx: -1, dz: 0 }), DT * 2);
+    expect(me.dodgeIF[1]).toBeLessThan(first.upTo);
+    expect(me.dodgeDur).toBeGreaterThan(first.dur);
+  });
+
+  it('kills a foe in the same number of strikes at every level', () => {
+    const hits = (level) => {
+      const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 1.6] }, level });
+      let n = 0;
+      run(duel, () => both({ ...idle, light: true }), 60, (_, ev) => {
+        n += ev.filter((e) => e.type === 'hit' && e.by === 0).length;
+      });
+      expect(duel.f[1].hp).toBe(0);
+      return n;
+    };
+    const n = hits('easy');
+    for (const level of ['normal', 'hard', 'outlaw']) expect(hits(level)).toBe(n);
+  });
+});
+

@@ -45,6 +45,9 @@ const BAIT = 1.2;
 const FEINT_LATE = 0.1;
 const GUARD_SPELL = [0.6, 1.2];
 const GUARD_SHARE = 0.6;
+// against a player who strikes often (more than `from` strikes a second): `per` more chance to parry a strike a
+// second over it, up to `most`, times the trust in what it has seen
+const MASH = Object.freeze({ from: 0.6, per: 0.25, most: 0.5 });
 const REST = Object.freeze({ low: 22, high: 58, posture: 30, back: 3.4 });
 
 const IDLE = () => ({ light: false, heavy: false, special: false, push: false, block: false, dodge: false, form: -1, wx: 0, wz: 0, run: false, dx: 0, dz: -1 });
@@ -109,6 +112,7 @@ function snap(f, now) {
     posture: f.posture,
     stamina: f.stamina,
     whiffT: f.whiffT,
+    open: f.openT > 0,
     target: f.target,
     form: f.form,
     parryK: f.parryK ?? 1,
@@ -122,11 +126,13 @@ function seenOf(mind, now) {
   return best;
 }
 
-function answerChoice(mind, s, me) {
+function answerChoice(mind, s, me, L) {
   const { n, rng } = mind;
   const heavy = s.power >= 1.5;
   const flinch = n.flinches && me.state === 'hit';
-  let parry = n.parry * (heavy ? 0.6 : 1) * (flinch ? 0.5 : 1);
+  // a player read to strike often is met at the blade: its rhythm is expected
+  const rhythm = n.read && L ? Math.min(MASH.most, MASH.per * Math.max(0, L.aggression - MASH.from)) * L.mixTrust : 0;
+  let parry = Math.min(0.9, n.parry * (heavy ? 0.6 : 1) * (flinch ? 0.5 : 1) + rhythm);
   let dodge = Math.min(1 - parry, n.dodge + (heavy ? 0.25 : 0));
   if (mind.baitT > 0) [parry, dodge] = [Math.max(parry, 0.8), 0];
   if (rng() < n.mistake) return rng() < 0.5 ? 'early' : 'none';
@@ -148,7 +154,8 @@ function defend(mind, duel, i, c) {
     return false;
   }
   const w = parryWindow(me.form);
-  if (s.type === 'parry') c.block = left <= w * 0.5 || me.state === 'block';
+  // a guard held past its window only blocks: it drops for a step and comes up fresh, late or not, before the blow
+  if (s.type === 'parry') c.block = me.state === 'block' ? me.time - me.blockT <= w : left <= w * 0.5;
   else if (s.type === 'block') c.block = left <= 0.3 || me.state === 'block';
   else if (s.type === 'early') c.block = true;
   else if (s.type === 'dodge' && left <= 0.15 && !s.done) {
@@ -176,7 +183,7 @@ function choose(mind, duel, i, tgt, s, L) {
   const { n, rng } = mind;
   const me = duel.f[i];
   const reeling = s.state === 'stagger' || s.state === 'hit' || s.state === 'held';
-  const whiffed = s.now - s.whiffT < 0.6;
+  const whiffed = s.now - s.whiffT < 0.6 || s.open;
   const reads = n.read;
   const answers = L.answer.parry + L.dodges;
   const score = {
@@ -233,7 +240,7 @@ function decide(mind, duel, i, dt) {
     mind.seenStrike = s.lastAttackT;
     // a strike it baited is one it expects, and it sees it sooner
     mind.delay = n.react * span(rng, 0.8, 1.2) * (mind.baitT > 0 ? 0.5 : 1);
-    mind.guard = { type: answerChoice(mind, s, me), edgeAt: s.edgeAt, seenAt: now };
+    mind.guard = { type: answerChoice(mind, s, me, lean(mind.read, now)), edgeAt: s.edgeAt, seenAt: now };
     mind.answers[mind.guard.type]++;
   }
 
@@ -256,7 +263,7 @@ function decide(mind, duel, i, dt) {
   if (mind.wasAttacking && !attacking && squad && !mind.follow) release(squad, i);
   mind.wasAttacking = attacking;
   if (defend(mind, duel, i, c) && !attacking) return c;
-  if (!s || attacking || me.state === 'stagger' || me.state === 'hit' || me.dodgeT > 0 || me.state === 'held' || me.state === 'taken' || me.state === 'finisher') return c;
+  if (!s || attacking || me.state === 'stagger' || me.state === 'hit' || me.dodgeT > 0 || me.openT > 0 || me.state === 'held' || me.state === 'taken' || me.state === 'finisher') return c;
   const L = lean(mind.read, now);
 
   mind.cool -= dt;

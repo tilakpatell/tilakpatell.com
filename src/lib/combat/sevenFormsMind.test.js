@@ -106,7 +106,7 @@ describe('an opponent’s mind', () => {
   });
 
   it('feints: a strike left before its live edge, the real one at once after', () => {
-    const { log } = play({ habit: 'dodger', seed: 2, secs: 60 });
+    const { log } = play({ habit: 'mixed', seed: 2, secs: 60 });
     const feints = log.filter((e) => e.type === 'feint' && e.by === 1);
     expect(feints.length).toBeGreaterThan(0);
     for (const f of feints) {

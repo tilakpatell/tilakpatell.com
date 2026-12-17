@@ -7,7 +7,8 @@
 // (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md).
 //
 //   hudOf(duel, i = 0) → { player, foes, next, lock }
-//     player: { health, guard, stamina, force: { now, max }, stance: { index, name }, stances: [{ index, name }],
+//     player: { health, guard, force: { now, max } (its three meters), open (s left of an opening it left),
+//       stance: { index, name }, stances: [{ index, name }],
 //       switching (s left in a stance change), canForce: { push, pull, slow, hold }, parry: { open, left (s) },
 //       riposte: { open, left (s) }, broken }
 //     foes[k]: { id, health, guard: { now, max }, target, slowed, held, finisher (one is open on it), bearing (rad) }
@@ -65,7 +66,8 @@ export function hudOf(duel, i = 0) {
   const player = {
     health: meter(me.hp, me.hpMax ?? TUNING.health),
     guard: meter(me.posture, TUNING.posture),
-    stamina: meter(me.stamina, TUNING.stamina),
+    // the player's three meters; an opponent's breath is never shown
+    open: me.openT ?? 0,
     force: meter(me.force ?? 0, FORCE.max),
     stance: { index: me.formIndex, name: FORMS[me.formIndex].name },
     stances: (me.stances ?? [me.formIndex]).map((k) => ({ index: k, name: FORMS[k].name })),

@@ -12,6 +12,7 @@
 
 import { LEVELS as PRESSURE } from '../npc/pressure.js';
 import { LEVELS as DUEL } from './sevenFormsAi.js';
+import { TUNING } from './sevenForms.js';
 
 // react: a person reacts to a seen cue in about a quarter of a second; 0.16 at
 // the top is sharp but human. mistake: the chance it meets a strike wrongly.
@@ -29,13 +30,15 @@ const levelOf = (l) => (MIND[l] ? l : 'normal');
 
 export const meleeTokens = (level) => Math.max(1, Math.floor((PRESSURE[level]?.tokens ?? 1) / 2));
 
-// a role's body: its health, whether it is tough (finishers take 40, the Force less), whether it may strike unblockably
+// a role's body: whether it is tough (finishers take 40, the Force less), whether it may strike unblockably. Its
+// health is the same for every role at every level: a saber is deadly whoever holds it, and a foe takes the same
+// hits however hard the fight (the manager's order of 17 December, from the makers' own word)
 const BODY = Object.freeze({
-  fodder: Object.freeze({ hpMax: 60, tough: false, unblockables: false }),
-  heavy: Object.freeze({ hpMax: 160, tough: true, unblockables: true }),
-  ace: Object.freeze({ hpMax: 120, tough: false, unblockables: 'hard' }),
+  fodder: Object.freeze({ tough: false, unblockables: false }),
+  heavy: Object.freeze({ tough: true, unblockables: true }),
+  ace: Object.freeze({ tough: false, unblockables: 'hard' }),
 });
-const PLAIN = Object.freeze({ hpMax: 100, tough: false, unblockables: false });
+const PLAIN = Object.freeze({ tough: false, unblockables: false });
 
 const t = (x, d = 0.5) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : d);
 
@@ -76,6 +79,6 @@ export function mindFor({ level = 'normal', persona = null, read = true, force =
     flinches: weakness === 'flinches',
     chasesBait: weakness === 'chasesBait',
     tough: body.tough,
-    hpMax: body.hpMax,
+    hpMax: TUNING.health,
   };
 }

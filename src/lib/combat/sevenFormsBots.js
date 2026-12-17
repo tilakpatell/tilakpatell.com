@@ -7,7 +7,8 @@
 // mistake a delay is made to catch. Seeded. It draws nothing and is used only
 // by tests and the bench (sevenFormsBench.js).
 //
-//   HABITS                       parrier (guards just before the strike it expects), dodger (sidesteps left),
+//   HABITS, STYLES_OF_PLAY       masher (only light, as fast as it goes), roller (only dodges), punisher (parries,
+//                                strikes only into a riposte or an opening); parrier (guards just before the strike it expects), dodger (sidesteps left),
 //                                heavy (leans on heavy strikes, blocks), turtle (holds its guard), mixed (any answer)
 //   createBot({ habit, rng?, react?, lead?, spread? }) → bot   lead: s before the strike it expects that it acts; spread: ± s
 //   botControls(bot, duel, i, dt) → controls for fighter i, as fightStep takes them
@@ -17,13 +18,16 @@ import { tellOf } from './sevenFormsTell.js';
 import { PACE } from './sevenFormsFight.js';
 
 export const HABITS = Object.freeze(['parrier', 'dodger', 'heavy', 'turtle', 'mixed']);
+// the three the three-meter rules are measured by: one that only mashes light, one that only rolls, one that parries
+// and punishes (strikes only into a parry's riposte or an opponent left open)
+export const STYLES_OF_PLAY = Object.freeze(['masher', 'roller', 'punisher']);
 
 const IDLE = () => ({ light: false, heavy: false, special: false, push: false, block: false, dodge: false, form: -1, wx: 0, wz: 0, run: false, dx: 0, dz: -1 });
 const dist = (a, b) => Math.hypot(b.pos[0] - a.pos[0], b.pos[1] - a.pos[1]);
 const span = (rng, a, b) => a + rng() * (b - a);
 
 // lead: how long before the strike it expects that it acts; a parry window is 0.22 s at normal
-const LEAD = Object.freeze({ parrier: 0.12, dodger: 0.15, heavy: 0.3, turtle: 0.3, mixed: 0.12 });
+const LEAD = Object.freeze({ parrier: 0.12, dodger: 0.15, heavy: 0.3, turtle: 0.3, mixed: 0.12, masher: 0, roller: 0.15, punisher: 0.12 });
 // a person's timing is not a clock's: each answer lands within this much either side of the habit
 const SPREAD = 0.08;
 
@@ -40,8 +44,13 @@ function expected(duel, k) {
 }
 
 function pickAnswer(bot, unblockable) {
+  if (bot.habit === 'masher') return 'none';
   if (unblockable) return 'dodgeB';
   switch (bot.habit) {
+    case 'roller':
+      return bot.rng() < 0.5 ? 'dodgeL' : 'dodgeR';
+    case 'punisher':
+      return 'guard';
     case 'parrier':
       return 'guard';
     case 'dodger':
@@ -97,6 +106,11 @@ export function botControls(bot, duel, i, dt) {
     c.run = d > 3.5;
   }
 
+  if (bot.habit === 'roller') return c;
+  if (bot.habit === 'masher') {
+    c.light = !c.dodge;
+    return c;
+  }
   // its own strikes: carry a chain on, and start one when the way is clear
   if (me.state === 'attack') {
     if (bot.queue > 0 && me.kind === 'light' && me.act.id !== bot.lastMove && me.act.t > MOVES[me.act.id].h0) {
@@ -109,6 +123,16 @@ export function botControls(bot, duel, i, dt) {
   bot.cool -= dt;
   const incoming = soon && soon.edge - now < 0.6;
   const reeling = tgt.state === 'stagger' || tgt.state === 'hit';
+  if (bot.habit === 'punisher') {
+    // only into a riposte it earned or an opponent left open, and never into a strike coming
+    const opening = reeling || tgt.openT > 0 || now - me.riposteT < 0.6;
+    if (!opening || incoming || d > PACE.reach * (me.form.reach ?? 1)) return c;
+    c.block = false;
+    c[reeling ? 'heavy' : 'light'] = true;
+    bot.queue = reeling ? 0 : 1;
+    bot.lastMove = null;
+    return c;
+  }
   // a turtle lowers its guard only to strike
   const guarded = c.block && !(bot.habit === 'turtle' && !(soon && soon.edge - now < 0.6));
   if (bot.cool <= 0 && !guarded && !c.dodge && !incoming && d <= PACE.reach * (me.form.reach ?? 1)) {

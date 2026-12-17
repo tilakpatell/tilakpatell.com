@@ -13,12 +13,13 @@ const run = (duel, ctlAt, secs) => {
 };
 
 describe('what the screen reads', () => {
-  it('gives every meter as a number with its greatest, and the stance and those carried', () => {
+  it('gives the player’s three meters as numbers with their greatest, and the stance and those carried', () => {
     const duel = createDuel({ a: { who: 'luke', pos: [0, 0] }, b: { pos: [0, 2.4] } });
     const h = hudOf(duel);
     expect(h.player.health).toEqual({ now: TUNING.health, max: TUNING.health });
     expect(h.player.guard).toEqual({ now: TUNING.posture, max: TUNING.posture });
-    expect(h.player.stamina.max).toBe(TUNING.stamina);
+    expect(h.player.stamina).toBeUndefined();
+    expect(h.player.open).toBe(0);
     expect(h.player.force).toEqual({ now: 50, max: FORCE.max });
     expect(h.player.stances.map((s) => s.index)).toEqual(duel.f[0].stances);
     expect(h.player.stance.name).toBe(FORMS[duel.f[0].formIndex].name);

@@ -34,7 +34,7 @@ import {
   restoreGuard, parryWindow,
 } from './sevenForms.js';
 import { forceCost, gainForce, spendForce, regenForce, pull, slow, hold, tickForce, timeScale } from './sevenFormsForce.js';
-import { tellOf, naturalTell, bearing } from './sevenFormsTell.js';
+import { tellOf, naturalTell, bearing, kindOf } from './sevenFormsTell.js';
 import { FINISH, earned, beginFinish, stepFinish, interruptFinish } from './sevenFormsFinish.js';
 import { MOTION, glide, glideStep, turnToward, turnRate, arcOf, inArc, stepFor, inBounds } from './sevenFormsMotion.js';
 
@@ -51,9 +51,18 @@ export const PACE = Object.freeze({
   buffer: 0.2,
   // a guard or a dodge may leave a strike this soon after it starts
   leave: 0.15,
-  // a dodge begun this soon after the last one ended costs this much more
+  // a dodge begun this soon after the last one ended costs this much more breath (an opponent's), is untouchable
+  // only to againIF s into it and takes againRecover s longer to come out of (everyone's): what stops rolling
   dodgeAgain: 1,
   dodgeAgainCost: 1.5,
+  againIF: 0.2,
+  againRecover: 0.25,
+  // a strike that touches nothing, and a chain's last link, leave its striker open this long, times its form's cost:
+  // nothing cuts it, and the opponent whose turn it is takes it. What stops mashing; the forms still trade. 0.7 s at
+  // cost 1 is a person's sight of it (0.28 s at normal) and a punishing strike's own wind-up (about 0.3 s), with room
+  open: 0.7,
+  // a form's special, for a fighter without breath (the player), costs this much Force times the form's cost
+  specialForce: 25,
   // a strike met in the first part of a dodge is a perfect dodge
   perfect: 0.2,
   // a stance change: the guard may go up, no strike starts
@@ -91,6 +100,8 @@ function fighter(o, team, level) {
     hpMax: o.hp ?? TUNING.health,
     tough: Boolean(o.tough),
     forceUser: o.force ?? team === 0,
+    // breath: an opponent's hidden stamina, pacing its pressure; the player has none and no meter refuses it
+    breath: o.breath ?? team !== 0,
     force: 50,
     tells: o.tells ?? team !== 0,
     mind: o.mind ?? null,
@@ -108,7 +119,10 @@ function fighter(o, team, level) {
     lastAttackT: -1,
     reactT: 0,
     dodgeT: 0,
+    dodgeDur: PACE.dodge,
+    dodgeIF: TUNING.dodgeIFrames,
     dodgeEndT: -9,
+    openT: 0,
     dodgeDir: [0, 0],
     switchT: 0,
     slowK: 1,
@@ -186,7 +200,7 @@ export function view(f) {
     formIndex: f.formIndex,
     kind: f.kind,
     moveId: f.act?.id ?? null,
-    busy: f.state === 'attack' || f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0 || f.state === 'held' || f.state === 'taken' || f.state === 'finisher',
+    busy: f.state === 'attack' || f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0 || f.openT > 0 || f.state === 'held' || f.state === 'taken' || f.state === 'finisher',
     attacking: f.state === 'attack',
     lastAttackT: f.lastAttackT,
     edgeT: f.act?.t ?? 0,
@@ -215,6 +229,8 @@ function react(f, state, secs) {
   const room = PACE.helpless - f.lockT;
   if ((state === 'stagger' || state === 'hit') && (f.graceT > 0 || room <= 0)) return false;
   endStrike(f);
+  // the opening is taken: a reaction ends it
+  f.openT = 0;
   f.state = state;
   f.reactT = Math.max(f.reactT, Math.min(secs, room));
   return true;
@@ -231,13 +247,22 @@ function startStrike(duel, i, id, kind, link, ev) {
   f.lastAttackT = f.time;
   f.state = 'attack';
   const k = timeScale(f);
-  if (f.tells && tgt) {
+  // a strike begun on a foe who is open or reeling is not stretched: the floor is there so a watching player can
+  // answer, and one who is open or reeling cannot; it is still announced, at its own pace
+  const punish = tgt && (tgt.openT > 0 || tgt.state === 'stagger' || tgt.state === 'hit');
+  if (f.tells && tgt && !punish) {
     const since = link && f.edgeEndT !== null ? f.time - f.edgeEndT : 0;
     const t = tellOf(m, f.form, duel.level, { from: bearing(f, tgt), unblockable: f.nextUnblockable, delay: f.nextDelay, k, since });
     f.act.windup = t.dur;
     f.act.unblockable = t.kind === 'unblockable';
     f.tell = { move: id, kind: t.kind, in: t.dur, dur: t.dur, from: t.from };
     ev.push({ type: 'tell', by: i, to: f.target, move: id, kind: t.kind, in: t.dur, dur: t.dur, from: t.from, at: [...f.pos] });
+  } else if (f.tells && tgt) {
+    const dur = naturalTell(m, f.form, k);
+    const kind = kindOf(m, f.form, false);
+    f.act.windup = dur;
+    f.tell = { move: id, kind, in: dur, dur, from: bearing(f, tgt) };
+    ev.push({ type: 'tell', by: i, to: f.target, move: id, kind, in: dur, dur, from: f.tell.from, punish: true, at: [...f.pos] });
   } else {
     f.act.windup = naturalTell(m, f.form, k);
     f.tell = null;
@@ -300,11 +325,16 @@ function doForce(duel, i, move, ev) {
 }
 
 function doDodge(f, c, i, ev) {
-  const cost = TUNING.dodgeCost * (f.time - f.dodgeEndT < PACE.dodgeAgain ? PACE.dodgeAgainCost : 1);
-  if (f.stamina < cost) return false;
-  spend(f, cost);
-  f.dodgeT = PACE.dodge;
-  f.dodgeEndT = f.time + PACE.dodge;
+  const again = f.time - f.dodgeEndT < PACE.dodgeAgain;
+  if (f.breath) {
+    const cost = TUNING.dodgeCost * (again ? PACE.dodgeAgainCost : 1);
+    if (f.stamina < cost) return false;
+    spend(f, cost);
+  }
+  f.dodgeDur = PACE.dodge + (again ? PACE.againRecover : 0);
+  f.dodgeIF = again ? [TUNING.dodgeIFrames[0], PACE.againIF] : TUNING.dodgeIFrames;
+  f.dodgeT = f.dodgeDur;
+  f.dodgeEndT = f.time + f.dodgeDur;
   f.state = 'idle';
   let dx = c.dx ?? 0;
   let dz = c.dz ?? -1;
@@ -366,7 +396,7 @@ function control(duel, i, c, ev) {
   if (Number.isFinite(c.delay) && c.delay > 0) f.nextDelay = c.delay;
   if (c.unblockable) f.nextUnblockable = true;
 
-  const free = f.state !== 'attack' && f.state !== 'stagger' && f.state !== 'hit' && f.dodgeT <= 0;
+  const free = f.state !== 'attack' && f.state !== 'stagger' && f.state !== 'hit' && f.dodgeT <= 0 && f.openT <= 0;
   const step = Math.sign(c.stance ?? 0);
   let to = c.form >= 0 && c.form !== f.formIndex ? c.form : -1;
   if (step && f.stances.length > 1) to = f.stances[(f.stances.indexOf(f.formIndex) + step + f.stances.length) % f.stances.length];
@@ -399,12 +429,13 @@ function control(duel, i, c, ev) {
         startStrike(duel, i, next, f.kind, true, ev);
         return;
       }
+      if (f.openT > 0) return no(f, null, 'busy');
       if (c.block || b === 'dodge' || FORCE_MOVES.has(b) || b === 'finish' || (STRIKES.has(b) && !(b === f.kind && next))) endStrike(f);
       else return;
     } else if (early && (c.block || b === 'dodge')) endStrike(f);
     else return no(f, null, 'busy');
   }
-  if (f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0) return no(f, null, f.broken ? 'guard broken' : 'busy');
+  if (f.state === 'stagger' || f.state === 'hit' || f.dodgeT > 0 || f.openT > 0) return no(f, null, f.broken ? 'guard broken' : 'busy');
 
   const b = f.buffer && f.time - f.buffer.t <= PACE.buffer ? f.buffer.k : null;
   if (b === 'dodge') {
@@ -435,8 +466,10 @@ function control(duel, i, c, ev) {
       else no(f, b, 'no Force');
       return;
     }
-    const chain = tryAttack(f, b);
-    if (!chain) no(f, b, 'stamina');
+    const price = b === 'special' && !f.breath ? PACE.specialForce * f.form.cost : 0;
+    const chain = price && f.force < price ? null : tryAttack(f, b);
+    if (!chain) no(f, b, price ? 'no Force' : 'stamina');
+    else if (price) spendForce(f, price);
     if (chain) {
       f.buffer = null;
       f.chainI = 0;
@@ -456,8 +489,8 @@ function resolve(duel, i, j, m, ev) {
   const foe = duel.f[j];
   const at = [(f.pos[0] + foe.pos[0]) / 2, (f.pos[1] + foe.pos[1]) / 2];
   if (foe.dodgeT > 0) {
-    const into = PACE.dodge - foe.dodgeT;
-    if (into >= TUNING.dodgeIFrames[0] && into <= TUNING.dodgeIFrames[1]) {
+    const into = foe.dodgeDur - foe.dodgeT;
+    if (into >= foe.dodgeIF[0] && into <= foe.dodgeIF[1]) {
       const perfect = into <= PACE.perfect;
       if (perfect) {
         gainForce(foe, 'perfectDodge');
@@ -490,6 +523,8 @@ function resolve(duel, i, j, m, ev) {
     gainForce(f, 'guardBreak');
   }
   if (r.kind === 'block' && r.recoil) react(f, 'stagger', PACE.react.recoil);
+  // a guard ends the chain it meets: its last link is this one, and the end of a chain leaves its striker open
+  if ((r.kind === 'block' || r.kind === 'guardBroken') && f.state === 'attack' && f.chain) f.chain = f.chain.slice(0, f.chainI + 1);
   if (r.kind !== 'hit') {
     ev.push({ type: r.kind, by: i, to: j, dmg: r.dmg ?? 0, weight, at });
     if (r.kind === 'crushed') interruptGiver(duel, j, i, ev);
@@ -538,6 +573,7 @@ function advance(duel, i, dt, ev) {
   if (!f.edgeDone && f.act.t > m.h1) {
     f.edgeDone = true;
     f.edgeEndT = f.time;
+    if (!f.hitDone || !f.chain?.[f.chainI + 1]) f.openT = PACE.open * f.form.cost;
     if (!f.hitDone) {
       f.whiffT = f.time;
       ev.push({ type: 'whiff', by: i, at: [...f.pos] });
@@ -562,6 +598,8 @@ function tick(duel, i, dt, ev) {
   tickForce(f, dt);
   if (f.dodgeT > 0) f.dodgeT = Math.max(0, f.dodgeT - ldt);
   if (f.switchT > 0) f.switchT = Math.max(0, f.switchT - ldt);
+  if (f.openT > 0) f.openT = Math.max(0, f.openT - ldt);
+  if (!f.breath) f.stamina = TUNING.stamina;
   if (f.reactT > 0) {
     f.reactT -= ldt;
     if (f.reactT <= 0) {
@@ -615,7 +653,7 @@ function move(duel, i, dt) {
   }
   stepIn(duel, i, ldt);
   f.glides = f.glides.filter((g) => g.t < g.dur);
-  if (alive(f) && !STILL.has(f.state) && f.dodgeT <= 0 && f.state !== 'attack' && f.state !== 'stagger' && f.state !== 'hit') {
+  if (alive(f) && !STILL.has(f.state) && f.dodgeT <= 0 && f.openT <= 0 && f.state !== 'attack' && f.state !== 'stagger' && f.state !== 'hit') {
     f.pos[0] += (f.wish?.[0] ?? 0) * dt;
     f.pos[1] += (f.wish?.[1] ?? 0) * dt;
   }
