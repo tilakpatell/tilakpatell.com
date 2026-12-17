@@ -7,7 +7,7 @@ const FULL = { shake: 1, flash: 1, pause: 1, rumble: 1, reduced: false };
 describe('what is felt: one table', () => {
   it('has a row for every kind, and a kind for every row', () => {
     expect(Object.keys(TABLE).sort()).toEqual([...KINDS].sort());
-    for (const k of ['shieldsStruck', 'hullStruck', 'systemOut', 'shieldsGone', 'critical', 'missileOn', 'blastNear', 'shotLands', 'kill', 'lost', 'parry', 'perfectParry', 'guardBroken', 'hitOnYou', 'finisher']) expect(KINDS).toContain(k);
+    for (const k of ['shieldsStruck', 'hullStruck', 'systemOut', 'shieldsGone', 'critical', 'missileOn', 'blastNear', 'shotLands', 'kill', 'lost', 'parry', 'perfectParry', 'guardBroken', 'hitOnYou', 'finisher', 'sectionLost', 'heavyBolt', 'fighterLaunched']) expect(KINDS).toContain(k);
   });
 
   it('refuses a kind it does not know', () => {
@@ -110,6 +110,29 @@ describe('what is felt: one table', () => {
     const none = feelOf('hullStruck', 1, { shake: 0, flash: 0, pause: 0, rumble: 0 });
     expect([none.shake, none.kick.deg, none.pause, none.film, none.rumble]).toEqual([0, 0, 0, null, null]);
     expect(feelOf('kill', 1, { pause: 0.5 }).pause).toBeCloseTo(feelOf('kill', 1, FULL).pause / 2);
+  });
+
+  it('gives a slow at nought length the scale of no slow, so a caller reading the scale alone is never slowed', () => {
+    for (const k of ['lost', 'guardBroken']) {
+      expect(feelOf(k, 1, { pause: 0 }).slow).toEqual({ scale: 1, ms: 0 });
+      expect(feelOf(k, 1, FULL).slow.scale).toBeLessThan(1);
+    }
+    expect(feelOf('kill', 1, FULL).slow).toEqual({ scale: 1, ms: 0 });
+  });
+
+  it('has rows for a capital ship of yours: a section breaking, a heavy bolt, a fighter launched', () => {
+    const section = feelOf('sectionLost', 1, FULL);
+    const bolt = feelOf('heavyBolt', 1, FULL);
+    const hull = feelOf('hullStruck', 1, FULL);
+    const launch = feelOf('fighterLaunched', 1, FULL);
+    expect(section.shake).toBeGreaterThan(hull.shake); // (heavy)
+    expect(section.rumble.ms).toBeGreaterThan(hull.rumble.ms); // (long and low)
+    expect(section.rumble.strong).toBeGreaterThan(section.rumble.weak);
+    expect(section.film).toBe(null);
+    expect(bolt.kick.deg).toBeLessThan(hull.kick.deg); // (at her scale)
+    expect(bolt.rumble.ms).toBeGreaterThan(hull.rumble.ms);
+    expect([launch.shake, launch.kick.deg, launch.pause, launch.film]).toEqual([0, 0, 0, null]);
+    expect(launch.rumble.ms).toBeLessThanOrEqual(50);
   });
 
   it('takes no settings as every channel full and motion as it is', () => {

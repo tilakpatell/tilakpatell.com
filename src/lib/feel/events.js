@@ -12,7 +12,8 @@
 //     settings: { shake, flash, pause, rumble } each 0–1 (1 when not said), and reduced (motion reduced:
 //       no shake and no kick; the pause and the slow stay, as lib/three/feel.js has the hitstop)
 //     shake: trauma to add (feel.trauma); kick: degrees and what it points at ('hit', 'clash' or 'none');
-//     pause: ms the fight's clock holds; slow: the clock's scale and for how long (scale 1, ms 0: none);
+//     pause: ms the fight's clock holds; slow: the clock's scale and for how long (scale 1, ms 0: none, and
+//       always so when its length comes out at nought);
 //     rumble: a pad's two motors (0–1), a pulse's length in ms, how many pulses and the gap between;
 //     film: an exposure step (EV, at most nought), its length, and the vignette drawn in (0–1)
 //   KINDS: the closed list; TABLE: the rows; CAPS: what no output passes; clamp01(v)
@@ -66,6 +67,11 @@ export const TABLE = freeze({
   guardBroken: row({ shake: line(0.1, 0.2), kick: line(0.4), at: 'clash', slow: { scale: 0.6, ms: line(250) }, rumble: { strong: line(0.7), weak: line(0.3), ms: line(150) } }),
   hitOnYou: row({ shake: line(0.2, 0.3), kick: line(0, 0.5), at: 'hit', rumble: { strong: line(0.2, 0.6), weak: line(0.4), ms: line(90) } }),
   finisher: row({ shake: line(0.3), pause: line(80), rumble: { strong: line(1), weak: line(0.6), ms: line(200) } }),
+  // a capital ship of yours (the capital lane's events): a section of her breaking, a heavy bolt striking her (a hull
+  // strike at her scale: a smaller kick, a longer rumble) and a fighter launched from her bay. All this table's own.
+  sectionLost: row({ shake: line(0.4, 0.5), rumble: { strong: line(0.5, 0.4), weak: line(0.1), ms: line(600, 300) } }),
+  heavyBolt: row({ shake: line(0.1, 0.3), kick: line(0, 0.2), at: 'hit', rumble: { strong: line(0.3, 0.4), weak: line(0.2), ms: line(150, 150) } }),
+  fighterLaunched: row({ rumble: { weak: line(0.25), ms: line(40) } }),
 });
 export const KINDS = Object.freeze(Object.keys(TABLE));
 
@@ -75,6 +81,13 @@ const setting = (v) => (v === undefined || v === null ? 1 : clamp01(v));
 // (a channel's line at a weight, scaled by its setting, never past its cap: the table's own test and the proof hold
 // that the min never bites)
 const at = ([a, b], w, s, cap) => Math.min(cap, (a + b * w) * s);
+
+// (a slow at nought length is no slow: its scale 1, so a caller that reads the scale alone is never slowed by a
+// setting turned off)
+const slowOf = (sl, w, pause) => {
+  const ms = at(sl.ms, w, pause, CAPS.slowMs);
+  return { scale: ms > 0 ? sl.scale : 1, ms };
+};
 
 export function feelOf(kind, weight, settings = {}) {
   const r = TABLE[kind];
@@ -98,7 +111,7 @@ export function feelOf(kind, weight, settings = {}) {
     shake: at(r.shake, w, shake, CAPS.shake),
     kick: { deg: at(r.kick, w, shake, CAPS.kick), at: r.at },
     pause: at(r.pause, w, pause, CAPS.pause),
-    slow: { scale: r.slow.scale, ms: at(r.slow.ms, w, pause, CAPS.slowMs) },
+    slow: slowOf(r.slow, w, pause),
     rumble: (strong > 0 || weak > 0) && rms > 0 ? { strong, weak, ms: rms, pulses: Math.min(CAPS.pulses, rr.pulses), gap: rr.gap } : null,
     film: ev > 0 || vignette > 0 ? { ev: ev > 0 ? -ev : 0, ms: fms, vignette } : null,
   };
