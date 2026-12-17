@@ -419,15 +419,21 @@ The toolchain is tried at piece 9. If it cannot be fetched here, a left note say
 
 The manager’s order, changed where this design needs it. Each piece is a pull request, its rules and tests first, then its step of the check.
 
+**Who builds what.** The map builder (`session_01P9RHcUR7DMLidYLzsvmfYp`) needs two pieces first, and builds them to this design as written:
+- `src/lib/capital/line.js` (`beamOf`, `heightOf`, `bearingOf`, `layLine`) with its test, the first half of piece 5;
+- `src/lib/capital/deploy.js` and the two tables of deployment rows, piece 6c.
+
+This design is their contract. If the map builder finds it wrong, it says so on #3001 and the design is changed. The engagement builder keeps everything else: the engagement module, `captain.js` and the two rules that end a fight, hulls struck by their boxes, the bench with its outcomes, squadrons, the answer ladder, sections, the decision and the rest.
+
 1. **This design.**
 2. **The fight’s end** (#3303). `outcome.js` (the three ends and the flown ship lost), the `phase`, `system-out`, `system-back`, `ship-lost` and `fight-end` events from `fight.js`, the end on the ship, `alarmAfter`. Events and states only.
 - **The battery’s sight split out** (agreed in 7797711278 §1). `capital/batteryView.js`’s sight moves into a file of its own, which becomes the UX lane’s on merge, as a plain move with nothing changed. `sortieView.js`’s chase camera follows the same way after `tour.js` (the inside builder’s).
 3. **What the UI reads and the events table.** `reading.js` and `events.js`, holding today’s events and piece 2’s with `weight`, `by`, `to`, and `attack-begin` and `attack-end`, and the bolts’ `born` and `muzzle`. This is the UX lane’s first need, and it waits on nothing. The move of the look out of `fightDraw.js` into `fightFx.js` follows in its own pull request, with no pixel changed (the check’s shots before and after).
 4. **One battle.** `battle.js` and the strike rules moved into `src/lib/capital/`, the engagement held beside the flown ship on the frame’s stamp, and `fight.js` made its view. Then a post to the map builder so `capitalRoam.js` and the map’s battles (`battleCapitals.js`) can become views of engagements too.
-5. **The line and its captains.** A foe’s guns firing by their own kind from `gunsOf`’s rows (with the guns builder’s rows landed); `line.js`’s `layLine` (our side round the flown ship), `bearingOf`, `beamOf`; `captain.js` with the two rules that end it; hulls struck by their boxes; the bench with its outcomes. The map builder then lays the map’s and the galaxy’s lines with it.
+5. **The line and its captains** (`line.js` the map builder’s; the rest the engagement builder’s). A foe’s guns firing by their own kind from `gunsOf`’s rows (with the guns builder’s rows landed); `line.js`’s `layLine` (our side round the flown ship), `bearingOf`, `beamOf`; `captain.js` with the two rules that end it; hulls struck by their boxes; the bench with its outcomes. The map builder then lays the map’s and the galaxy’s lines with it.
 6. **Squadrons out and home.** The complement, the cycle, the tasks, recovery by the mouth, the losses and the refusals.
 6b. **A capital answers being shot.** `answer.js`, the ladder, with its tests: the launch decisions, the hand-off at the mouth, the leash, the recall and the stand-down, written to the ledger. The engagement held by the place (§1) comes in with it, since a fighter must be able to start one. Mine: rules in `src/lib/capital/`. The map builder’s: a shot on a capital on the map or in the galaxy starting her answer, and the handed fighters given to the hunters.
-6c. **Fleets at systems.** `fleets.js` (the table, in `src/components/galaxy/`) and `deploy.js`’s `standAt` (in `src/lib/capital/`), with their tests. Mine: the table and `standAt`. The map builder’s: the fleets drawn at their systems on the map and in the galaxy.
+6c. **Fleets at systems** (the map builder’s). `fleets.js` (the table, in `src/components/galaxy/`) and `deploy.js`’s `standAt` (in `src/lib/capital/`), with their tests. Mine: the table and `standAt`. The map builder’s: the fleets drawn at their systems on the map and in the galaxy.
 7. **Sections on both sides.** What stood in a section goes with it. Foes are struck on their own sections from `shipPartsCapitals.js`’s rows through `sections.js`, said on #3001 before that file is touched.
 8. **The decision.** Strike, withdraw, break up, with the cast’s ledger written.
 9. **The rest.** The officer’s own attacks, point defence by threat, the orbital strike’s fall, the tractor’s hold, the `ram` event, then `proofs/Proofs/Capital.lean`.
