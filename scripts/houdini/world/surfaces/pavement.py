@@ -104,7 +104,12 @@ def make(name, s, r, small=False, log=print):
         nx, ny, off, e = clast_shape(rng, rpx)
         R = int(math.ceil(rpx)) + 2
         jj, ii = np.meshgrid(np.arange(-R, R + 1), np.arange(-R, R + 1))
-        dist = np.max(nx[:, None, None] * jj[None] + ny[:, None, None] * ii[None] - off[:, None, None], axis=0)
+        lin = nx[:, None, None] * jj[None] + ny[:, None, None] * ii[None] - off[:, None, None]
+        dist = np.max(lin, axis=0)
+        # a soft maximum of the edge planes: the same outline, but a top with
+        # no creases along the lines where two edges' distances meet
+        T = max(1.0, 0.22 * rpx)
+        soft = dist + T * np.log(np.sum(np.exp((lin - dist[None]) / T), axis=0))
         inside = dist < 0
         gap = dist < 1.5                       # a hair of silt between stones
         for _ in range(60):
@@ -122,8 +127,8 @@ def make(name, s, r, small=False, log=print):
         thick = d * rng.uniform(0.35, 0.6)
         above = float(np.clip(d * rng.uniform(*p['exposed']), p['aboveM'][0], p['aboveM'][1]))
         # a convex top over the whole stone, flatter or rounder by the stone (the rest of it is under the silt)
-        inr = max(2.0, float(-dist.min()))
-        u = np.clip(-dist / inr, 0, 1)
+        inr = max(2.0, float(-soft.min()))
+        u = np.clip(-soft / inr, 0, 1)
         prof = 1 - (1 - u) ** rng.uniform(*p['roundness'])
         t = np.clip(-dist / max(2.0, inr * 0.35), 0, 1)     # the rim, where varnish thins
         tilt = rng.normal(0, 0.06, 2)
