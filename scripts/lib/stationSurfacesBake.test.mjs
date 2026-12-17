@@ -1,10 +1,5 @@
-import { describe, expect, it } from "vitest";
-import {
-  boxBlur,
-  composite,
-  softenRGB,
-  tileScan,
-} from "./stationSurfacesBake.mjs";
+import { describe, expect, it } from 'vitest';
+import { boxBlur, composite, softenRGB, tileScan } from './stationSurfacesBake.mjs';
 
 const fill = (n, ch, v) => new Uint8Array(n * n * ch).fill(v);
 const his = (n) => {
@@ -23,8 +18,8 @@ const flatScan = (n) => ({
   ao: null,
 });
 
-describe("laying a scan into his painted surface", () => {
-  it("a scan with no variation leaves his surface as it is", () => {
+describe('laying a scan into his painted surface', () => {
+  it('a scan with no variation leaves his surface as it is', () => {
     const n = 4;
     const out = composite({
       n,
@@ -38,7 +33,7 @@ describe("laying a scan into his painted surface", () => {
     expect(out.normal[2]).toBe(255);
   });
 
-  it("a darker grain in the scan darkens his colour there, by the mix", () => {
+  it('a darker grain in the scan darkens his colour there, by the mix', () => {
     const n = 4;
     const scan = flatScan(n);
     scan.colour.set([30, 30, 30], 3); // (texel 1 a third of the scan's mean, near enough)
@@ -58,7 +53,7 @@ describe("laying a scan into his painted surface", () => {
     expect(none.color[3]).toBe(120);
   });
 
-  it("the scan’s roughness varies his about his own", () => {
+  it('the scan’s roughness varies his about his own', () => {
     const n = 2;
     const scan = flatScan(n);
     scan.rough.set([140], 0); // (twice the scan's mean, near enough)
@@ -72,7 +67,7 @@ describe("laying a scan into his painted surface", () => {
     expect(out.arm[4]).toBeLessThan(100);
   });
 
-  it("a scan’s slope is added to his", () => {
+  it('a scan’s slope is added to his', () => {
     const n = 2;
     const scan = flatScan(n);
     scan.normal.set([200, 128, 220], 0);
@@ -85,7 +80,7 @@ describe("laying a scan into his painted surface", () => {
     expect(out.normal[0]).toBeGreaterThan(150);
   });
 
-  it("softening blurs, wrapping, and keeps the mean", () => {
+  it('softening blurs, wrapping, and keeps the mean', () => {
     const n = 4;
     const c = fill(n, 3, 0);
     c.set([255, 255, 255], 0);
@@ -96,7 +91,7 @@ describe("laying a scan into his painted surface", () => {
     expect(Math.abs(mean(s) - mean(c))).toBeLessThan(2);
   });
 
-  it("a scan is laid a whole number of times across the tile", () => {
+  it('a scan is laid a whole number of times across the tile', () => {
     const src = {
       width: 2,
       height: 2,
@@ -107,13 +102,13 @@ describe("laying a scan into his painted surface", () => {
     expect([...t]).toEqual([1, 2, 1, 2, 3, 4, 3, 4, 1, 2, 1, 2, 3, 4, 3, 4]);
   });
 
-  it("a box blur is each texel’s neighbourhood mean, wrapping", () => {
+  it('a box blur is each texel’s neighbourhood mean, wrapping', () => {
     const d = new Uint8Array([0, 0, 0, 90]);
     const b = boxBlur(d, 4, 1, 1, 1);
     expect([...b].map((v) => Math.round(v))).toEqual([30, 0, 30, 30]);
   });
 
-  it("dividing out the scan’s broad tone keeps only its grain", () => {
+  it('dividing out the scan’s broad tone keeps only its grain', () => {
     const n = 2;
     const scan = flatScan(n);
     scan.colour.fill(30); // (a dark blotch the whole tile over)

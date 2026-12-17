@@ -20,8 +20,8 @@ export default Object.freeze({
   hub: 'hangar',
   zoneOrder: Object.freeze(['bayA', 'bayB', 'bayC', 'bayD', 'deck', 'hangar', 'prom']),
   farZones: Object.freeze(['bayA', 'bayB', 'deck', 'hangar']),
-  // (the scanned surfaces its rooms wear, fetched before it is built: lib/three/built/scanned.js)
-  scans: Object.freeze(['sDeck', 'sWall']),
+  // (the scanned surfaces each room wears, fetched as the room is neared: lib/three/built/scanned.js, ../stage.js)
+  scans: Object.freeze({ hangar: Object.freeze(['sDeck', 'sWall']) }),
   cones: Object.freeze({ x0: HANGAR.x0, x1: HANGAR.x1, z0: HANGAR.z0, z1: HANGAR.z1 }),
   // (his [[-58, 103], [-8, 35], [-40, 33]], over the larger hangar)
   sun: Object.freeze({ center: [39, 8, -3], bounds: [[HANGAR.x0 - 36, 103], [-8, HANGAR.h + 19], [-40, HANGAR.z1 + 3]] }),

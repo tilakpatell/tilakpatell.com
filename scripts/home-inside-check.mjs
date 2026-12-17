@@ -12,7 +12,7 @@
 //   node scripts/home-inside-check.mjs [--station home|experience|projects|resume|contact|terminal|all]
 //     [--quality mid] [--out lab/home-inside] [--ship falcon] [--port 5296] [--rooms hall,screen]
 //     [--at "x,z,yaw[;x,z,yaw…]"] [--card slot] [--talk who] [--follow who] [--use id[,id…]] [--eyes] [--no-budget]
-//     [--size 3840x2160] [--storage "key=value[;key=value…]"]
+//     [--size 3840x2160] [--storage "key=value[;key=value…]"] [--settle ms] [--close]
 //
 // --rooms shoots only those rooms; --at adds views of your own (metres, the
 // station’s; yaw 0 looks north, toward the screen); --card opens an exhibit’s
@@ -27,7 +27,9 @@
 // you there and walks you on (W held) that long, and says the room you end in (to try a door);
 // --no-budget reports the counts without failing on them; --size is the page's size (1280 by 800 unless given);
 // --storage sets more of the page's storage before it opens (`tp-scans=off`: the station's painted surfaces
-// alone, the picture before its scanned sets, scripts/station-surfaces-shots.mjs). The report says, a station, what was fetched
+// alone, the picture before its scanned sets, scripts/station-surfaces-shots.mjs); --settle waits that much
+// longer before each picture (what streams in as a room is neared: a scanned set); --close adds, a room, a
+// picture 1.6 m from its north wall facing it, and one 1.6 m from its west wall, the wall and the floor at hand. The report says, a station, what was fetched
 // (models, maps, sounds, data; not code): the map's own before the press, and the visit's after (`bytes`).
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
@@ -55,6 +57,8 @@ const only = args.rooms ? String(args.rooms).split(',') : null;
 const views = args.at ? String(args.at).split(';').map((v) => v.split(',').map(Number)) : [];
 const card = args.card ? String(args.card) : null;
 const held = !args['no-budget'];
+const settle = Number(args.settle ?? 0);
+const close = Boolean(args.close);
 const half = { tris: budget(quality).tris / 2, calls: budget(quality).calls / 2 };
 await mkdir(out, { recursive: true });
 
@@ -140,7 +144,7 @@ async function visit(id) {
     () => false,
   );
   const shot = async (name, extra = {}) => {
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(700 + settle);
     const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
     // (who is in the station, and how many of them are alive now: places/homeFolk.js)
     const folk = await page.evaluate(() => window.__universeDebug.dock.now().me?.folk ?? null);
@@ -203,6 +207,8 @@ async function visit(id) {
       const depth = b.z1 - b.z0;
       // from its south end looking north (yaw 0), and from its north end looking back
       if (await put(x, b.z1 - Math.min(3, depth * 0.2), 0)) await shot(`${r.id}-north`, { room: r.id, kind: r.kind });
+      if (close && (await put(x, b.z0 + 1.6, 0))) await shot(`${r.id}-close-north`, { room: r.id, kind: r.kind });
+      if (close && (await put(b.x0 + 1.6, (b.z0 + b.z1) / 2, Math.PI / 2))) await shot(`${r.id}-close-west`, { room: r.id, kind: r.kind });
       else fail(`${id}: no standing in ${r.id}`);
       if (depth >= 12 && (await put(x, b.z0 + Math.min(3, depth * 0.2), Math.PI))) await shot(`${r.id}-south`, { room: r.id, kind: r.kind });
     }

@@ -172,11 +172,7 @@ describe('a room', () => {
   it('wears a scanned surface where its wear has a cause: a floor by its walls and its ways, a wall at its foot; the old looks as they were', async () => {
     const blank = (size) => ({ width: size, height: size });
     const paint = (name, size) => ({ size, colour: blank(size), normal: blank(size), orm: blank(size), cut: null });
-    const maps = createMaps({ paint, load: () => Promise.resolve(new THREE.Texture()) });
-    // (until the sets have come, his painted surfaces stand in, worn as they always were: no wear)
-    const before = createLibrary(maps);
-    expect([before.sDeck.userData.wear, before.roomSet('sWall', 'sDeck').floor.userData.wear]).toEqual([undefined, undefined]);
-    await maps.scan(['sDeck', 'sWall']);
+    const maps = createMaps({ paint, decode: () => Promise.resolve({ close() {} }) });
     const L = createLibrary(maps);
     const zone = hangar();
     const [deck, wall, old] = [zone.own(L.sDeck), zone.own(L.sWall), zone.own(L.deck)];

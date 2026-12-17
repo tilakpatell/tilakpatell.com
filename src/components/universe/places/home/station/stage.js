@@ -24,9 +24,10 @@
 //       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]] }, zones(createZone) → { [name]: zone } (its `ext` the
 //       space outside; a zone may give rigAt(eye) → one of its rigs, chosen by where the eye is), build(ctx, step) →
 //       Promise, cones?: the box the cones it stands tumble in, walkMask?(x, z) → false where a room is cut away (a round
-//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: the scanned surfaces its
-//       rooms wear (lib/three/built/scanned.js), fetched at the level’s size before it is built, from the bucket
-//       (VITE_ASSET_BASE); one not come within SCAN_WAIT ms shows the painted surface it stands for }
+//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: { [zone]: names }, the
+//       scanned surfaces each room wears (lib/three/built/scanned.js), fetched from the bucket (VITE_ASSET_BASE) at
+//       the level’s size as the eye nears the room and freed as it leaves (scanned.js’s wantScans; the hub’s as the
+//       station is built, in the run in, and kept); until a set comes its surface is the painted one it stands for }
 //     camera: the camera, for a build that aims something at it (his ctx.camera); stations: the six, for the
 //       departures board ([{ id, name, what, accent, built }])
 //     act: { role(id), stop(id), fly(point, look), card(info), stations(info), toast(words) }: what a use asks of
@@ -44,15 +45,13 @@ import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/r
 import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
 import { LEVELS } from '../../../../../lib/three/built/roomRules';
-import { loadTexture } from '../../../../../lib/three/textures';
+import { decodeScan } from '../../../../../lib/three/built/scanDecode';
+import { wantScans } from '../../../../../lib/three/built/scanned';
 import { SUN } from './worldSky';
 import { knock, stepCone } from './cones';
 import { walkable } from './walk';
 
 const CUT_M = 6; // metres the eye moves in a frame that is a cut, not a walk (frame())
-
-// (how long a station waits for its scanned sets before it is built with the painted surfaces they replace)
-export const SCAN_WAIT = 30000;
 
 export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0 }) {
   // (everything the station makes stands under `root`: the scene itself, or a group whoever stages it has
@@ -65,8 +64,6 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
 
   await fontsReady(); // (the signs are painted on canvases: in the page’s own faces, once it has them)
   await step(0.1, 'Rolling steel: generating surface textures');
-  const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
-  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_ASSET_BASE ?? '', load: (url, o) => loadTexture(url, { renderer, ...o }) });
   // (a check's switch: `tp-scans` "off" in the page's storage builds the station with the painted surfaces alone, the
   // picture before the scans, from the same build)
   let scansOff = false;
@@ -75,10 +72,11 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   } catch {
     scansOff = false;
   }
-  if (module.scans?.length && !scansOff) {
-    await step(0.12, 'Laying the scanned surfaces');
-    await Promise.race([maps.scan(module.scans), new Promise((r) => setTimeout(r, SCAN_WAIT))]);
-  }
+  const scanning = Boolean(module.scans) && !scansOff;
+  const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
+  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_ASSET_BASE ?? '', decode: scanning ? decodeScan : null });
+  // (the hub's sets come while the station is built and the ship runs in)
+  if (scanning) maps.want(module.scans[module.hub] ?? []);
   DETAIL_U.tDetail.value = maps.grain();
   // (the painted maps by their surfaces’ names, as the rooms ask for the few they use bare)
   ctx.T = new Proxy({}, { get: (_, name) => maps.of(name) });
@@ -255,6 +253,10 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   pool.applied = pool.target = HUB;
   pool.k = 1;
 
+  // (the rooms that wear scanned sets, their boxes in the station's own frame: wantScans's)
+  const scanRooms = Object.entries(module.scans ?? {})
+    .filter(([k]) => Z[k])
+    .map(([k, scans]) => ({ min: Z[k].min.toArray(), max: Z[k].max.toArray(), scans, keep: k === module.hub }));
   const zoneAt = (p) => {
     for (const k of module.zoneOrder) if (Z[k].contains(p)) return Z[k];
     return null;
@@ -319,6 +321,11 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
       // (the eye, in the station’s own frame)
       const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       at.copy(cp);
+      if (scanning && frames % 20 === 1) {
+        const r = wantScans(scanRooms, cp.toArray(), maps.held());
+        if (r.fetch.length) maps.want(r.fetch);
+        if (r.release.length) maps.release(r.release);
+      }
       const z = zoneAt(cp) || (outside ? Z.ext : pool.applied === Z.ext ? HUB : pool.applied);
       if (z !== pool.target) pool.target = z;
       // (a cut, the eye further in a frame than anyone walks: the room it lands in is lit at once, where a walk

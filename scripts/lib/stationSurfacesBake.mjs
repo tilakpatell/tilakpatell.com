@@ -72,19 +72,15 @@ export function boxBlur(data, w, h, channels, r) {
     const out = new Float32Array(src.length);
     const len = horizontal ? w : h;
     const lines = horizontal ? h : w;
-    const at = (line, k) =>
-      (horizontal ? line * w + k : k * w + line) * channels;
+    const at = (line, k) => (horizontal ? line * w + k : k * w + line) * channels;
     const span = 2 * r + 1;
     for (let line = 0; line < lines; line++)
       for (let c = 0; c < channels; c++) {
         let sum = 0;
-        for (let k = -r; k <= r; k++)
-          sum += src[at(line, (k + len * 8) % len) + c];
+        for (let k = -r; k <= r; k++) sum += src[at(line, (k + len * 8) % len) + c];
         for (let k = 0; k < len; k++) {
           out[at(line, k) + c] = sum / span;
-          sum +=
-            src[at(line, (k + r + 1) % len) + c] -
-            src[at(line, (k - r + len * 8) % len) + c];
+          sum += src[at(line, (k + r + 1) % len) + c] - src[at(line, (k - r + len * 8) % len) + c];
         }
       }
     return out;
@@ -109,13 +105,9 @@ export function composite({ n, his, scan, mix, soften = 0 }) {
   const arm = new Uint8Array(N * 3);
   for (let i = 0; i < N; i++) {
     for (let c = 0; c < 3; c++) {
-      const low = scan.colourLow
-        ? Math.max(1e-4, LIN[Math.round(scan.colourLow[i * 3 + c])])
-        : mean[c];
+      const low = scan.colourLow ? Math.max(1e-4, LIN[Math.round(scan.colourLow[i * 3 + c])]) : mean[c];
       const k = Math.min(3, LIN[scan.colour[i * 3 + c]] / low);
-      color[i * 3 + c] = toSrgb(
-        LIN[colour[i * 3 + c]] * (1 + (k - 1) * mix.colour),
-      );
+      color[i * 3 + c] = toSrgb(LIN[colour[i * 3 + c]] * (1 + (k - 1) * mix.colour));
     }
     // his normal and the scan's slope, added (the scan's at `mix.normal`), z kept from his
     const hx = his.normal[i * 3] / 127.5 - 1;
@@ -131,14 +123,9 @@ export function composite({ n, his, scan, mix, soften = 0 }) {
     normal[i * 3 + 1] = byte(((ny / l) * 0.5 + 0.5) * 255);
     normal[i * 3 + 2] = byte(((hz / l) * 0.5 + 0.5) * 255);
     // occlusion: his times the scan's; roughness: his times the scan's about its mean; metal: his
-    arm[i * 3] = scan.ao
-      ? byte((his.orm[i * 3] * (255 - (255 - scan.ao[i]) * mix.rough)) / 255)
-      : his.orm[i * 3];
+    arm[i * 3] = scan.ao ? byte((his.orm[i * 3] * (255 - (255 - scan.ao[i]) * mix.rough)) / 255) : his.orm[i * 3];
     const rLow = scan.roughLow ? Math.max(1, scan.roughLow[i]) : rMean;
-    arm[i * 3 + 1] = byte(
-      his.orm[i * 3 + 1] *
-        (1 + (Math.min(3, scan.rough[i] / rLow) - 1) * mix.rough),
-    );
+    arm[i * 3 + 1] = byte(his.orm[i * 3 + 1] * (1 + (Math.min(3, scan.rough[i] / rLow) - 1) * mix.rough));
     arm[i * 3 + 2] = his.orm[i * 3 + 2];
   }
   return { color, normal, arm };

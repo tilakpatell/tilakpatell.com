@@ -82,7 +82,7 @@ export function createLibrary(maps, { coat = true } = {}) {
     Object.assign(m.userData, { shared: true, tile, worldUV: Boolean(look.world), planar: Boolean(look.floor) });
     if (look.grain !== undefined) m.userData.detail = look.grain; // (false: none, room.js’s patch)
     if (look.env) m.userData.envI = look.env;
-    // (the wear is the scan’s: his painted surface, standing in until the set has come, draws as it always did)
+    // (the wear is the scan’s: with no scans, his painted surface draws as it always did)
     if (look.wear && maps.of(look.scan ?? look.surface).scanned) m.userData.wear = look.wear;
     return m;
   };
@@ -102,9 +102,8 @@ export function createLibrary(maps, { coat = true } = {}) {
   };
   // (a surface by its name, or its maps as given: the reference passed T.<name>)
   const surface = (name) => (typeof name === 'string' ? maps.of(name) : name);
-  // (a scanned surface’s tile is a whole number of his: `scale`, so his tile given here lays it right)
-  const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile * (t.scale ?? 1));
-  // (a room's wall or floor of a scanned surface, once its set has come, wears the room: ./room.js's wear)
+  const std = (t, o = {}, tile = 2) => mine(new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, aoMap: t.orm, roughness: 1, metalness: 1, ...o }), tile);
+  // (a room's wall or floor of a scanned surface wears the room: ./room.js's wear)
   const worn = (m, name, kind) => (typeof name === 'string' && isScanned(name) && maps.of(name).scanned ? ((m.userData.wear = kind), m) : m);
   const wuv = (m) => ((m.userData.worldUV = true), m);
   const fl = (m) => ((m.userData.planar = true), m);

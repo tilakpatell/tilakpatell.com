@@ -26,8 +26,8 @@ export default Object.freeze({
   hub: 'hangar',
   zoneOrder: Object.freeze(['lobby', 'atrium', 'cantina', 'garden', 'gallery', 'screen', 'hangar']),
   farZones: Object.freeze(['hangar', 'garden', 'gallery', 'atrium']),
-  // (the scanned surfaces its rooms wear, fetched before it is built: lib/three/built/scanned.js)
-  scans: Object.freeze(['sWalnut']),
+  // (the scanned surfaces each room wears, fetched as the room is neared: lib/three/built/scanned.js, ../stage.js)
+  scans: Object.freeze({ atrium: Object.freeze(['sWalnut']) }),
   // (his [[-46, 46], [-4, 27], [-31, 51]], over the larger bay, its wings and the halo)
   sun: Object.freeze({ center: [0, 6, (HB.z0 + SB.z1) / 2], bounds: [[HB.x0 - 34, HB.x1 + 34], [-4, 27 + LIFT], [HB.z0 - 3, 51]] }),
   zones(createZone) {
