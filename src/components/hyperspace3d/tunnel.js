@@ -45,6 +45,7 @@
 // TUNNEL_FRAG: the shader; tunnelUniforms(look, view) → its uniforms
 
 import * as THREE from 'three';
+import { TUNNEL_VOLUME_GLSL, volumeUniforms } from './tunnelVolume';
 
 export const TUNNEL_LOOK = Object.freeze({
   deep: [0.006, 0.01, 0.045], // the dark between the facets: navy, near black
@@ -73,7 +74,7 @@ const COLOURS = { uDeep: 'deep', uMid: 'mid', uAzure: 'azure', uViolet: 'violet'
 const NUMBERS = { uWind: 'wind', uTurn: 'turn', uFlow: 'flow', uFil: 'fil', uFilLen: 'filLen', uRound: 'round' };
 
 export function tunnelUniforms(look, view) {
-  const u = { uView: { value: view }, uTime: { value: 0 }, uAmount: { value: 0 }, uHole: { value: 0 } };
+  const u = { uView: { value: view }, uTime: { value: 0 }, uAmount: { value: 0 }, uHole: { value: 0 }, ...volumeUniforms() };
   for (const [name, key] of Object.entries(NUMBERS)) u[name] = { value: look[key] };
   for (const [name, key] of Object.entries(COLOURS)) u[name] = { value: new THREE.Vector3(...look[key]) };
   return u;
@@ -100,6 +101,7 @@ uniform vec3 uCore;
 uniform vec3 uLip;
 
 const float TAU = 6.2831853;
+${TUNNEL_VOLUME_GLSL}
 
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -183,16 +185,28 @@ void main() {
 
   // its walls: big billows of cloud, about twice as long as they are wide, so they come on at you as
   // masses on a wall and not as lines from a point (Jedi's navy to ultramarine)
-  float n = cloud(vec3(ring * 2.2, depth * 1.6 + flow * 0.6));
-  vec3 c = mix(uDeep, uMid, smoothstep(0.18, 0.7, n));
-  // ridged wisps over them, drawn out down the wall, lit azure to pale where the cloud is thick, the
-  // odd one lavender (Clones')
-  float w = cloud3(vec3(ring * 4.2 + 3.0, depth * 1.4 + flow * 0.55));
-  float ridge = pow(1.0 - abs(2.0 * w - 1.0), 4.0);
-  float lit = ridge * smoothstep(0.3, 0.7, n);
-  float lav = smoothstep(0.55, 0.8, noise(vec3(ring * 1.8 + 11.0, depth * 0.6 + flow * 0.25)));
-  c = mix(c, mix(uAzure, uViolet, lav * 0.75), smoothstep(0.12, 0.55, lit) * 0.85);
-  c = mix(c, uPale, smoothstep(0.5, 0.95, lit) * 0.7);
+  // (made ahead, once it's here: Houdini's solve of the walls, marched out through its shell,
+  // tunnelVolume.js; till then, the same walls from noise)
+  float n;
+  float lit;
+  vec3 c;
+  if (uVolOn > 0.5) {
+    vec4 vol = tunnelVolume(atan(p.y, p.x), r, uTime, uDeep, uMid, uAzure, uViolet, uPale);
+    c = vol.rgb;
+    n = vol.a;
+    lit = smoothstep(0.15, 0.9, dot(vol.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(uPale.g, 1e-3));
+  } else {
+    n = cloud(vec3(ring * 2.2, depth * 1.6 + flow * 0.6));
+    c = mix(uDeep, uMid, smoothstep(0.18, 0.7, n));
+    // ridged wisps over them, drawn out down the wall, lit azure to pale where the cloud is thick, the
+    // odd one lavender (Clones')
+    float w = cloud3(vec3(ring * 4.2 + 3.0, depth * 1.4 + flow * 0.55));
+    float ridge = pow(1.0 - abs(2.0 * w - 1.0), 4.0);
+    lit = ridge * smoothstep(0.3, 0.7, n);
+    float lav = smoothstep(0.55, 0.8, noise(vec3(ring * 1.8 + 11.0, depth * 0.6 + flow * 0.25)));
+    c = mix(c, mix(uAzure, uViolet, lav * 0.75), smoothstep(0.12, 0.55, lit) * 0.85);
+    c = mix(c, uPale, smoothstep(0.5, 0.95, lit) * 0.7);
+  }
   // the tin foil's crinkle over it all (A New Hope's): soft facets the same size on the screen down the
   // wall (by the log of the depth), faded out toward the far end
   float detail = smoothstep(0.04, 0.3, r);
