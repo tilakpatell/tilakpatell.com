@@ -22,8 +22,9 @@
 //   toggle  whether the hold may be made a toggle in the settings
 //   change  whether the visitor may change it (the way out, Escape, may not)
 //   maps    where it is not on both flight maps: ['universe'] or ['galaxy']
+//   mouse   where a mouse works it too: 'left', 'right' (its buttons) or 'move'
 //
-// FIGHTS, KINDS, PAD_INPUTS; ACTIONS { fight: [action] }; actionsOf(fight);
+// FIGHTS, KINDS, PAD_INPUTS, MOUSE; ACTIONS { fight: [action] }; actionsOf(fight);
 // actionOf(fight, id) → the action or null
 
 export const FIGHTS = Object.freeze(['flight', 'gunner', 'helm', 'battery', 'sortie', 'duel', 'foot']);
@@ -31,6 +32,7 @@ export const KINDS = Object.freeze(['press', 'hold', 'axis']);
 const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
 const HALVES = ['lx-', 'lx+', 'ly-', 'ly+', 'rx-', 'rx+', 'ry-', 'ry+'];
 export const PAD_INPUTS = Object.freeze([...BUTTONS, ...HALVES]);
+export const MOUSE = Object.freeze(['left', 'right', 'move']);
 
 // (one action, frozen to its arrays: the table is read by every surface and changed by none)
 function act(id, name, kind, keys, pad, touch = null, more = {}) {
@@ -73,7 +75,8 @@ const FLIGHT = [
   act('act', 'Go in or land', 'press', ['KeyE', 'Enter'], ['x'], 'hud-prompt'),
   act('jump', 'Jump', 'press', ['KeyJ'], ['up'], 'universe-jump'),
   act('scan', 'Scan', 'press', ['KeyZ'], ['down'], null, { maps: ['universe'] }),
-  act('home', 'Gate home', 'press', ['KeyU'], [], 'fc-home'),
+  // (the pad’s ↓ is the gate home in the galaxy and the scan on the universe map: the evidence’s finding)
+  act('home', 'Gate home', 'press', ['KeyU'], ['down'], 'fc-home'),
   act('seat', 'Change seat', 'press', ['KeyV'], ['left'], 'universe-view'),
   act('map', 'Nav map', 'press', ['KeyM'], ['right'], 'hud-map'),
   act('jettison', 'Jettison cargo', 'press', ['KeyK'], ['back'], null, { maps: ['universe'] }),
@@ -84,15 +87,128 @@ const FLIGHT = [
   out('Flight menu'),
 ];
 
-// The fights still to be read in: each holds only its way out until its
-// section is filled from its code (the gunner's seats, the Destroyer's
-// stations, the duel and the walk).
-const GUNNER = [out('Leave the guns')];
-const HELM = [out('Leave the helm')];
-const BATTERY = [out('Leave the battery')];
-const SORTIE = [out('Leave the bay')];
-const DUEL = [out('Pause')];
-const FOOT = [out('Menu')];
+// ── The gunner's seats, on the universe map (ride/ride.js) ──
+// The mouse aims (pointer lock), its left button fires and its right holds
+// the sight; the keys only fire, sight, pick and swap. The pad is read by
+// ride.js itself, from the browser's list with its own dead zone (0.12):
+// the right stick aims, RT fires, LT holds the sight, B leaves. Touch is
+// GunnerHud.jsx's three buttons and a drag over the view.
+const GUNNER = [
+  axis('aimLeft', 'Aim left', 'aimX', -1, [], ['rx-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimRight', 'Aim right', 'aimX', 1, [], ['rx+'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimUp', 'Aim up', 'aimY', 1, [], ['ry-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimDown', 'Aim down', 'aimY', -1, [], ['ry+'], 'gunner-drag', { mouse: 'move' }),
+  act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'gunner-fire', { mouse: 'left' }),
+  act('zoom', 'Hold the sight', 'hold', ['KeyZ'], ['lt'], 'gunner-zoom', { mouse: 'right', toggle: true }),
+  act('pick', 'Pick a target', 'press', ['KeyT'], [], 'gunner-target'),
+  act('swap', 'Swap seats', 'press', ['KeyC'], [], 'gunner-swap'),
+  out('Leave the guns', ['b']),
+];
+
+// ── The Star Destroyer's helm (runtime/imperial/tour.js; capital/helmRules.js's helmInput) ──
+// No controller is read aboard the Destroyer. Touch is Interior.jsx's stick,
+// Ahead and Astern, Target and Gun, and the attacks' row of buttons.
+const HELM = [
+  axis('wheelLeft', 'Wheel left', 'wheel', -1, ['KeyA', 'ArrowLeft'], [], 'hud-stick'),
+  axis('wheelRight', 'Wheel right', 'wheel', 1, ['KeyD', 'ArrowRight'], [], 'hud-stick'),
+  axis('pitchUp', 'Bow up', 'pitch', 1, ['ArrowUp'], [], 'hud-stick'),
+  axis('pitchDown', 'Bow down', 'pitch', -1, ['ArrowDown'], [], 'hud-stick'),
+  axis('ahead', 'Engines ahead', 'engines', 1, ['KeyW'], [], 'helm-ahead'),
+  axis('astern', 'Engines astern', 'engines', -1, ['KeyS'], [], 'helm-astern'),
+  act('target', 'Next target', 'press', ['KeyT'], [], 'helm-target'),
+  act('part', 'Its next gun', 'press', ['KeyP'], [], 'helm-gun'),
+  act('broadside', 'Broadside', 'press', ['Digit1'], [], 'helm-attack'),
+  act('ionBarrage', 'Ion barrage', 'press', ['Digit2'], [], 'helm-attack'),
+  act('tractor', 'Tractor beam', 'press', ['Digit3'], [], 'helm-attack'),
+  act('squadrons', 'Launch squadrons', 'press', ['Digit4'], [], 'helm-attack'),
+  act('orbitalStrike', 'Orbital strike', 'press', ['Digit5'], [], 'helm-attack'),
+  act('ground', 'Ground target', 'press', ['KeyG'], [], 'helm-ground'),
+  // (E takes the helm and gives it up again where it stands: tour.js's enter)
+  act('leave', 'Leave the helm', 'press', ['KeyE'], [], 'hud-prompt'),
+  out('Leave the ship', [], 'hud-exit'),
+];
+
+// ── A battery's seat aboard the Destroyer (capital/batteryView.js) ──
+const BATTERY = [
+  axis('layLeft', 'Train left', 'train', -1, ['KeyA', 'ArrowLeft'], [], 'hud-stick'),
+  axis('layRight', 'Train right', 'train', 1, ['KeyD', 'ArrowRight'], [], 'hud-stick'),
+  axis('layUp', 'Elevate', 'elevate', 1, ['KeyW', 'ArrowUp'], [], 'hud-stick'),
+  axis('layDown', 'Depress', 'elevate', -1, ['KeyS', 'ArrowDown'], [], 'hud-stick'),
+  act('fire', 'Fire', 'hold', ['Space'], [], 'battery-fire'),
+  // (Tab or ] the next battery, Shift+Tab or [ the last)
+  act('next', 'Next battery', 'press', ['BracketRight', 'Tab'], [], 'battery-next'),
+  act('last', 'Last battery', 'press', ['BracketLeft'], []),
+  out('Leave the ship', [], 'hud-exit'),
+];
+
+// ── A fighter launched from the Destroyer's bay (capital/sortieView.js) ──
+// W and S tip the nose as a flight sim's stick does (S pulls it up), the
+// arrows are the throttle: the other way round from flight's.
+const SORTIE = [
+  axis('turnLeft', 'Turn left', 'turn', -1, ['KeyA'], [], 'hud-stick'),
+  axis('turnRight', 'Turn right', 'turn', 1, ['KeyD'], [], 'hud-stick'),
+  axis('noseUp', 'Nose up', 'nose', 1, ['KeyS'], [], 'hud-stick'),
+  axis('noseDown', 'Nose down', 'nose', -1, ['KeyW'], [], 'hud-stick'),
+  axis('throttleUp', 'Throttle up', 'throttle', 1, ['ArrowUp'], []),
+  axis('throttleDown', 'Throttle down', 'throttle', -1, ['ArrowDown'], []),
+  act('boost', 'Boost', 'hold', ['ShiftLeft', 'ShiftRight'], [], 'sortie-boost', { toggle: true }),
+  out('Leave the ship', [], 'hud-exit'),
+];
+
+// ── A saber duel (the saber lane's components/universe/duel/duelControls.js,
+// on its branch claude/saber-fight-drawn-d0f908, not yet on main) ──
+// The walk is the on-foot keys; F or a click strikes, held past HEAVY a
+// heavy strike; the right button held guards. No controller or touch control
+// is bound to the duel yet.
+const DUEL = [
+  axis('forward', 'Step forward', 'walk', 1, ['KeyW'], [], 'hud-stick'),
+  axis('back', 'Step back', 'walk', -1, ['KeyS'], [], 'hud-stick'),
+  axis('left', 'Step left', 'side', -1, ['KeyA'], [], 'hud-stick'),
+  axis('right', 'Step right', 'side', 1, ['KeyD'], [], 'hud-stick'),
+  act('run', 'Run', 'hold', ['ShiftLeft', 'ShiftRight'], [], null, { toggle: true }),
+  // (a press: let go before HEAVY a light strike, after it a heavy one)
+  act('strike', 'Strike', 'hold', ['KeyF'], [], null, { mouse: 'left' }),
+  act('guard', 'Guard', 'hold', [], [], null, { mouse: 'right', toggle: true }),
+  act('special', 'Form special', 'press', ['KeyQ'], []),
+  act('dodge', 'Dodge', 'press', ['Space'], []),
+  act('form1', 'First form', 'press', ['Digit1'], []),
+  act('form2', 'Second form', 'press', ['Digit2'], []),
+  act('form3', 'Third form', 'press', ['Digit3'], []),
+  act('form4', 'Fourth form', 'press', ['Digit4'], []),
+  act('form5', 'Fifth form', 'press', ['Digit5'], []),
+  act('form6', 'Sixth form', 'press', ['Digit6'], []),
+  act('form7', 'Seventh form', 'press', ['Digit7'], []),
+  out('Pause'),
+];
+
+// ── On foot on the universe map: a world's ground and a station's inside ──
+// The scene's FOOT_KEYS and footKey (W S or the arrows walk, A D or the
+// arrows turn, Q E step sideways, Shift runs, Space jumps, F fires); the pad
+// is footInput.js's footInputOf and FOOT_PRESSES; touch is the flight HUD's
+// stick and thumbs, worn on foot (FlightHud.jsx's `foot`).
+const FOOT = [
+  axis('forward', 'Walk forward', 'walk', 1, ['KeyW', 'ArrowUp'], ['ly-'], 'hud-stick'),
+  axis('back', 'Walk back', 'walk', -1, ['KeyS', 'ArrowDown'], ['ly+'], 'hud-stick'),
+  axis('turnLeft', 'Turn left', 'turn', -1, ['KeyA', 'ArrowLeft'], ['rx-'], 'hud-stick', { mouse: 'move' }),
+  axis('turnRight', 'Turn right', 'turn', 1, ['KeyD', 'ArrowRight'], ['rx+'], 'hud-stick', { mouse: 'move' }),
+  axis('stepLeft', 'Step left', 'side', -1, ['KeyQ'], ['lx-']),
+  axis('stepRight', 'Step right', 'side', 1, ['KeyE'], ['lx+']),
+  act('run', 'Run', 'hold', ['ShiftLeft', 'ShiftRight'], ['lt'], 'universe-boost', { toggle: true }),
+  act('jump', 'Jump', 'hold', ['Space'], ['a'], 'universe-climb'),
+  act('fire', 'Fire', 'hold', ['KeyF'], [], 'universe-fire', { mouse: 'left' }),
+  act('nextTarget', 'Next trooper', 'press', ['KeyT'], [], 'universe-target'),
+  // (G: a door, or back in the ship; anywhere else the crewmate's ability, held for one that is held)
+  act('board', 'Board or open', 'press', ['KeyG'], ['x'], 'fc-board'),
+  act('second', 'Second power', 'hold', ['KeyV'], []),
+  act('swap', 'Other crewmate', 'press', ['KeyX'], ['y'], 'universe-view'),
+  act('gadget', 'Next gadget', 'press', ['KeyB'], []),
+  act('vent', 'Vent heat', 'press', ['KeyR'], []),
+  act('emote', 'Emote wheel', 'hold', ['KeyZ'], []),
+  act('firstPerson', 'First person', 'press', ['KeyP'], []),
+  act('todo', 'Things to do', 'press', ['KeyL'], ['b']),
+  act('goIn', 'Go in', 'press', ['Enter'], []),
+  out('Menu'),
+];
 
 export const ACTIONS = Object.freeze({
   flight: Object.freeze(FLIGHT),
