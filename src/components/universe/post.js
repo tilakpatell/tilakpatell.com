@@ -112,10 +112,11 @@
 // the flown ship's bounds, that ship's own frame: follow()), so a hull's lips
 // and trench lines thinner than a pixel hold still as the camera turns. After
 // the scene, its occlusion, the shafts and the black hole's trace; before the
-// cockpit (drawn over it unjittered), the bloom and the grade. On where
-// lib/three/finish's temporalOn has it (High and Ultra, a screen not small,
-// the visitor's anti-aliasing on); its history goes on a resize, a cap of 0
-// and another scene drawn in the first's place.
+// cockpit (drawn over it unjittered), the bloom and the grade (and the hit's
+// red wash, which is the grade's). At every level with the visitor's
+// anti-aliasing on (lib/three/finish's temporalOn), its history read more
+// cheaply on Mid, Low and a small screen (temporalCheap); its history goes on
+// a resize, a cut, a cap of 0 and another scene drawn in the first's place.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -128,7 +129,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
 import { setSpatialScale } from '../../lib/three/mipBias';
-import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, temporalOn, upscaling } from '../../lib/three/finish';
+import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, temporalCheap, temporalOn, upscaling } from '../../lib/three/finish';
 import { createTemporalResolve, jittered } from '../../lib/three/temporalResolve';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { budget } from '../../lib/device';
@@ -644,7 +645,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // the temporal resolve (lib/three/temporalResolve.js), for a scene that asks: the scene's pass jittered by it
-  const resolve = temporal ? createTemporalResolve() : null;
+  const resolve = temporal ? createTemporalResolve({ cheap: temporalCheap({ tier: budget().tier, small }) }) : null;
   if (resolve) {
     resolve.camera = camera;
     jittered(main, resolve);
@@ -654,7 +655,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   let temporalHeld = false; // (held off by a check, for its before: holdTemporal())
   const syncTemporal = () => {
     if (!resolve) return;
-    const want = !viewing && !temporalHeld && temporalOn({ tier: budget().tier, small, cap: samplesCap });
+    const want = !viewing && !temporalHeld && temporalOn({ cap: samplesCap });
     if (want && !resolve.enabled) resolve.reset();
     resolve.enabled = want;
   };

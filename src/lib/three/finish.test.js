@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RCAS_NEAR, RCAS_STOPS, SOFTEST, TEMPORAL, drawnRatio, edgesAt, rcasStops, samplesAt, temporalJitter, temporalOn, upscaling } from './finish';
+import { RCAS_NEAR, RCAS_STOPS, SOFTEST, TEMPORAL, drawnRatio, edgesAt, rcasStops, samplesAt, temporalCheap, temporalJitter, temporalOn, upscaling } from './finish';
 
 describe('the finish’s numbers', () => {
   it('draws at a share of the most it may, never under the softest, never over the most', () => {
@@ -44,13 +44,15 @@ describe('the finish’s numbers', () => {
     expect(upscaling(1 - 1e-6, 1)).toBe(false);
   });
 
-  it('resolves over time only on the high tier, on a screen that is not small, with the visitor’s anti-aliasing on', () => {
-    expect(temporalOn({ tier: 'high' })).toBe(true);
+  it('resolves over time at every level, with the visitor’s anti-aliasing on, the full read on the high tier and a cheaper one below it or on a small screen', () => {
+    for (const tier of ['high', 'mid', 'low']) expect(temporalOn({ tier })).toBe(true);
+    expect(temporalOn({ tier: 'high', small: true })).toBe(true);
     expect(temporalOn({ tier: 'high', cap: 8 })).toBe(true);
-    expect(temporalOn({ tier: 'high', cap: 0 })).toBe(false); // (anti-aliasing off, or the map at its floor)
-    expect(temporalOn({ tier: 'high', small: true })).toBe(false);
-    expect(temporalOn({ tier: 'mid' })).toBe(false);
-    expect(temporalOn({ tier: 'low' })).toBe(false);
+    expect(temporalOn({ tier: 'low', cap: 0 })).toBe(false); // (anti-aliasing off, or the map at its floor)
+    expect(temporalCheap({ tier: 'high' })).toBe(false);
+    expect(temporalCheap({ tier: 'high', small: true })).toBe(true);
+    expect(temporalCheap({ tier: 'mid' })).toBe(true);
+    expect(temporalCheap({ tier: 'low' })).toBe(true);
   });
 
   it('jitters the scene by a different sub-pixel offset each frame, round a cycle of TEMPORAL.phases, centred on the pixel', () => {

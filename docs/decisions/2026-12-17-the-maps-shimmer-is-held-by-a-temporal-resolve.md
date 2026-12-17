@@ -13,7 +13,7 @@ The levers, weighed:
 
 ## Decision
 
-The universe map’s classic chain (`src/components/universe/post.js`) takes a temporal resolve, `src/lib/three/temporalResolve.js`, asked for with `createPost`’s `temporal` and off by default, so the galaxy, the Curve and Cybertron, which draw through the same file, are as they were. It runs on High and Ultra on a screen that is not small, with the visitor’s anti-aliasing on (`lib/three/finish.js`’s `temporalOn`); Mid and Low are unchanged. Inside the flown ship’s bounds it reprojects in that ship’s own frame (`post.follow`), so a hull flying under a following camera keeps its history. The scene keeps the samples it had.
+The universe map’s classic chain (`src/components/universe/post.js`) takes a temporal resolve, `src/lib/three/temporalResolve.js`, asked for with `createPost`’s `temporal` and off by default, so the galaxy, the Curve and Cybertron, which draw through the same file, are as they were. It runs at every level with the visitor’s anti-aliasing on (`lib/three/finish.js`’s `temporalOn`), as the owner’s rule has it (a level cuts cost, never the feature); on Mid, Low and a small screen its history is read in one bilinear read rather than a Catmull-Rom’s five (`temporalCheap`). A camera turned more than 20° in one frame (a cut, a jump’s arrival) drops the history. Inside the flown ship’s bounds it reprojects in that ship’s own frame (`post.follow`), so a hull flying under a following camera keeps its history. The scene keeps the samples it had.
 
 ## Consequences
 

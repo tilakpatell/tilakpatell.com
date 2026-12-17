@@ -10,7 +10,8 @@
 //   edgesAt(ratio, { small, cap, smaa }) → { samples, smaa }: SMAA where the samples are 0
 //   upscaling(drawn, canvas) → whether it's brought up
 //   rcasStops(scale) → RCAS's strength in stops, for a scene drawn at `scale` of the canvas
-//   temporalOn({ tier, small, cap }) → whether the temporal resolve runs; temporalJitter(frame) → [x, y] pixels
+//   temporalOn({ cap }) → whether the temporal resolve runs; temporalCheap({ tier, small }) → its cheaper read
+//   temporalJitter(frame) → [x, y] pixels
 
 import { jitterAt } from './jitter';
 
@@ -62,12 +63,15 @@ export const upscaling = (drawn, canvas) => drawn < canvas - 1e-3;
 // createPost's `temporal`). A lip or a trench line thinner than a pixel
 // lands on other pixels as the camera turns, whatever the samples inside one
 // frame; drawn a sub-pixel apart each frame and averaged over the frames, it
-// holds still. On the high tier (High and Ultra) on a screen that isn't
-// small, and not where the visitor's anti-aliasing is off or the map is at
-// its floor (a cap of 0). `phases`: the jitter's cycle (Halton 2, 3);
+// holds still. At every level (the owner's rule: a level cuts cost, never
+// the feature), not where the visitor's anti-aliasing is off or the map is
+// at its floor (a cap of 0); under the high tier and on a small screen
+// cheaper (temporalCheap: the history in one bilinear read, not a
+// Catmull-Rom's five). `phases`: the jitter's cycle (Halton 2, 3);
 // `blend`: the share of this frame in the picture once the history holds.
 export const TEMPORAL = Object.freeze({ phases: 8, blend: 0.1 });
-export const temporalOn = ({ tier = 'high', small = false, cap = Infinity } = {}) => tier === 'high' && !small && cap > 0;
+export const temporalOn = ({ cap = Infinity } = {}) => cap > 0;
+export const temporalCheap = ({ tier = 'high', small = false } = {}) => tier !== 'high' || small;
 // this frame's offset, in the scene's own pixels, within ±½ (lib/three/jitter's sequence)
 export const temporalJitter = (frame, phases = TEMPORAL.phases) => jitterAt(((frame % phases) + phases) % phases);
 

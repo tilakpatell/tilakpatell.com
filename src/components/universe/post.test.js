@@ -258,11 +258,12 @@ describe('the temporal resolve (the map’s: lib/three/temporalResolve.js)', () 
     expect(post.finish.temporal).toBe(true);
   });
 
-  it('is never on below the high tier', () => {
+  it('runs below the high tier too, its history read more cheaply (every level the same picture, made to run)', () => {
     row.tier = 'mid';
     try {
       const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { upscale: true, ratio: 1.5, top: () => 1.5, chain: true, temporal: true });
-      expect(post.finish.temporal).toBe(false);
+      expect(post.finish.temporal).toBe(true);
+      expect(post.composer.passes.find((p) => p.constructor.name === 'TemporalResolvePass').material.defines.CHEAP).toBe(1);
     } finally {
       row.tier = 'high';
     }

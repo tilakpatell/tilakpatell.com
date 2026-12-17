@@ -24,11 +24,14 @@
 // engine) weighs no more than a lit one and doesn't smear; finite() as the
 // grade has it, so a NaN can't enter the history and stay.
 //
+// A camera turned further in one frame than flight turns it (cuts(): a cut,
+// a jump's arrival, a new view) drops the history, as a resize does.
+//
 // The picture is written to a history of its own (two targets, turn about)
 // and copied on to the chain, since the passes after it draw over their
 // buffer (the cockpit, the bloom).
 //
-//   createTemporalResolve() → the pass: follow(object | null), reset(),
+//   createTemporalResolve({ cheap }) → the pass (cheap: the history in one bilinear read): follow(object | null), reset(),
 //     jitter(frame) → [x, y] the offset set for this frame, dispose()
 //   jittered(pass, resolve) → the scene's pass, drawn with the resolve's
 //     offset in its camera's projection (and put back after)
@@ -66,8 +69,12 @@ vec3 toYCoCg(vec3 c) { return vec3(0.25 * c.r + 0.5 * c.g + 0.25 * c.b, 0.5 * c.
 vec3 fromYCoCg(vec3 c) { return vec3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - c.z); }
 vec3 tap(vec2 uv) { return toYCoCg(squash(finite(texture2D(tColor, uv).rgb))); }
 
-// the history, as a Catmull-Rom over 4 × 4 texels in five bilinear reads (the corners' weights are small and left out)
+// the history, as a Catmull-Rom over 4 × 4 texels in five bilinear reads (the corners' weights are small and left out);
+// cheaper (Mid, Low, a small screen: CHEAP), one bilinear read
 vec3 history(vec2 uv) {
+#ifdef CHEAP
+  return max(texture2D(tHistory, uv).rgb, 0.0);
+#endif
   vec2 size = 1.0 / uTexel;
   vec2 p = uv * size;
   vec2 c = floor(p - 0.5) + 0.5;
@@ -144,6 +151,10 @@ uniform sampler2D tDiffuse;
 varying vec2 vUv;
 void main() { gl_FragColor = vec4(texelFetch(tDiffuse, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }`;
 
+// A cut, by the camera's turn in one frame: more than CUT_TURN radians (20°; a quick flight turn at 30 fps is a few)
+export const CUT_TURN = (20 * Math.PI) / 180;
+export const cuts = (before, now) => before.angleTo(now) > CUT_TURN;
+
 const historyTarget = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
 
 const m4 = () => new THREE.Matrix4();
@@ -167,7 +178,7 @@ export function reprojection({ camera, prevViewProjection, anchor = null }, out 
   return out;
 }
 
-export function createTemporalResolve() {
+export function createTemporalResolve({ cheap = false } = {}) {
   const uniforms = {
     tColor: { value: null },
     tHistory: { value: null },
@@ -184,6 +195,7 @@ export function createTemporalResolve() {
     uAnchored: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false });
+  if (cheap) material.defines.CHEAP = 1;
   const copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: VERT, fragmentShader: COPY, depthTest: false, depthWrite: false });
   const quad = new FullScreenQuad(material);
   let read = historyTarget();
@@ -191,6 +203,8 @@ export function createTemporalResolve() {
   let fresh = true;
   let frame = 0;
   const prevViewProjection = m4();
+  const prevQuaternion = new THREE.Quaternion();
+  const turn = new THREE.Quaternion();
   const viewProjection = m4();
   const mats = { toPrev: uniforms.uToPrev.value, toPrevAnchor: uniforms.uToPrevAnchor.value, toLocal: uniforms.uToLocal.value };
   let followed = null;
@@ -257,6 +271,10 @@ export function createTemporalResolve() {
       const camera = this.camera;
       this.setSize(readBuffer.width, readBuffer.height);
       camera.updateMatrixWorld();
+      // (a cut: the camera turned further in a frame than any flight turns it, so its history is another view's)
+      turn.setFromRotationMatrix(camera.matrixWorld);
+      if (cuts(prevQuaternion, turn)) fresh = true;
+      prevQuaternion.copy(turn);
       viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
       let anchored = false;

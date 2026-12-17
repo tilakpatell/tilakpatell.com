@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { jittered, reprojection } from './temporalResolve';
+import { CUT_TURN, cuts, jittered, reprojection } from './temporalResolve';
 
 // a camera at `pos` looking at `at`, its matrices up to date
 const cam = (pos, at) => {
@@ -74,5 +74,15 @@ describe('the scene’s pass, jittered', () => {
     resolve.enabled = false;
     pass.render(null, null, { width: 200, height: 100 });
     expect(seen.equals(before)).toBe(true);
+  });
+});
+
+describe('a cut', () => {
+  it('is a camera turned further in one frame than flight turns it', () => {
+    const q = (deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (deg * Math.PI) / 180);
+    expect(cuts(q(0), q(5))).toBe(false); // (a quick turn at 30 fps)
+    expect(cuts(q(0), q(35))).toBe(true);
+    expect(cuts(q(10), q(170))).toBe(true);
+    expect(CUT_TURN).toBeCloseTo((20 * Math.PI) / 180);
   });
 });
