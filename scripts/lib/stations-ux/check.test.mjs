@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { BUDGETS, JOURNEYS, PENDING, check, kindOf } from './check.mjs';
+
+const pic = (state, census, more = {}) => ({ surface: state.includes('room') ? 'home-inside' : 'home-approach', state, size: '1920x1080', hands: 'keys', census: { cover: 0.01, words: 5, smallestPx: 13, ...census }, controls: [], ...more });
+
+describe('kindOf', () => {
+  it('reads which budget a state is held to, by its name', () => {
+    expect(kindOf({ state: 'home-start' })).toBe('start');
+    expect(kindOf({ state: 'terminal-parked' })).toBe('parked');
+    expect(kindOf({ state: 'terminal-parked-bare' })).toBe(null);
+    expect(kindOf({ state: 'resume-room-hall' })).toBe('foot');
+    expect(kindOf({ state: 'home-card', sheet: { controls: 3, reached: 3 } })).toBe('sheet');
+    expect(kindOf({ state: 'home-way-asked' })).toBe(null);
+  });
+});
+
+describe('check', () => {
+  it('holds the design’s budgets at 1,920 × 1,080 by the keys (comment 7800143205, section 3)', () => {
+    expect(BUDGETS.parked).toMatchObject({ cover: 0.05, words: 20, controls: 4 });
+    expect(BUDGETS.foot).toMatchObject({ cover: 0.03, words: 12, controls: 3, minPx: 12 });
+    expect(JOURNEYS.map((j) => j.id)).toEqual(['parked-to-foot', 'foot-to-page', 'page-to-flying', 'start-to-page']);
+  });
+
+  it('passes a state within its budget and fails one over it, with the rule and the numbers', () => {
+    const ok = pic('home-parked', { cover: 0.04, words: 18 });
+    const over = pic('experience-parked', { cover: 0.188, words: 149 }, { controls: Array.from({ length: 26 }, () => ({})) });
+    const r = check({ pictures: [ok, over], journeys: [] }, { pending: [] });
+    expect(r.failures.map((f) => f.rule)).toEqual(['parked-cover', 'parked-words', 'parked-controls']);
+    expect(r.failures[0]).toMatchObject({ state: 'experience-parked', value: 0.188, most: 0.05 });
+  });
+
+  it('holds a rule still pending as pending, not failed, till its piece lands', () => {
+    const over = pic('home-room-hall', { cover: 0.184, words: 283 });
+    const r = check({ pictures: [over], journeys: [] }, { pending: ['foot-cover', 'foot-words'] });
+    expect(r.failures).toEqual([]);
+    expect(r.pending.map((f) => f.rule)).toEqual(['foot-cover', 'foot-words']);
+  });
+
+  it('says a pending rule that now passes everywhere, for it to come off the list', () => {
+    const r = check({ pictures: [pic('home-room-hall', { cover: 0.02, words: 10 })], journeys: [] }, { pending: ['foot-cover'] });
+    expect(r.cleared).toEqual(['foot-cover']);
+  });
+
+  it('fails a sheet not every control of which the keys reach', () => {
+    const r = check({ pictures: [pic('home-todo', {}, { sheet: { by: 'keys', controls: 4, reached: 1 } })], journeys: [] }, { pending: [] });
+    expect(r.failures.map((f) => f.rule)).toEqual(['sheet-keys']);
+  });
+
+  it('counts a journey’s presses against its budget, by its name', () => {
+    const j = { name: 'home: parked to on foot', inputs: 2, keys: ['E', 'E'], secs: 575 };
+    const r = check({ pictures: [], journeys: [j] }, { pending: [] });
+    expect(r.failures).toEqual([expect.objectContaining({ rule: 'journey-parked-to-foot-presses', value: 2, most: 1 })]);
+  });
+
+  it('checks only the pictures at the design’s size and hands', () => {
+    const r = check({ pictures: [{ ...pic('home-parked', { cover: 0.5 }), size: '1180x820t', hands: 'touch' }], journeys: [] }, { pending: [] });
+    expect(r.failures).toEqual([]);
+    expect(r.checked).toBe(0);
+  });
+
+  it('keeps today’s list of what is over, which only shrinks', () => {
+    expect(PENDING.length).toBeLessThanOrEqual(12);
+    for (const p of PENDING) expect(p).toMatch(/^(start|parked|foot|sheet|journey)-/);
+  });
+});

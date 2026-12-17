@@ -18,6 +18,8 @@
 //     [--hands keys,pad] [--part where] [--quality low] [--out lab/stations-ux-shots] [--tag before] [--port 5173] [--patience 1]
 //   (a size ending in t is a tablet by touch, its hands a finger; the others' hands are --hands; --serve starts a dev
 //   server of its own with hot reload off, else one is expected up on --port)
+//   node scripts/stations-ux-shots.mjs --check [--out <a run's folder> | --report <its json>]   (the gate: the design's
+//     budgets, scripts/lib/stations-ux/check.mjs; nothing opened)
 //   node scripts/stations-ux-shots.mjs --plan    (the surfaces and their states, and what is known absent; nothing opened)
 //
 // On the owner’s desktop (its RTX 5090; the lane’s manager starts it, scripts/desktop/README.md; the runner serves the
@@ -29,7 +31,7 @@
 // (for each picture what the page said, its controls, its sheet's reach; the absent states with their reasons; the
 // journeys; the notes; each run's page errors); journeys.md (the journeys as a table).
 // Exit 1 only if a surface failed to open or a run threw; an absent state is not a failure.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -54,6 +56,19 @@ if (argv.includes('--plan')) {
   process.exit(0);
 }
 const opts = parseArgs(argv, process.env);
+// --check: a run's report held to the journey's design (scripts/lib/stations-ux/check.mjs), nothing opened; the
+// report is OUT's (or --out's) stations-ux-shots.json, or --report's. Exit 1 on a failure; a rule over today is
+// pending till its piece lands, and one pending that passes everywhere is named to come off the list.
+if (argv.includes('--check')) {
+  const { check } = await import(pathToFileURL(join(fileURLToPath(new URL('.', import.meta.url)), 'lib/stations-ux/check.mjs')).href);
+  const at = argv.includes('--report') ? argv[argv.indexOf('--report') + 1] : join(opts.out, 'stations-ux-shots.json');
+  const r = check(JSON.parse(readFileSync(at, 'utf8')));
+  for (const f of r.failures) console.log(`FAIL ${f.rule} ${f.state}: ${f.value} (most ${f.most})`);
+  for (const f of r.pending) console.log(`pending ${f.rule} ${f.state}: ${f.value} (most ${f.most})`);
+  if (r.cleared.length) console.log(`under budget everywhere now, to come off PENDING: ${r.cleared.join(', ')}`);
+  console.log(`${r.checked} checked, ${r.failures.length} failed, ${r.pending.length} pending`);
+  process.exit(r.failures.length ? 1 : 0);
+}
 // (on the owner's desktop the runner serves the site at BASE and gives its own browser as CHROME: both read here, a
 // dev server and the container's Chromium only when they are not set; scripts/desktop/README.md, “Proofs on the
 // desktop's GPU”)
