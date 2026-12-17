@@ -3079,7 +3079,7 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
-    if (key === 'h') {
+    if (key === 'n') {
       e.preventDefault();
       if (e.repeat) return;
       heard();

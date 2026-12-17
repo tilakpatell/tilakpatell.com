@@ -1841,7 +1841,7 @@ export async function create(canvas, ctx) {
     climbBtn: 0, // the phone's nose-up (1) or nose-down (−1) button, held
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false, // the phone's fire button, held
-    autoFire: false, // assisted fire on (H, or the touch Auto button): the guns fire on their own while a shot would bend onto the lock (autoFire.js)
+    autoFire: false, // assisted fire on (N, or the touch Auto button): the guns fire on their own while a shot would bend onto the lock (autoFire.js)
     boosting: false,
     boosts: 0,
     streak: 0,
@@ -7523,7 +7523,7 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
-    if (key === 'h' && !onFoot()) {
+    if (key === 'n' && !onFoot()) {
       // assisted fire on or off (autoFire.js)
       e.preventDefault();
       if (e.repeat) return;

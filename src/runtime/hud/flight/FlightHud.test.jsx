@@ -71,9 +71,9 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(touch).toContain('No target · Target, or tap one');
     expect(touch).toMatch(/<button[^>]*class="universe-target"[^>]*>Target<\/button>/);
   });
-  it('says how to shoot: F fire, R weapon, H auto-fire, with an AUTO lamp; a pad’s fire cap; none by touch', () => {
+  it('says how to shoot: F fire, R weapon, N auto-fire, with an AUTO lamp; a pad’s fire cap; none by touch', () => {
     const out = html(<FlightHud hudRef={ref} />);
-    expect(out).toContain('<kbd class="hud-cap">F</kbd> fire · <kbd class="hud-cap">R</kbd> weapon · <kbd class="hud-cap">H</kbd> auto-fire');
+    expect(out).toContain('<kbd class="hud-cap">F</kbd> fire · <kbd class="hud-cap">R</kbd> weapon · <kbd class="hud-cap">N</kbd> auto-fire');
     expect(out).toContain('class="fc-auto"');
     expect(out.indexOf('fc-shoot')).toBeGreaterThan(out.indexOf('hud-arms'));
     expect(out.indexOf('fc-shoot')).toBeLessThan(out.indexOf('fc-target-hp'));

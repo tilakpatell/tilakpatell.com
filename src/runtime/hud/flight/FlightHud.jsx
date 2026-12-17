@@ -367,7 +367,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <div className="hud-glass fc-shoot" aria-hidden="true">
                 {(!touchy || pad) && (
                   <span className="hud-keys">
-                    <kbd className="hud-cap">{pad ? PAD_CAPS.fire : 'F'}</kbd> fire · <kbd className="hud-cap">R</kbd> weapon · <kbd className="hud-cap">H</kbd> auto-fire
+                    <kbd className="hud-cap">{pad ? PAD_CAPS.fire : 'F'}</kbd> fire · <kbd className="hud-cap">R</kbd> weapon · <kbd className="hud-cap">N</kbd> auto-fire
                   </span>
                 )}
                 <b className="fc-auto">AUTO</b>
