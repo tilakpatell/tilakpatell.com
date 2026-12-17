@@ -47,9 +47,10 @@ export async function readSize(root) {
     } else stations.push(row(`${NAME[id]}: its body`, `${U}/stations.js, built headless (main and #3268 alike)`, body));
   }
   const [S0, S1] = STATION_SIZE;
+  const planMouths = {};
   const plans = Object.keys(PLANS).map((model) => {
     const hull = createHull({ detail: 1, texel: 1 / TILE, seed: model, dry: true });
-    PLANS[model](hull);
+    planMouths[model] = PLANS[model](hull).mouth;
     const { bounds } = hull.done();
     return [0, 1, 2].map((i) => bounds.max[i] - bounds.min[i]);
   });
@@ -103,6 +104,47 @@ export async function readSize(root) {
     .filter((s) => !/outpost/.test(s.what))
     .map((s) => ({ what: s.what, volume: s.size[0] * s.size[1] * s.size[2] }))
     .sort((a, b) => a.volume - b.volume);
+
+  // the same plan under three rulers (the manager's review, item 1): each part in the plan's own units, then in
+  // metres as drawn at the least and the most size, and if one window row were one storey of 3.5 m
+  const SP = `${U}/places/stationParts.js`;
+  const STOREY = 3.5;
+  const PITCH = 0.62; // habBlock: rows = belt × 0.6 ÷ 0.62
+  const rulers = Object.keys(PLANS).map((model, i) => {
+    const L = Math.max(...plans[i]);
+    const sigma = planMouths[model].r / 10; // the bay's own scale: bayHousing's half width is 10 units
+    const parts = [
+      ['the station, its longest side', L, 'the plan’s bounds (createHull dry, as frameOf)'],
+      ['its hangar’s mouth, wide (bayHousing w 20)', 20 * sigma, `${SP}: bayHousing w 20, its mouth r = w / 2 × the bay’s scale`],
+      ['its hangar’s mouth, high (bayHousing hgt 9)', 9 * sigma, `${SP}: bayHousing hgt 9`],
+      ['the bay’s back door, wide (0.34 w)', 0.34 * 20 * sigma, `${SP}: bayHousing’s door [w × 0.34, hgt × 0.72]`],
+      ['the bay’s back door, high (0.72 hgt)', 0.72 * 9 * sigma, `${SP}: the same`],
+      ['the bay’s deck pad (w × 0.5)', 0.5 * 20 * sigma, `${SP}: bayHousing’s pad pw = w × 0.5`],
+      ['a window row’s pitch (habBlock)', PITCH, `${SP}: habBlock, rows = belt × 0.6 ÷ 0.62`],
+      ['a hull plate (habBlock plate)', 3.2, `${SP}: habBlock plate = 3.2`],
+      ['an approach boom, long', 17, `${U}/places/stationPlans.js: approach(q, 17, …)`],
+      ['a boom’s lamp', 0.3, `${SP}: approach’s blink box 0.3`],
+    ];
+    return {
+      model,
+      parts: parts.map(([what, u, where]) => ({ what, units: u, at18: (u * SPAN * S0) / L / MAP_METRE, at36: (u * SPAN * S1) / L / MAP_METRE, ifStorey: (u * STOREY) / PITCH, where })),
+    };
+  });
+  // the spine stations' hung bays, in the station's size s: as drawn, and if the bay walked (homePlan.js's 40 m)
+  // were the hung bay (s = 40 ÷ BAY.w metres)
+  const sMetres = 40 / BAY.w;
+  const { TUNNEL } = await imp(`${U}/places/homeBays.js`);
+  const bayParts = [
+    ['the hung bay, across (BAY.w)', BAY.w],
+    ['its mouth, wide (TUNNEL.half × 2)', 2 * TUNNEL.half],
+    ['its mouth, high (TUNNEL.high − TUNNEL.low)', TUNNEL.high - TUNNEL.low],
+    ['its reach, the mouth’s radius (BAY.r)', BAY.r],
+    ['its depth (BAY.depth)', BAY.depth],
+  ];
+  const hungBays = {
+    ifWalked: { sMetres, why: `homePlan.js’s walked bay is 40 m wide: s = 40 ÷ BAY.w (${BAY.w}) = ${sMetres.toFixed(1)} m` },
+    parts: bayParts.map(([what, k]) => ({ what, inSize: k, drawn: Object.fromEntries(HOME_IDS.filter((id) => !ownBay(id)).map((id) => [NAME[id], m(k * byId(id).size)])), ifWalked: k * sMetres, where: `${U}/places/homeBays.js:63-68` })),
+  };
 
   // the landing in metres and seconds (the manager's review, 7798846735, item 2): every speed and time the dock states
   const dr = await imp(`${U}/places/dockRun.js`);
@@ -193,5 +235,5 @@ export async function readSize(root) {
       },
     ],
   });
-  return { stations, intent, walked, landing, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
+  return { stations, intent, walked, rulers, hungBays, landing, density: DENSITY, gross: { smallest: gross[0], largest: gross[gross.length - 1] }, sheet };
 }

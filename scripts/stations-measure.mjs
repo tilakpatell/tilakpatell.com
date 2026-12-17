@@ -31,6 +31,8 @@ const KNOWN = join(ROOT, 'scripts/lib/stations-measure/known-failures.json');
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+// (a piped stdout is written before the process ends: exit() alone cuts a long JSON short)
+const say = (text) => new Promise((done) => process.stdout.write(`${text}\n`, done));
 
 if (flag('--size')) {
   const { readSize } = await import('./lib/stations-measure/sizeRead.mjs');
@@ -54,7 +56,7 @@ if (flag('--size')) {
     console.log(`wrote ${out}`);
   } else {
     const data = { ...size, sheet: undefined };
-    console.log(JSON.stringify(data, null, 1));
+    await say(JSON.stringify(data, null, 1));
   }
   process.exit(0);
 }
@@ -64,7 +66,7 @@ if (flag('--assets')) {
   const { bodiesOf } = await import('./lib/stations-measure/bodies.mjs');
   const { homeThingsOf } = await import('../src/components/universe/places/homePlan.js');
   const bodies = await bodiesOf(ROOT, ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']);
-  console.log(JSON.stringify(await readAssets(ROOT, { homeThingsOf, bodies }), null, 1));
+  await say(JSON.stringify(await readAssets(ROOT, { homeThingsOf, bodies }), null, 1));
   process.exit(0);
 }
 
