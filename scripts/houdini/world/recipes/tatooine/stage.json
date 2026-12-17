@@ -21,9 +21,9 @@
       "focal": 50
     },
     "wall": {
-      "what": "on the canyon floor, 30 m from the foot of the west wall's talus, which faces east: joints, beds, ledges, rubble",
-      "eye": [5262, 1700, 1.7],
-      "look": [5170, 1702, -20.0],
+      "what": "about 20 m from the foot of the escarpment north-west of the mouth, which faces south-east: joints, beds, ledges, rubble",
+      "eye": [5218, 1706, 1.7],
+      "look": [5170, 1745, -60.0],
       "focal": 35
     },
     "over": {
@@ -39,16 +39,16 @@
       "focal": 35
     },
     "people": {
-      "what": "eye height among people on the fan, 10 to 40 m away: skin, cloth, and how they stand on the ground (camera only: its session has not started)",
+      "what": "1.7 m, two or three people crossing the wash floor 5 to 12 m away: feet on the ground, weight, cloth, prints, skin in this light (camera only: its session has not started)",
       "eye": [5330, 1480, 1.7],
-      "look": [5400, 1580, 1.4],
-      "focal": 35
+      "look": [5360, 1540, 1.0],
+      "focal": 50
     },
     "ship": {
-      "what": "a ship landed on the fan, seen from 2 m up and about 200 m off: its size, its shadow, the dust under it (camera only: its session has not started)",
-      "eye": [5050, 1300, 2.0],
-      "look": [5200, 1450, 8.0],
-      "focal": 35
+      "what": "1.7 m, a ship standing on the gravel at the mouth, framed whole, its crew beside it: weight, marks in the ground, true size (camera only: its session has not started)",
+      "eye": [5130, 1380, 1.7],
+      "look": [5220, 1480, 6.0],
+      "focal": 28
     }
   },
   "lights": {

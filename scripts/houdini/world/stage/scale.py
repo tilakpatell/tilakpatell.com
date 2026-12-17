@@ -22,7 +22,7 @@ RECIPE = os.path.join(os.path.dirname(__file__), '..', 'recipes', 'tatooine', 's
 WHERE = {
     'walk': (14.0, 2.0),
     'ground': (8.0, 1.5),
-    'wall': (24.0, 3.0),
+    'wall': (12.0, 3.0),
     'over': None,
     'far': None,
     'people': (12.0, -1.5),

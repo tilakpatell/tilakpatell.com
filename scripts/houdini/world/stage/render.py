@@ -275,8 +275,9 @@ def main(argv=None):
         return 0
 
     # C:\houdini-space\QUEUE.md: every Karma render holds one of the card's three places
+    # wait for the PC first, so no place on the card is held while waiting
+    wait_until_ready(LOG)
     with gpulock.held('tat-scene', f'{name} {w}x{h} {spp}spp', int(min(45, max(1, round(minutes)))), log=LOG):
-        wait_until_ready(LOG)
         code = run()
     seconds = time.time() - t0
     if code != 0 or not os.path.exists(exr):
