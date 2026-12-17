@@ -1277,7 +1277,15 @@ export async function create(canvas, ctx) {
       markV.fromArray(at).project(camera);
       return { x: markV.x, y: markV.y, behind };
     };
-    return homeMarks(homeSix.filter((p) => planetOf[p.id]).map((p) => ({ ...p, at: planetOf[p.id].group.position.toArray() })), { project, picked: state.auto?.id ?? null, at: state.at });
+    const nose = namedNose(state.ship);
+    // (each one's facts for the owner's rule, aim.js's nameShows, which homeMarks calls: only what it names is drawn)
+    const facts = homeSix.filter((p) => planetOf[p.id]).map((p) => {
+      const at = planetOf[p.id].group.position.toArray();
+      const d = [at[0] - state.ship.x, at[1] - state.ship.y, at[2] - state.ship.z];
+      const dist = Math.hypot(...d) || 1;
+      return { ...p, at, reach: REACH[p.id] ?? 0, dist, noseDot: (nose[0] * d[0] + nose[1] * d[1] + nose[2] * d[2]) / dist };
+    });
+    return homeMarks(facts, { project, picked: state.auto?.id ?? state.jump?.id ?? null, at: state.at, viewAll: state.view === 'map' });
   };
   const homeFlyTo = () => {
     if (state.auto || state.at) homeTripped = true;

@@ -9,12 +9,12 @@ const fakeDoc = () => {
   root.ownerDocument = doc;
   return root;
 };
-const mark = (id, o = {}) => ({ id, name: id, x: 0, y: 0, inFrame: true, edge: null, bearing: 0, picked: false, aimed: false, docks: true, ...o });
+const mark = (id, o = {}) => ({ id, name: id, at: [0, 0], bearing: null, picked: false, aimed: false, docks: true, range: 1, ...o });
 
 describe('the home stations’ names on the screen (J3)', () => {
   it('makes one button a station, named, and places it where the list says, in pixels', () => {
     const root = fakeDoc();
-    paintHomeNames(root, [mark('Home', { x: 0.5, y: -0.5 })], { w: 1000, h: 800 });
+    paintHomeNames(root, [mark('Home', { at: [0.5, -0.5] })], { w: 1000, h: 800 });
     const [b] = root.children;
     expect(b.tag).toBe('button');
     expect(b.children.at(-1).textContent).toBe('Home');
@@ -22,15 +22,17 @@ describe('the home stations’ names on the screen (J3)', () => {
     expect(b.hidden).toBe(false);
   });
 
-  it('says its edge and bearing out of the frame, and which is aimed at and picked', () => {
+  it('puts the place the ship is going to at the edge on its bearing when it is out of the frame, and says which is aimed at and picked', () => {
     const root = fakeDoc();
-    paintHomeNames(root, [mark('Projects', { inFrame: false, edge: 'right', bearing: 90, x: 0.92 }), mark('Home', { aimed: true, picked: true })], { w: 1000, h: 800 });
+    paintHomeNames(root, [mark('Projects', { at: null, bearing: 90, picked: true }), mark('Home', { aimed: true, picked: true })], { w: 1000, h: 800 });
     const [p, h] = root.children;
-    expect(p.dataset.edge).toBe('right');
+    expect(p.dataset.edge).toBe('out');
+    expect(p.style.transform).toBe('translate(960px, 400px)');
     expect(p.style['--bearing']).toBe('90deg');
     expect(h.dataset.aimed).toBe('');
     expect(h.dataset.picked).toBe('');
     expect(p.dataset.aimed).toBe(undefined);
+    expect(h.dataset.edge).toBe(undefined);
   });
 
   it('hides them all when the list is empty (on foot, parked, out of the home system), and reuses the buttons', () => {

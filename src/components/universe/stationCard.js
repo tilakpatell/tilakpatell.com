@@ -8,7 +8,21 @@
 export const ARRIVE_MS = 4000;
 // the card's key, flying and on foot: free on both today (`I` and `O` are the flight menu's, `C` and `H` the Hangar's);
 // proposed to the combat UI lane's table of actions, which gives the keys (7800319083 on #3001)
-export const CARD_KEY = 'n';
+// The keys this lane's parts name, in one table till the combat UI lane's table of actions (src/lib/input/actions.js,
+// #3346) gives them: then each reads its row there, a one-line change here. `R` clashes with the next weapon in flight
+// (7800619105), so in flight “Open the page” is the card's button only.
+export const STATION_KEYS = Object.freeze({ act: 'e', card: 'n', page: 'r' });
+export const CARD_KEY = STATION_KEYS.card;
+// Where you are (the space stations manager's seven, 7800653111; the game UX and UI lane's list once posted), and the
+// states each part of arriving shows in: nothing else decides for itself
+export const WHERE = Object.freeze(['cruise', 'bound', 'parked', 'docking', 'afoot', 'sheet', 'page']);
+export const SHOWS_IN = Object.freeze({
+  prompt: ['cruise', 'bound', 'parked', 'afoot'], // (the one prompt: “Fly to …”, “Dock”, a refusal's line)
+  arriveLine: ['parked'],
+  cardMark: ['cruise', 'bound', 'parked', 'afoot'],
+  card: ['sheet'],
+  names: ['cruise', 'bound'], // (only what the owner's rule names: homeMarks.js)
+});
 
 // what a thing that happens does to the card: open (true) or shut (false). Only a press opens it
 const OPENS = new Set(['key', 'mark']);

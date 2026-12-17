@@ -64,8 +64,9 @@
   .arrive-line { animation: none; }
 }
 
-/* the home stations' names (homeNames.js, J3): written by the scene each frame. In the frame, the name over its
-   station with a short tick under it; out of it, at the edge, the tick turned to its bearing. Aimed at, the accent's
+/* the home stations' names (homeNames.js, J3): only the one or two the owner's rule names (homeMarks.js), written by
+   the scene each frame. In the frame, the name over its station with a short tick under it; the place the ship is
+   going to, out of it, at the edge with the tick turned to its bearing. Aimed at, the accent's
    colour; picked, the name in the prompt's weight. */
 .home-names {
   position: absolute;

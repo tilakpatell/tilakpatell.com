@@ -1,7 +1,7 @@
-// The home stations' names on the screen (the arriving design, J3): homeMarks.js's list, written into the buttons it
-// holds by the scene's frame (numbers through refs: the HUD's rule), never through React state. A name in the frame
-// stands over its station; one out of it stands at the frame's edge, its tick turned to its bearing. A press on a
-// name flies there, as E on it does. Drawn here, in the stations' lane, with the sight's tokens (arriving.css), until
+// The home stations' names on the screen (the arriving design, J3 as corrected: only the one or two the owner's rule
+// names, homeMarks.js): its list written into the buttons the page holds by the scene's frame (numbers through refs:
+// the HUD's rule), never through React state. A name in the frame stands over its station; the place the ship is
+// going to, out of the frame, stands at its edge with its tick turned to its bearing. A press on a name flies there. Drawn here, in the stations' lane, with the sight's tokens (arriving.css), until
 // the combat UI's kit draws every mark by one hand (the design's section 4, item 4): then this file goes.
 
 // root: the element the page holds; marks: homeMarks()'s rows (none: all hidden); w, h: the frame in CSS pixels
@@ -23,14 +23,24 @@ export function paintHomeNames(root, marks, { w, h, onPick = null }) {
     b.dataset.id = m.id;
     const word = b.children[b.children.length - 1];
     if (word.textContent !== m.name) word.textContent = m.name;
-    b.style.transform = `translate(${Math.round(((m.x + 1) / 2) * w)}px, ${Math.round(((1 - m.y) / 2) * h)}px)`;
-    setVar(b.style, '--bearing', `${Math.round(m.bearing)}deg`);
-    flag(b, 'edge', m.edge);
+    const [x, y] = m.at ?? edgeAt(m.bearing);
+    b.style.transform = `translate(${Math.round(((x + 1) / 2) * w)}px, ${Math.round(((1 - y) / 2) * h)}px)`;
+    setVar(b.style, '--bearing', `${Math.round(m.bearing ?? 0)}deg`);
+    flag(b, 'edge', m.at ? null : 'out');
     flag(b, 'aimed', m.aimed ? '' : null);
     flag(b, 'picked', m.picked ? '' : null);
     b.hidden = false;
   }
   for (let i = marks.length; i < kids.length; i++) kids[i].hidden = true;
+}
+
+const EDGE = 0.92; // (the edge's inset: a name stays on the screen)
+function edgeAt(bearing) {
+  const r = ((bearing ?? 180) * Math.PI) / 180;
+  const x = Math.sin(r);
+  const y = Math.cos(r);
+  const k = EDGE / Math.max(Math.abs(x), Math.abs(y));
+  return [x * k, y * k];
 }
 
 function flag(el, key, value) {

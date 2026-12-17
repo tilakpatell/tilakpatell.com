@@ -1,73 +1,64 @@
 import { describe, expect, it } from 'vitest';
-import { AIM_R, EDGE, flyOffer, homeMarks, homePlaces } from './homeMarks';
+import { NAME_NEAR } from './aim';
+import { AIM_R, flyOffer, homeMarks, homePlaces } from './homeMarks';
 import { UNIVERSES } from './universes';
 
-// a camera looking down -z from the origin, 90° wide, square: x/-z and y/-z are the frame's coordinates
-// (as three's project() has it: behind the camera the divide turns the point over)
+// (as three's project() has it: a camera at the origin looking down -z, 90° wide; behind it the divide turns the point over)
 const project = ([x, y, z]) => {
   const w = -z || 1e-6;
   return { x: x / w, y: y / w, behind: z >= 0 };
 };
-const P = (id, at) => ({ id, name: id[0].toUpperCase() + id.slice(1), at });
+const R = 10; // (each place's reach, in these tests)
+// a place `dist` off along the way it is put
+const P = (id, at, o = {}) => ({ id, name: id, at, reach: R, dist: Math.hypot(...at), noseDot: -at[2] / Math.hypot(...at), ...o });
+const near = (id, x = 0) => P(id, [x, 0, -NAME_NEAR * R * 0.5]);
+const far = (id, x = 0) => P(id, [x, 0, -NAME_NEAR * R * 3]);
 
-describe('the home system’s places for the screen (the arriving design, J3)', () => {
+describe('the home stations’ names for the screen, by the owner’s rule (aim.js’s nameShows; the correction 7800880413)', () => {
   it('are the six home stations, in the owner’s order, named as the site names them', () => {
-    const six = homePlaces(UNIVERSES);
-    expect(six.map((p) => p.id)).toEqual(['home', 'experience', 'projects', 'resume', 'contact', 'terminal']);
-    expect(six.map((p) => p.name)).toEqual(['Home', 'Experience', 'Projects', 'Résumé', 'Contact', 'Terminal']);
+    expect(homePlaces(UNIVERSES).map((p) => p.name)).toEqual(['Home', 'Experience', 'Projects', 'Résumé', 'Contact', 'Terminal']);
   });
 
-  it('says of each whether it is in the frame, and where', () => {
-    const [m] = homeMarks([P('home', [0.2, -0.1, -10])], { project });
-    expect(m).toMatchObject({ id: 'home', name: 'Home', inFrame: true, edge: null, docks: true, picked: false });
-    expect(m.x).toBeCloseTo(0.02);
-    expect(m.y).toBeCloseTo(-0.01);
+  it('name a station on approach, and not one far off: nothing is drawn to be found', () => {
+    const marks = homeMarks([near('home', 2), far('projects', 40)], { project });
+    expect(marks.map((m) => m.id)).toEqual(['home']);
+    expect(marks[0]).toMatchObject({ name: 'home', docks: true, picked: false, bearing: null });
+    expect(marks[0].at).toEqual([expect.any(Number), expect.any(Number)]);
+    expect(marks[0].range).toBeCloseTo(NAME_NEAR * R * 0.5, 0);
   });
 
-  it('puts one out of the frame at its edge, on its bearing', () => {
-    const [right, left, up] = homeMarks([P('projects', [50, 0, -10]), P('contact', [-50, 1, -10]), P('resume', [0, 40, -10])], { project });
-    expect(right).toMatchObject({ inFrame: false, edge: 'right' });
-    expect(right.x).toBeCloseTo(EDGE);
-    expect(right.bearing).toBeCloseTo(90);
-    expect(left).toMatchObject({ inFrame: false, edge: 'left' });
-    expect(left.x).toBeCloseTo(-EDGE);
-    expect(left.bearing).toBeGreaterThan(260);
-    expect(up).toMatchObject({ inFrame: false, edge: 'top' });
-    expect(up.y).toBeCloseTo(EDGE);
-    expect(up.bearing).toBeCloseTo(0);
+  it('name a far station the ship is going to, at the frame’s edge on its bearing when it is out of the frame', () => {
+    const [m] = homeMarks([far('projects', 50 * NAME_NEAR * R)], { project, picked: 'projects' });
+    expect(m).toMatchObject({ id: 'projects', picked: true, at: null });
+    expect(m.bearing).toBeCloseTo(90);
   });
 
-  it('puts one behind the camera at the edge it is nearest, never in the middle of the frame', () => {
-    const [m] = homeMarks([P('terminal', [3, 0, 10])], { project });
-    expect(m.inFrame).toBe(false);
-    expect(m.edge).toBe('right');
+  it('never mark at the edge a station that is only near: out of the frame and not picked, it is not drawn', () => {
+    expect(homeMarks([P('home', [0, 0, NAME_NEAR * R * 0.5])], { project })).toEqual([]);
   });
 
-  it('marks the picked one and the one aimed at (the nearest the middle of the frame, inside AIM_R)', () => {
-    const marks = homeMarks([P('home', [0.5, 0, -10]), P('experience', [0.1, 0, -10]), P('projects', [9, 0, -10])], { project, picked: 'projects' });
-    expect(marks.find((m) => m.picked).id).toBe('projects');
-    expect(marks.filter((m) => m.aimed).map((m) => m.id)).toEqual(['experience']);
-    const none = homeMarks([P('home', [AIM_R * 20, 0, -10])], { project });
-    expect(none[0].aimed).toBe(false);
+  it('name the station aimed at (the nearest the frame’s middle, inside AIM_R), however far: aiming names it', () => {
+    const marks = homeMarks([far('projects', 0.05 * NAME_NEAR * R * 3), far('contact', 0.9 * NAME_NEAR * R * 3)], { project });
+    expect(marks.map((m) => [m.id, m.aimed])).toEqual([['projects', true]]);
+    expect(AIM_R).toBeGreaterThan(0.05);
   });
 
-  it('never aims at the place the ship is parked at', () => {
-    const marks = homeMarks([P('home', [0, 0, -10])], { project, at: 'home' });
-    expect(marks[0].aimed).toBe(false);
+  it('name none on foot, and never aim at the place the ship is parked at', () => {
+    expect(homeMarks([near('home')], { project, onFoot: true })).toEqual([]);
+    expect(homeMarks([near('home')], { project, at: 'home' })[0].aimed).toBe(false);
   });
 });
 
 describe('the one prompt in flight at home: “E Fly to …”', () => {
-  const marks = (aimed) => [{ id: 'home', aimed: aimed === 'home' }, { id: 'projects', aimed: aimed === 'projects' }];
-  it('at the start offers Home', () => {
-    expect(flyOffer(marks(null), { at: null, tripped: false })).toBe('home');
+  it('at the start offers Home, when Home is named (near)', () => {
+    expect(flyOffer([{ id: 'home', aimed: false }], { at: null, tripped: false })).toBe('home');
+    expect(flyOffer([], { at: null, tripped: false })).toBe(null);
   });
   it('offers the name aimed at, wherever you are', () => {
-    expect(flyOffer(marks('projects'), { at: null, tripped: true })).toBe('projects');
-    expect(flyOffer(marks('projects'), { at: 'home', tripped: true })).toBe('projects');
+    expect(flyOffer([{ id: 'home', aimed: false }, { id: 'projects', aimed: true }], { at: null, tripped: true })).toBe('projects');
   });
   it('offers nothing once a trip has been made with nothing aimed, or parked', () => {
-    expect(flyOffer(marks(null), { at: null, tripped: true })).toBe(null);
-    expect(flyOffer(marks(null), { at: 'home', tripped: false })).toBe(null);
+    expect(flyOffer([{ id: 'home', aimed: false }], { at: null, tripped: true })).toBe(null);
+    expect(flyOffer([{ id: 'home', aimed: false }], { at: 'home', tripped: false })).toBe(null);
   });
 });

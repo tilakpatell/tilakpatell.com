@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_MS, arriveLine, cardAfter, cardMarkShown } from './stationCard';
+import { ARRIVE_MS, CARD_KEY, SHOWS_IN, STATION_KEYS, WHERE, arriveLine, cardAfter, cardMarkShown } from './stationCard';
 import { UNIVERSES } from './universes';
 
 const home = UNIVERSES.find((u) => u.id === 'home');
@@ -45,5 +45,20 @@ describe('the arrival’s one line', () => {
   });
   it('stands four seconds', () => {
     expect(ARRIVE_MS).toBe(4000);
+  });
+});
+
+describe('the parts’ keys and where each shows, one table each', () => {
+  it('names the card’s key once', () => {
+    expect(CARD_KEY).toBe(STATION_KEYS.card);
+    expect(new Set(Object.values(STATION_KEYS)).size).toBe(Object.keys(STATION_KEYS).length);
+  });
+  it('says for every part the states it shows in, each one of the seven, and nothing at the page or docking', () => {
+    for (const [part, states] of Object.entries(SHOWS_IN)) {
+      expect(states.length, part).toBeGreaterThan(0);
+      for (const s of states) expect(WHERE, `${part}: ${s}`).toContain(s);
+      expect(states, part).not.toContain('page');
+      expect(states, part).not.toContain('docking');
+    }
   });
 });
