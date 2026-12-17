@@ -14,9 +14,12 @@
 //     from: where the shot came from, on the map; kind: battle.js's BOLTS (heavy, ion, defence,
 //     fighter); at: where it landed, her frame; section: the hull section it fell in (sections.js's
 //     sectionAt), told back for whoever keeps her sections' health
+//   panelOf(holder) → { engines, wings, guns, shields }   her systems under the shared damage names
+//     (lib/capital/sharedNames.js), the state the map's panel lamps already read (frame.damage)
 
 import { HULLS, MAP_METRE } from '../../../data/hulls';
 import { sectionAt, sectionsOf } from '../../../lib/capital/sections';
+import { sharedNames } from '../../../lib/capital/sharedNames';
 import { partsOf } from '../../../lib/combat/shipParts';
 import { conj, fromAngles, rotate } from '../../../lib/flight/orient';
 import { mountsOf, nearestSystem, takeHit } from '../../../runtime/imperial/capital/damageRules';
@@ -59,3 +62,5 @@ export function strikeHer(holder, { pose, from, kind = 'heavy' }) {
   const r = takeHit({ ship: () => holder.ship(), holder }, system, kind);
   return { ...r, at, section: sectionAt(SECTIONS, toParts(at)) };
 }
+
+export const panelOf = (holder) => sharedNames(holder.ship().systems);

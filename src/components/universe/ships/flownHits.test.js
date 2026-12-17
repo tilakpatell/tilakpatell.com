@@ -5,7 +5,7 @@ import { effectsOf } from '../../../lib/capital/systems';
 import { SHIELDED, TAKEN, mountsOf } from '../../../runtime/imperial/capital/damageRules';
 import { BOLTS } from '../../../runtime/imperial/capital/battle';
 import { createWatch } from '../../../runtime/imperial/capital/watch';
-import { BOX, entryPoint, inHerFrame, strikeHer } from './flownHits';
+import { BOX, entryPoint, inHerFrame, panelOf, strikeHer } from './flownHits';
 
 const pose = (o = {}) => ({ x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, ...o });
 const km = 1000 * MAP_METRE; // (a kilometre in map units)
@@ -79,5 +79,16 @@ describe('a hit on the flown Destroyer on the map is the one ship’s', () => {
   it('turned with her: a shot from the map’s +x on a ship heading a quarter left comes from astern', () => {
     const watch = createWatch();
     expect(strikeHer(watch.holder, { pose: pose({ heading: Math.PI / 2 }), from: [6 * km, 0, 0] }).system).toBe('engines');
+  });
+
+  it('her panel reads her systems under the shared names: whole at first, her engines falling as she is hit astern', () => {
+    const watch = createWatch();
+    expect(panelOf(watch.holder)).toEqual({ engines: 1, wings: 1, guns: 1, shields: 1 });
+    for (let i = 0; i < 40; i++) strikeHer(watch.holder, { pose: pose(), from: [0, 0, 6 * km] });
+    const lamps = panelOf(watch.holder);
+    expect(lamps.engines).toBeLessThan(1);
+    expect(lamps.wings).toBe(lamps.engines);
+    expect(lamps.shields).toBeLessThan(1);
+    expect(lamps.guns).toBe(1);
   });
 });
