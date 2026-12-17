@@ -1,0 +1,7 @@
+# The Star Destroyer tour's rooms are exported for the lightmap bake
+
+**The Star Destroyer tour's rooms are exported for the lightmap bake** (2026-12-17, `claude/destroyer-room-export`). The owner (#3001, 7795191037): "make it fully photorealistic with lighting shadows bake". The rooms' light is baked ahead of time on the owner's desktop by the ships manager's builder (7795545060), and `scripts/imperial-room-export.mjs` gives it each room as the tour builds it: the bridge, the passage, the hangar, gunnery, flight control and the lift (reached by walking into the car from the passage).
+
+- **What each room gives.** `<room>.glb`, the room's geometry, and `<room>.json`, its lights as `scripts/lib/room-bake.mjs` (tested) writes them: each light's kind, place, size, the way it faces, linear colour, and strength in three's units with the unit named, plus the room's fitting rows and its walked floor. The frame is the room's own metres, y up. The star's light through a room's glass is marked `bake: false`, since it turns with the ship as the helm steers her.
+- **What is left out.** Anything skinned (the crew, Vader, Piett), the hull and space beyond the glass (`bow.js`'s root and space), anything over 200 m across (a sky), and a doorway's pane onto another room.
+- **Measured.** The bridge in software GL: 85 meshes kept and 46 things left out, with no skin in the glTF; 17 lights (6 area, 10 point and the sun); 5.5 MB with its maps at 1,024. The files are the bake's input, never committed.
