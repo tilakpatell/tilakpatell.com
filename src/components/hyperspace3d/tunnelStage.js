@@ -57,6 +57,16 @@ export const BLUE_SIZE = Object.freeze({
   speed: ((TUNNEL_LOOK.flow * 0.3) / 0.8) * UNIT, // (tunnelVolume.js reads the cube down at depth * 0.8 + time * flow * 0.3)
 });
 
+// A ship in the tube at its own size. The stage's units (scene.js's camera, the ship riding
+// SHIP_NEAR ahead and a little off the axis) are VIEW_RADIUS to the tube's radius, so in the blue
+// tube one is 50 m. A ship bigger than the Falcon widens the tube round it (tubeFor), so none fills
+// more of it than the Falcon does: a Star Destroyer, 1,600 m, rides a tube some 4.6 km across.
+export const VIEW_RADIUS = 2;
+const MOST_SHARE = 34.75 / BLUE_SIZE.unit; // (the Falcon's length, of the tube's radius)
+export const tubeFor = (metres) => Math.max(BLUE_SIZE.unit, (Number(metres) || 0) / MOST_SHARE);
+// → the ship's length in the stage's units, or null for a ship of no known length
+export const shipInTube = (metres) => (Number(metres) > 0 ? (metres / tubeFor(metres)) * VIEW_RADIUS : null);
+
 const unit = (v) => {
   const n = Math.hypot(...v) || 1;
   return v.map((x) => x / n);

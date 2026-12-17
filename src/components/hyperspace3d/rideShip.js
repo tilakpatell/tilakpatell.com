@@ -38,6 +38,8 @@ import { T, clamp, ease } from './timeline';
 import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
+import { shipInTube } from './tunnelStage';
+import { HULLS } from '../../data/hulls';
 import { engineFlames } from './rideFlames';
 import { exhaustOf, rgbOf } from '../../lib/flight/exhaustSpec';
 import { ENGINE_KINDS, LEVELS, kindOf } from '../../lib/flight/engineKinds';
@@ -201,8 +203,11 @@ function tunnelShip(ship, look) {
   const copy = copyShip(ship?.object);
   if (!copy) return null;
   const { root, length, width, centre } = copy;
-  // its size (PLACE), its middle where the holder is
-  const k = Math.min(Math.max(1, (SPAN * length) / Math.max(width, 1e-6)), MOST) / length;
+  // its size: its true length in the tube where its kind's is known (tunnelStage.js's shipInTube: an
+  // X-wing 13.4 m, the Falcon 34.75 m, in a tube of 100 m), else as wide as PLACE's span; its middle
+  // where the holder is
+  const true_ = shipInTube(HULLS[ship?.kind]?.metres);
+  const k = (true_ ?? Math.min(Math.max(1, (SPAN * length) / Math.max(width, 1e-6)), MOST)) / length;
   root.scale.setScalar(k);
   root.position.copy(centre).multiplyScalar(-k);
   // (after the stars, under the flash: scene.js’s order. A group sets the

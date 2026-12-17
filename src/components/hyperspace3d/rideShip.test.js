@@ -500,3 +500,20 @@ describe('the ship riding through a great portal', () => {
     ride.dispose();
   });
 });
+
+describe('the ship in the tunnel at its own size', () => {
+  const look = { pale: [0.7, 0.85, 1], deep: [0, 0.05, 0.15], engine: [0.7, 0.85, 1] };
+  it('flies an X-wing and the Falcon at their true lengths in the tube, the Falcon the bigger', async () => {
+    const { shipInTube } = await import('./tunnelStage');
+    const lengthOf = (kind) => {
+      const { pivot } = mapShip();
+      const ride = rideShip({ object: pivot, engines: [], kind }, look);
+      const box = new THREE.Box3();
+      ride.holder.updateMatrixWorld(true);
+      ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
+      return box.getSize(new THREE.Vector3()).z;
+    };
+    expect(lengthOf('xwing')).toBeCloseTo(shipInTube(13.4), 2);
+    expect(lengthOf('falcon')).toBeCloseTo(shipInTube(34.75), 2);
+  });
+});

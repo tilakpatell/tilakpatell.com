@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/device', () => ({ device: () => ({ detail: 'low' }) }));
 
-const { BLUE_SIZE, TUNNELS, blueTunnel, tunnelLight, tunnelMaker, warmTunnel } = await import('./tunnelStage');
+const { BLUE_SIZE, TUNNELS, VIEW_RADIUS, blueTunnel, shipInTube, tubeFor, tunnelLight, tunnelMaker, warmTunnel } = await import('./tunnelStage');
 const { BAKE } = await import('./tunnelVolume');
 const { TUNNEL_LOOK } = await import('./tunnel');
 
@@ -65,5 +65,20 @@ describe('a tunnel asked for by name', () => {
     expect(tunnelMaker('nonsense')).toBe(null);
     expect(await warmTunnel('nonsense')).toBe(null);
     expect(await warmTunnel('hyperspace')).toBe(blueTunnel);
+  });
+});
+
+describe('a ship in the tube at its own size', () => {
+  it('keeps the 100 m tube for an X-wing and the Falcon, each its true share of it', () => {
+    expect(tubeFor(13.4)).toBe(BLUE_SIZE.unit);
+    expect(tubeFor(34.75)).toBe(BLUE_SIZE.unit);
+    expect(shipInTube(13.4)).toBeCloseTo((13.4 / 100) * VIEW_RADIUS, 9);
+    expect(shipInTube(34.75) / shipInTube(13.4)).toBeCloseTo(34.75 / 13.4, 9);
+  });
+  it('widens the tube for a bigger ship, which never fills more of it than the Falcon', () => {
+    expect(tubeFor(1600)).toBeGreaterThan(1600);
+    expect(shipInTube(1600)).toBeLessThanOrEqual(shipInTube(34.75) + 1e-9);
+    expect(shipInTube(0)).toBe(null);
+    expect(shipInTube(undefined)).toBe(null);
   });
 });
