@@ -83,6 +83,12 @@ float env = 1 - smooth(0.6, 0.97, edge + 0.2 * (noise(q * 1.7 + seed * 2.3) - 0.
          + env * turb * %(sheath)r * sheath * (1 - smooth(0.0, 0.3, d));
 """
 
+REST_START = r"""
+// Where each voxel's gas started (Pyro carries it with the flow: adv_extras): the bake keeps
+// how far it has moved, and the site's grain finer than a voxel runs along that.
+if (@SimFrame <= 2) v@rest = @P;
+"""
+
 TAU_FIRST = r"""
 f@tau = f@density * %(sigma)r * %(h)r;
 """
@@ -172,10 +178,11 @@ def build(geo, cloud, star, res, opts, opencl=True):
     source.parm("voperator1").set("copy")
 
     steps = [source]
-    for name in ("tau", "lit"):
+    for name, rank in (("tau", 0), ("lit", 0), ("rest", 1)):
         match = net.createNode("gasmatchfield", "make_" + name)
-        set_parms(match, field=name, reffield="density")
+        set_parms(match, field=name, reffield="density", rank=rank, matchsamples=1)
         steps.append(match)
+    steps.append(field_wrangle(net, "rest_start", REST_START))
     h = size / res
     steps.append(field_wrangle(net, "tau_0", TAU_FIRST % {"sigma": opts["sigma"], "h": h}))
     reach, k = h, 0
@@ -193,7 +200,7 @@ def build(geo, cloud, star, res, opts, opencl=True):
     set_parms(solver, opencl=1 if opencl else 0, sparse_dosolve=0, buoyancylift=0, gravaccel=0, tempcooling=opts["cooling"], enable_dissipation=0,
               enable_disturbance=1, disturbance=opts["disturbance"], disturbance_thresholdfield="temperature",
               enable_turbulence=1, turbulence=opts["turbulence"], turbulence_swirlsize=0.22, turbulence_usecontrol=0,
-              resize_field="density temperature", resize_padding=0.1)
+              resize_field="density temperature", resize_padding=0.1, adv_extras="rest")
     solver.setInput(0, box)
     solver.setInput(2, chain)
     solver.setInput(3, flow)
@@ -205,7 +212,7 @@ def build(geo, cloud, star, res, opts, opencl=True):
 def last_frame(geo, net, name="solved"):
     """The solve's fields at the current frame, as volumes."""
     node = geo.createNode("dopimportfield", name)
-    set_parms(node, doppath=net.path(), defobj="cloud", doposxform=0, fields=3)
-    for i, field in enumerate(("density", "temperature", "lit"), 1):
+    set_parms(node, doppath=net.path(), defobj="cloud", doposxform=0, fields=4)
+    for i, field in enumerate(("density", "temperature", "lit", "rest"), 1):
         set_parms(node, **{"objname%d" % i: "cloud", "fieldname%d" % i: field})
     return node

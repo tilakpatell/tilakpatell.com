@@ -11,11 +11,12 @@
 //   vec3 <haze>(highp sampler3D shape, vec3 star, vec4 tune, vec3 q, vec3 c0, vec3 c1, vec3 c2)
 //     the light a unit of path gives off at q where nothing is near: the broad,
 //     smooth glow round the form (the coarse steps take it once each);
-//   void <at>(highp sampler3D shape, highp sampler3D tiles, highp sampler3D index, vec4 sparse,
+//   void <at>(highp sampler3D shape, highp sampler3D tiles, highp sampler3D index, vec4 sparse, highp sampler3D rest,
 //             vec3 star, vec4 tune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow)
 //     the dust's opacity a radius at q and the light given off there; `tiles`,
 //     `index` and `sparse` the brick's sparse fine tier where it has one
-//     (houdiniShape.js's uShapeSparse: size, tile, store, and 1 when it is there); `star`
+//     (houdiniShape.js's uShapeSparse: size, tile, store, and 1 when it is there),
+//     `rest` how far the solve carried the gas (a 1-texel cube where the bake has none); `star`
 //     toward the light (the brick's axes), `tune` the bake's look (meta.json's
 //     `tune`, or the march's own), whose w is the brick's fill: its half width
 //     against the cloud's radius, inverted.
@@ -48,7 +49,7 @@ export function shapeGlsl(marches = SHAPE_MARCHES, most = SHAPE_MOST) {
 #ifdef NEB_SHAPE
 const float NEB_SHAPE_OWN = ${SHAPE_OWN.toFixed(2)};
 ${glsl}
-${each((k) => `uniform highp sampler3D uShape${k};\nuniform highp sampler3D uShapeTiles${k};\nuniform highp sampler3D uShapeIndex${k};\nuniform vec4 uShapeSparse${k};\nuniform float uShapeReady${k};\nuniform vec3 uShapeStar${k};\nuniform vec4 uShapeTune${k};`)}
+${each((k) => `uniform highp sampler3D uShape${k};\nuniform highp sampler3D uShapeTiles${k};\nuniform highp sampler3D uShapeIndex${k};\nuniform vec4 uShapeSparse${k};\nuniform highp sampler3D uShapeRest${k};\nuniform float uShapeReady${k};\nuniform vec3 uShapeStar${k};\nuniform vec4 uShapeTune${k};`)}
 bool nebShapeReady(int b) {
 ${each((k) => `  if (b == ${k}) return uShapeReady${k} > .5;`)}
   return false;
@@ -68,7 +69,7 @@ ${each((k) => `  if (b == ${k}) return NEB_SHAPE_HAZE${k}(uShape${k}, uShapeStar
 void nebShapeAt(int b, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
   dust = 0.;
   glow = vec3(0.);
-${each((k) => `  if (b == ${k}) { NEB_SHAPE_AT${k}(uShape${k}, uShapeTiles${k}, uShapeIndex${k}, uShapeSparse${k}, uShapeStar${k}, uShapeTune${k}, q, seed, c0, c1, c2, dust, glow); return; }`)}
+${each((k) => `  if (b == ${k}) { NEB_SHAPE_AT${k}(uShape${k}, uShapeTiles${k}, uShapeIndex${k}, uShapeSparse${k}, uShapeRest${k}, uShapeStar${k}, uShapeTune${k}, q, seed, c0, c1, c2, dust, glow); return; }`)}
 }
 #endif
 `;

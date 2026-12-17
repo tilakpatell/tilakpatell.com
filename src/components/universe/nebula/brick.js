@@ -12,7 +12,7 @@
 // distance, as in Hubble's plate, never a blur, and never a shape the noise
 // drew. Round the edge the thin dust the solve left lets the glow through.
 //
-// nebBrickAt(shape, tiles, index, sparse, star, tune, q, seed, c0, c1, c2, dust, glow): at q (the brick's box, -1 to 1), how thick
+// nebBrickAt(shape, tiles, index, sparse, rest, star, tune, q, seed, c0, c1, c2, dust, glow): at q (the brick's box, -1 to 1), how thick
 //   the dust is and the light given off there: the ionised skin on the faces
 //   the cluster still reaches, a thin warm rim in hydrogen's and sulphur's
 //   lines, fainter oxygen where it has thinned, and none on a shadowed side;
@@ -28,6 +28,9 @@ export const BRICK_STEPS = Object.freeze({ low: 3, mid: 4, high: 5, ultra: 8 });
 // A bake's meta.json may carry its own (houdiniShape.js's shapeTune); this is
 // the look of pillars-4 at 256 in the game at 4K.
 export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
+
+// How far the solve may have carried the gas, as the bake stores it (nebula_bake.py's REST_RANGE).
+export const BRICK_REST = 0.25;
 
 // (houdiniShapeMarch.js's contract: the brick's texture, toward its light and its tune are handed in)
 export const BRICK = /* glsl */ `
@@ -70,7 +73,7 @@ vec4 nebBrickFine(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D
   vec3 at = (floor(slot + .5) * (sparse.y + 1.) + (g - tile * sparse.y) + .5) / sparse.z;
   return textureLod(tiles, at, 0.);
 }
-void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D index, vec4 sparse, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
+void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D index, vec4 sparse, highp sampler3D rest, vec3 uShapeStar, vec4 uShapeTune, vec3 q, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out float dust, out vec3 glow) {
   dust = 0.;
   glow = vec3(0.);
   if (any(greaterThan(abs(q), vec3(1.)))) return;
@@ -82,8 +85,11 @@ void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D i
   }
   // (below a voxel only: the noise's broadest lump is one of the brick's voxels, its finest a sixteenth)
   float vox = sparse.w > .5 ? sparse.x : float(textureSize(uShape, 0).x);
-  vec4 grain = nurseryNoise(q * vox * .125 + seed);
-  vec4 grit = nurseryNoise(q.zxy * vox * .31 + seed.yzx + .2 * grain.xyz);
+  // (read where the gas started, so the grain is carried with it: drawn out along
+  // the flow off a face and the wind, as the solve moved it; q where there is no rest)
+  vec3 from = textureSize(rest, 0).x > 1 ? q + (textureLod(rest, u, 0.).rgb * 2. - 1.) * ${BRICK_REST.toFixed(2)} : q;
+  vec4 grain = nurseryNoise(from * vox * .125 + seed);
+  vec4 grit = nurseryNoise(from.zxy * vox * .31 + seed.yzx + .2 * grain.xyz);
   float rough = .7 * grain.x + .45 * grit.y;
   // (only where the brick has an edge: no dust is made in the open, none lost deep inside)
   float edge = smoothstep(.03, .2, s.g) * (1. - smoothstep(.62, .9, s.g));
@@ -101,7 +107,7 @@ void nebBrickAt(highp sampler3D uShape, highp sampler3D tiles, highp sampler3D i
   float skin = 4. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
   // (the gas leaves a lit face along the light, at right angles to it: rays, the
   // grain drawn out along the cluster's axis and only below a voxel across it)
-  vec3 across = q - uShapeStar * dot(q, uShapeStar);
+  vec3 across = from - uShapeStar * dot(from, uShapeStar);
   float ray = nurseryNoise(across * vox * .06 + seed.zxy).x;
   float halo = s.r * sunlit * (1. - solid) * (.45 + 1.1 * ray * ray);
   vec3 rim = mix(mix(c1, vec3(.80, .92, .38), .6), sulphur, .3);

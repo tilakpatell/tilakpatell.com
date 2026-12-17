@@ -308,6 +308,9 @@ def build(layout, res, steps, solve="advect", opts=None):
         fields_ = pyro.last_frame(geo, net)
         node = wrangle(geo, "settle", node, SETTLE % {"x": layout["star"][0], "y": layout["star"][1], "z": layout["star"][2], "seed": float(layout["seed"])})
         node.setInput(1, fields_)
+        # (how far the solve carried the gas, on the bake's own cube: the solver's box is padded)
+        moved = wrangle(geo, "carried", volume(geo, "moved", res, rank="vector"), "v@moved = volumesamplev(1, \"rest\", @P) - @P;")
+        moved.setInput(1, fields_)
     else:
         node = wrangle(geo, "flow", node, FLOW % {"seed": float(layout["seed"])})
         for i in range(steps):
@@ -335,6 +338,37 @@ def fields(out, res):
             raise RuntimeError("voxel order is not z, y, x")
         cubes[name] = cube
     return cubes
+
+
+REST_RANGE = 0.25  # (the box's units: how far the gas may have moved and still be told apart)
+REST_SIZE = 128  # (the flow is smooth: a few voxels of the fine tier a texel)
+
+
+def rest_moved(node, res):
+    """How far the solve carried each voxel's gas from where it started (rest - P,
+    build()'s `moved`), as a (z, y, x, 3) cube, or None without it."""
+    prims = sorted((p for p in node.geometry().prims() if str(p.attribValue("name")).startswith("moved")), key=lambda p: str(p.attribValue("name")))
+    if len(prims) != 3 or any(tuple(p.resolution()) != (res, res, res) for p in prims):
+        return None
+    return np.stack([np.array(p.allVoxels(), np.float32).reshape(res, res, res) for p in prims], -1)  # moved.x, .y, .z
+
+
+def write_rest(folder, moved):
+    """rest-<n>.png: the gas's displacement, rgb = moved / REST_RANGE * .5 + .5, at REST_SIZE or less."""
+    while moved.shape[0] > REST_SIZE:
+        moved = np.stack([lib.halve(moved[..., k]) for k in range(3)], -1)
+    n = moved.shape[0]
+    rgb = np.clip(np.rint((np.clip(moved / REST_RANGE, -1, 1) * 0.5 + 0.5) * 255), 0, 255).astype(np.uint8)
+    cols, rows = lib.atlas_grid(n)
+    img = np.zeros((rows * n, cols * n, 4), np.uint8)
+    img[..., 3] = 255
+    for z in range(n):
+        r, c = divmod(z, cols)
+        img[r * n:(r + 1) * n, c * n:(c + 1) * n, :3] = rgb[z]
+    name = "rest-%d.png" % n
+    lib.write_png(os.path.join(folder, name), img)
+    return {"size": n, "range": REST_RANGE, "file": name.replace(".png", ".webp"),
+            "moved": round(float(np.abs(moved).max()), 4)}
 
 
 def main():
@@ -370,6 +404,7 @@ def main():
     out.cook(force=True)
     cooked = time.time() - started
     cubes = fields(out, args.res)
+    moved = rest_moved(out.parent().node("carried"), args.res) if solved else None
     hou.hipFile.save(os.path.join(folder, tag + ".hip"))
 
     if args.vdb:
@@ -407,6 +442,8 @@ def main():
         "box": [-1, 1], "solve": dict(opts, scheme="photoevaporation in Houdini Pyro (OpenCL)") if solved else {"steps": args.steps, "scheme": "semi-Lagrangian RK2"}, "tiers": tiers,
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
+    if moved is not None:
+        meta["rest"] = write_rest(folder, moved)
     if args.tune:
         tune = [float(v) for v in args.tune.split(",")]
         if len(tune) != 4:

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { BRICK_TUNE } from './brick.js';
+import { BRICK_REST, BRICK_TUNE } from './brick.js';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders.js';
 import { BRICK_MARCH, SHAPE_MARCHES, shapeGlsl } from './houdiniShapeMarch.js';
-import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune, sparseOf } from './houdiniShape.js';
+import { NO_BRICKS, SHAPE_MOST, brickOf, createHoudiniShape, createHoudiniShapes, houdiniBricks, marchOf, shapeDefines, shapeShare, shapeSize, shapeTier, shapeTune, sparseOf, restOf } from './houdiniShape.js';
 
 describe('houdiniBricks', () => {
   it('reads a bare member as every nursery’s, and nothing else', () => {
@@ -76,7 +76,7 @@ describe('the marches', () => {
     expect(glsl).toContain('bool nebBrickNear(');
     expect(glsl).toContain('bool nebShellNear(');
     expect(glsl.match(/bool nebBrickNear\(/g)).toHaveLength(1);
-    expect(glsl).toContain('NEB_SHAPE_AT1(uShape1, uShapeTiles1, uShapeIndex1, uShapeSparse1, uShapeStar1, uShapeTune1, q,');
+    expect(glsl).toContain('NEB_SHAPE_AT1(uShape1, uShapeTiles1, uShapeIndex1, uShapeSparse1, uShapeRest1, uShapeStar1, uShapeTune1, q,');
     expect(glsl).toContain('NEB_SHAPE_HAZE1(uShape1, uShapeStar1, uShapeTune1, q,');
     expect(glsl).not.toContain('uShape2');
   });
@@ -95,7 +95,7 @@ describe('createHoudiniShapes', () => {
     const load = vi.fn(() => ({ promise: Promise.resolve(made), cancel: vi.fn() }));
     const meta = { layout: { star: [1, 0, 0] }, tiers: [{ size: 128 }] };
     const shapes = createHoudiniShapes(houdiniBricks('?houdini=pillars-1,walls-2@cradle'), 'mid', { load, fetchJson: async () => meta });
-    expect(Object.keys(shapes.uniforms).sort()).toEqual(['uShape0', 'uShape1', 'uShapeIndex0', 'uShapeIndex1', 'uShapeReady0', 'uShapeReady1', 'uShapeSparse0', 'uShapeSparse1', 'uShapeStar0', 'uShapeStar1', 'uShapeTiles0', 'uShapeTiles1', 'uShapeTune0', 'uShapeTune1']);
+    expect(Object.keys(shapes.uniforms).sort()).toEqual(['uShape0', 'uShape1', 'uShapeIndex0', 'uShapeIndex1', 'uShapeReady0', 'uShapeReady1', 'uShapeRest0', 'uShapeRest1', 'uShapeSparse0', 'uShapeSparse1', 'uShapeStar0', 'uShapeStar1', 'uShapeTiles0', 'uShapeTiles1', 'uShapeTune0', 'uShapeTune1']);
     expect(shapes.ready(1)).toBe(false);
     await shapes.load(1);
     expect(shapes.load(1)).toBeNull();
@@ -208,6 +208,30 @@ describe('createHoudiniShape', () => {
     expect(shape.uniforms.uShapeIndex.value.magFilter).toBe(THREE.NearestFilter);
     expect(shape.uniforms.uShapeReady.value).toBe(1);
     shape.dispose();
+  });
+
+  const rest = { size: 128, range: BRICK_REST, file: 'rest-128.webp' };
+
+  it('reads where the solve carried the gas on every level, stored to the brick’s range alone', () => {
+    expect(restOf({ rest })).toBe(rest);
+    expect(restOf({ rest: { ...rest, range: 0.5 } })).toBeNull();
+    expect(restOf({ rest: { ...rest, file: 'a/b.webp' } })).toBeNull();
+    expect(restOf({})).toBeNull();
+  });
+
+  it('binds the carried gas after the dense tier, on any level', async () => {
+    const made = [];
+    const load = vi.fn(() => {
+      made.push(new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1));
+      return { promise: Promise.resolve(made.at(-1)), cancel: vi.fn() };
+    });
+    const shape = createHoudiniShape('pillars-4', 'mid', { load, fetchJson: async () => ({ ...meta, rest, sparse }) });
+    await shape.load();
+    // (no sparse tier off Ultra)
+    expect(load.mock.calls.map((c) => c.join(' '))).toEqual(['/houdini-space/pillars-4/atlas-128.webp 128', '/houdini-space/pillars-4/rest-128.webp 128']);
+    expect(shape.uniforms.uShape.value).toBe(made[0]);
+    expect(shape.uniforms.uShapeRest.value).toBe(made[1]);
+    expect(shape.uniforms.uShapeSparse.value.w).toBe(0);
   });
 
   it('keeps the dense tier where the sparse one fails', async () => {
