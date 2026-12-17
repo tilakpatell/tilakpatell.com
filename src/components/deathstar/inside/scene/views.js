@@ -609,7 +609,9 @@ function makeBattle(group, plan, { level, load, renderer, u, owned, alive }) {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
-  const blasts = level === 'low' ? null : createExplosions({ parent: group, small: level === 'mid', pool: 4 });
+  // (on every level: Low the lighter blast, lib/three/explosions's `pop`; its sizes in metres, a fighter's 7)
+  const blasts = createExplosions({ parent: group, small: level === 'low' || level === 'mid', pool: 4, level, kindOf: (m) => (m < 25 ? 'fighter' : m < 120 ? 'freighter' : 'section'), metresOf: (m) => m });
+  if (level === 'low') blasts.setMode('pop');
   owned.push(fleetMat, boltGeo, boltMat, bolts, flashGeo, flashMat, flashes);
   if (blasts) owned.push(blasts);
 
