@@ -146,6 +146,11 @@ What failed:
 - **Blocks too large.** The first sizes came from the bed's own blocks. Under the 14 m cliff those reached 5.6 m, so most blocks sat at the 4 m cap (median 3.7 m). A falling block breaks again along the laminae's joints, so its size is now held to about 2 m with a lognormal spread (median 1.9 m).
 - **A 512 m crop was no test.** The drain lifts any canyon that reaches the window's edge up to the plateau, which filled 92% of the crop. Form is judged on the whole tile.
 
+**Before and after.** Both frames are 960 x 540 at 64 samples, morning light, through `render.py`, with the shared cameras. They show the land and its materials only: no stones, no close patches, no wear. The pair is in `renders/2026-12-17-land-v2-v3/` (`over-v2-v3`, `wall-v2-v3`).
+
+- **`over`:** the cliffs in the wall boxes now break into joint blocks and stepped laminae, and the aprons carry single blocks. Version 2's faces were smooth columns.
+- **`wall`:** this frame judges nothing, in either version. The shared camera was placed on land v1. On v2 and v3 its eye stands 1.3 m over a 33° apron, 40 m above the floor, and the slope 3 m ahead fills the frame. Moving the eye about 20 m south-east, to (5233, 1693), puts it at the foot of the step. That is tat-scene's to decide.
+
 Still to do:
 
 - The stair and the blocks in the height field are drawn on the 1 m grid, so their edges show the grid's steps from above. They are sharp only in the wall boxes. The land needs 0.25 m near the cameras, which PLAN asks for as 0.1 m.
