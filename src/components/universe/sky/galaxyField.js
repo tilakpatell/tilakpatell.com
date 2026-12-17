@@ -24,6 +24,10 @@
 //   setBand({ axis, band, near }) (the band's plane, how much band and how wide: what dims a galaxy behind it),
 //   rows() → ./galaxies.js's, as last made, targets() → its galaxyTargets of them, nameOf(id) → the galaxy a
 //   target's id is the way into, focus(id | null) (the one aimed at or gone to: it beats), dispose() }
+//
+// Behind `?galaxies=baked` (mode 'baked', ./bakedGalaxies.js; off by default) every level draws the baked family
+// instead: the same box and vertex shader as the volume, ./bakedGalaxyShader.js marching the member's simulated
+// disc, fewer steps on the lower levels but the same picture, and no resolved stars (theirs follow main's arms).
 
 import * as THREE from 'three';
 import { DEEP_GLSL, bandWidth } from './deep';
@@ -32,6 +36,9 @@ import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_VOLUME_FRAG, GALAXY_VOLUME_VERT, createGalaxyTurbulence } from './galaxyVolume';
 import { createGalaxyStars } from './galaxyStars';
+import { bakedGalaxyMode, bakedSteps } from './bakedGalaxies';
+import { BAKED_GALAXY_FRAG } from './bakedGalaxyShader';
+import { createBakedGalaxyMaps } from './bakedGalaxyMaps';
 
 const SKY_R = 5200 * 0.985; // (between the band's sphere and the stars')
 const STEP = 4000; // how far the ship flies before the rows are made again
@@ -201,10 +208,11 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createGalaxyField({ small = false, level = null } = {}) {
+export function createGalaxyField({ small = false, level = null, mode = bakedGalaxyMode() } = {}) {
   const most = galaxyMost({ small, level });
-  const steps = small ? 0 : VOLUME_STEPS[level];
-  const turbulence = steps ? createGalaxyTurbulence() : null;
+  const baked = mode === 'baked' ? createBakedGalaxyMaps({ small, level }) : null;
+  const steps = baked ? bakedSteps({ small, level }) : small ? 0 : VOLUME_STEPS[level];
+  const turbulence = steps && !baked ? createGalaxyTurbulence() : null;
   const copies = steps ? 1 : 2; // a volume, or a disc with its separate heart
   const count = most * copies;
   const geometry = new THREE.InstancedBufferGeometry();
@@ -222,9 +230,9 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   const material = skyMaterial({
     name: 'sky.galaxies',
     vertexShader: steps ? GALAXY_VOLUME_VERT : GALAXY_VERT,
-    fragmentShader: steps ? GALAXY_VOLUME_FRAG : GALAXY_FRAG,
-    defines: steps ? { GALAXY_STEPS: steps } : {},
-    uniforms: { ...seenUniforms(), uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }) },
+    fragmentShader: baked ? BAKED_GALAXY_FRAG : steps ? GALAXY_VOLUME_FRAG : GALAXY_FRAG,
+    defines: baked ? { BAKED_STEPS: steps } : steps ? { GALAXY_STEPS: steps } : {},
+    uniforms: { ...seenUniforms(), uTime: { value: 0 }, uLive: { value: 1 }, uGain: { value: 0.8 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uBand: { value: 0 }, uWidth: { value: bandWidth(0) }, ...(turbulence && { turbulence: turbulence.uniform }), ...baked?.uniforms },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,
@@ -233,7 +241,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -19.5;
-  const stars = steps ? createGalaxyStars(level, material.uniforms) : null;
+  const stars = steps && !baked ? createGalaxyStars(level, material.uniforms) : null;
   if (stars) mesh.add(stars.points);
   let gone = false;
   let madeAt = null;
@@ -271,7 +279,8 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   return {
     mesh,
     count,
-    ahead: () => turbulence?.load() ?? Promise.resolve(),
+    mode: baked ? 'baked' : 'off',
+    ahead: () => Promise.all([turbulence?.load(), baked?.load()]).then(() => {}),
     setPlace(point) {
       if (gone || ![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) return;
       if (madeAt && Math.hypot(point[0] - madeAt[0], point[1] - madeAt[1], point[2] - madeAt[2]) < STEP) return;
@@ -306,6 +315,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
       material.dispose();
       stars?.dispose();
       turbulence?.dispose();
+      baked?.dispose();
     },
   };
 }

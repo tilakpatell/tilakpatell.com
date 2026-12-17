@@ -7,6 +7,9 @@ import { DEEP_GLSL, bandWidth } from './deep';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_FRAG, GALAXY_VERT, createGalaxyField } from './galaxyField';
 import { HOME_GALAXY } from './place';
+import { bakedSteps } from './bakedGalaxies';
+import { BAKED_GALAXY_FRAG } from './bakedGalaxyShader';
+import { GALAXY_VOLUME_VERT } from './galaxyVolume';
 
 // well outside the home galaxy, so it is on the sky with the rest
 const FAR = [60 * SECTOR, 20 * SECTOR, 10 * SECTOR];
@@ -99,6 +102,31 @@ describe('the far galaxies, drawn', () => {
       f.focus(null);
       expect(stars.geometry.attributes.position.version).toBe(version);
       f.dispose();
+    }
+  });
+
+  it('draws the baked family on every level only behind ?galaxies=baked, the same picture with fewer steps', () => {
+    expect(createGalaxyField({ level: 'ultra' }).mode).toBe('off');
+    for (const [level, small] of [['ultra', false], ['high', false], ['mid', false], ['low', false], ['ultra', true]]) {
+      const off = createGalaxyField({ level, small });
+      const f = createGalaxyField({ level, small, mode: 'baked' });
+      f.setPlace(FAR);
+      expect(f.mode).toBe('baked');
+      expect(f.mesh.material.fragmentShader).toBe(BAKED_GALAXY_FRAG);
+      expect(f.mesh.material.vertexShader).toBe(GALAXY_VOLUME_VERT);
+      expect(f.mesh.material.defines).toEqual({ BAKED_STEPS: bakedSteps({ small, level }) });
+      expect(f.mesh.material.side).toBe(THREE.BackSide);
+      expect(f.mesh.geometry.attributes.position.count).toBe(24);
+      // (one box a galaxy, as many galaxies as the level shows today, no turbulence and no resolved stars)
+      expect(f.count).toBe(galaxyMost({ small, level }));
+      expect(f.mesh.material.uniforms.turbulence).toBeUndefined();
+      expect(f.mesh.children).toHaveLength(0);
+      expect(f.mesh.material.uniforms.uBakedReady.value).toBe(0);
+      // (and the switch off is today's field, untouched)
+      expect(off.mesh.material.fragmentShader).not.toBe(BAKED_GALAXY_FRAG);
+      expect(off.mesh.material.uniforms.bakedA).toBeUndefined();
+      f.dispose();
+      off.dispose();
     }
   });
 
