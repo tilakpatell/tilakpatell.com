@@ -3,8 +3,11 @@
 // see over the picture (the rows scripts/lib/hud-census.mjs counts), the hold that keeps the scene from drawing a
 // frame between a picture and its plate, and the one style that hides the HUD’s page for the plate.
 //
-//   install()  run in the page (page.evaluate(install)): puts window.__cu = { read, hold, release, plate, unplate,
-//              drawn, sightMarks }
+//   install(opts?)  run in the page (page.evaluate(install, { roots })): puts window.__cu = { read, hold, release,
+//              plate, unplate, drawn, sightMarks, roots }. `roots`: more selectors of HUD roots, added to ROOTS (the
+//              fights’ own) and tried first; a row says which root it hangs from. Roots only name rows: every element
+//              over the picture is read whatever its root, so a surface with roots of its own (a station’s, a world’s)
+//              counts the same way and passes its roots to name them.
 //     read()        → rows, one an element: every element in the page but the scene’s canvas and the boxes that
 //                     hold it, whatever root it hangs from (each row says which: `root`, the nearest known HUD root,
 //                     else the nearest element with a class), svg as one row (its words with it)
@@ -20,8 +23,8 @@
 //
 // Nothing here changes the site: the style is taken out after the plate, and the frames run again.
 
-export function install() {
-  const ROOTS = ['.universe-hud', '.hud-cluster', '.universe-thumbs', '.universe-alt', '.universe-wanted', '.universe-toprow', '.universe-comms', '.universe-cargo', '.gunner-hud', '.hud', '.galaxy-war', '.galaxy-hud', '.universe-pause', '.universe-panel', '.universe-guide'];
+export function install(opts = {}) {
+  const ROOTS = [...(opts?.roots ?? []), '.universe-hud', '.hud-cluster', '.universe-thumbs', '.universe-alt', '.universe-wanted', '.universe-toprow', '.universe-comms', '.universe-cargo', '.gunner-hud', '.hud', '.galaxy-war', '.galaxy-hud', '.universe-pause', '.universe-panel', '.universe-guide'];
   const alpha = (css) => {
     if (!css || css === 'transparent' || css === 'none') return 0;
     const m = /rgba?\([^)]*?[,/ ]\s*([\d.]+%?)\s*\)$/.exec(css);
@@ -151,5 +154,5 @@ export function install() {
     });
     return on;
   };
-  window.__cu = { read, hold, release, plate, unplate, drawn, sightMarks };
+  window.__cu = { read, hold, release, plate, unplate, drawn, sightMarks, roots: ROOTS };
 }

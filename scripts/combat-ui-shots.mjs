@@ -68,11 +68,11 @@ async function shootSurface(surface, size, quality) {
     view,
     quality,
     // the surface opens its page through the fight checks’ own openers, then hands it here
-    use: async (p, errors) => {
+    use: async (p, errors, roots = []) => {
       page = p;
       run.errors = errors;
       run.opened = true;
-      await page.evaluate(install);
+      await page.evaluate(install, { roots });
     },
     // a state shot: the picture, then the plate, no frame drawn between; the count of the picture
     shot: async (state, said = () => null) => {
