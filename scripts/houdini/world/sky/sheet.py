@@ -18,6 +18,7 @@ def main():
     ap.add_argument("--settings", nargs="+", default=["morning", "noon", "sunset"])
     ap.add_argument("--width", type=int, default=640)
     ap.add_argument("--noair", action="store_true")
+    ap.add_argument("--file", default=None, help="the frame's file name, e.g. frame-ev-1.5.png")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     w = a.width
@@ -27,7 +28,7 @@ def main():
     for r, shot in enumerate(a.shots):
         for c, setting in enumerate(a.settings):
             name = f"{a.date}-{shot}-{setting}" + (f"-{a.tag}" if a.tag else "")
-            path = os.path.join(a.master, "renders", name, "frame-noair.png" if a.noair else "frame.png")
+            path = os.path.join(a.master, "renders", name, a.file or ("frame-noair.png" if a.noair else "frame.png"))
             if os.path.exists(path):
                 sheet.paste(Image.open(path).convert("RGB").resize((w, h), Image.LANCZOS), (c * w, r * h))
             draw.text((c * w + 8, r * h + 6), f"{shot} / {setting}", fill=(255, 255, 255))

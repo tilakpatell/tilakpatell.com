@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--samples", type=int, default=128)
     ap.add_argument("--tag", default="")
     ap.add_argument("--white", type=float, default=5500)
+    ap.add_argument("--ev", type=float, default=0.0, help="exposure compensation in stops against the incident meter")
     ap.add_argument("--hide", nargs="*", default=[], help="prims to switch off in this render only, e.g. a stand-in over the cameras")
     ap.add_argument("--develop-only", action="store_true", help="keep each frame.exr; add the air and develop again")
     a = ap.parse_args()
@@ -106,18 +107,19 @@ def main():
                 if not os.path.exists(exr):
                     print(shot, setting, "render failed", r.stderr[-1500:])
                     continue
+            sfx = f"-ev{a.ev:+g}" if a.ev else ""
             cam = R.camera_info(stage, cam_path, a.res)
             rgb, depth = R.read_frame(exr)
             px, py, pz = cam["position"]
             height = max(0.3, py - ground_under(a.master, px, -pz))
             table_path = nearest_table(sky_dir, setting, height)
             dirs, cos_axis = R.pixel_rays(cam, a.res)
-            pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white)
-            R.write_png(os.path.join(out, "frame-noair.png"), pic0)
+            pic0, dev = C.develop(rgb, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+            R.write_png(os.path.join(out, f"frame-noair{sfx}.png"), pic0)
             if table_path:
                 aired = AA.apply(rgb, depth, dirs, cos_axis, AA.load(table_path))
-                pic, _ = C.develop(aired, info["levelLux"], white_K=a.white)
-                R.write_png(os.path.join(out, "frame.png"), pic)
+                pic, _ = C.develop(aired, info["levelLux"], white_K=a.white, ev_comp=a.ev)
+                R.write_png(os.path.join(out, f"frame{sfx}.png"), pic)
             settings = {
                 "shot": shot, "setting": setting, "weather": info.get("weather"), "aod550": info.get("aod550"),
                 "stage": stage_file, "camera": cam, "cameraHeightOverFloorM": height,
@@ -126,7 +128,7 @@ def main():
                 "renderer": "Karma XPU", "samples": a.samples, "res": a.res, "renderSeconds": round(secs, 1),
                 "depthHits": float(np.isfinite(depth).mean()) if depth is not None else None,
             }
-            with open(os.path.join(out, "settings.json"), "w", encoding="utf-8") as f:
+            with open(os.path.join(out, f"settings{sfx}.json"), "w", encoding="utf-8") as f:
                 json.dump(settings, f, indent=1)
             print(name, f"{secs:.0f} s", "air:", os.path.basename(table_path) if table_path else None)
 

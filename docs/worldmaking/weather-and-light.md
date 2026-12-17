@@ -59,6 +59,8 @@ The air in front of the land (`aerial.py`, `apply_aerial.py`):
 3. **Tone.** Scene values below 0.75 are kept. Above, a shoulder rolls to white about 3.5 stops over middle grey, on each pixel's largest channel, so hues hold.
 4. **Encoding.** sRGB.
 
+`develop(..., ev_comp=…)` and `shots.py --ev` dial in exposure compensation against the meter, as a photographer does. Those frames are written as `frame-ev<…>.png` beside the metered one. At sunset the incident meter reads mostly the sky (4.2 of 4.7 klux), so the metered frame looks like an overcast day. At −1.5 stops it reads as a sunset: `renders/2026-12-17-five-sunset-ev-1.5.jpg`.
+
 Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colour (mean ΔE 8.5) but pulled the chart's greys 4.5 L* toward the middle, and frames read flat beside photographs. This response gives ΔE 3.6, with the greys within 0.3 L*.
 
 ## How it is checked
@@ -92,6 +94,16 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
   | 60 km | 2% | 12.5 kcd/m² |
 
   That is a visual range of about 53 km, Koschmieder's 3.912/σ for a clear desert.
+- **The air's test card** (`airboards.py`, a camera 30 m up, looking level 150° from Tatoo I). Each cell gives a board's contrast against the sky just above it, grey (0.18) then white (0.8). Contrast of 2% is the edge of seeing.
+
+  | distance | morning | noon | sunset |
+  | --- | --- | --- | --- |
+  | 1 km | −34%, +168% | −59%, +57% | −59%, +61% |
+  | 5 km | −21%, +145% | −41%, +54% | −46%, +54% |
+  | 20 km | −6%, +56% | −10%, +25% | −28%, +9% |
+  | 60 km | 0%, +6% | +5%, +8% | −17%, −14% |
+
+  At 60 km the boards are gone at morning and at the edge of seeing at noon. At sunset they still stand dark against the bright low sky, as far ridges do. Frames: `renders/2026-12-17-airboards-<setting>/`.
 
 ## What failed, and why
 
@@ -106,5 +118,6 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 ## Left
 
 - The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
+- Whether sunset frames take −1.5 stops as part of the one camera response. That needs a desert sunset photographed with a meter reading.
 - The land's shade on the air (a canyon's shadowed air is lit as open air), and thin cloud.
 - Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.

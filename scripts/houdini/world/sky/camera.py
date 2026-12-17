@@ -131,14 +131,17 @@ def photo_view(rgb):
     return srgb_encode(out)
 
 
-def develop(rgb_cdm2, level_lux, white_K=5500, view_fn=photo_view, mid=None):
-    """A render's linear Rec.709 cd/m2 to display-encoded sRGB in 0..1, and the settings used."""
+def develop(rgb_cdm2, level_lux, white_K=5500, view_fn=photo_view, mid=None, ev_comp=0.0):
+    """A render's linear Rec.709 cd/m2 to display-encoded sRGB in 0..1, and the settings used.
+
+    ev_comp is exposure compensation in stops against the incident meter (negative is darker), as a
+    photographer dials it in; 0 is the lane's one response."""
     m = white_balance_matrix(white_K)
     wb = np.einsum("ij,hwj->hwi", m, rgb_cdm2[..., :3])
     if mid is None:
         mid = 0.18 if view_fn is photo_view else mid_grey_scene(view_fn)
-    k = exposure_scale(level_lux, mid)
+    k = exposure_scale(level_lux, mid) * 2.0 ** ev_comp
     out = view_fn((wb * k).astype(np.float32))
     name = "photographic (camera.py: identity to 0.75, shoulder to white 3.5 stops over grey), sRGB" if view_fn is photo_view else VIEW
-    return np.clip(out, 0, 1), {"whiteBalanceK": white_K, "EV100": ev100_incident(level_lux), "midGreyScene": mid,
+    return np.clip(out, 0, 1), {"whiteBalanceK": white_K, "EV100": ev100_incident(level_lux) - ev_comp, "evComp": ev_comp, "midGreyScene": mid,
                                 "scale": k, "view": name}
