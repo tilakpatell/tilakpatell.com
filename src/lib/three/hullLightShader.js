@@ -10,9 +10,15 @@
 //                                 hull's own frame as 0.5 + 0.5 n, so world = mat3(modelMatrix) (2t − 1)
 // Direct sun is never touched: the ship turns under it, and its shadow is live.
 //
-//   hullLightShader({ fragmentShader }, { bent, chunks }) → { fragmentShader, swapped }   pure strings; `bent`:
-//     whether the bent-normal map is bound; `chunks`: three's ShaderChunk (its two light chunks are inlined with
-//     the bent normal in place of the surface's). Nothing is swapped where the shader has no aomap or light chunk.
+// Three's light chunks are left as includes. The space light's finish (./light/finish.js) inlines
+// lights_fragment_begin and lights_fragment_maps for its own swaps, so a second patch that inlined them too would
+// find nothing to replace and drop one or the other. Instead the two sky lookups are wrapped: a function of our own,
+// declared after three's, and a macro of the lookup's name pointing at it, so every later call (wherever the chunk
+// is expanded) reads the bent normal. A wrapper calls the name as it stood before its own macro, so another patch
+// wrapping the same lookup composes with this one in either order.
+//
+//   hullLightShader({ fragmentShader }, { bent }) → { fragmentShader, swapped }   pure strings; `bent`: whether
+//     the bent-normal map is bound. Nothing is swapped where the shader has no aomap or light chunk.
 //   HULL_LIGHT_SHADE       how far sky visibility dims the reflection (1: wholly; 0: not at all)
 
 export const HULL_LIGHT_SHADE = Object.freeze({ sky: 1 });
@@ -26,46 +32,52 @@ uniform sampler2D uHlBent;
 uniform mat4 modelMatrix;
 #endif`;
 
-// (before any light is summed: the point's sky direction in view space, the vertex normal where none is baked)
-const BENT = `
-vec3 hlSkyNormal = geometryNormal;
+// (after three's lookups are declared: each wrapped, the bent normal in place of the surface's where one is baked.
+// The wrappers find it themselves from globals alone, so nothing has to be placed in main before the light chunks,
+// which the finish may already have expanded)
+const WRAP = `
+vec3 hlSky( const in vec3 n ) {
 #if defined( HULL_BENT ) && defined( USE_AOMAP )
-  vec3 hlBentT = texture2D( uHlBent, vAoMapUv ).rgb;
-  if ( dot( hlBentT, hlBentT ) > 0.0 ) {
-    vec3 hlBentW = mat3( modelMatrix ) * ( hlBentT * 2.0 - 1.0 );
-    hlSkyNormal = normalize( ( viewMatrix * vec4( hlBentW, 0.0 ) ).xyz );
-    hlSkyNormal = faceDirection * hlSkyNormal;
+  vec3 t = texture2D( uHlBent, vAoMapUv ).rgb;
+  if ( dot( t, t ) > 0.0 ) {
+    vec3 w = mat3( modelMatrix ) * ( t * 2.0 - 1.0 );
+    return ( gl_FrontFacing ? 1.0 : -1.0 ) * normalize( ( viewMatrix * vec4( w, 0.0 ) ).xyz );
   }
+#endif
+  return n;
+}
+vec3 hlProbeIrradiance( const in vec3 probe[ 9 ], const in vec3 n ) { return getLightProbeIrradiance( probe, hlSky( n ) ); }
+#ifdef getLightProbeIrradiance
+#undef getLightProbeIrradiance
+#endif
+#define getLightProbeIrradiance( probe, n ) hlProbeIrradiance( probe, n )
+#ifdef USE_ENVMAP
+vec3 hlIBLIrradiance( const in vec3 n ) { return getIBLIrradiance( hlSky( n ) ); }
+#ifdef getIBLIrradiance
+#undef getIBLIrradiance
+#endif
+#define getIBLIrradiance( n ) hlIBLIrradiance( n )
 #endif`;
 
 const AO = `
 #ifdef USE_AOMAP
+{
   vec3 hlBake = texture2D( aoMap, vAoMapUv ).rgb;
   // (contact occlusion, B: into the indirect diffuse as R already went)
   reflectedLight.indirectDiffuse *= hlBake.b;
   // (sky visibility, G: the reflection of an environment the point cannot see)
   reflectedLight.indirectSpecular *= mix( 1.0, hlBake.g, uHlSky );
+}
 #endif`;
 
-export function hullLightShader({ fragmentShader }, { bent = false, chunks = {} } = {}) {
-  let fs = fragmentShader;
-  const swapped = { pars: false, ao: false, probe: false, ibl: false };
-  if (!fs.includes('#include <aomap_fragment>') || !fs.includes('#include <lights_fragment_begin>')) return { fragmentShader: fs, swapped };
-  fs = fs.replace('#include <common>', `#include <common>\n${bent ? '#define HULL_BENT\n' : ''}${PARS}`);
-  swapped.pars = true;
-  fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
-  swapped.ao = true;
-  // (three's chunks are inlined here, so the sky's two lookups read the bent normal in place of the surface's)
-  const begin = (chunks.lights_fragment_begin ?? '').replace('getLightProbeIrradiance( lightProbe, geometryNormal )', 'getLightProbeIrradiance( lightProbe, hlSkyNormal )');
-  if (begin.includes('hlSkyNormal')) {
-    fs = fs.replace('#include <lights_fragment_begin>', `${BENT}\n${begin}`);
-    swapped.probe = true;
-  }
-  const maps = (chunks.lights_fragment_maps ?? '').replace('getIBLIrradiance( geometryNormal )', 'getIBLIrradiance( hlSkyNormal )');
-  if (swapped.probe && maps.includes('hlSkyNormal') && fs.includes('#include <lights_fragment_maps>')) {
-    fs = fs.replace('#include <lights_fragment_maps>', maps);
-    swapped.ibl = true;
-  }
-  return { fragmentShader: fs, swapped };
-}
+const NEEDS = ['#include <common>', '#include <lights_pars_begin>', '#include <aomap_fragment>'];
 
+export function hullLightShader({ fragmentShader }, { bent = false } = {}) {
+  const swapped = { pars: false, ao: false, sky: false };
+  if (!NEEDS.every((n) => fragmentShader.includes(n))) return { fragmentShader, swapped };
+  const fs = fragmentShader
+    .replace('#include <common>', `#include <common>\n${bent ? '#define HULL_BENT\n' : ''}${PARS}`)
+    .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${WRAP}`)
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
+  return { fragmentShader: fs, swapped: { pars: true, ao: true, sky: true } };
+}

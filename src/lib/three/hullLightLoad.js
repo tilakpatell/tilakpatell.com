@@ -17,7 +17,7 @@
 //   applyHullLight(root, { level, sheet, mapOf }) → root   (`sheet` and `mapOf` for a test; by default the
 //     committed sheet and the published map, the site's copy where the bucket can't be reached)
 //   plateWithoutVertexAO(geometry) → a geometry sharing everything but `_ao`
-import { BufferGeometry, ImageBitmapLoader, NoColorSpace, ShaderChunk, Texture } from 'three';
+import { BufferGeometry, ImageBitmapLoader, NoColorSpace, Texture } from 'three';
 import { detailLevel } from '../detail';
 import { HULL_LIGHT, bakeFits, hullLightFiles } from './hullLight';
 import { HULL_LIGHT_SHADE, hullLightShader } from './hullLightShader';
@@ -63,7 +63,7 @@ function teachBake(material, bent) {
   const key = material.customProgramCacheKey;
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
-    const out = hullLightShader(sh, { bent: !!bent, chunks: ShaderChunk });
+    const out = hullLightShader(sh, { bent: !!bent });
     if (!out.swapped.ao) return;
     Object.assign(sh.uniforms, uniforms);
     sh.fragmentShader = out.fragmentShader;
