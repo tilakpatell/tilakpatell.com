@@ -10,6 +10,7 @@ describe('the plan', () => {
   it('takes some of it by name, and refuses a name it does not know', () => {
     expect(plan({ surfaces: ['esc-map'], hands: ['touch'] }).length).toBe(2);
     expect(() => plan({ surfaces: ['nowhere'] })).toThrow(/nowhere/);
+    expect(plan().length).toBe(15);
   });
 });
 

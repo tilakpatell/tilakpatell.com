@@ -5,7 +5,7 @@
 //   plan({ surfaces, hands }) → the jobs asked for, in order; throws on a name it does not know
 //   tally(rows) → { surface: { hand: { ok, finding, absent } } }
 //   markdown(rows) → a table a surface: the hand and size, the rule, the verdict, what was found, a note
-export const SURFACES = ['esc-map'];
+export const SURFACES = ['esc-map', 'shell-map', 'shell-classic'];
 const HAND_SIZES = [
   ['keys', 'desk'],
   ['xbox', 'desk'],

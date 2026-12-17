@@ -16,6 +16,22 @@ import { launch, openPage } from './lib/game-ui-walk/open.mjs';
 import { markdown, plan, tally } from './lib/game-ui-walk/report.mjs';
 import { wordsTable } from './lib/game-ui-walk/rules.mjs';
 import { keysWalk, padWalk, touchWalk, words } from './lib/game-ui-walk/surfaces/esc-menu.mjs';
+import { sheetWalk } from './lib/game-ui-walk/surfaces/shell.mjs';
+
+// the shell's sheets over a place, each by the hand: rows of every sheet in turn, the page reloaded between none
+const sheets = (names) => async (page, ctx) => {
+  const hand = ctx.hand === 'xbox' || ctx.hand === 'dualsense' ? 'pad' : ctx.hand;
+  const family = ctx.hand === 'dualsense' ? 'playstation' : ctx.hand === 'xbox' ? 'xbox' : 'generic';
+  const rows = [];
+  for (const n of names) {
+    const r = await sheetWalk(page, ctx, n, { hand, family });
+    rows.push(...r.rows.map((x) => ({ ...x, value: x.value })));
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(500);
+  }
+  return { rows };
+};
+const SHEET_HANDS = (names) => ({ keys: sheets(names), xbox: sheets(names), dualsense: sheets(names), touch: sheets(names) });
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -33,6 +49,19 @@ const SURFACE = {
     ready: (page) => page.waitForFunction(() => window.__universeDebug?.state?.ship && !window.__universeDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
     walk: { keys: keysWalk, xbox: (p, c) => padWalk(p, c, 'xbox'), dualsense: (p, c) => padWalk(p, c, 'playstation'), touch: touchWalk },
   },
+  'shell-map': {
+    route: '#/universe',
+    place: 'the universe map, in quiet flight',
+    ready: (page) => page.waitForFunction(() => window.__universeDebug?.state?.ship && !window.__universeDebug.state.jump && document.querySelector('.hud-pause-chip'), null, { timeout: 400000, polling: 500 }),
+    walk: SHEET_HANDS(['guide', 'palette']),
+  },
+  'shell-classic': {
+    route: '#/home',
+    store: { 'tp-start': '"classic"' },
+    place: 'a Classic page (#/home)',
+    ready: (page) => page.waitForSelector('.settings-gear, button[aria-label="Settings"]', { timeout: 120000 }),
+    walk: SHEET_HANDS(['settings', 'guide', 'palette']),
+  },
 };
 
 const rows = [];
@@ -44,14 +73,14 @@ try {
     const s = SURFACE[job.surface];
     const ctx = { surface: job.surface, place: s.place, hand: job.hand, size: job.size };
     const t0 = Date.now();
-    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route });
+    const { page, ctx: bctx, errors } = await openPage(browser, { hand: job.hand, size: job.size, route: s.route, store: s.store });
     try {
       await s.ready(page);
       await page.waitForTimeout(2500);
       const shut = await words(page, s.place);
       const r = await s.walk[job.hand](page, ctx);
       rows.push(...r.rows);
-      if (job.hand === 'keys') {
+      if (job.hand === 'keys' && job.surface === 'esc-map') {
         await page.keyboard.press('Escape');
         await page.waitForTimeout(800);
         said.push(...shut, ...(await words(page, s.place)));
