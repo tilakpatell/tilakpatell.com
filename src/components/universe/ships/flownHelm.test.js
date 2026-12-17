@@ -125,13 +125,22 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     expect(out.throttle).toBe(0.9);
   });
 
-  it('keeps a clock of its own, stepping the ship once a call', () => {
+  it('keeps a clock of its own, the map’s whole frame, to a second at most', () => {
     const helm = createFlownHelm();
     helm.drive({ turn: 0, climb: 0, throttle: 0 }, 0.05);
     helm.drive({ turn: 0, climb: 0, throttle: 0 }, 0.025);
     expect(helm.now).toBeCloseTo(0.075, 12);
-    // (a long frame is cut as the tour cuts it)
     helm.drive({ turn: 0, climb: 0, throttle: 0 }, 3);
-    expect(helm.now).toBeCloseTo(0.175, 12);
+    expect(helm.now).toBeCloseTo(1.075, 12);
+  });
+
+  it('builds her turn over a slow device’s long frames as over short ones', () => {
+    const quick = createFlownHelm();
+    const { timeToTurn } = quick.holder.ship().helm;
+    const a = run(quick, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 1 / 60).motion.yawRate;
+    release('destroyer');
+    const slow = createFlownHelm();
+    const b = run(slow, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 0.8).motion.yawRate;
+    expect(b).toBeCloseTo(a, 3);
   });
 });

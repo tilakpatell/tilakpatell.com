@@ -18,7 +18,9 @@
 //     while they stay where they were after a course was set elsewhere (the bridge, the officer),
 //     that course is followed and `throttle` is its throttle. motion: the ship's { yawRate, pitchRate }
 //     (radians a second, helm.js's), stepped here once a call on the helm's own clock.
-//   helm.now → that clock, seconds (a frame longer than MAX_DT is cut to it, as the tour cuts it)
+//   helm.now → that clock, seconds: the map's whole frame, stepped in pieces of MAX_DT at most (the map
+//     moves her on the whole frame, so her turn must build over it too, a slow device's long frames
+//     included), and no frame past MAX_FRAME
 //   helm.holder → the hull's holder
 
 import { HULLS } from '../../../data/hulls';
@@ -27,6 +29,7 @@ import { createShip } from '../../../lib/capital/orders';
 import { destroyerBatteries } from '../../../runtime/imperial/capital/destroyerGuns';
 
 export const MAX_DT = 0.1;
+export const MAX_FRAME = 1;
 const EPS = 1e-6;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0));
 const same = (a, b) => Boolean(a && b) && Math.abs(a.yaw - b.yaw) < EPS && Math.abs(a.pitch - b.pitch) < EPS && Math.abs(a.throttle - b.throttle) < EPS;
@@ -50,7 +53,9 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
     holder,
     get now() { return now; },
     drive(input, dt, { agility = 1 } = {}) {
-      const t = Math.min(Math.max(0, Number(dt) || 0), MAX_DT);
+      let left = Math.min(Math.max(0, Number(dt) || 0), MAX_FRAME);
+      const t = Math.min(left, MAX_DT);
+      left -= t;
       now += t;
       const want = wheelOf(input, Math.max(0, Number(agility) || 0));
       const course = holder.ship().course;
@@ -63,7 +68,13 @@ export function createFlownHelm({ hull = 'destroyer', holder = flown(hull, destr
         if (!same(want, course)) holder.give({ type: 'course', by: 'player', station: 'command', ...want }, now);
         given = want;
       }
-      const ship = holder.step(t, now);
+      let ship = holder.step(t, now);
+      while (left > 1e-9) {
+        const piece = Math.min(left, MAX_DT);
+        left -= piece;
+        now += piece;
+        ship = holder.step(piece, now);
+      }
       return { motion: ship.motion, throttle: given ? input?.throttle ?? 0 : ship.course.throttle, ship };
     },
   };
