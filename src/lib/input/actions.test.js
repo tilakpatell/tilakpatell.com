@@ -66,6 +66,7 @@ describe('the table', () => {
         for (const p of a.pad) expect(PAD_INPUTS, `${f}.${a.id}: ${p}`).toContain(p);
         expect(a.touch === null || typeof a.touch === 'string').toBe(true);
         if ('mouse' in a) expect(MOUSE).toContain(a.mouse);
+        if ('with' in a) expect(PAD_INPUTS).toContain(a.with);
         expect(Array.isArray(a.unread)).toBe(true);
         for (const h of a.unread) expect(['keys', 'pad', 'touch'], `${f}.${a.id}`).toContain(h);
         if (a.unread.includes('pad')) expect(a.pad.length, `${f}.${a.id}: an unread pad names a button`).toBeGreaterThan(0);

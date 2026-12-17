@@ -66,7 +66,9 @@ export function capOf(fight, id, { hand = padInUse() ? 'pad' : 'keys', bindings 
   const bound = bindings?.[id] ?? a;
   if (hand === 'pad') {
     const first = bound.pad[0];
-    return first ? (BUTTON_CAPS[family] ?? BUTTON_CAPS.generic)[first] : null;
+    const caps = BUTTON_CAPS[family] ?? BUTTON_CAPS.generic;
+    // (a chord shows both: 'LB+B')
+    return first ? (a.with ? `${caps[a.with]}+${caps[first]}` : caps[first]) : null;
   }
   const first = bound.keys[0];
   return first ? keyLegend(first, layout, learnt) : null;

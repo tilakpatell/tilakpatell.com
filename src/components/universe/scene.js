@@ -301,6 +301,7 @@ import { createPilotRadio } from './npcs/radio';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { bindingsOf } from '../../lib/input/remap';
 import { pressOf } from '../../lib/input/press';
+import { createChord } from '../../lib/input/chord';
 import { loadHands } from '../../lib/input/store';
 import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
@@ -1002,6 +1003,7 @@ export async function create(canvas, ctx) {
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
   const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
+  const padChord = createChord(); // (LB held with B or X: lib/input/chord.js)
   const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
   const cargo = createCargo({ reduced, spaceT: () => state.spaceT, find: (name) => map.getObjectByName(name), group: map, tier, mk: () => mkOf(state.tiers), shown: () => spaceBudget.thingKinds?.rocks, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
@@ -2960,6 +2962,8 @@ export async function create(canvas, ctx) {
       ctx.invalidate();
     } else if (does === 'weapon') pickWeapon('next');
     else if (does === 'power') power('primary');
+    else if (does === 'ultimate') power('ultimate');
+    else if (does === 'planetPower') planetPower();
     else if (does === 'jump') jumpKey();
     else if (does === 'scan') scan();
     else if (does === 'seat') vKey();
@@ -5321,6 +5325,9 @@ export async function create(canvas, ctx) {
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
     padRead = readPad();
+    // (the LB chord: B with LB held the big power, X the planet's; LB's tap the last target, on its release: lib/input/chord.js)
+    const chordNow = padChord.step(padRead);
+    padRead = chordNow.reading;
     const canHail = !state.jump && !state.auto && !approach && !docking && !gunTake && !state.held && !crossing && !state.at && state.view !== 'map' && !document.hidden && document.hasFocus();
     const radio = pilotRadio.step(padRead, npcs?.live ?? [], state.ship, solidsNow, canHail);
     radioHint = radio.hint;
@@ -5338,6 +5345,7 @@ export async function create(canvas, ctx) {
       padRead = { ...padRead, a: false, x: false, y: false, lt: false, ltv: 0, rt: false, rtv: 0 };
     }
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    for (const does of chordNow.says) padDo(does);
     // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
     const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
     if (rbSays) targetSays(rbSays);

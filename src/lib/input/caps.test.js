@@ -70,6 +70,11 @@ describe('what a prompt shows', () => {
     }
   });
 
+  it('shows both buttons of a chord', () => {
+    expect(capOf('flight', 'ultimate', { hand: 'pad', family: 'xbox' })).toBe('LB+B');
+    expect(capOf('flight', 'planetPower', { hand: 'pad', family: 'playstation' })).toBe('L1+□');
+  });
+
   it('on a PlayStation pad is its own legend', () => {
     expect(capOf('flight', 'boost', { hand: 'pad', family: 'playstation' })).toBe('✕');
     expect(capOf('flight', 'fire', { hand: 'pad', family: 'playstation' })).toBe('R2');
@@ -84,7 +89,7 @@ describe('what a prompt shows', () => {
   it('is nothing by touch (the control is its own prompt), and nothing for a hand an action has not', () => {
     expect(capOf('flight', 'boost', { hand: 'touch' })).toBe(null);
     expect(capOf('helm', 'target', { hand: 'pad', family: 'xbox' })).toBe(null); // (the grammar’s RB, not read aboard yet)
-    expect(capOf('flight', 'weapon1', { hand: 'pad', family: 'xbox' })).toBe(null);
+    expect(capOf('flight', 'weapon1', { hand: 'pad', family: 'xbox' })).toBe(null); // (no button: the cycle picks)
     expect(capOf('duel', 'guard', { hand: 'keys' })).toBe(null); // (the right button alone, today)
     expect(capOf('flight', 'nothing', { hand: 'keys' })).toBe(null);
   });

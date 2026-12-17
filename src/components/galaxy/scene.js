@@ -118,6 +118,7 @@ import { readPad } from '../games/pad';
 import { padInUse, setPadInUse } from '../../lib/padInUse';
 import { bindingsOf } from '../../lib/input/remap';
 import { pressOf } from '../../lib/input/press';
+import { createChord } from '../../lib/input/chord';
 import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
@@ -1125,6 +1126,7 @@ export async function create(canvas, ctx) {
   const targetKey = createTargetButton(targetSays);
   const touchTarget = createTargetButton(targetSays);
   const rbHold = targetMem();
+  const padChord = createChord(); // (LB held with B: lib/input/chord.js)
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1134,6 +1136,7 @@ export async function create(canvas, ctx) {
     } else if (does === 'weapon') pickWeapon('next');
     else if (does === 'cell' || does === 'pack') aids.press(does === 'cell' ? 'cells' : 'ammo');
     else if (does === 'power') power('primary');
+    else if (does === 'ultimate') power('ultimate'); // (B with LB held: lib/input/chord.js; the galaxy has no planet's power)
     else if (does === 'jump') jumpKey();
     else if (does === 'map') emit({ type: 'map' });
     else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
@@ -2028,7 +2031,11 @@ export async function create(canvas, ctx) {
     // a controller, read once a flying frame: its presses with the galaxy's meanings (galaxy/pad.js), as their
     // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
     padRead = readPad();
+    // (the LB chord: B with LB held the big power; LB's tap the last target, on its release: lib/input/chord.js)
+    const chordNow = padChord.step(padRead);
+    padRead = chordNow.reading;
     for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    for (const does of chordNow.says) padDo(does);
     // (RB: a tap the next target, on its release; held, what's on you: controls.js's holdTap)
     const rbSays = holdTap(rbHold, Boolean(padRead?.rb), dt);
     if (rbSays) targetSays(rbSays);

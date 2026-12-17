@@ -23,6 +23,8 @@
 //   change  whether the visitor may change it (the way out, Escape, may not)
 //   maps    where it is not on both flight maps: ['universe'] or ['galaxy']
 //   mouse   where a mouse works it too: 'left', 'right' (its buttons) or 'move'
+//   with    a pad button held with the action's own, a chord: 'lb' for the big
+//           power and the planet's (chord.js); a prompt shows both
 //   unread  the hands the table names that the code does not read yet: ['pad'] where a
 //           fight's controller is the grammar's default (the manager's ruling on #3001,
 //           7800038382) and no code reads a pad there
@@ -81,8 +83,9 @@ const FLIGHT = [
   act('weapon2', 'Second weapon', 'press', ['Digit2'], []),
   act('weapon3', 'Third weapon', 'press', ['Digit3'], []),
   act('power', 'Crew power', 'press', ['KeyG'], ['b'], 'fc-power'),
-  act('ultimate', 'Big power', 'press', ['KeyX'], [], 'fc-power'),
-  act('planetPower', 'Planet power', 'press', ['KeyB'], [], null, { maps: ['universe'] }),
+  // (B and X with LB held: lib/input/chord.js)
+  act('ultimate', 'Big power', 'press', ['KeyX'], ['b'], 'fc-power', { with: 'lb' }),
+  act('planetPower', 'Planet power', 'press', ['KeyB'], ['x'], null, { maps: ['universe'], with: 'lb' }),
   // (E or Enter: land, board, dock, go in, take a pod, work a thing; the pad's X: cargo/padAct.js)
   act('act', 'Go in or land', 'press', ['KeyE', 'Enter'], ['x'], 'hud-prompt'),
   act('jump', 'Jump', 'press', ['KeyJ'], ['up'], 'universe-jump'),

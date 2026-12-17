@@ -16,7 +16,7 @@
 //     is left out
 //   reset(changes, fight, id?) → new changes, the one action or the whole fight back to its defaults
 //   clash(bindings, fight) → [{ hand, input, actions: [id, id…] }]: two actions or more of one fight
-//     on one key or button, where they can both be in force (on a map they share)
+//     on one key or button (a chord, 'lb+b', apart from its button alone), where they can both be in force (on a map they share)
 //   writeStore(changes) → { v, fights }; readStore(raw) → changes, or {} for anything it cannot read
 
 import { FIGHTS, PAD_INPUTS, actionOf, actionsOf, isKeyCode } from './actions';
@@ -87,7 +87,11 @@ export function clash(bindings, fight) {
   const found = [];
   for (const hand of ['keys', 'pad']) {
     const on = new Map();
-    for (const a of actionsOf(fight)) for (const input of bindings[a.id]?.[hand] ?? []) on.set(input, [...(on.get(input) ?? []), a]);
+    // (a chord is its own input: B with LB held is not B)
+    for (const a of actionsOf(fight)) for (const b of bindings[a.id]?.[hand] ?? []) {
+      const input = hand === 'pad' && a.with ? `${a.with}+${b}` : b;
+      on.set(input, [...(on.get(input) ?? []), a]);
+    }
     for (const [input, list] of on) {
       if (list.length < 2) continue;
       const together = list.filter((a) => list.some((b) => b !== a && share(a, b)));

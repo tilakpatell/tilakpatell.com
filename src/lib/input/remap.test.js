@@ -78,6 +78,13 @@ describe('a clash', () => {
     expect(clash(bindingsOf('flight', changes), 'flight')).toContainEqual({ hand: 'pad', input: 'rt', actions: ['fire', 'weapon'] });
   });
 
+  it('tells a chord from its button alone', () => {
+    // (the crew’s power is B, the big one LB with B: no clash)
+    expect(clash(defaults('flight'), 'flight').map((c) => c.input)).not.toContain('b');
+    const b = bindingsOf('flight', rebind({}, 'flight', 'weapon', 'pad', ['b']));
+    expect(clash(b, 'flight')).toContainEqual({ hand: 'pad', input: 'b', actions: ['weapon', 'power'] });
+  });
+
   it('is found across the maps when one of the two is on both', () => {
     // (two actions share a key only where their maps differ: the scan is the universe map’s, the gate home on both)
     const scan = actionOf('flight', 'scan');
