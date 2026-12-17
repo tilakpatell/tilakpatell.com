@@ -167,6 +167,15 @@ describe('the flight HUD’s writer', () => {
     again();
     expect([mates[0].n, mates[0].at['data-on'], $.lock.at['data-tough'], $.lock.at['--hp'], root.at['data-static']]).toEqual([before, true, true, '0.667', true]);
   });
+  it('marks the way’s tag hushed while the pick’s tag stands by the reticle (one tag at the sight)', () => {
+    const { $, f, again } = setUp();
+    Object.assign(f.nav, { on: true, x: 740, y: 460, z: 30, r: 40, way: false, name: 'Selix', dist: 5, text: null, hush: true });
+    again();
+    expect([$.nav.at['data-hush'], $['nav-name'].at.text]).toEqual([true, 'Selix']);
+    f.nav.hush = false;
+    again();
+    expect($.nav.at['data-hush']).toBe(false);
+  });
   it('writes only what changed: none for the same record, five a frame with a lock held', () => {
     const { $, f, again } = setUp();
     const n = total;

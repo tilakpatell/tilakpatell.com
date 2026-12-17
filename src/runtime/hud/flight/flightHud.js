@@ -321,6 +321,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       flag(e.pod, 'data-on', f.pod.on);
       if (f.pod.on) {
         text(e.podName, f.pod.name);
+        flag(e.pod, 'data-hush', Boolean(f.pod.hush));
         mark(e.pod, f.pod, f.rect, false);
         // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
         const off = !onScreen(f.pod, f.rect);
@@ -347,6 +348,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       if (nav.on) {
         mark(e.nav, nav, f.rect, true);
         flag(e.nav, 'data-way', nav.way);
+        flag(e.nav, 'data-hush', Boolean(nav.hush)); // (one tag at the sight: frame.js's hushTags; flight.css hides its tag)
         text(e.navName, nav.name);
         dist(e.navDist, nav);
       }

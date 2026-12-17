@@ -266,6 +266,9 @@
 :where(.universe-hud) .universe-lock-name { font-family: var(--font-sans); font-weight: 600; }
 :where(.universe-hud) .universe-lock-dist { font-weight: 500; color: rgb(255 255 255 / 0.78); }
 :where(.universe-hud) .universe-lock-dist:empty { display: none; }
+/* one tag at the sight (the combat UI's design, §4.1): while the pick's tag stands by the reticle, the way's name and
+   range and the pod's name there are hushed, their marks kept (frame.js's hushTags, the writer's data-hush) */
+:where(.universe-hud) :is(.universe-nav, .universe-pod)[data-hush] :is(.universe-nav-name, .universe-nav-dist, .universe-pod-name) { visibility: hidden; }
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
 :where(.universe-hud) .universe-mate-name,
