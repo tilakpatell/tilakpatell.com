@@ -16,6 +16,8 @@ The Curve Rift on the universe map supplies the painted face for Rick’s jumps,
 
 After changing the shader, run `node scripts/rick-portal-nodes.mjs` and `node scripts/bake-rick-portal.mjs` from the repository root. The first regenerates the TSL face. The second renders the reference phase at time zero to a transparent WebP in headless Chromium. Set `CHROMIUM` to the browser executable if it is installed outside Playwright. Compare the classic and node materials with `node scripts/twin-parity.mjs figures:portal`.
 
+The portals in the game are shot by `scripts/ships/portal-shot.mjs` (the dev server’s hooks, the machine’s graphics chip, 3840 × 2160 at a quality level): Rick’s gun fired and flown through, the cruiser’s jump, the Curve Rift’s crossing and the portal home, each a frame at set moments with every frame’s time beside them.
+
 For a hand-over from the map, `src/components/universe/sectorPortals.js` supplies the projected centre, both rim axes, clock, seed, spin and current effects. The axes preserve the face’s angle, proportions and handedness. `src/components/hyperspace3d/crossingScene.js` picks up the clock and `crossingRift.js` samples the light face at that projection. Preserve that state across a cut so the arms meet at the same point. The full-screen tunnel runs its own camera and encounter between the two mouths.
 
 ![The shared portal face on the hero, in a jump, in the Curve, on the universe map, in C-137 and at the tunnel hand-over](../superpowers/evidence/great-portals/rick-portal-faces.webp)
