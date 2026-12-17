@@ -244,6 +244,24 @@ def in_first(p, pad=0.0):
     return FIRST[0] - pad <= p[0] <= FIRST[2] + pad and FIRST[1] - pad <= p[1] <= FIRST[3] + pad
 
 
+def _vn(x, z, cell, seed):
+    gx, gz = x / cell, z / cell
+    ix, iz = math.floor(gx), math.floor(gz)
+    fx, fz = gx - ix, gz - iz
+    sx, sz = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+    h = lambda i, j: random.Random(f'{SEED}:{seed}:{i}:{j}').random()
+    return (h(ix, iz) * (1 - sx) + h(ix + 1, iz) * sx) * (1 - sz) + (h(ix, iz + 1) * (1 - sx) + h(ix + 1, iz + 1) * sx) * sz
+
+
+def open_sand(x, z):
+    """How likely a lot in the rest of the town is left as open sand (film, the overlook: clusters of
+    houses with sand between, thinning to the edge): 0 in the old quarter's heart, up to 0.85 at the edge."""
+    r = math.hypot(x - WRECK[0], z - WRECK[1]) / max(edge_radius(x, z), 1)
+    n = _vn(x, z, 110.0, 'sand') * 0.65 + _vn(x, z, 45.0, 'sand2') * 0.35
+    base = max(0.0, (r - 0.25) / 0.75)
+    return max(0.0, min(0.9, base * 0.75 + (n - 0.45) * 1.3 * (0.4 + base)))
+
+
 def edge_radius(x, z):
     """The town's ragged edge, by direction from the wreck: 470 to 640 m (ours)."""
     t = math.atan2(z - WRECK[1], x - WRECK[0])
@@ -333,7 +351,7 @@ def frontage(town, st, side, rng_key, district, dense=1.0, back=0.4, walls=0.0, 
     first_only = True if district == 'first' else False
     while t < end - 3:
         rng = random.Random(f'{SEED}:{rng_key}:{side}:{t:.1f}')
-        if rng.random() > dense:
+        if rng.random() > dense or (district == 'rest' and rng.random() < open_sand(*line.at(t))):
             t += rng.uniform(4, 10)
             continue
         if rng.random() < 0.12:                     # an alley between houses
@@ -444,8 +462,10 @@ def first_district(town):
 
     # squares nothing is built on
     plaza = [(-15, 26), (24, 24), (29, 38), (22, 48.5), (-12, 49.5), (-19, 37)]
-    market = [(12, -19), (54, -21), (60.5, -4), (57.5, 0.5), (16, 0.5), (12.5, -6)]
-    market_n = [(14, 7.5), (57, 7.5), (56, 21), (17, 22.5)]
+    # the market: a strip of stalls 15 m deep along the main street's east side (film, Special
+    # Edition: stalls and awnings line the street), its shops behind; not an open square
+    market = [(11.5, -18), (28.5, -19), (29.5, 0.5), (14.5, 0.5), (11.8, -6)]
+    market_n = [(13.5, 7.5), (29.5, 7.5), (29.5, 21), (16, 22.5)]
     town.keep_polys += [plaza, market, market_n]
     town.squares = [dict(name='cantina square', outline=r2(plaza)), dict(name='market', outline=r2(market)), dict(name='market north', outline=r2(market_n))]
 
@@ -480,8 +500,8 @@ def first_district(town):
         dict(name='cantina door', at=[10.5, 49.6], facing=180.0),
         dict(name='cantina wing door', at=[-13.0, 48.9], facing=180.0),
         dict(name='checkpoint', at=[-0.5, -47.0], facing=200.0),
-        dict(name='market', at=[34.0, -8.0], facing=0.0),
-        dict(name='market north', at=[36.0, 15.0], facing=180.0),
+        dict(name='market', at=[21.0, -8.0], facing=270.0),
+        dict(name='market north', at=[22.0, 14.0], facing=270.0),
         dict(name='cantina square', at=[5.0, 37.0], facing=0.0),
         dict(name='bay 94 gate', at=[-36.0, 46.0], facing=90.0),
         dict(name='inn door', at=[63.0, 64.6], facing=180.0),
@@ -636,7 +656,7 @@ def infill(town, box, key, district, keep=0.6, step=4.0):
             x += step
             kp = keep
             if district == 'rest':      # thinner towards the edge: open sand between the outer houses (film, the overlook)
-                kp *= min(1.0, max(0.12, 1 - (math.hypot(p[0] - WRECK[0], p[1] - WRECK[1]) - 300) / 320))
+                kp *= 1 - open_sand(*p)
             if rng.random() > kp or occupied(town, p):
                 continue
             if district == 'rest' and (in_first(p, 3) or math.hypot(p[0] - WRECK[0], p[1] - WRECK[1]) > edge_radius(*p) - 10):
@@ -738,8 +758,8 @@ def main(argv=None):
     # cameras (heights are above the ground under the eye and the target; grey.py and the
     # renders put them on the ground)
     cams = [
-        dict(name='street', eye=[0.6, 1.7, -25.0], look=[8.5, 3.2, 50.0], mm=28, above_ground=True,
-             note='1.7 m over the main street south of the market, down the street to the cantina; the market on the right'),
+        dict(name='street', eye=[3.2, 1.7, -8.0], look=[8.0, 3.2, 50.0], mm=28, above_ground=True,
+             note='1.7 m over the main street by the market, down the street to the cantina 58 m away; the market on the right'),
         dict(name='town', eye=[WRECK[0] + 900 * math.sin(math.radians(152)), 120.0, WRECK[1] + 900 * math.cos(math.radians(152))],
              look=[WRECK[0] + 40, 0.0, WRECK[1] - 60], mm=35, above_ground=True,
              note='from a rise 120 m up, 900 m south-south-east of the wreck, the first district in front'),

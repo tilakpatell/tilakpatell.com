@@ -18,8 +18,8 @@ FALL = 1 / 200.0
 NEAR = (-140.0, -120.0, 140.0, 140.0)
 NEAR_STEP = 0.3
 TOWN_STEP = 4.0
-FAR_STEP = 100.0
-FAR_R = 15000.0
+FAR_STEP = 200.0
+FAR_R = 60000.0          # past the horizon from 120 m up (39 km)
 
 
 def _hash(ix, iz, seed):
@@ -54,7 +54,8 @@ class Ground:
     def base(self, x, z, fine=True):
         x = np.asarray(x, dtype=np.float64)
         z = np.asarray(z, dtype=np.float64)
-        y = FALL * math.sqrt(0.5) * (x - z)
+        u = (x - z) * math.sqrt(0.5)
+        y = FALL * 3000.0 * np.tanh(u / 3000.0)        # the fall eases out beyond 3 km, so the far plain stays level
         for cell, amp, seed in BANDS:
             if not fine and cell < 4 * TOWN_STEP / 2:
                 continue
@@ -71,7 +72,7 @@ class Ground:
             if np.min(d) > b['radius'] + 1:
                 continue
             floor = float(self.base(cx, cz)) - b['depth']
-            y = np.where(d < b['radius'] + 0.6, floor + 0.02 * value_noise(x, z, 1.5, 41), y)
+            y = np.where(d < b['radius'] + 0.2, floor + 0.02 * value_noise(x, z, 1.5, 41), y)
         return float(y) if np.ndim(y) == 0 else y
 
     def grid(self, x0, z0, x1, z1, step, fine, hole=None):
@@ -102,12 +103,12 @@ class Ground:
     def meshes(self):
         wx, wz = self.wreck
         s = TOWN_STEP
-        tx0, tz0 = math.floor((wx - 800) / s) * s, math.floor((wz - 800) / s) * s
-        tx1, tz1 = tx0 + 1600 + 2 * s, tz0 + 1600 + 2 * s
         f = FAR_STEP
+        tx0, tz0 = math.floor((wx - 900) / f) * f, math.floor((wz - 900) / f) * f    # on both grids' steps
+        tx1, tz1 = tx0 + 2000, tz0 + 2000
         fx0, fz0 = math.floor((wx - FAR_R) / f) * f, math.floor((wz - FAR_R) / f) * f
         return {
             'near': self.grid(*NEAR, NEAR_STEP, True),
             'town': self.grid(tx0, tz0, tx1, tz1, s, False, hole=NEAR),
-            'far': self.grid(fx0, fz0, fx0 + 2 * FAR_R, fz0 + 2 * FAR_R, f, False, hole=(tx0 + f, tz0 + f, tx1 - f, tz1 - f)),
+            'far': self.grid(fx0, fz0, fx0 + 2 * FAR_R, fz0 + 2 * FAR_R, f, False, hole=(tx0, tz0, tx1, tz1)),
         }

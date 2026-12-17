@@ -50,6 +50,21 @@ def weather_module(master, name):
 render.weather_module = weather_module
 
 
+def one_render_prim(text):
+    """The stage tools' top layer defines /Render and then has a second 'over' of it in the same
+    layer, which USD 26.05 refuses (duplicate prim). Put the product and vars inside the settings."""
+    i = text.find('over "Render"')
+    if i < 0:
+        return text
+    head, tail = text[:i], text[i:]
+    a = tail.index('over "frame"')
+    a = tail.index('{', a) + 1
+    b = tail.rindex('}', 0, tail.rindex('}'))
+    inner = tail[a:b]
+    key = 'rel products = </Render/frame/product>\n'
+    return head.replace(key, key + inner, 1)
+
+
 def view_for(eye, look, mm, width, height, above):
     import numpy as np
     eye, look = np.asarray(eye, float), np.asarray(look, float)
@@ -95,14 +110,21 @@ def main(argv=None):
         f.write('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n'
                 f'        @{rel(a.usd)}@,\n        @{rel(os.path.join(MASTER, "sky", "sky.usd"))}@\n    ]\n)\n')
     with open(os.path.join(out, 'render.usda'), 'w', newline='\n') as f:
-        f.write(render.top_layer('stage.usda', a.camera, a.light, w, h))
+        f.write(one_render_prim(render.top_layer('stage.usda', a.camera, a.light, w, h)))
     exr = os.path.join(out, 'frame.exr')
     cmd = [os.path.join(render.HOUDINI_BIN, 'husk.exe'), '--renderer', 'BRAY_HdKarmaXPU', '--settings', '/Render/frame',
            '--pixel-samples', str(a.spp), '--frame', '1', '--frame-count', '1', '--output', exr, '--verbose', '2',
            '--make-output-path', 'render.usda']
-    env = dict(os.environ, HOUDINI_MAXTHREADS='4', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
+    # QUEUE.md: a job that lives on the card, one processor thread, below normal, may start whatever the
+    # processor says; the card's memory, its use and the PC's memory must still allow it
+    env = dict(os.environ, HOUDINI_MAXTHREADS='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     minutes = max(2, round(w * h * a.spp / (1920 * 1080 * 64) * 4))
-    render.wait_until_ready(LOG)
+    while True:
+        ok, bad = render.ready({k: v for k, v in render.machine_state().items() if k != 'cpu'})
+        if ok:
+            break
+        LOG('waiting for the card: ' + '; '.join(bad))
+        time.sleep(90)
     t0 = time.time()
     with gpulock.held('tat-town', f'town grey {a.camera} {a.light} {w}x{h} {a.spp}spp', minutes, log=LOG):
         with open(os.path.join(out, 'husk.log'), 'w') as lg:

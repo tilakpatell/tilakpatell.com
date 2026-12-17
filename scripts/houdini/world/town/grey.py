@@ -310,7 +310,7 @@ def main(argv=None):
     for b in plan['bays']:
         cx, cz = b['centre']
         R, wall, rim, depth = b['radius'], b.get('wall', 1.5), b.get('rim', 3.0), b['depth']
-        y0 = g.height(cx, cz)
+        y0 = float(g.base(cx, cz))                     # the ground's level, not the pit's floor
         gate = math.radians(b['gate']['facing'])
         half = b['gate']['width'] / 2 / R
         seg = 96
@@ -321,7 +321,7 @@ def main(argv=None):
         for s in range(seg):
             a0, a1 = angs[s], angs[s + 1]
             m.quad(pt(R, a1, lo), pt(R, a0, lo), pt(R, a0, hi), pt(R, a1, hi))                       # inner face
-            m.quad(pt(R + wall, a0, -1.0), pt(R + wall, a1, -1.0), pt(R + wall, a1, hi), pt(R + wall, a0, hi))  # outer
+            m.quad(pt(R + wall, a0, -3.0), pt(R + wall, a1, -3.0), pt(R + wall, a1, hi), pt(R + wall, a0, hi))  # outer
             m.quad(pt(R, a0, hi), pt(R, a1, hi)[::1], pt(R + wall, a1, hi), pt(R + wall, a0, hi))     # top
         for ang in (angs[0], angs[-1]):
             m.quad(pt(R, ang, lo), pt(R + wall, ang, lo), pt(R + wall, ang, hi), pt(R, ang, hi))
@@ -394,7 +394,7 @@ def main(argv=None):
 
     # the 1.8 m person, a layer that can be hidden
     scale = UsdGeom.Xform.Define(st, '/World/Scale')
-    for name, (px, pz, face) in {'street': (3.4, -12.0, 200.0), 'square': (2.0, 36.0, 170.0)}.items():
+    for name, (px, pz, face) in {'street': (6.2, 3.0, 200.0), 'square': (2.0, 36.0, 170.0)}.items():
         x = UsdGeom.Xform.Define(st, f'/World/Scale/{name}')
         x.GetPrim().GetReferences().AddReference(a.person.replace('\\', '/'))
         x.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(px, g.height(px, pz), -pz))
