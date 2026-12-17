@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FINISH, roleOf } from "./dress.mjs";
+import { CUTS, cutArgs, FINISH, roleOf } from "./dress.mjs";
 
 describe("a soldier’s finishes", () => {
   it("reads what each of build.py’s materials is", () => {
@@ -25,5 +25,25 @@ describe("a soldier’s finishes", () => {
     expect(FINISH.glass.clearcoat).toBe(1);
     expect(FINISH.glass.color.slice(0, 3).every((c) => c < 0.02)).toBe(true);
     expect(FINISH.recess.clearcoat).toBeUndefined();
+  });
+
+  it("cuts for distance at four sizes, each with its maps made smaller", () => {
+    expect(CUTS.map((c) => [c.name, c.triangles, c.maps])).toEqual([
+      ["lod1", 40000, 2048],
+      ["lod2", 15000, 1024],
+      ["lod3", 5000, 512],
+      ["lod4", 1200, 256],
+    ]);
+    const a = cutArgs("in.png.glb", "out/stormtrooper.glb", 88501, CUTS[1]);
+    expect(a.slice(0, 4)).toEqual([
+      "-i",
+      "in.png.glb",
+      "-o",
+      "out/stormtrooper.lod2.glb",
+    ]);
+    expect(a[a.indexOf("-si") + 1]).toBe((15000 / 88501).toFixed(4));
+    expect(a).toContain("-sa"); // (below 40,000 the simplifier must cross the map's seams to get there)
+    expect(a[a.indexOf("-tl") + 1]).toBe("1024");
+    expect(cutArgs("a", "b.glb", 88501, CUTS[0])).not.toContain("-sa");
   });
 });

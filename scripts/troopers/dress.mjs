@@ -32,6 +32,41 @@ export const FINISH = {
 };
 
 // what a material of build.py's is: { maps: <the game material whose maps it wears> | null, finish }
+// gltfpack's packing: meshopt, the maps KTX2 (colour ETC1S, normal and ORM UASTC), normals and materials kept
+const PACK = [
+  "-c",
+  "-kn",
+  "-km",
+  "-tc",
+  "color",
+  "-tu",
+  "normal",
+  "-tu",
+  "attrib",
+  "-tj",
+  "4",
+];
+// the distance cuts (docs/assets/characters.md): about 40k, 15k, 5k and 1.2k triangles, their maps to suit
+export const CUTS = [
+  { name: "lod1", triangles: 40000, maps: 2048 },
+  { name: "lod2", triangles: 15000, maps: 1024 },
+  { name: "lod3", triangles: 5000, maps: 512 },
+  { name: "lod4", triangles: 1200, maps: 256 },
+];
+export function cutArgs(plain, out, triangles, cut) {
+  const args = [
+    "-i",
+    plain,
+    "-o",
+    out.replace(/\.glb$/, `.${cut.name}.glb`),
+    "-si",
+    (cut.triangles / triangles).toFixed(4),
+  ];
+  // (under 40,000 the simplifier stops at the map's seams short of the mark: it is let cross them)
+  if (cut.triangles < 40000) args.push("-sa");
+  return [...args, "-tl", String(cut.maps), ...PACK];
+}
+
 export function roleOf(name) {
   if (name === "Lens_Glass") return { maps: null, finish: "glass" };
   if (name === "Recess_Dark") return { maps: null, finish: "recess" };
@@ -44,7 +79,7 @@ export async function dress(
   meshFile,
   mapsDir,
   out,
-  { gltfpack = null, png = false } = {},
+  { gltfpack = null, png = false, cuts = CUTS } = {},
 ) {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(meshFile);
@@ -106,28 +141,21 @@ export async function dress(
     const exe =
       gltfpack ??
       "C:/Users/tilak/Downloads/BF2_Extract/tools_ext/gltfpack/gltfpack.exe";
-    const r = spawnSync(
-      exe,
-      [
-        "-i",
-        plain,
-        "-o",
-        out,
-        "-c",
-        "-kn",
-        "-km",
-        "-tc",
-        "color",
-        "-tu",
-        "normal",
-        "-tu",
-        "attrib",
-        "-tj",
-        "4",
-      ],
-      { stdio: "inherit" },
+    const pack = (args) => {
+      const r = spawnSync(exe, args, { stdio: "inherit" });
+      if (r.status !== 0) throw new Error(`gltfpack failed (${r.status})`);
+    };
+    pack(["-i", plain, "-o", out, ...PACK]);
+    // the distance cuts, from the same lossless file, each with its maps made smaller
+    const triangles = doc
+      .getRoot()
+      .listMeshes()
+      .flatMap((m) => m.listPrimitives())
+      .reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+    for (const c of cuts) pack(cutArgs(plain, out, triangles, c));
+    said.push(
+      `cuts: ${cuts.map((c) => `${c.name} ${c.triangles}`).join(", ")} (of ${triangles})`,
     );
-    if (r.status !== 0) throw new Error(`gltfpack failed (${r.status})`);
   }
   return said;
 }
