@@ -3080,6 +3080,7 @@ export async function create(canvas, ctx) {
     if (k !== 'boost') takeover();
     held.add(key);
     state.keys[k] = true;
+    if (k === 'boost' && !e.repeat) boostHold.press(); // (a tap between two frames still flips a toggle: lib/input/toggle.js)
     ctx.invalidate();
   };
   // (two keys to one control, Space and Shift to the boost: letting go of

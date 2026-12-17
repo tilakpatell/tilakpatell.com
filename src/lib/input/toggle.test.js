@@ -22,4 +22,22 @@ describe('a hold that may be a toggle', () => {
     h.off();
     expect(h.step(false, true)).toBe(false);
   });
+  it('keeps a press made between two frames, so a quick tap on a slow page still flips it', () => {
+    const h = createHoldToggle();
+    h.press(); // (a key down and up again before the frame looked)
+    expect(h.step(false, true)).toBe(true);
+    expect(h.step(false, true)).toBe(true);
+    h.press();
+    expect(h.step(false, true)).toBe(false);
+    // (as a hold, a press between frames is nothing: the hold is what is down)
+    h.press();
+    expect(h.step(false, false)).toBe(false);
+  });
+
+  it('does not count a press twice when the frame sees it down too', () => {
+    const h = createHoldToggle();
+    h.press();
+    expect(h.step(true, true)).toBe(true);
+    expect(h.step(false, true)).toBe(true);
+  });
 });
