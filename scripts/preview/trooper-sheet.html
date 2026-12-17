@@ -77,12 +77,16 @@
       const show = (list) => rigs.forEach((r) => (r.visible = list.includes(r)));
       scene.add(...rigs);
       const mixers = rigs.map((r) => new THREE.AnimationMixer(r));
+      // (the rest is each bone as the file stands it, not skeleton.pose(): a packed file's inverse binds carry
+      // its quantization's scale, and a rest made from them is that scale's, metres off)
+      const rest = [];
+      rigs.forEach((r) => r.traverse((o) => o.isBone && rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()])));
+      const toRest = () => rest.forEach(([o, p, q, s]) => (o.position.copy(p), o.quaternion.copy(q), o.scale.copy(s)));
       const clip = (name) => pack.animations.find((c) => c.name === name);
       function pose(name, f = 0.5) {
         mixers.forEach((m) => m.stopAllAction());
-        if (!name) {
-          rigs.forEach((r) => r.traverse((o) => o.isSkinnedMesh && o.skeleton.pose()));
-        } else {
+        toRest();
+        if (name) {
           const c = clip(name);
           mixers.forEach((m) => {
             m.clipAction(c).play();

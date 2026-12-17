@@ -42,8 +42,14 @@ describe("a soldier’s finishes", () => {
       "out/stormtrooper.lod2.glb",
     ]);
     expect(a[a.indexOf("-si") + 1]).toBe((15000 / 88501).toFixed(4));
-    expect(a).toContain("-sa"); // (below 40,000 the simplifier must cross the map's seams to get there)
+    // (never the sloppy simplifier: it ignores the seams and smears the black cloth across the white plates)
+    for (const c of CUTS)
+      expect(cutArgs("a", "b.glb", 88501, c)).not.toContain("-sa");
+    // (below 40,000: a seam crossed only where the maps on its two sides agree, with a looser error)
+    expect(a).toContain("-sp");
+    expect(a[a.indexOf("-se") + 1]).toBe("0.05");
+    expect(CUTS.map((c) => c.error ?? null)).toEqual([null, 0.05, 0.2, 0.3]);
     expect(a[a.indexOf("-tl") + 1]).toBe("1024");
-    expect(cutArgs("a", "b.glb", 88501, CUTS[0])).not.toContain("-sa");
+    expect(cutArgs("a", "b.glb", 88501, CUTS[0])).not.toContain("-sp");
   });
 });

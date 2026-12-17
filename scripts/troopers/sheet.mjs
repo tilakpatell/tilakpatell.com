@@ -13,7 +13,6 @@
 
 import { createServer } from "node:http";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
-import { spawn } from "node:child_process";
 import { extname, join, normalize, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -92,20 +91,25 @@ async function answers(url) {
 
 async function devServer() {
   if (await answers(BASE)) return null;
-  const bin = join(
-    createRequire(import.meta.url).resolve("vite/package.json"),
-    "..",
-    "bin",
-    "vite.js",
-  );
-  const vite = spawn(
-    process.execPath,
-    [bin, "--port", new URL(BASE).port, "--strictPort", "--host", "127.0.0.1"],
-    { cwd: join(HERE, "../.."), stdio: "ignore" },
-  );
-  for (let i = 0; i < 120 && !(await answers(BASE)); i++)
-    await new Promise((r) => setTimeout(r, 1000));
-  return vite;
+  // (through vite's own API, the site's config as it is, with one folder more allowed: in a worktree the
+  // packages are the main checkout's, and KTX2's transcoder is read from there)
+  const require = createRequire(import.meta.url);
+  const { createServer } = await import("vite");
+  const root = join(HERE, "../..");
+  const modules = join(require.resolve("vite/package.json"), "..", "..");
+  const server = await createServer({
+    root,
+    configFile: join(root, "vite.config.js"),
+    server: {
+      port: Number(new URL(BASE).port),
+      strictPort: true,
+      host: "127.0.0.1",
+      fs: { allow: [root, modules] },
+    },
+    logLevel: "error",
+  });
+  await server.listen();
+  return { kill: () => server.close() };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -160,6 +164,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       (r) => r.status() >= 400 && errors.push(`${r.status()} ${r.url()}`),
     );
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    // (SHEET_DEBUG=1: everything the page says, as it says it)
+    if (process.env.SHEET_DEBUG)
+      page.on("console", (m) => console.log("page:", m.type(), m.text()));
     await page.goto(`${BASE}/scripts/preview/trooper-sheet.html?${q}`, {
       waitUntil: "commit",
     }); // (its module awaits every model: the load event waits on it)

@@ -49,9 +49,9 @@ const PACK = [
 // the distance cuts (docs/assets/characters.md): about 40k, 15k, 5k and 1.2k triangles, their maps to suit
 export const CUTS = [
   { name: "lod1", triangles: 40000, maps: 2048 },
-  { name: "lod2", triangles: 15000, maps: 1024 },
-  { name: "lod3", triangles: 5000, maps: 512 },
-  { name: "lod4", triangles: 1200, maps: 256 },
+  { name: "lod2", triangles: 15000, maps: 1024, error: 0.05 },
+  { name: "lod3", triangles: 5000, maps: 512, error: 0.2 },
+  { name: "lod4", triangles: 1200, maps: 256, error: 0.3 },
 ];
 export function cutArgs(plain, out, triangles, cut) {
   const args = [
@@ -62,8 +62,10 @@ export function cutArgs(plain, out, triangles, cut) {
     "-si",
     (cut.triangles / triangles).toFixed(4),
   ];
-  // (under 40,000 the simplifier stops at the map's seams short of the mark: it is let cross them)
-  if (cut.triangles < 40000) args.push("-sa");
+  // (under 40,000 the simplifier stops at the map's seams short of the mark. The sloppy one (-sa) gets there
+  // by ignoring them, and smears the black cloth across the white plates; instead a seam is crossed only
+  // where the maps on its two sides agree (-sp), with the error let grow as the cut is seen from further)
+  if (cut.error) args.push("-sp", "-se", String(cut.error));
   return [...args, "-tl", String(cut.maps), ...PACK];
 }
 
