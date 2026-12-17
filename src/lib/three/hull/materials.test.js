@@ -129,4 +129,23 @@ describe('the hull’s materials', () => {
     expect(rows.clone().customProgramCacheKey()).toBe('hull-room-cells');
     expect(new RoomMaterial().customProgramCacheKey()).toBe('hull-room');
   });
+
+  it('keeps every other hull’s shader as it was, and reads a station’s maps coarser far off and its weathering by its length, when asked', async () => {
+    const { createHash } = await import('node:crypto');
+    const compiled = (m) => {
+      const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+      m.onBeforeCompile(shader);
+      return shader;
+    };
+    const hash = (s) => createHash('sha256').update(`${s.vertexShader}\n//--\n${s.fragmentShader}`).digest('hex');
+    // (main's, 2026-12-17: the gate's, the wrecks', the mines' and the lattice's hulls)
+    expect(hash(compiled(new HullMaterial()))).toBe('94c0b66fc0427100b5692b3e4b4ccc85ac53ee35e8ba64e9b6fcbfcb81de0dc7');
+    expect(hash(compiled(new HullMaterial({ fine: 6 })))).toBe('703641a3abd7ef2aa3879796b850e366d87af4f56e7b927b7acec37184bc916e');
+    expect(new HullMaterial().customProgramCacheKey()).toBe('hull-grime');
+    const station = new HullMaterial({ fine: 6, macro: 13.7, place: 1 / 1860 }).clone();
+    const s = compiled(station);
+    expect(s.fragmentShader).toContain('macroUv');
+    expect(s.vertexShader).toContain(`vHullAt = position * ${(1 / 1860).toExponential(6)};`);
+    expect(station.customProgramCacheKey()).toBe(`hull-grime-fine-6-macro-13.7-at-${(1 / 1860).toExponential(6)}`);
+  });
 });

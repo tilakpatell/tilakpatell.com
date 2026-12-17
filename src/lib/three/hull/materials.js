@@ -287,24 +287,50 @@ export const fineRough = (k) => `
   }
   #endif`;
 
+// Its maps read again `k` times coarser, turned, as a ratio to their own mean, where a repeat of them falls under
+// a few dozen pixels (the macro read): a plating tiled every few metres takes tone steps tens of times as wide far
+// off, so its repeat never reads as a tile from a kilometre; and its roughness widened as its detail averages out
+// under a pixel, so a far hull neither glitters nor goes flat.
+export const macroRead = (k) => `
+  #ifdef USE_MAP
+  {
+    vec2 macroUv = mat2( 0.8, -0.6, 0.6, 0.8 ) * vMapUv / ${k.toFixed(1)} + vec2( 0.37, 0.71 );
+    float far = smoothstep( 0.01, 0.08, max( length( dFdx( vMapUv ) ), length( dFdy( vMapUv ) ) ) );
+    vec3 ratio = texture2D( map, macroUv ).rgb / max( texture2D( map, macroUv, 9.0 ).rgb, vec3( 0.02 ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), clamp( ratio, 0.65, 1.4 ), 0.75 * far );
+  }
+  #endif`;
+export const macroRough = () => `
+  #ifdef USE_ROUGHNESSMAP
+  roughnessFactor = clamp( roughnessFactor + 0.18 * smoothstep( 0.002, 0.05, max( length( dFdx( vRoughnessMapUv ) ), length( dFdy( vRoughnessMapUv ) ) ) ), 0.04, 1.0 );
+  #endif`;
+
 // A hull's lit material, weathered (its `grime` a uniform of its own, a clone's its own copy); `fine`: its
-// maps read again that many times finer (fineNormal, fineColour, fineRough), or 0
+// maps read again that many times finer (fineNormal, fineColour, fineRough), or 0; `macro`: read again that many
+// times coarser far off (macroRead, macroRough), or 0; `place`: what its weathering's place is its position
+// times, or 1 (a hull built in metres takes one over its length, as its weathering was laid for a hull a unit
+// long). With neither, its shader is as it was.
 export class HullMaterial extends THREE.MeshStandardMaterial {
   constructor(params = {}) {
-    const { grime = GRIME.own, fine = 0, ...rest } = params;
+    const { grime = GRIME.own, fine = 0, macro = 0, place = 1, ...rest } = params;
     super(rest);
     this.grime = { value: grime };
     this.fine = fine;
+    this.macro = macro;
+    this.place = place;
   }
   copy(source) {
     super.copy(source);
     this.grime = { value: source.grime?.value ?? GRIME.own };
     this.fine = source.fine ?? 0;
+    this.macro = source.macro ?? 0;
+    this.place = source.place ?? 1;
     return this;
   }
   onBeforeCompile(shader) {
     shader.uniforms.uGrime = this.grime;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${GRIME_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHullAt = position;');
+    const at = this.place === 1 ? 'position' : `position * ${this.place.toExponential(6)}`;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${GRIME_VERT}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n  vHullAt = ${at};`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>${GRIME_FRAG}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${GRIME_ALBEDO}`)
@@ -317,9 +343,14 @@ export class HullMaterial extends THREE.MeshStandardMaterial {
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${fineNormal(this.fine)}`))
         .replace('#include <color_fragment>', `${fineColour(this.fine)}\n#include <color_fragment>`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${fineRough(this.fine)}`);
+    if (this.macro)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', `${macroRead(this.macro)}\n#include <color_fragment>`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${macroRough()}`);
   }
   customProgramCacheKey() {
-    return this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime';
+    const more = `${this.macro ? `-macro-${this.macro}` : ''}${this.place === 1 ? '' : `-at-${this.place.toExponential(6)}`}`;
+    return (this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime') + more;
   }
 }
 

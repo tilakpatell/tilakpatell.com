@@ -33,6 +33,9 @@ import * as units from './stationPartsUnits';
 
 export { LIGHT, PAINT };
 
+// (a hull section's own tone, up or down of its paint: more than this reads as a chequer far off, docs/assets/space-hull.md)
+const SECTION_TONE = 0.08;
+
 // A lamp's light, kept with the hull that has it (hull.lamps, a station's: stationPlans.js), at the frame's
 // origin: its radius in metres and its colour, and whether it blinks. stationMeshes.js draws each as the point
 // of light lib/space/apparent.js says it makes at its distance (its glare), on top of its box.
@@ -68,8 +71,8 @@ function trueHabBlock(h, [w, hgt, d], { paint = PAINT.white, accent = PAINT.teal
       const beltH = fh * belt;
       const upper = (fh - beltH) / 2 - bev;
       // (the plates above and under the belt, the belt itself set back between them)
-      q.at([0, beltH / 2 + upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: 0.09 }));
-      q.at([0, -beltH / 2 - upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: 0.09 }));
+      q.at([0, beltH / 2 + upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: SECTION_TONE }));
+      q.at([0, -beltH / 2 - upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: SECTION_TONE }));
       q.at([0, 0, 0.04 * m], null, (p) => p.box('dark', [fw - bev * 2.4, beltH - 0.2 * m, 0.08 * m], { bevel: 0.02 * m, color: PAINT.graphite }));
       q.at([0, beltH / 2 + 0.6 * m, 0.15 * m], null, (p) => p.box('plating', [fw - bev * 2.4, 1 * m, 0.2 * m], { bevel: 0.04 * m, color: accent }));
       if (windowsOn.includes(name)) q.at([0, 0, 0.05 * m], null, (p) => trueWindows(p, fw - bev * 5, beltH * 0.6, { cols: Math.max(4, Math.round(fw / 0.95)), rows: Math.max(2, Math.round((beltH * 0.6) / 0.62)), light }));
@@ -80,7 +83,7 @@ function trueHabBlock(h, [w, hgt, d], { paint = PAINT.white, accent = PAINT.teal
   side('-x', [-w / 2, 0, 0], [0, -Math.PI / 2, 0], d, hgt);
   // the roof's plates, and what stands on it
   h.fine((f) => f.at([0, hgt / 2 + 0.3 * m, 0], null, (q) => trueRoofClutter(q, w - bev * 4, d - bev * 4)));
-  h.at([0, hgt / 2, 0], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', w - bev * 2.4, d - bev * 2.4, { ...plate, min: plate.min * 1.3, color: times(paint, 0.94), tone: 0.08 }));
+  h.at([0, hgt / 2, 0], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', w - bev * 2.4, d - bev * 2.4, { ...plate, min: plate.min * 1.3, color: times(paint, 0.94), tone: SECTION_TONE }));
 }
 
 // What stands on a roof w by d (about the frame's origin, up +y): vent boxes with louvred tops, a run of
@@ -452,7 +455,7 @@ export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = P
   const D = depth + wall;
   const body = times(paint, 0.4);
   const sec = PART.section;
-  const plate = { min: sec.box[0] * m, lift: (sec.lift[1] - sec.lift[0]) * m, thick: sec.lift[0] * m, gap: sec.seam * m, tone: 0.08 };
+  const plate = { min: sec.box[0] * m, lift: (sec.lift[1] - sec.lift[0]) * m, thick: sec.lift[0] * m, gap: sec.seam * m, tone: SECTION_TONE };
   const edge = Math.min(0.35, PART.edge.box[0] * m);
   h.at([0, hgt / 2 + wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
   h.at([0, -hgt / 2 - wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
@@ -626,7 +629,7 @@ const TAU = Math.PI * 2;
 // little by its own amount, a gap between them, so the drum under them shows as seams; `skip` the share
 // of them missing one by one, and `holes` how many patches of them are torn away together (a wreck's: the
 // plates round a hole are scorched), in `slot`'s material.
-function trueDrumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = PART.section.seam * metre(h), tone = 0.08, arc = TAU, start = 0, skip = 0, holes = 0, slot = 'plating' } = {}) {
+function trueDrumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = PART.section.seam * metre(h), tone = SECTION_TONE, arc = TAU, start = 0, skip = 0, holes = 0, slot = 'plating' } = {}) {
   const m = metre(h);
   const lift = PART.section.lift.map((v) => v * m);
   const [da, dy] = [arc / cols, (y1 - y0) / rows];
@@ -746,7 +749,7 @@ export function ringHab(h, R, w, hgt, { paint = PAINT.white, accent = PAINT.teal
     const n = Math.max(12, Math.round((TAU * R) / (SECTION_ROUND * m)));
     for (let i = 0; i < n; i++) {
       const t = lift[0] + h.rand() * (lift[1] - lift[0]);
-      const k = 0.92 + h.rand() * 0.16;
+      const k = 1 - SECTION_TONE + h.rand() * SECTION_TONE * 2;
       const a = (i / n) * TAU;
       const y0 = (s * hgt) / 2;
       const prof = s > 0

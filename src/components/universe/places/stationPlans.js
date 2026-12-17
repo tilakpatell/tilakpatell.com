@@ -32,7 +32,10 @@ import { LIGHT, PAINT, cargoRack, dish, drum, flood, furnace, greenhouse, habBlo
 import { hangarBay } from './stationHangars';
 
 export const PLAN_UNIT = 18;
-export const TILE = 26 * PLAN_UNIT; // (as it was drawn at a middling size: made true with the plating, step 2)
+// (a repeat of the plating as it was drawn at a middling size, 468 m. Its sets hold three courses of plates a repeat
+// (docs/assets/space-hull.md), so true plates of 2.5 m would be a 7.5 m repeat: tried, they read as planking close
+// to and lost the hull's panels; held until the hull kit's 10 m platings land, docs/superpowers/left/space-exteriors/)
+export const TILE = 26 * PLAN_UNIT;
 
 // (a plan run in metres: its own units PLAN_UNIT each, its rocks with it)
 const run = (plan, hull) => {

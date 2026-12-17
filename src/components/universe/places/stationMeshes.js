@@ -24,6 +24,7 @@ export const FAR = 0.3;
 // and take it, the bay only takes it (its light is its own strips'), glass, rooms and lamps neither
 export const SHADOW = Object.freeze({ cast: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock']), receive: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock', 'bay']) });
 const ROCK = 0x8d857c; // (a grey-brown stone under the hull's pale plates)
+export const MACRO_READ = 13.7; // (a station's plating read again this many times coarser far off: lib/three/hull's `macro`)
 export const FINE_READ = 6; // (a station's plating read again this many times finer, close to: lib/three/hull's `fine`)
 const ROCK_TILE = 22; // (a repeat of the stone's scan, in a station's own units)
 
@@ -87,6 +88,8 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     if (m.material.grime) m.material.grime.value = GRIME[model.split('-')[1]] ?? GRIME.own;
     // (and its maps read again finer from close by: one tile of its plating is many metres of hull)
     if (m.material.grime && !far) m.material.fine = FINE_READ;
+    // (and coarser far off, so its few metres' repeat never reads as a tile; its weathering laid by its length)
+    if (m.material.grime) Object.assign(m.material, { macro: MACRO_READ, place: 1 / built.length });
     if (slot === 'blink') blink = m;
   }
   // (its lamps' light, by the law every far body's is drawn by: stationGlints.js)
