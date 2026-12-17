@@ -31,11 +31,12 @@
 //   cardBytes(px) → one map's bytes on the card, decoded (four a texel), with its mips
 //   costOf(names, level, bytes) → { wire, card }: what a level fetches (bytes: ./scannedBytes.json, the files'
 //     sizes by name) and holds on the card
-//   wantScans(rooms, eye, held, { near, far }) → { fetch, release }: rooms [{ min, max, scans, keep? }] (boxes in
-//     the station's frame, [x, y, z]), the eye there: the sets of a room the eye is within `near` metres of are
-//     fetched; a set held that no room within `far` wears is released (between the two it is kept, so a set is
-//     not fetched and freed again at a door); a room that `keep`s (the hangar, where a visit starts and ends)
-//     keeps its sets wherever the eye is
+//   wantScans(rooms, eye, held, { touch, far }) → { fetch, release }: rooms [{ min, max, scans, keep? }] (boxes in
+//     the station's frame, [x, y, z]), the eye there. The room the eye stands in and every room whose box comes
+//     within `touch` metres of it (its neighbours, through a door or a wall) are wanted, so a room's sets are on
+//     the card before its door is in view and no surface is seen to change; a set held is released only once no
+//     wanted room wears it and no room within `far` metres of the eye does; a room that `keep`s (the hangar,
+//     where a visit starts and ends) keeps its sets wherever the eye is
 
 export const PREFIX = 'station-kit/surfaces/v1';
 export const ROLES = Object.freeze(['color', 'normal', 'arm']);
@@ -92,10 +93,14 @@ export function costOf(names, level, bytes = {}) {
 // (the distance from a point to a box, nought inside it)
 const away = (p, min, max) => Math.hypot(Math.max(min[0] - p[0], 0, p[0] - max[0]), Math.max(min[1] - p[1], 0, p[1] - max[1]), Math.max(min[2] - p[2], 0, p[2] - max[2]));
 
-export function wantScans(rooms, eye, held = [], { near = 12, far = 24 } = {}) {
-  const within = (d) => new Set(rooms.filter((r) => r.keep || away(eye, r.min, r.max) <= d).flatMap((r) => r.scans));
-  const close = within(near);
-  const kept = within(far);
+// (the distance between two boxes, nought where they touch or overlap)
+const apart = (a, b) => Math.hypot(Math.max(a.min[0] - b.max[0], 0, b.min[0] - a.max[0]), Math.max(a.min[1] - b.max[1], 0, b.min[1] - a.max[1]), Math.max(a.min[2] - b.max[2], 0, b.min[2] - a.max[2]));
+
+export function wantScans(rooms, eye, held = [], { touch = 3, far = 24 } = {}) {
+  const here = rooms.filter((r) => away(eye, r.min, r.max) === 0);
+  const wanted = rooms.filter((r) => r.keep || here.includes(r) || here.some((h) => apart(h, r) <= touch));
+  const want = new Set(wanted.flatMap((r) => r.scans));
+  const kept = new Set([...want, ...rooms.filter((r) => away(eye, r.min, r.max) <= far).flatMap((r) => r.scans)]);
   const have = new Set(held);
-  return { fetch: [...close].filter((n) => !have.has(n)), release: [...have].filter((n) => !kept.has(n)) };
+  return { fetch: [...want].filter((n) => !have.has(n)), release: [...have].filter((n) => !kept.has(n)) };
 }

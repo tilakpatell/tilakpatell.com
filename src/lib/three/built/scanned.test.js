@@ -55,16 +55,21 @@ describe('the scanned surfaces', () => {
     expect(c).toEqual({ wire: 600, card: 3 * cardBytes(512) });
   });
 
-  it('wants a room’s sets as the eye nears it, keeps them by the door, frees them once it is well away; the hangar’s are kept', () => {
+  it('wants the sets of the room the eye is in and of its neighbours, so none is first seen painted; frees them once well away; the hangar’s kept', () => {
     const rooms = [
-      { min: [0, 0, 0], max: [10, 5, 10], scans: ['sDeck', 'sWall'], keep: true },
-      { min: [30, 0, 0], max: [40, 5, 10], scans: ['sWalnut'] },
+      { min: [0, 0, 0], max: [100, 24, 70], scans: ['sDeck', 'sWall'], keep: true }, // (the hangar)
+      { min: [100, 0, 20], max: [130, 6, 30], scans: ['sWalnut'] }, // (through its east door)
+      { min: [131, 0, 20], max: [160, 6, 30], scans: ['sLater'] }, // (the room beyond that, a wall between)
     ];
-    expect(wantScans(rooms, [5, 1.7, 5], [])).toEqual({ fetch: ['sDeck', 'sWall'], release: [] });
-    expect(wantScans(rooms, [20, 1.7, 5], ['sDeck', 'sWall'])).toEqual({ fetch: ['sWalnut'], release: [] }); // (10 m off the room)
-    expect(wantScans(rooms, [12, 1.7, 5], ['sDeck', 'sWall', 'sWalnut'])).toEqual({ fetch: [], release: [] }); // (18 m off: kept)
-    expect(wantScans(rooms, [2, 1.7, 5], ['sDeck', 'sWall', 'sWalnut'])).toEqual({ fetch: [], release: ['sWalnut'] }); // (28 m off)
-    expect(wantScans(rooms, [500, 0, 0], ['sDeck', 'sWall'])).toEqual({ fetch: [], release: [] }); // (the hangar's, kept)
+    // (stood at the far end of the hangar, 90 m from its east door: the room beyond the door is wanted already)
+    expect(wantScans(rooms, [10, 1.7, 35], [])).toEqual({ fetch: ['sDeck', 'sWall', 'sWalnut'], release: [] });
+    // (in that room: its neighbour beyond is wanted, the hangar's kept)
+    expect(wantScans(rooms, [115, 1.7, 25], ['sDeck', 'sWall', 'sWalnut'])).toEqual({ fetch: ['sLater'], release: [] });
+    // (in the last room: the middle one is its neighbour, kept; back in the hangar's far end, the last is freed)
+    expect(wantScans(rooms, [150, 1.7, 25], ['sDeck', 'sWall', 'sWalnut', 'sLater'])).toEqual({ fetch: [], release: [] });
+    expect(wantScans(rooms, [10, 1.7, 35], ['sDeck', 'sWall', 'sWalnut', 'sLater'])).toEqual({ fetch: [], release: ['sLater'] });
+    // (out in space: the hangar's kept, nothing else wanted)
+    expect(wantScans(rooms, [500, 0, 0], ['sDeck', 'sWall', 'sWalnut'])).toEqual({ fetch: [], release: ['sWalnut'] });
   });
 
   it('a scanned surface is his painted one until its set comes; then the same textures carry the set, at its repeat', async () => {
