@@ -25,6 +25,7 @@
 //   helm.holder → the hull's holder
 
 import { HULLS } from '../../../data/hulls';
+import { holdsOne } from './holdsOne';
 import { flown } from '../../../lib/capital/flown';
 import { createShip } from '../../../lib/capital/orders';
 import { destroyerBatteries } from '../../../runtime/imperial/capital/destroyerGuns';
@@ -35,7 +36,7 @@ const EPS = 1e-6;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0));
 const same = (a, b) => Boolean(a && b) && Math.abs(a.yaw - b.yaw) < EPS && Math.abs(a.pitch - b.pitch) < EPS && Math.abs(a.throttle - b.throttle) < EPS;
 
-export const holdsOne = (kind) => kind === 'destroyer';
+export { holdsOne };
 
 export const destroyerShip = () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres), flown: true });
 

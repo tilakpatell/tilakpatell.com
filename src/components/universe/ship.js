@@ -73,7 +73,7 @@ import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 import { capitalHelm, stepTurns } from './ships/capitalHelm';
-import { holdsOne } from './ships/flownHelm';
+import { holdsOne } from './ships/holdsOne';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
