@@ -27,6 +27,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -490,6 +491,13 @@ def main(argv=None):
                     return 124
                 if code != 0 or not os.path.exists(os.path.join(out, stem + '.exr')):
                     return code or 1
+                # husk ends with 0 even when the card's device has failed and no ray was traced
+                lg.flush()
+                text = open(log_path, errors='replace').read()
+                if 'registered a critical error' in text or re.search(r'Camera Rays:\s+0\s*$', text, re.M):
+                    LOG(f'{name} {stem}: the card failed during the render (see husk.log); no frame')
+                    os.replace(os.path.join(out, stem + '.exr'), os.path.join(out, stem + '-failed.exr'))
+                    return 2
         return 0
 
     if a.held:
