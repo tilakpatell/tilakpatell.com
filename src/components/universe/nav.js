@@ -34,6 +34,7 @@
 // those pages may grow by. A generated place is timed by places/trip.js's
 // formula, and a jump to one is a jump like any other.
 
+import { legends } from '../../lib/input/legend';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, forward, goalAt, headingTo, isGoal, noseOf, parkAt, step } from './ship';
 import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
@@ -59,7 +60,10 @@ export const DRIVES = [
     name: 'Jump',
     verb: 'Jump',
     od: 1,
-    about: 'A jump to lightspeed, the galaxy’s way: the ship comes round onto it, spools up and goes, and you come out parked at it, however far it is. Or put the nose on a far star and press J.',
+    // (the jump's key named by its cap where it is read: lib/input/legend.js)
+    get about() {
+      return `A jump to lightspeed, the galaxy’s way: the ship comes round onto it, spools up and goes, and you come out parked at it, however far it is. Or put the nose on a far star and press ${legends.keyCap('flight', 'jump')}.`;
+    },
   },
   {
     id: 'super',

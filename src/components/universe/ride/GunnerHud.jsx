@@ -4,6 +4,7 @@ import { MOUNTS } from '../../../lib/flight/turret';
 import { blockedWedge, say } from './hudBits';
 import { FACES } from './pairs';
 import Face from '../Faces.jsx';
+import { legends } from '../../../lib/input/legend';
 import './ride.css';
 
 // The gunner's first-person HUD (the design's B6,
@@ -140,7 +141,7 @@ function GunnerHud({ hudRef }) {
         </div>
         <p className="gunner-kill">Kill</p>
         <p className="gunner-jumping">Jumping</p>
-        <p className="gunner-hint">{touch ? 'Drag to aim' : 'Click to take the guns · right button to zoom · T target · C swap seats'}</p>
+        <p className="gunner-hint">{touch ? 'Drag to aim' : `Click to take the guns · right button to zoom · ${legends.keyCap('gunner', 'pick')} target · ${legends.keyCap('gunner', 'swap')} swap seats`}</p>
         <div className="gunner-seat">
           <button type="button" className="gunner-leave" onClick={() => say('leave')}>
             <kbd className="hud-cap gunner-key">Esc</kbd> Leave the seat
