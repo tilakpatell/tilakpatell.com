@@ -12,6 +12,8 @@
 //                                                or on a listed one that now passes (the list only shrinks)
 //   node scripts/stations-measure.mjs --write-known   today's failures as the known list
 //   --only <station>                             one station's rows
+//   node scripts/stations-measure.mjs --size [--out <dir> [--png]]   how big each station is and what it holds;
+//                                                with --out its data and the true-size sheet (SVG, a PNG with --png)
 //   node scripts/stations-measure.mjs --assets   Part 2: what each station draws (its code's counts, every model's
 //                                                triangles, maps and channels, what a level fetches, what is shipped
 //                                                and never drawn), as JSON
@@ -29,6 +31,33 @@ const KNOWN = join(ROOT, 'scripts/lib/stations-measure/known-failures.json');
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
+
+if (flag('--size')) {
+  const { readSize } = await import('./lib/stations-measure/sizeRead.mjs');
+  const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : null;
+  const size = await readSize(ROOT);
+  if (out) {
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'true-size.svg'), size.sheet);
+    const { sheet, ...data } = size;
+    writeFileSync(join(out, 'size.json'), `${JSON.stringify(data, null, 1)}\n`);
+    if (flag('--png')) {
+      const { chromium } = await import('playwright-core');
+      const { findChromium } = await import('./lib/chromium.mjs');
+      const browser = await chromium.launch({ executablePath: findChromium() });
+      const page = await browser.newPage({ deviceScaleFactor: 2 });
+      await page.setContent(`<body style="margin:0">${sheet}</body>`);
+      await page.locator('svg').screenshot({ path: join(out, 'true-size.png') });
+      await browser.close();
+    }
+    console.log(`wrote ${out}`);
+  } else {
+    const { sheet, ...data } = size;
+    console.log(JSON.stringify(data, null, 1));
+  }
+  process.exit(0);
+}
 
 if (flag('--assets')) {
   const { readAssets } = await import('./lib/stations-measure/assets.mjs');

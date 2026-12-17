@@ -1,0 +1,573 @@
+{
+ "stations": [
+  {
+   "what": "Home, on main: its own hull",
+   "where": "src/components/universe/places/home/station/home/plan.js (HULL), drawn in metres by homeHull.js",
+   "size": [
+    88.30000000000001,
+    26.55,
+    145.5
+   ],
+   "longest": 145.5,
+   "falcons": 4.18705035971223,
+   "destroyers": 0.0909375,
+   "note": ""
+  },
+  {
+   "what": "Home, on #3268: the old body again, its hull hung 1061 m under it",
+   "where": "src/components/universe/stations.js, built headless; homeBays.js BAY.drop × size",
+   "size": [
+    1493.4990553868622,
+    1859.9105363137394,
+    1832.0909277937153
+   ],
+   "longest": 1859.9105363137394,
+   "falcons": 53.522605361546454,
+   "destroyers": 1.162444085196087,
+   "note": ""
+  },
+  {
+   "what": "Experience: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    1347.2976956883447,
+    704.7717938579425,
+    1151.1665146322016
+   ],
+   "longest": 1347.2976956883447,
+   "falcons": 38.77115671045596,
+   "destroyers": 0.8420610598052154,
+   "note": ""
+  },
+  {
+   "what": "Projects, on main: its own hull",
+   "where": "src/components/universe/places/home/station/projects/plan.js (HULL), drawn in metres by homeHull.js",
+   "size": [
+    153.6,
+    26.950000000000003,
+    107.6
+   ],
+   "longest": 153.6,
+   "falcons": 4.420143884892086,
+   "destroyers": 0.096,
+   "note": ""
+  },
+  {
+   "what": "Projects, on #3268: the old body again, its hull hung 1061 m under it",
+   "where": "src/components/universe/stations.js, built headless; homeBays.js BAY.drop × size",
+   "size": [
+    741.1612628972274,
+    968.1849297535817,
+    1406.9347343069028
+   ],
+   "longest": 1406.9347343069028,
+   "falcons": 40.48733048365188,
+   "destroyers": 0.8793342089418142,
+   "note": ""
+  },
+  {
+   "what": "Résumé: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    753.3452069317854,
+    266.34014977349176,
+    753.3452069317854
+   ],
+   "longest": 753.3452069317854,
+   "falcons": 21.678998760626918,
+   "destroyers": 0.47084075433236583,
+   "note": ""
+  },
+  {
+   "what": "Contact: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    830.3962667779506,
+    1024.9781683924625,
+    953.4250626287516
+   ],
+   "longest": 1024.9781683924625,
+   "falcons": 29.495774629998923,
+   "destroyers": 0.6406113552452891,
+   "note": ""
+  },
+  {
+   "what": "Terminal: its body",
+   "where": "src/components/universe/stations.js, built headless (main and #3268 alike)",
+   "size": [
+    759.2204058611835,
+    1212.4705138029876,
+    759.2204058611835
+   ],
+   "longest": 1212.4705138029876,
+   "falcons": 34.89123780728022,
+   "destroyers": 0.7577940711268673,
+   "note": ""
+  },
+  {
+   "what": "a generated station at size 18 (each of the 20 plans)",
+   "where": "src/components/universe/places/stationKit.js SPAN × size, fitted to the plan’s longest side",
+   "size": [
+    713.8712369214967,
+    1133.333333333333,
+    748.680916618525
+   ],
+   "longest": 1133.333333333333,
+   "falcons": 32.61390887290167,
+   "destroyers": 0.7083333333333331,
+   "note": "every plan’s longest side is the same; the others 333–1086 m"
+  },
+  {
+   "what": "a generated station at size 36 (each of the 20 plans)",
+   "where": "src/components/universe/places/stationKit.js SPAN × size, fitted to the plan’s longest side",
+   "size": [
+    1427.7424738429934,
+    2266.666666666666,
+    1497.36183323705
+   ],
+   "longest": 2266.666666666666,
+   "falcons": 65.22781774580334,
+   "destroyers": 1.4166666666666663,
+   "note": "every plan’s longest side is the same; the others 666–2173 m"
+  },
+  {
+   "what": "a galaxy outpost (flown to, not docked at)",
+   "where": "src/components/galaxy/nodes/placesDraw.js outpost(); places.js PLACE_KINDS.outpost",
+   "size": [
+    329.6296296296296,
+    370.3703703703704,
+    370.3703703703704
+   ],
+   "longest": 370.3703703703704,
+   "falcons": 10.658140154543032,
+   "destroyers": 0.23148148148148148,
+   "note": ""
+  }
+ ],
+ "intent": {
+  "words": "universes.js: “the stations dwarfing it too (117 to 142 ship lengths)”, the ship 0.26 map units long (scale.js LENGTH)",
+  "mapUnits": [
+   30.42,
+   36.92
+  ],
+  "metres": [
+   1126.6666666666667,
+   1367.4074074074074
+  ],
+  "asFalcons": [
+   117,
+   142
+  ],
+  "whenFalconsMetres": [
+   4065.75,
+   4934.5
+  ],
+  "history": [
+   "e02af1e72, 2026-12-09: STATION = 7 × 3 × (110 / 75), the comment “117 to 142 ship lengths”: every ship was then 0.26 map units long, whatever its kind (SHIP_SIZE 1 for the four)",
+   "81356d7be, 2026-12-15: “Size the crews’ ships from one table of true hull lengths”: SHIP_SIZE becomes each hull’s true length (the Falcon 3.6 lengths of 0.26, 34.75 m); STATION is not changed"
+  ]
+ },
+ "walked": [
+  {
+   "station": "Home",
+   "rooms": 7,
+   "floor": 9537.600000000002,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 7488
+   },
+   "volume": 195844.8,
+   "cast": 14,
+   "core": 5,
+   "people": {
+    "low": {
+     "stood": 8,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 14,
+     "alive": 5
+    },
+    "high": {
+     "stood": 14,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 14,
+     "alive": 10
+    }
+   },
+   "tall": [
+    1.09,
+    2.95
+   ],
+   "busy": 6812,
+   "free": 2890
+  },
+  {
+   "station": "Experience",
+   "rooms": 6,
+   "floor": 3000,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 34736,
+   "cast": 15,
+   "core": 3,
+   "people": {
+    "low": {
+     "stood": 9,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 15,
+     "alive": 5
+    },
+    "high": {
+     "stood": 15,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 15,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    1.9
+   ],
+   "busy": 2142,
+   "free": 909
+  },
+  {
+   "station": "Projects",
+   "rooms": 7,
+   "floor": 9528,
+   "largest": {
+    "name": "Hangar bay 01",
+    "area": 7488
+   },
+   "volume": 193440,
+   "cast": 0,
+   "core": 0,
+   "people": {
+    "low": {
+     "stood": 0,
+     "alive": 0
+    },
+    "mid": {
+     "stood": 0,
+     "alive": 0
+    },
+    "high": {
+     "stood": 0,
+     "alive": 0
+    },
+    "ultra": {
+     "stood": 0,
+     "alive": 0
+    }
+   },
+   "tall": null,
+   "busy": 6805,
+   "free": 2887
+  },
+  {
+   "station": "Résumé",
+   "rooms": 7,
+   "floor": 3249.600000000001,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 30771.2,
+   "cast": 13,
+   "core": 2,
+   "people": {
+    "low": {
+     "stood": 8,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 13,
+     "alive": 5
+    },
+    "high": {
+     "stood": 13,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 13,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    1.93
+   ],
+   "busy": 2321,
+   "free": 984
+  },
+  {
+   "station": "Contact",
+   "rooms": 9,
+   "floor": 3120,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 30944,
+   "cast": 21,
+   "core": 3,
+   "people": {
+    "low": {
+     "stood": 12,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 21,
+     "alive": 5
+    },
+    "high": {
+     "stood": 21,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 21,
+     "alive": 10
+    }
+   },
+   "tall": [
+    1.05,
+    2.05
+   ],
+   "busy": 2228,
+   "free": 945
+  },
+  {
+   "station": "Terminal",
+   "rooms": 7,
+   "floor": 3163,
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1120
+   },
+   "volume": 37672,
+   "cast": 10,
+   "core": 2,
+   "people": {
+    "low": {
+     "stood": 5,
+     "alive": 3
+    },
+    "mid": {
+     "stood": 10,
+     "alive": 5
+    },
+    "high": {
+     "stood": 10,
+     "alive": 8
+    },
+    "ultra": {
+     "stood": 10,
+     "alive": 10
+    }
+   },
+   "tall": [
+    0.25,
+    2.95
+   ],
+   "busy": 2259,
+   "free": 958
+  },
+  {
+   "station": "generated inside, own small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1584,
+    3008
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1728
+   },
+   "volume": [
+    16800,
+    31104
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1131,
+    2148
+   ],
+   "free": [
+    480,
+    911
+   ]
+  },
+  {
+   "station": "generated inside, own middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    2352,
+    4384
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1728
+   },
+   "volume": [
+    20624,
+    39104
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1680,
+    3131
+   ],
+   "free": [
+    712,
+    1328
+   ]
+  },
+  {
+   "station": "generated inside, rm small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1920,
+    3552
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 2016
+   },
+   "volume": [
+    23808,
+    47232
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1371,
+    2537
+   ],
+   "free": [
+    581,
+    1076
+   ]
+  },
+  {
+   "station": "generated inside, rm middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    3040,
+    5088
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 2016
+   },
+   "volume": [
+    32000,
+    59040
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    2171,
+    3634
+   ],
+   "free": [
+    921,
+    1541
+   ]
+  },
+  {
+   "station": "generated inside, sw small (over 300 seeds)",
+   "rooms": "5–5",
+   "floor": [
+    1808,
+    3616
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1920
+   },
+   "volume": [
+    15920,
+    32864
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    1291,
+    2582
+   ],
+   "free": [
+    547,
+    1095
+   ]
+  },
+  {
+   "station": "generated inside, sw middle (over 300 seeds)",
+   "rooms": "7–7",
+   "floor": [
+    3040,
+    5056
+   ],
+   "largest": {
+    "name": "Hangar bay",
+    "area": 1920
+   },
+   "volume": [
+    22032,
+    40144
+   ],
+   "cast": 0,
+   "core": 0,
+   "people": null,
+   "tall": null,
+   "busy": [
+    2171,
+    3611
+   ],
+   "free": [
+    921,
+    1532
+   ]
+  }
+ ],
+ "density": {
+  "busy": {
+   "m2": 1.4,
+   "source": "Fruin (1971), walkway level of service C/D boundary: 1.4 m² a person, a busy concourse still moving (TCRP Report 165, ch. 10)"
+  },
+  "free": {
+   "m2": 3.3,
+   "source": "Fruin (1971), walkway level of service A: 3.3 m² a person or more, free movement (TCRP Report 165, ch. 10)"
+  }
+ },
+ "gross": {
+  "smallest": {
+   "what": "Home, on main: its own hull",
+   "volume": 341105.10750000004
+  },
+  "largest": {
+   "what": "Home, on #3268: the old body again, its hull hung 1061 m under it",
+   "volume": 5089135697.408854
+  }
+ }
+}
