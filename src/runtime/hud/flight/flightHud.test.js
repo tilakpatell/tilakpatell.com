@@ -363,6 +363,41 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     place();
     expect(root.querySelector('.fc-target').hasAttribute('data-on')).toBe(false);
   });
+  // (the HUD's cost, combat UI: a part the sheet hides is not written; the quiet HUD hides the target's card, whose
+  // range the lock's tag already says, and writing both set the browser's style work going twice a frame)
+  it('writes nothing to the target’s card while the quiet HUD hides it, and the card whole once it shows', () => {
+    const classes = new Set(['fc', 'fc-quiet']);
+    const { root, place } = setUpCluster();
+    root.classList = { contains: (c) => classes.has(c) };
+    const card = root.querySelector('.fc-target');
+    const dist = root.querySelector('.fc-target-dist');
+    const lock = (d) => ({ name: 'TIE Fighter', dist: d, tough: false, hp: 0, side: 'foe' });
+    place({ lock: lock(14.2) });
+    place({ lock: lock(12.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent, place({ lock: lock(12.1) })]).toEqual([false, '', 0]);
+    classes.add('fc-foot'); // (on foot the card shows, quiet or not)
+    place({ lock: lock(12.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent]).toEqual([true, '12']);
+    classes.delete('fc-foot');
+    place({ lock: lock(9.1) });
+    classes.delete('fc-quiet');
+    place({ lock: lock(9.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent, root.querySelector('.fc-target-name').textContent]).toEqual([true, '9.1', 'TIE Fighter']);
+  });
+  it('makes a range’s words once when the lock and the card say the same range', () => {
+    let made = 0;
+    const counted = (d) => (made++, distText(d));
+    const root = clusterDom();
+    const hud = createFlightHud({ distText: counted });
+    const lockDist = clusterEl();
+    const marks = { '.universe-lock': clusterEl(), '.universe-lock-dist': lockDist };
+    const overlay = { ...clusterEl(), parentElement: root, querySelector: (c) => marks[c] ?? null, querySelectorAll: () => [] };
+    const frame = Object.assign(createFrame(), { rect: { x: 0, y: 0, w: 1440, h: 900 } });
+    Object.assign(frame.lock, { on: true, x: 700, y: 400, r: 40, name: 'TIE', dist: 12.3, text: null, tough: null });
+    fv(frame, { lock: { name: 'TIE', dist: 12.3, tough: false, hp: 0 } });
+    hud.place(overlay, frame);
+    expect([made, lockDist.textContent, root.querySelector('.fc-target-dist').textContent]).toEqual([1, '12', '12']);
+  });
   it('writes the primary line, with no rack under it', () => {
     const { root, place } = setUpCluster();
     place();
