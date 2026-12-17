@@ -20,7 +20,7 @@
 //   stand(at, normal): one stood open at `at` with no shot (`normal` the way into it), as a way out of somewhere
 
 import * as THREE from 'three';
-import { DROPS, GUN, gunOpen, gunSpot, lipDrops } from './gunPortal';
+import { DROPS, GUN, doorMood, gunOpen, gunSpot, lipDrops, surgeAt } from './gunPortal';
 import { MAP_METRE } from '../../data/hulls';
 import { RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { SWIRL_HALF, createSwirlMaterial, loadSwirl } from '../../lib/three/portalSwirl';
@@ -218,6 +218,14 @@ export function createGunPortal(parent) {
   let age = 0;
   let shutAt = null;
   let seed = 0;
+  // this door's own character, a new one each shot (gunPortal.js's doorMood), from a count begun anywhere
+  let shots = Math.floor(Math.random() * 100000);
+  let mood = doorMood(shots);
+  const moodOn = () => {
+    mood = doorMood(++shots);
+    gooMesh.scale.x = mood.spin; // (mirrored, its goo turns the other way)
+    goo.uniforms.uSwirlRagged.value = mood.ragged;
+  };
   const q = new THREE.Quaternion();
   const zAxis = new THREE.Vector3(0, 0, 1);
   const v = new THREE.Vector3();
@@ -245,6 +253,7 @@ export function createGunPortal(parent) {
       shutAt = null;
       seed = (seed + 1.618) % 7;
       swirlMat.uniforms.uSeed.value = seed;
+      moodOn();
       muzzle.position.set(...from);
       door.position.set(...spot.at);
       // facing back down the way it was fired (both faces are drawn)
@@ -263,6 +272,7 @@ export function createGunPortal(parent) {
       shutAt = null;
       seed = (seed + 1.618) % 7;
       swirlMat.uniforms.uSeed.value = seed;
+      moodOn();
       door.position.set(...spot.at);
       door.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(-normal[0], -normal[1], -normal[2])));
       group.visible = true;
@@ -304,13 +314,18 @@ export function createGunPortal(parent) {
       hazeMat.uniforms.uOpen.value = open;
       hazeMat.uniforms.uTime.value = age;
       haze.scale.setScalar(Math.max(0.001, o));
-      goo.update(age, o);
+      goo.update(age * mood.pace, o);
+      // a surge: the lip swells, a wave of light runs out from the eye, a burst of drops
+      const surge = surgeAt(mood, age);
+      const last = mood.surges.reduce((at, x) => (x.at <= age ? x.at : at), -1);
+      goo.uniforms.uSwirlSurge.value = surge;
+      goo.uniforms.uSwirlWave.value = last < 0 ? 0 : (age - last) / 0.55;
       const face = o > 0.002;
       gooMesh.visible = face && goo.ready;
       swirl.visible = face && !goo.ready;
       haze.visible = face;
       // the lip's drops, from when it has nearly opened (their clock the splat's)
-      const thrown = face ? lipDrops(age - GUN.bolt, { r: GUN.r, metre: MAP_METRE, open: o, seed }) : [];
+      const thrown = face ? lipDrops(age, { r: GUN.r, metre: MAP_METRE, open: o, seed, mood }) : [];
       thrown.forEach((d, i) => {
         dropQ.setFromUnitVectors(xAxis, v.set(d.dir[0], d.dir[1], 0));
         dropM.compose(v.set(d.x, d.y, d.z), dropQ, dropS.set(d.size * d.stretch, d.size, d.size));
@@ -324,7 +339,7 @@ export function createGunPortal(parent) {
       if (glowLight.owner === null || glowLight.owner === door) {
         glowLight.owner = door;
         glowLight.light.color.copy(uBlue.value ? GLOW_BLUE : GLOW_COLOUR);
-        glowLight.light.intensity = GLOW_PEAK * open * (0.92 + 0.08 * Math.sin(age * 5.3));
+        glowLight.light.intensity = GLOW_PEAK * open * (0.92 + 0.08 * Math.sin(age * 5.3)) * (1 + 0.6 * surge);
         // (the door's +z is its ship side; the light lives in the map's frame, which may be above the door's)
         door.updateWorldMatrix(true, false);
         glowLight.light.position.copy(glowLight.home.worldToLocal(door.localToWorld(v.set(0, 0, GUN.r * 0.6))));

@@ -84,6 +84,9 @@ uniform float uSwirlBump; // the relief's height, in face uv
 uniform float uSwirlLight; // its glow's strength
 uniform float uSwirlT;
 uniform float uBlue;
+uniform float uSwirlRagged; // how ragged its lip is (this door's own: gunPortal.js's doorMood)
+uniform float uSwirlSurge; // a surge, 0…1: the lip swells, a bright wave runs out
+uniform float uSwirlWave; // how far out the surge's wave has run, in lip radii
 vec3 sw_palette(vec3 c) { return mix(c, c.brg, uBlue); }
 // fine detail finer than the bake's voxels, carried along the solved flow: two layers half a period apart,
 // each dragged along the flow and reset when the other is at its strongest, so it streams and never pops
@@ -125,8 +128,8 @@ const READ = /* glsl */ `
   // the lip: a thick wet roll of goo round the edge, its radius and girth wandering round it and in time
   // (read off the direction, never the angle, so it has no seam)
   vec2 swDir = swO / max(swR, 1e-4);
-  float swLipW = 0.03 + 0.022 * sw_noise(swDir * 4.0 + vec2(uSwirlT * 0.7, 3.1));
-  float swLipR = 0.955 + 0.03 * (sw_noise(swDir * 6.5 - vec2(1.7, uSwirlT * 1.1)) - 0.5);
+  float swLipW = (0.03 + 0.022 * uSwirlRagged * sw_noise(swDir * 4.0 + vec2(uSwirlT * 0.7, 3.1))) * (1.0 + 0.8 * uSwirlSurge);
+  float swLipR = 0.955 + 0.03 * uSwirlRagged * (sw_noise(swDir * 6.5 - vec2(1.7, uSwirlT * 1.1)) - 0.5) + 0.035 * uSwirlSurge;
   float swLipD = (swR - swLipR) / swLipW;
   float swLip = exp(-swLipD * swLipD) * smoothstep(0.55, 1.0, swOpen);
   swThick = max(swThick, swLip * 0.85);
@@ -190,6 +193,9 @@ const GLOW = /* glsl */ `
     // the front, while it is still spilling, is fresh goo: hot
     float front = exp(-pow((swFront - 0.95) / 0.06, 2.0)) * (1.0 - smoothstep(0.85, 1.0, uSwirlOpen));
     heat += front * (0.5 + swThick);
+    // a surge's wave, running out from the eye through the goo
+    float wave = (d - uSwirlWave) / 0.07;
+    heat += exp(-wave * wave) * uSwirlSurge * (0.35 + swThick);
     vec3 cool = vec3(0.012, 0.16, 0.02);
     vec3 warm = vec3(0.13, 1.0, 0.09);
     vec3 hot = vec3(0.72, 1.0, 0.42);
@@ -244,6 +250,9 @@ export function createSwirlMaterial() {
     uSwirlLight: { value: 0.85 },
     uSwirlT: { value: 0 },
     uBlue: { value: 0 },
+    uSwirlRagged: { value: 1 },
+    uSwirlSurge: { value: 0 },
+    uSwirlWave: { value: 0 },
   };
   const material = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,

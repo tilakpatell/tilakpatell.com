@@ -53,30 +53,72 @@ const hash = (n) => {
   return s - Math.floor(s);
 };
 
-// lipDrops(age, { r, metre, open, seed }) → [{ x, y, z, size, stretch, dir: [dx, dy] }] in the door's own frame (its
-// face the xy plane, z out of its front), r the lip's radius and metre a metre, both in map units; the same moment
-// always the same drops, none till the door is nearly open
-export function lipDrops(age, { r, metre, open = 1, seed = 0 } = {}) {
-  if (!(open > 0.8) || !(r > 0) || !(metre > 0)) return [];
+// Each door its own (the owner: "Rick and Morty is also Rick and Morty so give it its own randomness"): from one
+// seed, which way its goo turns, how fast, how ragged its lip is, and when it surges while it holds (its lip
+// swelling, a bright wave running out from the eye, a burst of drops). doorMood(seed) → { spin: ±1, pace, ragged,
+// surges: [{ at, strength }] } (at: the door's age, seconds after the shot); surgeAt(mood, age) → 0…1
+export const SURGE = Object.freeze({ rise: 0.06, fall: 0.35, burst: 24, splat: 36, life: 0.6, fling: 1.9 });
+
+export function doorMood(seed = 0) {
+  const h = (k) => hash(seed * 7.31 + k * 1.913 + 0.37);
+  const n = 1 + Math.floor(h(4) * 4.999);
+  const from = GUN.bolt + GUN.open + 0.05;
+  const to = GUN.life - GUN.close - 0.65;
+  const surges = Array.from({ length: n }, (_, i) => ({ at: from + (to - from) * h(10 + i), strength: 0.5 + 0.5 * h(20 + i) })).sort((a, b) => a.at - b.at);
+  return { spin: h(1) < 0.5 ? 1 : -1, pace: 0.8 + 0.55 * h(2), ragged: 0.6 + 1.0 * h(3), surges };
+}
+
+const CALM = Object.freeze({ spin: 1, pace: 1, ragged: 1, surges: Object.freeze([]) });
+
+export function surgeAt(mood, age) {
+  let k = 0;
+  for (const s of mood?.surges ?? []) {
+    const t = age - s.at;
+    if (t < 0) continue;
+    k += s.strength * (t < SURGE.rise ? t / SURGE.rise : Math.exp(-(t - SURGE.rise) / SURGE.fall));
+  }
+  return Math.min(1, k);
+}
+
+// lipDrops(age, { r, metre, open, seed, mood, splat }) → [{ x, y, z, size, stretch, dir: [dx, dy] }] in the door's
+// own frame (its face the xy plane, z out of its front), age the door's (seconds after the shot), r the lip's radius
+// and metre a metre, both in map units: the lip's steady drops once the door is nearly open, a splash of them as it
+// splats open (unless `splat` is false) and a burst at each surge, flung harder; the same moment always the same
+export function lipDrops(age, { r, metre, open = 1, seed = 0, mood = CALM, splat = true } = {}) {
+  if (!(r > 0) || !(metre > 0)) return [];
   const out = [];
-  const speed = DROPS.lip * r;
-  for (let i = 0; i < DROPS.count; i++) {
-    const k = age / DROPS.life + hash(i * 3.7 + seed * 101.3);
-    const round = Math.floor(k);
-    const t = (k - round) * DROPS.life;
-    const h = hash(i * 7.1 + round * 13.3 + seed * 17.9);
+  const spin = mood.spin < 0 ? -1 : 1;
+  const speed = DROPS.lip * r * (mood.pace ?? 1);
+  const drop = (t, life, h, fling, outward) => {
     const th = h * Math.PI * 2;
     const c = Math.cos(th);
     const s = Math.sin(th);
-    const vx = -s * speed + c * speed * DROPS.out;
-    const vy = c * speed + s * speed * DROPS.out;
+    const vx = (-s * spin + c * outward) * speed * fling;
+    const vy = (c * spin + s * outward) * speed * fling;
     const lip = r * (1.01 + 0.02 * hash(h * 31.1));
     const big = DROPS.size[0] + (DROPS.size[1] - DROPS.size[0]) * hash(h * 53.7) ** 2;
-    const size = big * metre * Math.sqrt(Math.max(0, 1 - t / DROPS.life));
-    if (size <= 0) continue;
+    const size = big * metre * Math.sqrt(Math.max(0, 1 - t / life));
+    if (size <= 0) return;
     const v = Math.hypot(vx, vy);
     out.push({ x: c * lip + vx * t, y: s * lip + vy * t, z: speed * 0.12 * t, size, stretch: 1 + DROPS.stretch * Math.min(1, t / 0.12), dir: [vx / v, vy / v] });
+  };
+  if (open > 0.8) {
+    for (let i = 0; i < DROPS.count; i++) {
+      const k = age / DROPS.life + hash(i * 3.7 + seed * 101.3);
+      const round = Math.floor(k);
+      drop((k - round) * DROPS.life, DROPS.life, hash(i * 7.1 + round * 13.3 + seed * 17.9), 1, DROPS.out);
+    }
   }
+  const burst = (at, n, key, strength) => {
+    const t = age - at;
+    if (t < 0 || t >= SURGE.life) return;
+    for (let j = 0; j < n; j++) {
+      const h = hash(j * 5.3 + key * 19.7 + seed * 3.1);
+      drop(t, SURGE.life * (0.6 + 0.4 * hash(h * 9.1)), h, SURGE.fling * strength * (0.7 + 0.6 * hash(h * 4.3)), 0.9);
+    }
+  };
+  if (splat) burst(GUN.bolt, SURGE.splat, 1, 1);
+  (mood.surges ?? []).forEach((s, i) => burst(s.at, Math.round(SURGE.burst * s.strength), 2 + i, 0.7 + 0.3 * s.strength));
   return out;
 }
 

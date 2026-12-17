@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROSS, DROPS, GUN, gunHit, gunOpen, gunSpot, gunTransit, lipDrops } from './gunPortal';
+import { CROSS, DROPS, GUN, doorMood, gunHit, gunOpen, gunSpot, gunTransit, lipDrops, surgeAt } from './gunPortal';
 import { MAP_METRE } from '../../data/hulls';
 import { T } from '../hyperspace3d/timeline';
 import { portalAt } from '../jumps/timing';
@@ -135,5 +135,55 @@ describe('the drops the lip throws', () => {
     expect(at(1, { open: 0.3 })).toEqual([]);
     expect(at(2.75)).toEqual(at(2.75));
     expect(at(2.75, { seed: 1 })).not.toEqual(at(2.75));
+  });
+});
+
+describe('each door its own (Rick and Morty: never the same twice)', () => {
+  const moods = Array.from({ length: 40 }, (_, i) => doorMood(i));
+
+  it('turns either way, at its own pace, with its own ragged lip, from one seed', () => {
+    expect(new Set(moods.map((m) => m.spin))).toEqual(new Set([1, -1]));
+    for (const m of moods) {
+      expect(m.pace).toBeGreaterThanOrEqual(0.8);
+      expect(m.pace).toBeLessThanOrEqual(1.35);
+      expect(m.ragged).toBeGreaterThanOrEqual(0.6);
+      expect(m.ragged).toBeLessThanOrEqual(1.6);
+    }
+    expect(doorMood(7)).toEqual(doorMood(7));
+    for (let i = 1; i < moods.length; i++) expect(moods[i]).not.toEqual(moods[i - 1]);
+  });
+
+  it('surges a few times while it holds, none before it is open or after it starts to shut', () => {
+    for (const m of moods) {
+      expect(m.surges.length).toBeGreaterThanOrEqual(1);
+      expect(m.surges.length).toBeLessThanOrEqual(5);
+      for (const s of m.surges) {
+        expect(s.at).toBeGreaterThan(GUN.bolt + GUN.open);
+        expect(s.at).toBeLessThan(GUN.life - GUN.close - 0.6);
+      }
+    }
+    const m = moods[3];
+    expect(surgeAt(m, 0.1)).toBe(0);
+    const s = m.surges[0];
+    expect(surgeAt(m, s.at + 0.08)).toBeGreaterThan(0.5 * s.strength);
+    expect(surgeAt({ ...m, surges: [s] }, s.at + 1.6)).toBeLessThan(0.1); // (on its own: the next may have begun)
+  });
+
+  it('splashes as it splats open and as it surges: more drops then, flung harder', () => {
+    const r = 4.5 * MAP_METRE;
+    const m = doorMood(2);
+    const calm = lipDrops(GUN.bolt + 0.1, { r, metre: MAP_METRE, open: 1, mood: { ...m, surges: [] }, splat: false });
+    const splat = lipDrops(GUN.bolt + 0.1, { r, metre: MAP_METRE, open: 1, mood: { ...m, surges: [] } });
+    expect(splat.length).toBeGreaterThan(calm.length + 10);
+    const s = m.surges[0];
+    const before = lipDrops(s.at - 0.05, { r, metre: MAP_METRE, open: 1, mood: m, splat: false });
+    const during = lipDrops(s.at + 0.2, { r, metre: MAP_METRE, open: 1, mood: m, splat: false });
+    expect(during.length).toBeGreaterThan(before.length);
+  });
+
+  it('throws its drops round the way it turns', () => {
+    const r = 4.5 * MAP_METRE;
+    const back = doorMood(Array.from({ length: 40 }, (_, i) => i).find((i) => doorMood(i).spin < 0));
+    for (const d of lipDrops(3.3, { r, metre: MAP_METRE, open: 1, mood: back, splat: false })) expect(d.x * d.dir[1] - d.y * d.dir[0]).toBeLessThan(0);
   });
 });
