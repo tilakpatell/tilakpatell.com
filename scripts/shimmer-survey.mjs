@@ -19,7 +19,7 @@
 //   sky       the hull hidden: what the stars and the drives' glow change by themselves.
 //             Every other row counts the hull's pixels alone (hullOnly).
 //
-//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--out <dir>]
+//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--out <dir>]
 //     PORT (5173): the dev server's (npx vite --port 5173); OUT: where the pictures and <quality>.json go without --out
 //     (the desktop's proof: --quality ultra,low --size 3840x2160 --crop 1920x1080 --variants base,geometry)
 //
@@ -32,6 +32,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { parseArgs } from './lib/args.mjs';
+import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { shimmer, shimmerExcess } from './lib/photoreal.mjs';
 import { VIEWS } from './lib/destroyer-views.mjs';
 
@@ -91,14 +92,16 @@ async function main() {
   const [W, H] = args.size ? String(args.size).split('x').map(Number) : [Number(process.env.W ?? 1280), Number(process.env.H ?? 720)];
   // (`--crop`: the middle of the frame alone is measured, where the hull is held; a 4K frame whole is nine times a 720-line one's sums)
   const [CW, CH] = args.crop ? String(args.crop).split('x').map(Number) : [W, H];
+  const temporalOff = String(args.temporal ?? 'on') === 'off';
   const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
   mkdirSync(out, { recursive: true });
 
-  const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
+  // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
+  const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...launchArgs({ angle: angleFor() }), '--js-flags=--max-old-space-size=4096'] });
   const errors = [];
   const survey = async (quality) => {
-    const report = { quality, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
+    const report = { quality, temporal: !temporalOff, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript((q) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -116,7 +119,7 @@ async function main() {
       const page = await ctx.newPage();
       page.setDefaultTimeout(600000);
       page.on('pageerror', (e) => errors.push(String(e)));
-      await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${(process.env.BASE ?? `http://localhost:${process.env.PORT ?? 5173}`).replace(/\/$/, '')}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
       await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
       await page.waitForTimeout(4000);
@@ -129,6 +132,8 @@ async function main() {
         await page.evaluate(() => window.__universe().frames(2));
       }
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
+      // (`--temporal off`: the map's temporal resolve held off, the same build's before; universe/post.js's holdTemporal)
+      await page.evaluate((off) => window.__universeDebug.post?.holdTemporal?.(off), temporalOff);
       await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
       await page.waitForTimeout(6000); // (the master's maps: the hull mounts its far cut first)
 
@@ -176,7 +181,8 @@ async function main() {
           const d = window.__universeDebug;
           d.state.model.group.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => (m.needsUpdate = true)));
           await d.renderer.compileAsync(d.scene, d.camera);
-          await window.__universe().frames(3);
+          d.post?.resetHistory?.(); // (the temporal resolve's history is the last variant's: dropped, and built again over three of its cycles)
+          await window.__universe().frames(24);
         });
       };
       const change = (name) =>
