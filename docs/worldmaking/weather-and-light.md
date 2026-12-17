@@ -4,7 +4,8 @@ Part of [making a world](README.md). Held by `tat-weather`, who writes it as the
 
 ## What goes in
 
-- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the site (`src/tatooine/sky/suns.js`): Tatoo I is 5,900 K, 0.33° in radius and 118 klux; Tatoo II is 4,600 K, 0.24° and 36 klux, 2.6° from Tatoo I and setting first.
+- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the research of 17 December (`sources/light-and-colour.json`): two near-equal G stars, Tatoo I G1V at 5,860 K and Tatoo II G2V at 5,770 K (Legends classes, temperatures from Pecaut and Mamajek 2013), each 0.53° across and 63,750 lux above the air (together one Earth Sun; ours), 2.1° apart (the mean of A New Hope's 1.5° and Return of the Jedi's 2.7°), Tatoo II leading and setting first. The line between them is the ecliptic, 12° (the axial tilt) from the daily path, so at sunset it stands 53.5° below the horizontal, as in the film (53°). Until 17 December the sky used the site's `suns.js`: a 5,900 K sun with a 4,600 K K star, which no source has. The films' red lower sun at sunset is the same kind of star seen through more dusty air.
+- **The ground's albedo** under the sky (for the light it throws back into the air, and the blown sand's colour): Sentinel-2 reflectance of the sand-covered ground at the filming places, 0.05 at 400 nm to 0.46 at 750 nm. The earlier table was 1.5 to 3 times too bright.
 - **The planet.** Its radius (5,232 km), the latitude, the axial tilt, and the declination of the day the frames are taken.
 - **The air**, each number with its source in the recipe:
   - molecules: Rayleigh scattering of a 1-bar dry air (Bucholtz 1995), with a scale height of 8 km;
