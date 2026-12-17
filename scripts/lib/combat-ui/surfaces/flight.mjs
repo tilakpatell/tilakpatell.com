@@ -158,7 +158,9 @@ export async function run(ctx) {
   if (ctx.want('hit-') || ctx.want('comms-')) {
     for (const [name, shield, deg] of [
       ['hit-up', 100, 60],
-      ['hit-gone', 2, -60],
+      // (gone: a bolt takes about 13 of them, so from 15 they are all but gone and the ship lives; from 2 it dies,
+      // which is `destroyed`, not this)
+      ['hit-gone', 15, -60],
     ]) {
       if (!ctx.want(name)) {
         ctx.skip(STRIP.length);
@@ -175,10 +177,13 @@ export async function run(ctx) {
         if (!landed) throw new Error('no bolt');
       }, STRIP, said).catch((e) => (String(e?.message) === 'no bolt' ? null : Promise.reject(e)));
       if (!landed) ctx.absent(`${name}-t000`, `a TIE held ${deg}° off the nose, its clock running, landed no bolt in 900 frames`);
+      else if (landed.crash) console.log(`DEFECT ${name}: the bolt destroyed the ship (shields ${shield} before it): the strip is of a death, not of ${name}`);
       else console.log(`${name}: the bolt landed after ${landed.frames} frames, shields ${landed.shield}${landed.crash ? ', crashed' : ''}; pictures at ${at.join(', ')} ms`);
-      await ev(() => {
+      // (back to flying before the next state: a crashed ship cannot be posed)
+      await ev(async () => {
         window.__fl.d.hunters.clear();
         window.__fl.d.state.shield = 100;
+        for (let i = 0; i < 900 && !(window.__universe().ship && !window.__universe().crash); i++) await window.__fl.frame();
       });
     }
     if (ctx.want('comms-')) {
