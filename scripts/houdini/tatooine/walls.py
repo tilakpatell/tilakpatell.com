@@ -621,7 +621,13 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED, lift_from=None):
         from scipy.ndimage import map_coordinates
         lz = np.load(os.path.join(lift_from, 'layout.npz'))
         lc, lx0, lz0 = float(lz['cell']), float(lz['x0']), float(lz['z0'])
-        lift = map_coordinates(np.load(os.path.join(lift_from, 'walls.npz'))['lift'], [(Z - lz0) / lc, (X - lx0) / lc], order=1, mode='nearest').astype(np.float32)
+        # the coarse land's fill as a level, not as a lift: added to a finer land whose brinks lie a little otherwise, the
+        # coarse lift stood up as a rim of spikes along every edge of a fill (5 m over both sides at 0.25 m, the mouth's fan)
+        at = lambda A: map_coordinates(A, [(Z - lz0) / lc, (X - lx0) / lc], order=1, mode='nearest').astype(np.float32)
+        cl = np.load(os.path.join(lift_from, 'walls.npz'))['lift']
+        filled_c = at((cl > 0.05).astype(np.float32)) > 0.5
+        level = at(np.load(os.path.join(lift_from, 'layout.npy')))
+        lift = np.where(filled_c, np.maximum(level - (hs - tilt), 0), 0).astype(np.float32)
         # the finer land has its own small hollows the coarse lift does not know (a floor a little lower where the brink runs
         # otherwise): those deeper than 1 m are filled from their outlet here, as drain() does
         h2 = hs - tilt + lift
