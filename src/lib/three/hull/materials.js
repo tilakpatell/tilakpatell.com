@@ -123,20 +123,50 @@ float roomLight( vec3 tone ) {
   return mix( light, 0.4, far );
 }`;
 
+// A band's cells as panes (RoomMaterial's `cells`: { pane: [w, h], cell: [w, h], lit }, metres): each cell a pane
+// in its frame, lit in runs (`lit` of them) or dark glass, a lit one a room seen through it as a pane's, the band
+// its mean once a cell is under a few pixels. Built from ROOM_FRAG, which it leaves as it is.
+const cellsFrag = ({ pane, cell, lit }) => {
+  const f = (v) => v.toFixed(4);
+  const [px, py] = [pane[0] / cell[0], pane[1] / cell[1]];
+  const mean = lit * px * py * 0.4 * 0.625; // (a lit room's mean, dimmed by its cell's own 0.25 to 1)
+  return ROOM_FRAG.replace('float roomLight( vec3 tone ) {', 'float roomPane( vec3 tone, vec2 vRoomUv ) {').replace(
+    '  vec3 d = vec3( dot( eye, t ), dot( eye, b ), min( dot( eye, n ), -0.05 ) );',
+    `  vec3 d = vec3( dot( eye, t ) * ${f(pane[1] / pane[0])}, dot( eye, b ), min( dot( eye, n ), -0.05 ) );`,
+  ) + `
+#define ROOM_CELLS
+float roomLight( vec3 tone ) {
+  vec2 id = floor( vRoomUv );
+  vec2 q = ( fract( vRoomUv ) - vec2( ${f((1 - px) / 2)}, ${f((1 - py) / 2)} ) ) / vec2( ${f(px)}, ${f(py)} );
+  float far = smoothstep( 0.12, 0.45, max( length( dFdx( vRoomUv ) ), length( dFdy( vRoomUv ) ) ) );
+  // (rooms come lit or dark in runs of a few along a row, as rooms do)
+  bool on = roomHash( vec2( floor( id.x / 3.0 ), id.y ) + 0.37 ) < ${f(lit)} && roomHash( id + 5.1 ) > 0.12;
+  float light = 0.0;
+  if ( q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0 ) light = on ? roomPane( tone * ( 0.55 + 0.9 * roomHash( id + 9.7 ) ), vec2( id.x + q.x, q.y ) ) * ( 0.25 + 0.75 * roomHash( id + 2.3 ) ) : 0.02;
+  return mix( light, ${f(mean)}, far );
+}`;
+};
+
 export class RoomMaterial extends THREE.MeshBasicMaterial {
-  constructor(params = {}) {
-    super({ vertexColors: true, toneMapped: false, name: 'hull-room', ...params });
+  constructor({ cells = null, ...params } = {}) {
+    super({ vertexColors: true, toneMapped: false, name: cells ? 'hull-room-cells' : 'hull-room', ...params });
+    this.cells = cells;
+  }
+  copy(source) {
+    super.copy(source);
+    this.cells = source.cells ?? null;
+    return this;
   }
   onBeforeCompile(shader) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${ROOM_VERT}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vRoomUv = uv;\n  vRoomPos = mvPosition.xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <color_pars_fragment>', `#include <color_pars_fragment>${ROOM_FRAG}`)
+      .replace('#include <color_pars_fragment>', `#include <color_pars_fragment>${this.cells ? cellsFrag(this.cells) : ROOM_FRAG}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= roomLight( vColor.rgb );');
   }
   customProgramCacheKey() {
-    return 'hull-room';
+    return this.cells ? 'hull-room-cells' : 'hull-room';
   }
 }
 
@@ -257,24 +287,50 @@ export const fineRough = (k) => `
   }
   #endif`;
 
+// Its maps read again `k` times coarser, turned, as a ratio to their own mean, where a repeat of them falls under
+// a few dozen pixels (the macro read): a plating tiled every few metres takes tone steps tens of times as wide far
+// off, so its repeat never reads as a tile from a kilometre; and its roughness widened as its detail averages out
+// under a pixel, so a far hull neither glitters nor goes flat.
+export const macroRead = (k) => `
+  #ifdef USE_MAP
+  {
+    vec2 macroUv = mat2( 0.8, -0.6, 0.6, 0.8 ) * vMapUv / ${k.toFixed(1)} + vec2( 0.37, 0.71 );
+    float far = smoothstep( 0.01, 0.08, max( length( dFdx( vMapUv ) ), length( dFdy( vMapUv ) ) ) );
+    vec3 ratio = texture2D( map, macroUv ).rgb / max( texture2D( map, macroUv, 9.0 ).rgb, vec3( 0.02 ) );
+    diffuseColor.rgb *= mix( vec3( 1.0 ), clamp( ratio, 0.65, 1.4 ), 0.75 * far );
+  }
+  #endif`;
+export const macroRough = () => `
+  #ifdef USE_ROUGHNESSMAP
+  roughnessFactor = clamp( roughnessFactor + 0.18 * smoothstep( 0.002, 0.05, max( length( dFdx( vRoughnessMapUv ) ), length( dFdy( vRoughnessMapUv ) ) ) ), 0.04, 1.0 );
+  #endif`;
+
 // A hull's lit material, weathered (its `grime` a uniform of its own, a clone's its own copy); `fine`: its
-// maps read again that many times finer (fineNormal, fineColour, fineRough), or 0
+// maps read again that many times finer (fineNormal, fineColour, fineRough), or 0; `macro`: read again that many
+// times coarser far off (macroRead, macroRough), or 0; `place`: what its weathering's place is its position
+// times, or 1 (a hull built in metres takes one over its length, as its weathering was laid for a hull a unit
+// long). With neither, its shader is as it was.
 export class HullMaterial extends THREE.MeshStandardMaterial {
   constructor(params = {}) {
-    const { grime = GRIME.own, fine = 0, ...rest } = params;
+    const { grime = GRIME.own, fine = 0, macro = 0, place = 1, ...rest } = params;
     super(rest);
     this.grime = { value: grime };
     this.fine = fine;
+    this.macro = macro;
+    this.place = place;
   }
   copy(source) {
     super.copy(source);
     this.grime = { value: source.grime?.value ?? GRIME.own };
     this.fine = source.fine ?? 0;
+    this.macro = source.macro ?? 0;
+    this.place = source.place ?? 1;
     return this;
   }
   onBeforeCompile(shader) {
     shader.uniforms.uGrime = this.grime;
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${GRIME_VERT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHullAt = position;');
+    const at = this.place === 1 ? 'position' : `position * ${this.place.toExponential(6)}`;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${GRIME_VERT}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n  vHullAt = ${at};`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>${GRIME_FRAG}`)
       .replace('#include <color_fragment>', `#include <color_fragment>${GRIME_ALBEDO}`)
@@ -287,9 +343,14 @@ export class HullMaterial extends THREE.MeshStandardMaterial {
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${fineNormal(this.fine)}`))
         .replace('#include <color_fragment>', `${fineColour(this.fine)}\n#include <color_fragment>`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${fineRough(this.fine)}`);
+    if (this.macro)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <color_fragment>', `${macroRead(this.macro)}\n#include <color_fragment>`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${macroRough()}`);
   }
   customProgramCacheKey() {
-    return this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime';
+    const more = `${this.macro ? `-macro-${this.macro}` : ''}${this.place === 1 ? '' : `-at-${this.place.toExponential(6)}`}`;
+    return (this.fine ? `hull-grime-fine-${this.fine}` : 'hull-grime') + more;
   }
 }
 

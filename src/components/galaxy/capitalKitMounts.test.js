@@ -3,6 +3,7 @@ import { Group } from 'three';
 import { KIT_MOUNTS } from './capitalKitMounts';
 import { gunsOf, HARDPOINTS } from './capitalHardpoints';
 import { kitTurrets } from './capitalFoes';
+import { partsOf } from '../../lib/combat/shipParts';
 
 // the gun brief's counts: heavy, point defence, ion (issue #2900)
 const PLAN = { moncal: [6, 8, 2], providence: [6, 8, 2], munificent: [4, 6, 2], acclamator: [4, 6, 0], interdictor: [4, 6, 0], lightcruiser: [2, 4, 0], hammerhead: [2, 4, 0], nebulon: [2, 4, 0], corvette: [1, 2, 0], gozanti: [0, 2, 0] };
@@ -26,6 +27,22 @@ describe('the site’s gun kit on the capital ships whose models name no gun', (
       }
     });
   }
+
+  it('the Mon Calamari cruiser’s parts row names her guns gun-<n> in gunsOf’s order, each its own kind, where the kit stands them', () => {
+    const KIND = { 'heavy-twin': 'heavy', 'point-defence': 'defence', 'ion-cannon': 'ion' };
+    const row = partsOf('moncal');
+    expect(row.turrets.map((t) => t.id)).toEqual(KIT_MOUNTS.moncal.map((_, n) => `gun-${n}`));
+    KIT_MOUNTS.moncal.forEach((g, n) => {
+      const t = row.turrets[n];
+      expect(t.kind).toBe(KIND[g.gun]);
+      // the fight's frame (bow −z) turned half round into the hull's (nose +z): (−x, y, −z)
+      expect(t.pivot[0]).toBeCloseTo(-g.at[0], 4);
+      expect(t.pivot[1]).toBeCloseTo(g.at[1], 4);
+      expect(t.pivot[2]).toBeCloseTo(-g.at[2], 4);
+      const box = row.parts.find((p) => p.id === `turret-gun-${n}`).box;
+      expect(box[3] - box[0]).toBeCloseTo(g.size, 3);
+    });
+  });
 
   it('leaves the ships with their own guns on their own', () => {
     for (const kind of Object.keys(HARDPOINTS)) expect(KIT_MOUNTS[kind]).toBeUndefined();

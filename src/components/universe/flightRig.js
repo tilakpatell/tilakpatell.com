@@ -9,7 +9,7 @@
 // how the ship moves and acceleration effect”).
 //
 //   FLIGHT_FEEL { offset, decay, roll }: the camera's shake (lib/three/feel.js)
-//   HITSTOP { crash, kill }: ms the game holds on each
+//   HITSTOP { crash, kill }: ms the game holds on each, the feel table's (lib/feel/events.js: a ship lost's pause, a kill's)
 //   SCRAPE_SHAKE: the shake while it scrapes along something solid (scrapeSound.js's rasp with it)
 //   newView() → { target, quat, dist }: a view to write into
 //   chaseViewOf(ship, camQ, { bias, pace, boost, lean, size, reach, rise }, out) → view:
@@ -44,6 +44,7 @@
 //   catchUp(ms, wallMs): handling.js's, the ship's step kept on the wall clock
 
 import * as THREE from 'three';
+import { feelOf } from '../../lib/feel/events';
 import { CHASE, camFollowK, chaseDist } from './flight';
 import { OVERDRIVE, SHIP, boostOf, cruiseOf, hullFlight, pulseLimit, spawn } from './ship';
 import { flightVelocity } from './flightPath';
@@ -54,7 +55,7 @@ import { SEAT_LEAN } from '../../lib/flight/seatSwap';
 export { catchUp } from './handling';
 
 export const FLIGHT_FEEL = { offset: 0.09, decay: 1.4, roll: 0 };
-export const HITSTOP = { crash: 90, kill: 60 };
+export const HITSTOP = { crash: feelOf('lost', 0).pause, kill: feelOf('kill', 0).pause }; // (90 and 60: the feel table's, lib/feel/events.js)
 export const SCRAPE_SHAKE = 0.12; // the camera's shake while the ship scrapes along a solid (a rock's bump is 0.9)
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

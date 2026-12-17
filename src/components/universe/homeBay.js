@@ -22,7 +22,7 @@
 //
 // A station with its own hangar (homeBays.js's ownBay: Projects) has its hull here instead (homeHull.js).
 //
-//   buildHomeBay(p, u, { tier, load }) → { group, hold(on), face(yaw), yaw(), mouth(map), film(bay, t),
+//   buildHomeBay(p, u, { tier, load, renderer, prepare }) → { group, hold(on), face(yaw), yaw(), mouth(map), film(bay, t),
 //     tick(t, camera) }
 //     face(yaw): turned to it at once, and held (a launch out of it: homeLanding.js)
 //     group: added to the station’s (p.group, unturned); yaw(): its turn about y, in the station’s
@@ -77,10 +77,10 @@ function signTexture(u) {
   return t;
 }
 
-export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
+export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF, renderer = null, prepare = null } = {}) {
   // (a station that lands its ships in its own hangar hangs that hangar's hull here instead: homeHull.js)
   const ownHull = ownBay(u.id);
-  if (ownHull) return buildHomeHull(p, u, ownHull, { tier });
+  if (ownHull) return buildHomeHull(p, u, ownHull, { tier, renderer, prepare }); // (its surfaces sent to the chip and its programs compiled ahead)
   const s = u.size;
   const group = new THREE.Group();
   group.name = `home-bay-${u.id}`;

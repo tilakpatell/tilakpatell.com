@@ -197,16 +197,13 @@ describe('every station’s own light', () => {
     expect(lit(raised.y + raised.h + 0.5).some((s) => s.includes('over the ceiling'))).toBe(true);
     expect(lit(raised.y - 1).some((s) => s.includes('under the floor'))).toBe(true);
   });
-  it('Experience is lit as a museum: a warm spot a role’s case, the timeline’s glow, dark walls', () => {
-    const lamps = lampsOf('experience');
-    const cases = homeThingsOf('experience').props.filter((x) => x.piece === 'case');
-    const spots = lamps.filter((l) => l.kind === 'spot');
-    expect(cases.length).toBeGreaterThan(0);
-    for (const c of cases) expect(spots.some((s) => Math.hypot(s.to[0] - c.x, s.to[2] - c.z) < 1.5)).toBe(true);
-    for (const s of spots) expect(s.colour[0]).toBeGreaterThan(s.colour[2]); // (warm)
-    expect(lamps.some((l) => l.kind === 'strip')).toBe(true);
-    expect(gradeOf('experience', 'hall').key).toBeLessThan(GRADE.key / 2);
-    expect(gradeOf('experience', 'bay').key).toBe(GRADE.key);
+  it('Experience lights itself, as Home and Projects do: no rows of the light lane’s, the dock’s three lights at nothing', () => {
+    // (the owner’s station on the kit: a rig a room, its pool its own; home/station/experience/)
+    expect(lampsOf('experience')).toEqual([]);
+    for (const room of ['bay', 'lobby', 'hall', 'rotunda', 'instruments', 'screen']) {
+      expect(gradeOf('experience', room).key, room).toBe(0);
+      expect(gradeOf('experience', room).ambient, room).toBe(0);
+    }
   });
 });
 

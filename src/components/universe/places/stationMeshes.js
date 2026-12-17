@@ -12,16 +12,22 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GRIME, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { GRIME, RoomMaterial, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { glintGeometry, glintMaterial } from './stationGlints';
+import { PART } from './stationKitSizes';
 import { stone } from '../../../lib/three/stone';
+import { FINE } from '../../../lib/three/hull/build';
 import { buildStation } from './stationPlans';
 
-export const DETAIL = Object.freeze({ low: 0.45, mid: 0.75, high: 1, ultra: 1 });
+// (Low builds the same parts as the rest, its fine ones too: lib/three/hull's FINE, fewer segments round; the rule
+// that every level is the same picture, measured at 63,400 triangles a station against 14,900 at 0.45)
+export const DETAIL = Object.freeze({ low: FINE, mid: 0.75, high: 1, ultra: 1 });
 export const FAR = 0.3;
 // the key's shadow (spaceLight.js's, framed round the ship and a station by it): the hull's solid slots throw it
 // and take it, the bay only takes it (its light is its own strips'), glass, rooms and lamps neither
 export const SHADOW = Object.freeze({ cast: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock']), receive: Object.freeze(['plating', 'worn', 'dark', 'rust', 'rock', 'bay']) });
 const ROCK = 0x8d857c; // (a grey-brown stone under the hull's pale plates)
+export const MACRO_READ = 13.7; // (a station's plating read again this many times coarser far off: lib/three/hull's `macro`)
 export const FINE_READ = 6; // (a station's plating read again this many times finer, close to: lib/three/hull's `fine`)
 const ROCK_TILE = 22; // (a repeat of the stone's scan, in a station's own units)
 
@@ -59,7 +65,9 @@ function rockGeometry(rocks, far, tile) {
 }
 
 export async function stationMeshes(model, { level = 'high', far = false, max = 8, renderer = null, materials = hullMaterials, build = buildStation } = {}) {
-  const [built, mats] = await Promise.all([build(model, { detail: far ? FAR : (DETAIL[level] ?? 1) }), materials({ renderer, level })]);
+  const [built, loaded] = await Promise.all([build(model, { detail: far ? FAR : (DETAIL[level] ?? 1) }), materials({ renderer, level })]);
+  // (a facade's window rows: a band of cells, each a pane on a room (lib/three/hull's RoomMaterial with cells))
+  const mats = { ...loaded, rows: loaded.rows ?? new RoomMaterial({ cells: { pane: PART.windowBand.pane, cell: PART.windowBand.cell, lit: 0.62 } }) };
   if (!built) return null;
   const meshes = [];
   let blink = null;
@@ -83,7 +91,19 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     if (m.material.grime) m.material.grime.value = GRIME[model.split('-')[1]] ?? GRIME.own;
     // (and its maps read again finer from close by: one tile of its plating is many metres of hull)
     if (m.material.grime && !far) m.material.fine = FINE_READ;
+    // (and coarser far off, so its few metres' repeat never reads as a tile; its weathering laid by its length)
+    if (m.material.grime) Object.assign(m.material, { macro: MACRO_READ, place: 1 / built.length });
     if (slot === 'blink') blink = m;
+  }
+  // (its lamps' light, by the law every far body's is drawn by: stationGlints.js)
+  if (built.lamps?.length) {
+    const g = add(glintGeometry(built.lamps), glintMaterial(), `${model}:glints`);
+    const size = new THREE.Vector2();
+    g.onBeforeRender = (renderer) => {
+      renderer.getDrawingBufferSize(size);
+      g.material.uniforms.uHeight.value = size.y;
+      g.material.uniforms.uRes.value.copy(size);
+    };
   }
   if (built.rocks.length && mats.rock) {
     const rock = mats.rock.clone();
