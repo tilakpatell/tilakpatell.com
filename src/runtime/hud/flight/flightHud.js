@@ -28,13 +28,15 @@
 // isn't quiet has the marks and nothing reads them); and, from those with the
 // systems' least share (the lamps' record) and a missile on you, the fight's
 // one state, data-state on the cluster's root and on the overlay, written
-// when it changes (no sheet reads it yet: the combat UI's design, §3.2).
+// when it changes (no sheet reads it yet: the combat UI's design, §3.2), and
+// handed to the scenes (../fightState.js).
 
 import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
 import { speedShown, speedText } from './speedShown.js';
 import { createPresence } from '../presence.js';
+import { setFightState } from '../fightState.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
 import { LAMPS, lampOf } from './frame.js';
@@ -394,6 +396,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     flag(c, 'data-low', st.low);
     attr(c, 'data-state', st.state);
     attr(e.root, 'data-state', st.state);
+    setFightState(st.state); // (for the scenes: the film's vignette while critical, ../fightState.js)
   }
 
   // the parts round the overlay
