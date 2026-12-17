@@ -6,7 +6,7 @@ The combat UX and UI lane’s evidence: what each fight screen on the site shows
 
 `scripts/combat-ui-shots.mjs` opens each fight and walks a fixed, named list of states, shooting each twice without a frame drawn between: once as a player sees it, and once with every part of the HUD’s page hidden (the plate, for the design’s mock-ups to be laid over). With each picture it writes what the page said and the count. Its header says how to run it here and on the owner’s desktop.
 
-`scripts/combat-ui-strips.mjs` shows a change in motion, which a still cannot: for a fight beginning, a crew’s line said in it and a fight ending, six frames at 0, 50, 100, 150, 250 and 400 ms after the change and the frame after (the lane’s rule for every `PICTURE`, #3001 7799756287). The runner’s hold stops the page’s frames but cannot step its CSS clock, so this script holds the frames, pauses every animation the page has and seeks each to the time; 0 is the frame the change was marked in, one frame after its cause. With `--reduced` the page prefers reduced motion and every frame of a strip must be the same: a cut. Its header says how to run it.
+The flight screen’s give-way in motion is the surface `flight-giveway` (`scripts/lib/combat-ui/surfaces/flight-giveway.mjs`): on the runner’s stepped clock (`ctx.strip`), six frames at 0, 50, 100, 150, 250 and 400 ms and the frame after, of a fight beginning, a crew’s line said in it and a fight ending; then the same with the page preferring reduced motion, where every frame must be the same: a cut.
 
 The count is `scripts/lib/hud-census.mjs` (pure, tested in `scripts/lib/hud-census.test.mjs`), fed by one reader in the page that writes a row for every element a player can see over the canvas. From those rows it works out:
 
