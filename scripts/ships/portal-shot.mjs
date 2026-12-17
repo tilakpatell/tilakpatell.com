@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame, performance */
+/* global window, document, requestAnimationFrame */
 // Rick's portals, shot in the game at 3840 × 2160 on this machine's GPU at a
 // quality level: the before and after pictures of the portal lane (the
 // PICTURE rule's frame: the game's own light, Ultra, 100%).
@@ -9,9 +9,8 @@
 //
 // <scene>:
 //   gun      Rick's gun fired from a ship held still by the C-137 planet: the
-//            bolt, the splat, the portal standing; `--fly` then flies the
-//            ship into it (the page's portal jump takes it), else it is left
-//            to shut on its own (GUN.life)
+//            bolt, the splat, the portal standing, the ship drawn into it
+//            (gunPull.js) and the page's portal jump taking it to the Curve
 //   jump     the cruiser's own jump: its door opened ahead and flown into,
 //            the page's portal jump over the map
 //   rift     the map's Curve Rift flown into: the crossing's two mouths and
@@ -19,9 +18,11 @@
 //   home     Rick's portal home out of the Curve
 //
 // Each moment is `<prefix>-<scene>-<level>-<ms>.png`, the page's whole
-// viewport at device pixel ratio 1, `ms` after the scene's start. The page's
-// frame times over the whole run (every requestAnimationFrame, from the
-// scene's start) are written beside them as `<prefix>-<scene>-<level>.json`.
+// viewport at device pixel ratio 1, `ms` of the game's time after the
+// scene's start: the page's clock is paused and run on a frame at a time, so
+// the seconds a 4K screenshot takes never move the game on. With --timed it
+// takes no pictures and runs on the real clock instead, writing every
+// frame's time from the scene's start to `<prefix>-<scene>-<level>.json`.
 // A frame is refused (and said so) when the page shows anything but the map
 // or the Curve: the site's start page, a loading veil.
 
@@ -48,7 +49,7 @@ const H = Number(arg('h', 2160));
 const LEVEL = arg('level', 'ultra');
 const SHIP = arg('ship', 'cruiser');
 const SETTLE = Number(arg('settle', 20000)); // (ms for the map's near maps and models to come in before the scene starts)
-const AT = String(arg('at', scene === 'gun' ? '120,300,600,1200,3000' : '500,1000,1500,2000,2500,3000,4000,5000,6500,8000')).split(',').map(Number);
+const AT = String(arg('at', '150,350,700,1200,2000,2600,3200,3800,4400,5000,6000,7500,9000')).split(',').map(Number);
 
 const local = join(homedir(), 'AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe');
 const exe = process.env.CHROME ?? (existsSync(local) ? local : undefined);
@@ -114,14 +115,27 @@ try {
 
   const before = await inGame();
   if (!before.ok) throw new Error(`not in the game before the scene: ${JSON.stringify(before)}`);
-  const t0 = Date.now();
+  // Stepped (the default): the page's clock is Playwright's, paused, and run on a frame at a time to each
+  // moment, so a 4K screenshot (seconds each) never moves the game on; the frame times then are the fake
+  // clock's and are not written. --timed: the real clock, no pictures, every frame's time.
+  const timed = flag('timed');
+  if (!timed) {
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 500);
+    await page.clock.runFor(100);
+  }
+  let t0 = Date.now();
+  const STEP = 1000 / 60;
+  let ran = 0; // (ms the fake clock has run since the start)
+  const runTo = async (ms) => {
+    while (ran + STEP <= ms) {
+      await page.clock.runFor(STEP);
+      ran += STEP;
+    }
+  };
   if (scene === 'gun') {
     await page.evaluate(() => (window.__portalT0 = performance.now()));
     await page.keyboard.press('p');
-    if (flag('fly')) {
-      // once it's open (GUN.bolt + GUN.open), the throttle held: the ship goes in
-      setTimeout(() => page.evaluate(() => (window.__universeDebug.state.keys.up = true)).catch(() => {}), 800);
-    }
   } else if (scene === 'jump') {
     await page.evaluate(() => {
       const d = window.__universeDebug;
@@ -135,15 +149,19 @@ try {
   } else {
     await page.evaluate(() => ((window.__portalT0 = performance.now()), window.__CURVE__.home()));
   }
-  for (const at of AT) {
-    const wait = at - (Date.now() - t0);
-    if (wait > 0) await page.waitForTimeout(wait);
-    const took = Date.now() - t0;
-    await page.screenshot({ path: name(at), timeout: 120000 });
-    const seen = await inGame().catch(() => ({ ok: false }));
-    console.log(`${name(at)} at ${took} ms${seen.ok ? '' : ` NOT THE GAME: ${JSON.stringify(seen)}`}`);
+  t0 = Date.now();
+  if (timed) {
+    await page.waitForTimeout(AT.at(-1));
+  } else {
+    for (const at of AT) {
+      await runTo(at);
+      await page.screenshot({ path: name(at), timeout: 300000, animations: 'allow' });
+      const seen = await inGame().catch(() => ({ ok: false }));
+      console.log(`${name(at)} at ${Math.round(ran)} ms of the game's${seen.ok ? '' : ` NOT THE GAME: ${JSON.stringify(seen)}`}`);
+    }
+    console.log(`(stepped: ${Math.round((Date.now() - t0) / 1000)} s of the wall's for ${Math.round(ran)} ms of the game's)`);
   }
-  const frames = await page.evaluate(() => window.__frames);
+  const frames = timed ? await page.evaluate(() => window.__frames) : [];
   const ms = frames.map((f) => f[1]).sort((a, b) => a - b);
   const pct = (p) => ms[Math.min(ms.length - 1, Math.floor(ms.length * p))] ?? null;
   const gpu = await page.evaluate(() => {
@@ -152,7 +170,7 @@ try {
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
   });
   const summary = { scene, level: LEVEL, ship: SHIP, w: W, h: H, gpu, frames: ms.length, median: pct(0.5), p95: pct(0.95), worst: ms.at(-1) ?? null, over33: ms.filter((x) => x > 33.4).length };
-  writeFileSync(`${prefix}-${scene}-${LEVEL}.json`, JSON.stringify({ ...summary, every: frames }, null, 1));
+  if (timed) writeFileSync(`${prefix}-${scene}-${LEVEL}.json`, JSON.stringify({ ...summary, every: frames }, null, 1));
   console.log(JSON.stringify(summary));
 } finally {
   await browser.close();
