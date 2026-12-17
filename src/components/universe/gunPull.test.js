@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GUN, gunOpen, gunSpot } from './gunPortal';
-import { DOORSTEP, HAND, PULL, SINK, gunCatch, gunPull, gunPullAt, pullHand, runAt, runIn, sinkAt } from './gunPull';
+import { CAMERA, DOORSTEP, HAND, PULL, gunCatch, gunPull, gunPullAt, pullHand, runAt, runIn, sinkAt } from './gunPull';
 import { CHASE, FOV, chaseDepth } from './flight';
 import { SHIP, noseOf } from './ship';
 import { T } from '../hyperspace3d/timeline';
@@ -66,43 +66,41 @@ describe('the portal taking the ship in', () => {
     });
   }
 
-  it('sinks into the goo past the mouth and stops there, short of the camera', () => {
+  it('goes on through the goo past the mouth at the speed it went in, its camera following it through', () => {
     const s = ship({ speed: SHIP.boost });
     const path = gunPull(s, gunSpot(s));
     const spot = { at: path.to, normal: path.normal };
     const a = along(gunPullAt(path, path.time + 0.05), spot);
     const b = along(gunPullAt(path, path.time + 0.3), spot);
-    const c = along(gunPullAt(path, path.time + 30), spot);
     expect(a).toBeGreaterThan(0);
-    expect(b).toBeGreaterThan(a);
-    expect(b).toBeGreaterThan(0.13); // (the ship's half length: its back's in too)
-    expect(c).toBeCloseTo(SINK, 5);
-    expect(SINK).toBeLessThan(1.1); // (flight.js's CHASE.dist: the camera never crosses)
+    expect(b - a).toBeCloseTo(path.run.end * 0.25, 6);
+    // (the chase camera is CAMERA behind it: at the hand it is on the sheet)
+    expect(CAMERA).toBeCloseTo(chaseDepth(CHASE.dist + CHASE.speed / 2), 9);
+    expect(along(gunPullAt(path, pullHand(path)), spot)).toBeCloseTo(CAMERA, 6);
     expect(sinkAt(0, 10)).toBe(0);
   });
 
-  it('starts the page’s jump as the goo fills the view, so its flash comes at the mouth', () => {
+  it('starts the page’s jump as the camera crosses the sheet, the goo all round it', () => {
     expect(HAND * 1000).toBeCloseTo(T.jump - CROSS.from, 6);
     const s = ship();
     const path = gunPull(s, gunSpot(s));
-    expect(pullHand(path) + HAND).toBeCloseTo(path.time, 9);
-    expect(pullHand(path)).toBeGreaterThan(0);
+    expect(pullHand(path)).toBeCloseTo(path.time + CAMERA / path.run.end, 9);
+    expect(pullHand(path)).toBeGreaterThan(path.time);
   });
 });
 
 describe('the run in to a mouth, however far it is', () => {
   const left = (path, t, spot) => Math.hypot(...['x', 'y', 'z'].map((k, i) => gunPullAt(path, t)[k] - spot.at[i]));
 
-  it('puts the doorstep where the portal is as tall as the view from the chase camera', () => {
-    // (its radius over the camera's distance to it, against the half view's tangent)
-    const fill = GUN.r / ((DOORSTEP + chaseDepth(CHASE.dist + CHASE.speed / 2)) * Math.tan((FOV * Math.PI) / 360));
-    expect(fill).toBeCloseTo(1, 6);
-    expect(DOORSTEP).toBeGreaterThan(SINK);
+  it('keeps the run in’s last stretch as long as it was, whatever the door’s size', () => {
+    // (the stretch the old door, 1.1 units across its radius, filled the view from: the run's pace kept)
+    expect(DOORSTEP).toBeCloseTo(1.1 / Math.tan((FOV * Math.PI) / 360) - CAMERA, 9);
+    expect(DOORSTEP).toBeGreaterThan(0.5);
     expect(DOORSTEP).toBeLessThan(4);
   });
 
   for (const speed of [0, SHIP.cruise, SHIP.boost, 40, 100, SHIP.pulse, 600]) {
-    it(`is at the doorstep as the page’s jump starts, at ${speed}`, () => {
+    it(`is at the doorstep a hand short of the mouth, at ${speed}`, () => {
       // fired from where it is, flown straight on until the open portal takes it
       let s = ship({ speed, pitch: 0 });
       const spot = gunSpot(s);
@@ -114,14 +112,14 @@ describe('the run in to a mouth, however far it is', () => {
       }
       expect(age).toBeLessThan(GUN.life);
       const path = gunPull(s, spot);
-      const at = left(path, pullHand(path), spot);
+      const at = left(path, path.time - HAND, spot);
       // (a near portal is already closer than the doorstep: it is no further than it was)
       expect(at).toBeLessThanOrEqual(DOORSTEP + 0.05);
       expect(at).toBeGreaterThanOrEqual(Math.min(DOORSTEP, path.distance * (HAND / path.time)) - 0.05);
       // and from there it only closes, gathering speed, to the mouth
       let last = Infinity;
       let was = 0;
-      for (let t = pullHand(path); t <= path.time + 1e-9; t += HAND / 20) {
+      for (let t = path.time - HAND; t <= path.time + 1e-9; t += HAND / 20) {
         const d = left(path, t, spot);
         expect(d).toBeLessThanOrEqual(last + 1e-9);
         last = d;

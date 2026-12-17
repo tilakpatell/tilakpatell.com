@@ -2,15 +2,16 @@
 // by scene.js. An open portal the ship is heading at (gunCatch) takes it: the
 // stick's let go and the ship is drawn along a curve that ends square on the
 // mouth (gunPull), gathering speed, so it goes in through the middle however
-// it came at it. Its arrival is known in advance, so the page's portal jump
-// starts as the goo fills the view (gunPortal.js's CROSS: `hand` seconds
-// before the mouth), not after the ship is already through. Past the mouth it
-// sinks into the goo (SINK) and stops there, the camera still on this side,
-// so nothing of the far side of the plane shows before the jump's flash.
-// However far off the mouth is (a portal opened ahead of a ship on the pulse
-// drive is hundreds of units out), the run in (runIn) has the ship at the
-// DOORSTEP, the mouth as tall as the view, as the page's jump starts: it took
-// the screen with goo while the 3D portal was still a speck (2026-12-06).
+// it came at it. The door fits the ship (gunPortal.js's doorRadius), so the
+// ship goes in first and on through at the speed it went in, the chase camera
+// after it, and the page's portal jump starts as the camera crosses the sheet
+// (pullHand: CAMERA past the mouth), the goo all round it. However far off the
+// mouth is (a portal opened ahead of a ship on the pulse drive is hundreds of
+// units out), the run in (runIn) slows it to the DOORSTEP and gathers speed
+// over the last HAND seconds into the mouth. (Till 17 December the door was
+// some 80 m across and the page's jump started as it filled the view, the ship
+// sinking into it short of the camera: SINK, sinkAt, still the cruiser's own
+// jump's, jumpFlight.js.)
 //
 // gunCatch(ship, spot, age) → whether the open portal takes the ship now
 // gunPull(ship, spot) → a path: { from, c1, c2, to, normal, distance, time, initial, ship }
@@ -49,7 +50,11 @@ export const HAND = (T.jump - CROSS.from) / 1000;
 // has to be too, its radius filling half the view from the chase camera
 // (going about half a boost there: flight.js's chaseDist). About 2.5 units
 // out: the run up to it can be hundreds.
-export const DOORSTEP = GUN.r / Math.tan((FOV * Math.PI) / 360) - chaseDepth(CHASE.dist + CHASE.speed / 2);
+// (how far behind the ship the chase camera rides: past the mouth by this, the camera is on the sheet)
+export const CAMERA = chaseDepth(CHASE.dist + CHASE.speed / 2);
+// (the run in's last stretch: where the old door, 1.1 across its radius, filled the view; kept, the run's pace with it,
+// now the door fits the ship and the ship goes in first, the camera after it through the sheet)
+export const DOORSTEP = 1.1 / Math.tan((FOV * Math.PI) / 360) - CAMERA;
 
 // the run in: as fast as it takes over the run up to the doorstep (a cubic
 // from its own speed, at most LEAD times the run's mean so it never
@@ -99,10 +104,10 @@ export function gunCatch(ship, spot, age) {
   if (along <= 0 || along > reach) return false;
   // in its funnel: near the line through its middle
   const off = len(sub(to, spot.normal.map((n) => n * along)));
-  if (off > GUN.r * GUN.catch + along * PULL.funnel) return false;
+  if (off > GUN.reach + along * PULL.funnel) return false;
   // and heading for it, not going by or away
   const d = len(to);
-  return d < GUN.r || dot(noseOf(ship), to) / d >= PULL.cone;
+  return d < (spot.r ?? GUN.reach) || dot(noseOf(ship), to) / d >= PULL.cone;
 }
 
 // how far past a mouth a ship going in at `speed` is `over` seconds on: it
@@ -124,10 +129,12 @@ export function gunPull(ship, spot) {
   const k = distance / 3;
   const c1 = from.map((v, i) => v + nose[i] * k);
   const c2 = to.map((v, i) => v - spot.normal[i] * k);
-  return { ship, from, c1, c2, to, normal: [...spot.normal], distance, time, initial, run: runIn(distance, time, initial) };
+  // (a gun's door, which fits the ship, is flown on through; any other mouth, a dock's, is sunk into: dockRun.js)
+  return { ship, from, c1, c2, to, normal: [...spot.normal], distance, time, initial, run: runIn(distance, time, initial), through: Boolean(spot.through) };
 }
 
-export const pullHand = (path) => Math.max(0, path.time - HAND);
+// the page's jump starts as the chase camera crosses the sheet behind the ship, the goo all round it
+export const pullHand = (path) => path.time + CAMERA / Math.max(path.run.end, 1e-3);
 
 // the cubic’s point, direction and speed for this rate of change of u
 function curve(p, u, du) {
@@ -154,8 +161,14 @@ export function gunPullAt(path, t) {
   if (t < time && distance > 1e-6) {
     // (along the curve by its parameter: near the mouth that's the distance to it, the curve coming in straight)
     ({ point, dir, speed } = curve(path, s / distance, v / distance));
+  } else if (path.through) {
+    // through the door and on at the speed it went in, the camera following it through the sheet
+    const over = t - time;
+    point = to.map((v, i) => v + normal[i] * end * over);
+    dir = normal;
+    speed = end;
   } else {
-    // through the mouth, slowing into the goo
+    // into a mouth, slowing into it
     const over = t - time;
     const sunk = sinkAt(over, end);
     point = to.map((v, i) => v + normal[i] * sunk);

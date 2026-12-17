@@ -16,11 +16,12 @@
 // depth (drawn before anything solid), so a ship that flies in goes into it
 // nose first and is gone, rather than showing whole through the swirl.
 //
-// createGunPortal(parent) → { fire(ship), stand(at, normal), update(dt), shut(), spot, age, open, dispose() }
+// createGunPortal(parent) → { fire(ship, target?, blue?, kind?), stand(at, normal, r?), update(dt), shut(), spot, age, open, dispose() }
+//   (the door the size of the ship going through it, kind's: gunPortal.js's doorRadius; built at FACE and scaled)
 //   stand(at, normal): one stood open at `at` with no shot (`normal` the way into it), as a way out of somewhere
 
 import * as THREE from 'three';
-import { DROPS, GUN, doorMood, gunOpen, gunSpot, lipDrops, surgeAt } from './gunPortal';
+import { DROPS, GUN, doorMood, doorRadius, gunOpen, gunSpot, lipDrops, surgeAt } from './gunPortal';
 import { MAP_METRE } from '../../data/hulls';
 import { RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE, RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { SWIRL_HALF, createSwirlMaterial, loadSwirl } from '../../lib/three/portalSwirl';
@@ -59,6 +60,8 @@ void main() {
 }`;
 const GLOW_COLOUR = new THREE.Color(0.3, 1, 0.24);
 const GLOW_BLUE = new THREE.Color(0.24, 0.3, 1);
+// (the door is built at radius FACE in its own frame and scaled to the ship's door, gunPortal.js's doorRadius)
+const FACE = 1;
 const GLOW_PEAK = 28; // the door's light on what is near it, open: its hull rim, glass and pods green from the doorstep (9 lit one edge)
 
 // One light for the doors on a map, in it from the start (a light added or taken away
@@ -72,7 +75,7 @@ function sharedLight(parent) {
   }
   let s = home.userData.portalLight;
   if (!s) {
-    const light = new THREE.PointLight(GLOW_COLOUR, 0, GUN.r * 9, 2);
+    const light = new THREE.PointLight(GLOW_COLOUR, 0, 1, 2);
     light.name = 'portal-light';
     home.add(light);
     s = home.userData.portalLight = { light, home, users: 0, owner: null };
@@ -148,15 +151,15 @@ export function createGunPortal(parent) {
   const swirlMat = shader(SWIRL_FRAG, { uBlue, uTime: { value: 0 }, uOpen: { value: 0 }, uSeed: { value: 0 } }, { ...premultiplied, defines: { OCTAVES: 5, EMBERS: 7 } });
   const hazeMat = glow(HAZE_FRAG, { uBlue, uOpen: { value: 0 }, uTime: { value: 0 } }, { defines: { OCTAVES: 3 } });
   const boltMat = glow(BOLT_FRAG, { uBlue });
-  const faceSize = GUN.r * 2 * RICK_PORTAL_REACH;
+  const faceSize = FACE * 2 * RICK_PORTAL_REACH;
   const swirl = new THREE.Mesh(new THREE.PlaneGeometry(faceSize, faceSize), swirlMat);
   swirl.renderOrder = 4;
-  const haze = new THREE.Mesh(new THREE.PlaneGeometry(GUN.r * 3.4, GUN.r * 3.4), hazeMat);
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(FACE * 3.4, FACE * 3.4), hazeMat);
   haze.renderOrder = 3;
   // the goo, once its bake has come (in place of the light face)
   const goo = createSwirlMaterial();
   goo.uniforms.uBlue = uBlue;
-  const gooMesh = new THREE.Mesh(new THREE.PlaneGeometry(GUN.r * 2 * SWIRL_HALF, GUN.r * 2 * SWIRL_HALF), goo.material);
+  const gooMesh = new THREE.Mesh(new THREE.PlaneGeometry(FACE * 2 * SWIRL_HALF, FACE * 2 * SWIRL_HALF), goo.material);
   gooMesh.name = 'gun-portal-goo';
   gooMesh.renderOrder = 4;
   gooMesh.visible = false;
@@ -169,7 +172,7 @@ export function createGunPortal(parent) {
   // drawn first and only into the depth, so what's past it is hidden (from
   // the ship's side alone: from behind, the swirl's back is all there is)
   const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide });
-  const mask = new THREE.Mesh(new THREE.CircleGeometry(GUN.r * 0.86, 40), maskMat);
+  const mask = new THREE.Mesh(new THREE.CircleGeometry(FACE * 0.86, 40), maskMat);
   mask.name = 'gun-portal-depth';
   mask.renderOrder = -10;
   mask.position.z = -0.01;
@@ -242,9 +245,10 @@ export function createGunPortal(parent) {
 
   return {
     // a shot from the ship as it is now: false while one's still open
-    fire(ship, target = null, blue = false) {
+    fire(ship, target = null, blue = false, kind = 'cruiser') {
       if (spot) return false;
-      spot = target ?? gunSpot(ship);
+      spot = target ?? gunSpot(ship, kind);
+      door.scale.setScalar(spot.r ?? doorRadius(kind));
       const centre = [ship.x, ship.y, ship.z];
       const lip = Math.min(0.14, Math.hypot(...spot.at.map((v, i) => v - centre[i])));
       from = centre.map((v, i) => v + spot.normal[i] * lip);
@@ -264,8 +268,9 @@ export function createGunPortal(parent) {
     // one stood open already, with no shot to it: a way out of somewhere
     // (emergeOutScene.js, out of the Curve), till it's shut. Its clock is
     // the shot's past its splat, so its life and its shutting are the gun's
-    stand(at, normal) {
-      spot = { at: [...at], normal: [...normal] };
+    stand(at, normal, r = doorRadius('cruiser')) {
+      spot = { at: [...at], normal: [...normal], r, through: true };
+      door.scale.setScalar(r);
       from = spot.at;
       uBlue.value = 0;
       age = GUN.bolt + 0.5;
@@ -325,7 +330,7 @@ export function createGunPortal(parent) {
       swirl.visible = face && !goo.ready;
       haze.visible = face;
       // the lip's drops, from when it has nearly opened (their clock the splat's)
-      const thrown = face ? lipDrops(age, { r: GUN.r, metre: MAP_METRE, open: o, seed, mood }) : [];
+      const thrown = face ? lipDrops(age, { r: FACE, metre: MAP_METRE / door.scale.x, open: o, seed, mood }) : [];
       thrown.forEach((d, i) => {
         dropQ.setFromUnitVectors(xAxis, v.set(d.dir[0], d.dir[1], 0));
         dropM.compose(v.set(d.x, d.y, d.z), dropQ, dropS.set(d.size * d.stretch, d.size, d.size));
@@ -339,10 +344,11 @@ export function createGunPortal(parent) {
       if (glowLight.owner === null || glowLight.owner === door) {
         glowLight.owner = door;
         glowLight.light.color.copy(uBlue.value ? GLOW_BLUE : GLOW_COLOUR);
-        glowLight.light.intensity = GLOW_PEAK * open * (0.92 + 0.08 * Math.sin(age * 5.3)) * (1 + 0.6 * surge);
+        glowLight.light.distance = door.scale.x * 20;
+        glowLight.light.intensity = GLOW_PEAK * (door.scale.x / 1.1) ** 2 * open * (0.92 + 0.08 * Math.sin(age * 5.3)) * (1 + 0.6 * surge);
         // (the door's +z is its ship side; the light lives in the map's frame, which may be above the door's)
         door.updateWorldMatrix(true, false);
-        glowLight.light.position.copy(glowLight.home.worldToLocal(door.localToWorld(v.set(0, 0, GUN.r * 0.6))));
+        glowLight.light.position.copy(glowLight.home.worldToLocal(door.localToWorld(v.set(0, 0, FACE * 0.6))));
       }
       // the door's depth, once the goo's solid enough to hide what's past it
       mask.visible = o > 0.5;
@@ -351,7 +357,7 @@ export function createGunPortal(parent) {
       const kh = (age - GUN.bolt) / 0.2;
       hit.visible = kh > 0 && kh < 1;
       hitMat.uniforms.uK.value = hit.visible ? (1 - kh) ** 2 * 0.7 : 0;
-      hit.scale.setScalar(GUN.r * (0.9 + kh * 1.1));
+      hit.scale.setScalar(FACE * (0.9 + kh * 1.1));
       // the flash at the nose, as the bolt leaves: the gun's own size, not the ship's
       const km = age / 0.1;
       muzzle.visible = km < 1;

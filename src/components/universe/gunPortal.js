@@ -15,7 +15,8 @@
 //   ms along its timeline, where the goo fills the view (the scene drew the
 //   portal opening and the flight in), and the ship out the far side under
 //   its flash; `most` seconds on, out whatever the page says
-// gunSpot(ship) → { at: [x, y, z], normal }: where it opens and which way it faces
+// gunSpot(ship, kind) → { at: [x, y, z], normal, r, through }: where it opens, which way it faces, its radius (doorRadius)
+// doorRadius(kind) → the door's radius for the ship going through it, in map units
 // gunOpen(age, shut?) → 0…1, how open it is `age` seconds after the shot
 //   (shut: the age it was told to close at, the ship through)
 // gunHit(a, b, spot, age) → the step a → b went through it while it was open
@@ -25,12 +26,12 @@
 //   transit's { ship, sector, exit }
 
 import { POSITIONS, sectorOf } from './layout';
+import { LENGTH, sizeOf } from './scale';
 import { portalById, transit } from './portals';
 import { headingTo, noseOf } from './ship';
 import { MOONS } from './universes';
 
 export const GUN = {
-  r: 1.1, // the portal's radius (the cruiser's 0.26 long: the show's portal swallows it with room)
   near: 6, // how close ahead it opens, at the least
   lead: 1.6, // seconds of flying ahead of the ship it opens
   far: 420, // and the furthest (on the pulse drive, still a green speck to aim at)
@@ -39,8 +40,13 @@ export const GUN = {
   close: 0.35, // its shutting
   life: 9, // how long it's there, the shutting included
   cool: 2.5, // between shots
-  catch: 1.3, // how far out of its rim a ship still goes in (a forgiving aim), in radii
+  reach: 1.43, // how far from its middle a ship still goes in (a forgiving aim): the old 1.1 door's rim by 1.3, kept whatever the door
 };
+
+// The door fits the ship going through it: one and a half times its widest side across, in true metres (the
+// manager's standard, 17 December: every hull's widest side is its length, src/data/hulls.js). The 6 m cruiser's
+// is 9 m across, 0.24 map units; the big door it replaces was 2.2, some 80 m.
+export const doorRadius = (kind) => 0.75 * LENGTH * sizeOf(kind);
 
 // The drops the door's lip throws: real drops of goo a few centimetres across, the same size whatever the door
 // (they are not in the baked face, which grows with it), flung off the turning lip along its turn and a little
@@ -130,10 +136,10 @@ export const CROSS = { from: 880, most: 2.5, held: 12 };
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-export function gunSpot(ship) {
+export function gunSpot(ship, kind = 'cruiser') {
   const n = noseOf(ship);
   const d = Math.min(GUN.far, Math.max(GUN.near, Math.abs(ship.speed || 0) * GUN.lead));
-  return { at: [ship.x + n[0] * d, ship.y + n[1] * d, ship.z + n[2] * d], normal: n };
+  return { at: [ship.x + n[0] * d, ship.y + n[1] * d, ship.z + n[2] * d], normal: n, r: doorRadius(kind), through: true }; // (through: flown on through, gunPull.js)
 }
 
 export function gunOpen(age, shut = null) {
@@ -162,7 +168,7 @@ function nearest2(a, b, c) {
 
 export function gunHit(a, b, spot, age) {
   if (!a || !b || !spot || gunOpen(age) < 0.6) return false;
-  const reach = GUN.r * GUN.catch;
+  const reach = GUN.reach;
   return nearest2(a, b, spot.at) < reach * reach;
 }
 

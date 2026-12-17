@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CROSS, DROPS, GUN, doorMood, gunHit, gunOpen, gunSpot, gunTransit, lipDrops, surgeAt } from './gunPortal';
+import { CROSS, DROPS, GUN, doorMood, doorRadius, gunHit, gunOpen, gunSpot, gunTransit, lipDrops, surgeAt } from './gunPortal';
+import { mapLength } from '../../data/hulls';
 import { MAP_METRE } from '../../data/hulls';
 import { T } from '../hyperspace3d/timeline';
 import { portalAt } from '../jumps/timing';
@@ -44,7 +45,7 @@ describe('the portal gun', () => {
     const [x, y, z] = g.at;
     const open = GUN.bolt + GUN.open + 0.1;
     expect(gunHit({ x, y, z: z + 1 }, { x, y, z: z - 1 }, g, open)).toBe(true);
-    expect(gunHit({ x: x + GUN.r * 2, y, z: z + 1 }, { x: x + GUN.r * 2, y, z: z - 1 }, g, open)).toBe(false);
+    expect(gunHit({ x: x + GUN.reach * 1.5, y, z: z + 1 }, { x: x + GUN.reach * 1.5, y, z: z - 1 }, g, open)).toBe(false);
     expect(gunHit({ x, y, z: z + 1 }, { x, y, z: z - 1 }, g, GUN.bolt * 0.5)).toBe(false); // (not open yet)
     expect(gunHit({ x, y, z: z + 1 }, { x, y, z: z - 1 }, null, open)).toBe(false);
   });
@@ -185,5 +186,29 @@ describe('each door its own (Rick and Morty: never the same twice)', () => {
     const r = 4.5 * MAP_METRE;
     const back = doorMood(Array.from({ length: 40 }, (_, i) => i).find((i) => doorMood(i).spin < 0));
     for (const d of lipDrops(3.3, { r, metre: MAP_METRE, open: 1, mood: back, splat: false })) expect(d.x * d.dir[1] - d.y * d.dir[0]).toBeLessThan(0);
+  });
+});
+
+describe('the door fits the ship going through it', () => {
+  it('is one and a half times the ship’s widest side across, its length, in true metres', () => {
+    expect(doorRadius('cruiser') * 2).toBeCloseTo(1.5 * mapLength('cruiser'), 9);
+    expect(doorRadius('cruiser') * 2 / MAP_METRE).toBeCloseTo(9, 6); // (the 6 m saucer: a 9 m door)
+    for (const k of ['xwing', 'falcon', 'rv']) expect(doorRadius(k) * 2).toBeCloseTo(1.5 * mapLength(k), 9);
+    expect(doorRadius('nothing-known')).toBeGreaterThan(0);
+  });
+
+  it('opens at the size of the ship that fired it, and takes it in as forgivingly as the big door did', () => {
+    const s = ship();
+    expect(gunSpot(s, 'cruiser').r).toBeCloseTo(doorRadius('cruiser'), 12);
+    expect(gunSpot(s, 'falcon').r).toBeCloseTo(doorRadius('falcon'), 12);
+    expect(GUN.reach).toBeCloseTo(1.43, 9); // (the old door's rim, 1.1, by its catch, 1.3)
+    const g = gunSpot(s, 'cruiser');
+    const [x, y, z] = g.at;
+    const side = g.r * 4; // (well off the small door, inside the old reach)
+    const n = g.normal;
+    const a = { x: x - n[0] + side, y: y - n[1], z: z - n[2] };
+    const b = { x: x + n[0] + side, y: y + n[1], z: z + n[2] };
+    expect(side).toBeLessThan(GUN.reach);
+    expect(gunHit(a, b, g, GUN.bolt + GUN.open + 0.1)).toBe(true);
   });
 });
