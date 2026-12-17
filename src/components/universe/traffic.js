@@ -108,7 +108,8 @@ import { createShocks, dodge, hideAlong, react, temperament, unseen, varied } fr
 import { seeded } from '../../lib/seeded';
 import { viewOf } from '../../lib/three/viewOf';
 import { fallShape, wellStep } from './wellFall';
-import { sized, solidHull } from '../../data/hulls';
+import { MAP_METRE, sized, solidHull } from '../../data/hulls';
+import { createFlier, seat as seatFlier, steer, throttleOf } from '../../lib/flight/npcFlight';
 
 // size: its length in map units, nose to tail, from the hulls' table
 // (src/data/hulls.js: its true metres; a traveller who isn't a ship is his
@@ -172,7 +173,31 @@ const runOf = (speed) => Math.min(90, Math.max(30, speed * 10));
 const DOCKING = 0.32; // how much of the everyday traffic at a place is coming in to land, or launching
 const FLEE = { near: 70, faster: 0.9, ease: 1.2 }; // how near you a civil ship runs from a fight, how much faster it goes, how quickly it gets going
 export const SPOT = 32; // how near a patrol of the law must pass a wanted pilot to report them
-const PEEL = { from: 0.52, to: 0.88, roll: 0.95 }; // where along its lane a wing peels apart (past you), and how far each rolls
+const PEEL = { from: 0.52, to: 0.88 }; // where along its lane a wing peels apart (past you): each flies to its own slot, banked into the turn it takes
+const JINK = { under: 30 * MAP_METRE, wide: 0.6 }; // a ship running from a fight jinks side to side in its slot (lengths, at full fright), if it's small enough to
+// a lane's quadratic curve walked by its length: its parameter at each of ARC
+// even steps along it (so a pace along it is the same pace all the way)
+const ARC = 32;
+function arcTable(pts) {
+  const lens = [0];
+  let prev = bezier(pts, 0);
+  for (let i = 1; i <= ARC; i++) {
+    const p = bezier(pts, i / ARC);
+    lens.push(lens[i - 1] + Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]));
+    prev = p;
+  }
+  return lens.map((l) => l / (lens[ARC] || 1));
+}
+// the curve's parameter at a share `u` (0 to 1) of its length
+function kAlong(arc, u) {
+  if (!(u > 0)) return 0;
+  if (u >= 1) return 1;
+  let i = 1;
+  while (i < ARC && arc[i] < u) i++;
+  const a = arc[i - 1];
+  const b = arc[i];
+  return (i - 1 + (b > a ? (u - a) / (b - a) : 0)) / ARC;
+}
 const FADE_OVER = 8; // map units over which a ship whose run was cut short fades into sight (or out of it)
 const COLUMN = { out: 2.4, up: 0.6, weave: 0.5 }; // a convoy's escorts: how far out to the side of the column and up, and room for their weave
 const COLUMN_WIDE = Math.hypot(COLUMN.out, COLUMN.up) + COLUMN.weave; // (so how much further its runs keep off what's solid)
@@ -429,13 +454,12 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       parent.add(model.group);
       let offset;
       let peelTo = null;
-      let roll = 0;
       if (peel) {
         // each away to its own side, up or down, and rolled into it
         const row = Math.ceil(i / 2) + 1;
         const sign = i % 2 ? 1 : -1;
         peelTo = [sign * (3 + row * 2.5 + rand() * 1.5), (i % 3 === 1 ? -1 : 1) * (0.8 + row * 0.6), -row * 1.4 - 1];
-        roll = sign * PEEL.roll * (0.8 + rand() * 0.4);
+        rand(); // (once its roll's: a peel's roll is flown now, banked into its turn, and the draws after keep their order)
       }
       if (column) {
         // single file, a ship's length and a half apart, the escorts out to
@@ -449,14 +473,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         const row = Math.ceil(i / 2);
         offset = i === 0 ? [0, 0, 0] : [(i % 2 ? 1 : -1) * row * type.size * 2.2, (rand() - 0.5) * type.size, -row * type.size * 2.6];
       }
-      return { kind: k, size: TYPES[k].size, model, offset, peelTo, roll, phase: rand() * 10, alive: true };
+      return { kind: k, size: TYPES[k].size, model, offset, peelTo, phase: rand() * 10, alive: true, fly: createFlier({ metres: TYPES[k].size / MAP_METRE, metre: MAP_METRE }) };
     });
     const len = laneLength(pts);
+    const arc = arcTable(pts);
     for (const r of by ?? []) ride(r.id, r.at, { turn: r.turn }); // (its lane goes with the world from here; end() lets it go)
     const id = nextGroup++;
     // (its nature from its own number, not the shared rand: what flies is as it was)
     const temper = temperament(seeded(id * 7919 + 17));
-    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by, drag: { x: 0, y: 0, z: 0 }, fell: null, swallowed: false };
+    const g = { id, kind, type, members, pts, len, arc, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by, drag: { x: 0, y: 0, z: 0 }, fell: null, swallowed: false };
     live.push(g);
     return g;
   }
@@ -469,12 +494,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const lift = new THREE.Vector3();
   const side = new THREE.Vector3();
   const basis = new THREE.Matrix4();
-  const turn = new THREE.Quaternion();
-  const bank = new THREE.Quaternion();
-  const Z = new THREE.Vector3(0, 0, 1);
   const BODY = { pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 } }; // (a group's lead as wellFall.js moves it)
 
   const LANE = { x: 0, y: 0, z: 0 };
+  const SLOT = new THREE.Vector3();
+  const VEL = new THREE.Vector3();
+  const NOSE = new THREE.Vector3();
+  const TOP = new THREE.Vector3();
+  const AT = [0, 0, 0];
+  const V = [0, 0, 0];
   function place(g, t, dt = 0) {
     // in straight, along the lane, and on out straight
     const along = g.t * g.total;
@@ -491,7 +519,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         T[i] = g.out[i];
       }
     } else {
-      g.k = (along - g.runIn) / g.len;
+      g.k = kAlong(g.arc, (along - g.runIn) / g.len); // (walked by its length, not the curve's parameter: an even pace)
       bezier(g.pts, g.k, P);
       tangent(g.pts, g.k, T);
     }
@@ -530,15 +558,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     fwd.set(T[0], T[1], T[2]).normalize();
     right.crossVectors(fwd, up).normalize();
     lift.crossVectors(right, fwd);
-    // nose (+z) along the lane, top (+y) up: in the parent's own space
-    turn.setFromRotationMatrix(basis.makeBasis(side.crossVectors(lift, fwd), lift, fwd));
+    // (the lane's own way, level: the frame its formation's slots are in)
     // landing or launching: into the body, or out of it
     const reveal = g.waitingSince == null ? 1 : lightIn(clock - g.waitingSince, 2);
     const grow = reveal * dockScale(g.dock, g.k) * (g.fadeIn ? smoothstep(0, FADE_OVER, along) : 1) * (g.fadeOut ? smoothstep(0, FADE_OVER, g.total - along) : 1) * g.gone;
     g.grow = grow;
-    // a wing past you peels apart; ships running from a fight weave harder
+    // a wing past you peels apart, each to its own slot; small ships running
+    // from a fight jink (in their slots: flown, banked, never a bob); big ones don't
     const apart = g.peel ? smoothstep(PEEL.from, PEEL.to, g.k) : 0;
-    const weave = 0.15 + g.flee * 0.5;
     for (const m of g.members) {
       if (!m.alive) continue;
       // A long pass can outlast a full hull’s download. Hand over once
@@ -551,21 +578,30 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       }
       const o = m.offset;
       const gr = m.model.group;
-      gr.position.set(P[0], P[1], P[2]).addScaledVector(right, o[0] * spread).addScaledVector(lift, o[1] * spread).addScaledVector(fwd, o[2] * spread);
-      if (apart > 0 && m.peelTo) gr.position.addScaledVector(right, (m.peelTo[0] - o[0]) * apart).addScaledVector(lift, (m.peelTo[1] - o[1]) * apart).addScaledVector(fwd, (m.peelTo[2] - o[2]) * apart);
-      // a little weave, each its own
-      gr.position.addScaledVector(lift, Math.sin(g.weave + m.phase) * m.size * weave);
+      // its slot: the lane's point, its place in the formation, the peel's and the jink's
+      SLOT.set(P[0], P[1], P[2]).addScaledVector(right, o[0] * spread).addScaledVector(lift, o[1] * spread).addScaledVector(fwd, o[2] * spread);
+      if (apart > 0 && m.peelTo) SLOT.addScaledVector(right, (m.peelTo[0] - o[0]) * apart).addScaledVector(lift, (m.peelTo[1] - o[1]) * apart).addScaledVector(fwd, (m.peelTo[2] - o[2]) * apart);
+      if (g.flee > 0 && m.size < JINK.under) SLOT.addScaledVector(right, Math.sin(g.weave + m.phase) * m.size * JINK.wide * g.flee);
+      // flown there (lib/flight/npcFlight.js): along its nose, turned and rolled as its size allows
+      const f = m.fly;
+      if (fall) seatFlier(f, SLOT.toArray(AT), VEL.set(T[0], T[1], T[2]).normalize().multiplyScalar(g.speed).toArray(V)); // (a black hole's, not its own: wellFall.js)
+      else if (!f.seated) seatFlier(f, SLOT.toArray(AT), VEL.copy(fwd).multiplyScalar(g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow)).toArray(V));
+      else if (dt > 0) steer(f, SLOT.toArray(AT), VEL.copy(SLOT).sub(m.at).divideScalar(dt).toArray(V), dt);
+      m.at = (m.at ?? new THREE.Vector3()).copy(SLOT);
+      gr.position.set(f.p[0], f.p[1], f.p[2]);
       gr.scale.setScalar(m.size * m.model.fit * Math.max(1e-3, grow));
       if (fall) {
         gr.scale.multiplyScalar(fall.shrink);
         gr.scale.z *= fall.stretch;
       }
-      gr.quaternion.copy(turn);
-      // (its engines a little harder running from a fight; easing off to land)
-      if (m.model.engine) engines.set(m.model.engine, { throttle: g.speed === 0 ? 0 : (g.dock ? 0.3 : 0.45) + 0.45 * g.flee, boost: 0 });
-      // rolled into the peel (most of the way through it), and a jink while running
-      const lean = (m.roll ? m.roll * Math.sin(apart * Math.PI) : 0) + g.flee * 0.35 * Math.sin(t * 2.1 + m.phase);
-      if (lean) gr.quaternion.multiply(bank.setFromAxisAngle(Z, lean));
+      NOSE.set(f.nose[0], f.nose[1], f.nose[2]);
+      TOP.set(f.top[0], f.top[1], f.top[2]);
+      gr.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(TOP, NOSE), TOP, NOSE));
+      // its engines as hard as it's flown: holding its pace, harder speeding up or running, easing off to slow or land
+      if (m.model.engine) {
+        const pace = g.speed > 0 ? f.speed / g.speed : 0;
+        engines.set(m.model.engine, { throttle: g.speed === 0 ? 0 : throttleOf(f, (g.dock ? 0.3 : 0.45) * Math.min(1, pace) + 0.45 * g.flee), boost: Math.max(0, Math.min(1, (pace - 1.2) * 2)) });
+      }
       m.model.update(t + m.phase);
     }
   }

@@ -67,6 +67,7 @@ import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
+import { createFelt, padsInUse } from '../../lib/feel/felt';
 import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
@@ -291,6 +292,7 @@ export async function create(canvas, ctx) {
   // hitstop on a kill and a crash (mapFeel.js)
   const feel = createFeel({ calm: reduced, offset: MAP_FEEL.offset });
   feel.set({ decay: MAP_FEEL.decay, roll: MAP_FEEL.roll });
+  const felt = createFelt({ reduced, pads: padsInUse }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
   let disposed = false;
   // the runtime's renderer: shared with whatever world comes next, so what's
   // changed on it here goes back as it was at dispose
@@ -1293,7 +1295,7 @@ export async function create(canvas, ctx) {
   const roundBang = (m, at, big) => {
     m.visible = false;
     flashes.at(at, { size: big ? 1.6 : 1, life: 0.6 });
-    if (!reduced) state.shake = Math.max(state.shake, big ? 0.6 : 0.3);
+    state.shake = Math.max(state.shake, felt('blastNear', big ? 0.56 : 0.22));
     state.flare = Math.max(state.flare, 1.4);
     emit({ type: 'boom', big });
   };
@@ -1328,7 +1330,7 @@ export async function create(canvas, ctx) {
       state.heat += 1;
       state.kills += 1;
       state.killMark = 1;
-      if (!reduced) state.shake = Math.max(state.shake, 0.2);
+      state.shake = Math.max(state.shake, felt('kill', 0, !by));
       if (!by) feel.hitstop(HITSTOP.kill);
       dropFor(hit);
     } else if (src === 'war' && hit.capital && hit.down) dropFor(hit); // (a capital ship's hull never goes down to the guns as it is: if it ever does, it always drops one)
@@ -1375,7 +1377,7 @@ export async function create(canvas, ctx) {
         state.killMark = 1;
         emit({ type: 'kill', kind: ph.kind, ...(ram ? { ram } : null) });
         if (state.helped.once(`${ph.id}:${ph.hunter}`)) pay('hunterHelped'); // (one shot off someone else's tail)
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
+        state.shake = Math.max(state.shake, felt('kill', 0));
         feel.hitstop(HITSTOP.kill); // (never a power's: those don't reach the pilots)
       }
     } else net?.hit(ph.id, damage);
@@ -1494,7 +1496,7 @@ export async function create(canvas, ctx) {
     struck.reach(from ?? (by ? pilots.at(by) : null), shieldWas - state.shield);
     state.hitAt = state.clock;
     state.hurt = 1;
-    if (!reduced) state.shake = Math.max(state.shake, 0.3);
+    state.shake = Math.max(state.shake, felt('hullStruck', 0.43));
     emit({ type: 'laser' });
     if (state.shield < 35 && !state.lowSaid) {
       state.lowSaid = true;
@@ -1543,7 +1545,7 @@ export async function create(canvas, ctx) {
     body.push?.(h.push);
     const bump = { type: 'bump', id: body.kind, hard: outcome.kind !== 'glance', into: h.into };
     if (outcome.kind === 'glance') {
-      if (!reduced) state.shake = Math.max(state.shake, 0.25);
+      state.shake = Math.max(state.shake, felt('glance', 0.42));
       emit({ ...bump, force: knockForce(bump, SHIP.crash) });
       return;
     }
@@ -1555,7 +1557,7 @@ export async function create(canvas, ctx) {
     if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
     if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -1584,7 +1586,7 @@ export async function create(canvas, ctx) {
     hurt(o.damage, e.from, true);
     if (!state.ship || state.crash) return;
     if (!reduced) {
-      state.shake = Math.max(state.shake, 0.9);
+      state.shake = Math.max(state.shake, felt('crash', 1));
       state.kick = Math.max(state.kick, 0.6);
     }
     state.flare = Math.max(state.flare, 1.6);
@@ -1997,7 +1999,7 @@ export async function create(canvas, ctx) {
           // (thrown out of it: the glare, the jolt, and the crew's word)
           if (!reduced) {
             state.flare = Math.max(state.flare, 2.4);
-            state.shake = Math.max(state.shake, 0.8);
+            state.shake = Math.max(state.shake, felt('blastNear', 0.78));
             state.kick = 1;
           }
           emit({ type: 'event', id: 'holeout' });
@@ -2142,7 +2144,7 @@ export async function create(canvas, ctx) {
         ship = { ...ship, x: ship.x * k, y: ship.y * k, z: ship.z * k, speed: -ship.speed * 0.45 };
         state.world.body?.hit?.(tractorPull.set(ship.x, ship.y, ship.z).multiplyScalar(sh.r / Math.hypot(ship.x, ship.y, ship.z)));
         if (!reduced) {
-          state.shake = Math.max(state.shake, 0.7);
+          state.shake = Math.max(state.shake, felt('crash', 0.5));
           state.kick = Math.max(state.kick, 0.6);
           state.flare = Math.max(state.flare, 1.4);
         }
@@ -2640,7 +2642,7 @@ export async function create(canvas, ctx) {
         const ram = state.clock - (pilotRammedAt.get(e.id) ?? -Infinity) <= GUARD.killWindow / 1000; // (yours by your ram: said as one)
         emit({ type: 'kill', kind: 'pilot', ...(ram ? { ram } : null) });
         pay('killPilot');
-        if (!reduced) state.shake = Math.max(state.shake, 0.2);
+        state.shake = Math.max(state.shake, felt('kill', 0));
         feel.hitstop(HITSTOP.kill);
       }
     }

@@ -251,6 +251,21 @@ describe('sides with a holder', () => {
   });
 });
 
+describe('how long a heavy ship lasts, by its class', () => {
+  it('gives a gunship its class’s hull, and leaves every other class as its row', async () => {
+    const { classHull, HEAVY, ON_TARGET } = await import('./sides');
+    const { CLASSES } = await import('../../lib/combat/flight/classes');
+    expect([...HEAVY]).toEqual(['gunship']);
+    expect(classHull('gunboat')).toBe(Math.round(CLASSES.gunship.lasts * ON_TARGET));
+    // (the bomber waits for the fighters' step: the fight bench's line)
+    for (const other of ['arc170', 'awing', 'bwing']) expect(classHull(other)).toBe(0);
+    // (never more than a second of fire for each hit the row was tuned at)
+    expect(classHull('gunboat', 1)).toBe(ON_TARGET);
+    expect(plated({ hp: 3 }, 'gunboat').hp).toBe(Math.max(3 * PLATING.per, Math.round(CLASSES.gunship.lasts * ON_TARGET)));
+    expect(plated({ hp: 3 }, 'arc170').hp).toBe(3 * PLATING.per);
+  });
+});
+
 describe('a hunter’s hull against the guns’ rate', () => {
   it('plates every kind: PLATING.per of its tuned hits, never under PLATING.floor, so no fighter is a single bolt', () => {
     expect(PLATING.per).toBeGreaterThan(1);
