@@ -126,11 +126,11 @@ v@vel *= exp(-@TimeInc * %(drag)r * f@density);
 
 DEFAULTS = {
     "ragged": 0.24, "knots": 6.0, "knot": 8.0, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0,
-    "contrast": 3.4, "stretch": 0.7, "knotfall": 30.0, "sheath": 0.5, "body": 1.5, "core": 2.6, "halo": 0.22, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
+    "contrast": 3.4, "stretch": 0.85, "knotfall": 30.0, "sheath": 0.5, "body": 1.5, "core": 2.6, "halo": 0.22, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
     "turbulence": 0.15, "frames": 60,
     # photon-limited evaporation (EVAPORATE) and how fast a front eats in (units a
     # second at unit density); `along`: the drawn billows' share of the light's axis taken out
-    "photon": 1.0, "eat": 0.04, "along": 0.75,
+    "photon": 1.0, "eat": 0.025, "along": 0.85,
 }
 
 
@@ -142,17 +142,20 @@ def set_parms(node, **values):
         parm.set(value)
 
 
-def field_wrangle(net, name, code):
-    """A Gas Field Wrangle whose input 0 is the object's own fields."""
+def field_wrangle(net, name, code, reads=""):
+    """A Gas Field Wrangle whose input 0 is the object's own field `reads`: a
+    volumesample() of another voxel reads that field only through it (with no
+    data named, input 0 holds no fields, every sample reads 0, and the light's
+    passes never added up: no column shaded another before 2026-12-17)."""
     node = net.createNode("gasfieldwrangle", name)
-    set_parms(node, snippet=code, bindinputmenu1="dopdata", binddopuseself1=1)
+    set_parms(node, snippet=code, bindinputmenu1="dopdata", binddopuseself1=1, binddopinput1=reads)
     return node
 
 
 def build(geo, cloud, star, res, opts, opencl=True):
-    # (HOUDINI_SPACE_CPU=1 solves on the processor, sparse: a small solve while the card is someone else's, LANES.md)
-    opencl = opencl and os.environ.get("HOUDINI_SPACE_CPU") != "1"
     """geo: the geo node; cloud: the SOP whose `density` starts the solve."""
+    # (HOUDINI_SPACE_CPU=1 solves on the processor, dense as on the card: a small solve while the card is someone else's, LANES.md)
+    opencl = opencl and os.environ.get("HOUDINI_SPACE_CPU") != "1"
     sx, sy, sz = star
     net = geo.createNode("dopnet", "photoevaporation")
     size = 2.0
@@ -175,13 +178,13 @@ def build(geo, cloud, star, res, opts, opencl=True):
     reach, k = h, 0
     while reach < 2.4:
         k += 1
-        steps.append(field_wrangle(net, "tau_%d" % k, TAU_PASS % {"x": sx * reach, "y": sy * reach, "z": sz * reach}))
+        steps.append(field_wrangle(net, "tau_%d" % k, TAU_PASS % {"x": sx * reach, "y": sy * reach, "z": sz * reach}, reads="tau"))
         reach *= 2
     steps.append(field_wrangle(net, "evaporate", EVAPORATE % dict(opts, h=h)))
     chain = net.createNode("merge", "light_and_front")  # solved left to right
     for node in steps:
         chain.setNextInput(node)
-    flow = field_wrangle(net, "flow", FLOW % dict(opts, x=sx, y=sy, z=sz, e=h * 2))
+    flow = field_wrangle(net, "flow", FLOW % dict(opts, x=sx, y=sy, z=sz, e=h * 2), reads="density")
 
     solver = net.createNode("pyrosolver_sparse", "pyro")
     set_parms(solver, opencl=1 if opencl else 0, sparse_dosolve=0, buoyancylift=0, gravaccel=0, tempcooling=opts["cooling"], enable_dissipation=0,
