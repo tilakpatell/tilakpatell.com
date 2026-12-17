@@ -135,7 +135,7 @@ In the world three keys open a sheet straight: the map (`M`; a controller’s Vi
 
 **4.6 A press is never lost.** A sheet’s code is fetched when the place has drawn and is idle, before it can be asked for; a press made while something is still coming is kept and answered. A body that is not ready draws its rows’ rules and no words; “One moment…” is not a state.
 
-**4.7 Hold to confirm.** What cannot be undone (start over, leave the ship, jettison the hold, reset every setting) is confirmed by a hold of 0.6 s: the cap’s ring closes; let go early and nothing happened. A dialog is kept for a question with more than two answers.
+**4.7 Hold to confirm.** What cannot be undone (start over, leave the ship, jettison the hold, reset every setting) is confirmed by a hold of 0.6 s on its row: the confirm’s cap at the row’s end, while it is in focus, is drawn again round its own outline in the accent, its cut and all, closing from the top, clockwise; a round cap gives a ring, a wide one a closing rounded rule, and nothing grows past the cap (A28). Let go early and nothing happened. In a dialog a row wears a cap only when that key does that row from anywhere in the dialog (`Esc` on the safe one), never the confirm’s; what cannot be undone is a hold on its row (A28). A dialog is kept for a question with more than two answers.
 
 **4.8 A field.** While a field is typed in, the keys are its own; `Esc` leaves the field before it does anything else. A controller types with the site’s own keys on the screen (`games/PadKeyboard.jsx`).
 
@@ -149,9 +149,9 @@ One drawing each, in the kit (new files, `src/runtime/hud/menu/`), read by every
 - **The tabs**: words alone, the open one at full ink with the accent’s rule under it; the two caps that turn them at the row’s ends.
 - **The rail**: a list of a tab’s sections, in focus like any list.
 - **The row**: 44 u tall; a name; at its end a value, a state or a mark that it opens; under the name, where it helps, a note. One act by confirm, at most one other.
-- **Four fields**, each a row: a switch; a choice (its values side by side when four or fewer, else the one chosen between two marks that step it); a slider (a meter in the fight’s weights, with its figure); an act (a button: one primary to a sheet at most, in the accent).
+- **Four fields**, each a row: a switch; a choice (its values side by side when four or fewer, else the one chosen between two marks that step it); a slider (a meter in the fight’s weights, with its figure); an act (a row like the others: its name at full ink in the row’s weight, the one primary’s to a sheet in the accent; at its end the confirm’s cap while it is in focus; by touch no cap, the row is the button: A28).
 - **The dialog**: a title, one line, two to four answers as rows, the safe one in focus. A dialog is a sheet in the middle: one panel of the kit’s glass, 480 u to 560 u wide, edged and lit as §3.4 says, over the held picture; it is the one question that stops you and must not read as more of the menu (A22).
-- **The legend** (§4.4), **the cap** (a key’s; a controller’s by its family; none by touch) and **the hold’s ring** (§4.7).
+- **The legend** (§4.4), **the cap** (a key’s; a controller’s by its family, a diamond’s place in use a filled dot half again as large with the other three hairline rings; none by touch) and **the hold**, drawn on the cap’s own outline (§4.7, A28).
 - **The prompt** and **its mark** (§9); **the line of news** (§7.3); **the voice** (§7.4); **the tracker** (§10.4); **the talk** (§10.2); **the wheel** (§10.3).
 - **A list longer than its window** draws only the rows in view, and says there is more by a rule fading at that edge.
 
