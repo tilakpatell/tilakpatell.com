@@ -8,13 +8,14 @@ Measured by `scripts/game-ui-walk.mjs` (#3368) at 1920 × 1080 in software GL. T
 - **On foot on a galaxy world (Dagobah), the pointer held:** 2 presses of `Esc` to an open menu before, 1 after. The menu opens about 0.9 s after the loss in software GL.
 - **Shutting it:** a click on “Back to flying” gives the pointer back. `Esc` does not, because a browser refuses the ask after `Esc` (no user activation in HTML), so the place’s own “click to look” line shows. Enter on the button is a click, so it asks as a click does.
 - **Flying in the galaxy:** `Esc` opens the menu in 1 press, whether the ship is flying herself or not. It no longer stops her; the sticks and the flying keys still do (`galaxy/scene.js`’s `takeover`).
-- **The menu on the universe map (`esc-map`), by keys:** 70 ok / 13 findings before (#3001, 7801217456), 71 / 8 after. These five no longer show:
+- **The menu on the universe map (`esc-map`), by keys:** 70 ok / 13 findings before (#3001, 7801217456), 71 / 8 after. These no longer show as findings:
   - → on the Ship tab’s page strip now turns the page (Crew to Arms).
   - `Esc` on Ship › Crew goes back to Overview.
   - `Esc` with a Help question open shuts the question, not the menu.
-  - Tab from the last control goes round to the open tab, on Cargo, Online and Settings.
+  - Tab from the last control goes round to the open tab: Cargo’s, Online’s and Site’s reading order are now clean. Settings and Help keep other steps out of order, but not that one.
 - **The remaining “kept” row is the walk’s own:** it shuts the menu by `Esc` from Crew, which now goes back to Overview first. The focus is kept on Overview, where it was left.
-- **By an Xbox pad:** 24 ok / 8 findings, as before. **By touch at 1180 × 820:** see the hand-over on #3001.
+- **By an Xbox pad:** 24 ok / 8 findings, as before.
+- **By touch, nothing changed** (the base commit walked the same day): 18 ok / 14 at 1180 × 820 and 19 / 13 at 820 × 1180, before and after. “A tap on Crew left the page at Overview” is there on the base too.
 
 What is left, outside this piece:
 - The other places that hold the pointer by hand. The Cybertron game now opens its menu on the browser’s `Esc` (`GameWorld.jsx`, `onLost`). The others are listed in the hand-over on #3001.
