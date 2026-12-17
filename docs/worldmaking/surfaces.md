@@ -11,6 +11,9 @@ How a planet’s surfaces are made so they hold up at 3840 x 2160 and 100 % besi
 | `scripts/houdini/world/surfaces/lib.py` | periodic fields (spectral noise, FFT blur and upsampling), scans read at a true texel density, the map writers, a quick lit preview with cast shadows | the terrain venv |
 | `scripts/houdini/world/surfaces/ripples.py` | wind-rippled sand from a sand-transport model | the terrain venv (numba) |
 | `scripts/houdini/world/surfaces/pavement.py` | desert pavement: clasts placed and pressed into a silt skin | the terrain venv |
+| `scripts/houdini/world/surfaces/pavement_dense.py` | close-packed pavement of stones under 15 mm, in patches of cover, under the placement lane’s larger stones near the cameras | the terrain venv |
+| `scripts/houdini/world/surfaces/ground.py` | a shot’s ground patch: 40 m of the land’s final height at 5 mm, the surfaces laid and blended by height, with the placement lane’s contact maps | the terrain venv (numba) |
+| `scripts/houdini/world/surfaces/ground_usd.py` | a ground patch as a 2 cm mesh and a material that displaces the rest of its height from a 5 mm map | hython |
 | `scripts/houdini/world/surfaces/rock_top.py` | the top of a hard bed: joints, slabs, chips, solution pans, sand in the lows | the terrain venv |
 | `scripts/houdini/world/surfaces/library.py` | `surfaces.usda`: a MaterialX material a surface, hex-tiled, truly displaced | hython |
 | `scripts/houdini/world/surfaces/rig.py` | the test rig, rendered with husk (Karma) | hython |
@@ -39,9 +42,21 @@ The terrain venv is `C:\Users\tilak\houdini-terrain\venv` (numpy, scipy, PIL, nu
 
 - What failed: outlines built from vertices sorted by angle were sometimes not convex and filled their whole bounding box (rectangular stones); a true convex hull fixed it. Stones first stood up to 2 cm proud and looked like cobbles; pavement clasts barely show above their silt, so the exposed height is now 8-20 % of the width, 1-8 mm. A flat top with a rounded shoulder read as biscuits, and a shoulder wider than the stone as little tents; the top is now convex over the whole stone (`1 - (1 - u)^p`, `u` from rim to middle, `p` 1.5-2.6 by stone). Taken from the distance to the nearest edge, `u` has creases where two edges' distances meet, and under a low sun every stone read as a shell with ribs; `u` now comes from a soft maximum of the edge planes (temperature a fifth of the radius), which keeps the outline and rounds the creases away. At 66 % cover the silt vanished at a low camera; the references (Mojave, Pilbara) show it plainly between stones of many rock kinds, so the cover is 56 % with six kinds.
 
+**Close-packed pavement** (`pavement_dense.py`). Placed one at a time, stones jam at about 55 % cover; real pavement reaches 60-95 % because the stones settled together as the silt grew under them. So the stones are the cells of a power diagram: points thinned to a lognormal size about the local size, moved a little toward their cells’ middles, each cell shrunk to the cover its patch asks for, `g = r (1 - sqrt(cover))`, with a soft minimum of the distances to its edges for a crease-free top. Patches (dense fine, coarser, open silt) meet over a few centimetres. No stone is over 15 mm: near the cameras the placement lane instances every stone over that, and its stones stand on this.
+
+- What failed: equal cells read as crazy paving, all one size with a thin even gap; lognormal sizes and a power diagram fixed the sameness. Stones sunk 60 % of their height into the silt showed only their crowns (cover 0.20 for 0.9 asked); they now meet the silt at their rim. A collar of fines round every stone buried the dense patches and drew a pale ring round each stone; it now lies only in the gaps, as much as a noise allows.
+
 **The top of a hard bed** (`rock_top.py`). A systematic joint set across the tile, then cross joints that stop against it (T-junctions), each joint with its own width, depth and wander, and a width that varies along it. Slabs between joints sit at their own level and tilt. Edges are rounded by weathering, then broken by angular chips whose faces are fresh and paler. Irregular, flat-floored solution pans, then the relief of three rock scans. Sand fills joints and pan floors to a level.
 
 - What failed: chips from thresholded noise were round droplets, and pits as bowls read as craters with rims. Chips are now convex pieces cut along the edges with a fracture face dipping to the joint, and pans have steep sides and flat floors.
+
+## The ground in front of each shot (`ground.py`, `ground_usd.py`)
+
+For `walk`, `ground` and `wall`, a 40 m square of the land is made at 5 mm, centred 18 m in front of the camera on the land’s grid: the land’s height by a cubic spline, plus the surfaces. Each surface is laid in its own way: sand as one tiling turned to the patch’s mean wind and bent gently (hexagons cut ripple crests in straight lines), stone in random hexagons that turn freely, the cap as one bent tiling (a joint cut at a hexagon’s edge would show). Inside a hexagon the tile is its own; near the edges the higher of two shows. The surfaces then meet by height: each one’s height, lifted by its mask (the land’s 1 m masks by a cubic spline, their edges moved by noise from 8 cm to 6 m), the highest showing over 2 mm, so sand fills the lows between stones. The placement lane’s contact maps add fines at stones’ feet, sand tails in their lee, mounds round shrubs and the hollows floods scoured.
+
+`surfaces/ground/<shot>/` holds `height.npy` (float32, row 0 north, corner-aligned, region heights), `albedo.png`, `rough.png`, `which.png`, `ground.json` (the window: sample (r, c) is at east = eastM + c·cellM, north = northM + sizeM − r·cellM) and, from `ground_usd.py`, `ground_<shot>.usdc`: a 2 cm mesh of the smoothed height and a material that displaces the rest from `data.exr` (5 mm). The placement lane settles its stones on `height.npy`. The land must leave the window out.
+
+- What failed: hexagons laid with their own swell showed each at its own level, outlined; tiles laid in hexagons lose what is over a metre (the land carries it). A wide blend between hexagons let the higher of two stone fields win along every edge, in straight lines; the blend is now a narrow band.
 
 ## The material library (`library.py`)
 
@@ -58,7 +73,9 @@ The frame is developed as one camera would take it (`develop.py`), with the resp
 
 ```
 python fetch_scans.py                                   # once: the recipe's scans, about 270 MB each at 8K
-python ripples.py && python pavement.py && python rock_top.py     # 4 m tiles; --small for a quick patch
+python ripples.py && python pavement.py && python pavement_dense.py && python rock_top.py     # 4 m tiles; --small for a quick patch
+python ground.py ground walk wall                       # the shots' 40 m patches; --size 4 --out DIR for a quick one
+hython ground_usd.py ground walk wall                   # their meshes and materials
 hython library.py                                       # surfaces.usda
 hython rig.py desert_pavement --cam 03,17,12 --sun 10,60 --res 3840x2160 --spp 128 --lock --minutes 30
 hython develop.py FRAME.exr                             # develop a frame again
