@@ -19,6 +19,7 @@ import { execPath } from 'node:process';
 export const SUITE = [
   'aerosol.mjs',
   'air-tables.mjs',
+  'air-volume.mjs',
   'snowlook.mjs',
   'groundstate.mjs',
   'cliffbands.mjs',
@@ -39,6 +40,7 @@ export const SUITE = [
   'clouds.mjs',
   'coldforms.mjs',
   'companions.mjs',
+  'companions-tint.mjs',
   'continuity.mjs',
   'cover-world.mjs',
   'cover.mjs',
@@ -55,6 +57,7 @@ export const SUITE = [
   'flight.mjs',
   'flowers.mjs',
   'fog.mjs',
+  'squall.mjs',
   'generate.mjs',
   'geology.mjs',
   'giant.mjs',

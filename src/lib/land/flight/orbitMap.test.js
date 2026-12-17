@@ -188,7 +188,7 @@ describe('bakeOrbitMap', () => {
     let h = 0x811c9dc5;
     const authored = PLANETS.filter(({ id }) => !id.startsWith('e:'));
     for (const { id } of authored) {
-      const m = bakeOrbitMap(planetSpecOf(id), { width: 16, height: 8 });
+      const m = bakeOrbitMap(planetSpecOf(id, { handMade: true }), { width: 16, height: 8 });
       for (const bytes of [m.rgba, m.biome, m.relief]) for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193);
     }
     expect(authored).toHaveLength(37);
