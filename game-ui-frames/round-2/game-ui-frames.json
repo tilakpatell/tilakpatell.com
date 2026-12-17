@@ -1,0 +1,5842 @@
+{
+  "note": "plate: software GL at Low (this container), layout only",
+  "frames": [
+    {
+      "name": "calm-refused",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0131,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0129,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0129,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 2,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0129,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 13,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0186,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-refused-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 12,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": false,
+          "voice": false
+        },
+        "controls": 3
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0186,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-worst",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0224,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0223,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0223,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 3,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0223,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0311,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "calm-worst-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 18,
+        "caps": 0,
+        "sizes": [
+          "label",
+          "prompt"
+        ],
+        "colours": [
+          "ink",
+          "accent",
+          "warn"
+        ],
+        "lines": {
+          "prompt": true,
+          "news": true,
+          "voice": true
+        },
+        "controls": 4
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0311,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-face",
+          "share": 0.001,
+          "seeThrough": 0.88,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-ship",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 43,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 43,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 38,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 38,
+        "keyCaps": 7,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-arms-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-map",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 26,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 26,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 23,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 23,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 18,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 18,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 51,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 51,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 48,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 48,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 43,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-list-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 43,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 12,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 45,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 45,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 41,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 41,
+        "keyCaps": 6,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 36,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-map-picked-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 36,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.74,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover.gm-mapcover",
+          "share": 1,
+          "seeThrough": 0.14,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-online",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 51,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-online-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 51,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-online-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 49,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-online-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 49,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-online-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 45,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-online-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 45,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 8,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-help",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 43,
+        "keyCaps": 11,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-help-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 42,
+        "keyCaps": 11,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-help-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 37,
+        "keyCaps": 11,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-help-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 36,
+        "keyCaps": 11,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-help-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-help-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          15,
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          15,
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          15,
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          15,
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-scale125-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          16.3,
+          20,
+          30
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-settings-live",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.1478,
+        "coverMiddle": 0.1815,
+        "panels": 2,
+        "words": 63,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-settings-live-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.1479,
+        "coverMiddle": 0.1815,
+        "panels": 2,
+        "words": 63,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-settings-live-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.1479,
+        "coverMiddle": 0.1815,
+        "panels": 2,
+        "words": 60,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-settings-live-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.1478,
+        "coverMiddle": 0.1815,
+        "panels": 2,
+        "words": 60,
+        "keyCaps": 5,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-here",
+          "share": 0,
+          "seeThrough": 0,
+          "blurred": false,
+          "pictureShows": 1
+        }
+      }
+    },
+    {
+      "name": "menu-settings-live-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 52,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.1,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "menu-settings-live-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 52,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 9,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.81,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-cover",
+          "share": 1,
+          "seeThrough": 0.1,
+          "blurred": false,
+          "pictureShows": 0
+        }
+      }
+    },
+    {
+      "name": "character-falcon-ship",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-falcon-ship-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-falcon-ship-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-falcon-ship-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 58,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-falcon-ship-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-falcon-ship-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 54,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "character-hogwarts-world",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 40,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 40,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 38,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 38,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "character-hogwarts-world-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-more",
+          "share": 0,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-820x1180-touch",
+      "round": "2",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-fade",
+          "share": 0.001,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-820x1180-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 2,
+        "words": 34,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-fade",
+          "share": 0.001,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-rail-820x1180-touch",
+      "round": "2",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 21,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 5,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-fade",
+          "share": 0.001,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "tablet-settings-rail-820x1180-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-820x1180.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 1,
+        "words": 21,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 5,
+        "under": 0,
+        "nesting": 1,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "i.gm-fade",
+          "share": 0.001,
+          "seeThrough": 0.5,
+          "blurred": false,
+          "pictureShows": 0.999
+        }
+      }
+    },
+    {
+      "name": "foot-door",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0035,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-door-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0034,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-door-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0034,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 7,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-door-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0034,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 7,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-door-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0036,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 7,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-door-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0036,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 7,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "caps 4 > 1"
+      ],
+      "census": {
+        "cover": 0.0112,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 31,
+        "keyCaps": 4,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 29,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0099,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-talk-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0099,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-wheel",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "cover 4.68% > 1.5%"
+      ],
+      "census": {
+        "cover": 0.0468,
+        "coverMiddle": 0.1813,
+        "panels": 0,
+        "words": 11,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-wheel-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [
+        "cover 4.67% > 1.5%"
+      ],
+      "census": {
+        "cover": 0.0467,
+        "coverMiddle": 0.1813,
+        "panels": 0,
+        "words": 11,
+        "keyCaps": 1,
+        "typeSizes": [
+          12
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-wheel-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0481,
+        "coverMiddle": 0.1813,
+        "panels": 0,
+        "words": 11,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "foot-wheel-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0481,
+        "coverMiddle": 0.1813,
+        "panels": 0,
+        "words": 11,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "archivo variable"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "sheet-todo",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 31,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-todo-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 31,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-todo-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 29,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-todo-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 29,
+        "keyCaps": 2,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 3,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-todo-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-todo-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 27,
+        "keyCaps": 0,
+        "typeSizes": [
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 7.75,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 24,
+        "keyCaps": 11,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 21,
+        "keyCaps": 8,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 17,
+        "keyCaps": 8,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 17,
+        "keyCaps": 8,
+        "typeSizes": [
+          12,
+          13,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 12,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "sheet-guide-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.2292,
+        "coverMiddle": 0,
+        "panels": 1,
+        "words": 12,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 1,
+        "contrast": 14.59,
+        "contrastUnder": 0,
+        "sheet": {
+          "what": "div.gm-sheet",
+          "share": 0.229,
+          "seeThrough": 0.16,
+          "blurred": false,
+          "pictureShows": 0.771
+        }
+      }
+    },
+    {
+      "name": "dialog-look",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 20,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-look-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 20,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-look-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-look-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 3,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-look-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-look-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 17,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 23,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate-letters",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 23,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate-shapes",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 21,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate-diamond",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 21,
+        "keyCaps": 2,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate-touch",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 21,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "dialog-gate-touch-hits",
+      "round": "2",
+      "plate": "hogwarts-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 21,
+        "keyCaps": 0,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0121,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load-letters",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.012,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load-shapes",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.012,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load-diamond",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.012,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 1,
+        "typeSizes": [
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load-touch",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0133,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "between-load-touch-hits",
+      "round": "2",
+      "plate": "map-chart-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 0.0133,
+        "coverMiddle": 0,
+        "panels": 0,
+        "words": 8,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16,
+          24
+        ],
+        "faces": [
+          "archivo variable",
+          "cinzel"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 3 > 1"
+      ],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 3 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 3 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 3 > 1"
+      ],
+      "census": {
+        "cover": 0.0105,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 3,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0168,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-1-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0168,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 9,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0122,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0121,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 15,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0121,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 14,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0121,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 14,
+        "keyCaps": 1,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.019,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 14,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-2-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.019,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 14,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0107,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3-letters",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 12,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3-shapes",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3-diamond",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [
+        "caps 2 > 1"
+      ],
+      "census": {
+        "cover": 0.0106,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 2,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3-touch",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0173,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "teach-3-touch-hits",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 0,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0173,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 10,
+        "keyCaps": 0,
+        "typeSizes": [
+          12,
+          16
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 1,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "calm-rest-4k",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": {
+        "words": 4,
+        "caps": 1,
+        "sizes": [
+          "label"
+        ],
+        "colours": [
+          "ink"
+        ],
+        "lines": {
+          "prompt": false,
+          "news": false,
+          "voice": false
+        },
+        "controls": 2
+      },
+      "over": [],
+      "census": {
+        "cover": 0.0086,
+        "coverMiddle": 0.0103,
+        "panels": 0,
+        "words": 6,
+        "keyCaps": 1,
+        "typeSizes": [
+          24
+        ],
+        "faces": [
+          "bf univers"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 0,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    },
+    {
+      "name": "menu-ship-4k",
+      "round": "2",
+      "plate": "flight-calm-1920x1080.png",
+      "table": null,
+      "over": [],
+      "census": {
+        "cover": 1,
+        "coverMiddle": 1,
+        "panels": 0,
+        "words": 60,
+        "keyCaps": 4,
+        "typeSizes": [
+          24,
+          26,
+          32,
+          48
+        ],
+        "faces": [
+          "bf univers",
+          "bf univers condensed"
+        ],
+        "colours": 2,
+        "filters": 0,
+        "masks": 0
+      },
+      "counts": {
+        "controls": 7,
+        "under": 0,
+        "nesting": 0,
+        "contrast": null,
+        "contrastUnder": 0,
+        "sheet": null
+      }
+    }
+  ]
+}
