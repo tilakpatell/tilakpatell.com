@@ -45,13 +45,15 @@ python walls3d.py WORK --box X0,Z0,X1,Z1 --voxel 0.4 --out VOL.npz
 hython wallmesh.py VOL.npz OUT.usd [--reduce 35]
 ```
 
-A density volume at 0.2 m from the height field, and on it:
+A density volume at 0.2 m, built across the faces rather than down them: a height field cannot draw an 85° face running across its grid, nor anything under an overhang.
 
-- under every hard bed, the soft bed below cut back into it, 0.3 to 2 m deep and up to 3 m high, deepest at the contact: the overhang that makes a caprock read as one;
-- partings, the bedding planes inside a bed, every 0.6 to 9 m: each a notch 0.15 to 0.7 m high and up to a metre deep, open along some stretches of the face and shut along others;
-- slabs fallen from the layer between two partings: the plan cut into cells about 3.5 m across, each gone to its own depth (up to 1.3 m) or not at all, so a scar has a flat back and square edges;
-- chips, a few centimetres to 0.12 m, over every face;
-- loose pieces not joined to the rest taken away.
+- The ground, the benches and the tops are `walls.py`’s land with the faces taken out (it writes this as `ground`, with each hard bed’s brink as a softened signed distance, its face profile, its top and how far each brink block settled).
+- Each hard bed is rock where the distance inside its brink, in plan, is more than its face profile at that height, less what has come away:
+  - partings, the bedding planes inside a bed, 1.5 to 12 m apart: each a notch 0.3 to 1.2 m high and up to 1.5 m deep, open along 60% of a face and shut along the rest;
+  - slabs fallen from the layer between two partings: the plan cut into cells about 7 m across, three in ten gone to their own depth (up to 0.6 m), so a scar has a flat back and square edges;
+  - chips up to 0.25 m over a quarter of every face.
+- Under every hard bed, the soft bed below is cut back into it, 0.3 to 2 m deep and up to 3 m high, deepest at the contact: the overhang that makes a caprock read as one.
+- Pieces not joined to the rest are taken away.
 
 Houdini meshes it (Convert Volume at 0.5, PolyReduce to half, normals with a 35° cusp) and writes a USD mesh. The land’s mesh leaves a hole under the box. A 120 m box at 0.2 m is 314 million voxels.
 
@@ -96,6 +98,9 @@ On the desktop (RTX 5090, 16 cores): `walls.py` over a 600 m square at 0.5 m, 75
 - **Flutes from the grid.** With the faces as meshes, a 1 m flute ran down every face: the brink line was the edge of a mask on the grid, a staircase of the grid’s period, and an 85° face turns a 0.1 m wobble in plan into a flute down the whole wall. The brink line is now softened over a metre.
 - **Laminae too small to see.** Thin beds of about half a metre cannot live in a 0.5 m height field on an 85° face (seven samples over 40 m of height), and recesses of a voxel or two vanish on a 40 m face. The faces need structure a few metres across: partings and fallen slabs.
 - **Detail only at the top and foot of a face.** The volume first added its detail where the vertical distance to the height field was under 4 m; on an 85° face that is a sliver at the top and the foot. It now judges depth across the face.
-- **Melted wax** (open). Recesses applied to the height field’s vertical distance, scaled by a slope that varies smoothly, round every edge into bulbs. Next: each hard bed as a horizontal signed distance, rock where the distance inside its brink is more than its face profile and its recesses, with the ground, benches and tops from a height field with the faces taken out.
+- **Melted wax.** Recesses applied to the height field’s vertical distance, scaled by a slope that varies smoothly, round every edge into bulbs. Each hard bed is now built across, from its signed distance in plan.
+- **Spikes as tall as the apron.** The caprock’s apron was let lie only on the plan of the bed below; that bed, a 4 m ledge, stood as scattered small blocks out on the slope, and each got the apron’s height there, up to 60 m, as a spike one cell wide. They were the tall pillars and slots in every frame and most of the needles (62 in the 600 m crop). An apron now lies only where it is joined to the foot of its wall, at most 55% of the wall’s height, and where its bench ends it spills over at its angle of rest (17 needles, then fewer).
+- **Judging the wrong rock.** For several rounds the frames of the wall were judged while the camera looked past the meshed box at the height field’s faces. Trace the camera’s rays to the land first, and make the box hold everything in the frame.
+- **Slabs as slots.** Fallen slabs 3.5 m across and a layer tall, up to 1.3 m deep, read as rounded vertical slots, and the brink’s missing small blocks (a third of the bed across) left full-height notches. Slabs are now 7 m and shallower; the brink’s blocks are seven tenths of the bed, and slivers under 3 m are taken away.
 - **Light from behind the camera.** The first frames of the wall had the sun behind the camera, the flattest light there is; relief disappears. The wall shot is lit across the face.
 - **A black sky.** Karma’s distant light reads its intensity as radiance over the sun’s half-degree disc unless `normalize` is on; the sun was 30 times too dim and the sky lit everything. The clay frames set `normalize`, and expose on the ground only.

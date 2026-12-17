@@ -66,6 +66,7 @@ def main():
     ap.add_argument('work')
     ap.add_argument('--eye', required=True)
     ap.add_argument('--look', required=True)
+    ap.add_argument('--look-abs', action='store_true', help="the look's height is metres above the datum, not over the ground")
     ap.add_argument('--focal', type=float, default=35)
     ap.add_argument('--sun', default='250,18')
     ap.add_argument('--size', default='960x540')
@@ -83,7 +84,7 @@ def main():
     ex, en, eu = (float(v) for v in a.eye.split(','))
     lx, ln, lu = (float(v) for v in a.look.split(','))
     eye = Gf.Vec3d(ex, ground(ex, en) + eu, -en)
-    look = Gf.Vec3d(lx, ground(lx, ln) + lu, -ln)
+    look = Gf.Vec3d(lx, (0.0 if a.look_abs else ground(lx, ln)) + lu, -ln)
     holes = []
     for wpath in a.walls:
         s = Usd.Stage.Open(wpath)

@@ -36,7 +36,7 @@ import sys
 import time
 
 import numpy as np
-from scipy.ndimage import binary_opening, distance_transform_edt, gaussian_filter
+from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt, gaussian_filter, label
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout as L
@@ -50,13 +50,14 @@ RECIPE_DEFAULT = {
         {'bearing': 118.0, 'spacing': 1.5, 'spread': 0.6},
         {'bearing': 74.0, 'spacing': 2.8, 'spread': 0.7, 'patchy': True},
     ],
-    'fineJoints': 0.32,            # the brink's own small blocks, as a share of the thickness
+    'fineJoints': 0.7,             # the brink's own small blocks, as a share of the thickness
     'standShare': [0.35, 0.9],     # a block stands when this share of it, drawn per block, lies behind the smooth line
     'missingAtBrink': 0.14,        # chance a whole block at the brink is gone
-    'fineMissing': 0.2,
-    'gullyChance': 0.3,            # chance a joint meeting the brink carries a gully
+    'fineMissing': 0.12,
+    'gullyChance': 0.1,            # chance a joint meeting the brink carries a gully
     'apronDeg': [32.0, 37.0],
-    'apronFeed': [0.12, 0.65],     # the apron's height at the wall as a share of the wall above it
+    'apronFeed': [0.1, 0.45],      # the apron's height at the wall as a share of the wall above it
+    'apronFeedMax': 0.55,          # under a chute too, never more
     'rillDepthM': [0.06, 0.45],
     'laminaM': [0.12, 2.5],        # the beds within a bed: thinnest, thickest (lognormal about 0.5 m)
     'laminaRecessM': 0.7,          # how far the softest lamina weathers back into a face
@@ -134,6 +135,8 @@ def standing(inside, lab, R, seed, brink_missing):
 
 def signed(om, cell):
     """Metres inside (+) or outside (-) the mask's edge, which lies half a cell past the last cell; softened over a metre so its contours are not the grid's steps."""
+    if not om.any():
+        return np.full(om.shape, -1e3, np.float32)
     din = distance_transform_edt(om, sampling=cell)
     dout = distance_transform_edt(~om, sampling=cell)
     sd = np.where(om, din - 0.5 * cell, 0.5 * cell - dout).astype(np.float32)
@@ -234,8 +237,8 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         din = distance_transform_edt(om, sampling=cell).astype(np.float32)
         slot = om & chosen & (near_all < width) & (din < depth_in)
         om &= ~slot
-        # no sliver of rock thinner than a metre or a fifth of the bed stands alone: it would fall
-        om = binary_opening(om, disk(max(1.0, 0.2 * T) / cell))
+        # no sliver of rock thinner than three metres or six tenths of the bed stands alone: it would fall
+        om = binary_opening(om, disk(max(1.5, 0.3 * T) / cell))
         omega.append(om)
         bedinfo.append((lab, sets, brink))
         joint_d = np.minimum(joint_d, np.where(om & chosen, near_all, 1e9))
@@ -243,8 +246,12 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         fresh += (band & gone[flab]).astype(np.float32)
         log(f'{name}: {T:.0f} m, {np.unique(lab[om]).size} blocks standing, slots {int(slot.sum() * cell * cell)} m²')
 
-    # heights, bed by bed from the bottom
+    # heights, bed by bed from the bottom. hg is the same land with the hard beds' faces taken out:
+    # the ground, the benches and the tops, which the volume near a camera sets the faces on (walls3d.py)
     hs = floor_s.copy()
+    hg = floor_s.copy()
+    AMP = (0.0, 0.6, 1.2, 1.8)
+    near3d = dict(sd=[], cap=[], drop=[], amp=[], profY=[], profF=[])
     lowest = hard[0]
     for j, (b0, b1, sl, k, name) in enumerate(hard):
         om = omega[j]
@@ -253,7 +260,6 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         sd = signed(om, cell)
         lab, sets, brink = bedinfo[j]
         # the face: laminae standing out and weathered back, the brink rounded; how strongly varies along the wall
-        AMP = (0.0, 0.6, 1.2, 1.8)
         y, Fs = face_profile(b0, b1, sl, rng_seed + 101 * j + 70, R, AMP)
         a = np.clip(0.9 + 0.9 * fbm(X, Z, 70, 2, seed + 340 + j), 0, AMP[-1])
         hf = [np.interp(sd, F, y, left=-1e9, right=b1) for F in Fs]
@@ -293,7 +299,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
             chute = np.exp(-(jd / (1.5 + 0.08 * dout)) ** 2) * np.minimum(0.6 + 0.12 * dout, 0.5 * (nb0 - b1) + 0.5)
             soft_s = slope - amp * rill * 2 - chute
             gully = np.maximum(gully, (chute > 0.3) * om * ~omega[j + 1])
-            top = np.where(om & ~omega[j + 1], np.clip(soft_s, b1, nb0), -1e9)
+            top = np.where(om, np.clip(soft_s, b1, nb0), -1e9)     # under the next bed it is that cliff's foot
             top = np.where(top <= b1 + 0.05, top - groove, top)
             ledge = np.maximum(ledge, (om & ~omega[j + 1] & (soft_s <= b1 + 0.05)).astype(np.float32))
         else:
@@ -302,11 +308,20 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         face = np.where(face >= b1 - 1e-4, np.minimum(face, b1) - np.minimum(groove, 0.5 * T), face)
         bed_h = np.maximum(face, np.where(sd >= top_from, top, -1e9)) - drop
         hs = np.maximum(hs, np.where(sd > -2 * cell, bed_h, -1e9))
+        hg = np.maximum(hg, np.where(sd >= top_from, top - drop, -1e9))
+        near3d['sd'].append(sd)
+        near3d['cap'].append((np.minimum(b1 - np.minimum(groove, 0.5 * T), np.where(sd >= top_from, top, b1)) - drop).astype(np.float32))
+        near3d['drop'].append(drop.astype(np.float32))
+        near3d['amp'].append(a.astype(np.float32))
+        near3d['profY'].append(y)
+        near3d['profF'].append(np.stack(Fs))
     # below the lowest hard bed, its soft bed falls to the floor
     soft = [b for b in beds if b[1] <= lowest[0] + 1e-6]
     ang = soft[-1][2] if soft else 31.0
     dout, idx = edt(omega[0], cell)
-    hs = np.maximum(hs, np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)), -1e9))
+    under = np.where(rock, lowest[0] - dout * math.tan(math.radians(ang)), -1e9)
+    hs = np.maximum(hs, under)
+    hg = np.maximum(hg, under)
     pre = hs.copy()
 
     # aprons of fallen rock under every wall that feeds one
@@ -317,7 +332,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         wall = (b1 - b0) + (hard[j + 1][0] - b1 if j + 1 < len(hard) else 0) * 0.3
         f0, f1 = R['apronFeed']
         feed = f0 + (f1 - f0) * smoothstep(-0.4, 0.5, fbm(bx, bz, 90, 3, seed + 400 + j))
-        feed = feed * (1 + 1.2 * np.exp(-(joint_d[idx[0], idx[1]] / 3.0) ** 2))      # cones under the chutes
+        feed = np.minimum(feed * (1 + 1.2 * np.exp(-(joint_d[idx[0], idx[1]] / 3.0) ** 2)), R['apronFeedMax'])      # cones under the chutes
         a0, a1 = R['apronDeg']
         ang = a0 + (a1 - a0) * (0.5 + 0.5 * fbm(bx, bz, 60, 2, seed + 410 + j))
         # a concave profile: steepest under the wall, easing toward the toe (about 38 to 26 degrees)
@@ -325,9 +340,15 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         L_ap = 1.3 * a_h / np.tan(np.radians(ang))
         u = np.clip(dout / L_ap, 0, 1)
         apron = np.where(dout < L_ap, b0 + a_h * (1 - u) ** 1.35, -1e9)
-        # only on the bench or slope this wall stands on, never over the brink below it
-        floor_of = omega[j - 1] if j > 0 else np.ones_like(om)
-        apron = np.where(~om & floor_of & (pre >= (hard[j - 1][1] - 0.5 if j > 0 else -1e9)), apron, -1e9)
+        # only on the bench or slope this wall stands on, never over the brink below it, and only joined to the wall's foot:
+        # a block of the bed below standing alone out on the slope gets none (it had a spike as tall as the apron)
+        cand = (apron > -1e8) & ~om & (pre >= (hard[j - 1][1] - 0.5 if j > 0 else -1e9)) & (apron > pre)
+        lab_a, _ = label(cand)
+        touch = np.unique(lab_a[binary_dilation(om, iterations=2) & cand])
+        valid = np.isin(lab_a, touch[touch > 0])
+        # where the bench ends the rubble spills over the brink at its angle of rest, never stops in the air
+        to_brink = distance_transform_edt(valid | om, sampling=cell).astype(np.float32)
+        apron = np.where(valid, np.minimum(apron, pre + 0.2 + to_brink * np.tan(np.radians(ang))), -1e9)
         # cut by the chutes running on down
         apron = apron - gully * 0.8
         # the size of what lies there: a fifth of the bed's blocks at the top, all of it at the toe
@@ -336,6 +357,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         apron = apron + lumps * (apron > -1e8)
         add = apron - hs
         hs = np.maximum(hs, apron)
+        hg = np.maximum(hg, apron)
         t = smoothstep(0.05, 0.5, add)
         talus = np.maximum(talus, t)
         block_m = np.where(t > 0.05, np.maximum(block_m, size), block_m)
@@ -348,6 +370,12 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         bits |= (om.astype(np.uint16) << j)
     fields = dict(omega=bits, beds=np.array([[b0, b1, sl, k] for (b0, b1, sl, k, _) in hard], np.float32), tilt=tilt, apron=hs - pre, talus=talus, block=block_m, ledge=ledge, fresh=np.clip(fresh, 0, 1), gully=gully, hard=hardness, bed=hs,
                   wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32))
+    # for the volume near a camera: each hard bed's brink as a signed distance, its face profile, where its top is, how far it settled
+    M = max(p.size for p in near3d['profY'])
+    pad = lambda p: np.concatenate([p, np.repeat(p[..., -1:], M - p.shape[-1], -1)], -1)
+    fields.update(ground=(hg - tilt).astype(np.float32), sd=np.stack(near3d['sd']), cap=np.stack(near3d['cap']), drop=np.stack(near3d['drop']),
+                  amp=np.stack(near3d['amp']), profY=np.stack([pad(p) for p in near3d['profY']]).astype(np.float32),
+                  profF=np.stack([pad(p) for p in near3d['profF']]).astype(np.float32), profAmp=np.array(AMP, np.float32))
     return h, P, info, fields
 
 
