@@ -8,14 +8,20 @@
 // PLANS: { [model]: (hull) → { mouth, rocks } }, the model's names stationKit.js's ('st-own-mining'): the
 //   universe's own eight here, the weathered six (stationPlansWeathered.js) and the Curve's six (stationPlansCurve.js)
 // planned(model) → whether the model has a plan (one without wears its old model still)
-// buildStation(model, { detail }) → { slots, rocks, mouth, triangles, scale }
-//   in the frame the map draws a station in: centred on its box, its longest side 1.
+// PLAN_UNIT: the metres a plan's own unit is, the same for every plan and every size: a plan's massing (where
+//   each hab, drum, ring and truss stands, and how long it is) is written in it, and run in a frame that
+//   scale, so the hull's space is metres. A part that is true takes its sizes in metres (1 / hull.scale
+//   of the frame it is built in), and never grows with the station
+//   ([the decision](docs/decisions/2026-12-17-a-generated-station-is-planned-in-metres.md))
+// buildStation(model, { detail }) → { slots, rocks, mouth, triangles, scale, length }
+//   in metres, centred on its box: the map draws it at MAP_METRE a metre, whatever its row's size.
 //   slots: { [slot]: { position, normal, uv, color } } (lib/three/hull/build.js's);
 //   rocks: [{ at, r, seed }] (lib/three/stone.js's stone, r its radius: its lumps reach 1.37 of it);
-//   mouth: { at, face, r }, the hangar's; scale: the map's frame over the plan's own units. The frame
-//   is the whole plan's, whatever the detail, so every cut of a station lies in one place
+//   mouth: { at, face, r }, the hangar's; scale: metres a plan unit (PLAN_UNIT); length: its longest side,
+//   metres. The frame is the whole plan's, whatever the detail, so every cut of a station lies in one place
 // planMouth(model) → its mouth, worked out once from the plan's bounds, nothing made
-// TILE: how many of a station's own units one repeat of its plating covers
+// lengthOf(model) → its longest side in metres, the same way, or null without a plan
+// TILE: the metres one repeat of a station's plating covers
 
 import { createHull } from '../../../lib/three/hull/build';
 import { CURVE } from './stationPlansCurve';
@@ -24,7 +30,16 @@ import { WRECK_SHIPS } from './shipWrecks';
 import { LIGHT, PAINT, approach, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
 import { hangarBay } from './stationHangars';
 
-export const TILE = 26;
+export const PLAN_UNIT = 18;
+export const TILE = 26 * PLAN_UNIT; // (as it was drawn at a middling size: made true with the plating, step 2)
+
+// (a plan run in metres: its own units PLAN_UNIT each, its rocks with it)
+const run = (plan, hull) => {
+  let out = null;
+  hull.at([0, 0, 0], null, (q) => (out = plan(q)), PLAN_UNIT);
+  const rocks = (out.rocks ?? []).map((r) => ({ at: r.at.map((v) => v * PLAN_UNIT), r: r.r * PLAN_UNIT, seed: r.seed }));
+  return { mouth: out.mouth ?? null, rocks };
+};
 
 // The universe's own mining station: a hangar and its habs on legs driven into a rock, cargo
 // racked beside it, tanks and a pipe down to the diggings, floods on the rock.
@@ -328,16 +343,16 @@ export const PLANS = Object.freeze({
 });
 export const planned = (model) => Object.hasOwn(PLANS, model);
 
-// A model's frame: the middle of its box and what fits its longest side to 1, from the whole plan (detail 1), so a
-// lighter cut of it, which leaves its small parts out, is laid in the same place at the same size.
+// A model's frame: the middle of its box and its longest side, in metres, from the whole plan (detail 1), so a
+// lighter cut of it, which leaves its small parts out, is laid in the same place.
 const frames = new Map();
 function frameOf(model) {
   if (!frames.has(model)) {
     const hull = createHull({ detail: 1, texel: 1 / TILE, seed: model, dry: true });
-    const { mouth } = PLANS[model](hull);
+    const { mouth } = run(PLANS[model], hull);
     const { bounds } = hull.done();
     const size = [0, 1, 2].map((i) => bounds.max[i] - bounds.min[i]);
-    frames.set(model, { k: 1 / Math.max(...size), mid: [0, 1, 2].map((i) => (bounds.max[i] + bounds.min[i]) / 2), mouth });
+    frames.set(model, { length: Math.max(...size), mid: [0, 1, 2].map((i) => (bounds.max[i] + bounds.min[i]) / 2), mouth });
   }
   return frames.get(model);
 }
@@ -345,24 +360,27 @@ function frameOf(model) {
 export function buildStation(model, { detail = 1 } = {}) {
   const plan = PLANS[model];
   if (!plan) return null;
-  const { k, mid } = frameOf(model);
+  const { length, mid } = frameOf(model);
   const hull = createHull({ detail, texel: 1 / TILE, seed: model });
-  const { mouth, rocks = [] } = plan(hull);
+  const { mouth, rocks } = run(plan, hull);
   const { slots, triangles } = hull.done();
-  const fit = (p) => [(p[0] - mid[0]) * k, (p[1] - mid[1]) * k, (p[2] - mid[2]) * k];
-  for (const s of Object.values(slots)) for (let i = 0; i < s.position.length; i += 3) for (let j = 0; j < 3; j++) s.position[i + j] = (s.position[i + j] - mid[j]) * k;
+  const fit = (p) => [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]];
+  for (const s of Object.values(slots)) for (let i = 0; i < s.position.length; i += 3) for (let j = 0; j < 3; j++) s.position[i + j] -= mid[j];
   return {
     slots,
-    rocks: rocks.map((r) => ({ at: fit(r.at), r: r.r * k, seed: r.seed })),
-    mouth: mouth ? { at: fit(mouth.at), face: mouth.face, r: mouth.r * k } : null,
+    rocks: rocks.map((r) => ({ at: fit(r.at), r: r.r, seed: r.seed })),
+    mouth: mouth ? { at: fit(mouth.at), face: mouth.face, r: mouth.r } : null,
     triangles,
-    scale: k,
+    scale: PLAN_UNIT,
+    length,
   };
 }
 
-// (a model's mouth in the map's frame, from its plan run for its bounds alone: nothing is made)
+// (a model's mouth about its box's middle, from its plan run for its bounds alone: nothing is made)
 export function planMouth(model) {
   if (!PLANS[model]) return null;
-  const { k, mid, mouth } = frameOf(model);
-  return mouth ? { at: [(mouth.at[0] - mid[0]) * k, (mouth.at[1] - mid[1]) * k, (mouth.at[2] - mid[2]) * k], face: mouth.face, r: mouth.r * k } : null;
+  const { mid, mouth } = frameOf(model);
+  return mouth ? { at: [mouth.at[0] - mid[0], mouth.at[1] - mid[1], mouth.at[2] - mid[2]], face: mouth.face, r: mouth.r } : null;
 }
+
+export const lengthOf = (model) => (PLANS[model] ? frameOf(model).length : null);

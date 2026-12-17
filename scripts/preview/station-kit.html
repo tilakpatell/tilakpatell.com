@@ -46,6 +46,8 @@
       import { FOV } from '/src/components/universe/flight.js';
       import { stationMeshes } from '/src/components/universe/places/stationMeshes.js';
       import { SPAN } from '/src/components/universe/places/stationKit.js';
+      import { lengthOf } from '/src/components/universe/places/stationPlans.js';
+      import { MAP_METRE } from '/src/data/hulls.js';
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
       import { wreckMesh, wreckParts } from '/src/components/universe/wrecks.js';
@@ -60,7 +62,10 @@
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 1280);
       const H = Number(q.get('h') ?? 720);
-      const SIZE = Number(q.get('size') ?? 20) * SPAN; // (a middling station's, in the map's units)
+      // (a planned station is its plan's metres on the one ruler, its longest side SIZE; anything else a middling
+      // station's, in the map's units, and the views are framed in SIZEs either way)
+      const PLANNED = !['gate', 'prop', 'wreck', 'thing'].some((k) => q.get(k) !== null) ? lengthOf(q.get('model') ?? 'st-own-mining') : null;
+      const SIZE = PLANNED ? PLANNED * MAP_METRE : Number(q.get('size') ?? 20) * SPAN;
       const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
       renderer.setSize(W, H);
@@ -226,7 +231,8 @@
         : thing
         ? { triangles: 0, meshes: builtParts(thing, { level: q.get('level') ?? 'high' }).map((p) => Object.assign(new THREE.InstancedMesh(p.geometry, p.material, 1), { name: p.name })) }
         : await stationMeshes(q.get('model') ?? 'st-own-mining', { level: q.get('level') ?? 'high', far: q.get('far') === '1', renderer, max: 1 });
-      const mat = new THREE.Matrix4().makeScale(thing ? SIZE / 1.7 : SIZE, thing ? SIZE / 1.7 : SIZE, thing ? SIZE / 1.7 : SIZE);
+      const k = thing ? SIZE / 1.7 : PLANNED ? MAP_METRE : SIZE;
+      const mat = new THREE.Matrix4().makeScale(k, k, k);
       for (const m of built.meshes) {
         m.setMatrixAt(0, mat);
         m.count = 1;

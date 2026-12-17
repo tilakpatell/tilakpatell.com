@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLANS, TILE, buildStation, planMouth, planned } from './stationPlans';
+import { PLANS, PLAN_UNIT, TILE, buildStation, lengthOf, planMouth, planned } from './stationPlans';
 
 const boxOf = (slots) => {
   const min = [Infinity, Infinity, Infinity];
@@ -20,34 +20,47 @@ describe('a generated station planned', () => {
     expect(buildStation('st-nobody')).toBe(null);
     expect(planMouth('st-nobody')).toBe(null);
     expect(TILE).toBeGreaterThan(0);
+    expect(lengthOf('st-nobody')).toBe(null);
+  });
+
+  it('is written in metres: a plan’s unit is PLAN_UNIT metres, the same for every plan and every size', () => {
+    expect(PLAN_UNIT).toBe(18);
+    for (const model of Object.keys(PLANS)) {
+      // (every body inside today’s drawn range, 1,133 to 2,267 m: step 2 moves its parts, not its length)
+      expect(lengthOf(model), model).toBeGreaterThan(1133);
+      expect(lengthOf(model), model).toBeLessThan(2267);
+    }
   });
 
   for (const model of Object.keys(PLANS)) {
     describe(model, () => {
       const whole = buildStation(model);
 
-      it('is laid in the map’s frame: inside the unit box about its middle, its longest side 1 with its rocks', () => {
+      it('is laid in metres about its box’s middle, its longest side its length, with its rocks', () => {
         const { min, max } = boxOf(whole.slots);
         for (const r of whole.rocks)
           for (let j = 0; j < 3; j++) {
             min[j] = Math.min(min[j], r.at[j] - r.r * 1.37);
             max[j] = Math.max(max[j], r.at[j] + r.r * 1.37);
           }
+        const L = lengthOf(model);
         const size = [0, 1, 2].map((j) => max[j] - min[j]);
-        expect(Math.max(...size)).toBeCloseTo(1, 5);
+        expect(whole.length).toBe(L);
+        expect(Math.max(...size) / L).toBeCloseTo(1, 5);
         for (let j = 0; j < 3; j++) {
-          expect(min[j]).toBeGreaterThanOrEqual(-0.5 - 1e-6);
-          expect(max[j]).toBeLessThanOrEqual(0.5 + 1e-6);
+          expect(min[j]).toBeGreaterThanOrEqual(-L / 2 - 1e-3);
+          expect(max[j]).toBeLessThanOrEqual(L / 2 + 1e-3);
         }
       });
 
       it('has a hangar whose mouth opens level, wide enough to fly into, and the same from the plan alone', () => {
         const { at, face, r } = whole.mouth;
-        for (const v of at) expect(Math.abs(v)).toBeLessThanOrEqual(0.5);
+        const L = lengthOf(model);
+        for (const v of at) expect(Math.abs(v)).toBeLessThanOrEqual(L / 2);
         expect(Math.hypot(...face)).toBeCloseTo(1, 9);
         expect(face[1]).toBe(0);
-        expect(r).toBeGreaterThan(0.04);
-        expect(r).toBeLessThanOrEqual(0.15);
+        expect(r).toBeGreaterThan(0.04 * L);
+        expect(r).toBeLessThanOrEqual(0.15 * L);
         expect(planMouth(model)).toEqual(whole.mouth);
       });
 
@@ -78,8 +91,8 @@ describe('a generated station planned', () => {
           const a = boxOf({ p: cut.slots.plating });
           const b = boxOf({ p: whole.slots.plating });
           for (let j = 0; j < 3; j++) {
-            expect(Math.abs(a.min[j] - b.min[j])).toBeLessThan(0.02);
-            expect(Math.abs(a.max[j] - b.max[j])).toBeLessThan(0.02);
+            expect(Math.abs(a.min[j] - b.min[j])).toBeLessThan(0.02 * whole.length);
+            expect(Math.abs(a.max[j] - b.max[j])).toBeLessThan(0.02 * whole.length);
           }
         }
       });
