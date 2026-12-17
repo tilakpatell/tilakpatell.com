@@ -15,7 +15,7 @@ down, face f at column f % 3, row f // 3, n by n texels a face:
       brightness as sqrt(flux), G how fast its shock is (which lines it
       shines in), B how far its cooler lines lag behind the front
 
-All lossless, alpha 255. meta.json: n per tier, box, the radiative share, centre,
+All lossless, alpha 255. meta.json: n per tier, box, the radiative edge, centre,
 the reach (the sheet's mean radius, which the site scales to the cloud's).
 """
 import argparse
@@ -62,7 +62,7 @@ def main():
     ap.add_argument("member")
     ap.add_argument("--member-name", default=None)
     ap.add_argument("--smallest", type=int, default=65)
-    ap.add_argument("--share", type=float, default=0.3, help="how much of the sheet is radiative (shell_light)")
+    ap.add_argument("--edge", type=float, default=1e-4, help="the cooling time under which a shock shines (shell_light)")
     args = ap.parse_args()
     data = np.load(os.path.join(args.solve, "shell.npz"))
     with open(os.path.join(args.solve, "solve.json")) as f:
@@ -73,7 +73,7 @@ def main():
     lo, hi = P.reshape(-1, 3).min(0), P.reshape(-1, 3).max(0)
     pad = (hi - lo) * 1e-3
     lo, hi = lo - pad, hi + pad
-    flux, fast, lag = light_of(vs, rho, share=args.share)
+    flux, fast, lag = light_of(vs, rho, edge=args.edge)
     os.makedirs(args.member, exist_ok=True)
     tiers = []
     step = 1
@@ -91,7 +91,7 @@ def main():
         step *= 2
     meta = {"family": "remnant", "member": args.member_name or os.path.basename(os.path.normpath(args.member)), "tiers": tiers,
             "faces": "3 x 2 atlas, face f at column f % 3, row f // 3; faces: +z,-z,+x,-x,+y,-y (shell_solve.FACES)",
-            "box": [lo.tolist(), hi.tolist()], "share": args.share, "centre": centre.tolist(),
+            "box": [lo.tolist(), hi.tolist()], "edge": args.edge, "centre": centre.tolist(),
             "reach": float(solve["reach"]), "seed": solve["seed"], "solve": {k: solve[k] for k in ("n", "res", "frames", "seconds", "opts", "houdini")}}
     with open(os.path.join(args.member, "meta.json"), "w") as f:
         json.dump(meta, f, indent=1)

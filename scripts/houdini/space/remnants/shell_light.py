@@ -16,22 +16,21 @@ length that goes as the cooling length: vs^4 / rho, longer for a fast
 shock, shorter in dense gas. Fast radiative shocks are [O III]-strong;
 slow ones are hydrogen's and sulphur's.
 
-light(vs, rho, share) -> (flux, fast, lag): flux 0..1 (1 at the brightest
+light(vs, rho, edge) -> (flux, fast, lag): flux 0..1 (1 at the brightest
 0.2 %), fast 0..1 (the shock's speed over the fastest radiative one's),
-lag 0..1 (over its 99th percentile). `share` is how much of the sheet is
-radiative (by area, about), the member's own.
+lag 0..1 (over its 99th percentile). `edge` is the cooling time, in the
+solve's units, under which a shock is radiative.
 """
 import numpy as np
 
 
-def light(vs, rho, share=0.3, balmer=0.04):
+def light(vs, rho, edge=1e-4, balmer=0.012):
     vs = np.maximum(np.asarray(vs, np.float64), 0)
     rho = np.maximum(np.asarray(rho, np.float64), 1e-4)
-    scale = np.median(vs[vs > 0]) if np.any(vs > 0) else 1.0
-    v = vs / scale
+    # (the solve's units: the blast's first speed 1, the cavity's gas 1; a shock has cooled where its cooling time,
+    # v^3.4 / rho in those units, is under edge)
+    v = vs
     cooling = v ** 3.4 / rho
-    # the cooling time under which a shock has cooled: the share of the sheet that has
-    edge = np.percentile(cooling, 100 * share)
     radiative = 1.0 / (1.0 + (cooling / edge) ** 2.5)
     flux = rho * v ** 3 * radiative + balmer * rho * v * (1 - radiative)
     top = np.percentile(flux, 99.8)

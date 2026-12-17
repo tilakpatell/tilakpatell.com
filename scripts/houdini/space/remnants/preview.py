@@ -28,14 +28,14 @@ def main():
     ap.add_argument("--fov", type=float, default=50)
     ap.add_argument("--gain", type=float, default=1.0)
     ap.add_argument("--sub", type=int, default=3, help="splats a quad's side")
-    ap.add_argument("--share", type=float, default=0.3)
+    ap.add_argument("--edge", type=float, default=1e-4)
     args = ap.parse_args()
     d = np.load(os.path.join(args.solve, "shell.npz"))
     P, vs, rho = d["P"].astype(np.float64), np.maximum(d["vs"], 0), d["rho"]
     c = d["centre"].astype(np.float64)
     P = (P - c) / 0.86
     n = P.shape[1]
-    flux, fast, lag = light_of(vs, rho, share=args.share)
+    flux, fast, lag = light_of(vs, rho, edge=args.edge)
     eye = np.array([float(x) for x in args.eye.split(",")])
     look = np.array([float(x) for x in args.look.split(",")])
     fwd = look - eye

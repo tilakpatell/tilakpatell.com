@@ -23,7 +23,8 @@ The network, /obj/remnant_<seed> (open the saved .hip to see it):
        the pressure, the step), push (the swept mass and the momentum),
        move (the step, the mesh kept even along the sheet)
   -> OUT
-Stops when the sheet's mean radius reaches the layout's.
+Stops when its outer pieces (opts outer, a percentile) reach the box's reach;
+the sheet's mean radius then is its each in solve.json.
 
 Writes <out>/remnant-<seed>/: shell.npz (each face's n by n points in order:
 P, N, the shock's speed `vs`, the gas met `rho`, the swept mass a unit area
@@ -153,7 +154,7 @@ PUSH = r"""
 // the bubble's push on this piece, and the gas it sweeps up (at rest: it
 // adds mass, not momentum), so a piece that meets a clump stalls
 float dt = detail(0, "dt");
-float rho = max(volumesample(1, "ism", @P), 1.0);  // (past the box: the cavity's thin gas)
+float rho = max(medium(@P), 1.0);
 float vs = dot(v@v, @N);
 float swept = rho * f@area * max(vs, 0) * dt;
 float pressure = detail(0, "pressure");
@@ -183,9 +184,11 @@ v@v = lerp(v@v, vmid, %(share_v)r);
 MEDIUM = r"""
 // The gas the blast runs into: the thin cavity its star's wind blew, then
 // the cavity's wall, clumpy (lognormal turbulence) and nearer on some sides
-// than others, denser toward the layout's gradient, with its cloudlets.
+// than others, denser toward the layout's gradient, with its cloudlets. A
+// function, so the sheet reads it where each piece is, at every octave (a
+// volume of it is only for looking at in the .hip).
+function float medium(vector q) {
 float seed = %(seed)r;
-vector q = @P;
 vector c = %(centre)s;
 vector o = q - c;
 float r = length(o);
@@ -202,12 +205,15 @@ float radii[] = %(radii)s;
 float denses[] = %(denses)s;
 for (int i = 0; i < len(ats); i++)
     rho += %(dense)r * denses[i] * exp(%(contrast)r * 0.5 * (f - 0.1)) * (1 - smooth(-0.4 * radii[i], 0.25 * radii[i], length(q - ats[i]) - radii[i] + radii[i] * 0.8 * (0.12 - f)));
-@ism = rho;
+return rho;
+}
 """
 
 DEFAULTS = {"r0": 0.3, "v0": 1.0, "p0": 1.2, "share": 0.004, "even": 0.35, "damp": 0.04, "share_v": 0.02, "frames": 2000,
             # the medium: where the wall starts (of the reach), how much that wanders, how thick its face, how dense
-            "wall": 0.8, "bumps": 0.1, "thick": 0.06, "dense": 14.0, "contrast": 3.0}
+            "wall": 0.8, "bumps": 0.1, "thick": 0.06, "dense": 14.0, "contrast": 3.0,
+            # it stops when this percentile of its pieces' distance out reaches the reach
+            "outer": 85.0}
 
 
 def wrangle(net, name, upstream, code, cls, second=None):
@@ -271,11 +277,12 @@ def main():
     # (the layout's places scaled with the sheet, so its cloudlets still sit where the front now is)
     scaled = dict(layout, centre=[x * scale for x in layout["centre"]],
                   clouds=[dict(c, at=[x * scale for x in c["at"]], radius=c["radius"] * scale) for c in layout["clouds"]])
-    med.parm("snippet").set(MEDIUM % dict(medium, contrast=opts["contrast"], seed=float(layout["seed"]), centre=vex.vec(scaled["centre"]),
+    fn = (MEDIUM % dict(medium, contrast=opts["contrast"], seed=float(layout["seed"]), centre=vex.vec(scaled["centre"]),
                                           reach=reach, wall=opts["wall"], bumps=opts["bumps"], thick=opts["thick"], dense=opts["dense"],
                                           rise=layout["rise"], gradient=vex.vec(layout["gradient"]),
                                           ats=vex.vecs([c["at"] for c in scaled["clouds"]]), radii=vex.nums([c["radius"] for c in scaled["clouds"]]),
                                           denses=vex.nums([c["dense"] for c in scaled["clouds"]])))
+    med.parm("snippet").set(fn + "\n@ism = medium(@P);\n")
 
     centre = [float(x) for x in scaled["centre"]]
     r0 = opts["r0"] * reach
@@ -293,7 +300,7 @@ def main():
     ism_in = inner.node("Input_2")
     node = wrangle(inner, "measure", prev, MEASURE, 2)
     node = wrangle(inner, "bubble", node, BUBBLE % {"centre": vex.vec(centre), "p0": opts["p0"], "share": opts["share"]}, 0)
-    node = wrangle(inner, "push", node, PUSH, 2, ism_in)
+    node = wrangle(inner, "push", node, fn + PUSH, 2, ism_in)
     node = wrangle(inner, "move", node, MOVE % {"even": opts["even"], "damp": opts["damp"], "share_v": opts["share_v"]}, 2)
     inner.node("OUT").setInput(0, node)
     inner.layoutChildren()
@@ -323,8 +330,13 @@ def main():
         history.append([frame, round(g.floatAttribValue("t"), 5), round(radius, 5), round(g.floatAttribValue("vmean"), 5)])
         if frame % 25 == 0:
             print("frame %d: radius %.4f, mean speed %.4f, %.0f s" % (frame, radius, g.floatAttribValue("vmean"), time.time() - started), flush=True)
-        if radius >= reach:
-            break
+        # (it stops when its outer pieces, those still running through thin gas, reach the reach: the rest have stalled
+        # in the wall short of it, and the sheet's own mean radius is what the site scales by)
+        if frame % 5 == 0:
+            P = attr(g, "P", 3) - np.array(centre, np.float32)
+            outer = float(np.percentile(np.linalg.norm(P, axis=1), opts["outer"]))
+            if outer >= reach:
+                break
     g = out.geometry()
     g.saveToFile(os.path.join(folder, "shell.bgeo.sc"))
     hou.hipFile.save(os.path.join(folder, tag + ".hip"))
@@ -337,7 +349,7 @@ def main():
     np.savez_compressed(os.path.join(folder, "shell.npz"), P=image("P", 3), N=image("N", 3), vs=image("vs", 1), rho=image("rho", 1),
                         sigma=image("m", 1) / np.maximum(area, 1e-12), centre=np.array(centre, np.float32))
     solve = {"seed": args.seed, "n": args.n, "res": args.res, "frames": frame, "seconds": round(time.time() - started, 1),
-             "opts": opts, "medium": medium, "layout": layout, "scale": scale, "reach": reach, "history": history,
+             "opts": opts, "medium": medium, "layout": layout, "scale": scale, "reach": round(radius, 5), "box_reach": reach, "history": history,
              "houdini": hou.applicationVersionString()}
     with open(os.path.join(folder, "solve.json"), "w") as f:
         json.dump(solve, f, indent=1)

@@ -50,6 +50,7 @@ import { formUniforms, volumeTexture } from './uniforms';
 import { SHADE, SHARP, nurserySources } from './nursery';
 import { createNurseryTexture } from './nurseryTexture';
 import { createHoudiniShape, houdiniMember, shapeDefines, shapeShare } from './houdiniShape';
+import { createRemnantShell, remnantMember } from './remnant';
 
 
 // a colour at full strength: its hue is the palette's, how bright is the gas's
@@ -71,6 +72,8 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const nurseryTexture = createNurseryTexture(volume);
   // (a preview, off unless the page asks: ?houdini=<member> stands a Houdini brick's columns in the clouds, houdiniShape.js)
   const houdini = createHoudiniShape(houdiniMember(), tier);
+  // (a preview, off unless the page asks: ?remnant=<member>[@<cloud id>] draws a remnant's solved shell, remnant.js, in place of its march)
+  const remnant = createRemnantShell(remnantMember(), tier);
   renderer?.initTexture?.(volume);
 
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
@@ -115,6 +118,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   clouds.renderOrder = -5;
   clouds.visible = false;
   group.add(clouds);
+  group.add(remnant.object);
 
   // ── the slots: a near cloud marched in a target of its own ──
   const marchMat = new THREE.ShaderMaterial({ vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, defines: { ...defines, NEB_MARCH_PASS: 1 }, uniforms: shared, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
@@ -255,6 +259,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const sphere = new THREE.Sphere();
   const groupScale = new THREE.Vector3();
   const seen = [];
+  const remnantAt = new THREE.Vector3();
   let lastInside = null;
 
   function update(camera, t = 0) {
@@ -299,8 +304,13 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     let n = 0;
     const put = (name, i, ...v) => A[name].array.set(v, i * A[name].itemSize);
     for (const slot of slots) slot.used = false;
+    remnant.hide();
     for (let k = seen.length - 1; k >= 0; k--) {
       const { e, p, detail } = seen[k];
+      // (a remnant's solved shell, once it has landed, is drawn in place of its march; its stars stay)
+      if (e.desc.id === remnant.cloud) remnant.load();
+      const held = remnant.holds(e.desc.id);
+      if (held) remnant.place(remnantAt.set(camMap.x + p.centre[0], camMap.y + p.centre[1], camMap.z + p.centre[2]), p.scale, e.desc.r);
       const [c0, c1, c2] = e.colours;
       const ionised = e.form <= FORM_INDEX.nursery;
       // A large volume can still fill the view beyond the young stars'
@@ -308,10 +318,10 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       // taper to the far budget. The current quality step caps both.
       const size = ionised ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, MID_IN, MID_OUT) : 0;
       // (the clouds nearest have a slot each, while there is more than the far steps to march)
-      const slot = k < slots.length && (detail > 0 || size > 0) ? k : -1;
+      const slot = !held && k < slots.length && (detail > 0 || size > 0) ? k : -1;
       const minimum = THREE.MathUtils.lerp(paced.farSteps, midSteps(paced, slot >= 0), size);
       put('aCentre', n, ...p.centre);
-      put('aRadius', n, p.radius);
+      put('aRadius', n, held ? 0 : p.radius);
       put('aDist', n, p.dist);
       put('aDetail', n, detail);
       put('aKind', n, 0);
@@ -326,7 +336,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       // docs/superpowers/evidence/deep-space/2026-12-16-the-flicker-on-approach.md). No dearer than inside: a march
       // costs its steps over the pixels the cloud covers, few while it is far. And so its slot's share is one, too
       // (rules.js's slotShare at the near steps): a slot resized is a frame sampled anew.
-      const steps = slot >= 0 ? paced.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
+      const steps = held ? 0 : slot >= 0 ? paced.nearSteps : Math.max(stepsAt(detail, paced), Math.round(minimum));
       put('aSteps', n, steps, p.scale);
       put('aSlot', n, slot);
       if (slot >= 0) {
@@ -424,6 +434,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       volume.dispose();
       nurseryTexture.dispose();
       houdini.dispose();
+      remnant.dispose();
     },
   };
 }
