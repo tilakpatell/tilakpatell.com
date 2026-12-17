@@ -31,6 +31,23 @@ Settings that matter:
 - **The ground.** 0.4 m faces on the stand-in heights (`ground.py`), displaced. Five scans, each at its scanned size, each read twice (turned 37 degrees and moved) and the two mixed by a 12 m noise so no tile repeats in sight. Where each lies: trodden (`sand_01`) from the weathering traces' paths, prints and sweeps, and a worn lane down every street; loose sand (`park_sand`) within 1.8 m of a wall; crust (`dry_ground_01`) in hollows below the ground's 6 m mean; small stones (`sandy_gravel_02`) where nobody walks and no wall shelters; hard earth (`baseball_playground`) under all. They meet by their own heights. The material keeps the shader names the weathering traces lay over (`albedo`, `dsep`, `displacement`, `surface`), so `weathering/traces/street/` adds its prints, paths and drifts on top.
 - **Props.** Each kind goes to the places `things.json` names and to the doors the camera sees; each piece is pushed back against the nearest wall within 3 m, turned at random, kept apart, sunk 1 cm. The `Barrel_01` keeps its oxide grey maps (orders.md).
 
+## Round 2: hand-made form, fittings (houses v002)
+
+- **Form.** A full house is remeshed to 0.25 m (the finest a displaced mesh may be) and renders as Catmull-Clark, so every edge and corner rounds by about half a face (12 cm). Before that the wrangle moves points: bulges of 2 to 5 cm over 2 to 4 m (plaster laid thicker in places), tops that rise and sag 5 to 12 cm over a few metres (no level parapet), and edges and corners worn back 3 to 10 cm, unevenly. The walls already lean in 1 to 3 degrees.
+- **Under the plaster.** Where the plaster has broken (the chip mask from the geometry: edges, corners, the foot) there is mud brick (`clay_block_wall`, Poly Haven CC0, 2 m, 4K) 2 to 4 cm down, with rubble stone (`coral_fort_wall_01`) at the foot, as on the Ajim house. The break's rim stands a few mm proud and is lighter.
+- **Patches** of the older coat are now about four times smaller, ragged at 7 a metre, feathered, and stand 6 mm proud. **Cracks** are 2 to 6 mm wide and 12 mm deep. **Rain runnels** are vertical grooves under the tops where the dirt streaks run. The dust band at the foot is darker.
+- **Door frames**: a timber lintel and jambs (`weathered_planks`) proud of the wall, following its lean.
+- **Fittings** (`fittings.py`, `town/fittings/vNNN/`), by cause, on the houses the cameras see: utility cabinets on the ground against the wall beside doors and wall boxes at 1.3 to 1.6 m (where the power comes in), pipes down from the roof at a corner (`rusty_metal_shutter` on a 10 cm tube), units on flat roofs (`exterior_aircon_unit`), hessian awnings on timber poles over a third of the street doors and over the market's goods (`hessian_230`, bleached by the recipe's `cloth`), two vaporators in yards (tegnemaskin, CC BY 4.0, scaled to 2.7 m, sizes.json as filmed), and the cantina's own (a wall box by the door, a power cart, gas bottles).
+- **Market.** Goods sites along the street edge of both market strips; the street camera sees the north one.
+- Cameras added (recipe `cameras`): `street_back` (down the street from the cantina square) and `district_high` (40 m over the south-west of the district).
+- Cables between houses are not made yet: there is no scanned cable material.
+
+## Round 3: the whole town, the game's houses and bays
+
+- All 3,893 plan houses, not only the first district.
+- A plan house outside the cameras' sight becomes the game's own house (Battlefront II 2017, `tatooine_01`) when one of its size (within 15% on both sides) and roof kind exists (recipe `bucket_houses`): the 02a to 02j houses, the domes, house 01a, 03a, 04, the junkyard house. It is turned to the footprint's longest edge, re-textured with our 8K plaster scans (the game's maps are 128 to 512 px and are not used).
+- Every docking bay is the game's own: the Falcon's bay (`dockingbay_01`, 62 m, floor 8.56 m down) where the plan's bay is 24 m in radius or more, otherwise the round pit (`moseisley_dockingbay_01a`, 35 m, 13.1 m deep). The ground's pit takes the piece's radius and is cut 0.4 m deeper than its floor; plan houses within the piece and 1.5 m are not built.
+
 ## What comes out
 
 | what | where |

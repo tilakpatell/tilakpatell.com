@@ -153,7 +153,8 @@ def main():
     ver = json.load(open(f'{MASTER}/weathering/traces/street/current.json'))['version']
     tmeta = json.load(open(f'{MASTER}/weathering/traces/street/{ver}/meta.json'))
     far = tmeta['far']
-    gr = ground.Ground(plan)
+    import make_houses as mh
+    gr = ground.Ground(plan, mh.bay_specs(plan, rec)[1])
     box = rec['ground']['box']
     step = 0.4
     out = os.path.join(vdir, 'ground.usdc')

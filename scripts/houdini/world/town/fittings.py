@@ -106,8 +106,7 @@ class Writer:
         elif kind == 'metal':
             c = L.mul(g, c, (0.92, 0.88, 0.82))            # sand in every seam
         surf = g.node('ND_standard_surface_surfaceshader', L.TK, name='surface', base=(L.F, 1.0), base_color=c, specular=(L.F, 0.4),
-                      specular_roughness=r, metalness=(L.F, 0.0),
-                      **({'subsurface': (L.F, 0.0), 'thin_walled': (L.Sdf.ValueTypeNames.Bool, True)} if kind == 'cloth' else {}))
+                      specular_roughness=r, metalness=(L.F, 0.0))
         g.mat.CreateSurfaceOutput('mtlx').ConnectToSource(surf.sh.ConnectableAPI(), 'out')
         self.mats[kind] = g.mat
         return g.mat

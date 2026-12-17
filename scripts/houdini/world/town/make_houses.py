@@ -279,6 +279,12 @@ def build_landmark(shop, spec, plan_by_id, light):
             inside.merge(shop.piece(f'{GAME}/{name}.glb'))
     bb = whole.boundingBox()
     game_size = [round(v, 3) for v in (bb.sizevec()[0], bb.sizevec()[1], bb.sizevec()[2])]
+    if spec.get('centre'):            # pieces whose origin is a corner: put the middle of the plan at the middle of the piece
+        c = bb.center()
+        mv = hou.hmath.buildTranslate(-c[0], 0, -c[2])
+        whole.transform(mv)
+        if inside is not None:
+            inside.transform(mv)
     scale = spec.get('scale', 1.0)
     if scale == 'fit':
         fp = plan_by_id[spec['replaces'][0]]['footprint']
@@ -537,12 +543,73 @@ def write_house(path, h, meta, arr, sand, light, version, inside=None):
                 lean=round(meta['lean_deg'], 2), wall=round(meta['wall'], 2), parapet=round(meta['parapet'], 2))
 
 
-def ground_at(plan):
+def ground_at(plan, bay_over=None):
     """The ground the houses stand on: the plan's stand-in (ground.py), the same heights the grey
     town and the weathering traces were made on. The town lies outside land/mouth-v2's tile."""
     import ground
-    g = ground.Ground(plan)
-    return lambda x, z: float(g.height(x, z))
+    g = ground.Ground(plan, bay_over)
+    return lambda x, z: float(g.base(x, z))
+
+
+def bay_specs(plan, rec):
+    """Each plan bay as the game's own piece (recipe 'bays'), and the pits the ground cuts for them."""
+    b = rec['bays']
+    specs, over = [], {}
+    for bay in plan.get('bays', []):
+        kind = 'large' if bay['radius'] >= b['large_from_radius'] else 'small'
+        k = b[kind]
+        over[bay['id']] = (k['radius'] - 0.6, k['depth'])
+        specs.append(dict(id=bay['id'], pieces=k['pieces'], at=bay['centre'], yaw_deg=180.0 - bay.get('gate', {}).get('facing', 0.0),
+                          scale=1.0, y=k['y'], radius=k['radius'], replaces=[], light=bay['id'] != 'bay-94',
+                          why=f"{b['why']} ({kind})"))
+    return specs, over
+
+
+GAME_SIZES = {}
+
+
+def game_size(name):
+    """A game piece's footprint (x, z) from the level's table (its own bounds, metres)."""
+    if not GAME_SIZES:
+        lv = os.path.join(HERE, '..', '..', '..', '..', 'public', 'models', 'galaxy', 'bf2017', 'levels', 'tatooine', 'level.json')
+        if not os.path.exists(lv):
+            lv = r'C:/Users/tilak/src/tilakpatell.com/public/models/galaxy/bf2017/levels/tatooine/level.json'
+        for m in json.load(open(lv, encoding='utf-8'))['meshes']:
+            b = m['bounds']
+            GAME_SIZES[m['name'].split('/')[-1].replace('.glb', '')] = (b[3] - b[0], b[5] - b[2], b[4] - b[1])
+    return GAME_SIZES.get(name)
+
+
+def bucket_match(h, rec):
+    """The game's house that fits this plan house (size within the tolerance, same kind of roof),
+    and the turn that lines it up with the footprint's longest edge; or None."""
+    bh = rec['bucket_houses']
+    pool = bh.get({'dome': 'dome', 'vault': 'flat', 'flat': 'flat', 'terrace': 'terrace'}.get(h.get('roof'), 'flat'), [])
+    fp = h['footprint']
+    n = len(fp)
+    e = max(range(n), key=lambda i: math.hypot(fp[(i + 1) % n][0] - fp[i][0], fp[(i + 1) % n][1] - fp[i][1]))
+    ang = math.atan2(fp[(e + 1) % n][1] - fp[e][1], fp[(e + 1) % n][0] - fp[e][0])
+    ux, uz = math.cos(ang), math.sin(ang)
+    a = [p[0] * ux + p[1] * uz for p in fp]
+    b = [-p[0] * uz + p[1] * ux for p in fp]
+    L, W = max(a) - min(a), max(b) - min(b)
+    tol = bh['tolerance']
+    fits = []
+    for name in pool:
+        s = game_size(name)
+        if not s:
+            continue
+        for gl, gw, turn in ((s[0], s[1], 0.0), (s[1], s[0], 90.0)):
+            if abs(gl - L) <= tol * L and abs(gw - W) <= tol * W:
+                fits.append((name, turn))
+    if not fits:
+        return None
+    rng = hs.rng_for(SEED, h['id'] + ':bucket')
+    name, turn = fits[rng.randrange(len(fits))]
+    # plan angle (x east, z north, counter-clockwise) to a turn about USD y; the piece's x along the edge
+    yaw = math.degrees(ang) + turn + rng.choice((0.0, 180.0))
+    return dict(id=h['id'], pieces=[name], at=None, yaw_deg=yaw, scale=1.0, centre=True, light=True, replaces=[],
+                why=f'the game\'s {name} in the place of the plan house {h["id"]} ({L:.1f} x {W:.1f} m; recipe bucket_houses)')
 
 
 def prim_name(i):
@@ -592,10 +659,10 @@ def write_town(out_dir, plan, rows, town_file):
                                     f'The plan origin lies at region ({org[0]}, {org[1]}): put a translate of ({org[0]}, 0, {-org[1]}) on '
                                     '/World/Town to set it in the region. Ground: the stand-in of ground.py.')
     town.GetPrim().SetCustomDataByKey('tat', dict(regionOrigin=Gf.Vec2d(*org), frame='plan'))
-    for scope in ('Houses', 'Landmarks'):
+    for scope in ('Houses', 'Landmarks', 'Bays'):
         UsdGeom.Scope.Define(st, f'/World/Town/{scope}')
     for r in rows:
-        hp = f"/World/Town/{'Landmarks' if r.get('landmark') else 'Houses'}/{r['prim']}"
+        hp = f"/World/Town/{r.get('scope', 'Houses')}/{r['prim']}"
         x = UsdGeom.Xform.Define(st, hp)
         x.AddTranslateOp(UsdGeom.XformOp.PrecisionDouble).Set(Gf.Vec3d(r['centre'][0], r['y'], -r['centre'][1]))
         x.GetPrim().GetReferences().AddReference(os.path.relpath(r['pointer'], out_dir).replace('\\', '/'))
@@ -639,23 +706,40 @@ def main():
         if m.get('clear'):
             x0, z0, x1, z1 = m['clear']
             replaced |= {h['id'] for h in houses if any(x0 < p[0] < x1 and z0 < p[1] < z1 for p in h['footprint'])}
-    LOG(f'not built (a landmark stands there): {sorted(replaced)}')
+    bays, bay_over = bay_specs(plan, rec)
+    for b in bays:
+        bx, bz = b['at']
+        replaced |= {h['id'] for h in houses if any(math.hypot(p[0] - bx, p[1] - bz) < b['radius'] + 1.5 for p in h['footprint'])}
+    LOG(f'not built (a landmark or a bay stands there): {len(replaced)}')
     houses = [h for h in houses if h['id'] not in replaced]
     if a.only:
         keep = set(a.only.split(','))
         houses = [h for h in houses if h['id'] in keep]
         marks = [m for m in marks if m['id'] in keep]
+        bays = [b for b in bays if b['id'] in keep]
     size = a.size or rec['houses']['face_m']
     corr = rec['houses']['street_corridor']
     hdir = os.path.join(a.out, 'houses')
     os.makedirs(hdir, exist_ok=True)
-    gy = ground_at(plan)
+    gy = ground_at(plan, bay_over)
     LOG(f'{len(houses)} houses and {len(marks)} landmarks -> {hdir}/<name>/vNNN')
     shop = Shop(size)
     rows = []
     t0 = time.time()
     made = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    jobs = [('mark', m) for m in marks] + [('house', h) for h in houses]
+    jobs = [('mark', m) for m in marks] + [('mark', b) for b in bays]
+    nb = 0
+    for h in houses:
+        fp = [tuple(p) for p in h['footprint']]
+        c = hs.centroid(fp if hs.area(fp) > 0 else fp[::-1])
+        spec = None if in_corridor(c, corr) else bucket_match(h, rec)
+        if spec:
+            spec['at'] = list(c)
+            jobs.append(('bucket', spec))
+            nb += 1
+        else:
+            jobs.append(('house', h))
+    LOG(f'{nb} plan houses become the game\'s own houses')
     for k, (kind, h) in enumerate(jobs):
         t1 = time.time()
         name = prim_name(h['id'])
@@ -664,9 +748,9 @@ def main():
         vdir = os.path.join(folder, version)
         inside = None
         try:
-            if kind == 'mark':
+            if kind in ('mark', 'bucket'):
                 c = tuple(h['at'])
-                light = False
+                light = bool(h.get('light', False))
                 geo, inside, meta = build_landmark(shop, h, by_id, light)
             else:
                 fp = [tuple(p) for p in h['footprint']]
@@ -684,7 +768,7 @@ def main():
         os.makedirs(vdir, exist_ok=True)
         f = os.path.join(vdir, name + '.usdc')
         info = write_house(f, h, meta, arr, sand, light, version, inside=inside)
-        y = gy(c[0], c[1])
+        y = gy(c[0], c[1]) + h.get('y', 0.0) if kind != 'house' else gy(c[0], c[1])
         size_rec = dict(planHeight=h.get('height'), planEaves=h.get('eaves'), planFootprint=h.get('footprint'),
                         source='plan.json: ' + plan['sources'].get('storey', '')) if kind == 'house' else dict(game=meta['game'], why=h['why'])
         meta_out = dict(id=h['id'], kind=kind, version=version, made=made, tool='scripts/houdini/world/town/make_houses.py',
@@ -699,13 +783,14 @@ def main():
         credit = dict(made_by='tat-town (opencode)', scans=['https://polyhaven.com/a/beige_wall_001', 'https://polyhaven.com/a/clay_plaster',
                                                              'https://polyhaven.com/a/coral_fort_wall_01', 'https://polyhaven.com/a/plastered_stone_wall'],
                       license='CC0 scans')
-        if kind == 'mark':
+        if kind in ('mark', 'bucket'):
             credit['game'] = dict(source='Star Wars Battlefront II (2017), EA DICE, level tatooine_01, used with permission on this non-commercial fan project',
                                   pieces=h['pieces'] + h.get('inside', []))
         with open(os.path.join(vdir, 'credit.json'), 'w') as fh:
             json.dump(credit, fh, indent=1)
         ptr = publish_pointer(folder, name, version, dict(id=h['id'], light=light, bounds=[info['lo'], info['hi']]))
-        rows.append(dict(prim=name, pointer=ptr, centre=list(c), y=y, landmark=kind == 'mark', sand=sand is not None))
+        rows.append(dict(prim=name, pointer=ptr, centre=list(c), y=y, landmark=kind == 'mark', sand=sand is not None,
+                         scope='Bays' if h['id'].startswith('bay-') else ('Landmarks' if kind == 'mark' else 'Houses')))
         LOG(f"{k + 1}/{len(jobs)} {h['id']}: {'light' if light else 'full'}, {info['faces']} faces, {meta_out['seconds']}s")
     if not a.only:
         town = write_town(a.out, plan, rows, a.town_file)
