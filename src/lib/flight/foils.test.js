@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOILS, FOIL_OPEN_DEG, HINGE, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
+import { FOILS, FOIL_OPEN_DEG, HINGE, foilsFor, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
 
 const near = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) <= e);
 
@@ -48,6 +48,24 @@ describe('the X-wing’s wings: their hinges, the angle over time, and what ride
     // open, the four guns stand evenly round the nose: as far from the axis each, a square's corners
     const r = [0, 1, 2, 3].map((i) => Math.hypot(mouthAt(i, 1).at[0], mouthAt(i, 1).at[1]));
     for (const v of r) expect(v).toBeCloseTo(r[0], 6);
+  });
+
+  it('keeps each nozzle and gun mouth on its own side whatever the hinge, and shut, where the file has them', () => {
+    const hinges = [HINGE, { x: 0.5, y: 0, z: 3.465 }, { x: 0, y: 0, z: 3.465 }];
+    for (const h of hinges) {
+      const foils = foilsFor(h);
+      expect(foils.map((f) => f.side)).toEqual([1, 1, -1, -1]);
+      for (let i = 0; i < 4; i++) {
+        // shut, the same place for every hinge
+        expect(near(nozzleAt(i, 0, h).at, nozzleAt(i, 0).at)).toBe(true);
+        expect(near(mouthAt(i, 0, h).at, mouthAt(i, 0).at)).toBe(true);
+        // open, still on its own side, never at the middle
+        expect(Math.sign(nozzleAt(i, 1, h).at[0])).toBe(foils[i].side);
+        expect(Math.abs(mouthAt(i, 1, h).at[0])).toBeGreaterThan(4);
+      }
+    }
+    // the middle line lifts an upper nozzle higher than the root's hinge does
+    expect(nozzleAt(0, 1, hinges[2]).at[1]).toBeGreaterThan(nozzleAt(0, 1).at[1]);
   });
 
   it('travels in about two seconds: slowly away, evenly through, and a small settle off the stop, never past it', () => {

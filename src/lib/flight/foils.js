@@ -8,13 +8,14 @@
 // side's two roots stay touching as the tips part.
 //
 // HINGE: { x, y, z }: the hinge line, port's (starboard's its mirror), set here alone
-// FOILS: [{ id, part, upper, hinge, axis }]: the four wings, as src/lib/combat/shipParts.js names them, each with a
+// foilsFor(hinge) → the four wings about a hinge line; FOILS: foilsFor(HINGE)
+// FOILS: [{ id, part, side, upper, hinge, axis }]: the four wings, as src/lib/combat/shipParts.js names them, each with a
 //   point on its hinge and the axis a positive angle opens it about (right-handed)
 // FOIL_OPEN_DEG: how far a wing opens, chosen on the ship by eye
 // FOIL_TIME, FOIL_QUICK: a full travel's seconds, and a quick shut's (a jump begun in a fight)
 // foilAngle(open) → radians, for open 0 (shut) … 1 (open)
 // turnAbout(p, foil, angle) → p turned with that wing
-// nozzleAt(i, open), mouthAt(i, open) → { at, aft } / { at, dir }: each wing's engine nozzle and gun mouth, in FOILS' order
+// nozzleAt(i, open, hinge), mouthAt(i, open, hinge) → { at, aft } / { at, dir }: each wing's engine nozzle and gun mouth, in FOILS' order
 // travel(from, to, t, { quick }) → open, t seconds into a move: slowly away, evenly through, a small settle off the
 //   stop it reaches (never past it: shut, the wings never pass through each other)
 // createFoilMotion({ open }) → { open, target, moving, want(to, { quick, delay }), step(dt) → open }: one ship's
@@ -31,19 +32,20 @@ export const FOIL_QUICK = 0.6;
 // the ships manager is choosing between it, the middle line (0, 0) and one between, by eye. Everything on a wing (its
 // nozzle, its gun's mouth, its parts' boxes) turns about it.
 export const HINGE = Object.freeze({ x: 1, y: 0, z: 3.465 });
-export const FOILS = Object.freeze(
-  [
-    ['upper-port', 1, true, 1],
-    ['lower-port', 1, false, -1],
-    ['upper-starboard', -1, true, -1],
-    ['lower-starboard', -1, false, 1],
-  ].map(([id, side, upper, turn]) => Object.freeze({ id, part: `foil-${id}`, upper, hinge: Object.freeze([side * HINGE.x, HINGE.y, HINGE.z]), axis: Object.freeze([0, 0, turn]) })),
-);
+const WINGS = [
+  ['upper-port', 1, true, 1],
+  ['lower-port', 1, false, -1],
+  ['upper-starboard', -1, true, -1],
+  ['lower-starboard', -1, false, 1],
+];
+export const foilsFor = (hinge = HINGE) =>
+  Object.freeze(WINGS.map(([id, side, upper, turn]) => Object.freeze({ id, part: `foil-${id}`, side, upper, hinge: Object.freeze([side * hinge.x, hinge.y, hinge.z]), axis: Object.freeze([0, 0, turn]) })));
+export const FOILS = foilsFor(HINGE);
 
 // each wing's engine nozzle (the bank's HERO_NOZZLES.xwing, the gas leaving down +z) and gun mouth (the barrel's front,
-// the bolt leaving down −z), measured on the file, in FOILS' order
-const NOZZLES = FOILS.map((f) => [1.495 * f.hinge[0], f.upper ? 0.7665 : -0.7665, 5.98]);
-const MOUTHS = FOILS.map((f) => [5.15 * f.hinge[0], f.upper ? 0.497 : -0.497, -2.284]);
+// the bolt leaving down −z), measured on the file, in FOILS' order: on the wing's own side, whatever the hinge
+const NOZZLES = FOILS.map((f) => [1.495 * f.side, f.upper ? 0.7665 : -0.7665, 5.98]);
+const MOUTHS = FOILS.map((f) => [5.15 * f.side, f.upper ? 0.497 : -0.497, -2.284]);
 
 export const foilAngle = (open) => (Math.max(0, Math.min(1, Number.isFinite(open) ? open : 0)) * FOIL_OPEN_DEG * Math.PI) / 180;
 
@@ -59,13 +61,13 @@ export function turnAbout(p, { hinge, axis }, angle) {
 }
 const turnWay = (d, foil, angle) => turnAbout(d, { hinge: [0, 0, 0], axis: foil.axis }, angle);
 
-export function nozzleAt(i, open) {
-  const f = FOILS[i];
+export function nozzleAt(i, open, hinge = HINGE) {
+  const f = hinge === HINGE ? FOILS[i] : foilsFor(hinge)[i];
   const a = foilAngle(open);
   return { at: turnAbout(NOZZLES[i], f, a), aft: turnWay([0, 0, 1], f, a) };
 }
-export function mouthAt(i, open) {
-  const f = FOILS[i];
+export function mouthAt(i, open, hinge = HINGE) {
+  const f = hinge === HINGE ? FOILS[i] : foilsFor(hinge)[i];
   const a = foilAngle(open);
   return { at: turnAbout(MOUTHS[i], f, a), dir: turnWay([0, 0, -1], f, a) };
 }
