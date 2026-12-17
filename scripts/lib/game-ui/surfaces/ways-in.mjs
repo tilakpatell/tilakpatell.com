@@ -29,9 +29,11 @@ export async function run(ctx) {
 // the launch at / with no tp-intro: the welcome; its main way (the quick tour), card by card; then on
 async function launch(ctx) {
   const page = await ctx.open('/', { store: { 'tp-intro': null, 'tp-start': null, 'tp-tour': null }, wait: () => Boolean(document.querySelector('.welcome-main, .universe-loading, .site-nav')) });
+  // (the Classic page is drawn under the launch’s cover first; the welcome comes after it)
+  await ctx.until(() => Boolean(document.querySelector('.welcome-main')), null, 60000);
   await ctx.settle(1500);
   if (!(await page.evaluate(() => Boolean(document.querySelector('.welcome-main'))))) {
-    ['launch-welcome', 'launch-tour', 'launch-crawl', 'launch-cockpit', 'launch-arrival'].forEach((st) => ctx.absent(st, 'the launch did not show its welcome at / with no tp-intro (the page went straight on)'));
+    ['launch-welcome', 'launch-tour', 'launch-crawl', 'launch-cockpit', 'launch-arrival'].forEach((st) => ctx.absent(st, 'the launch did not show its welcome at / with no tp-intro within 60 s (the page went straight on)'));
     return ctx.closeAll();
   }
   await ctx.shot('launch-welcome', LAUNCH);
@@ -123,8 +125,8 @@ async function viewWay(ctx) {
     const cause = () => page.evaluate((s) => document.querySelector(s.split(', ')[0])?.click() ?? document.querySelector(s.split(', ')[1])?.click(), sel);
     if (ctx.want('motion-view-way') && to === 'classic') await ctx.strip('motion-view-way', cause, { said: VEIL, lasts: 1500 });
     else await cause();
-    if (await ctx.until(() => Boolean(document.querySelector('.view-veil')), null, 8000)) await ctx.shot(state, VEIL, {}, () => Boolean(document.querySelector('.view-veil')));
-    else ctx.absent(state, `the view switch to ${to} showed no veil within 8 s`);
+    if (await ctx.until(() => Boolean(document.querySelector('.view-veil')), null, 30000)) await ctx.shot(state, VEIL, {}, () => Boolean(document.querySelector('.view-veil')));
+    else ctx.absent(state, `the view switch to ${to} showed no veil within 30 s (the switch’s buttons: ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.view-switch button, .view-switch a')].map((b) => b.textContent.trim())))})`);
     await ctx.until((t) => (t === 'classic' ? Boolean(document.querySelector('.site-nav')) : typeof window.__universe === 'function'), to, 120000);
     await ctx.settle(2000);
   }

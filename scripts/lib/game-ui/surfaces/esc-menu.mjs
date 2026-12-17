@@ -322,7 +322,8 @@ async function mapStates(ctx, page) {
     const row = name?.closest('button, [role="option"], li');
     if (!row) return null;
     row.click();
-    return name.textContent.trim();
+    // (the row’s name alone: its type is a span inside it, “Sun” then “Star”)
+    return [...name.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() || name.textContent.trim();
   });
   if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row in the Map tab’s list'));
   if (!(await ctx.until((n) => (document.querySelector('.hud-pause-body .navmap-pick .navmap-place-name')?.textContent ?? '').includes(n), picked, 8000))) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, `${picked}’s row was pressed and the pick’s card did not name it within 8 s`));

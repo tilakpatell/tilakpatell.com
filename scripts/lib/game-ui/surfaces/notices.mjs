@@ -92,11 +92,12 @@ export async function run(ctx) {
   const foot = await page.evaluate(async () => {
     try {
       const d = window.__universeDebug;
-      const p = d.planets.find((x) => x.id === 'earth') ?? d.planets[0];
+      // (a hand-made world with a ground to walk, as scripts/flight-world-pad-check.mjs lands on)
+      const p = ['middleearth', 'potter', 'earth'].map((id) => d.planets.find((x) => x.id === id)).find(Boolean) ?? d.planets[0];
       const c = p.group.position;
       d.state.ship = { ...d.state.ship, x: c.x + p.radius * 1.25, y: c.y + p.radius * 0.3, z: c.z + p.radius * 0.25, speed: 0, vy: 0 };
       await new Promise((r) => setTimeout(r, 2000));
-      return Boolean(await d.startFoot());
+      return Boolean(await d.startFoot({ id: p.id }));
     } catch (e) {
       return String(e?.message ?? e).slice(0, 120);
     }
