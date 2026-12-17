@@ -128,21 +128,21 @@
  "rockColumn": {
   "about": "The cliffs' rock by bed (binding.py): linear albedo of each bed of land/<place>/meta.json, by its name; laminae inside a bed by its kind; the scans that give the face its texture at their scanned width.",
   "beds": {
-   "lower shale": {"albedo": [0.20, 0.17, 0.14], "source": "ours: grey-brown shale, darker than the marls (Tamerza and Chebika photographs)"},
-   "grey marl": {"albedo": [0.27, 0.235, 0.19], "source": "ours: olive-grey marl of the Tunisian canyons"},
-   "lower ledge": {"albedo": [0.33, 0.255, 0.18], "source": "ours: a hard limestone or sandstone ledge, buff"},
-   "banded marl": {"albedo": [0.31, 0.25, 0.185], "source": "ours"},
-   "middle cliff": {"albedo": [0.35, 0.275, 0.20], "source": "ours: the second cap, a little warmer than the top one"},
-   "parting": {"albedo": [0.22, 0.18, 0.14], "source": "ours: a thin clay parting, darker"},
-   "upper ledge": {"albedo": [0.33, 0.255, 0.18], "source": "ours"},
-   "gypsum marl": {"albedo": [0.37, 0.32, 0.25], "source": "ours: gypsum makes the marl paler"},
-   "thin ledge": {"albedo": [0.32, 0.25, 0.175], "source": "ours"},
-   "sandy marl": {"albedo": [0.35, 0.27, 0.19], "source": "ours"},
-   "caprock": {"albedo": [0.347, 0.309, 0.262], "source": "the guide (manager, 17 Dec 11:09 UTC): the scanned limestone boulder namaqualand_boulder_02 measured linear; pale limestone caps as at the filming places"},
-   "red shale": {"albedo": [0.30, 0.20, 0.15], "source": "ours: iron-stained shale"},
-   "red ledge": {"albedo": [0.34, 0.24, 0.18], "source": "ours"},
-   "red marl": {"albedo": [0.33, 0.23, 0.17], "source": "ours"},
-   "upper caprock": {"albedo": [0.347, 0.309, 0.262], "source": "as caprock"}
+   "lower shale": {"albedo": [0.24, 0.17, 0.12], "source": "ours: grey-brown shale, darker than the marls (Tamerza and Chebika photographs)"},
+   "grey marl": {"albedo": [0.31, 0.24, 0.17], "source": "ours: olive-grey marl of the Tunisian canyons"},
+   "lower ledge": {"albedo": [0.40, 0.28, 0.17], "source": "ours: a hard limestone or sandstone ledge, buff"},
+   "banded marl": {"albedo": [0.37, 0.26, 0.18], "source": "ours"},
+   "middle cliff": {"albedo": [0.42, 0.31, 0.20], "source": "ours: the second cap, a little warmer than the top one"},
+   "parting": {"albedo": [0.26, 0.18, 0.13], "source": "ours: a thin clay parting, darker"},
+   "upper ledge": {"albedo": [0.40, 0.28, 0.17], "source": "ours"},
+   "gypsum marl": {"albedo": [0.44, 0.37, 0.28], "source": "ours: gypsum makes the marl paler"},
+   "thin ledge": {"albedo": [0.39, 0.27, 0.16], "source": "ours"},
+   "sandy marl": {"albedo": [0.42, 0.30, 0.19], "source": "ours"},
+   "caprock": {"albedo": [0.42, 0.35, 0.26], "source": "the guide (manager, 17 Dec 11:09 UTC): the scanned limestone boulder namaqualand_boulder_02 measured linear; pale limestone caps as at the filming places"},
+   "red shale": {"albedo": [0.34, 0.19, 0.12], "source": "ours: iron-stained shale"},
+   "red ledge": {"albedo": [0.40, 0.24, 0.14], "source": "ours"},
+   "red marl": {"albedo": [0.38, 0.22, 0.14], "source": "ours"},
+   "upper caprock": {"albedo": [0.42, 0.35, 0.26], "source": "as caprock"}
   },
   "laminae": {
    "soft": {"medianM": 0.12, "sigma": 0.7, "minM": 0.08, "maxM": 0.6, "tone": 0.07, "source": "ours: marl and shale laminae of centimetres to decimetres, read on a face as bands"},
@@ -153,8 +153,32 @@
    "soft": {"asset": "worn_rock_natural_01", "widthM": 2.0}
   },
   "varnish": [0.12, 0.092, 0.07],
-  "varnishCover": 0.0,
-  "varnishWhy": "varnish, streaks and wear are the weathering lane's layers; the rock here stays clean",
+  "varnishCover": 0.45,
+  "varnishWhy": "the owner's order of 17 Dec: colour at three scales, the macro from the land's causes (varnish, fresh rock); the weathering lane adds streaks on top",
+  "freshGain": 1.25,
+  "palette": {
+   "about": "linear albedo means each ground tile is brought to in the material (gain = this over the tile's measured mean): the owner's order of 17 Dec, Tatooine warm tan and ochre; chroma from the sunlit terrain of the refs photographs (Tamaghza, Tunisia 4032/4037/4040, Sidi Bouhlel 1, Adrar Reg: red over green 1.35-1.5, red over blue 1.9-2.6 as photographed, about 1.3 and 1.8 as albedo once the low sun's warmth is taken off), luminance from the measured reflectances",
+   "wash_sand_rippled": [0.48, 0.32, 0.19],
+   "desert_pavement": [0.34, 0.24, 0.15],
+   "desert_pavement_fine": [0.32, 0.235, 0.155],
+   "limestone_cap": [0.44, 0.35, 0.24],
+   "salt": [0.74, 0.70, 0.63]
+  },
+  "broad": {
+   "about": "colour at 50-500 m: patches of dark varnished pavement (on old surfaces, by the varnish mask) and of pale wind-laid sand (on swept floors, by deposit), as the Tunisian and Death Valley aerials show them; a smoother rougher sheen on the varnish",
+   "sizeM": 220.0, "darkFrom": 0.25, "paleFrom": 0.3,
+   "dark": [0.16, 0.115, 0.08], "darkMix": 0.55, "paleMix": 0.6
+  },
+  "macro": {
+   "about": "aerial photogrammetry (Poly Haven, CC0, at its scanned width), top-down on the ground: its luminance over its mean varies the tiles at tens of metres, so a plateau seen from 120 m or 2 km is not one colour",
+   "rock": {"asset": "aerial_rocks_02", "widthM": 50.0},
+   "ground": {"asset": "aerial_ground_rock", "widthM": 20.0},
+   "sand": {"asset": "aerial_sand", "widthM": 15.0},
+   "salt": {"asset": "mud_cracked_dry_03", "widthM": 1.5},
+   "second": {"asset": "dirt_aerial_03", "widthM": 25.0, "turnDeg": 31.0, "why": "one aerial scan alone showed its 20 m repeat as a grid from 2 km (17 Dec far gate); a second at another width and turned, multiplied, repeats only where the two meet again"},
+   "third": {"asset": "aerial_rocks_02", "widthM": 50.0, "turnDeg": -53.0},
+   "strength": 0.55
+  },
   "jointBlockM": 1.3,
   "jointBlockWhy": "joints in bedded limestone about a bed thick (0.6-2.2 m, the cap recipe): the scan is shifted block by block",
   "faceFromDeg": [40, 55],

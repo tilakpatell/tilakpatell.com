@@ -95,6 +95,27 @@ def write_exr(path, px):
     os.replace(tmp, path)
 
 
+def palette_gains(names):
+    """Per surface, the recipe's palette over the tile's measured mean albedo (linear rgb)."""
+    rec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'surfaces.json'),
+                         encoding='utf-8'))['rockColumn']['palette']
+    out = {}
+    for nm in names:
+        m = tile_mean(os.path.join(SHARED, 'surfaces', nm, 'albedo.png'))
+        out[nm] = [round(t / max(s, 1e-3), 4) for t, s in zip(rec[nm], m)]
+    return out
+
+
+def tile_mean(path):
+    """The linear mean of an sRGB albedo map, measured from the map itself (a surface.json's
+    meanAlbedo can be stale: desert_pavement's said 0.25, 0.131, 0.125 for a map of 0.40, 0.33, 0.25)."""
+    import OpenImageIO as oiio
+    small = oiio.ImageBufAlgo.resize(oiio.ImageBuf(path), roi=oiio.ROI(0, 512, 0, 512, 0, 1, 0, 3))
+    px = small.get_pixels(oiio.FLOAT)
+    lin = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+    return [float(v) for v in lin.reshape(-1, 3).mean(0)]
+
+
 def detail_dir(shared, L):
     """A surface's detail maps: the versioned folder ground.py wrote (detail-<stamp>/), else detail/."""
     return os.path.join(shared, L['detail'])
@@ -194,7 +215,7 @@ def make(shot, cell_m=MESH_CELL_M):
         s = shader(nm, nid)
         for key, (typ, v) in ins.items():
             inp = s.CreateInput(key, typ)
-            if isinstance(v, tuple):
+            if isinstance(v, tuple) and isinstance(v[0], UsdShade.Shader):
                 inp.ConnectToSource(v[0].ConnectableAPI(), v[1])
             else:
                 inp.Set(v)
@@ -227,6 +248,15 @@ def make(shot, cell_m=MESH_CELL_M):
             hw = node(f'daw_{i}', 'ND_multiply_float', in1=(F, w), in2=(F, 0.5))
             mw = node(f'dam_{i}', 'ND_multiply_color3FA', in1=(C, (sub, 'out')), in2=(F, (hw, 'out')))
             colour = (node(f'csum_{i}', 'ND_add_color3', in1=(C, colour), in2=(C, (mw, 'out'))), 'out')
+        # the palette: each surface's tile mean brought to Tatooine's (recipe rockColumn.palette), by its share here
+        pal = palette_gains([L['name'] for L in layout])
+        gsum = None
+        for i, L in enumerate(layout):
+            w = (wsep, {'R': 'outr', 'G': 'outg', 'B': 'outb'}[L['channel']])
+            gi = node(f'pal_{i}', 'ND_multiply_color3FA', in1=(C, tuple(pal[L['name']])), in2=(F, w))
+            gsum = (gi, 'out') if gsum is None else (node(f'pal_sum_{i}', 'ND_add_color3', in1=(C, gsum), in2=(C, (gi, 'out'))), 'out')
+        colour = (node('cpal', 'ND_multiply_color3', in1=(C, colour), in2=(C, gsum)), 'out')
+        info['palette'] = pal
         colour = (node('cclamp', 'ND_clamp_color3FA', **{'in': (C, colour), 'low': (F, 0.005), 'high': (F, 0.95)}), 'out')
     surf = shader('surface', 'ND_standard_surface_surfaceshader')
     surf.CreateInput('base', Sdf.ValueTypeNames.Float).Set(1.0)
