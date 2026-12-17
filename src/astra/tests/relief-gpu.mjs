@@ -1,7 +1,7 @@
 // Manual check, not in npm test (needs Chromium): node src/astra/tests/relief-gpu.mjs
 // The shader's trReliefDetail against the CPU's reliefAt at 64 random points.
 // GPU trReliefDetail against CPU reliefAt at random points.
-globalThis.__ASTRA_ELEVATE__=process.env.ASTRA_ELEVATE??'relief'
+globalThis.__ASTRA_ELEVATE__='relief'
 const R=new URL('../',import.meta.url).href
 const {createTerrainTexture}=await import(R+'terrain.js')
 const {reliefGLSL,reliefPhase,reliefAt,RELIEF_OCTAVES}=await import(R+'relief.js')
