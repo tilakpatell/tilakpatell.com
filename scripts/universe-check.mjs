@@ -7,6 +7,7 @@
 //     [--frames 20] (how many frames are timed: fewer in a container that draws in software, where a frame takes seconds)
 //     [--near off] (without the planets' near maps and finer spheres, nearMaps.js: what they cost, measured on one tree)
 //     [--dpr 2] (the screen's device pixels to a CSS one: 1 by default; post.js's finish draws a 2× screen otherwise than a 1×)
+//     [--size 1180x820] [--touch] (the page's size, and a touch screen: a tablet played by touch)
 //     [--level 3] (the pace's step held at each pose, runtime/quality.js's setLevel: what a weak chip's calibration lands on)
 //     [--at 1800000000] (the shared clock's seconds the hand-made worlds are held at, universe/systems.js: a world that
 //       goes round its star is drawn where it is then, and the pose is worked out from there; none: where each was laid)
@@ -85,6 +86,8 @@ const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
 // (--size 1440x900: the page's size in CSS pixels, 1280 × 720 by default)
 const [W, H] = String(args.size ?? '1280x720').split('x').map(Number);
+// (--touch: the page with a touch screen, as a tablet played by touch is: its touch controls and their open part)
+const TOUCH = Boolean(args.touch);
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
 // (the hand-made worlds' clock a pose is held at, seconds on the shared clock: none, where each world was laid)
 const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
@@ -191,7 +194,7 @@ for (const tier of tiers) {
   // a landing can't be flown back from in a script (the take-off is a
   // scene of its own): each pose gets a fresh page, the same start
   for (const name of poses) {
-    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR });
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, hasTouch: TOUCH });
     await ctx.addInitScript(([q, near]) => {
       window.localStorage.setItem('tp-intro', '1');
       window.localStorage.setItem('tp-start', '"universe"');
