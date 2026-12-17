@@ -1,0 +1,74 @@
+"""The stage: one USD file that holds every part, sublayers only.
+
+    python assemble.py --master C:/Users/tilak/tatooine-master
+
+Writes `stage/tatooine.usda`. For each part it takes the part's own
+published file where there is one, else the stand-in, and says which in
+the file's doc string, so a render's settings record what it was made of.
+Stronger layers first: cameras, sky, placement, surfaces, land.
+
+Tested by test_assemble.py.
+"""
+import argparse
+import json
+import os
+
+# (part, the part's own file under the master folder, the stand-ins under stage/)
+PARTS = [
+    ('cameras', 'stage/cameras.usda', []),
+    ('sky', 'sky/sky.usd', ['stage/standin/sky.usda']),
+    ('placement', 'placement/{place}.usd', ['stage/standin/placed_{place}.usdc']),
+    ('surfaces', 'surfaces/surfaces.usd', []),
+    ('land', 'land/{place}/land.usd', ['stage/standin/land_{place}.usdc']),
+    ('land-region', 'land/region/land.usd', ['stage/standin/land_region.usdc']),
+]
+
+
+def choose(master, place, exists=os.path.exists):
+    """[(part, path relative to stage/, 'own' | 'stand-in')] for what exists."""
+    out = []
+    for part, own, standins in PARTS:
+        own = own.format(place=place)
+        if exists(os.path.join(master, own)):
+            out.append((part, own, 'own'))
+            continue
+        for s in standins:
+            s = s.format(place=place)
+            if exists(os.path.join(master, s)):
+                out.append((part, s, 'stand-in'))
+                break
+    return out
+
+
+def rel_to_stage(path):
+    p = path.replace('\\', '/')
+    return p[len('stage/'):] if p.startswith('stage/') else '../' + p
+
+
+def stage_usda(layers):
+    doc = '; '.join(f'{part}: {kind} {path}' for part, path, kind in layers)
+    subs = ',\n        '.join(f'@./{rel_to_stage(p)}@' if not rel_to_stage(p).startswith('../') else f'@{rel_to_stage(p)}@'
+                               for _, p, _ in layers)
+    return '\n'.join(['#usda 1.0', '(', f'    doc = "{doc}"', '    defaultPrim = "World"', '    metersPerUnit = 1',
+                      '    upAxis = "Y"', '    subLayers = [', f'        {subs}', '    ]', ')', ''])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
+    ap.add_argument('--place', default='mouth')
+    a = ap.parse_args()
+    layers = choose(a.master, a.place)
+    path = os.path.join(a.master, 'stage', 'tatooine.usda')
+    tmp = path + '.new.usda'
+    with open(tmp, 'w', newline='\n') as f:
+        f.write(stage_usda(layers))
+    os.replace(tmp, path)
+    with open(os.path.join(a.master, 'stage', 'layers.json'), 'w') as f:
+        json.dump([dict(part=p, path=q, kind=k) for p, q, k in layers], f, indent=1)
+    for part, p, kind in layers:
+        print(f'{part:12s} {kind:9s} {p}')
+
+
+if __name__ == '__main__':
+    main()

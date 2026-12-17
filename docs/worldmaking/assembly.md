@@ -1,16 +1,63 @@
 # Assembly
 
-Part of [making a world](README.md). Held by `tat-scene`, who writes it as the work is done.
+Part of [making a world](README.md). Held by `tat-scene`: how the parts are put on one stage, the five cameras, the render command and its lock, the judge’s sheet, the reference photographs, and the faults only the whole shows. The tools are in `scripts/houdini/world/stage/`; a world’s stage numbers are its recipe, `scripts/houdini/world/recipes/tatooine/stage.json`.
 
-What this page will hold: how the parts are put together on one stage, the five cameras, the render command and its lock, the judge’s sheet and its numbers, the reference photographs, and the faults only the whole shows.
+## What goes in
 
-Its sections, as each is learnt:
+Every part publishes one USD file into the shared working folder on the desktop (`C:\Users\tilak\tatooine-master\`, outside git), at a fixed path:
 
-- **What goes in**, and where it comes from.
-- **The tool**: the command, and the settings that matter.
-- **What comes out**, where it is published and in what format.
-- **How it is checked**, against what.
-- **How long it took**, on which machine.
-- **What failed, and why**, with a before and after.
+| part | its file | until it exists |
+| --- | --- | --- |
+| sky | `sky/sky.usd` | `stage/standin/sky.usda`: two plain suns and a plain dome |
+| placement | `placement/mouth.usd` | `stage/standin/placed_mouth.usdc`: the 16 December scatter, 441 k scanned rocks |
+| surfaces | `surfaces/surfaces.usd` | the stand-in land’s plain albedo look |
+| land | `land/mouth/land.usd`, `land/region/land.usd` | `stage/standin/land_mouth.usdc` (the 16 December 1 m tile) and `land_region.usdc` (the region every 12 m, sunk 3 m under the tile) |
 
-Nothing here yet: the work started on 17 December 2026.
+`standin.py` (run in hython) made the stand-ins from the 16 December bake, so that every part could be seen in place on the first day.
+
+## The tool
+
+| file | does | tested by |
+| --- | --- | --- |
+| `frame.py` | the shared frame as plain maths: region to USD, the sun’s direction, a distant light’s rotation, look-at, lens | `test_frame.py` |
+| `gpulock.py` | the graphics card’s lock: take, wait, let go also on failure, a stale lock taken | `test_gpulock.py` |
+| `assemble.py` | `stage/tatooine.usda`, sublayers only: each part’s own file, else its stand-in; `stage/layers.json` says which | `test_assemble.py` |
+| `cameras.py` | `stage/cameras.usda`: the five cameras, each standing on the land as it is now | `test_cameras.py` |
+| `render.py` | one shot in one light: a top layer (stage, sky setting, camera, size), the lock, Karma XPU through `husk`, EXR and PNG, `settings.json` with the commit | — |
+| `five.py` | the five shots in one light, and a sheet of them | — |
+| `standin.py` | the stand-ins | — |
+
+The tests are plain `unittest`: `python -m unittest` in the folder, with numpy.
+
+```
+hython scripts/houdini/world/stage/render.py walk morning              # 960 x 540
+hython scripts/houdini/world/stage/render.py walk morning --judge      # 3840 x 2160, 512 samples, takes the lock
+hython scripts/houdini/world/stage/render.py ground sunset --crop 0.4,0.6,0.25 --size 3840x2160   # a 100% window
+hython scripts/houdini/world/stage/five.py noon
+```
+
+### Settings that matter
+
+- **The cameras stand on the land.** Each eye and target is east, north and metres above the ground; `cameras.py` reads the ground from the land’s `heights.json` each time, so a 0.3 m camera stays 0.3 m up as the land changes, and the five views stay the same from the first day.
+- **The sky’s setting is a variant** (`setting`: `morning`, `noon`, `sunset`) on `/World/Sky`; the render picks it with an `over`.
+- **No denoiser on a judged frame.** `--denoise` writes a second, denoised picture beside the frame to compare; the frame is the raw one.
+- **Exposure** is set on the frame’s log-average (an eye’s adaptation), then Houdini’s ACES 2.0 SDR view. No grade.
+- **Light paths**: diffuse 4, volume 2, reflection 6.
+
+## What comes out
+
+`renders/<date>-<shot>-<light>[-<label>]/`: `frame.exr` (linear Rec.709), `frame.png`, `render.usda` (to render it again), `husk.log`, `settings.json`.
+
+## How it is checked
+
+By eye, beside photographs of the same kind of place (the judge’s sheet: to come), and by the faults only the whole shows: a stone that floats, sand that stops at a wall instead of piling against it, a colour that does not sit with the light, a thing at the wrong size, a repeat, a seam.
+
+## How long it took
+
+On the desktop (RTX 5090, Houdini 22.0.508 Education): Karma XPU renders 3840 x 2160 with no watermark and no cap; six renders at once ran with no licence refused. With the stand-ins, a 960 x 540 shot at 64 samples takes 21 to 33 s, about 20 s of it loading.
+
+## What failed, and why
+
+- **The first `ground` camera stood in the east wall’s morning shadow**, so the low sun never reached its sand: moved onto the fan in front of the mouth, open to the morning and the evening sun.
+- **The first `wall` camera looked straight into the talus at the wall’s foot**: stepped back to 60 m from the face, where the beds above the talus show.
+- **Sand with no depth** (the owner, 17 December: “the sand texture is really bad … so smooth”). The 16 December frames’ sand had nothing below a metre: the land was a 1 m mesh, the sand a 4 m tiled photograph with its colour pulled to grey, its only relief a 6 cm gravel displacement, and the denoiser smoothed what was left. Lighting is the smaller part: in shade or under a high sun even real ripples go flat, but there were no ripples to light. Sand needs geometry at its own sizes (ripples 5 to 15 cm apart and about a centimetre high, drifts in the lee of stones, grains and granules), a grazing light to show it, and no denoiser. That is the surfaces’ and the land’s; the `ground` shot is where it is judged.

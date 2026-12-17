@@ -1,0 +1,51 @@
+{
+  "world": "tatooine",
+  "note": "The stage's numbers for Tatooine: the place of step 1, the five cameras and the three lights. Positions are metres in the region's frame (x east, z north); 'up' is metres above the land at that point, read from the land when the cameras are written, so a camera stays on the ground as the land improves. Lens lengths are for a 36 mm sensor. Sun azimuth is degrees clockwise from north. Kept the same from 17 December 2026, so the guide can show what each change did.",
+  "place": {
+    "name": "mouth",
+    "centre": [3750, 3300],
+    "size": 2048
+  },
+  "shots": {
+    "walk": {
+      "what": "1.7 m over the wash floor, looking up the canyon: everything at once",
+      "eye": [3520, 2950, 1.7],
+      "look": [3560, 3500, 12.0],
+      "focal": 28
+    },
+    "ground": {
+      "what": "0.3 m over the fan in front of the mouth, open to the morning and the evening sun, which come from the side: depth of the surfaces",
+      "eye": [3300, 2550, 0.3],
+      "look": [3301, 2556, 0.0],
+      "focal": 50
+    },
+    "wall": {
+      "what": "on the floor before the east wall, 20 m from the foot of its talus: joints, beds, ledges, rubble",
+      "eye": [3640, 3300, 1.7],
+      "look": [3700, 3302, -5.0],
+      "focal": 35
+    },
+    "over": {
+      "what": "120 m over the mouth and its fan: the shape of the land, the size of things",
+      "eye": [3380, 2560, 120.0],
+      "look": [3560, 3000, 0.0],
+      "focal": 28
+    },
+    "far": {
+      "what": "2,000 m over the escarpment: pattern, repeats, haze",
+      "eye": [2200, 1500, 2000.0],
+      "look": [4400, 4300, 0.0],
+      "focal": 35
+    }
+  },
+  "lights": {
+    "morning": {"suns": [{"azimuth": 105.4, "elevation": 18.0}, {"azimuth": 105.4, "elevation": 20.6}]},
+    "noon": {"suns": [{"azimuth": 180.0, "elevation": 60.0}, {"azimuth": 184.8, "elevation": 61.1}]},
+    "sunset": {"suns": [{"azimuth": 261.6, "elevation": 4.0}, {"azimuth": 263.7, "elevation": 2.4}]}
+  },
+  "lightsNote": "Sun angles as the weather lane's first build (sky/build-quick/<light>/suns.json, 17 December); the weather lane owns them and its sky.usd replaces the stand-in's.",
+  "sizes": {
+    "quick": [960, 540],
+    "judge": [3840, 2160]
+  }
+}
