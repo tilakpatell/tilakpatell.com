@@ -24,7 +24,7 @@
     "kinds": {
       "scrub": {
         "what": "a low cushion of jointed fleshy stems from a woody base, grey-green going brown and red as it dries",
-        "count": 4,
+        "count": 5,
         "seed": 71,
         "height": [
           0.2,
@@ -77,22 +77,23 @@
           ],
           "bead": [
             [
+              0.15,
               0.2,
-              0.25,
-              0.16
+              0.12
             ],
             [
-              0.38,
-              0.3,
-              0.2
+              0.28,
+              0.31,
+              0.19
             ]
           ],
-          "rough": 0.6
+          "rough": 0.55,
+          "dust": 0.15
         }
       },
       "brush": {
         "what": "a dead shrub: an open crown of bleached, fibrous twigs, tips snapped, no leaves",
-        "count": 4,
+        "count": 5,
         "seed": 83,
         "height": [
           0.4,
@@ -144,7 +145,7 @@
       },
       "tuft": {
         "what": "a clump of stiff desert grass: blades from a matted base, straw at the tips, grey-dead within",
-        "count": 4,
+        "count": 5,
         "seed": 97,
         "height": [
           0.3,
@@ -1267,6 +1268,109 @@
         "low": 1500,
         "res": 1024
       }
-    ]
+    ],
+    "scanned": {
+      "why": "The owner, 17 December: \"Nothing should look like wax\". So the stones are scans of real ones (Poly Haven, CC0, 8K), kept at the size they were scanned at, with only their colour moved to our beds and anything green taken out (the Tatooine manager's change to orders 1 to 3). Grown stones (the families above) wait.",
+      "source": "models/_src/polyhaven",
+      "fetch": "scripts/houdini/world/models/polyhaven.py",
+      "keep": 0.12,
+      "contrast": 0.85,
+      "light": {
+        "triangles": 2500,
+        "res": 2048,
+        "why": "drawn by the thousand; the full scan is for any stone within 10 m of a camera"
+      },
+      "beds": {
+        "limestone": {
+          "surface": "limestone_cap",
+          "fresh": [
+            0.52,
+            0.47,
+            0.39
+          ],
+          "weathered": [
+            0.34,
+            0.305,
+            0.26
+          ]
+        },
+        "sandstone": {
+          "surface": "sandstone",
+          "fresh": [
+            0.55,
+            0.44,
+            0.33
+          ],
+          "weathered": [
+            0.4,
+            0.31,
+            0.23
+          ],
+          "source": "ours until the surfaces lane publishes the bed: ochre sandstone of the Tamerza and Chebika walls, visible albedo 0.3 to 0.45"
+        }
+      },
+      "items": [
+        {
+          "id": "namaqualand_boulder_02",
+          "bed": "limestone"
+        },
+        {
+          "id": "namaqualand_boulder_03",
+          "bed": "limestone"
+        },
+        {
+          "id": "namaqualand_boulder_04",
+          "bed": "limestone"
+        },
+        {
+          "id": "namaqualand_boulder_05",
+          "bed": "limestone"
+        },
+        {
+          "id": "namaqualand_boulder_06",
+          "bed": "limestone"
+        },
+        {
+          "id": "boulder_01",
+          "bed": "limestone"
+        },
+        {
+          "id": "namaqualand_rocks_01",
+          "bed": "sandstone"
+        },
+        {
+          "id": "namaqualand_stones_01",
+          "bed": "sandstone"
+        },
+        {
+          "id": "stone_01",
+          "bed": "sandstone"
+        },
+        {
+          "id": "sand_rocks_small_01",
+          "bed": "sandstone"
+        },
+        {
+          "id": "coast_rocks_05",
+          "bed": "sandstone"
+        },
+        {
+          "id": "namaqualand_boulder_03",
+          "bed": "sandstone"
+        },
+        {
+          "id": "namaqualand_boulder_05",
+          "bed": "sandstone"
+        },
+        {
+          "id": "coast_land_rocks_02",
+          "bed": "limestone"
+        },
+        {
+          "id": "coast_land_rocks_04",
+          "bed": "limestone"
+        }
+      ]
+    }
   }
 }
