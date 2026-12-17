@@ -57,9 +57,9 @@ Each step is something that happened to the planet. Its size is a number in `map
 
 The land lane's region (`height.exr`, its masks and `meta.json`, 4097 samples at 6 m) sits with its centre at `region.centreLatDeg` and `centreLonDeg` (33.6 N, 8.0 E for Tatooine), x east and z true north, on the map `geo.py` uses.
 - **Inside its square,** the planet's height is the region's, averaged over each sample's 2 km, lifted by one datum. Its provinces (`regionClassToProvince`), sand and salt are the region's.
-- **The datum** is the planet's median height in a ring 4 to 20 km outside the square, less the region's median along its own edge. Neither has to move far. Tatooine's is +159 m.
+- **The datum** is the planet's median height in a ring 4 to 20 km outside the square, less the region's median along its own edge. Neither has to move far. Tatooine's is +319 m.
 - **Outside,** the difference at the edge is carried out and faded over `blendKm` (30 km), with a ragged edge (`blendRagged`). The region's sand goes out the same way: its dune edge goes on past the square as a lobe and ends in the plateau, not along a straight line.
-- **Measured** on the 4096 map: the step between neighbouring samples across the square's edge is 0.4 to 14 m on its west side and 36 to 57 m on its east side, where the region rises to the canyon. Inside the region the steps reach 48 m at the 95th percentile and 90 m at most. The edge makes no step the region's own ground does not.
+- **Measured** on the 4096 map: the step between neighbouring samples across the square's edge is 0.3 to 76 m, 5.8 m at the median; the largest are on its east side, where the region rises to the canyon. Inside the region the steps reach 47 m at the 95th percentile and 90 m at most. The edge makes no step the region's own ground does not. A view of 150 km round it: `renders/2026-12-17-planet-disc-4096/seam-150km-c.png` in the shared folder.
 - At 2 km the region is only about 12 samples across. Nearer the ground the engine draws the region from its own 6 m maps and the planet from this map with the landform library below it. That handover is step 4's seam.
 
 ## What comes out
@@ -84,7 +84,7 @@ In `C:\Users\tilak\tatooine-master\planet\`:
 On the desktop (16 cores, numba; no graphics card), 17 December 2026:
 - the map at 512 samples a face: 20 s;
 - at 1024: 11 minutes at first, then 2 minutes once the wide smoothing ran on a coarser copy of the grid and was brought back up (`causes.smooth_km`);
-- at 2048: 18 minutes, most of it the sand's 1,561 hops;
+- at 2048: 16 to 18 minutes, most of it the sand's hops;
 - `refine.py` from 2048 to 4096 with the region: 1 to 2 minutes;
 - a frame from orbit at 960 x 540: 5 to 15 s.
 
@@ -101,6 +101,11 @@ On the desktop (16 cores, numba; no graphics card), 17 December 2026:
   - Cut-out edges round the old sea floor and the great erg.
   - Too little between 20 and 300 km.
   - Volcanic cones drawn as rings, too steep for 4 km samples.
+- **The second 3840 x 2160 frame, from the 4096 map, fails too, and in some ways is worse** (`renders/2026-12-17-planet-disc-4096/` in the shared folder, beside the first and the Blue Marble at 100%). Over the same 960 x 540 crop:
+  - the red channel's spread is 13.5, against 31 in the first frame and 72 in the photograph: the dissection made the land rougher, but the colour does not follow the relief;
+  - the wind streaks read as smeared brushwork, not as streaks;
+  - the salt pans are flat white cut-outs, and the volcanic cones still rings.
+  The colour has to come from what the ground is at each scale (the landform library and the colour of real deserts), not from noise over the provinces.
 - **The region's provinces did not land at first.** The kinds were brought up to 4096 by an index that left the array not contiguous, so writing through a flattened view wrote into a copy. The sand and salt, made another way, landed. Now the kinds are made contiguous.
 - **No escarpment anywhere, at any size.** The threshold was 4°, and the steepest 0.1% of 4 km samples is 1.4°. The map was also too flat below 80 km: its fine relief was 40 m spread over five octaves, so about 2.5 m at 5 km. The dissection step and the escarpment's share replace both.
 - **The region's kinds stopped at a square.** Its sand sea ended in a straight line where the planet said bedded rock. Its sand is now carried out as its height is.
