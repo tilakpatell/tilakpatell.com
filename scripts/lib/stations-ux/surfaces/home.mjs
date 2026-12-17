@@ -54,8 +54,20 @@ const whereOnScreen = (page, id) =>
       if (!group && o.children?.length && o.position.distanceTo(p) < 1e-4 && o.parent) group = o;
     });
     if (!group) return { found: false };
-    const box = new THREE.Box3().setFromObject(group);
-    if (box.isEmpty()) return { found: true, empty: true };
+    // (only what is drawn: a part made invisible, or not yet made, is no part of the picture)
+    const box = new THREE.Box3();
+    let drawn = 0;
+    group.traverseVisible((o) => {
+      if (o.isMesh || o.isPoints || o.isSprite) {
+        box.expandByObject(o);
+        drawn++;
+      }
+    });
+    if (box.isEmpty()) return { found: true, drawn: 0 };
+    // (a camera inside the box, or a corner behind it, makes the eight corners' projection meaningless: said so)
+    const eye = new THREE.Vector3();
+    camera.getWorldPosition(eye);
+    if (box.containsPoint(eye)) return { found: true, drawn, encloses: true };
     const w = window.innerWidth;
     const h = window.innerHeight;
     camera.updateMatrixWorld();
@@ -68,7 +80,8 @@ const whereOnScreen = (page, id) =>
       xs.push(((v.x + 1) / 2) * w);
       ys.push(((1 - v.y) / 2) * h);
     }
-    if (behind === 8) return { found: true, behind: true };
+    if (behind === 8) return { found: true, drawn, behind: true };
+    if (behind > 0) return { found: true, drawn, behind: `${behind} of 8 corners behind the camera: not projected` };
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const area = Math.max(1, (x1 - x0) * (y1 - y0));
     const cx = [Math.max(0, x0), Math.min(w, x1)];
@@ -87,7 +100,7 @@ const whereOnScreen = (page, id) =>
         if (panels.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)) under++;
       }
     const r3 = (v) => Math.round(v * 1000) / 1000;
-    return { found: true, box: [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)], fills: r3(inside / (w * h)), inFrame: r3(inside / area), underPanel: cells ? r3(under / cells) : 0, behind: behind > 0 ? `${behind} of 8 corners behind` : false };
+    return { found: true, drawn, box: [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)], fills: r3(inside / (w * h)), inFrame: r3(inside / area), underPanel: cells ? r3(under / cells) : 0 };
   }, id);
 
 // the same moment with the side panel hidden by its own button (“Hide the panel”), shot, and the panel put back
