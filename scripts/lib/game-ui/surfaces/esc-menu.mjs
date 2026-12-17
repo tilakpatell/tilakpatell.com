@@ -36,7 +36,7 @@ const waitingIn = (words) => {
 };
 
 export async function run(ctx) {
-  const page = await ctx.open('#/universe', { wait: READY });
+  let page = await ctx.open('#/universe', { wait: READY });
   await ctx.settle(1500);
   const hands = ctx.hands;
   const press = async (key, padButton) => (hands === 'pad' && padButton != null ? ctx.pad(padButton) : hands === 'touch' ? null : page.keyboard.press(key));
@@ -113,16 +113,22 @@ export async function run(ctx) {
   if (hands === 'keys' && ctx.want('key-')) await keysOpen(ctx, page);
 
   // the same three with motion reduced: each must be a cut
+  // (on a page opened with motion reduced from its first frame: reduced live, the map went back to its loading page,
+  // so the strips would have shown that and not the menu)
   if (ctx.want('motion-')) {
+    const was = await page.evaluate(() => window.__universe?.().drawnFrames ?? null);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await ctx.settle(400);
+    const reloaded = await ctx.until(() => Boolean(document.querySelector('.universe-loading, [class*="universe-loading"]')) || !window.__universeDebug?.state?.model, null, 5000);
+    ctx.note(`motion reduced while the map was open: ${reloaded ? 'the map went back to its loading page' : 'the map stayed'} (frames drawn before: ${was})`);
+    await ctx.closeAll();
+    page = await ctx.open('#/universe', { wait: READY, reduced: true });
+    await ctx.settle(1500);
     await ctx.strip('motion-open', openMenu, { said: SAID, reduced: true });
     await ctx.until(isOpen, null, 10000);
     await ctx.settle(500);
     await ctx.strip('motion-tab', () => (hands === 'touch' ? page.evaluate(() => document.querySelectorAll('.hud-pause [role="tab"]')[1]?.click()) : press('i', 5)), { said: SAID, reduced: true });
     await ctx.settle(500);
     await ctx.strip('motion-close', closeMenu, { said: SAID, reduced: true });
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
   await ctx.closeAll();
 
@@ -144,6 +150,15 @@ async function dress(ctx, ship) {
   const house = ship === 'house';
   const page = await ctx.open('#/universe', { store: { 'tp-universe-ship': house ? null : `"${ship}"`, 'tp-flight-menu-tab': '"ship"' }, wait: house ? () => typeof window.__universe === 'function' && window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on' : READY });
   await ctx.settle(1500);
+  // (the map opens beside Earth, whose region gives the HUD Earth’s skin over the ship’s own dress: hudSkin.js. So the
+  // ship is put out in open space, a step further at a time, till <html> wears its dress)
+  if (!house)
+    for (const far of [0, 60000, 150000, 400000]) {
+      if (far) await page.evaluate((d) => { const s = window.__universeDebug.state.ship; window.__universeDebug.teleport(s.x + d, s.y + d / 4, s.z - d); }, far);
+      if (await ctx.until((d) => document.documentElement.dataset.hudSkin === d, ship, far ? 10000 : 3000)) break;
+    }
+  if (!house && (await page.evaluate((d) => document.documentElement.dataset.hudSkin !== d, ship))) ctx.note(`the ${ship}: <html> wore ${await page.evaluate(() => document.documentElement.dataset.hudSkin)} wherever the ship was put, not its own dress`);
+  await ctx.settle(2500); // (the shift: hudSkin.js’s SHIFT, 560 out and 760 in)
   await page.keyboard.press('Escape');
   if (!(await ctx.until((d) => document.querySelector('.hud-pause[role="dialog"]')?.dataset.dress === d, ship, 15000))) {
     const said = await page.evaluate(SAID);
@@ -281,55 +296,50 @@ async function helpOpen(ctx, page) {
   await ctx.shot('help-open', SAID);
 }
 
-// the side panel of the Map tab as words, to tell a pick, a drive and a course by what it says
-const PANEL = () => document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 4000) ?? '';
-
-// the Map tab: a place picked from its list (Earth), a drive picked (Cruise), a course set (the pick’s own way to go)
+// the Map tab (src/components/universe/NavMap.jsx in the tab): a place picked from its list (the Home station: a
+// row’s .navmap-list-name), shown by its card (.navmap-pick’s .navmap-place-name); a drive picked (a .navmap-drive
+// radio not checked, then aria-checked); a course set (the card’s .navmap-go), told by the ship’s travel or the menu
+// shutting for the trip
 async function mapStates(ctx, page) {
   if (!ctx.want('map-')) return;
-  const before = await page.evaluate(PANEL);
   const picked = await page.evaluate(() => {
-    const row = [...document.querySelectorAll('.hud-pause-body button, .hud-pause-body [role="option"], .hud-pause-body li')].find((e) => /^Earth\b/.test(e.textContent.trim()));
+    const row = [...document.querySelectorAll('.hud-pause-body .navmap-list-name')].find((e) => e.textContent.trim() === 'Home')?.closest('button, [role="option"], li');
     if (!row) return false;
     row.click();
     return true;
   });
-  if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row for Earth in the Map tab’s list to pick'));
-  if (!(await ctx.until((b) => (document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 4000) ?? '') !== b, before, 6000))) ctx.absent('map-picked', 'Earth’s row was pressed and the tab said nothing new within 6 s');
-  else {
-    await ctx.settle(800);
-    await ctx.shot('map-picked', () => ({ panel: document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
-  }
+  if (!picked) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'no row for the Home station in the Map tab’s list'));
+  if (!(await ctx.until(() => /Home/.test(document.querySelector('.hud-pause-body .navmap-pick .navmap-place-name')?.textContent ?? ''), null, 8000))) return ['map-picked', 'map-drive', 'map-course'].forEach((st) => ctx.absent(st, 'Home’s row was pressed and the pick’s card did not name it within 8 s'));
+  await ctx.settle(800);
+  const card = () => ({ place: document.querySelector('.hud-pause-body .navmap-place-name')?.textContent.trim() ?? null, drive: document.querySelector('.hud-pause-body .navmap-drive[aria-checked="true"]')?.dataset.drive ?? null, go: document.querySelector('.hud-pause-body .navmap-go')?.textContent.trim() ?? null });
+  await ctx.shot('map-picked', card);
   const drive = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^Cruise\b/.test(e.textContent.trim()));
-    if (!b) return null;
-    const was = b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked') ?? b.className;
-    b.click();
-    return was;
+    const d = [...document.querySelectorAll('.hud-pause-body .navmap-drive')].find((e) => e.getAttribute('aria-checked') !== 'true');
+    if (!d) return null;
+    d.click();
+    return d.dataset.drive;
   });
-  if (drive == null) ctx.absent('map-drive', 'no Cruise button in the Map tab');
-  else if (!(await ctx.until((w) => { const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^Cruise\b/.test(e.textContent.trim())); return b && (b.getAttribute('aria-pressed') ?? b.getAttribute('aria-checked') ?? b.className) !== w; }, drive, 5000))) ctx.absent('map-drive', 'Cruise was pressed and its button said nothing new (aria-pressed, aria-checked, its class) within 5 s');
+  if (!drive) ctx.absent('map-drive', 'no drive in the Map tab that was not already picked');
+  else if (!(await ctx.until((id) => document.querySelector(`.hud-pause-body .navmap-drive[data-drive="${id}"]`)?.getAttribute('aria-checked') === 'true', drive, 5000))) ctx.absent('map-drive', `the drive ${drive} was pressed and did not say it was picked within 5 s`);
   else {
     await ctx.settle(600);
-    await ctx.shot('map-drive', () => ({ panel: document.querySelector('.hud-pause-body')?.innerText.replace(/\s+/g, ' ').slice(0, 300) }));
+    await ctx.shot('map-drive', card);
   }
   const go = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('.hud-pause-body button')].find((e) => /^(Set course|Course|Fly|Go|Jump|Plot)\b/i.test(e.textContent.trim()) && !/^(Fly past|Jump\s*instant)/i.test(e.textContent.trim()));
-    if (!b) return null;
-    const t = b.textContent.trim().slice(0, 40);
+    const b = document.querySelector('.hud-pause-body .navmap-go');
+    if (!b || b.disabled) return b ? `disabled: ${b.textContent.trim()}` : null;
     b.click();
-    return t;
+    return b.textContent.trim();
   });
-  if (!go) return ctx.absent('map-course', `no button to set a course for the pick (none named Set course, Course, Fly, Go, Jump or Plot); the tab said: ${(await page.evaluate(PANEL)).slice(0, 160)}`);
-  ctx.note(`the Map tab’s way to set a course for a pick is a button named “${go}”`);
-  // a course set: the menu shut and the ship on its way (state.travel), or the chart drawing it
-  const set = await ctx.until(() => Boolean(window.__universeDebug?.state?.travel || window.__universeDebug?.state?.route || document.querySelector('.hud-pause-body [data-course], .hud-pause-body .chart-course')), null, 6000);
-  if (!set) ctx.absent('map-course', `“${go}” was pressed and neither the ship (state.travel, state.route) nor the chart said a course was set within 6 s`);
+  if (!go || go.startsWith('disabled')) return ctx.absent('map-course', go ? `the pick’s way to go (${go.slice(10)}) was disabled` : 'the pick’s card had no way to go (.navmap-go)');
+  ctx.note(`the Map tab’s way to set a course for a pick is its button “${go}”`);
+  const set = await ctx.until(() => Boolean(window.__universeDebug?.state?.travel || window.__universeDebug?.state?.route || !document.querySelector('.hud-pause[role="dialog"]')), null, 6000);
+  if (!set) ctx.absent('map-course', `“${go}” was pressed and neither the ship (state.travel, state.route) nor the menu said a course was set within 6 s`);
   else {
-    await ctx.settle(600);
-    await ctx.shot('map-course', () => ({ open: Boolean(document.querySelector('.hud-pause[role="dialog"]')), travel: Boolean(window.__universeDebug?.state?.travel) }));
+    await ctx.settle(1200);
+    await ctx.shot('map-course', () => ({ open: Boolean(document.querySelector('.hud-pause[role="dialog"]')), travel: Boolean(window.__universeDebug?.state?.travel), route: Boolean(window.__universeDebug?.state?.route) }));
   }
-  // back to the menu on the Map tab for what follows
+  // back to the menu for what follows
   if (!(await page.evaluate(() => Boolean(document.querySelector('.hud-pause[role="dialog"]'))))) {
     await page.keyboard.press('Escape');
     await ctx.until(() => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 5000);

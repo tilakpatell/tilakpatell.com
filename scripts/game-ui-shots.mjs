@@ -27,6 +27,8 @@
 //   node scripts/game-ui-shots.mjs --plan      (the surfaces and their states; nothing opened)
 //   node scripts/game-ui-shots.mjs --recount --out <a run’s folder>   (its count made again from the rows each picture
 //     kept, <picture>.rows.json; nothing opened)
+//   node scripts/game-ui-shots.mjs --sheets --out <a run’s folder>    (its contact sheets, WebPs and census.md made again
+//     from its report, for a run stopped before its end; nothing opened)
 //
 // Writes, under OUT: <surface>/<nnn>-<state>-<size>-<quality>[-<hands>][-t<ms>][-reduced][-<tag>][-plate].png;
 // game-ui-shots.json (each picture: what the page said, the census, the five counts; the absent states with their
@@ -74,6 +76,13 @@ if (argv.includes('--recount')) {
   }
   writeFileSync(at, JSON.stringify(r, null, 2));
   console.log(`${made} of ${r.pictures.length} pictures counted again from their rows`);
+  process.exit(0);
+}
+// --sheets: a run’s contact sheets, WebPs and tables made again from its report (a run stopped before its end has
+// none), nothing opened
+if (argv.includes('--sheets')) {
+  const { readFileSync } = await import('node:fs');
+  await finish(JSON.parse(readFileSync(join(opts.out, 'game-ui-shots.json'), 'utf8')));
   process.exit(0);
 }
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -233,34 +242,38 @@ async function shootSurface(surface, size, quality, hands) {
   save();
 }
 
+async function finish(report) {
+  // the sheets, a surface, size and hands each; each picture as a WebP under 1 MB
+  mkdirSync(join(opts.out, 'sheets'), { recursive: true });
+  const pct = (v) => `${(v * 100).toFixed(1)}%`;
+  const groups = new Map();
+  for (const p of report.pictures) {
+    const k = `${p.surface}-${p.size}-${p.quality}-${p.hands}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  }
+  for (const [k, these] of groups) {
+    const v = sizeOf(these[0].size);
+    const file = join(opts.out, 'sheets', `${k}${opts.tag ? `-${opts.tag}` : ''}.webp`);
+    const tiles = these.map((p) => ({ picture: join(opts.out, p.picture), plate: join(opts.out, p.plate), label: `${p.state}${p.frame != null ? ` t${p.frame}` : ''}${p.reduced ? ' reduced' : ''}`, note: `cover ${pct(p.census.cover)} · words ${p.census.words} · controls ${p.counts.controls.count}/${p.counts.controls.under.length} small · nest ${p.counts.nesting} · contrast ${p.counts.contrast.lowest ?? '–'}` }));
+    const made = await sheet(tiles, file, { cols: v.width < v.height ? 4 : 3 }).catch((e) => ({ bytes: 0, error: String(e.message ?? e) }));
+    console.log(`sheet ${file}: ${(made.bytes / 1e3).toFixed(0)} kB${made.error ? ` (${made.error})` : ''}`);
+    for (const p of these)
+      for (const f of [p.picture, p.plate]) {
+        const to = join(opts.out, 'webp', f.replace(/\.png$/, '.webp'));
+        mkdirSync(dirname(to), { recursive: true });
+        await webp(join(opts.out, f), to).catch(() => {});
+      }
+  }
+  const md = [];
+  for (const [k, these] of groups) md.push(`#### ${k}`, '', tableOf(these), '');
+  if (report.absent.length) md.push('#### Absent', '', ...report.absent.map((a) => `- ${a.surface} ${a.state} (${a.size}, ${a.hands}): ${a.why}`), '');
+  writeFileSync(join(opts.out, 'census.md'), md.join('\n'));
+}
+
 for (const surface of opts.surfaces) for (const quality of opts.quality) for (const size of opts.sizes) for (const hands of handsFor(size, opts.hands)) await shootSurface(surface, size, quality, hands);
 
-// the sheets, a surface, size and hands each; each picture as a WebP under 1 MB
-mkdirSync(join(opts.out, 'sheets'), { recursive: true });
-const pct = (v) => `${(v * 100).toFixed(1)}%`;
-const groups = new Map();
-for (const p of report.pictures) {
-  const k = `${p.surface}-${p.size}-${p.quality}-${p.hands}`;
-  if (!groups.has(k)) groups.set(k, []);
-  groups.get(k).push(p);
-}
-for (const [k, these] of groups) {
-  const v = sizeOf(these[0].size);
-  const file = join(opts.out, 'sheets', `${k}${opts.tag ? `-${opts.tag}` : ''}.webp`);
-  const tiles = these.map((p) => ({ picture: join(opts.out, p.picture), plate: join(opts.out, p.plate), label: `${p.state}${p.frame != null ? ` t${p.frame}` : ''}${p.reduced ? ' reduced' : ''}`, note: `cover ${pct(p.census.cover)} · words ${p.census.words} · controls ${p.counts.controls.count}/${p.counts.controls.under.length} small · nest ${p.counts.nesting} · contrast ${p.counts.contrast.lowest ?? '–'}` }));
-  const made = await sheet(tiles, file, { cols: v.width < v.height ? 4 : 3 }).catch((e) => ({ bytes: 0, error: String(e.message ?? e) }));
-  console.log(`sheet ${file}: ${(made.bytes / 1e3).toFixed(0)} kB${made.error ? ` (${made.error})` : ''}`);
-  for (const p of these)
-    for (const f of [p.picture, p.plate]) {
-      const to = join(opts.out, 'webp', f.replace(/\.png$/, '.webp'));
-      mkdirSync(dirname(to), { recursive: true });
-      await webp(join(opts.out, f), to).catch(() => {});
-    }
-}
-const md = [];
-for (const [k, these] of groups) md.push(`#### ${k}`, '', tableOf(these), '');
-if (report.absent.length) md.push('#### Absent', '', ...report.absent.map((a) => `- ${a.surface} ${a.state} (${a.size}, ${a.hands}): ${a.why}`), '');
-writeFileSync(join(opts.out, 'census.md'), md.join('\n'));
+await finish(report);
 save();
 console.log(`${report.pictures.length} pictures, ${report.absent.length} states absent, ${failed} runs failed`);
 await server?.close();

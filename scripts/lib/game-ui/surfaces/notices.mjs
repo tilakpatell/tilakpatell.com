@@ -21,6 +21,14 @@ const SHEET = () => {
   const s = document.querySelector('.settings-sheet[role="dialog"]');
   return { open: Boolean(s), at: s?.querySelector('[aria-current="true"], [aria-current="page"], [aria-selected="true"]')?.textContent.trim() ?? null, title: s?.querySelector('#settings-title')?.textContent.trim() ?? null };
 };
+// (each check is handed to the page whole: it may call nothing of this module)
+const guideOpen = () => {
+  const g = document.querySelector('#guide-panel, .guide-panel');
+  return Boolean(g && g.getClientRects().length);
+};
+const paletteOpen = () => Boolean(document.querySelector('.palette[role="dialog"]'));
+const sheetOpen = () => Boolean(document.querySelector('.settings-sheet[role="dialog"]'));
+const guideTabIs = (n) => document.querySelector('#guide-panel [role="tab"][aria-selected="true"], .guide-panel [role="tab"][aria-selected="true"]')?.textContent.trim() === n;
 const TOAST = () => [...document.querySelectorAll('.toast, .hud-toast')].filter((t) => t.getClientRects().length).map((t) => ({ cls: t.className.slice(0, 40), text: t.innerText.replace(/\s+/g, ' ').trim().slice(0, 120), action: Boolean(t.querySelector('button, a')) }));
 
 // a key pressed, and what became of it: whether any listener took it (defaultPrevented) and what opened
@@ -28,10 +36,19 @@ async function probe(ctx, page, press, opened) {
   await page.evaluate(() => {
     window.__guxKeys = [];
     const log = (phase) => (e) => window.__guxKeys.push({ phase, key: e.key, ctrl: e.ctrlKey, prevented: e.defaultPrevented, target: e.target?.tagName?.toLowerCase() + (e.target?.className && typeof e.target.className === 'string' ? `.${e.target.className.split(' ')[0]}` : '') });
-    window.addEventListener('keydown', log('first'), { capture: true, once: true });
-    window.addEventListener('keydown', log('last'), { once: true });
+    // (every keydown of the press, the modifier’s and the key’s, on the window’s way in and its way out)
+    window.__guxKeyOff?.();
+    const first = log('first');
+    const last = log('last');
+    window.addEventListener('keydown', first, { capture: true });
+    window.addEventListener('keydown', last);
+    window.__guxKeyOff = () => {
+      window.removeEventListener('keydown', first, { capture: true });
+      window.removeEventListener('keydown', last);
+    };
   });
   await press();
+  await page.evaluate(() => window.__guxKeyOff?.());
   const did = await ctx.until(opened, null, 4000);
   const keys = await page.evaluate(() => ({ seen: window.__guxKeys, modal: [...document.querySelectorAll('[aria-modal="true"]')].map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}${e.getClientRects().length ? '' : ' (not drawn)'}`), menu: 'menu' in document.documentElement.dataset, touring: document.documentElement.dataset.touring ?? null, focus: document.activeElement?.tagName.toLowerCase() }));
   return { did, ...keys };
@@ -42,7 +59,7 @@ export async function run(ctx) {
   // ── on the universe map, in quiet flight ──
   let page = await ctx.open('#/universe', { wait: READY });
   await ctx.settle(2500);
-  const q = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), () => GUIDE().open);
+  const q = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
   ctx.note(`on the map in quiet flight, ? ${q.did ? 'opened the guide' : 'opened nothing'}: the window saw ${JSON.stringify(q.seen)}; modal elements in the page: ${JSON.stringify(q.modal)}; data-menu ${q.menu}; touring ${q.touring}; focus on ${q.focus}`);
   if (!q.did && hands !== 'touch') {
     // the corner’s ? button, the guide’s other way in
@@ -54,10 +71,10 @@ export async function run(ctx) {
     });
     ctx.note(`the corner’s ? button ${tapped ? 'was there and was pressed' : 'was not on the map'}; the guide ${(await ctx.until(() => Boolean(document.querySelector('#guide-panel, .guide-panel')), null, 4000)) ? 'opened' : 'did not open'}`);
   }
-  if (await page.evaluate(() => GUIDE().open)) await guideTabs(ctx, page, 'map');
+  if (await page.evaluate(guideOpen)) await guideTabs(ctx, page, 'map');
   else ['site', 'page', 'checklist'].forEach((t) => ctx.absent(`guide-map-${t}`, 'the guide did not open on the map by ? or its corner button'));
   await shut(page);
-  const k = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), () => PALETTE().open);
+  const k = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), paletteOpen);
   ctx.note(`on the map in quiet flight, Ctrl+K ${k.did ? 'opened the palette' : 'opened nothing'}: the window saw ${JSON.stringify(k.seen)} (PaletteHost listens on the window’s bubble, so a key a listener stopped earlier never reaches it); modal elements: ${JSON.stringify(k.modal)}`);
   if (k.did) await paletteStates(ctx, page, 'map');
   else ['empty', 'query'].forEach((t) => ctx.absent(`palette-map-${t}`, 'Ctrl+K opened nothing on the map in quiet flight'));
@@ -78,7 +95,7 @@ export async function run(ctx) {
   });
   if (foot === true && (await ctx.until(() => Boolean(window.__universeDebug?.foot?.() ?? window.__universeDebug?.state?.foot), null, 20000))) {
     await ctx.settle(2000);
-    const f = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), () => GUIDE().open);
+    const f = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
     if (f.did) await guideTabs(ctx, page, 'foot');
     else ['site', 'page', 'checklist'].forEach((t) => ctx.absent(`guide-foot-${t}`, `? on foot opened nothing (the window saw ${JSON.stringify(f.seen)}; modal: ${JSON.stringify(f.modal)})`));
   } else ['site', 'page', 'checklist'].forEach((t) => ctx.absent(`guide-foot-${t}`, `on foot was not reached by __universeDebug.startFoot() (${foot})`));
@@ -89,7 +106,7 @@ export async function run(ctx) {
   await ctx.settle(1500);
   if (ctx.want('settings-home-')) {
     await page.click('.settings-gear');
-    if (await ctx.until(() => SHEET().open, null, 8000)) {
+    if (await ctx.until(sheetOpen, null, 8000)) {
       for (const id of SETTINGS) {
         const state = `settings-home-${id}`;
         const went = await page.evaluate((i) => {
@@ -109,18 +126,18 @@ export async function run(ctx) {
     } else ctx.absent('settings-home-general', 'the header’s gear did not open the settings sheet within 8 s');
     await shut(page);
   }
-  const g = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), () => GUIDE().open);
+  const g = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
   if (g.did) await guideTabs(ctx, page, 'classic');
   else ['site', 'page', 'checklist'].forEach((t) => ctx.absent(`guide-classic-${t}`, `? on a Classic page opened nothing (the window saw ${JSON.stringify(g.seen)})`));
   await shut(page);
-  const p = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), () => PALETTE().open);
+  const p = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), paletteOpen);
   if (p.did) {
     await paletteStates(ctx, page, 'classic');
     // the settings from the palette
     await page.fill('.palette input', 'settings');
     await ctx.settle(400);
     await page.keyboard.press('Enter');
-    if (await ctx.until(() => SHEET().open, null, 6000)) {
+    if (await ctx.until(sheetOpen, null, 6000)) {
       await ctx.settle(600);
       await ctx.shot('settings-palette', SHEET);
     } else ctx.absent('settings-palette', 'Settings picked in the palette did not open the sheet within 6 s');
@@ -141,7 +158,7 @@ export async function run(ctx) {
       page = await ctx.open('#/home', { store: { 'tp-start': '"home"' }, reduced, wait: () => Boolean(document.querySelector('.settings-gear')) });
       await ctx.settle(1500);
       await page.keyboard.press('Control+KeyK');
-      if (!(await ctx.until(() => PALETTE().open, null, 6000))) {
+      if (!(await ctx.until(paletteOpen, null, 6000))) {
         ctx.absent('motion-toast', 'Ctrl+K opened nothing, so no toast');
         await ctx.closeAll();
         break;
@@ -159,11 +176,11 @@ export async function run(ctx) {
     return;
   }
   await ctx.settle(3000);
-  const w = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), () => GUIDE().open);
+  const w = await probe(ctx, page, () => page.keyboard.press('Shift+Slash'), guideOpen);
   if (w.did) await guideTabs(ctx, page, 'world');
   else ['site', 'page', 'checklist'].forEach((x) => ctx.absent(`guide-world-${x}`, `? in Hogwarts opened nothing (the window saw ${JSON.stringify(w.seen)}; modal: ${JSON.stringify(w.modal)})`));
   await shut(page);
-  const wp = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), () => PALETTE().open);
+  const wp = await probe(ctx, page, () => page.keyboard.press('Control+KeyK'), paletteOpen);
   if (wp.did) await paletteStates(ctx, page, 'world');
   else ['empty', 'query'].forEach((x) => ctx.absent(`palette-world-${x}`, `Ctrl+K in Hogwarts opened nothing (the window saw ${JSON.stringify(wp.seen)})`));
   await ctx.closeAll();
@@ -176,7 +193,7 @@ async function guideTabs(ctx, page, where) {
     const state = `guide-${where}-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i}`;
     if (!ctx.want(state)) continue;
     await page.evaluate((j) => document.querySelectorAll('#guide-panel [role="tab"], .guide-panel [role="tab"]')[j]?.click(), i);
-    if (!(await ctx.until((n) => GUIDE().tab === n, name, 4000))) ctx.note(`the guide’s tab ${name} (${where}) was pressed and did not say it was selected`);
+    if (!(await ctx.until(guideTabIs, name, 4000))) ctx.note(`the guide’s tab ${name} (${where}) was pressed and did not say it was selected`);
     await ctx.settle(500);
     await ctx.shot(state, GUIDE);
   }
@@ -187,7 +204,7 @@ async function paletteStates(ctx, page, where) {
   await ctx.settle(500);
   await ctx.shot(`palette-${where}-empty`, PALETTE);
   await page.keyboard.type('fly');
-  if (await ctx.until(() => PALETTE().query === 'fly', null, 3000)) {
+  if (await ctx.until(() => document.querySelector('.palette input')?.value === 'fly', null, 3000)) {
     await ctx.settle(400);
     await ctx.shot(`palette-${where}-query`, PALETTE);
   } else ctx.absent(`palette-${where}-query`, 'what was typed did not reach the palette’s field');
