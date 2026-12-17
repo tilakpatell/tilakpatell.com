@@ -187,7 +187,7 @@ def make(name, s, r, small=False, log=print):
         'albedo': lib.write_albedo(d, np.clip(col, 0.01, 0.9)),
         'rough': lib.write_rough(d, rough),
         'measured': {'stones': placed, 'cover': round(cover, 3), 'reliefRangeCm': round(float(h.max() - h.min()) * 100, 2),
-                     'meanAlbedo': [round(float(x), 3) for x in col.reshape(-1, 3).mean(0)]},
+                     'meanAlbedo': [round(float(x), 3) for x in col.reshape(-1, 3).mean(0, dtype=np.float64)]},
         'scans': s['scans'] + [s['silt']], 'recipe': s,
     }
     lib.write_meta(d, meta)
