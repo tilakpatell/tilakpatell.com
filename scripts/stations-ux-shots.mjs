@@ -32,7 +32,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { openUniverse } from './lib/flight-open.mjs';
+import { chromium } from 'playwright-core';
+import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { PAD_SCRIPT, handsFor } from './lib/dock-walk.mjs';
 import { FAMILIES, SURFACES, absentAtStart, parseArgs, shotName, sizeOf } from './lib/stations-ux/plan.mjs';
 import { tableOf } from './lib/combat-ui/plan.mjs';
@@ -99,6 +100,29 @@ function handsOf(page, input) {
       return base.press(what).catch(() => null);
     },
   };
+}
+
+// the universe map, opened as scripts/lib/flight-open.mjs's openUniverse opens it (its saves, its waits) but on the
+// house's launcher (scripts/lib/chromium.mjs): the machine's own GPU where it has one (the owner's card through
+// d3d11), software only here; flight-open's opener asks for software everywhere, so a run on the card drew none
+async function openUniverse(base, { viewport, touch, quality, store }) {
+  const browser = await chromium.launch({ executablePath: findChromium(), args: [...launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }), '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
+  const ctx = await browser.newContext({ viewport, ...(touch ? { deviceScaleFactor: 1, hasTouch: true, isMobile: true } : {}) });
+  await ctx.addInitScript(
+    ([s, q]) => {
+      const base = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': '"falcon"', 'tp-sound': 'off', 'tp-quality': q };
+      for (const [k, v] of Object.entries({ ...base, ...s })) window.localStorage.setItem(k, v);
+      window.__tpKeepFrames = true;
+    },
+    [store, quality],
+  );
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+  await page.goto(`${base}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000 * opts.patience, polling: 250 });
+  await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000 * opts.patience, polling: 500 });
+  return { browser, page, errors };
 }
 
 async function shootSurface(surface, size, quality, input, station = null) {
