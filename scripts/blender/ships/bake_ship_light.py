@@ -85,12 +85,18 @@ def world(by_direction):
 def cycles(samples):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
-    prefs = bpy.context.preferences.addons['cycles'].preferences
-    prefs.compute_device_type = 'OPTIX'
-    prefs.get_devices()
-    for d in prefs.devices:
-        d.use = d.type == 'OPTIX'
-    sc.cycles.device = 'GPU'
+    if os.environ.get('SHIP_LIGHT_DEVICE') == 'CPU':
+        # (a smoke test on a toy scene, with no card: the tool's own test)
+        sc.cycles.device = 'CPU'
+        sc.render.threads_mode = 'FIXED'
+        sc.render.threads = 1
+    else:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        prefs.compute_device_type = 'OPTIX'
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = d.type == 'OPTIX'
+        sc.cycles.device = 'GPU'
     sc.cycles.samples = samples
     sc.cycles.use_denoising = False
     # light straight from the sky only: no bounce off the hull
