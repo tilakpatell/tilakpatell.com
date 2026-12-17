@@ -1,4 +1,4 @@
-/* global window, document, KeyboardEvent */
+/* global window, KeyboardEvent */
 // A solo gunner's fight, recorded (the record: docs/superpowers/landed/combat-ui/2026-12-17-han-flies-when-you-gun-alone.md):
 // the Falcon's gun seat taken with no human pilot (the dev hook, __universeDebug.gunner), the pair's pilot flying it
 // (src/components/universe/ride/gunnerPilot.js), the hunters sent by the scene, and a bot on the guns that aims at the
