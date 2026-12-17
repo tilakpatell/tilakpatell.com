@@ -46,13 +46,13 @@ def load():
         before = set(bpy.data.objects)
         bpy.ops.import_scene.gltf(filepath=f'{EXTRACT}/web/models/{name}.glb')
         new = set(bpy.data.objects) - before
-        for o in new:
-            if o.type == 'ARMATURE':
-                if arm is None:
-                    arm = o
-                else:
-                    bpy.data.objects.remove(o)
-        for o in [o for o in new if o.name in bpy.data.objects and o.type == 'MESH']:
+        meshes = [o for o in new if o.type == 'MESH']
+        for o in [o for o in new if o.type == 'ARMATURE']:
+            if arm is None:
+                arm = o
+            else:                                   # (a part's own copy of the skeleton: the first one serves)
+                bpy.data.objects.remove(o)
+        for o in meshes:
             if len(o.data.vertices) < 100 and not o.vertex_groups:       # (a bone's display shape)
                 bpy.data.objects.remove(o)
                 continue
@@ -297,6 +297,38 @@ def round_helmet(ob, helmet_mi):
     join(ob, [helmet])
 
 
+def weld(me, dist=1e-5, same=0.02):
+    """The export splits a surface wherever its map is cut (each corner once per side of the seam). Each
+    material's coincident corners are joined again, so a plate is one surface: one rim, not a wall at every
+    seam. The map's seams stay (a corner keeps both sides' map positions). Two pieces that only touch (a
+    flap over the cloth beneath it) are told apart by their weights: corners are joined only where the
+    bones hold them alike. Returns the corners joined."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    deform = bm.verts.layers.deform.verify()
+    q = 1 / dist
+    target = {}
+    for mi in range(len(me.materials)):
+        at = {}
+        for v in {v for f in bm.faces if f.material_index == mi for v in f.verts}:
+            at.setdefault((round(v.co.x * q), round(v.co.y * q), round(v.co.z * q)), []).append(v)
+        for group in at.values():
+            for i, v in enumerate(group):
+                if v in target:
+                    continue
+                wv = dict(v[deform].items())
+                for o in group[i + 1:]:
+                    if o in target or o is v:
+                        continue
+                    wo = dict(o[deform].items())
+                    if all(abs(wv.get(g, 0) - wo.get(g, 0)) <= same for g in set(wv) | set(wo)):
+                        target[o] = v
+    bmesh.ops.weld_verts(bm, targetmap=target)
+    bm.to_mesh(me)
+    bm.free()
+    return len(target)
+
+
 def real_groups(ob):
     arm = next(m.object for m in ob.modifiers if m.type == 'ARMATURE')
     return {g.index for g in ob.vertex_groups if g.name in arm.data.bones}
@@ -350,6 +382,7 @@ def main():
     me = ob.data
     mats = [m.name for m in me.materials]
     said['source_triangles'] = sum(len(p.vertices) - 2 for p in me.polygons)
+    said['welded'] = weld(me)
     round_helmet(ob, mats.index(SPEC['helmet']))
     me = ob.data
     maps = {k: Map(f'{MASTERS}/{p["color"]}') for k, p in SPEC['maps'].items()}
@@ -374,7 +407,7 @@ def main():
     names = {g.index: g.name for g in ob.vertex_groups}
     index = {g.name: g.index for g in ob.vertex_groups}
     bend = set(SPEC.get('bend', []))
-    plate_faces, rigid, bent = set(), 0, 0
+    plate_faces, bent_faces, rigid, bent, spread = set(), set(), 0, 0, []
     bm.faces.index_update()
     for isl, plastic in islands(bm, uv, maps, mats):
         hard = isl[0].material_index in (glass_mi, recess_mi)          # (the glass and a recess's floor and walls)
@@ -388,17 +421,21 @@ def main():
             for gi, w in v[deform].items():
                 total[gi] = total.get(gi, 0) + w
         top = max(total, key=total.get)
+        share = total[top] / sum(total.values())
+        spread.append((round(share, 3), names[top], len(isl), sorted(((round(w / sum(total.values()), 2), names[g]) for g, w in total.items()), reverse=True)[:4]))
         if names[top] in bend:
             bent += 1
+            bent_faces.update(f.index for f in isl)
             continue
         for v in verts:
             v[deform].clear()
             v[deform][top] = 1.0
         rigid += 1
     said['plates'] = {'islands': rigid + bent, 'held_to_one_bone': rigid, 'left_to_bend': bent}
+    said['spread'] = sorted(spread)[:12]               # (the islands the game spread widest)
     plastic_tag = bm.faces.layers.int.new('plastic')
     for f in bm.faces:
-        f[plastic_tag] = 1 if f.index in plate_faces else 0
+        f[plastic_tag] = (2 if f.index in bent_faces else 1) if f.index in plate_faces else 0    # (2: a plate left to bend)
     bm.to_mesh(me)
     bm.free()
 
@@ -425,13 +462,15 @@ def main():
     plastic_of = {}
     for o in (plates,):
         slots = o.data.materials
+        ptag = o.data.attributes['plastic'].data
         for p in o.data.polygons:
             base = slots[p.material_index]
-            if base is None or base.name.endswith('_Plastic') or base.name in ('Lens_Glass', 'Recess_Dark'):
+            if base is None or '_Plastic' in base.name or base.name in ('Lens_Glass', 'Recess_Dark'):
                 continue
-            if base.name not in plastic_of:
-                plastic_of[base.name] = bpy.data.materials.new(base.name + '_Plastic')
-            want = plastic_of[base.name]
+            name = base.name + ('_Plastic_Bend' if ptag[p.index].value == 2 else '_Plastic')
+            if name not in plastic_of:
+                plastic_of[name] = bpy.data.materials.new(name)
+            want = plastic_of[name]
             if slots.find(want.name) < 0:
                 slots.append(want)
             p.material_index = slots.find(want.name)

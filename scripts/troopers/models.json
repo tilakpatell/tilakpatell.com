@@ -24,18 +24,8 @@
         "name": "lens",
         "material": "Helmet_M",
         "boxes": [
-          [
-            0.17,
-            0.31,
-            0.55,
-            0.62
-          ],
-          [
-            0.37,
-            0.52,
-            0.55,
-            0.62
-          ]
+          [0.17, 0.31, 0.55, 0.62],
+          [0.37, 0.52, 0.55, 0.62]
         ],
         "below": 0.22,
         "make": "open",
@@ -44,14 +34,7 @@
       {
         "name": "frown",
         "material": "Helmet_M",
-        "boxes": [
-          [
-            0.22,
-            0.48,
-            0.655,
-            0.735
-          ]
-        ],
+        "boxes": [[0.22, 0.48, 0.655, 0.735]],
         "below": 0.22,
         "make": "recess",
         "depth": 0.004
@@ -59,14 +42,7 @@
       {
         "name": "chin",
         "material": "Helmet_M",
-        "boxes": [
-          [
-            0.3,
-            0.39,
-            0.76,
-            0.93
-          ]
-        ],
+        "boxes": [[0.3, 0.39, 0.76, 0.93]],
         "below": 0.22,
         "make": "recess",
         "depth": 0.003
@@ -74,14 +50,7 @@
       {
         "name": "mic",
         "material": "Helmet_M",
-        "boxes": [
-          [
-            0.29,
-            0.45,
-            0.28,
-            0.44
-          ]
-        ],
+        "boxes": [[0.29, 0.45, 0.28, 0.44]],
         "below": 0.35,
         "make": "recess",
         "depth": 0.002
@@ -91,12 +60,57 @@
       "thickness": 0.003,
       "bevel": 0.0007
     },
-    "bend": [
-      "LeftFoot",
-      "RightFoot",
-      "LeftToeBase",
-      "RightToeBase"
+    "bend": ["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"],
+    "budget": 120000
+  },
+  "clone": {
+    "note": "the Phase II clone of the census row `clone`: its own body, helmet and gloves_05. The helmet already models its T-visor as an inset, the breather tubes and the cheek slats; the visor is opened onto glass and the breather grilles recessed",
+    "sources": [
+      "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_mesh",
+      "characters/light/l_assault_preq/l_assault_preq_01/l_assault_preq_01_helmet_mesh",
+      "characters/bodyparts/gloves_05/gloves_05_mesh"
     ],
+    "maps": {
+      "M_Helmet": {
+        "color": "characters/light/l_assault_preq/l_assault_preq_01/texture/t_l_assault_preq_01_helmet_cs.png",
+        "normal": "characters/light/l_assault_preq/l_assault_preq_01/texture/t_l_assault_preq_01_helmet_nm__normal.png"
+      },
+      "M_body": {
+        "color": "characters/light/l_assault_preq/l_assault_preq_01/texture/t_l_assault_preq_01_body_cs.png",
+        "normal": "characters/light/l_assault_preq/l_assault_preq_01/texture/t_l_assault_preq_01_body_nm__normal.png"
+      },
+      "M_Gloves_05": {
+        "color": "characters/bodyparts/gloves_05/texture/t_gloves_05_cs.png",
+        "normal": "characters/bodyparts/gloves_05/texture/t_gloves_05_naosl__normal.png"
+      }
+    },
+    "helmet": "M_Helmet",
+    "features": [
+      {
+        "name": "visor",
+        "material": "M_Helmet",
+        "boxes": [[0.34, 0.66, 0.84, 0.905]],
+        "below": 0.25,
+        "make": "open",
+        "behind": 0.004
+      },
+      {
+        "name": "grille",
+        "material": "M_Helmet",
+        "boxes": [
+          [0.4, 0.475, 0.905, 0.965],
+          [0.515, 0.59, 0.905, 0.965]
+        ],
+        "below": 0.2,
+        "make": "recess",
+        "depth": 0.002
+      }
+    ],
+    "plates": {
+      "thickness": 0.003,
+      "bevel": 0.0007
+    },
+    "bend": ["LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase"],
     "budget": 120000
   }
 }
