@@ -53,7 +53,7 @@ RECIPE = os.path.join(HERE, "..", "recipes", "tatooine", "weathering.json")
 CAUSE_NAMES = ("sun_hours", "sun2_hours", "sun_dose", "wind", "blast", "rain_flow", "rain_catch",
                "rain_lip", "drip", "wet", "settle", "sky", "foot", "touch",
                "edge_1cm", "edge_10cm", "edge_1m", "hollow_1cm", "hollow_10cm", "hollow_1m")
-VERSION = 1  # bump when a cause changes, so old caches are not used
+VERSION = 2  # bump when a cause changes, so old caches are not used
 log = C.log
 
 
@@ -596,20 +596,33 @@ def build_material(st, src, dst, layers, refs, disp_ref, mode):
         if isinstance(v, tuple) and len(v) == 3 and isinstance(v[0], str) and v[0] in ("file", "primvar"):
             return reader(v, ty), None
         if isinstance(v, Node):
-            n = node(f"ND_{v.category}_{'float' if ty == 'float' else 'color3'}", v.category)
-            for k, x in v.inputs.items():
-                if isinstance(x, str):
-                    n.CreateInput(k, Sdf.ValueTypeNames.String).Set(x)
-                elif isinstance(x, (list, tuple)):
-                    n.CreateInput(k, Sdf.ValueTypeNames.Float3).Set(tuple(float(y) for y in x))
-                else:
-                    n.CreateInput(k, Sdf.ValueTypeNames.Float).Set(float(x))
-            return n, None
+            return make_node(v), None
         if ty == "float":
             return None, float(v if not isinstance(v, (list, tuple)) else v[0])
         if isinstance(v, (int, float)):
             v = (v, v, v)
         return None, tuple(float(x) for x in v)
+
+    def make_node(v):
+        """ND_<category>_<type>; inputs: float, str, 3-tuple (vector3, or
+        color3 when the input's name has 'color' or is 'in1'/'in2' of a
+        color node), a mask name as ('mask', name), or another Node."""
+        n = node(f"ND_{v.category}_{v.type}", v.category)
+        for k, x in v.inputs.items():
+            if isinstance(x, Node):
+                T = Sdf.ValueTypeNames.Color3f if x.type.startswith("color3") else (
+                    Sdf.ValueTypeNames.Float3 if x.type.startswith("vector3") else Sdf.ValueTypeNames.Float)
+                n.CreateInput(k, T).ConnectToSource(make_node(x).ConnectableAPI(), "out")
+            elif isinstance(x, tuple) and len(x) == 2 and x[0] == "mask":
+                n.CreateInput(k, Sdf.ValueTypeNames.Float).ConnectToSource(reader(refs["mask:" + x[1]], "float").ConnectableAPI(), "out")
+            elif isinstance(x, str):
+                n.CreateInput(k, Sdf.ValueTypeNames.String).Set(x)
+            elif isinstance(x, (list, tuple)):
+                T = Sdf.ValueTypeNames.Color3f if ("color" in k or v.type.startswith("color3")) else Sdf.ValueTypeNames.Float3
+                n.CreateInput(k, T).Set(tuple(float(y) for y in x))
+            else:
+                n.CreateInput(k, Sdf.ValueTypeNames.Float).Set(float(x))
+        return n
 
     def mask_source(mk):
         if isinstance(mk, str):
@@ -781,6 +794,7 @@ def main(argv=None):
     ap.add_argument("--max-atlas", type=int, default=None)
     ap.add_argument("--fineness", type=float, default=None, help="override the kind's FINENESS_M")
     ap.add_argument("--causes-only", action="store_true", help="work out and keep the causes, no effect")
+    ap.add_argument("--effect", default=None, help="an effect file to use instead of effects/<kind>.py (to try one out)")
     ap.add_argument("--recipe", default=RECIPE)
     a = ap.parse_args(argv)
     t0 = time.time()
@@ -790,6 +804,11 @@ def main(argv=None):
     max_atlas = a.max_atlas or rs["cells"]["maxAtlas"]
     a.max_atlas = max_atlas
     eff = effects.load(a.kind)
+    if a.effect:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("effect_under_test", a.effect)
+        eff = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(eff)
     fineness = a.fineness or eff.FINENESS_M
     os.makedirs(a.out, exist_ok=True)
 

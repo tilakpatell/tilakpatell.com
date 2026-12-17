@@ -68,8 +68,11 @@ OUT: a Result.
             weather.py maps them to OpenPBR when the clean shader is that.
      blend  "mix" (default), "multiply" or "add"
   Node(category, type, inputs) a MaterialX node for millimetre detail that
-     no sample grid can hold, e.g. Node("noise3d", "float",
-     {"amplitude": 1.0, "pivot": 0.5, "position": "object"}).
+     no sample grid can hold. It becomes ND_<category>_<type>, so type is
+     the nodedef's suffix: Node("noise3d", "float", {"amplitude": 1.0,
+     "pivot": 0.5}), Node("noise3d", "color3FA", ...). An input is a float,
+     a string, a 3-tuple, ("mask", name) to read one of the masks, or
+     another Node.
 
 RULES (the owner: nothing may look like wax)
   - Every mark has a cause from c. Use age to say how far it has gone.

@@ -242,9 +242,16 @@ def wind_and_blast(P, N, occ, wind_from, foot, rs, max_cells):
     h = foot
     prof = np.exp(-np.clip(h - 0.1, 0, None) / 0.4) * (1 - smoothstep(B["goneAboveM"] - 0.4, B["goneAboveM"], h))
     prof[h < -0.05] = 0.0
-    wmax = max(float(np.percentile(wind, 99.5)), 1e-6)
-    blast = np.clip(low / wmax, 0, 1) * prof
-    return np.clip(wind / wmax, 0, 1), opn, np.clip(blast, 0, 1)
+    # 1 = a face square to the wind with nothing upwind: the mean cosine of
+    # the wind's own directions to the wind's mean (not the thing's own
+    # most windy face, so a sheltered thing stays sheltered)
+    mean_d = unit(np.mean([d for _, d in dirs], 0))
+    full = float(np.mean([d @ mean_d for _, d in dirs]))
+    lowd = [d for t, d in dirs if t <= 10]
+    mean_l = unit(np.mean(lowd, 0))
+    full_l = float(np.mean([d @ mean_l for d in lowd]))
+    blast = np.clip(low / full_l, 0, 1) * prof
+    return np.clip(wind / full, 0, 1), opn, np.clip(blast, 0, 1)
 
 
 def sky_dirs():
@@ -418,7 +425,7 @@ def rain(P, N, area, sky_above, wind_from, cell, rs):
     flow_s = vx.box_mean(flow, np.ones(V))
     flow_s = np.maximum(flow, flow_s)
     sat = R["flowSaturationM2"]
-    a0 = max(cell * cell, 1e-6)
+    a0 = 0.01  # m2: a streak shows once 10 x 10 cm drain through (ours)
     fnorm = np.clip(np.log1p(flow_s / a0) / math.log1p(sat / a0), 0, 1)
     # a lip: the water leaves a ledge top and goes down a face
     dsafe = np.maximum(down, 0)
