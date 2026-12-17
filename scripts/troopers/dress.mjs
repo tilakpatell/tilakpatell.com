@@ -1,0 +1,87 @@
+// Dresses a mended soldier (build.py's mesh) in its maps (crew-paint/troopers.py's) and its finishes, so the
+// look lives in the file and every scene, on either renderer, draws the same soldier: the plastic under a
+// clear coat (KHR_materials_clearcoat), the under-suit and the rest on the same maps without it, the lenses
+// dark glass, the recesses dark. Then gltfpack makes the maps KTX2 (colour ETC1S, normal and ORM UASTC) and
+// the mesh meshopt-compressed (docs/assets/characters.md).
+//
+//   node scripts/troopers/dress.mjs <mesh.glb> <maps dir> <out.glb> [--gltfpack <exe>] [--png]
+//
+//   png   leave the maps PNG (for a look before the encode)
+
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, KHRMaterialsClearcoat } from '@gltf-transform/extensions';
+import { parseArgs } from '../lib/args.mjs';
+
+// the finishes, by what a material is; a game material's name with `_Plastic` is its plastic
+export const FINISH = {
+  plastic: { clearcoat: 1, clearcoatRoughness: 0.06, doubleSided: true },
+  glass: { color: [0.006, 0.011, 0.009, 1], roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 },
+  recess: { color: [0.022, 0.022, 0.022, 1], roughness: 0.55 },
+};
+
+// what a material of build.py's is: { maps: <the game material whose maps it wears> | null, finish }
+export function roleOf(name) {
+  if (name === 'Lens_Glass') return { maps: null, finish: 'glass' };
+  if (name === 'Recess_Dark') return { maps: null, finish: 'recess' };
+  if (name.endsWith('_Plastic')) return { maps: name.slice(0, -'_Plastic'.length), finish: 'plastic' };
+  return { maps: name, finish: null };
+}
+
+export async function dress(meshFile, mapsDir, out, { gltfpack = null, png = false } = {}) {
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+  const doc = await io.read(meshFile);
+  const coat = doc.createExtension(KHRMaterialsClearcoat);
+  const textures = new Map();
+  const tex = (file, mime = 'image/png') => {
+    if (!textures.has(file)) textures.set(file, doc.createTexture(basename(file)).setImage(readFileSync(file)).setMimeType(mime).setURI(basename(file)));
+    return textures.get(file);
+  };
+  const said = [];
+  for (const m of doc.getRoot().listMaterials()) {
+    const role = roleOf(m.getName());
+    const f = FINISH[role.finish] ?? {};
+    if (role.maps) {
+      const at = (kind) => join(mapsDir, `${role.maps}-${kind}.png`);
+      const orm = tex(at('orm'));
+      m.setBaseColorTexture(tex(at('color'))).setBaseColorFactor([1, 1, 1, 1]);
+      m.setNormalTexture(tex(at('normal')));
+      m.setOcclusionTexture(orm).setMetallicRoughnessTexture(orm).setMetallicFactor(1).setRoughnessFactor(1);
+    } else {
+      m.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null);
+      m.setBaseColorFactor(f.color).setMetallicFactor(0).setRoughnessFactor(f.roughness);
+    }
+    m.setDoubleSided(Boolean(f.doubleSided));
+    if (f.clearcoat) m.setExtension('KHR_materials_clearcoat', coat.createClearcoat().setClearcoatFactor(f.clearcoat).setClearcoatRoughnessFactor(f.clearcoatRoughness));
+    said.push(`${m.getName()}: ${role.maps ? `${role.maps}'s maps` : 'flat'}${f.clearcoat ? ', clear coat' : ''}`);
+  }
+  // (a texture build.py's placeholder left unused)
+  for (const t of doc.getRoot().listTextures()) if (![...textures.values()].includes(t)) t.dispose();
+  const plain = png ? out : out.replace(/\.glb$/, '.png.glb');
+  await io.write(plain, doc);
+  if (!png) {
+    const exe = gltfpack ?? 'C:/Users/tilak/Downloads/BF2_Extract/tools_ext/gltfpack/gltfpack.exe';
+    const r = spawnSync(exe, ['-i', plain, '-o', out, '-c', '-kn', '-km', '-tc', 'color', '-tu', 'normal', '-tu', 'attrib', '-tj', '4'], { stdio: 'inherit' });
+    if (r.status !== 0) throw new Error(`gltfpack failed (${r.status})`);
+  }
+  return said;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = parseArgs(process.argv.slice(2));
+  const [mesh, maps, out] = args._;
+  if (!mesh || !maps || !out) {
+    console.error('usage: node scripts/troopers/dress.mjs <mesh.glb> <maps dir> <out.glb> [--gltfpack <exe>] [--png]');
+    process.exit(2);
+  }
+  dress(mesh, maps, out, { gltfpack: typeof args.gltfpack === 'string' ? args.gltfpack : null, png: Boolean(args.png) }).then(
+    (said) => console.log(said.join('\n')),
+    (e) => {
+      console.error(e.message);
+      process.exit(1);
+    },
+  );
+}

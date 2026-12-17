@@ -34,7 +34,7 @@ KIND, OUT = ARGS[0], ARGS[1]
 EXTRACT = ARGS[2] if len(ARGS) > 2 else 'C:/Users/tilak/Downloads/BF2_Extract'
 MASTERS = ARGS[3] if len(ARGS) > 3 else 'D:/BF2_Assets/masters'
 SPEC = json.load(open(os.path.join(HERE, 'models.json'), encoding='utf8'))[KIND]
-REFINE = 0.0015          # the edge length a feature is cut at (m)
+REFINE = 0.002           # the edge length a feature is cut at (m)
 said = {'kind': KIND}
 
 
@@ -189,20 +189,122 @@ def islands(bm, uv, maps, mats):
         if m is None:
             out.append((isl, False))
             continue
-        white = 0
+        # (by area: the many small faces along a cut line must not outvote the shell they are cut in)
+        white = area = 0
         for f in isl:
             u, v = uv_of(f, uv)
-            white += m.at(u, v, m.lum) > 0.35 and m.at(u, v, m.gloss) > 0.28
-        out.append((isl, white / len(isl) > 0.6))
+            a = f.calc_area()
+            area += a
+            white += a * (m.at(u, v, m.lum) > 0.35 and m.at(u, v, m.gloss) > 0.28)
+        out.append((isl, white / max(area, 1e-12) > 0.5))
     return out
+
+
+# where a soldier kneels, leans and grips: how dirty each bone's surface gets (0 to 1)
+DIRTY = {'Foot': 1.0, 'ToeBase': 1.0, 'Leg': 0.75, 'UpLeg': 0.3, 'Hand': 0.6, 'ForeArm': 0.35, 'Hips': 0.15}
+
+
+def dirt(bm, uv, ob, mats):
+    """Writes <out>.dirt.json: each material's UV triangles (v from the top) with how dirty its bone gets."""
+    deform = bm.verts.layers.deform.active
+    names = {g.index: g.name for g in ob.vertex_groups}
+    out = {m: [] for m in mats}
+    for f in bm.faces:
+        total = {}
+        for v in f.verts:
+            for gi, w in v[deform].items():
+                total[gi] = total.get(gi, 0) + w
+        if not total:
+            continue
+        bone = names[max(total, key=total.get)]
+        level = next((d for k, d in DIRTY.items() if bone.endswith(k) and not bone.endswith('Phys_01')), 0)
+        if level:
+            pts = [(round(l[uv].uv.x, 5), round(1 - l[uv].uv.y, 5)) for l in f.loops]
+            for i in range(1, len(pts) - 1):
+                out[mats[f.material_index]].append([pts[0], pts[i], pts[i + 1], level])
+    json.dump(out, open(OUT.replace('.glb', '.dirt.json'), 'w'))
+
+
+def select_faces(me, want):
+    """Selects exactly the faces `want(poly)` says, their edges and vertices with them, and nothing else."""
+    for v in me.vertices:
+        v.select = False
+    for e in me.edges:
+        e.select = False
+    for p in me.polygons:
+        p.select = bool(want(p))
+        if p.select:
+            for i in p.vertices:
+                me.vertices[i].select = True
+    keys = {k for p in me.polygons if p.select for k in p.edge_keys}
+    for e in me.edges:
+        e.select = e.key in keys
+
+
+def apply_all(o):
+    """Applies every modifier but the armature, in order, the armature kept last."""
+    for m in list(o.modifiers):
+        if m.type == 'ARMATURE':
+            o.modifiers.move(o.modifiers.find(m.name), len(o.modifiers) - 1)
+    bpy.context.view_layer.objects.active = o
+    for name in [m.name for m in o.modifiers if m.type != 'ARMATURE']:
+        bpy.ops.object.modifier_apply(modifier=name)
+        if os.environ.get('TROOPER_DEBUG'):
+            print('APPLIED', o.name, name, sum(len(p.vertices) - 2 for p in o.data.polygons), flush=True)
+
+
+def split_off(o, want):
+    """Moves the faces `want(poly)` says into an object of their own, and returns it."""
+    select_faces(o.data, want)
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    bpy.ops.mesh.separate(type='SELECTED')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return [x for x in bpy.context.selected_objects if x is not o][0]
+
+
+def join(into, others):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in (into, *others):
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = into
+    bpy.ops.object.join()
+
+
+def round_helmet(ob, helmet_mi):
+    """3. The helmet smoothed once on the game's own mesh (its sharp edges creased), brought back near its count."""
+    helmet = split_off(ob, lambda p: p.material_index == helmet_mi)
+    before = sum(len(p.vertices) - 2 for p in helmet.data.polygons)
+    hb = bmesh.new()
+    hb.from_mesh(helmet.data)
+    crease = hb.edges.layers.float.get('crease_edge') or hb.edges.layers.float.new('crease_edge')
+    for e in hb.edges:
+        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(50):
+            e[crease] = 1.0
+    hb.to_mesh(helmet.data)
+    hb.free()
+    sub = helmet.modifiers.new('round', 'SUBSURF')
+    sub.levels = sub.render_levels = 1
+    sub.boundary_smooth = 'PRESERVE_CORNERS'
+    sub.uv_smooth = 'PRESERVE_BOUNDARIES'
+    dec = helmet.modifiers.new('back', 'DECIMATE')
+    dec.ratio = SPEC.get('helmet_ratio', 0.34)
+    apply_all(helmet)
+    said['helmet_triangles'] = {'before': before, 'after': sum(len(p.vertices) - 2 for p in helmet.data.polygons)}
+    join(ob, [helmet])
 
 
 def main():
     arm, ob = load()
     me = ob.data
     mats = [m.name for m in me.materials]
-    maps = {k: Map(f'{MASTERS}/{p}') for k, p in SPEC['maps'].items()}
     said['source_triangles'] = sum(len(p.vertices) - 2 for p in me.polygons)
+    round_helmet(ob, mats.index(SPEC['helmet']))
+    me = ob.data
+    maps = {k: Map(f'{MASTERS}/{p["color"]}') for k, p in SPEC['maps'].items()}
     glass = bpy.data.materials.new('Lens_Glass')
     recess = bpy.data.materials.new('Recess_Dark')
     me.materials.append(glass)
@@ -212,6 +314,7 @@ def main():
     bm = bmesh.new()
     bm.from_mesh(me)
     uv = bm.loops.layers.uv.active
+    dirt(bm, uv, ob, mats)
     said['features'] = {}
     for feat in SPEC['features']:
         mi = mats.index(feat['material'])
@@ -223,10 +326,11 @@ def main():
     index = {g.name: g.index for g in ob.vertex_groups}
     bend = set(SPEC.get('bend', []))
     plate_faces, rigid, bent = set(), 0, 0
+    bm.faces.index_update()
     for isl, plastic in islands(bm, uv, maps, mats):
         if not plastic:
             continue
-        plate_faces.update(isl)
+        plate_faces.update(f.index for f in isl)
         verts = {v for f in isl for v in f.verts}
         total = {}
         for v in verts:
@@ -243,92 +347,56 @@ def main():
     said['plates'] = {'islands': rigid + bent, 'held_to_one_bone': rigid, 'left_to_bend': bent}
     plastic_tag = bm.faces.layers.int.new('plastic')
     for f in bm.faces:
-        f[plastic_tag] = 1 if f in plate_faces else 0
+        f[plastic_tag] = 1 if f.index in plate_faces else 0
     bm.to_mesh(me)
     bm.free()
 
-    # ── 3 and 4: the plates apart, the helmet smoothed, each given thickness ──
-    helmet_mi = mats.index(SPEC['helmet'])
+    # ── 4. the plates apart, each given its thickness: a shell with a bevelled rim ──
+    # (no second skin inside a plate: its inside is drawn from both sides, and the rim is what shows its
+    # thickness; a second skin would double the plates for what is never seen)
     tag = me.attributes['plastic'].data
-    for p in me.polygons:
-        p.select = bool(tag[p.index].value)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.separate(type='SELECTED')
-    bpy.ops.object.mode_set(mode='OBJECT')
-    plates = [o for o in bpy.context.selected_objects if o is not ob][0]
-    pm = plates.data
-    for p in pm.polygons:
-        p.select = p.material_index == helmet_mi
-    bpy.context.view_layer.objects.active = plates
-    bpy.ops.object.mode_set(mode='EDIT')
-    bpy.ops.mesh.separate(type='SELECTED')
-    bpy.ops.object.mode_set(mode='OBJECT')
-    helmet = [o for o in bpy.context.selected_objects if o not in (ob, plates)][0]
-    before = sum(len(p.vertices) - 2 for p in helmet.data.polygons)
-    hb = bmesh.new()
-    hb.from_mesh(helmet.data)
-    crease = hb.edges.layers.float.get('crease_edge') or hb.edges.layers.float.new('crease_edge')
-    for e in hb.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(50):
-            e[crease] = 1.0
-    hb.to_mesh(helmet.data)
-    hb.free()
-    sub = helmet.modifiers.new('round', 'SUBSURF')
-    sub.levels = sub.render_levels = 1
-    sub.boundary_smooth = 'PRESERVE_CORNERS'
-    sub.uv_smooth = 'PRESERVE_BOUNDARIES'
-    dec = helmet.modifiers.new('back', 'DECIMATE')
-    dec.ratio = SPEC.get('helmet_ratio', 0.45)
-    # (a plate is a shell with a rim, no second skin inside it: its inside is drawn from both sides, and the
-    # rim is what shows its thickness; a second skin would double the plates for what is never seen)
-    for o, rim_only in ((plates, True), (helmet, True)):
-        so = o.modifiers.new('thick', 'SOLIDIFY')
-        so.thickness = SPEC['plates']['thickness']
-        so.offset = -1
-        so.use_rim = True
-        so.use_rim_only = rim_only
-        so.use_even_offset = True
-        so.use_quality_normals = True
-        # (the rim's two edges are square; a plate's own creases are under 60°: the rim alone is bevelled)
-        bv = o.modifiers.new('edge', 'BEVEL')
-        bv.width = SPEC['plates']['bevel']
-        bv.segments = 1
-        bv.limit_method = 'ANGLE'
-        bv.angle_limit = math.radians(60)
-        # (the armature after the shape: the modifiers are applied, the skin kept)
-        for m in list(o.modifiers):
-            if m.type == 'ARMATURE':
-                o.modifiers.move(o.modifiers.find(m.name), len(o.modifiers) - 1)
-        bpy.context.view_layer.objects.active = o
-        for name in [m.name for m in o.modifiers if m.type != 'ARMATURE']:
-            bpy.ops.object.modifier_apply(modifier=name)
-            if os.environ.get('TROOPER_DEBUG'):
-                print('APPLIED', o.name, name, sum(len(p.vertices) - 2 for p in o.data.polygons), flush=True)
-    said['helmet_triangles'] = {'before': before, 'after': sum(len(p.vertices) - 2 for p in helmet.data.polygons)}
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in (ob, plates, helmet):
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.join()
-
-    # ── 5. plastic and the rest, each of the game's materials in two ──
+    plates = split_off(ob, lambda p: tag[p.index].value)
+    so = plates.modifiers.new('thick', 'SOLIDIFY')
+    so.thickness = SPEC['plates']['thickness']
+    so.offset = -1
+    so.use_rim = True
+    so.use_rim_only = True
+    so.use_even_offset = True
+    so.use_quality_normals = True
+    # (the rim's two edges are square; a plate's own creases are under 60°: the rim alone is bevelled)
+    bv = plates.modifiers.new('edge', 'BEVEL')
+    bv.width = SPEC['plates']['bevel']
+    bv.segments = 1
+    bv.limit_method = 'ANGLE'
+    bv.angle_limit = math.radians(60)
+    apply_all(plates)
+    # ── 5. plastic and the rest: the plates wear a plastic copy of their game material (a clear coat), on its maps ──
+    plastic_of = {}
+    for o in (plates,):
+        slots = o.data.materials
+        for p in o.data.polygons:
+            base = slots[p.material_index]
+            if base is None or base.name.endswith('_Plastic') or base.name in ('Lens_Glass', 'Recess_Dark'):
+                continue
+            if base.name not in plastic_of:
+                plastic_of[base.name] = bpy.data.materials.new(base.name + '_Plastic')
+            want = plastic_of[base.name]
+            if slots.find(want.name) < 0:
+                slots.append(want)
+            p.material_index = slots.find(want.name)
+    join(ob, [plates])
     me = ob.data
-    tag = me.attributes['plastic'].data
-    coat = {}
-    for i, name in enumerate(mats):
-        m = bpy.data.materials.new(name + '_Plastic')
-        me.materials.append(m)
-        coat[i] = len(me.materials) - 1
-    for p in me.polygons:
-        if tag[p.index].value and p.material_index in coat:
-            p.material_index = coat[p.material_index]
     said['triangles'] = sum(len(p.vertices) - 2 for p in me.polygons)
+    per = {}
+    for p in me.polygons:
+        k = me.materials[p.material_index].name
+        per[k] = per.get(k, 0) + len(p.vertices) - 2
+    said['by_material'] = per
     said['over_budget'] = said['triangles'] > SPEC['budget']
     zs = [ob.matrix_world @ v.co for v in me.vertices]
     said['height_m'] = round(max(z.z for z in zs) - min(z.z for z in zs), 3)
     said['joints'] = len(arm.data.bones)
-    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_skins=True, export_animations=False, export_yup=True, export_materials='PLACEHOLDER', export_attributes=False)
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_skins=True, export_animations=False, export_yup=True, export_materials='EXPORT', export_image_format='NONE', export_attributes=False)
     print('BUILD ' + json.dumps(said), flush=True)
 
 
