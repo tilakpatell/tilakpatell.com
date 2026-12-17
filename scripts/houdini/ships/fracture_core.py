@@ -252,7 +252,8 @@ class Houdini:
         return out
 
     def reduce_to(self, geo, count):
-        """Reduced to about `count` triangles, its boundaries (the tears) weighted to stay where they are."""
+        """Reduced to about `count` triangles, the tears' points locked: weighting alone let a small
+        stub's whole tear collapse, and a tear with no rim left builds no inside."""
         if len(geo.prims()) == 0:
             return geo
         s = self.stash(geo)
@@ -261,6 +262,7 @@ class Houdini:
         r.parm('target').set('poly_count')
         r.parm('finalcount').set(int(count))
         r.parm('boundaryweight').set(8.0)
+        r.parm('hardfeaturepoints').set('@rim>0.99')
         out = self.cooked(r)
         s.destroy()
         return out
