@@ -133,7 +133,12 @@ export function scenes({ browser, screen, quality, base }) {
         () => false,
       );
       if (!ok) s.skipped = 'no battle at the helm';
-      await s.page.evaluate(() => window.__imperialTour.target?.());
+      await s.page.evaluate(() => {
+        const t = window.__imperialTour;
+        t.target?.();
+        t.attack?.('broadside'); // (an attack ordered, so its seconds count down at the helm)
+      });
+      await s.page.keyboard.down('KeyW'); // (and the engines up: a ship in a fight is under way)
       await s.page.waitForTimeout(2000);
       return s;
     },

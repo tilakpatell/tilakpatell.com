@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // What the fight's HUD costs a frame, measured in a browser with the HUD as it is and then put away three ways, so
 // the share of each part is known: `none` (every HUD element display: none and the scene's sight layer off),
 // `marks` (only the overlay's marks), `sight` (only the scene's sight layer). The variants take turns in blocks of
@@ -223,6 +223,8 @@ async function measure(name) {
     await ctx.close();
     return row;
   }
+  // how many elements the HUD's roots match here: a scene that measures nothing must not be a selector that missed
+  row.roots = await page.evaluate((sel) => document.querySelectorAll(sel).length, HUD);
   // `--commits-only`: the HUD as it is, the React commits alone (a short pass)
   if (args['commits-only']) {
     await page.evaluate(async (n) => {
