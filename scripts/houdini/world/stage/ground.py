@@ -276,6 +276,43 @@ def write(master, place, version=None):
     return path, bound
 
 
+FINEST_DISPLACED = 0.25   # m: a mesh finer than this is not displaced again (NEWS, 17 Dec 11:56)
+
+
+def write_cuts(master, place, version=None):
+    """{stage version}/cuts.usda: the displacement of every close patch whose mesh is already
+    finer than FINEST_DISPLACED is cut, whoever binds the land; the patch keeps its look."""
+    import json
+    import assemble
+    lay = Sdf.Layer.CreateAnonymous('cuts.usda')
+    lay.defaultPrim = 'World'
+    cut = []
+    for p in patches(master, place):
+        if not p['fits']:
+            continue
+        gj = os.path.join(os.path.dirname(p['file']), 'ground.json')
+        g = json.load(open(gj)) if os.path.exists(gj) else {}
+        cell = float(g.get('meshCellM') or 0.02)
+        if cell >= FINEST_DISPLACED:
+            continue
+        shot = g.get('shot') or os.path.basename(os.path.dirname(p['file']))
+        for anc in ('/World', '/World/Looks', '/World/Ground'):
+            Sdf.CreatePrimInLayer(lay, anc).specifier = Sdf.SpecifierOver
+        look = Sdf.CreatePrimInLayer(lay, f'/World/Looks/ground_{shot}')
+        look.specifier = Sdf.SpecifierOver
+        for out in ('outputs:mtlx:displacement', 'outputs:displacement'):
+            Sdf.AttributeSpec(look, out, Sdf.ValueTypeNames.Token).connectionPathList.ClearEditsAndMakeExplicit()
+        mesh = Sdf.CreatePrimInLayer(lay, f'/World/Ground/{shot}')
+        mesh.specifier = Sdf.SpecifierOver
+        Sdf.AttributeSpec(mesh, 'primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int).default = 0
+        cut.append(f'{shot} ({cell} m)')
+    path = os.path.join(master, *assemble.stage_dir(place, version).split('/'), 'cuts.usda')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    lay.Export(path + '.new.usda')
+    os.replace(path + '.new.usda', path)
+    return path, cut
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
@@ -285,6 +322,8 @@ def main(argv=None):
     for p in patches(a.master, a.place):
         print(f'patch {os.path.basename(p["file"])}: heights {p["heights"][0]:.1f}..{p["heights"][1]:.1f}, '
               f'land {p["land"] if p["land"] is None else round(p["land"], 1)}: {"on the land" if p["fits"] else "not on this land, left out"}')
+    cpath, cut = write_cuts(a.master, a.place, a.version)
+    print(cpath, 'displacement cut on', ', '.join(cut) or 'nothing')
     path, bound = write(a.master, a.place, a.version)
     print(path, f'bound {bound:.4f} m, walls bound: {len(land_walls(a.master, a.place))}')
 

@@ -84,8 +84,12 @@ def main(argv=None):
         print(f'{shot:7s} person at east {e:.1f} north {n:.1f}, ground {rows[-1][3]:.2f} m')
     p = os.path.join(a.master, 'life', 'scale', f'stand_{a.place}.usda')
     os.makedirs(os.path.dirname(p), exist_ok=True)
+    # the Tusken from the models lane's generation, a test stand-in (tusken_standin.py), until a
+    # published person; else the grey 1.8 m figure
+    figure = 'tusken_test_standin.usd' if os.path.exists(os.path.join(os.path.dirname(p), 'tusken_test_standin.usd')) else 'person.usd'
+    print(f'figure: {figure}')
     with open(p + '.new', 'w', newline='\n') as f:
-        f.write(stand_usda(rows))
+        f.write(stand_usda(rows, figure))
     os.replace(p + '.new', p)
     print(p)
 

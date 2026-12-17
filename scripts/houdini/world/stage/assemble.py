@@ -26,6 +26,8 @@ PARTS = [
     ('scale', 'life/scale/stand_{place}.usda', []),
     # wear, dust and streaks over every real material: above surfaces, walls and town
     ('weathering', 'weathering/out/*.usd*', []),
+    # the stage's own cuts: no displacement on a close patch already finer than 0.25 m (ground.py)
+    ('cuts', '{sdir}/cuts.usda', []),
     # the real materials laid on the land by its masks (ground.py); never a flat stand-in colour
     ('surfaces-binding', 'surfaces/binding_{place}.usd', ['{ground}']),
     ('ground-patches', '{patches}/*/ground_*.usdc', []),   # 40 m of 2 cm ground by each low camera

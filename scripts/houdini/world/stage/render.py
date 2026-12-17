@@ -424,6 +424,15 @@ def main(argv=None):
     crop = tuple(float(v) for v in a.crop.split(',')) if a.crop else None
 
     layers = assemble.publish(a.master, a.place, a.stage)       # the stage (its version folder), always whole
+    for part, rel, kind in layers:
+        # stones carried from an older land are made again from placement's file as it is now (NEWS 16:39)
+        if part == 'placement' and rel.endswith('placed_carried.usdc'):
+            import carry
+            src = os.path.join(a.master, 'placement', 'mouth.usd')
+            dst = os.path.join(a.master, *rel.split('/'))
+            if not os.path.exists(dst) or os.path.getmtime(dst) < max(os.path.getmtime(src), os.path.getmtime(carry.__file__)):
+                LOG('carrying placement/mouth.usd onto this land again: it changed since the carried layer was made')
+                carry.main(['--master', a.master, '--from', 'mouth', '--to', a.place] + (['--version', str(a.stage)] if a.stage else []))
     if a.no_person:
         layers = [l for l in layers if l[0] != 'scale']
     if a.off:
@@ -462,6 +471,13 @@ def main(argv=None):
                             '--pixel-samples', str(spp), '--frame', '1', '--frame-count', '1',
                             '--output', os.path.join(out, stem + '.exr'), '--verbose', '2',
                             '--make-output-path', layer]))
+    # every visible thing has a real look, every texture resolves, no stale .rat: else no frame
+    import looks
+    faults, removed = looks.check(os.path.join(out, 'render.usda'), log=LOG)
+    with open(os.path.join(out, 'looks.json'), 'w') as f:
+        json.dump(dict(faults=faults, staleRatRemoved=removed), f, indent=1)
+    if faults:
+        raise SystemExit(f'{name}: not rendered, {len(faults)} look faults (looks.json):\n  ' + '\n  '.join(faults[:20]))
     exr = os.path.join(out, 'frame.exr')
     cmd = cmds[0][1]
     pixels = w * h * (crop[2] ** 2 * w / h if crop else 1) * len(runs)

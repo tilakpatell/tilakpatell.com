@@ -24,6 +24,24 @@ Every part publishes into the shared working folder on the desktop (`C:\Users\ti
 
 **The region under the tile.** The 24 km region stand-in has a hole where the land lane’s 2 km tile is, so it never roofs the low cameras: an earlier region, sunk only 3 m, stood 35 to 90 m above the `walk`, `ground` and `wall` eyes where the two lands disagreed. `standin.py` checks that no region vertex lies within 30 m of a camera.
 
+## A new land: its own stage version
+
+When the land lane publishes a new version beside the old one (`land/mouth-v2`), everything that stands on the old land keeps working: nothing others read changes under them (PLAN, 17 December). So a land version gets a stage version of its own, in a folder:
+
+```
+hython cameras.py --place mouth-v2       # stage/v2/cameras.usda, eyes on the new heights
+hython scale.py --place mouth-v2         # life/scale/stand_mouth-v2.usda, the people on the new drawn ground
+hython ground.py --place mouth-v2        # stage/v2/ground.usda, the real ground on the new land
+hython carry.py --from mouth --to mouth-v2   # stage/v2/placed_carried.usdc (below)
+hython render.py walk morning --place mouth-v2 --label land2   # assembles stage/v2/tatooine.usda, renders
+python assemble.py --swap 2              # publish: stage/tatooine.usda points at v2
+```
+
+- **A version folder, then a pointer.** `assemble.py --place mouth-v2` writes `stage/v2/tatooine.usda` and `stage/v2/layers.json`, with paths from that folder. Its close patches come from `surfaces/ground-v2/`. The shared `stage/tatooine.usda` does not change until `--swap 2`, run once the gate frame is right: it keeps the stage as it stood as `stage/v1/`, turns `stage/tatooine.usda` into a one-line pointer at `v2/tatooine.usda`, writes `stage/current.json`, and marks `stage/v2/PUBLISHED`. A published version is never written again; a part published after it goes into `stage/v3` (`--stage 3`).
+- **Stones carried from the old land** (`carry.py`), a stand-in until placement sets them on the new one. Each stone moves up or down by how far the ground under it moved: the close patch where it reaches, the land beyond, on both lands. Where the land's own move differs by more than 5 cm across a metre (its shape changed, about 3° of new slope), or is over 40 m, or the new ground is unknown, the stone is hidden. The shape is read on the land alone: the first try read it on the patches too and hid 76% of the stones, every boulder by the cameras with them, because two patches' millimetre relief differs grain by grain. The layer sublayers placement's file and writes only `positions` and `invisibleIds` over it. It leaves the stage as soon as `placement/mouth-v2.usd` exists.
+- **The people for scale stand on the drawn ground** (the close patch where it reaches), not the 1 m land: the patch stands up to 37 cm off the raster (NEWS, 17 December).
+- **No displacement on a mesh already finer than 0.25 m.** The close patches are 2 cm meshes and the land's wall meshes 0.2 m; diced again by Karma they filled the card's 32 GB (black frames, `cudaErrorMemoryAllocation`). Their displacement is cut in the stage; detail below the mesh needs a normal map from the surfaces lane.
+
 ## The real ground on the land
 
 `ground.py` (hython) lays `desert_pavement`, `wash_sand_rippled` and `limestone_cap` on the land by the land lane’s masks, which `land.usd` carries as vertex primvars (`sand`, `silt`, `gravel`, `pavement`, `rock`, `ledge`, `talus` and others). It copies each surface’s own texture nodes out of `surfaces.usda`, renamed, so it follows whatever the surfaces lane publishes, and blends them on their inputs, never as finished surfaces:
@@ -103,7 +121,8 @@ There is no automatic exposure and no ACES view any more. Until 17 December each
 | file | does | tested by |
 | --- | --- | --- |
 | `frame.py` | the shared frame as plain maths: region to USD, the sun, look-at, lens | `test_frame.py` |
-| `assemble.py` | the stage and `layers.json` | `test_assemble.py` |
+| `assemble.py` | the stage and `layers.json`, a stage version per land, the pointer swap | `test_assemble.py` |
+| `carry.py` | placement's stones carried onto a new land, a stand-in | `test_carry.py` |
 | `ground.py` | the real ground on the land, and the land sunk under the close patches | — |
 | `cameras.py` | `stage/cameras.usda` | `test_cameras.py` |
 | `scale.py`, `person.py` | the 1.8 m person in each shot | `test_scale.py` |

@@ -1,0 +1,82 @@
+"""The check before a frame is rendered: every visible thing has a real look.
+
+    hython looks.py RENDER_DIR/render.usda
+
+A frame fails before husk starts when any rendered prim has no bound material, a texture
+path does not resolve to a file, or a material's base colour is a plain grey constant
+(clay: the owner, 17 December, "Where's the color"). A Karma .rat cache older than its
+texture is removed, since Karma would go on reading the old picture (NEWS, 11:09 and 16:39).
+
+Tested by test_looks.py (the clay rule).
+"""
+import os
+import sys
+
+GREY_SAT = 0.05      # a constant base colour this close to grey is clay
+
+
+def saturation(rgb):
+    hi, lo = max(rgb), min(rgb)
+    return (hi - lo) / hi if hi > 1e-6 else 0.0
+
+
+def check(stage_path, log=print):
+    """(faults, stale .rat files removed)."""
+    from pxr import Usd, UsdGeom, UsdShade
+    st = Usd.Stage.Open(stage_path)
+    faults, mats = [], {}
+    for p in st.Traverse():
+        if not (p.IsA(UsdGeom.Gprim)):
+            continue
+        im = UsdGeom.Imageable(p)
+        if im.ComputeVisibility() == 'invisible' or im.ComputePurpose() in ('proxy', 'guide'):
+            continue
+        m, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial()
+        if not m:
+            faults.append(f'no material: {p.GetPath()}')
+            continue
+        mats.setdefault(str(m.GetPath()), m)
+    for path, m in mats.items():
+        sh = None
+        for ctx in ('mtlx', 'karma', ''):
+            sh = m.ComputeSurfaceSource(ctx)[0]
+            if sh:
+                break
+        if not sh:
+            faults.append(f'no surface shader: {path}')
+            continue
+        bc = sh.GetInput('base_color') or sh.GetInput('diffuseColor')
+        if bc and not bc.HasConnectedSource():
+            v = bc.Get()
+            if v is not None and saturation(tuple(v)) < GREY_SAT:
+                faults.append(f'clay (plain grey base colour {tuple(round(float(c), 3) for c in v)}): {path}')
+    removed = []
+    for p in st.Traverse():
+        if p.GetTypeName() != 'Shader':
+            continue
+        for i in UsdShade.Shader(p).GetInputs():
+            if i.GetBaseName() != 'file':
+                continue
+            v = i.Get()
+            if v is None or not v.path:
+                continue
+            rp = v.resolvedPath
+            if not rp or not os.path.exists(rp):
+                faults.append(f'texture does not resolve: {v.path} ({p.GetPath()})')
+                continue
+            rat = rp + '.rat'
+            if os.path.exists(rat) and os.path.getmtime(rat) < os.path.getmtime(rp):
+                try:
+                    os.remove(rat)
+                    removed.append(rat)
+                except OSError as e:
+                    faults.append(f'stale .rat that could not be removed: {rat} ({e})')
+    for r in removed:
+        log(f'removed a stale .rat, older than its texture: {r}')
+    return sorted(set(faults)), removed
+
+
+if __name__ == '__main__':
+    f, _ = check(sys.argv[1])
+    print('\n'.join(f) or 'every visible thing has a real look')
+    sys.exit(1 if f else 0)

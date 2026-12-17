@@ -24,9 +24,10 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-MAX_TILT = 0.03     # m of change in the move across 1 m: about 1.7 degrees of new slope
+MAX_TILT = 0.05     # m of change in the land's move across 1 m: about 3 degrees of new slope
 MAX_MOVE = 40.0     # m: a floor lifted by more than this is not the same floor
-PROBE = 0.5         # m each side of the stone where the move is read again
+RESTS = (-0.6, 0.25)  # m from the old ground a stone's origin may lie and still have rested on it (sunk, or proud)
+PROBE = 1.0         # m each side of the stone where the land's move is read again (one land sample)
 
 
 class Ground:
@@ -69,26 +70,36 @@ class Ground:
         out[ok] = (h00 * (1 - fu) + h01 * fu) * (1 - fv) + (h10 * (1 - fu) + h11 * fu) * fv
         return out
 
-    def __call__(self, east, north):
+    def __call__(self, east, north, land_only=False):
         east, north = np.asarray(east, float), np.asarray(north, float)
         h = np.full(east.shape, np.nan)
         for x0, z0, size, a in self.tiles:
             v = self.bilinear(a, x0, z0, size, east, north)
             h = np.where(np.isnan(h), v, h)
+        if land_only:
+            return h
         for x0, z0, size, a in self.patches:
             v = self.bilinear(a, x0, z0, size, east, north)
             h = np.where(np.isnan(v), h, v)
         return h
 
 
-def carry(east, north, old, new):
-    """(the move in metres, kept) for stones at (east, north), grounds old and new."""
-    d = lambda e, n: new(e, n) - old(e, n)
-    move = d(east, north)
-    tilt = np.zeros_like(move)
+def carry(east, north, old, new, y=None):
+    """(the move in metres, kept) for stones at (east, north), grounds old and new. With the
+    stones' heights y, a stone that did not rest on the old ground either (more than RESTS
+    above it or below it: set on another land) is hidden too."""
+    # the stone follows the drawn ground (the patch where it reaches); whether the shape changed is read
+    # on the land alone, since two patches' millimetre relief differs grain by grain and says nothing of it
+    move = new(east, north) - old(east, north)
+    land = lambda e, n: new(e, n, land_only=True) - old(e, n, land_only=True)
+    centre = land(east, north)
+    tilt = np.where(np.isfinite(centre), 0.0, np.nan)
     for de, dn in ((PROBE, 0), (-PROBE, 0), (0, PROBE), (0, -PROBE)):
-        tilt = np.maximum(tilt, np.abs(d(east + de, north + dn) - move) / PROBE)
+        tilt = np.maximum(tilt, np.abs(land(east + de, north + dn) - centre) / PROBE)
     kept = np.isfinite(move) & np.isfinite(tilt) & (tilt <= MAX_TILT) & (np.abs(move) <= MAX_MOVE)
+    if y is not None:
+        rest = np.asarray(y, float) - old(east, north)
+        kept &= np.isfinite(rest) & (rest >= RESTS[0]) & (rest <= RESTS[1])
     return np.where(np.isfinite(move), move, 0.0), kept
 
 
@@ -120,7 +131,7 @@ def main(argv=None):
         pos = np.asarray(pi.GetPositionsAttr().Get(), dtype=np.float64)
         if pos.size == 0:
             continue
-        move, kept = carry(pos[:, 0], -pos[:, 2], old, new)
+        move, kept = carry(pos[:, 0], -pos[:, 2], old, new, pos[:, 1])
         pos[:, 1] += move
         for anc in p.GetPath().GetPrefixes():
             spec = Sdf.CreatePrimInLayer(lay, anc)
@@ -136,7 +147,7 @@ def main(argv=None):
         print(p.GetName(), report[p.GetName()], flush=True)
     lay.customLayerData = {'tat': {'what': f'placement/{a.src}.usd carried onto land {a.dst} by carry.py: a stand-in until placement/{a.dst}.usd',
                                    'source': os.path.relpath(src_usd, m).replace('\\', '/'),
-                                   'sourceModified': os.path.getmtime(src_usd), 'maxTiltMPerM': MAX_TILT, 'report': report}}
+                                   'sourceModified': os.path.getmtime(src_usd), 'maxTiltMPerM': MAX_TILT, 'report': json.dumps(report)}}
     lay.Export(out + '.new.usdc')
     os.replace(out + '.new.usdc', out)
     with open(os.path.join(sdir, 'placed_carried.json'), 'w') as f:
