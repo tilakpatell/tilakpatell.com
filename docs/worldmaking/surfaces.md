@@ -1,5 +1,7 @@
 # Surfaces: what the ground and the rock are made of
 
+Part of [making a world](README.md). Held by `tat-surfaces`, who writes it as the work is done.
+
 How a planet’s surfaces are made so they hold up at 3840 x 2160 and 100 % beside a photograph: each surface is grown or built at its true size, with true depth at every scale, then judged on a test rig before it goes on the land. Tatooine is the worked example; another planet copies `scripts/houdini/world/recipes/tatooine/surfaces.json` and changes its numbers, not the code.
 
 ## The pieces

@@ -19,7 +19,7 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
+// buildPlanet(u, T, { sun, tier, key, renderer, prepare }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
 // orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids (heldSolids.js)
 
 import * as THREE from 'three';
@@ -54,7 +54,6 @@ import { BANDS, DUST_OPACITY } from './ringPass';
 import { infinityStones } from './infinityStones';
 import { heldBalls } from './heldSolids';
 import { buildHomeBay } from './homeBay';
-import { ownBay } from './places/homeBays';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -1217,7 +1216,7 @@ export { orbitSolids } from './heldSolids';
 // the ship, given back to a world still in its own star's light (universe/keyShade.js).
 // (its air's sun by luminance: the shell's own white sun, atmosphere.js's, at a share of 1)
 const AIR_SUN = 1.2;
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, orientation = null, share = null, fix = null } = {}) {
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, orientation = null, share = null, fix = null, renderer = null, prepare = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1262,13 +1261,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // (`lit`: lit by its own star, below; said before its builder runs, for one that draws its own light: rmWorlds.js)
   const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [], lit: Boolean(key) && !core };
   const sphere = body.geometry;
-  // (a station with its own hangar is that hangar, built by homeHull.js below: no old body over it)
-  if (!(core && ownBay(u.id))) BUILDERS[u.id]?.(p, { u, T, tier });
-  else p.body.visible = false;
-  // a home station's landing bay, under it, turned toward you as it is, or its own hangar as the station (homeBay.js,
-  // homeHull.js; places/homeBays.js)
+  BUILDERS[u.id]?.(p, { u, T, tier });
+  // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
   if (core && typeof document !== 'undefined') {
-    p.bay = buildHomeBay(p, u, { tier });
+    p.bay = buildHomeBay(p, u, { tier, renderer, prepare });
     p.tick.push((t, camera) => p.bay.tick(t, camera));
   }
 

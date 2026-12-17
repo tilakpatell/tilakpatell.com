@@ -184,6 +184,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
   const clusterEl = () => {
     const attrs = new Set();
     const vars = new Map();
+    const vals = new Map();
     return {
       textContent: '',
       hidden: false,
@@ -191,6 +192,9 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
       style: { setProperty: (k, v) => vars.set(k, v), getPropertyValue: (k) => vars.get(k) ?? '' },
       toggleAttribute: (n, on) => (on ? attrs.add(n) : attrs.delete(n)),
       hasAttribute: (n) => attrs.has(n),
+      setAttribute: (n, v) => vals.set(n, String(v)),
+      getAttribute: (n) => vals.get(n) ?? null,
+      sets: () => vals.size,
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
@@ -262,6 +266,41 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(root.querySelector('.fc-speed-n').textContent).toBe('SPD 60');
     expect(root.querySelector('.fc-kills-n').textContent).toBe('3');
   });
+  it('marks the fight’s one state on the cluster and the overlay, written only when it changes', () => {
+    let now = 0;
+    const root = clusterDom();
+    const hud = createFlightHud({ distText, clock: () => now });
+    const overlay = mapOverlay(root);
+    const frame = createFrame();
+    const place = (o) => hud.place(overlay, fv(frame, o));
+    place();
+    expect([root.getAttribute('data-state'), overlay.getAttribute('data-state')]).toEqual(['calm', 'calm']);
+    now = 16;
+    place();
+    expect(hud.writes).toBe(0); // (the same state, and the same of all else: nothing written this frame)
+    frame.reticle.hit = true; // (a shot of yours lands)
+    now = 32;
+    place();
+    expect([root.getAttribute('data-state'), overlay.getAttribute('data-state')]).toEqual(['fight', 'fight']);
+    frame.reticle.hit = false;
+    frame.incoming.on = true; // (and a missile on you)
+    now = 48;
+    place();
+    expect(root.getAttribute('data-state')).toBe('critical');
+    frame.incoming.on = false;
+    frame.damage = { engines: 1, wings: 0.2, guns: 1, shields: 1 }; // (a system out: under the lamps' red line)
+    now = 64;
+    place();
+    expect(root.getAttribute('data-state')).toBe('critical');
+    frame.damage = { engines: 1, wings: 0.3, guns: 1, shields: 1 };
+    now = 80;
+    place();
+    expect(root.getAttribute('data-state')).toBe('fight');
+    now = 80 + 6000 + 2000 + 1;
+    place();
+    expect(root.getAttribute('data-state')).toBe('calm');
+  });
+
   it('flags low shields and the boost', () => {
     const { root, place } = setUpCluster();
     place({ shield: 20, low: true, boosting: true });
@@ -323,6 +362,41 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(root.querySelector('.fc-target-hp').hasAttribute('data-on')).toBe(true);
     place();
     expect(root.querySelector('.fc-target').hasAttribute('data-on')).toBe(false);
+  });
+  // (the HUD's cost, combat UI: a part the sheet hides is not written; the quiet HUD hides the target's card, whose
+  // range the lock's tag already says, and writing both set the browser's style work going twice a frame)
+  it('writes nothing to the target’s card while the quiet HUD hides it, and the card whole once it shows', () => {
+    const classes = new Set(['fc', 'fc-quiet']);
+    const { root, place } = setUpCluster();
+    root.classList = { contains: (c) => classes.has(c) };
+    const card = root.querySelector('.fc-target');
+    const dist = root.querySelector('.fc-target-dist');
+    const lock = (d) => ({ name: 'TIE Fighter', dist: d, tough: false, hp: 0, side: 'foe' });
+    place({ lock: lock(14.2) });
+    place({ lock: lock(12.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent, place({ lock: lock(12.1) })]).toEqual([false, '', 0]);
+    classes.add('fc-foot'); // (on foot the card shows, quiet or not)
+    place({ lock: lock(12.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent]).toEqual([true, '12']);
+    classes.delete('fc-foot');
+    place({ lock: lock(9.1) });
+    classes.delete('fc-quiet');
+    place({ lock: lock(9.1) });
+    expect([card.hasAttribute('data-on'), dist.textContent, root.querySelector('.fc-target-name').textContent]).toEqual([true, '9.1', 'TIE Fighter']);
+  });
+  it('makes a range’s words once when the lock and the card say the same range', () => {
+    let made = 0;
+    const counted = (d) => (made++, distText(d));
+    const root = clusterDom();
+    const hud = createFlightHud({ distText: counted });
+    const lockDist = clusterEl();
+    const marks = { '.universe-lock': clusterEl(), '.universe-lock-dist': lockDist };
+    const overlay = { ...clusterEl(), parentElement: root, querySelector: (c) => marks[c] ?? null, querySelectorAll: () => [] };
+    const frame = Object.assign(createFrame(), { rect: { x: 0, y: 0, w: 1440, h: 900 } });
+    Object.assign(frame.lock, { on: true, x: 700, y: 400, r: 40, name: 'TIE', dist: 12.3, text: null, tough: null });
+    fv(frame, { lock: { name: 'TIE', dist: 12.3, tough: false, hp: 0 } });
+    hud.place(overlay, frame);
+    expect([made, lockDist.textContent, root.querySelector('.fc-target-dist').textContent]).toEqual([1, '12', '12']);
   });
   it('writes the primary line, with no rack under it', () => {
     const { root, place } = setUpCluster();

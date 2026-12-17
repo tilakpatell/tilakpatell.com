@@ -13,7 +13,7 @@ vi.mock('./homeDress', async (real) => ({
   createHomeDress: () => ({ root: new THREE.Group(), shows() {}, ready: kit.ready ?? Promise.resolve(), update() {}, dispose() {}, part: () => null }),
 }));
 
-const home = { id: 'experience', name: 'Experience', size: 'middle', seed: 7, type: 'home', home: 'experience', family: 'own', sells: [], colour: '#ff9a3c' };
+const home = { id: 'contact', name: 'Contact', size: 'middle', seed: 7, type: 'home', home: 'contact', family: 'own', sells: [], colour: '#ff9a3c' };
 const mouth = { at: [40, 3, -5], face: [1, 0, 0], r: 1.5 };
 const ship = { x: 60, y: 3, z: -5, heading: Math.PI / 2, pitch: 0, bank: 0, speed: 0.5 };
 const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };

@@ -1,3 +1,4 @@
+import { SOLAR_BODIES } from './solarSystem';
 import { describe, expect, it } from 'vitest';
 import { LEADS, SIDES, boxAt, placeLabels } from './chartLabels';
 import { CHART_VIEWS, DESTINATIONS, chartAt, onChart } from './nav';
@@ -106,7 +107,10 @@ describe('placeLabels', () => {
     const items = chartItems('all', 760);
     const at = placeLabels(items, { size: 760, measure, height: H });
     const off = new Set(items.filter((it) => at.get(it.id).off).map((it) => it.id));
-    expect([...off].filter((id) => !NEIGHBOURHOOD_OF[id] && id !== 'rmportal')).toEqual([]);
+    // (every hand-made place is named; the Sun's own planets may give way and be named on hover: the chart is top-down,
+    // and the ecliptic's tilt onto the map, 60.2° about its z, draws the outer ones in toward the Core's names)
+    const solar = new Set(SOLAR_BODIES.map((b) => b.id));
+    expect([...off].filter((id) => !NEIGHBOURHOOD_OF[id] && id !== 'rmportal' && !solar.has(id))).toEqual([]);
     for (const n of NEIGHBOURHOODS) expect([...Object.keys(n.members), ...Object.keys(n.landmarks)].some((id) => !off.has(id)), n.id).toBe(true);
   });
 });
