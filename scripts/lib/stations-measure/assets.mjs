@@ -126,7 +126,7 @@ export async function readAssets(root, { homeThingsOf, bodies }) {
   if (existsSync(derelict)) never.push({ file: 'models/universe/props/derelict.lo.glb', bytes: statSync(derelict).size, why: 'named only in src/lib/three/lighterCuts.js:25; no derelict.glb and no loader' });
   for (const k of ['bush', 'connector', 'grass', 'planet', 'plant', 'ramp', 'stairs', 'mech_barbarathebee', 'mech_fernandotheflamingo', 'mech_finnthefrog', 'mech_raetheredpanda']) {
     const p = pub(`public/kit/space/${k}.glb`);
-    if (existsSync(p)) never.push({ file: `kit/space/${k}.glb`, bytes: statSync(p).size, why: 'listed in kit/space/index.json; no loader builds its URL (homeCast.js loads astronaut_<id> alone; rickmorty/pack.js and expanse/flight/pack.js name others)' });
+    if (existsSync(p)) never.push({ file: `kit/space/${k}.glb`, bytes: statSync(p).size, why: 'listed in kit/space/index.json; no loader builds its URL (homeCast.js loads astronaut_<id> alone; rickmorty/pack.js and the expanse’s pack name others)' });
   }
   return {
     code,
