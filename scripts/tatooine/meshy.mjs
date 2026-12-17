@@ -278,7 +278,7 @@ const steps = {
       console.log(`fetch  ${n}`);
       const entry = await pack(raw, n, m);
       await record(n, { ...entry, from: 'meshy', made: m.ref ? `lifted from a still (${m.ref.replace(/\.jpg$/, '')})` : 'drawn from words' });
-      credits[`tatooine/${n}`] = creditLine(n, s[n].model);
+      credits[`meshy/tatooine/${n}`] = creditLine(n, s[n].model);
       await writeFile(CREDITS, `${JSON.stringify(credits, null, 2)}\n`);
     }
   },
@@ -298,7 +298,10 @@ const steps = {
   },
 };
 
-// the credit public/games/credits.json keeps for a model Meshy made, under `tatooine/<name>`
+// the credit public/games/credits.json keeps for a model Meshy made, under
+// `meshy/tatooine/<name>`: the key names the file's folder too, so it credits
+// models/tatooine/<name>.glb and no other world's <name>.glb
+// (scripts/ai-e2e/assets/credits.mjs)
 export function creditLine(name, id) {
   const m = MODELS[name];
   return {

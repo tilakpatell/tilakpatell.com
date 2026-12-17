@@ -11,7 +11,7 @@
 // them), with every material swapped for depth only; nothing in grove.js is
 // changed.
 //
-//   createWeatherCover(T, { size }) → { update(gl, v, scene) → cover | null, dispose() }
+//   createWeatherCover(T, { size }) → { update(gl, v, scenes) → cover | null, dispose() }   (scenes: the grove's and the rocks')
 //   cover: { map (depth texture), rot (vec4: the weather's east/across to the grove's two axes),
 //            top (m over the datum where depth 0 lies), span (m from top to depth 1), half (m) }
 //   coverFrame(patch, eye) → { rot, ex, ez }   the 2 × 2 turn from the weather's frame to the grove's
@@ -55,21 +55,29 @@ export function createWeatherCover(T,{size=256}={}){
   const depth=new T.MeshDepthMaterial()
   let frame=0,cover=null
   return {
-    update(gl,v,scene){
-      if(!scene)return null
+    // scenes: one scene or a list (the grove's, the rocks'), each in the same patch frame; null ones skipped.
+    // A transparent mesh (the rocks' contact shadows) and a hidden one (an empty pool) cast nothing.
+    update(gl,v,scenes){
+      const list=(Array.isArray(scenes)?scenes:[scenes]).filter(Boolean)
+      if(!list.length)return null
       const altitude=v.clearance*v.obj.r*1000
       const patch=terrainPatch(v)
-      // (the grove's frame: its ground under the camera at y 0 there, the camera at altitude)
+      // (the grove's frame, and the rocks', the same: their ground under the camera at y 0 there, the camera at altitude)
       const top=COVER.above
       if(cover&&frame++%COVER.every)return {...cover,rot:coverFrame(patch,v.eye).rot}
-      const prev=gl.getRenderTarget(),over=scene.overrideMaterial,auto=gl.autoClear
-      scene.overrideMaterial=depth
-      gl.autoClear=true
+      const prev=gl.getRenderTarget(),auto=gl.autoClear
       gl.setRenderTarget(target)
       gl.clear()
-      gl.render(scene,cam)
+      gl.autoClear=false
+      for(const scene of list){
+        const over=scene.overrideMaterial,hidden=[]
+        scene.traverse(o=>{if(o.isMesh&&o.visible&&o.material?.transparent){o.visible=false;hidden.push(o)}})
+        scene.overrideMaterial=depth
+        gl.render(scene,cam)
+        scene.overrideMaterial=over
+        for(const o of hidden)o.visible=true
+      }
       gl.setRenderTarget(prev)
-      scene.overrideMaterial=over
       gl.autoClear=auto
       cover={map:target.depthTexture,rot:coverFrame(patch,v.eye).rot,top:top-.1,span:COVER.above+COVER.below,half:COVER.half,altitude}
       return cover

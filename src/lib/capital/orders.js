@@ -28,13 +28,18 @@
 //   damage(ship, id, amount) → ship   a hit on one system (systems.js's hit)
 //   stepShip(ship, dt, now, { engines = effects' turn, crews = 2 } = {}) → ship   the helm toward the
 //     course on what is left of the engines, the bay's launch and landing on, every battery cooled, an
-//     attack whose time is up taken off `active`, and the crews' repairs
+//     attack whose time is up taken off `active`, and the crews' repairs (`ship.crews`, once an end
+//     has set them, over the scene's); a lost ship neither steers nor repairs
+//   endShip(ship, end) → ship   the engagement's end on the ship (./outcome.js's { how, why, t }), once:
+//     its orders refused by outcome.js's `refusal` from then on ('lost', 'ended'), its crews ENDS gives
+//   beginShip(ship) → ship   a new engagement: the end and its crews taken off, all else as it was
 
 import { createAttacks, ready } from './attacks';
 import { cool, canFire, fire, layoutFor } from './batteries';
 import { createBay, commandOf, land, launch, stepBay } from './hangar';
 import { helmFor, stepHelm } from './helm';
 import { createSystems, effectsOf, hit, repair } from './systems';
+import { ENDS, refusal } from './outcome';
 
 export const STATION_OF = Object.freeze({ course: 'command', target: 'command', attack: 'command', fire: 'gunnery', launch: 'hangar', land: 'hangar' });
 
@@ -54,12 +59,15 @@ export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
     active: {},
     systems: createSystems({ batteries: guns }),
     last: null,
+    lastAt: null,
+    end: null,
   };
 }
 
 export const allWorking = (ship) => ({ shields: true, bridge: true, turn: 1, thrust: 1, launches: true, sensors: 1, tractor: true, batteries: Object.keys(ship.batteries) });
 
-const done = (ship, o, patch) => ({ ship: { ...ship, ...patch, last: { type: o.type, by: o.by } }, ok: true, why: null });
+// (when the last order was given beside it: `lastAt`, so `last` itself stays { type, by })
+const done = (ship, o, patch, now) => ({ ship: { ...ship, ...patch, last: { type: o.type, by: o.by }, lastAt: now ?? null }, ok: true, why: null });
 const no = (ship, why) => ({ ship, ok: false, why });
 
 const effectsOfShip = (ship) => (ship.systems ? effectsOf(ship.systems) : allWorking(ship));
@@ -68,6 +76,8 @@ export const damage = (ship, id, amount) => ({ ...ship, systems: hit(ship.system
 
 export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = effects.launches !== false } = {}) {
   if (!o || !Object.hasOwn(STATION_OF, o.type)) return no(ship, 'type');
+  const ended = refusal(ship.end, o.type, now);
+  if (ended) return no(ship, ended);
   if (o.by === 'player') {
     // the player flies the fighter or stands at one station; the ship's own orders are the officer's then
     const out = commandOf(ship.bay) === 'ship';
@@ -76,27 +86,27 @@ export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = ef
   }
   switch (o.type) {
     case 'course':
-      return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } });
+      return done(ship, o, { course: { yaw: clamp(o.yaw, -1, 1), pitch: clamp(o.pitch, -1, 1), throttle: clamp(o.throttle, 0, 1) } }, now);
     case 'target':
-      return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null });
+      return done(ship, o, { target: o.id ?? null, targetPart: o.id != null ? (o.part ?? null) : null }, now);
     case 'launch': {
       const r = launch(ship.bay, now, { hangar });
-      return r.ok ? done(ship, o, { bay: r.bay }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { bay: r.bay }, now) : no(ship, r.why);
     }
     case 'land': {
       const r = land(ship.bay, now, o.mouth, o.fighter, { hangar });
-      return r.ok ? done(ship, o, { bay: r.bay }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { bay: r.bay }, now) : no(ship, r.why);
     }
     case 'fire': {
       const b = ship.batteries[o.battery];
       if (!b) return no(ship, 'battery');
       if (!(effects.batteries ?? []).includes(b.id)) return no(ship, 'out');
       const can = canFire(b, now, { target: o.target });
-      return can.ok ? done(ship, o, { batteries: { ...ship.batteries, [b.id]: fire(b, now) } }) : no(ship, can.why);
+      return can.ok ? done(ship, o, { batteries: { ...ship.batteries, [b.id]: fire(b, now) } }, now) : no(ship, can.why);
     }
     case 'attack': {
       const r = ready(ship.attacks, o.id, now, { effects, facts: { target: ship.target, ...o.facts } });
-      return r.ok ? done(ship, o, { attacks: r.attacks, active: { ...ship.active, [o.id]: r.ends } }) : no(ship, r.why);
+      return r.ok ? done(ship, o, { attacks: r.attacks, active: { ...ship.active, [o.id]: r.ends } }, now) : no(ship, r.why);
     }
     default:
       return no(ship, 'type');
@@ -107,6 +117,21 @@ export function stepShip(ship, dt, now, { engines = effectsOfShip(ship).turn, cr
   const batteries = {};
   for (const [id, b] of Object.entries(ship.batteries)) batteries[id] = cool(b, dt);
   const active = Object.fromEntries(Object.entries(ship.active ?? {}).filter(([, ends]) => now < ends));
-  const systems = ship.systems ? repair(ship.systems, dt, { crews }) : ship.systems;
-  return { ...ship, motion: stepHelm(ship.motion, ship.course, ship.helm, dt, { engines }), bay: stepBay(ship.bay, now), batteries, active, systems };
+  const lost = ship.end?.how === 'lost';
+  // (a lost ship drifts as she was: nobody is at the helm or the repairs)
+  const systems = ship.systems && !lost ? repair(ship.systems, dt, { crews: ship.crews ?? crews }) : ship.systems;
+  const motion = lost ? ship.motion : stepHelm(ship.motion, ship.course, ship.helm, dt, { engines });
+  return { ...ship, motion, bay: stepBay(ship.bay, now), batteries, active, systems };
+}
+
+export function beginShip(ship) {
+  if (!ship.end) return ship;
+  const rest = { ...ship, end: null };
+  delete rest.crews;
+  return rest;
+}
+
+export function endShip(ship, end) {
+  if (ship.end || !end || !Object.hasOwn(ENDS, end.how)) return ship;
+  return { ...ship, end: { how: end.how, why: end.why ?? null, t: end.t ?? 0 }, crews: ENDS[end.how].crews };
 }

@@ -1,7 +1,7 @@
 /* global window, document, location, performance */
 // One of the owner’s stations staged alone on the classic renderer
 // (scripts/station-check.mjs shoots it): the site’s conversion of his
-// reference station (src/components/universe/places/home/station/<id>/; &station=projects|home, Projects unless said),
+// reference station (src/components/universe/places/home/station/<id>/; &station=projects|home|experience, Projects unless said),
 // under the reference’s own post chain (its main.js’s buildComposer: a clamp,
 // GTAO, bloom, ACES, its grade) so a picture here is held against the
 // reference’s own render of the same view, and under the site’s (the map’s
@@ -9,7 +9,7 @@
 //   ?view=<a stop’s id: hangar|gpu|gameboy|devspace|oss|deck|ext, or a role’s>  or  @x,y,z,yaw,pitch  or  ^x,y,z,lx,ly,lz
 //     (an eye and what it looks at, as his stops are written)  or  %az,el,r
 //   &tier=low|mid|high|ultra  &w=&h=  &settle=<frames>  &tex=<texels>&deck=<texels> (the painted maps’ size, over the level’s)
-//   &station=projects|home  (a station but Projects has no stops of its own here: its views are @x,y,z,yaw,pitch)
+//   &station=projects|home|experience  (a station but Projects has no stops of its own here: its views are @x,y,z,yaw,pitch)
 //   &turn=1  the station turned half round and moved, as the dock stands it
 //   &tone=aces|film  &bloom=three|r170|off  &ao=on|off  &grade=on|off  &ship=<a GLB’s address>|none
 // window.__STATION__ = { ready, calls, triangles, textures, painted, ms, zone, heap }
@@ -32,6 +32,11 @@ import projects from '../../src/components/universe/places/home/station/projects
 const STATIONS = {
   projects: async () => ({ module: projects, models: {} }),
   home: async (tier) => ({ module: (await import('../../src/components/universe/places/home/station/home/station.js')).default, models: { statue: `/models/universe/home/home/bronze${tier === 'low' ? 'lo' : tier === 'mid' ? '' : 'hq'}.glb` } }),
+  experience: async (tier) => {
+    const cut = tier === 'low' ? 'lo' : tier === 'mid' ? '' : 'hq';
+    const m = (n) => `/models/universe/home/experience/m-${n}${cut}.glb`;
+    return { module: (await import('../../src/components/universe/places/home/station/experience/station.js')).default, models: { radar: m('radar'), phones: m('headphones'), turbine: m('engine') } };
+  },
 };
 
 const q = new URLSearchParams(location.search);

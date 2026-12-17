@@ -16,7 +16,7 @@ describe('the landmark tables', () => {
   it('gives each place a single source of landmarks, including generated kits', () => {
     let n = 0;
     for (const { id } of PLANETS) {
-      const spec = planetSpecOf(id);
+      const spec = planetSpecOf(id, { handMade: true });
       const built = new Set((spec.landmarks ?? []).map((l) => l.at));
       for (const poi of spec.pois) {
         const site = SITE_PLACES[id]?.[poi.id];

@@ -7363,16 +7363,6 @@
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "the patient monitor under review"
   },
-  "home-experience/spectrometer": {
-    "source": "https://sketchfab.com/3d-models/an-optical-spectrometer-1cb673f9f1044907a6261e4bb8a63464",
-    "id": "1cb673f9f1044907a6261e4bb8a63464",
-    "name": "An optical spectrometer, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "Virtual Museums of Małopolska"
-    ],
-    "license": "CC0 1.0 (public domain), http://creativecommons.org/publicdomain/zero/1.0/",
-    "as": "the spectrometer on the optical bench"
-  },
   "home-experience/scope": {
     "source": "https://sketchfab.com/3d-models/oscilloscope-u1602b-ad4ed966c87e43c0b2358577d2ba9f73",
     "id": "ad4ed966c87e43c0b2358577d2ba9f73",
@@ -7393,16 +7383,6 @@
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the inspection microscope"
   },
-  "home-experience/headphones": {
-    "source": "https://sketchfab.com/3d-models/headphones-free-model-by-oscar-creative-db92168ca39541939d0110e64a37f92e",
-    "id": "db92168ca39541939d0110e64a37f92e",
-    "name": "Headphones Free Model by Oscar Creative, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "OSCAR CREATIVO"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the headphones on the listening stand"
-  },
   "home-experience/boombox": {
     "source": "https://polyhaven.com/a/boombox",
     "id": "boombox",
@@ -7412,16 +7392,6 @@
     ],
     "license": "CC0 1.0 (public domain), https://polyhaven.com/license",
     "as": "the speaker under test"
-  },
-  "home-experience/engine": {
-    "source": "https://sketchfab.com/3d-models/turbo-schaft-engine-ivchenko-al-20-8a417cb6d9244451921e973fa469b43f",
-    "id": "8a417cb6d9244451921e973fa469b43f",
-    "name": "Turbo schaft engine Ivchenko AL-20, welded, simplified and meshopt-compressed by scripts/home-experience-models.mjs",
-    "authors": [
-      "3dhdscan"
-    ],
-    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
-    "as": "the turbine engine on its stand"
   },
   "home-experience/instrument": {
     "source": "https://polyhaven.com/a/vintage_spacecraft_instrument",
@@ -8902,6 +8872,26 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   },
+  "gen3d/atlas-tessarim-gnomon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "name": "a colossal stone sundial, its gnomon a leaning blade of sandstone, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-tessarim-ring": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d92-2685-70a1-842e-a79320231563",
+    "name": "a ruined stepped observatory with its bronze ring fallen, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
   "gen3d/crew-admiral-piett": {
     "source": "https://www.meshy.ai",
     "id": "01a27cae-1c89-7358-b2d4-c9d8668b1937",
@@ -8974,17 +8964,6 @@
     "use": "public/models/rm-astra/gazorp-ship.glb, beside the owner’s c137/rm/gazorp-ship.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
     "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K from a written look. 10 credits."
   },
-  "meshy/gazorphead": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27dde-0bb1-73e4-8833-3188f9534c95",
-    "name": "Gazorpazorp’s floating stone head, generated for this site with Meshy AI",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
-    "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
-  },
   "rm-astra/rosette": {
     "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
     "id": "1a0da8faf2c54e65a1d8eb39151b914e",
@@ -9004,6 +8983,26 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "gen3d/atlas-tessarim-colonnade": {
+    "source": "https://sketchfab.com/3d-models/egyptian-ruins-9a780c7a62fb438fa6fdbdfcfc38a484",
+    "id": "9a780c7a62fb438fa6fdbdfcfc38a484",
+    "name": "a colonnade on a stepped platform, its roof long gone (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "local.yany"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-tessarim-outcrop": {
+    "source": "https://sketchfab.com/3d-models/rocks-3d-scan-b9220720cec942fd870fd9c8af9c1494",
+    "id": "b9220720cec942fd870fd9c8af9c1494",
+    "name": "a heap of weathered boulders on sand (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "hermes3"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
   },
   "cockpit/switches": {
     "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
@@ -9136,7 +9135,7 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "tatooine/homestead": {
+  "meshy/tatooine/homestead": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-ab21-76e3-806d-9f4032d84ebe",
     "name": "homestead, generated for this site with Meshy AI",
@@ -9147,7 +9146,7 @@
     "use": "Tatooine: /models/tatooine/homestead.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/courtyard": {
+  "meshy/tatooine/courtyard": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-b164-71d0-ab09-a3847e5f2bfa",
     "name": "courtyard, generated for this site with Meshy AI",
@@ -9158,7 +9157,7 @@
     "use": "Tatooine: /models/tatooine/courtyard.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/eisleydome": {
+  "meshy/tatooine/eisleydome": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-b95f-7396-87ff-e5eb43c1ec6a",
     "name": "eisleydome, generated for this site with Meshy AI",
@@ -9169,7 +9168,7 @@
     "use": "Tatooine: /models/tatooine/eisleydome.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/eisleytower": {
+  "meshy/tatooine/eisleytower": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-c03c-76f2-9f1e-40d9803f7e4e",
     "name": "eisleytower, generated for this site with Meshy AI",
@@ -9180,7 +9179,7 @@
     "use": "Tatooine: /models/tatooine/eisleytower.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/eisleyarch": {
+  "meshy/tatooine/eisleyarch": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-c741-774f-ad2f-1f595e22a2d4",
     "name": "eisleyarch, generated for this site with Meshy AI",
@@ -9191,7 +9190,7 @@
     "use": "Tatooine: /models/tatooine/eisleyarch.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/dockingbay": {
+  "meshy/tatooine/dockingbay": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-ce53-7719-94cd-44b9e018b132",
     "name": "dockingbay, generated for this site with Meshy AI",
@@ -9202,7 +9201,7 @@
     "use": "Tatooine: /models/tatooine/dockingbay.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/krayt": {
+  "meshy/tatooine/krayt": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-d568-7750-8327-5a0f4c3573f5",
     "name": "krayt, generated for this site with Meshy AI",
@@ -9213,7 +9212,7 @@
     "use": "Tatooine: /models/tatooine/krayt.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/tusktent": {
+  "meshy/tatooine/tusktent": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-dd61-707d-9f13-6c213bbd831c",
     "name": "tusktent, generated for this site with Meshy AI",
@@ -9224,7 +9223,7 @@
     "use": "Tatooine: /models/tatooine/tusktent.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
-  "tatooine/tuskshelter": {
+  "meshy/tatooine/tuskshelter": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-e3fa-70dd-8593-46f3aaf3835f",
     "name": "tuskshelter, generated for this site with Meshy AI",
@@ -9235,7 +9234,7 @@
     "use": "Tatooine: /models/tatooine/tuskshelter.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/wreckhull": {
+  "meshy/tatooine/wreckhull": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-eafb-702e-8161-f9e44fd487b1",
     "name": "wreckhull, generated for this site with Meshy AI",
@@ -9246,7 +9245,7 @@
     "use": "Tatooine: /models/tatooine/wreckhull.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/podengine": {
+  "meshy/tatooine/podengine": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-f263-72e2-bf1d-82fe0f87f6ce",
     "name": "podengine, generated for this site with Meshy AI",
@@ -9257,7 +9256,7 @@
     "use": "Tatooine: /models/tatooine/podengine.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/stall": {
+  "meshy/tatooine/stall": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6d-f939-74a7-8e69-3f1f274ab45d",
     "name": "stall, generated for this site with Meshy AI",
@@ -9268,7 +9267,7 @@
     "use": "Tatooine: /models/tatooine/stall.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/junk": {
+  "meshy/tatooine/junk": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6e-01b6-70ab-ab77-847b0bdb5cbf",
     "name": "junk, generated for this site with Meshy AI",
@@ -9279,7 +9278,7 @@
     "use": "Tatooine: /models/tatooine/junk.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/tanks": {
+  "meshy/tatooine/tanks": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6e-0a2b-7051-a0d8-ac06a1829905",
     "name": "tanks, generated for this site with Meshy AI",
@@ -9290,7 +9289,7 @@
     "use": "Tatooine: /models/tatooine/tanks.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Made from a concept picture Meshy’s image model drew from words."
   },
-  "tatooine/gx8": {
+  "meshy/tatooine/gx8": {
     "source": "https://www.meshy.ai",
     "id": "01a27f6e-12b0-7086-b0f8-11e7dd8a09c3",
     "name": "gx8, generated for this site with Meshy AI",
@@ -9300,5 +9299,15 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "rm-astra/mesa": {
+    "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
+    "id": "4dd149fe9b094675b5b4036df830665e",
+    "name": "Sandstone mesa megascan, from its glTF archive: the 8K colour map at 4K WebP, the lowest 4% of its height (scanned ground) cut, simplified to 200,000 triangles, meshopt-compressed: public/models/rm-astra/mesa.glb",
+    "authors": [
+      "GoochFauxRock"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "two sandstone buttes off Gazorpazorp's plain"
   }
 }

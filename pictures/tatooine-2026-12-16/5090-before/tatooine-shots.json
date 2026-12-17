@@ -1,0 +1,76 @@
+{
+ "size": [
+  3840,
+  2160
+ ],
+ "quality": "ultra",
+ "t": 1800000000,
+ "rows": [
+  {
+   "name": "tatooine-km-low-ultra",
+   "view": "km",
+   "pin": "low",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 40,
+   "frames": 2249,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+   "name": "tatooine-near-low-ultra",
+   "view": "near",
+   "pin": "low",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 17.4,
+   "frames": 1919,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+   "name": "tatooine-crest-low-ultra",
+   "view": "crest",
+   "pin": "low",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 17.2,
+   "frames": 1873,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+   "name": "tatooine-km-sunset-ultra",
+   "view": "km",
+   "pin": "sunset",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 17.7,
+   "frames": 2392,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+   "name": "tatooine-near-sunset-ultra",
+   "view": "near",
+   "pin": "sunset",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 16.7,
+   "frames": 1864,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+   "name": "tatooine-crest-sunset-ultra",
+   "view": "crest",
+   "pin": "sunset",
+   "quality": "ultra",
+   "t": 1800000000,
+   "surfaces": true,
+   "seconds": 17.4,
+   "frames": 1912,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  }
+ ]
+}

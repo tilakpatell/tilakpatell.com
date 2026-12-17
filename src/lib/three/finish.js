@@ -10,6 +10,10 @@
 //   edgesAt(ratio, { small, cap, smaa }) → { samples, smaa }: SMAA where the samples are 0
 //   upscaling(drawn, canvas) → whether it's brought up
 //   rcasStops(scale) → RCAS's strength in stops, for a scene drawn at `scale` of the canvas
+//   temporalOn({ cap }) → whether the temporal resolve runs; temporalCheap({ tier, small }) → its cheaper read
+//   temporalJitter(frame) → [x, y] pixels
+
+import { jitterAt } from './jitter';
 
 // the softest the pace takes a scene, device pixels to a CSS one, however busy
 export const SOFTEST = 0.6;
@@ -55,6 +59,23 @@ export const upscaling = (drawn, canvas) => drawn < canvas - 1e-3;
 // to give back, and the full sharpen made a lit hull's greebles sparkle
 // (the map's Falcon at 0.9 of a 1× canvas, 2026-10-22), as lib/three/light/
 // post.js's sharpenFor eases TAAU's sharpen by its scale.
+// The temporal resolve (lib/three/temporalResolve.js, the universe map's:
+// createPost's `temporal`). A lip or a trench line thinner than a pixel
+// lands on other pixels as the camera turns, whatever the samples inside one
+// frame; drawn a sub-pixel apart each frame and averaged over the frames, it
+// holds still. At every level (the owner's rule: a level cuts cost, never
+// the feature), not where the visitor's anti-aliasing is off or the map is
+// at its floor (a cap of 0); under the high tier and on a small screen
+// cheaper (temporalCheap: the history in one bilinear read, not a
+// Catmull-Rom's five). `phases`: the jitter's cycle (Halton 2, 3);
+// `blend`: the share of this frame in the picture once the history holds.
+// `sharpen`: RCAS's strength in stops on the resolved picture (0 the most, 2 none), giving back the averaging's softness
+export const TEMPORAL = Object.freeze({ phases: 8, blend: 0.1, sharpen: 0.5 });
+export const temporalOn = ({ cap = Infinity } = {}) => cap > 0;
+export const temporalCheap = ({ tier = 'high', small = false } = {}) => tier !== 'high' || small;
+// this frame's offset, in the scene's own pixels, within ±½ (lib/three/jitter's sequence)
+export const temporalJitter = (frame, phases = TEMPORAL.phases) => jitterAt(((frame % phases) + phases) % phases);
+
 export const RCAS_STOPS = 0.2;
 export const RCAS_NEAR = 0.8;
 export function rcasStops(scale = 0.5) {

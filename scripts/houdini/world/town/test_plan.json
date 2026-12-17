@@ -1,0 +1,22 @@
+{
+ "about": "tat-town's three test houses for make_houses.py, in plan.json's form (metres, x east, z north). Sizes: storeys 3.0 to 3.4 m (film as seen, Ajim); the cantina front's door 2.6 x 3.4 m from plan.json (film as seen); the rest ours.",
+ "origin": {"region": [-1370.0, 2340.0]},
+ "ground": {"fall": [-0.0035355, -0.0035355]},
+ "streets": [{"id": "test-street", "line": [[-30, -3], [40, -3]], "width": 8}],
+ "houses": [
+  {"id": "test-flat", "footprint": [[-15, 2], [-9, 2], [-9, 7.5], [-15, 7.5]], "storeys": 1, "height": 3.9, "eaves": 3.9, "roof": "flat",
+   "doors": [{"edge": 0, "at": 2.0, "width": 1.05, "height": 2.1, "kind": "arch"}],
+   "windows": [{"edge": 0, "at": 4.4, "sill": 1.4, "width": 0.55, "height": 0.6}, {"edge": 1, "at": 2.8, "sill": 1.5, "width": 0.5, "height": 0.5}],
+   "wear": 0.7, "use": "home", "district": "first"},
+  {"id": "test-dome", "footprint": [[-6, 3], [1, 3], [1, 10], [-6, 10]], "storeys": 1, "height": 6.6, "eaves": 3.7, "roof": "dome",
+   "doors": [{"edge": 0, "at": 3.5, "width": 1.2, "height": 2.2, "kind": "blast"}],
+   "windows": [{"edge": 0, "at": 1.4, "sill": 1.5, "width": 0.45, "height": 0.5}, {"edge": 0, "at": 5.6, "sill": 1.5, "width": 0.45, "height": 0.5}],
+   "wear": 0.55, "use": "home", "district": "first"},
+  {"id": "test-cantina-front", "footprint": [[4, 1], [20, 1], [20, 6.6], [4, 6.6]], "storeys": 1, "height": 5.4, "eaves": 5.4, "roof": "flat",
+   "doors": [{"edge": 0, "at": 10.5, "width": 2.6, "height": 3.4, "kind": "arch"}],
+   "windows": [{"edge": 0, "at": 3.0, "sill": 2.6, "width": 0.6, "height": 0.6}],
+   "wear": 0.55, "use": "cantina", "district": "first"}
+ ],
+ "places": [{"name": "scale", "at": [-3.0, -2.5], "facing": 180}],
+ "cameras": [{"name": "test", "eye": [2.0, 1.7, -19.0], "look": [2.0, 2.9, 6.0], "mm": 24}]
+}

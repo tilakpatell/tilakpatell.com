@@ -150,8 +150,42 @@ uniform vec4 uLookAirRay; // the gas a metre at the datum (rgb), one over its sc
 uniform vec4 uLookAirMie; // the haze a metre, one over its scale height, where the last fade starts (a share of fogFar), the clear day's fogFar
 uniform float uLookAirEye; // m: the eye over the datum
 float lookAirPath(float k) { return abs(k) < 1e-3 ? 1.0 - 0.5 * k : (1.0 - exp(-k)) / k; }
+// An aerial-perspective volume, when a planet's renderer gives one (air()'s
+// \`volume\`; uLookAirGrid.x 0 when none): its glow and what comes through, a
+// grid of rays across the frame by slices of distance spaced by their
+// logarithm, laid out as an atlas of tiles, slice k the tile (k mod across,
+// floor(k / across)). Read at the fragment's own place in the frame and its
+// distance, on the light before the film, in place of the closed form below.
+uniform sampler2D uLookAirGlow, uLookAirThrough;
+uniform vec4 uLookAirGrid; // rays across, rays down, slices, tiles across
+uniform vec3 uLookAirRange; // the first slice (m), ln(the last over the first), the glow's scale to this film
+uniform vec2 uLookAirView; // the frame (px)
+vec2 lookAirTexel(vec2 uv, float k) {
+	vec2 cell = clamp(uv * uLookAirGrid.xy, vec2(0.5), uLookAirGrid.xy - 0.5);
+	vec2 tile = vec2(mod(k, uLookAirGrid.w), floor(k / uLookAirGrid.w));
+	return (tile * uLookAirGrid.xy + cell) / (uLookAirGrid.xy * vec2(uLookAirGrid.w, ceil(uLookAirGrid.z / uLookAirGrid.w)));
+}
+void lookAirAt(vec2 uv, float d, out vec3 through, out vec3 glow) {
+	float last = uLookAirGrid.z - 1.0;
+	float s = d < uLookAirRange.x ? d / uLookAirRange.x - 1.0 : min(last, last * log(d / uLookAirRange.x) / uLookAirRange.y);
+	float k = max(0.0, floor(s));
+	vec2 a = lookAirTexel(uv, k), b = lookAirTexel(uv, min(k + 1.0, last));
+	float w = clamp(s - k, 0.0, 1.0);
+	through = mix(texture2D(uLookAirThrough, a).rgb, texture2D(uLookAirThrough, b).rgb, w);
+	glow = mix(texture2D(uLookAirGlow, a).rgb, texture2D(uLookAirGlow, b).rgb, w);
+	// nearer than the first slice: from nothing at the eye
+	if (s < 0.0) { float n = s + 1.0; through = mix(vec3(1.0), texture2D(uLookAirThrough, a).rgb, n); glow = texture2D(uLookAirGlow, a).rgb * n; }
+	glow *= uLookAirRange.z;
+}
 `;
-const FOG_AIR = `{
+// the volume's air on the light, before the film (after opaque_fragment, which sets it)
+const AIR_VOLUME = `
+	if (uLookAirGrid.x > 0.0) {
+		vec3 lkT, lkG;
+		lookAirAt(gl_FragCoord.xy / uLookAirView, length(vViewPosition), lkT, lkG);
+		gl_FragColor.rgb = gl_FragColor.rgb * lkT + lkG;
+	}`;
+const FOG_AIR = `if (uLookAirGrid.x <= 0.0) {
 		vec3 lkTo = transpose(mat3(viewMatrix)) * -vViewPosition;
 		float lkD = length(lkTo);
 		vec3 lkDir = lkTo / max(lkD, 1e-4);
@@ -218,7 +252,7 @@ export function houseShader({ vertexShader, fragmentShader, defines }, { fog = t
     if (defines?.HOUSE_RADIAL_FOG) fogged = fogged.replaceAll('vFogDepth', 'length( vViewPosition )');
     if (hdr) fogged = fogged.replaceAll('houseSky(lkDir)', HDR_SKY);
     fs = fs.replace('#include <fog_fragment>', fogged);
-    if (air) fs = fs.replace('#include <common>', `#include <common>\n${AIR_PARS}`);
+    if (air) fs = fs.replace('#include <common>', `#include <common>\n${AIR_PARS}`).replace('#include <opaque_fragment>', `#include <opaque_fragment>${AIR_VOLUME}`);
     if (hdr) fs = fs.replace('#include <common>', `#include <common>\n${HDR_PARS}`);
     swapped.fog = true;
   }
@@ -249,7 +283,7 @@ export function createHouse(look = {}) {
   const hdr = fog && physical && look.hdr === true;
   const uniforms = {
     ...(hdr ? { uLookExposure: { value: look.exposure ?? 1 } } : {}),
-    ...(air ? { uLookAirRay: { value: new THREE.Vector4(0, 0, 0, 1 / 8000) }, uLookAirMie: { value: new THREE.Vector4(0, 1 / 1280, 0.72, 1e9) }, uLookAirEye: { value: 0 } } : {}),
+    ...(air ? { uLookAirRay: { value: new THREE.Vector4(0, 0, 0, 1 / 8000) }, uLookAirMie: { value: new THREE.Vector4(0, 1 / 1280, 0.72, 1e9) }, uLookAirEye: { value: 0 }, uLookAirGlow: { value: null }, uLookAirThrough: { value: null }, uLookAirGrid: { value: new THREE.Vector4() }, uLookAirRange: { value: new THREE.Vector3(1, 1, 1) }, uLookAirView: { value: new THREE.Vector2(1, 1) } } : {}),
     uLookRef: { value: new THREE.Color(1, 1, 1) },
     uLookShadow: { value: new THREE.Color() },
     uLookEdge: { value: new THREE.Vector2() },
@@ -412,9 +446,20 @@ export function createHouse(look = {}) {
     // the planet's air, for the air's fog (`look.air`): `ray` [r, g, b, 1 / its scale height] and
     // `mie` [the haze, 1 / its scale height] a metre at the datum, `fade` the share of fogFar the last
     // fade starts at, `clear` the clear day's fogFar (a nearer fogFar is the weather's haze), and
-    // `eye` the eye's height over the datum (m), each frame
-    air({ ray = null, mie = null, fade = null, clear = null, eye = null } = {}) {
+    // `eye` the eye's height over the datum (m), each frame; `volume` a planet renderer's
+    // aerial-perspective volume, { glow, through (textures), grid [across, down, slices, tiles across],
+    // range [the first slice (m), ln(the last over the first), the glow's scale to this film] }, which
+    // stands in for the closed form while given (null: back to it), and `view` the frame [w, h] (px)
+    air({ ray = null, mie = null, fade = null, clear = null, eye = null, volume, view = null } = {}) {
       if (!air) return;
+      if (volume !== undefined) {
+        uniforms.uLookAirGlow.value = volume?.glow ?? null;
+        uniforms.uLookAirThrough.value = volume?.through ?? null;
+        if (volume) uniforms.uLookAirGrid.value.fromArray(volume.grid);
+        else uniforms.uLookAirGrid.value.set(0, 0, 0, 0);
+        if (volume) uniforms.uLookAirRange.value.fromArray(volume.range);
+      }
+      if (view) uniforms.uLookAirView.value.fromArray(view);
       if (ray) uniforms.uLookAirRay.value.fromArray(ray);
       const m = uniforms.uLookAirMie.value;
       if (mie) m.set(mie[0], mie[1], m.z, m.w);

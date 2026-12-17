@@ -36,7 +36,7 @@ A scan stalls the simplifier with its thousands of UV islands (the outcrop held 
 
 ### From Meshy
 
-`node scripts/tatooine/meshy.mjs <lift|images|models|fetch|sheet|balance> [name …]`. A reference still (a film or show frame from Wookieepedia, fetched into `lab/refs/` by `scripts/galaxy-refs.mjs`, never committed), cropped and lifted onto a plain background in midday light by Meshy’s image model; or, where no still shows the thing whole, a concept picture drawn from words. Then image to 3D at Meshy’s most: 300,000 triangles and 8K PBR maps (colour, normal, metal-roughness). Prompts never name the films and ask for no lettering (`RULES.md`: lettering is the site’s own). Task ids are in `scripts/tatooine/meshy-tasks.json`, so no step pays twice. Credited in `public/games/credits.json` under `tatooine/<name>`.
+`node scripts/tatooine/meshy.mjs <lift|images|models|fetch|sheet|balance> [name …]`. A reference still (a film or show frame from Wookieepedia, fetched into `lab/refs/` by `scripts/galaxy-refs.mjs`, never committed), cropped and lifted onto a plain background in midday light by Meshy’s image model; or, where no still shows the thing whole, a concept picture drawn from words. Then image to 3D at Meshy’s most: 300,000 triangles and 8K PBR maps (colour, normal, metal-roughness). Prompts never name the films and ask for no lettering (`RULES.md`: lettering is the site’s own). Task ids are in `scripts/tatooine/meshy-tasks.json`, so no step pays twice. Credited in `public/games/credits.json` under `meshy/tatooine/<name>`. The folder in the key keeps a credit to Tatooine's own file: a key of `tatooine/homestead` would also credit the galaxy's `surface/homestead.glb`.
 
 | name | what | from |
 | --- | --- | --- |

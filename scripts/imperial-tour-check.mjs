@@ -183,6 +183,10 @@ const ANGLES = {
     ['deck-close', [1.2, 0.8, 12], [3.2, 0, 9.6]],
     ['wall-gallery', [12.5, 1.9, 2], [18.4, 3.4, -1]],
     ['canopy-close', [-8.095, 4.205, 5.396], [-9.78, 4.128, 3.4]],
+    // a true-size fighter's outer wing top (8.30 m) under the maintenance rack's hanging cable (about 8.64 m)
+    ['wing-under-rack', [-13.5, 6.4, -3.5], [-13.5, 8.6, 3.4]],
+    // from the deck, aft: the berth's officer and trooper (1.8 m), a fighter and the aft airlock's door together
+    ['crew-fighter-door', [-2, 1.7, -2], [-6, 2.5, 22]],
   ],
 };
 const wanted = args.angles === true ? null : args.angles ? String(args.angles).split(',') : undefined;
