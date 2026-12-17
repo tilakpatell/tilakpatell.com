@@ -53,17 +53,45 @@ async function src(ctx, Z, g, M, r) {
     cast: false,
   });
   sb.finish();
-  const scope = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-    fragmentShader: /* glsl */ `uniform float uT; varying vec2 vUv;
-      float blip( vec2 p, vec2 q, float sw ) { float a = atan( q.y, q.x ) / 6.2832; float d = fract( sw - a ); return exp( -dot( p - q, p - q ) * 900.0 ) * exp( -d * 5.0 ); }
-      void main() { vec2 p = vUv * 2.0 - 1.0; float r = length( p ); if ( r > 1.0 ) discard; float a = atan( p.y, p.x ) / 6.2832; float sw = uT * 0.22; float d = fract( sw - a );
-        float ring = smoothstep( 0.035, 0.0, abs( fract( r * 4.0 + 0.5 ) - 0.5 ) ) * 0.35 + smoothstep( 0.012, 0.0, min( abs( p.x ), abs( p.y ) ) ) * 0.2;
-        float trail = exp( -d * 7.0 ) * 0.9 + smoothstep( 0.012, 0.0, d ) * 1.6;
-        float b = blip( p, vec2( 0.42, 0.3 ), sw ) + blip( p, vec2( -0.55, 0.18 ), sw ) + blip( p, vec2( -0.2, -0.62 ), sw ) + blip( p, vec2( 0.62, -0.38 ), sw ) + blip( p, vec2( 0.1, 0.74 ), sw );
-        vec3 c = vec3( 0.345, 0.95, 0.6 ) * ( 0.05 + ring + trail * ( 0.35 + 0.65 * r ) + b * 5.0 ); gl_FragColor = vec4( c * 1.5, 1.0 ); }`,
-  });
+  // (his scope was a small shader; here its same sum is painted a pixel at a time on a canvas, ten times a second
+  // while the eye is near: a new shader is a site of GLSL the house keeps to a budget, docs/health/budgets.json)
+  const SC = live(128, 128);
+  const scopeImg = SC.c.createImageData(128, 128);
+  const fract = (v) => v - Math.floor(v);
+  const blip = (px, py, qx, qy, sw) => Math.exp(-((px - qx) ** 2 + (py - qy) ** 2) * 900) * Math.exp(-fract(sw - Math.atan2(qy, qx) / 6.2832) * 5);
+  const sstep = (e0, e1, x) => {
+    const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+    return t * t * (3 - 2 * t);
+  };
+  const paintScope = (t) => {
+    const d8 = scopeImg.data,
+      sw = t * 0.22;
+    for (let j = 0; j < 128; j++)
+      for (let i = 0; i < 128; i++) {
+        const px = ((i + 0.5) / 128) * 2 - 1,
+          py = (1 - (j + 0.5) / 128) * 2 - 1,
+          r = Math.hypot(px, py),
+          k = (j * 128 + i) * 4;
+        if (r > 1) {
+          d8[k + 3] = 0;
+          continue;
+        }
+        const d = fract(sw - Math.atan2(py, px) / 6.2832),
+          ring = sstep(0.035, 0, Math.abs(fract(r * 4 + 0.5) - 0.5)) * 0.35 + sstep(0.012, 0, Math.min(Math.abs(px), Math.abs(py))) * 0.2,
+          trail = Math.exp(-d * 7) * 0.9 + sstep(0.012, 0, d) * 1.6,
+          bl = blip(px, py, 0.42, 0.3, sw) + blip(px, py, -0.55, 0.18, sw) + blip(px, py, -0.2, -0.62, sw) + blip(px, py, 0.62, -0.38, sw) + blip(px, py, 0.1, 0.74, sw),
+          v = (0.05 + ring + trail * (0.35 + 0.65 * r) + bl * 5) * 1.5;
+        d8[k] = Math.min(255, 0.345 * v * 255);
+        d8[k + 1] = Math.min(255, 0.95 * v * 255);
+        d8[k + 2] = Math.min(255, 0.6 * v * 255);
+        d8[k + 3] = 255;
+      }
+    SC.c.putImageData(scopeImg, 0, 0);
+    SC.tex.needsUpdate = true;
+  };
+  paintScope(0);
+  every(ctx, Z, sc, 10, (t) => paintScope(t));
+  const scope = new THREE.MeshBasicMaterial({ map: SC.tex, transparent: true, color: new THREE.Color(1.2, 1.2, 1.2), toneMapped: false });
   mesh(sc, new THREE.CircleGeometry(0.235, 48), scope, 0, 0.822, 0.014, {
     rx: -Math.PI / 2 + 0.5,
     cast: false,
@@ -150,7 +178,6 @@ async function src(ctx, Z, g, M, r) {
   fx(ctx, lines);
   const hotN = fx(ctx, mesh(gr, new THREE.IcosahedronGeometry(0.05, 1), glow(0xffffff, 5), 0, 0, 0, { cast: false }));
   Z.tick.push((t) => {
-    scope.uniforms.uT.value = t;
     gr.rotation.y = t * 0.16;
     pages.forEach((m, k) => {
       const u = (t * 0.13 + k / N) % 1,
