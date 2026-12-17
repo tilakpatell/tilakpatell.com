@@ -18,7 +18,8 @@
 //   npx vite --port 5173 --host 127.0.0.1
 //   node scripts/combat-ui-shots.mjs [--surfaces flight,gunner,capital,galaxy,flagship,foot,menus,others]
 //     [--sizes 1920x1080,1180x820t,820x1180t] [--quality low] [--out lab/combat-ui-shots] [--tag before] [--port 5173]
-//   (a size ending in t is a tablet by touch; 3840x2160 and 1280x720 on request; OUT over --out)
+//   (a size ending in t is a tablet by touch; 3840x2160 and 1280x720 on request; OUT over --out; --serve starts a
+//   dev server of its own with hot reload off, for a long run here: a shared one restarted mid-run reloads the page)
 //
 // On the owner’s desktop (its RTX 5090; the manager starts it, scripts/desktop/README.md, “Proofs on the desktop’s
 // GPU”; the runner serves the dev server on 5173 and sets OUT):
@@ -35,7 +36,7 @@
 // Exit 1 if a surface failed to open or a run threw; an absent state is not a failure.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { census } from './lib/hud-census.mjs';
 import { parseArgs, shotName, sizeOf, tableOf } from './lib/combat-ui/plan.mjs';
 import { install } from './lib/combat-ui/page.mjs';
@@ -43,6 +44,13 @@ import { sheet, webp } from './lib/combat-ui/sheet.mjs';
 
 const opts = parseArgs(process.argv.slice(2), process.env);
 const url = `http://127.0.0.1:${opts.port}`;
+// --serve: a dev server of its own, as capital-check.mjs starts one, with hot reload off, so nothing reloads a page
+// under a run (a shared server restarted mid-run does)
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const server = opts.serve
+  ? await (await import(pathToFileURL(join(ROOT, 'node_modules/vite/dist/node/index.js')).href)).createServer({ root: ROOT, server: { host: '127.0.0.1', port: opts.port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' })
+  : null;
+if (server) await server.listen();
 mkdirSync(opts.out, { recursive: true });
 const report = { made: new Date().toISOString(), args: process.argv.slice(2).join(' '), sizes: opts.sizes, quality: opts.quality, pictures: [], absent: [], runs: [] };
 let failed = 0;
@@ -152,4 +160,5 @@ for (const surface of opts.surfaces)
     }
 writeFileSync(join(opts.out, 'census.md'), md.join('\n'));
 console.log(`${report.pictures.length} pictures, ${report.absent.length} states absent, ${failed} runs failed`);
+await server?.close();
 process.exit(failed ? 1 : 0);

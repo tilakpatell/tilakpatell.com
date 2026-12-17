@@ -1,7 +1,7 @@
 // What scripts/combat-ui-shots.mjs is asked to do: its arguments in the house’s way (as capital-check.mjs reads
 // them) and the names of what it writes. Pure, tested in plan.test.mjs.
 //
-//   parseArgs(argv, env) → { surfaces, sizes, quality, out, port, tag }
+//   parseArgs(argv, env) → { surfaces, sizes, quality, out, port, tag, serve }
 //   sizeOf('1180x820t')  → { width, height, touch, name }: a size ending in `t` is a tablet by touch
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 //   tableOf(pictures) → the census of the report’s pictures as a Markdown table, the evidence README’s columns
@@ -26,6 +26,8 @@ export function parseArgs(argv, env = {}) {
     out: String(env.OUT ?? a.out ?? 'lab/combat-ui-shots'),
     port: Number(a.port ?? env.PORT ?? 5173),
     tag: a.tag && a.tag !== true ? String(a.tag) : null,
+    // (a dev server of its own, hot reload off: one restarted under a run reloads its page)
+    serve: a.serve === true || a.serve === 'true',
   };
 }
 

@@ -10,6 +10,11 @@ describe('parseArgs', () => {
     expect(a.out).toBe('lab/combat-ui-shots');
     expect(a.port).toBe(5173);
     expect(a.tag).toBe(null);
+    expect(a.serve).toBe(false);
+  });
+
+  it('starts its own server with --serve', () => {
+    expect(parseArgs(['--serve'], {}).serve).toBe(true);
   });
 
   it('reads the flags, and OUT over --out (the desktop runner sets it)', () => {
