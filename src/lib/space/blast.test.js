@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLAST, STAGES, SHOWN_SECONDS, realAt, shownAt, stageAt, lightAt, frontKm, lightKm, frontOnMap, reaches,
 } from './blast';
+import { U, orbitOf, starRadius } from './milkyway';
 
 const DAY = 86_400;
 const YEAR = 365.25 * DAY;
@@ -156,6 +157,22 @@ describe('the front on the map: the join', () => {
       const slope = Math.log(u / last) / 0.01;
       if (last > 0 && lg > -2.3) expect(slope / Math.max(lastSlope, 1e-9)).toBeLessThan(1e3);
       lastSlope = slope;
+      last = u;
+    }
+  });
+
+  it('joins the home system, whose neighbours stand on U, from the Sun’s drawn surface to Alpha Centauri', () => {
+    // (at home the worlds are on orbitOf and the stars on U, 20,000,000 units a parsec: milkyway.js)
+    const home = [[695_700 / KM_AU, starRadius(1)], ...[0.387, 0.723, 1, 1.524, 5.2, 9.58, 19.2, 30.07].map((au) => [au, orbitOf(au)])];
+    const onU = (ly) => (ly / 3.261_56) * U;
+    const alphaCen = 4.37;
+    const atHome = (au) => frontOnMap(au * KM_AU, home, onU, alphaCen);
+    for (const [au, u] of home) expect(atHome(au) / u).toBeCloseTo(1, 9);
+    expect(atHome((alphaCen * KM_LY) / KM_AU) / onU(alphaCen)).toBeCloseTo(1, 6);
+    let last = 0;
+    for (let lg = -3; lg <= 6; lg += 0.01) {
+      const u = atHome(10 ** lg);
+      expect(u).toBeGreaterThan(last);
       last = u;
     }
   });

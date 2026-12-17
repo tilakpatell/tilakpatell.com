@@ -71,13 +71,14 @@ A log clock: each tenfold of real time gets about the same screen time, so the o
 - its light falls on worlds, ships and gas by the inverse square, from the moment the light reaches them; the exposure answers to it (the shared last pass: what is needed goes to the manager first);
 - the gas glows by its own physics: the fireball by temperature, the ejecta and the shell in their lines ([O III], H-alpha, [S II]) by shock speed (`remnant.js`’s `REMNANT_LINES`).
 
-## What the last pass needs (sent to the manager, 17 December)
+## The exposure: handed over, not measured (agreed 17 December)
 
-Today's picture has one fixed exposure (`lib/three/picture.js`'s `EXPOSURE`) and nothing that adapts. The blast spans more than any one exposure holds (`blast.js`'s `lightAt`): the star before at about 9×10^4 Suns, the breakout flash at about 8×10^10 (a millionfold, 20 stops), the plateau at about 5×10^8, the tail a year on at about 10^6. A world at 30 AU gets the star's light at 100 times the Sun's on Earth, then the flash at about 10^8. Asked of the shared pass, not done here:
-1. an exposure that follows the scene's light: measured from the frame, or handed the brightest source's luminance by the scene; quick to fall (about a third of a shown second), slow to rise (about two); a range of at least 10^7;
-2. values kept inside half-float's range by a pre-exposure each frame, so a 10^6 flash neither clips to infinity nor turns the dark side of a world black for good;
-3. glare from the pass's own lens model on the energy that is there (its bloom), never a sprite;
-4. the star as a light of the scene, its intensity and black-body colour by `lightAt` each frame, unclamped, so worlds, ships and gas are lit by it as the light reaches them.
+The blast knows its light at every moment (`blast.js`'s `lightAt`) and the camera's distance from it, so it hands the exposure over, only while a blast runs and only behind `?blast=solved`; nothing is metered from the frame, so no other picture changes. The span it needs: the star before at about 9×10^4 Suns, the breakout at about 8×10^10, the plateau at about 5×10^8; a world at 30 AU gets 100, then about 10^8, then 5×10^5 times the Sun's light on Earth (about 26 stops above a sunlit face at the flash, 19 on the plateau).
+
+How the map's picture takes it today: the universe's last pass does not read `renderer.toneMappingExposure`; it has its own exposure (`post.js`'s `uExposure`, set each frame by `post.exposure(k)`), which `scene.js` sets from `meteredExposure` (`lib/three/filmTone.js`). That meter already follows the key light down, and `lighting.js` already takes a burning nova as one more star (`lightAt(point, { nova })`). Its limits are the gap: it stops down at most 10 stops (`METER.down`), at 4 stops a second. So **no change in `post.js`**; two in `scene.js` (asked of the manager, since the file is shared):
+1. the `nova` handed to `lighting.js`'s `lightAt` comes from the blast while one runs: its place, its black-body colour and its strength, the flux at the camera from `lightAt`'s luminance over the distance squared, in the key's own unit (`KEY_FULL` is a sunlit face);
+2. at the `meteredExposure` call, while a blast runs, the blast's meter: `{ ...METER, down: 30, fall: 12 }` (down 30 stops; at 12 stops a second the breakout's 26 stops take about two of its three shown seconds, so the flash whites the frame for a moment and the eye then sees the fireball, as an eye would).
+The glare is the pass's own on the energy that is there, never a sprite.
 
 ## Parts
 
