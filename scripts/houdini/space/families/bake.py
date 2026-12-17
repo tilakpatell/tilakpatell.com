@@ -143,6 +143,9 @@ def build_shell(geo, layout, res, opts):
     c = layout["centre"]
     r = np.sqrt((xx - c[0]) ** 2 + (yy - c[1]) ** 2 + (zz - c[2]) ** 2)
     tnow = float(np.median(arrive[np.abs(r - layout["radius"]) < h]))
+    # (but never past where the front would leave a ball of radius 0.88 round the box's middle)
+    rim = np.sqrt(xx ** 2 + yy ** 2 + zz ** 2)
+    tnow = min(tnow, 0.97 * float(arrive[np.abs(rim - 0.88) < h].min()))
     shock = vex.SHOCK % dict(opts, tnow=tnow, layer=max(opts["layer"], 1.5 * h))
     return wrangle(geo, "shock", node, shock), {"tnow": tnow}
 

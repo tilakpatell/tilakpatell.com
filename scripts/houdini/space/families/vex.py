@@ -27,7 +27,7 @@ amp = 1; freq = 2.6;
 for (int o = 0; o < 8; o++) {
     float n = (noise(p * freq + seed * 3.1 + o * 7.7) - 0.5) * 2;
     float r = 1 - abs(n) * 2.2;
-    f += amp * lerp(n, r, %(ridged)r); norm += amp; amp *= 0.62; freq *= 2.04;
+    f += amp * lerp(n, r, %(ridged)r); norm += amp; amp *= %(persist)r; freq *= 2.04;
 }
 f /= norm;
 """
@@ -69,10 +69,12 @@ float ragged = d + %(ragged)r * (0.12 - f) + 0.16 * (w.x + w.z);
 float body = 1 - smooth(-0.07, 0.02, ragged);
 float deep = 1 - smooth(-0.32, -0.04, d + 0.05 * (w.x + w.z));
 float halo = 1 - smooth(0.0, 0.25, d);
-// the foot: the slab thins downward into the cloud it belongs to, no floor
-float foot = smooth(-1.05, -0.2, q.y + 0.3 * (noise(q * 2.3 + seed) - 0.5) * 2);
+// the foot: the slab thins downward into the cloud it belongs to, slowly and
+// unevenly, so nowhere is there a floor (its density, not a cut, falls away)
+float foot = pow(smooth(-1.1, 0.05, q.y + 0.4 * (noise(q * {2.3, 1.1, 2.3} + seed) - 0.5) * 2 + 0.1 * f), 2.2);
+// its ends wander in and out along the ridge, so the brick has no sides
 float edge = pow(pow(abs(q.x), 4) + pow(abs(q.z), 4), 0.25);
-float env = 1 - smooth(0.62, 0.97, edge + 0.22 * (noise(q * 1.7 + seed * 2.3) - 0.5) * 2 + 0.05 * f);
+float env = 1 - smooth(0.5, 0.97, edge + 0.3 * (noise(q * {1.3, 2.1, 1.3} + seed * 2.3) - 0.5) * 2 + 0.06 * f);
 @density = env * foot * turb * (thin * (%(body)r * body + %(core)r * deep + %(halo)r * halo) + %(ambient)r)
          + env * turb * peak;
 """
@@ -146,7 +148,7 @@ float foot = %(foot)s;
 @gas = env * foot * hot * hot * (%(fill)r + facing * facing);
 @ion = lit;
 """
-FOOT = {"walls": "smooth(-1.0, -0.3, @P.y + 0.3 * torn)", "globules": "1"}
+FOOT = {"walls": "smooth(-1.0, -0.6, @P.y + 0.25 * torn)", "globules": "1"}
 
 ISM = r"""
 // The gas the blast runs into: turbulent, lognormal, denser toward one side,
@@ -208,24 +210,27 @@ float behind = (tnow - @arrive) / slow;
 float sheet = behind >= 0 ? exp(-behind / layer) : 0;
 float edge = pow(pow(abs(@P.x), 4) + pow(abs(@P.y), 4) + pow(abs(@P.z), 4), 0.25);
 float env = 1 - smooth(0.8, 0.98, edge);
+float ball = 1 - smooth(0.86, 0.97, length(@P));
 float hollow = behind > 0 ? %(hollow)r * exp(-behind / 0.3) : 0;
-@gas = env * (pow(@ism, %(bright)r) * sheet + hollow);
+@gas = env * ball * (pow(@ism, %(bright)r) * sheet + hollow);
 @ion = behind >= 0 ? exp(-behind / (0.45 * layer)) : 0;
-@dust = behind < 0 ? env * %(dust)r * @ism * (1 - exp(behind / 0.03)) : 0;
+// dust only in the dense clumps the blast has not reached yet
+@dust = behind < 0 ? env * ball * %(dust)r * max(@ism - %(clump)r, 0) * (1 - exp(behind / 0.03)) : 0;
 @lit = 1;
 """
 
 PYRO = {"ragged": 0.24, "sigma": 60.0, "rate": 0.055, "yield": 1.0, "blow": 6.0, "wind": 0.5, "drag": 120.0, "diffuse": 0.0,
         "contrast": 3.4, "body": 1.5, "core": 2.6, "halo": 0.12, "ambient": 0.03, "cooling": 8.0, "disturbance": 0.3,
-        "turbulence": 0.15, "frames": 60, "warp": 0.16, "drawn": 0.55, "ridged": 0.45, "fill": 0.03}
+        "turbulence": 0.15, "frames": 60, "persist": 0.62, "warp": 0.16, "drawn": 0.55, "ridged": 0.45, "fill": 0.03}
 DEFAULTS = {
     # the wall: dust held fast, the evaporated gas cooling fast (or it fogs the cavity)
-    "walls": dict(PYRO, drag=160.0, cooling=10.0, contrast=3.0, body=1.4, core=2.4, drawn=0.45),
+    "walls": dict(PYRO, rate=0.11, drag=160.0, cooling=10.0, contrast=3.0, body=1.4, core=2.4, drawn=0.45),
     # the globules: the thin cloud cleared, the cores' shade kept, the cleared gas glowing round them
     "globules": dict(PYRO, diffuse=0.025, cooling=1.5, wind=0.9, blow=4.0, contrast=2.6, fill=0.35, ragged=0.3, drawn=0.35),
     # the shell: no Pyro; the gas it meets, how thin its sheets are, how bright
-    "shells": {"contrast": 2.6, "warp": 0.22, "drawn": 0.0, "ridged": 0.6, "layer": 0.012, "bright": 0.5, "hollow": 0.015,
-               "dust": 0.06, "relax": 6},
+    # (finer turbulence than a cloud's, persist 0.78: the front's ripples are the gas's small-scale clumps)
+    "shells": {"contrast": 3.2, "persist": 0.78, "warp": 0.22, "drawn": 0.0, "ridged": 0.6, "layer": 0.012, "bright": 0.5,
+               "hollow": 0.001, "dust": 0.25, "clump": 1.5, "relax": 6},
 }
 
 

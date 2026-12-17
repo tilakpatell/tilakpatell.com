@@ -102,9 +102,9 @@ def shells_layout(seed):
                        "dense": float(r.uniform(2.5, 6.0))})
     thin = None
     if r.random() < 0.7:
-        thin = {"toward": floats(unit(-gradient + r.normal(0, 0.6, 3))), "width": float(r.uniform(0.35, 0.6)), "by": float(r.uniform(0.35, 0.6))}
+        thin = {"toward": floats(unit(-gradient + r.normal(0, 0.6, 3))), "width": float(r.uniform(0.35, 0.6)), "by": float(r.uniform(0.2, 0.4))}
     return {"family": "shells", "seed": int(seed), "star": [0.0, 1.0, 0.0], "centre": floats(centre), "radius": radius,
-            "gradient": floats(gradient), "rise": float(r.uniform(0.6, 1.2)), "clouds": clouds, "thin": thin, "tune": TUNE["shells"]}
+            "gradient": floats(gradient), "rise": float(r.uniform(0.25, 0.6)), "clouds": clouds, "thin": thin, "tune": TUNE["shells"]}
 
 
 LAYOUTS = {"walls": walls_layout, "globules": globules_layout, "shells": shells_layout}
