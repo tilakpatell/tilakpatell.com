@@ -8,7 +8,9 @@ import { lookOf } from '../../../src/runtime/hud/fight/look.js';
 import { paint } from '../../../src/runtime/hud/fight/paint.js';
 import { plotOf } from '../../../src/runtime/hud/fight/plot.js';
 import { powersOf } from '../../../src/runtime/hud/fight/powers.js';
-import { hitRingOf, meterOf, helmOf, throttleOf } from '../../../src/runtime/hud/fight/meter.js';
+import { hitRingOf, meterOf, helmOf, throttleOf, leadRingOf } from '../../../src/runtime/hud/fight/meter.js';
+// a cap is read from the hands' table, never written from memory (the second amendment): the kit holds no key's name
+import { capOf } from '../../../src/lib/input/caps.js';
 
 const q = new URLSearchParams(location.search);
 const [W, H] = (q.get('size') ?? '1920x1080').split('x').map(Number);
@@ -60,6 +62,9 @@ kit.setTransform(dpr, 0, 0, dpr, 0, 0);
 const skinKey = Object.keys(SKINS).find((k) => SKINS[k] === shipSkin) ?? 'xwing';
 const look = { ...lookOf({ skin: skinKey, scale: U }), ...(frame?.accent ? { accent: frame.accent } : {}) };
 const kitAt = (list, at) => paint(kit, list, look, { at });
+const capFrom = (fight, id) => capOf(fight, id, { hand: hand === 'touch' ? 'touch' : 'keys' });
+// the powers' row's actions in the hands' table, in their order: flight's three, the helm's five attacks and its target
+const POWER_ACTIONS = { flight: ['power', 'ultimate', 'planetPower'], helm: ['broadside', 'ionBarrage', 'tractor', 'squadrons', 'orbitalStrike', 'ground'] };
 const px = ([x, y]) => [x * W, y * H];
 // the flanks, placed by the view's height: the middle ± 0.53 of it, 86% down (66% from the seat)
 const flankAt = (p) => (p.flank ? [W / 2 + (p.flank === 'left' ? -1 : 1) * 0.53 * H, (p.down ?? 0.86) * H] : px(p.at));
@@ -126,7 +131,9 @@ const lockHtml = (p, cls = '') => {
 const lock = (p) => {
   const { side, html } = lockHtml(p, `${p.side ?? 'foe'}${p.unblockable ? ' diamond' : ''}`);
   const d = el('lock', px(p.at), html);
-  if (p.closing != null) d.insertAdjacentHTML('beforeend', mark(side / 2 + 26, `<circle r="${side / 2 + 6 + 16 * (1 - p.closing)}" class="acc" />`));
+  // (a battery's lead: the kit's ring, in ink while it closes and the accent once closed)
+  if (p.closing != null) kitAt(leadRingOf({ side, closing: p.closing }), px(p.at));
+  return d;
 };
 
 // the lead pip: two half rings of five units, apart by (1 − q) × 6; a hairline to the pick's mark when more than 24
@@ -168,7 +175,8 @@ const plot = (p) => {
 // the powers: the kit's (powers.js's powersOf), each glyph in its ring along the row; caps in the page
 const powers = (p) => {
   const [x0, y0] = flankAt(p);
-  const row = powersOf(p.items.map((it, n) => ({ id: `${it.glyph}-${n}`, glyph: it.glyph, state: it.state, charge: it.charge, key: it.cap })), { uses: Object.fromEntries(p.items.map((it, n) => [`${it.glyph}-${n}`, it.cap ? 0 : 3])), now: 0 });
+  const acts = POWER_ACTIONS[frame.fight === 'capital' ? 'helm' : 'flight'];
+  const row = powersOf(p.items.map((it, n) => ({ id: `${it.glyph}-${n}`, glyph: it.glyph, state: it.state, charge: it.charge, key: it.cap ? capFrom(frame.fight === 'capital' ? 'helm' : 'flight', acts[n]) : null })), { uses: Object.fromEntries(p.items.map((it, n) => [`${it.glyph}-${n}`, it.cap ? 0 : 3])), now: 0 });
   for (const o of row) {
     kitAt(o.strokes, [x0 + o.x * U, y0]);
     if (o.cap) el('powercap', [x0 + o.x * U, y0 + 22 * U], cap(o.cap));
@@ -196,7 +204,8 @@ const killer = (p) => {
   const { html } = lockHtml({ size: 50 }, 'warnc');
   el('killer', px(p.at), `${html}${words('under', p.name)}`);
 };
-const prompt = (p) => el('again', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
+// (to fly again has no action in the hands' table yet, so its words stand alone)
+const prompt = (p) => el('again', px(p.at), `${cap(p.cap ? capFrom('flight', 'again') : null)}${words('prompt', p.words)}`);
 const caption = (p) => el('caption', px(p.at), `<span class="cap-row">${words('prompt', p.words)}${p.clock ? words('fig clock', p.clock) : ''}</span><span class="progress" style="--p:${p.progress}"><i></i></span>`);
 const objective = (p) => el('objective', px(p.at), lockHtml({ size: p.size }, 'acc').html);
 const part = (p) => el('subpart', px(p.at), lockHtml({ size: p.size }, '').html);
@@ -212,7 +221,7 @@ const helm = (p) => {
   const [x, y] = px(p.at);
   kitAt(helmOf({ ordered: (p.ordered * 2) / 50, making: (p.making * 2) / 50, telegraph: p.telegraph }), [x, y + r * 0.72 * U]);
 };
-const helmTeach = (p) => el('helm-teach caution', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
+const helmTeach = (p) => el('helm-teach caution', px(p.at), `${cap(p.cap ? capFrom('helm', 'wheelLeft') : null)}${words('prompt', p.words)}`);
 // a battery's seat: the sight's family; heat the arc inside the ring, a bracket at the arc's edge, a bar if blocked
 const battery = (p) => {
   const bracket = p.bracket ? `<path class="hair" d="${p.bracket === 'right' ? 'M24 -10h3v20h-3' : 'M-24 -10h-3v20h3'}" />` : '';
@@ -231,7 +240,8 @@ const foe = (p) => {
   if (p.health != null && p.health < 1) list.push(...meterOf({ share: p.health, length: 64, weight: 1.5 }).map((x) => ({ ...x, ...(x.run ? { run: x.run.map(([a, b]) => [a, b + 7]) } : {}) })));
   kitAt(list, [hx - 32 * U, hy]);
   if (list.length) el('kitbox guard kitbox-wide', [hx, hy]); // (where the kit painted the guard, for the crop)
-  if (p.broken) el('finisher', px(p.at), `${mark(14, glyphAt('m-finisher', 24, 'acc'))}${cap(p.cap)}`);
+  // (the duel's table has no finisher yet, so no cap shows: the kit draws only the cap the table gives)
+  if (p.broken) el('finisher', px(p.at), `${mark(14, glyphAt('m-finisher', 24, 'acc'))}${cap(p.cap ? capFrom('duel', 'finisher') : null)}`);
 };
 // you, at the left flank: the kit's meters (health 4 by 120, the Force 3 ticked at a push, the guard or stamina 2
 // while short) and the stance's glyph beside them, painted by the kit
@@ -253,7 +263,7 @@ const strip = (p) => {
   const big = { ...look, u: U * 2 };
   p.states.forEach((st, n) => {
     const [state, charge] = STATE[st];
-    const [o] = powersOf([{ id: 'p', glyph: p.glyph, state, charge, key: p.cap, ...(st === 'refused' ? { refusedAt: 0 } : {}) }], { uses: { p: st === 'ready' ? 0 : 3 }, now: 0.05 });
+    const [o] = powersOf([{ id: 'p', glyph: p.glyph, state, charge, key: p.cap ? capFrom('flight', 'power') : null, ...(st === 'refused' ? { refusedAt: 0 } : {}) }], { uses: { p: st === 'ready' ? 0 : 3 }, now: 0.05 });
     const x = x0 + (n - (p.states.length - 1) / 2) * 128 * U;
     paint(kit, o.strokes, big, { at: [x, y0] });
     if (o.cap) el('powercap', [x, y0 + 44 * U], cap(o.cap));
@@ -290,7 +300,8 @@ const touch = (p) => {
 // a battery's sight, close: each of its states drawn at four times with a caption, as the power's strip (§6.2)
 const bstrip = (p) => {
   const one = (st) => {
-    const ring = st === 'reload' ? `${arc(13, 0, 250)}${arc(13, 250, 360, 'faint')}` : st === 'lead' ? '<circle r="13" pathLength="360" class="sight-ring" /><circle r="19" class="acc" />' : '<circle r="13" pathLength="360" class="sight-ring" />';
+    // (the lead's ring in ink while it closes: the kit's leadRingOf; the accent only once closed, the second amendment)
+    const ring = st === 'reload' ? `${arc(13, 0, 250)}${arc(13, 250, 360, 'faint')}` : st === 'lead' ? '<circle r="13" pathLength="360" class="sight-ring" /><circle r="19" />' : '<circle r="13" pathLength="360" class="sight-ring" />';
     const heat = st === 'heat' ? arc(9.5, -60, 30, '') + arc(9.5, 30, 60, 'amber') : '';
     const bracket = st === 'bracket' ? '<path class="hair" d="M22 -10h3v20h-3" />' : '';
     const blocked = st === 'blocked' ? '<path class="warn" style="stroke-width:3" d="M-16 0H16" />' : '';

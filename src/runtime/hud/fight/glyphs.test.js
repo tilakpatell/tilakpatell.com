@@ -92,3 +92,23 @@ describe('the hulls', () => {
     });
   });
 });
+
+describe('round three’s rulings (the second amendment)', () => {
+  it('sweeps every straight wing no more than 15°, so the four parts sit at the four quarters', () => {
+    for (const [ship, hull] of Object.entries(HULLS)) {
+      for (const s of hull.filter((x) => x.part === 'wingL' || x.part === 'wingR')) {
+        const m = s.d?.match(/^M(-?[\d.]+) (-?[\d.]+)L(-?[\d.]+) (-?[\d.]+)$/);
+        if (!m) continue;
+        const [x0, y0, x1, y1] = m.slice(1).map(Number);
+        const sweep = (Math.atan2(Math.abs(y1 - y0), Math.abs(x1 - x0)) * 180) / Math.PI;
+        expect(sweep, `${ship} ${s.part}`).toBeLessThanOrEqual(15);
+      }
+    }
+  });
+
+  it('draws Fire as a bolt of two short strokes, not a reticle as a power is', () => {
+    const fire = GLYPHS['t-fire'];
+    expect(fire.every((s) => s.d && !s.c)).toBe(true);
+    expect(fire.map((s) => s.d.match(/M/g).length).reduce((a, b) => a + b, 0)).toBe(2);
+  });
+});
