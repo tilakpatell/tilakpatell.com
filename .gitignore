@@ -78179,3 +78179,5 @@ scripts/twin-parity/out/
 .eslintcache
 scripts/houdini/world/sky/__pycache__/
 scripts/houdini/world/**/__pycache__/
+
+scripts/houdini/world/physics/hda/backup/
