@@ -420,7 +420,7 @@ describe('the streaks giving way to the tunnel', () => {
     expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeLessThan(1);
     expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeGreaterThan(SETTLE.left);
     expect(streaksIn(SETTLE.to)).toBeCloseTo(SETTLE.left, 6);
-    expect(streaksIn(60)).toBeCloseTo(SETTLE.left, 6); // (held in the tunnel a minute: still a few)
+    expect(streaksIn(60)).toBeCloseTo(SETTLE.left, 6); // (held in the tunnel a minute: none, the owner’s “white lines”)
     let last = 1;
     for (let s = 0; s <= 3; s += 0.05) {
       expect(streaksIn(s)).toBeLessThanOrEqual(last + 1e-9);

@@ -155,7 +155,7 @@ export const progressShown = (heldMs) => heldMs > PROGRESS_AFTER;
 // much of the streaks show, `s` seconds after the flash (the tunnel's own
 // clock: it runs on through a hold): whole till SETTLE.from, then easing down
 // to SETTLE.left by SETTLE.to.
-export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0.22 });
+export const SETTLE = Object.freeze({ from: 0.35, to: 1.4, left: 0 });
 export const streaksIn = (s, settle = SETTLE) => (s > settle.from ? 1 - (1 - settle.left) * ease(clamp((s - settle.from) / (settle.to - settle.from))) : 1);
 
 export const RIDE = 2.2;

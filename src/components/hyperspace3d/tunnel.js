@@ -21,24 +21,23 @@
 // bunch of streaks”): its walls are big billows of ultramarine cloud about
 // twice as long as they are wide, winding in a slow helix and coming on
 // toward the eye, ridged wisps lit azure and pale over them (the odd one
-// lavender), the tin foil’s soft crinkle, six ribbons of light winding down
-// the walls, a veil of pale vapour on a thinner tube inside coming on faster
+// lavender), the tin foil’s soft crinkle, a veil of pale vapour on a thinner tube inside coming on faster
 // (the walls seen through it, for depth), now and then a burst of light
 // flashing down one side, bands of light, and the walls lost in a blue glow
 // toward a small white heart. (Its facets drawn as facets, outlined where
 // they meet, read as a honeycomb, and lit flat as shards of glass: the
 // films’ foil is in the light, not lines.) A pixel’s depth is one over how
 // far it is from the middle, the wall’s way round its angle (round with no
-// seam: the noise is taken on a circle, and a whole number of facets and
-// ribbons round it). The way out is through it: the far end opens from the
+// seam: the noise is taken on a circle, and a whole number of facets round
+// it). No lines of light on the walls: six pale ribbons wound down them till
+// the owner, 2026-12-17: “The white lines look dumb remove them”. The way out is through it: the far end opens from the
 // middle and the place the ship has come to rushes out to the edges behind
 // a ring of light.
 //
 // TUNNEL_LOOK: its colours as they show (nothing tone-maps them, look.js),
 //   `wind`: how far round its walls wind a unit down it; `turn`: how fast they
 //   turn, clockwise as the cockpit sees it (rad/s); `flow`: how fast they come
-//   on toward the eye; `fil`, `filLen`: its streaks’ light, and how short
-//   they are down it (less is longer); `round`: the facets round it (whole);
+//   on toward the eye; `round`: the facets round it (whole);
 //   `swirl`: how far the stars’ streaks curl, of the 2D version’s; `streak`:
 //   the streaks’ colour in the tunnel and how much of it (0: their own
 //   blue-white); and the jump’s flash, glow and ride ship’s engine colours
@@ -58,8 +57,6 @@ export const TUNNEL_LOOK = Object.freeze({
   wind: 0.16,
   turn: 0.3,
   flow: 4.2,
-  fil: 0.7,
-  filLen: 0.12,
   round: 40,
   swirl: 0.25,
   streak: [1, 1, 1, 0],
@@ -71,7 +68,7 @@ export const TUNNEL_LOOK = Object.freeze({
 
 // the look's colours and numbers the shader takes, by uniform
 const COLOURS = { uDeep: 'deep', uMid: 'mid', uAzure: 'azure', uViolet: 'violet', uPale: 'pale', uCore: 'core', uLip: 'lip' };
-const NUMBERS = { uWind: 'wind', uTurn: 'turn', uFlow: 'flow', uFil: 'fil', uFilLen: 'filLen', uRound: 'round' };
+const NUMBERS = { uWind: 'wind', uTurn: 'turn', uFlow: 'flow', uRound: 'round' };
 
 export function tunnelUniforms(look, view) {
   const u = { uView: { value: view }, uTime: { value: 0 }, uAmount: { value: 0 }, uHole: { value: 0 }, ...volumeUniforms() };
@@ -89,8 +86,6 @@ uniform float uHole; // the way out: how wide it's opened, in half-heights of th
 uniform float uWind;
 uniform float uTurn;
 uniform float uFlow;
-uniform float uFil;
-uniform float uFilLen;
 uniform float uRound;
 uniform vec3 uDeep;
 uniform vec3 uMid;
@@ -212,14 +207,6 @@ void main() {
   float detail = smoothstep(0.04, 0.3, r);
   vec3 foil = facets(vec2(around * uRound, (log(depth) + flow * 0.12) * uRound / (TAU * 3.0)), uRound);
   c *= mix(1.0, 0.8 + 0.3 * smoothstep(0.9, 0.1, foil.x) + 0.1 * foil.z, detail);
-  // a handful of ribbons of light winding down the walls faster than they turn, each broken up along
-  // its length, white at its core: the streaks are on the walls, curving with them
-  float rib = (atan(p.y, p.x) + depth * uWind * 4.0 + uTime * uTurn * 2.0) / TAU * 6.0;
-  float id = floor(rib + 0.5);
-  float across = (rib - id) / (0.025 + 0.08 * smoothstep(0.1, 1.2, r));
-  float run = smoothstep(0.5, 0.85, noise(vec3(mod(id, 6.0) * 7.3, (depth + flow) * uFilLen * 3.0, 1.7)));
-  float ribbon = exp(-across * across) * run * uFil * smoothstep(0.12, 0.4, r);
-  c += mix(uPale, uCore, ribbon) * ribbon * 1.3;
   // a veil of pale vapour on a thinner tube inside it, coming on faster: the walls seen through it
   float d2 = 0.28 / max(r, 0.012);
   float v = cloud3(vec3(ring * 3.2 + 7.0, d2 * 2.4 + flow * 0.9));
