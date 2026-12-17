@@ -175,3 +175,29 @@ describe('a world’s light as one way and one irradiance', () => {
     expect(shDominant(shZero())).toBe(null);
   });
 });
+
+describe("a capital ship's planet-shine at its own place", () => {
+  const near = { toCentre: [3, 0, 0], R: 1, sun: [-1, 0, 0], albedo: [0.3, 0.3, 0.3], E: [2.35, 2.35, 2.35] };
+  it('is the worlds round it summed, as one way and one irradiance', async () => {
+    const { planetSH, planetShine, shAdd, shDominant, shZero } = await import('./spaceSH');
+    const far = { toCentre: [0, 0, -40], R: 2, sun: [0, 0, 1], albedo: [0.4, 0.4, 0.4], E: [2.35, 2.35, 2.35] };
+    const sum = shZero();
+    for (const w of [near, far]) shAdd(sum, planetSH(w));
+    const shine = planetShine([near, far]);
+    expect(shine.dir).toEqual(shDominant(sum).dir);
+    expect(shine.E).toEqual(shDominant(sum).E);
+    expect(shine.dir[0]).toBeGreaterThan(0.9); // (the near world's lit face, not the far one's)
+  });
+  it("is nothing with no world near, or only a world's night side", async () => {
+    const { planetShine } = await import('./spaceSH');
+    expect(planetShine([])).toBe(null);
+    expect(planetShine([{ ...near, sun: [1, 0, 0] }])).toBe(null);
+  });
+  it("falls with the world's distance as its lit disc shrinks", async () => {
+    const { planetShine } = await import('./spaceSH');
+    const close = planetShine([near]).E[1];
+    const away = planetShine([{ ...near, toCentre: [12, 0, 0] }]).E[1];
+    expect(away).toBeLessThan(close / 8);
+    expect(away).toBeGreaterThan(0);
+  });
+});
