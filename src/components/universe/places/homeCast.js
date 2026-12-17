@@ -96,6 +96,10 @@ export const FOLK = Object.freeze({
   gearhead: rm('gearhead', 'Gearhead', 1.8),
   noobnoob: rm('noobnoob', 'Noob-Noob', 1.2),
   unity: rm('unity', 'Unity', 1.75),
+  // (the owner's figures in public/models/c137/rm/, rigged by Meshy from the file: scripts/meshy-rm-rig.mjs)
+  'heister-a': rm('heister-a', 'A Heist-Con crook', 1.8, false),
+  'gearperson-b': rm('gearperson-b', 'A Gear World clerk', 1.85, false),
+  shmlo: rm('shmlo', 'Shmlonathan', 1.85, false),
   // ── Star Wars: species and people on the shared skeleton, and droids parked ──
   ackbar: sw('ackbar', 'A Mon Calamari officer', 1.8, true),
   twilek: sw('twilek', 'A Twi’lek spacer', 1.7, true),
