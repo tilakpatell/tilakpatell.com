@@ -35,6 +35,7 @@ export const TILE = 26 * PLAN_UNIT; // (as it was drawn at a middling size: made
 
 // (a plan run in metres: its own units PLAN_UNIT each, its rocks with it)
 const run = (plan, hull) => {
+  hull.metric = true; // (its parts true: stationParts.js reads the frame's metres from it)
   let out = null;
   hull.at([0, 0, 0], null, (q) => (out = plan(q)), PLAN_UNIT);
   const rocks = (out.rocks ?? []).map((r) => ({ at: r.at.map((v) => v * PLAN_UNIT), r: r.r * PLAN_UNIT, seed: r.seed }));
@@ -162,7 +163,7 @@ function ownIndustry(h) {
   h.at([-60, 0, 0], [0, -HALF, 0], (q) => (mouth = hangarBay(q, 'industry', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.bone, accent: PAINT.amber })));
   h.at([-60.5, -5.8, 0], [0, -HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
   h.at([-46, 8, 0], null, (q) => mast(q, 8, { r: 0.9 }));
-  h.at([26, 0, 0], [0, 0, -HALF], (q) => navLight(q, LIGHT.white, 0.5));
+  h.at([26, 0, 0], [0, 0, -HALF], (q) => navLight(q, LIGHT.white));
   for (const s of [-1, 1]) h.at([-59, 7.6, s * 12.6], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
   return { mouth };
 }
@@ -256,7 +257,7 @@ function ownFrontier(h) {
   h.at([42, 0, 0], [0, HALF, 0], (q) => q.at([0, 0, 27], null, (m) => (mouth = hangarBay(m, 'frontier', { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.bone, accent: PAINT.amber }))));
   h.at([69.5, -5.8, 0], [0, HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
   for (const s of [-1, 1]) h.at([68, 7.6, s * 12.6], null, (q) => navLight(q, s < 0 ? LIGHT.green : LIGHT.red));
-  h.at([-42.6, 0, 0], [0, 0, HALF], (q) => navLight(q, LIGHT.white, 0.5));
+  h.at([-42.6, 0, 0], [0, 0, HALF], (q) => navLight(q, LIGHT.white));
   return { mouth };
 }
 
