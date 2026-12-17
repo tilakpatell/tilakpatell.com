@@ -95,8 +95,21 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
           while (o.parent) o = o.parent;
           return o;
         };
+        // (a surface's textures sent to the chip on a frame of their own, the grain with the first: drawn first, all
+        // sixteen went in the one frame)
+        let grain = false;
+        const send = (t) => t && renderer.initTexture(t);
         steps = createSteps(SURFACES, {
           paint: (name) => maps.of(name),
+          upload: renderer?.initTexture
+            ? (name) => {
+                const s = maps.of(name);
+                for (const t of [s.map, s.normalMap, s.orm, s.alphaMap]) send(t);
+                if (grain) return;
+                grain = true;
+                send(maps.grain());
+              }
+            : null,
           build: () => buildExterior(ctx),
           compile: renderer?.compileAsync ? () => seen && renderer.compileAsync(ref, seen, top()) : null,
           show: () => {
