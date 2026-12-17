@@ -634,7 +634,10 @@ def infill(town, box, key, district, keep=0.6, step=4.0):
             rng = random.Random(f'{SEED}:{key}:{x:.0f}:{z:.0f}')
             p = (x + rng.uniform(-1.5, 1.5), z + rng.uniform(-1.5, 1.5))
             x += step
-            if rng.random() > keep or occupied(town, p):
+            kp = keep
+            if district == 'rest':      # thinner towards the edge: open sand between the outer houses (film, the overlook)
+                kp *= min(1.0, max(0.12, 1 - (math.hypot(p[0] - WRECK[0], p[1] - WRECK[1]) - 300) / 320))
+            if rng.random() > kp or occupied(town, p):
                 continue
             if district == 'rest' and (in_first(p, 3) or math.hypot(p[0] - WRECK[0], p[1] - WRECK[1]) > edge_radius(*p) - 10):
                 continue
@@ -708,7 +711,7 @@ def main(argv=None):
         for st in old:
             mid = Line(st['line']).at(Line(st['line']).length / 2)
             rr = math.hypot(mid[0] - WRECK[0], mid[1] - WRECK[1])
-            dense = 1.0 if rr < 320 else max(0.45, 1.0 - (rr - 320) / 450)   # thinner towards the edge
+            dense = 1.0 if rr < 320 else max(0.3, 1.0 - (rr - 320) / 380)   # thinner towards the edge
             for side in (1, -1):
                 frontage(town, st, side, st['id'], 'rest', dense=dense, back=0.35 if rr < 320 else 0.2, walls=0.15)
         R = TOWN_R + 60
