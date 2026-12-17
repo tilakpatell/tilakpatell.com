@@ -67,6 +67,7 @@ import { bindingsOf } from '../../../lib/input/remap';
 import { pressOf } from '../../../lib/input/press';
 import { loadHands } from '../../../lib/input/store';
 import { createGunnerHands, gunnerPad } from './gunnerHands';
+import { createHoldToggle } from '../../../lib/input/toggle';
 import { BACK, BEHIND, KITS_MS, STEER, TURRET_WEAPON, behindLine, behindOf, gunnerLine, kitChanged, leadOf, mountAt, pickTarget, pilotLine, roleOf, seatOf, shipFrom, takenLine, targetOf, toWorld, zoomed } from './rideRules';
 
 const POLL_MS = 200;
@@ -101,6 +102,9 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   const laying = new Set();
   let leaveKey = false;
   let padWas = null;
+  // (the sight, held or a toggle as the visitor's bindings say: each hand its own, lib/input/toggle.js deciding)
+  const zoomHand = { key: false, mouse: false, touch: false };
+  const sightHold = createHoldToggle();
   let lastShot = -Infinity;
   let firing = 0;
   let target = null;
@@ -190,6 +194,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     if (locked && typeof document !== 'undefined' && document.pointerLockElement === canvas) document.exitPointerLock?.();
     trigger = { mouse: false, key: false, touch: false, pad: false };
     zoom.held = false;
+    zoomHand.key = zoomHand.mouse = zoomHand.touch = false;
+    sightHold.off();
     drag = null;
     laying.clear();
     leaveKey = false;
@@ -290,7 +296,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       const slow = 1 - zoom.k * STEER.zoom;
       if (p.aim.x || p.aim.y) want = turnWant(want, p.aim.x * STEER.pad * dt * slow, p.aim.y * STEER.pad * dt * slow, m.arc);
       trigger.pad = p.fire;
-      zoom.held = zoom.held || p.zoom;
+      zoom.held = sightHold.step(zoomHand.key || zoomHand.mouse || zoomHand.touch || p.zoom, hands.zoom.toggle);
       if (p.pick) api.wantPick = true;
       if (p.swap) act('swap');
       if (p.out) act('leave');
@@ -511,7 +517,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (down && e.repeat && key !== 'f') return true;
       e.preventDefault?.();
       if (key === 'f') trigger.key = down;
-      if (key === 'z') zoom.held = down;
+      if (key === 'z') zoomHand.key = down;
       if (key === 't' && down) api.wantPick = true;
       if ((key === 'r' || key === 'c') && down) act('swap');
       if (key === 'escape' && down) act('leave');
@@ -536,7 +542,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
             }
           }
           if (e.button === 0) trigger.mouse = locked;
-          if (e.button === 2) zoom.held = true;
+          if (e.button === 2) zoomHand.mouse = true;
           if (!locked) drag = { x: e.clientX, y: e.clientY };
         }
         if (type === 'move' && m) {
@@ -549,7 +555,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         }
         if (type === 'up') {
           if (e.button === 0) trigger.mouse = false;
-          if (e.button === 2) zoom.held = false;
+          if (e.button === 2) zoomHand.mouse = false;
           drag = null;
         }
         return true;
@@ -571,7 +577,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       if (role !== 'gunner') return;
       if (what === 'fire') trigger.touch = on;
-      if (what === 'zoom') zoom.held = on;
+      if (what === 'zoom') zoomHand.touch = on;
       if (what === 'pick' && on) api.wantPick = true;
       if (what === 'leave' && on) act('leave');
     },

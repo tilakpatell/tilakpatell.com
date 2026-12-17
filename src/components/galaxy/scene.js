@@ -120,6 +120,7 @@ import { bindingsOf } from '../../lib/input/remap';
 import { pressOf } from '../../lib/input/press';
 import { createChord } from '../../lib/input/chord';
 import { legends } from '../../lib/input/legend';
+import { createHoldToggle } from '../../lib/input/toggle';
 import { loadHands } from '../../lib/input/store';
 import { GALAXY_PRESSES } from './pad';
 import { createGalaxyAids } from './aids';
@@ -469,6 +470,7 @@ export async function create(canvas, ctx) {
     point: null, // { yaw, pitch, held, left }: what a mouse drag has left to turn the nose (universe/controls.js's pointBy)
     drag: null,
     boostBtn: false,
+    boostOn: false, // (the boost in force this frame, held or toggled: lib/input/toggle.js)
     climbBtn: 0,
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
@@ -1128,6 +1130,7 @@ export async function create(canvas, ctx) {
   const touchTarget = createTargetButton(targetSays);
   const rbHold = targetMem();
   const padChord = createChord(); // (LB held with B: lib/input/chord.js)
+  const boostHold = createHoldToggle(); // (the boost, held or a toggle as the visitor's bindings say: lib/input/toggle.js)
   const padDo = (does) => {
     if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
     heard();
@@ -1178,7 +1181,7 @@ export async function create(canvas, ctx) {
     // (a controller, as the keys are: controls.js's padAxes, on the frame's reading, fly()'s; only while it's in use)
     const pad = (state.pad = padActive(padRead) ? padAxes(padRead, c) : null);
     if (pad) setPadInUse(true);
-    const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
+    const boost = (state.boostOn = boostHold.step(state.keys.boost || state.boostBtn || pad?.boost, hands.boost.toggle));
     // (the hands on the stick as the universe map has them: controls.js's steerInput; a power's hand on it, the death
     // ray's heavy, the corkscrew's quick; and what's fitted, or a Starfighter Assault kit's handling)
     const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
@@ -2456,7 +2459,7 @@ export async function create(canvas, ctx) {
     vitalsNow.value = state.shield;
     vitalsNow.low = state.shield < 35;
     clusterPart.arms = state.kind ? armsView(arms(), armsNow) : null;
-    readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn || state.pad?.boost, tune: state.auto ? null : flightStats(), hull: state.auto ? null : flightHull(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
+    readSpeed(speedPart, s, { held: state.boostOn, tune: state.auto ? null : flightStats(), hull: state.auto ? null : flightHull(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats(), flightHull()) : null; // (the throttle set's mark: only with Set it)
     speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
