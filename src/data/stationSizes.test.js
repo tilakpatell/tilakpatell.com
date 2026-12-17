@@ -151,11 +151,9 @@ describe('the freighter’s hangar in the code is the table’s', () => {
 
 describe('a crowd', () => {
   it('takes a stated floor a person, from a cited figure, and a hall holds its floor over it', () => {
-    expect(CROWD.busy).toBe(1.4);
-    expect(CROWD.free).toBe(3.3);
+    expect(CROWD.busy).toBe(2.3);
     expect(CROWD.source).toMatch(/Fruin/);
-    expect(holds(1400)).toBe(1000);
-    expect(holds(10)).toBe(7);
-    expect(holds(3300, CROWD.free)).toBe(1000);
+    expect(holds(2300)).toBe(1000);
+    expect(holds(10)).toBe(4);
   });
 });

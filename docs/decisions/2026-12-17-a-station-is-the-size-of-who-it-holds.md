@@ -14,7 +14,7 @@ Considered:
 
 ## Decision
 
-The third. `src/data/stationSizes.js` is the one table: three classes by who they hold (an outpost 0.8 to 1.5 km, hundreds to a few thousand; a station 2.5 to 4 km, tens of thousands; a hub 6 to 10 km, hundreds of thousands and more); the six home stations at the proportion to the Falcon they were drawn at to the old ship (4,281 to 4,940 m, each keeping its share); each generated kind's class; and the parts that never scale (a storey 3.5 m, a door 2.1 m, a plate 2 to 3 m, a hangar mouth by the class of ship it takes on `hulls.js`'s `BAY`: a fighter's 24 by 8 m, a freighter's 50 by 16 m, and the freighter's room 72 by 104 m under 24); and the floor a person takes in a busy concourse (1.4 m² busy and 3.3 m² free, Fruin's walkway Levels of Service C/D and A, the measure's figures), so a hall's floor says how many it holds. Its test holds the code's hangars to it.
+The third. `src/data/stationSizes.js` is the one table: three classes by who they hold (an outpost 0.8 to 1.5 km, hundreds to a few thousand; a station 2.5 to 4 km, tens of thousands; a hub 6 to 10 km, hundreds of thousands and more); the six home stations at the proportion to the Falcon they were drawn at to the old ship (4,281 to 4,940 m, each keeping its share); each generated kind's class; and the parts that never scale (a storey 3.5 m, a door 2.1 m, a plate 2 to 3 m, a hangar mouth by the class of ship it takes on `hulls.js`'s `BAY`: a fighter's 24 by 8 m, a freighter's 50 by 16 m, and the freighter's room 72 by 104 m under 24); and the floor a person takes in a busy concourse (2.3 m², the top of Fruin's walkway Level of Service C), so a hall's floor says how many it holds. Its test holds the code's hangars to it.
 
 ## Consequences
 
