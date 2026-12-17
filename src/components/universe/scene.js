@@ -152,7 +152,7 @@ import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
 import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { bySize, createFelt, createFilm, createKick, criticalVignette, padsInUse } from '../../lib/feel/felt';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, lossHold, lossView, padsInUse } from '../../lib/feel/felt';
 import { fightState } from '../../runtime/hud/fightState';
 import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { bloomGroups } from '../../lib/three/bloom';
@@ -2145,7 +2145,7 @@ export async function create(canvas, ctx) {
     const whole = state.view === 'map' ? mapPose() : null;
     if (whole) return viewOfPose(whole);
     if (ride.gunner() && !state.crash) return ride.view(state.ship); // (in the pilot's gun station: ride/ride.js)
-    if (state.crash && !state.crash.back) return state.crash.swallow || state.crash.shot ? viewOfPose(crashPose()) : crashView(); // (shot down: it tumbles where it is, watched as before)
+    if (state.crash && !state.crash.back) return state.crash.hold ? lossView(state.crash.hold, state.crash.age, state.crash.point) : state.crash.swallow || state.crash.shot ? viewOfPose(crashPose()) : crashView(); // (shot down: held on the wreck as it tumbles where it is, lib/feel/loss.js)
     // (between the seats, the camera is on its way from one to the other: both as they are this frame, so a
     // ship at speed takes the camera with it; lib/flight/seatSwap.js)
     // (the great portals' framing shot over either seat: portalShotScene.js)
@@ -3972,6 +3972,9 @@ export async function create(canvas, ctx) {
       through: false,
       back: false,
     };
+    state.crash.hold = lossHold(chaseView(), { reduced }); // (the loss: the camera lets go of the seat for the wreck, the clock at half a moment: lib/feel/loss.js)
+    const slow = felt.lossSlow();
+    feel.slow(slow.scale, slow.ms);
     state.auto = state.arrived = state.pending = null;
     state.boosting = false;
     speedFeel.reset();
