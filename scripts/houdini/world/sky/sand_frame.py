@@ -135,7 +135,7 @@ def main():
     out = dict(s, light=light, width=a.res[0], height=a.res[1], spp=a.spp, seconds=round(secs, 1), shutterS=a.shutter,
                sand=f"sky/{cur['version']}/sand/{shot}.usdc", fromScene=a.src, madeBy="scripts/houdini/world/sky/sand_frame.py")
     json.dump(out, open(os.path.join(a.out, "settings.json"), "w", encoding="utf-8"), indent=1)
-    subprocess.run([HYTHON, os.path.join(HERE, "redevelop.py"), a.out, "--master", a.master, "--name", "frame"], check=True)
+    subprocess.run([HYTHON, os.path.join(HERE, "redevelop.py"), a.out, "--master", a.master, "--name", "frame", "--beside"], check=True)
     print(a.out, f"{secs:.0f} s")
 
 

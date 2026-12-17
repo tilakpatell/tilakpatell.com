@@ -5,7 +5,7 @@ Run with Houdini's Python (OpenImageIO):
   hython scripts/houdini/world/sky/redevelop.py <renders/folder> [...] --tile mouth-v2 [--ev 0] [--name frame-air]
 
 Reads the folder's frame.exr (beauty, cd/m2 x 2^-13), depth.npy and settings.json (shot, light, size,
-the shot's eye and look) and writes <name>.png and <name>.jpg (quality 92) beside them, and <name>.json with
+the shot's eye and look) and writes <name>.png and <name>.jpg (quality 92) into <folder>-air/ (the render folder is its maker's; --beside for our own), and <name>.json with
 what was used. Costs no card: the render is the scene's; this only adds the air and develops.
 """
 import argparse
@@ -63,7 +63,7 @@ def rays(cam):
     return d / n, 1.0 / n[..., 0]
 
 
-def redevelop(folder, master, tile, ev, name):
+def redevelop(folder, master, tile, ev, name, out_dir=None):
     with open(os.path.join(folder, "settings.json"), encoding="utf-8") as f:
         s = json.load(f)
     setting = s.get("light") or s.get("setting")
@@ -80,8 +80,10 @@ def redevelop(folder, master, tile, ev, name):
         level = json.load(f)["levelLux"]
     pic, dev = C.develop(aired, level, ev_comp=ev)
     u8 = (np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8)
+    dst = out_dir or folder
+    os.makedirs(dst, exist_ok=True)
     for ext, extra in (("png", {}), ("jpg", {"compression": "jpeg:92"})):
-        out = os.path.join(folder, f"{name}.{ext}")
+        out = os.path.join(dst, f"{name}.{ext}")
         o = oiio.ImageOutput.create(out)
         spec = oiio.ImageSpec(w, h, 3, oiio.UINT8)
         for k, v in extra.items():
@@ -91,9 +93,9 @@ def redevelop(folder, master, tile, ev, name):
         o.close()
     info = {"from": folder, "setting": setting, "tile": tile, "camera": cam, "cameraHeightM": height, "air": where,
             "levelLux": level, "develop": {k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()}}
-    with open(os.path.join(folder, f"{name}.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(dst, f"{name}.json"), "w", encoding="utf-8") as f:
         json.dump(info, f, indent=1)
-    return os.path.join(folder, f"{name}.png")
+    return os.path.join(dst, f"{name}.png")
 
 
 def main():
@@ -103,9 +105,10 @@ def main():
     ap.add_argument("--tile", default="mouth-v2")
     ap.add_argument("--ev", type=float, default=0.0)
     ap.add_argument("--name", default="frame-air")
+    ap.add_argument("--beside", action="store_true", help="write into the frame's own folder (ours); else into <folder>-air/")
     a = ap.parse_args()
     for f in a.folders:
-        print(redevelop(f, a.master, a.tile, a.ev, a.name))
+        print(redevelop(f, a.master, a.tile, a.ev, a.name, None if a.beside else f.rstrip("/\\") + "-air"))
 
 
 if __name__ == "__main__":
