@@ -207,6 +207,8 @@ def main():
         wpath = os.path.join(a.dir, 'walls.npz')
         if os.path.exists(wpath):              # walls.py made this land: its own masks are better than guesses from the slope
             w = np.load(wpath)
+            if 'hardTop' in w.files:
+                fields['hardTop'] = w['hardTop']
             fields.update(talusW=w['talus'], blockW=w['block'], ledgeW=w['ledge'], freshW=w['fresh'], channel=w['channel'], bar=w['bar'], terrace=w['terrace'])
         S.share(os.path.join(a.out, 'share'), a.tile, h, fields, cell, x0, z0,
                 {'id': a.id, 'beds': meta['beds'], 'seed': L.SEED, 'licence': meta['licence'], 'script': 'scripts/houdini/tatooine/{layout,detail,erode,finish,share}.py',

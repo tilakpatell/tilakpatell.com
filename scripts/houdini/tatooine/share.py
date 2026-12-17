@@ -86,11 +86,14 @@ def masks(f, cell, wind_ms):
     """The sixteen from what finish.py knows. `f` holds, rows south first: h (metres), sl (slope, degrees), hard (0..1),
     rock (rock in the land's plan, 0..1), bedrock, talus, deposit, salt, flow, sandM (depth, m), wash, thread,
     strata (bed index + 1), vx, vz (unit direction), speed (0..1), crack (joint depth, m, optional);
-    and from walls.py when it made the land (optional): talusW, blockW (m), ledgeW, freshW, channel, bar, terrace."""
+    and from walls.py when it made the land (optional): hardTop, talusW, blockW (m), ledgeW, freshW, channel, bar, terrace."""
     h, sl, hard = f['h'], f['sl'], f['hard']
     px = lambda m: max(1.0, m / cell)
     out = {}
     out['rock'] = np.clip(f['bedrock'], 0, 1)
+    if 'hardTop' in f:                      # a hard bed's top is bare rock, with thin soil in its hollows
+        soil = smoothstep(0.02, 0.3, gaussian_filter(h, px(8)) - h)
+        out['rock'] = np.maximum(out['rock'], f['hardTop'] * (1 - 0.8 * soil))
     out['talus'] = np.clip(np.maximum(f['talus'], f['talusW']) if 'talusW' in f else f['talus'], 0, 1)
     out['salt'] = np.clip(f['salt'], 0, 1)
     out['deposit'] = np.clip(f['deposit'], 0, 1)

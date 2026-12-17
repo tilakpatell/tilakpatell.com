@@ -447,6 +447,10 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
 
     # no single cell stands more than 3 m over all four neighbours: a column a cell wide is left by a face's diagonal edge, never by rock
     hs, hg = despike(hs), despike(hg)
+    # where a hard bed's top is the ground: bare caprock, the surfaces' slickrock
+    hard_top = np.zeros(X.shape, np.float32)
+    for j in range(len(near3d['sd'])):
+        hard_top = np.maximum(hard_top, ((near3d['sd'][j] > 0) & (np.abs(hs - near3d['cap'][j]) < 1.0)).astype(np.float32))
     h = (hs - tilt).astype(np.float32)
     hardness = np.interp(np.clip(hs, e[0], e[-1]), e, hardtab).astype(np.float32)
     log(f'walls built in {time.time() - t0:.0f}s')
@@ -455,7 +459,7 @@ def walls(x0, z0, n, cell, net, bad, R, seed=L.SEED):
         bits |= (om.astype(np.uint16) << j)
     fields = dict(omega=bits, beds=np.array([[b0, b1, sl, k] for (b0, b1, sl, k, _) in hard], np.float32), tilt=tilt, apron=hs - pre, talus=talus, block=block_m, ledge=ledge, fresh=np.clip(fresh, 0, 1), gully=gully, hard=hardness, bed=hs,
                   wall=(rock & ~info['floor']).astype(np.float32), floor=info['floor'].astype(np.float32),
-                  channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
+                  hardTop=hard_top, channel=chan * info['floor'], bar=bar * info['floor'], terrace=terrace * info['floor'])
     # for the volume near a camera: each hard bed's brink as a signed distance, its face profile, where its top is, how far it settled
     M = max(p.size for p in near3d['profY'])
     pad = lambda p: np.concatenate([p, np.repeat(p[..., -1:], M - p.shape[-1], -1)], -1)
