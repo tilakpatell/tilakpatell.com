@@ -29,6 +29,7 @@ The hands: the keys and the mouse, a standard controller, a finger on a supporte
 The universe is opened on `scripts/lib/chromium.mjs`'s launcher, the machine's own GPU (d3d11 on Windows); BASE and CHROME are read when the desktop's runner sets them, OUT is where everything is written. A run is stopped at 40 minutes, so the set is these runs, each at `--quality ultra` and again at `--quality low`, `--sizes 3840x2160,1920x1080`:
 
 - `--surfaces home-approach,home-inside --stations <one>`, once a station (six runs)
+- the same at `--sizes 2560x1440@1.5` (a visitor’s real 4K screen, the page at a device scale of 1.5) for the parked card, a counter, a home sheet and the page’s card
 - `--surfaces dock-approach,dock-inside`, `--surfaces galaxy-port`, `--surfaces menus`, `--surfaces refused`, `--surfaces once`, `--surfaces phones`
 
 The landing and the launch filmed are `scripts/home-stations-shots.mjs --film --launch`'s (no film code here).

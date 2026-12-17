@@ -105,9 +105,9 @@ function handsOf(page, input) {
 // the universe map, opened as scripts/lib/flight-open.mjs's openUniverse opens it (its saves, its waits) but on the
 // house's launcher (scripts/lib/chromium.mjs): the machine's own GPU where it has one (the owner's card through
 // d3d11), software only here; flight-open's opener asks for software everywhere, so a run on the card drew none
-async function openUniverse(base, { viewport, touch, quality, store }) {
+async function openUniverse(base, { viewport, touch, quality, store, scale = 1 }) {
   const browser = await chromium.launch({ executablePath: findChromium(), args: [...launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }), '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
-  const ctx = await browser.newContext({ viewport, ...(touch ? { deviceScaleFactor: 1, hasTouch: true, isMobile: true } : {}) });
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
   await ctx.addInitScript(
     ([s, q]) => {
       const base = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-universe-ship': '"falcon"', 'tp-sound': 'off', 'tp-quality': q };
@@ -154,7 +154,7 @@ async function shootSurface(surface, size, quality, input, station = null) {
     },
     async openUniverse({ store = {} } = {}) {
       const s = { 'tp-tour': '"skipped"', 'tp-universe-online': '"off"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-map3d': 'force', ...store };
-      const opened = await openUniverse(url, { viewport: { width: view.width, height: view.height }, touch: view.touch, quality, store: s });
+      const opened = await openUniverse(url, { viewport: { width: view.width, height: view.height }, touch: view.touch, quality, store: s, scale: view.scale ?? 1 });
       browsers.push(opened.browser);
       page = opened.page;
       run.errors = opened.errors;

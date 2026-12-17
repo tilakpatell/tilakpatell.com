@@ -120,6 +120,11 @@ describe('sizeOf and shotName', () => {
     expect(sizeOf('1366x768')).toEqual({ width: 1366, height: 768, touch: false, name: '1366x768' });
   });
 
+  it('reads a device scale after @, for a 4K screen at a scale of 1.5', () => {
+    expect(sizeOf('2560x1440@1.5')).toEqual({ width: 2560, height: 1440, touch: false, scale: 1.5, name: '2560x1440@1.5' });
+    expect(() => sizeOf('2560x1440@x')).toThrow(/a size is/);
+  });
+
   it('names a picture and its plate by surface, number, state, size, quality and tag', () => {
     expect(shotName({ surface: 'home-inside', n: 3, state: 'terminal-lobby', size: '1920x1080', quality: 'low' })).toBe('home-inside/03-terminal-lobby-1920x1080-low.png');
     expect(shotName({ surface: 'refused', n: 12, state: 'hold-full', size: '1180x820t', quality: 'mid', tag: 'pad', plate: true })).toBe('refused/12-hold-full-1180x820t-mid-pad-plate.png');

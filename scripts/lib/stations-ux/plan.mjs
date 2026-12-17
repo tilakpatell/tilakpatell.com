@@ -13,7 +13,8 @@
 //   statesOf(surface) → its states; surfaceById(id) → the surface
 //   absentAtStart() → [{ surface, state, why }]: the states known before a shot not to exist, with their reason
 //   parseArgs(argv, env) → { surfaces, stations, hands, sizes, quality, out, port, tag, serve, patience }
-//   sizeOf('1180x820t') → { width, height, touch, name }: a size ending in `t` is a tablet by touch
+//   sizeOf('1180x820t') → { width, height, touch, scale?, name }: a size ending in `t` is a tablet by touch; `@1.5` a
+//     device scale (a visitor's 4K screen is 2560x1440@1.5)
 //   shotName({ surface, n, state, size, quality, tag?, plate? }) → '<surface>/<nn>-<state>-<size>-<quality>[-<tag>][-plate].png'
 
 export const HOMES = Object.freeze(['home', 'experience', 'projects', 'resume', 'contact', 'terminal']);
@@ -234,9 +235,9 @@ export function parseArgs(argv, env = {}) {
 }
 
 export function sizeOf(s) {
-  const m = /^(\d+)x(\d+)(t?)$/.exec(s);
-  if (!m) throw new Error(`a size is <w>x<h>, with t on the end for a tablet by touch: ${s}`);
-  return { width: Number(m[1]), height: Number(m[2]), touch: m[3] === 't', name: s };
+  const m = /^(\d+)x(\d+)(t?)(?:@(\d+(?:\.\d+)?))?$/.exec(s);
+  if (!m) throw new Error(`a size is <w>x<h>, with t on the end for a tablet by touch and @<scale> for a device scale: ${s}`);
+  return { width: Number(m[1]), height: Number(m[2]), touch: m[3] === 't', ...(m[4] ? { scale: Number(m[4]) } : {}), name: s };
 }
 
 export function shotName({ surface, n, state, size, quality, tag = null, plate = false }) {
