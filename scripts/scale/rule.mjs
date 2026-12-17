@@ -6,8 +6,8 @@
 //   CLASSES → { name: { range: [lo, hi] m, axis, thing } }: the sizes a kind of thing may be
 //   canonical(path) → the path under public/, a cut of a model (.lo, .hq, .pbr, .lodN) read as the model
 //   declarationOf(table, path) → the most particular row of the declared table that covers the file, or null
-//   along(axis, size) → the measure a class is held to: 'y' (height, Y up), 'long' (across the ground), 'max'
-//   judge(decl, bounds, { hulls }) → { status: ok | out | undeclared | unreadable | skipped, metres, want, off, why }
+//   along(axis, size) → the measure a class is held to: 'y' (height, Y up), 'x', 'z', 'long' (across the ground), 'max'
+//   judge(decl, bounds, { hulls }) → { status: ok | out | fitted | undeclared | unreadable | skipped, metres, want, off, why }
 //   ranked(rows) → the rows that do not pass, worst first
 //
 // A declaration: { match, is, unit?, fit?, hull?, range?, axis?, lane?, why? }.
@@ -16,8 +16,9 @@
 //          measure, with `why`)
 //   unit   metres one file unit stands for once the scene has scaled it (1: the file is in metres and drawn as it
 //          is; 1 / MAP_METRE: the file is in map units)
-//   fit    the scene scales the file to a size of its own and its bounds do not matter: `true` (a hull's row) or
-//          the metres it is fitted to, which are held to the class
+//   fit    the scene scales the file to a size of its own and its bounds do not matter: the metres it is fitted to,
+//          which are held to the class; `true` for a hull (its row); `true` elsewhere: sized in code by a figure the
+//          gate does not read yet (`fitted`, counted apart, neither passed nor failed)
 //   range, axis  a range or an axis of the row's own over its class's
 
 export const CLASSES = Object.freeze({
@@ -41,6 +42,8 @@ export const CLASSES = Object.freeze({
   crater: { range: [1, 300000], axis: 'long', thing: 'a crater' },
   asteroid: { range: [1, 1000000], axis: 'max', thing: 'an asteroid' },
   station: { range: [50, 200000], axis: 'max', thing: 'a space station' },
+  furnishing: { range: [0.05, 30], axis: 'max', thing: 'a furnishing of a room or a deck: a cup to a wall' },
+  catalogued: { range: [0.01, 1e7], axis: 'y', thing: 'a model whose catalogue row states its metres (give range and axis)' },
   hull: { thing: 'a ship, held to its row of src/data/hulls.js' },
 });
 
@@ -49,7 +52,7 @@ export const HULL_TOLERANCE = 0.1;
 const LYING = 1.6;
 const UPRIGHT = new Set(['person', 'child', 'door', 'storey']);
 
-const CUT = /\.(lo|hq|pbr|lod\d*)(?=\.glb$)/;
+const CUT = /\.(lo|hq|pbr|ultra|far|lod\d*)(?=\.glb$)/;
 export const canonical = (path) => path.replace(/^\.?\/?public\//, '').replace(/^\//, '').replace(CUT, '');
 
 export function declarationOf(table, path) {
@@ -63,7 +66,9 @@ export function declarationOf(table, path) {
 }
 
 export function along(axis, [x, y, z]) {
+  if (axis === 'x') return x;
   if (axis === 'y') return y;
+  if (axis === 'z') return z;
   if (axis === 'long') return Math.max(x, z);
   return Math.max(x, y, z);
 }
@@ -86,6 +91,7 @@ export function judge(decl, bounds, { hulls = {} } = {}) {
     want = decl.range ?? c.range;
     axis = decl.axis ?? c.axis;
   }
+  if (decl.fit === true && decl.is !== 'hull') return { status: 'fitted', want, why: decl.why ?? 'sized by its scene; the gate does not read that size yet' };
   if (decl.fit !== undefined && decl.fit !== false) {
     const metres = decl.fit === true ? (want[0] + want[1]) / 2 : decl.fit;
     const off = offBy(metres, want);

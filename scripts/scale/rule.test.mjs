@@ -7,6 +7,8 @@ describe('canonical', () => {
     expect(canonical('models/galaxy/deathstar2.hq.glb')).toBe('models/galaxy/deathstar2.glb');
     expect(canonical('models/galaxy/acclamator.pbr.glb')).toBe('models/galaxy/acclamator.glb');
     expect(canonical('models/galaxy/lod/x.lod2.glb')).toBe('models/galaxy/lod/x.glb');
+    expect(canonical('models/galaxy/surface/a.ultra.glb')).toBe('models/galaxy/surface/a.glb');
+    expect(canonical('models/galaxy/surface/a.far.glb')).toBe('models/galaxy/surface/a.glb');
   });
 });
 
@@ -34,6 +36,8 @@ describe('along', () => {
     expect(along('y', [1, 2, 3])).toBe(2);
     expect(along('long', [1, 9, 3])).toBe(3);
     expect(along('max', [1, 9, 3])).toBe(9);
+    expect(along('x', [1, 9, 3])).toBe(1);
+    expect(along('z', [1, 9, 3])).toBe(3);
   });
 });
 
@@ -67,6 +71,10 @@ describe('judge', () => {
   it('passes what the scene fits to its declared size, if that size is in its class', () => {
     expect(judge({ is: 'hull', hull: 'xwing', fit: true }, { size: [0.8, 0.2, 1] }, { hulls }).status).toBe('ok');
     expect(judge({ is: 'person', fit: 40 }, { size: [1, 1, 1] }, { hulls }).status).toBe('out');
+    expect(judge({ is: 'person', fit: 1.83 }, { size: [1, 1, 1] }, { hulls }).status).toBe('ok');
+  });
+  it('counts apart what its scene sizes by a figure the gate does not read yet', () => {
+    expect(judge({ is: 'person', fit: true }, { size: [1, 1, 1] }, { hulls }).status).toBe('fitted');
   });
   it('takes a range of its own over its class’s', () => {
     expect(judge({ is: 'prop', range: [10, 20] }, { size: [15, 1, 1] }, { hulls }).status).toBe('ok');
@@ -83,7 +91,7 @@ describe('judge', () => {
     for (const [name, c] of Object.entries(CLASSES)) {
       if (name === 'hull') continue;
       expect(c.range[0], name).toBeLessThan(c.range[1]);
-      expect(['y', 'long', 'max']).toContain(c.axis);
+      expect(['y', 'long', 'max', 'x', 'z']).toContain(c.axis);
     }
   });
 });
