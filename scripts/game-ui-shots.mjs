@@ -18,7 +18,7 @@
 // once more with motion reduced, where each must be a cut.
 //
 // Here (software GL: layout and behaviour, never looks or a frame’s time):
-//   node scripts/game-ui-shots.mjs --serve [--surfaces esc-menu,notices,ways-in,flying,on-foot]
+//   node scripts/game-ui-shots.mjs --serve [--surfaces esc-menu,notices,ways-in,flying,on-foot,kit]
 //     [--sizes 1920x1080,1180x820t,820x1180t,3840x2160] [--hands keys,pad] [--quality low] [--motion off]
 //     [--only tab-,open] [--out lab/game-ui-shots] [--tag before] [--port 5173] [--patience 1]
 //   (--serve starts a dev server of its own, hot reload off; else one is expected up on --port. A size ending in t is a
@@ -101,7 +101,7 @@ const SWIFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--igno
 // world gate never asking, software GL allowed, sound off)
 export const SEED = { 'tp-intro': '1', 'tp-start': '"universe"', 'tp-tour': '"skipped"', 'tp-universe-ship': '"falcon"', 'tp-universe-online': '"off"', 'tp-worlds': '"load"', 'tp-software': '"on"', 'tp-sound': 'off', 'tp-3d': 'on' };
 // this lane’s roots, tried before the fights’ own, so a row names the sheet it hangs from
-const ROOTS = ['.pause-menu', '.universe-pause', '.settings-sheet', '.guide', '.palette', '.toast', '.hud-toast', '.launch', '.universe-loading', '.loading-veil', '.world-gate', '.view-way', '.ground-menu', '.foot-hint'];
+const ROOTS = ['.pause-menu', '.universe-pause', '.settings-sheet', '.guide', '.palette', '.toast', '.hud-toast', '.launch', '.universe-loading', '.loading-veil', '.world-gate', '.view-way', '.ground-menu', '.foot-hint', '.hm-root'];
 
 async function shootSurface(surface, size, quality, hands) {
   const view = sizeOf(size);
