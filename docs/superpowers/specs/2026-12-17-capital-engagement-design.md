@@ -21,11 +21,20 @@ Read off `main` at 72fb1a3d5, against the code, not the older left notes.
 
 ## 1. One ship, one battle
 
-**The engagement is held beside the ship.** `lib/capital/flown.js` keeps one holder a hull for the page’s life; the engagement is kept the same way, by the same key, in a new pure module, `src/lib/capital/engagement.js`:
+**The engagement is held by the place and its fleet.** The owner, 17 December (#3001, 7798163618): “Also for combat if we shoot at a star destroyer or cruiser or whatever it causes ties to come out and they attack you etc and we have groups of star destroyers or whatever cruiser dependent on the universe/galaxy and main character deployed at certain systems etc”. So an engagement is not only the flown capital’s. It is held by the group of capital ships that stands at a system (§5c), and is made the first time anything there fights. The visitor’s own ship is one of its ships, in one of two ways:
+
+- **A capital with her stations.** The `flown(hull)` holder, as now: every order goes through its `give`.
+- **A fighter.** The fighters’ own combat flies it; the engagement only knows where it is, its side, and what it fired.
+
+A flown capital with no group where she is gets a group of one, herself, and a foe line brought by the map’s arrival rule, as `capitalRoam.js` brings one today. Every view and every rule below reads the one engagement of the place, in a new pure module, `src/lib/capital/engagement.js`:
 
 ```
-engaged(hull, { side, seed }) → engagement      made on first asking, kept by the hull's id beside flown(hull)
-engagement.ship                                 the flown(hull) holder: every order still goes through its give
+engagementAt(place, { group, seed }) → engagement   made on first asking, kept by the place's id (a system, or a
+                                                    flown capital's own spot off any system) for the page's life
+engagement.join(visitor)                         { kind: 'capital', holder } | { kind: 'fighter', id, side, at }
+engaged(hull) → engagement | null                the engagement the flown capital is in, beside flown(hull)
+engagement.ship                                  the flown(hull) holder when the visitor flies a capital; every
+                                                 order still goes through its give
 engagement.battle                               who is out there and every bolt (today's battle.js state, moved)
 engagement.sides                                { ours: [ship], theirs: [ship] }: each capital with its helm,
                                                 sections, systems, bay and state (§3, §4, §5)
@@ -33,12 +42,19 @@ engagement.phase                                'quiet' | 'approach' | 'exchange
 engagement.step(stamp)                          the one step, on the frame's own timestamp (§1, the clock)
 engagement.drain(reader) → [event]              each reader keeps its own cursor into one list (§6)
 engagement.end → null | { how, why, at }        §4
-disengage(hull)                                 forgotten: a test, a page left
+disengage(place)                                forgotten: a test, a page left
 ```
 
 It is stepped once a frame, whoever calls it first. The tour steps it from `tour.js` whatever room is drawn (as it steps `fight.step` today). The map steps it from its scene while the flown hull is a capital ship.
 
 **The clock.** The tour and the map each keep a time of their own, and both are mounted at once while the visitor is below (`ShipLift` holds the map). So neither’s time is the engagement’s. `step(stamp)` takes the frame’s own timestamp (`performance.now()`’s milliseconds, which the runtime’s one loop hands every world), works out its own `dt` from the last stamp it saw, and clamps it to 0.1 s (a tab hidden for a minute does not fight a minute in one step). A stamp no later than the last does nothing. The engagement’s time (`t`, on every event and on `ship.end`) is its own sum of those steps. `engagement.test.js` holds two callers on different clocks, a frame apart and in either order, stepping it once.
+
+**A fighter against a capital: the space-combat design’s four points.** That design (`docs/superpowers/specs/2026-12-15-space-combat-design.md`, §6) makes a fighter go for a capital’s own parts (`lib/capital/systems.js`), and asks four things of this lane. Each is met here:
+
+1. **`target` takes a part as well as a ship.** It does already: `orders.js`’s `target` takes `{ id, part }`, held as `ship.targetPart`. The engagement’s foes keep their systems and sections (§4, piece 7), so a part picked by the fighter’s sight is the same id the batteries lay on.
+2. **Each battery says whether it bears on the pick now, and how hot it is.** The reading’s `batteries` give it: a signed angle inside or outside the arc, heat and reload as meters, a state (§6, “What the UI reads”).
+3. **`fire` hands back each bolt’s muzzle, way and kind, without an event a shot.** Every bolt carries `born`, `muzzle`, `velocity`, `kind` and `by` (§6), so the one drawing of bolts draws a turbolaser as it draws a cannon.
+4. **Point defence takes its targets from the sight’s own list of what is on you.** The engagement takes `threats`, an ordered list of fighter ids, from the fighters’ combat (`onYou`’s order). Each point-defence battery takes the first one in its arc. `fight.mark` becomes the player’s way of putting one at the head of that list (piece 9).
 
 **Why `src/lib/capital/`.** The layers (`docs/health/RULES.md`) let `src/runtime` and `src/components` import `src/lib`, never the other way, and a world imports another world only through its `shared/` face. The tour (`src/runtime/imperial/`) and the map (`src/components/universe/`) both have to read the one battle, so its state and its step live in `src/lib/capital/`, pure, tested, in metres and seconds. Neither imports the galaxy: the side to fight (`src/components/galaxy/shared/capital.js`’s `foeSide`, its kinds, guns and names) is handed in by whoever mounts the engagement, as the tour’s page already hands it to `fight.arm`.
 
@@ -174,6 +190,79 @@ An enemy strike goes for the flown ship’s systems by the same rule. That is �
 - if the fight ends with them still out and the hangar still out, they are written off after `RECALL`;
 - an empty bay refuses with `'empty'`; a lost ship refuses with `'lost'`.
 
+## 5b. A capital ship answers being shot
+
+A capital fired on does not sit and take it, and she does not empty her bays at the first bolt. Her answer is a ladder, in `src/lib/capital/answer.js`, pure and tested. Every rung is a rule of her own state, never a script.
+
+**Her alert** is one name from a closed list, in the reading for the UX lane:
+
+| alert | when | what she does |
+| --- | --- | --- |
+| `calm` | nothing has fired on her or her group for `CALM_AFTER` | stands as her deployment says (§5c) |
+| `alert` | a bolt has struck her or passed within `NEAR` (one of her lengths) | her guns that bear lay on whoever fired; her ready flight is warmed (its first fighter at the mouth) |
+| `flight` | fire kept up (`KEPT`: more than three hits inside 20 s), or damage past `MARK_FLIGHT` (5% of her shields and hull together) | one flight (`FLIGHT`, three fighters) launches at whoever fired |
+| `squadron` | damage past `MARK_SQUADRON` (15%), or a flight of hers shot down | a squadron (`SQUADRON`, six) launches |
+| `battle` | a system out or a section broken | every squadron ready launches; her own guns fight by arc; the rest of her group is called to her (each at `alert`, then by its own rungs) |
+
+She climbs a rung at once and comes down one at a time, a rung every `COOL` (60 s) with no new provocation. `battle` comes down only when the engagement ends.
+
+**Out of the bay, never out of nowhere.** A launch goes through §5’s cycle: one fighter at a time through each mouth of her parts row, every `LAUNCH_EVERY`, at its true length on the ruler. Each fighter has the carrier’s velocity added to the launch’s own, and forms up at `FORM_UP` before it goes. How many she has is her complement (§5); an empty bay or a hangar out launches nothing, and says so as an event.
+
+**Handed to the fighters’ own combat.** A launched fighter is not flown by this lane. At the end of its form-up it is handed to the fighter combat that already exists: the map’s hunters (`src/components/universe/`) and the galaxy’s wings. It is handed with:
+
+- its kind, side and carrier;
+- its place, heading and velocity;
+- its target, whoever fired;
+- its leash.
+
+From there it flies, hunts and is shot down by the same rules as any fighter. This lane decides when, how many, from where, the leash and the recall, and writes no second fighter mind. Its engines are the ships, animations and effects lane’s, and its death is the destruction lane’s.
+
+**Who flies them.** The pilots are the living cast’s (`docs/superpowers/HANDOFF-living-cast.md`). A launch asks `src/lib/npc/encounter.js`’s `offer` for them (`why: 'escort'` from a garrison, `'hunt'` once she is at `squadron`), and how hard they press is `pressure.js`’s. No new line is written for a known character.
+
+**Whose side.** Who counts as having fired on her is read from the sides the site has: `src/components/universe/sides.js` (the crews’ sides) and the galaxy’s oath. Firing on your own side’s ship is answered the same way, a rung at a time. The ladder takes a `hostile(by)` answer handed in by the scene, so `src/lib/` imports no world.
+
+**Standing down.**
+- **The leash:** her fighters hunt within `LEASH` (8 km) of her. Past it they turn for home.
+- **The recall:** her fighters are recalled when whoever fired is gone (shot down, jumped, docked), beaten, or out of reach (beyond `LEASH`) for `GIVE_UP` (45 s).
+- **Coming home:** recovered through the mouth (§5), one at a time.
+- **Remembered:** the alert decays (`COOL`), and the provocation is written to the cast’s ledger as the encounter’s end (`encounter.js`’s `end`), so what the visitor did is remembered by whoever flew.
+
+**Its numbers are a first setting.** `NEAR`, `KEPT`, `MARK_FLIGHT`, `MARK_SQUADRON`, `FLIGHT`, `COOL`, `CALM_AFTER`, `LEASH` and `GIVE_UP` are in true metres, seconds and shares, tunable in one place, `answer.js`’s `ANSWER`.
+
+**Its tests** (`answer.test.js`):
+- a stray bolt gives `alert` and launches nothing;
+- each rung’s mark launches what it says, and no more;
+- a hangar out or an empty bay launches nothing;
+- the alert climbs at once and comes down a rung a `COOL`;
+- a fighter is handed over at the mouth with the carrier’s way on it;
+- the leash and the recall;
+- a friendly bolt reads as the sides say.
+
+## 5c. Fleets stand at systems
+
+**One table of deployments.** Who stands where is data, not a scene: `src/components/galaxy/fleets.js`, tested, lent to the universe map through `src/components/galaxy/shared/` (the layers: the galaxy’s systems and battle templates are a world’s, so `src/lib/` holds none of it). A row is one system of one universe or galaxy:
+
+```
+{ system, war?, fleet: 'empire' | 'republic' | 'separatist' | 'rebel' | …, ships: [{ kind, count }], stance: 'garrison' | 'patrol' | 'blockade', standOff }
+```
+
+- **`fleet`** names whose fleet it is, in the names `capitalFoes.js`’s `FIRE` already uses. Whom it fights is not in the table. It is read from `sides.js`’s sides by crew and `src/components/galaxy/battles.js`’s `TEMPLATES`, so there is no second list of who fights whom. A garrison to one crew is a patrol hunting another.
+- **`ships`** are kinds with their rows on the ruler, `src/data/hulls.js`.
+- **`stance`** says what the group does with no provocation:
+  - **garrison:** holds off the world and answers by the ladder;
+  - **patrol:** moves along the system on a seeded track and starts at `alert` to a crew it hunts;
+  - **blockade:** holds across the way in, and any ship of a hostile crew raises it to `alert` on sight.
+- **`standOff`** is the distance from the world’s surface, in metres. The default is one of the guide’s lengths above the top of the world’s air.
+
+**Laid by the line.** `src/lib/capital/deploy.js`’s `standAt(row, world, { seed })` turns a row into the group’s ships at their places, through `layLine` (§2), at true lengths and widths, facing the stance’s way. The map builder places them on the map and in the galaxy with it, multiplied by `MAP_METRE`.
+
+**Its tests** (`fleets.test.js`, `deploy.test.js`):
+- every kind has its row in `hulls.js` and a model that loads (a kind with no model is refused, and nothing is built in its place);
+- every system named exists in its universe or galaxy;
+- no two hulls of a laid group meet;
+- how a row reads for each crew comes from `sides.js` and `TEMPLATES`;
+- a level draws every ship of a group. It cuts by distance and by a lighter cut of the model, never by leaving a ship out (`docs/health/RULES.md`, “Every level is the same picture”).
+
 ## 6. Events are the seam
 
 Everything that happens is an event: a plain object, `{ type, t, at, by, to, weight, ...fields }` (the shape the combat UX lane asks of every fight, 7797711278 §0). `t` is the engagement’s time. `at` is where it happened, in metres in space, and where it is on a ship, in that ship’s own frame too (`local`, with the `system` or `section` there). `by` is who did it and `to` whom it was done (`'flown'`, a foe’s id, a fighter’s). `weight` runs from 0 to 1 and comes from the rules’ own numbers: a hit’s damage over its kind’s greatest, a break’s or a ship’s end by her mass over the largest hull’s. `ship` names whose it is (`'flown'` or a foe’s id) and `side` whose side (`'ours'` or `'theirs'`). A hit on the flown ship carries `from`, where it was fired. The fields below are each event’s own, beside these.
@@ -208,6 +297,10 @@ Everything that happens is an event: a plain object, `{ type, t, at, by, to, wei
 | `refused` | `ship, order, why` | 6 (a launch or a landing refused, for the words) |
 | `fighter-lost` | `ship, side, fighter, squadron, at` | 6 |
 | `wears` | `ship, side, from: 'port' \| 'starboard' \| 'fore' \| 'aft', to` | 5 (a ship turning its hurt side away) |
+| `alert` | `ship, side, from, to, by` (who provoked it) | 6b (the ladder’s rung changing) |
+| `handed` | `ship, fighter, kind, side, at, heading, velocity, target, leash` | 6b (a launched fighter handed to the fighters’ combat) |
+| `recall` | `ship, squadron, why: 'gone' \| 'beaten' \| 'reach' \| 'end'` | 6b |
+| `stand-down` | `ship, side, to` (the alert it came down to) | 6b |
 | `strikes` | `ship, side, at` | 8 |
 | `withdraws` | `ship, side, at, heading` | 8 (the jump’s call later) |
 | `breaks-up` | `ship, side, at, kind, metres, mass, sections: [id], velocity` | 8 (beside `kill`) |
@@ -301,6 +394,8 @@ The manager’s order, changed where this design needs it. Each piece is a pull 
 4. **One battle.** `battle.js` and the strike rules moved into `src/lib/capital/`, the engagement held beside the flown ship on the frame’s stamp, and `fight.js` made its view. Then a post to the map builder so `capitalRoam.js` can become the other view.
 5. **The line and its captains.** `line.js`’s `layLine` (our side round the flown ship), `bearingOf`, `beamOf`; `captain.js` with the two rules that end it; hulls struck by their boxes; the bench with its outcomes. The map builder then lays the map’s and the galaxy’s lines with it.
 6. **Squadrons out and home.** The complement, the cycle, the tasks, recovery by the mouth, the losses and the refusals.
+6b. **A capital answers being shot.** `answer.js`, the ladder, with its tests: the launch decisions, the hand-off at the mouth, the leash, the recall and the stand-down, written to the ledger. The engagement held by the place (§1) comes in with it, since a fighter must be able to start one. Mine: rules in `src/lib/capital/`. The map builder’s: a shot on a capital on the map or in the galaxy starting her answer, and the handed fighters given to the hunters.
+6c. **Fleets at systems.** `fleets.js` (the table, in `src/components/galaxy/`) and `deploy.js`’s `standAt` (in `src/lib/capital/`), with their tests. Mine: the table and `standAt`. The map builder’s: the fleets drawn at their systems on the map and in the galaxy.
 7. **Sections on both sides.** What stood in a section goes with it. Foes are struck on their own sections from `shipPartsCapitals.js`’s rows through `sections.js`, said on #3001 before that file is touched.
 8. **The decision.** Strike, withdraw, break up, with the cast’s ledger written.
 9. **The rest.** The officer’s own attacks, point defence by threat, the orbital strike’s fall, the tractor’s hold, the `ram` event, then `proofs/Proofs/Capital.lean`.
@@ -310,7 +405,8 @@ The manager’s order, changed where this design needs it. Each piece is a pull 
 - How any of it looks: the destruction lane’s, from the events.
 - What is on the screen, the camera in a fight and the input: the combat UX and UI lane’s, from the reading.
 - The jump in and out: the ships, animations and effects lane’s, called from `withdraws` once it is asked for.
-- The map’s scene and the galaxy’s placing: the map builder’s, with `layLine` and the engagement.
+- The map’s scene and the galaxy’s placing: the map builder’s, with `layLine`, `standAt` and the engagement.
+- How a launched fighter flies, hunts and dies: the fighters’ combat that exists (the hunters, the wings), the ships, animations and effects lane’s motion and the destruction lane’s library.
 - A fight aboard (boarders): undesigned, and shared with the saber lane first (7797225944, §2).
 - Anything saved past the page’s life: an engagement is forgotten when the page is left.
 - Battlefront.
