@@ -53,7 +53,7 @@ if (flag('--size')) {
     }
     console.log(`wrote ${out}`);
   } else {
-    const { sheet, ...data } = size;
+    const data = { ...size, sheet: undefined };
     console.log(JSON.stringify(data, null, 1));
   }
   process.exit(0);
