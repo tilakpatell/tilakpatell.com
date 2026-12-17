@@ -96,7 +96,7 @@ def _fly(vh, vz, d, ustar, z0, tau, rho_ratio, nu, kappa):
 
 
 @njit(cache=True, parallel=True)
-def _grains(n, offset, seed, r0, r_min, cam, fwd_az, half_fov, rng_max, land, land_geo, wind_e, wind_n, wind_scale,
+def _grains(n, offset, seed, r0, r_min, cam, fwd_az, half_fov, rng_max, land, land_geo, patch, patch_geo, wind_e, wind_n, wind_scale,
             sandy, mask, mask_geo, prm):
     """n candidate grains; returns per candidate: kept flag, position, velocity, width."""
     out = np.zeros((n, 8), np.float32)
@@ -151,7 +151,12 @@ def _grains(n, offset, seed, r0, r_min, cam, fwd_az, half_fov, rng_max, land, la
         dn = math.sin(yaw) * ex + math.cos(yaw) * nx
         pe = east + along * dx
         pn = north + along * dn
-        ground = _bilinear(land, (zs - pn) / step, (pe - x0) / step)
+        pr = (patch_geo[1] - pn) / patch_geo[2]
+        pc = (pe - patch_geo[0]) / patch_geo[2]
+        if 0.0 <= pr <= patch.shape[0] - 1.0 and 0.0 <= pc <= patch.shape[1] - 1.0:
+            ground = _bilinear(patch, pr, pc)
+        else:
+            ground = _bilinear(land, (zs - pn) / step, (pe - x0) / step)
         k = max(1.0, (r / r0) ** 2)
         out[i, 0] = pe
         out[i, 1] = ground + up
@@ -202,6 +207,7 @@ def main():
     ap.add_argument("--tile", default="mouth")
     ap.add_argument("--range", type=float, default=80.0)
     ap.add_argument("--seed", type=int, default=1, help="the moment: which streamers are where")
+    ap.add_argument("--ground-patch", default=None, help="a shot's ground patch folder (surfaces/ground/<shot>): where it reaches, the grains bounce off it, as it renders")
     ap.add_argument("--bed-offset", type=float, default=0.0, help="metres from the height raster up to the bed grains bounce off: a pavement's pebble crests, measured from a render's depth")
     ap.add_argument("--merge-from", type=float, default=4.0, help="metres: nearer than this every grain is its own point")
     ap.add_argument("--density", type=float, default=None, help="grains in the air per m2 in a streamer; the recipe's by default")
@@ -219,6 +225,15 @@ def main():
         tile = json.load(f)["tiles"][0]
     step = tile["size"] / (tile["samples"] - 1)
     land = np.load(os.path.join(land_dir, "height.npy"))
+    # the ground the camera sees near the shot: the surfaces lane's patch, read at 5 cm (it is 5 mm)
+    patch, patch_geo, patch_info = np.zeros((2, 2), np.float32), np.array([0.0, -1e9, 1.0]), None
+    if a.ground_patch:
+        with open(os.path.join(a.ground_patch, "ground.json"), encoding="utf-8") as f:
+            patch_info = json.load(f)
+        every = max(1, int(round(0.05 / patch_info["cellM"])))
+        patch = np.ascontiguousarray(np.load(os.path.join(a.ground_patch, "height.npy"), mmap_mode="r")[::every, ::every], np.float32)
+        half_p = patch_info["sizeM"] / 2
+        patch_geo = np.array([patch_info["eastM"] - half_p, patch_info["northM"] + half_p, patch_info["cellM"] * every])
     wind = np.load(os.path.join(land_dir, "wind.npy"))
     sandy = np.load(os.path.join(land_dir, "sand.npy"))
     wind_med = float(np.median(np.hypot(wind[0, ::8, ::8], wind[1, ::8, ::8])))
@@ -273,7 +288,7 @@ def main():
     parts = []
     for off in range(0, n, CHUNK):
         keep, out = _grains(min(CHUNK, n - off), off, a.seed, r0, r_min, cam_en, fwd_az, half_fov, a.range, land,
-                            np.array([tile["x0"], tile["z0"] + tile["size"], step]), wind[0], wind[1], wind_scale, sandy, mask,
+                            np.array([tile["x0"], tile["z0"] + tile["size"], step]), patch, patch_geo, wind[0], wind[1], wind_scale, sandy, mask,
                             (origin, da, db, ex, ez), prm)
         parts.append(out[keep])
     g_out = np.concatenate(parts)
@@ -292,7 +307,7 @@ def main():
         "hopHeightM": {p: round(float(np.percentile(g_out[:, 7], p)), 3) for p in (50, 90, 99)} if len(g_out) else None,
         "speedMs": {p: round(float(np.percentile(np.linalg.norm(g_out[:, 3:6], axis=1), p)), 2) for p in (50, 90)} if len(g_out) else None,
         "colourRec709": colour, "seconds": round(time.time() - t0, 1), "seed": a.seed,
-        "merge": f"k = max(1, (r / {r0:g} m)^2) grains per point, width d sqrt(k)", "nearestM": round(r_min, 2), "bedOffsetM": a.bed_offset,
+        "merge": f"k = max(1, (r / {r0:g} m)^2) grains per point, width d sqrt(k)", "nearestM": round(r_min, 2), "bedOffsetM": a.bed_offset, "groundPatch": a.ground_patch,
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     np.savez_compressed(a.out, positions=g_out[:, 0:3], velocities=g_out[:, 3:6], widths=g_out[:, 6], info=json.dumps(info))

@@ -60,11 +60,14 @@ class Heights:
 def load_region(master):
     """The region stand-in's heights as a raster (rows north first), cached in sky/build/."""
     cache = os.path.join(master, "sky", "build", "region-height.npz")
+    source = os.path.join(master, "stage", "standin", "land_region.usdc")
+    stamp = os.path.getmtime(source)
     if os.path.exists(cache):
         z = np.load(cache)
-        return z["height"], float(z["x0"]), float(z["n1"]), float(z["step"])
+        if "stamp" in z.files and float(z["stamp"]) == stamp:
+            return z["height"], float(z["x0"]), float(z["n1"]), float(z["step"])
     from pxr import Usd, UsdGeom  # only Houdini's Python has it: run once under hython
-    st = Usd.Stage.Open(os.path.join(master, "stage", "standin", "land_region.usdc"))
+    st = Usd.Stage.Open(source)
     mesh = next(UsdGeom.Mesh(p) for p in st.Traverse() if p.IsA(UsdGeom.Mesh))
     pts = np.array(mesh.GetPointsAttr().Get(), np.float64)
     xs, zs = np.unique(pts[:, 0]), np.unique(pts[:, 2])
@@ -76,7 +79,7 @@ def load_region(master):
     grid[ri, ci] = pts[:, 1]
     x0, n1 = float(xs[0]), float(-zs[0])
     os.makedirs(os.path.dirname(cache), exist_ok=True)
-    np.savez_compressed(cache, height=grid, x0=x0, n1=n1, step=step, source="stage/standin/land_region.usdc")
+    np.savez_compressed(cache, height=grid, x0=x0, n1=n1, step=step, stamp=stamp, source="stage/standin/land_region.usdc")
     return grid, x0, n1, step
 
 
