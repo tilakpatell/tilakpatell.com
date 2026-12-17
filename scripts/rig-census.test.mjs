@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupOf, isMeshySkeleton, refsOf, rowOf } from './rig-census.mjs';
-import { idleOf, nearest, topFour } from './rig-weights.mjs';
+import { idleOf, matchInOrder, nearest, topFour } from './rig-weights.mjs';
 
 const MESHY = 'Hips,Spine02,Spine01,Spine,neck,Head,head_end,headfront,LeftShoulder,LeftArm,LeftForeArm,LeftHand,RightShoulder,RightArm,RightForeArm,RightHand,LeftUpLeg,LeftLeg,LeftFoot,LeftToeBase,RightUpLeg,RightLeg,RightFoot,RightToeBase'.split(',');
 const row = (over) => ({ path: 'models/galaxy/crew/x.glb', skin: false, anims: 0, tris: 100, meshy: false, figure: true, refs: 'path', ...over });
@@ -69,5 +69,16 @@ describe('the rigger’s weights on the site’s file', () => {
     for (let k = 0; k < 4; k++) expect(q[last + k]).toBeCloseTo(q[k], 6);
     const swing = (r) => Math.max(...r.filter((_, i) => i % 4 === 0).map(Math.abs));
     expect(swing(rot.root)).toBeGreaterThan(swing(rot.tip));
+  });
+
+  it('matches the rigger’s joints to the file’s in order, stepping over a leaf it dropped', () => {
+    const site = [[0, 0, 0], [0, 1, 0], [0, 2, 0], [0, 1.5, 0.3], [1, 1, 0]];
+    expect(matchInOrder(site, site, 0.05)).toEqual([0, 1, 2, 3, 4]);
+    // Rick's: the head's end (index 2) gone, the rest in order
+    expect(matchInOrder(site, [site[0], site[1], site[3], site[4]], 0.05)).toEqual([0, 1, 3, 4]);
+    // a joint out of place, or the rigger's order not the file's, is refused
+    expect(matchInOrder(site, [site[0], [5, 5, 5], site[2], site[3], site[4]], 0.05)).toBe(null);
+    expect(matchInOrder(site, [site[1], site[0], site[2], site[3], site[4]], 0.05)).toBe(null);
+    expect(matchInOrder(site.slice(0, 2), site, 0.05)).toBe(null);
   });
 });

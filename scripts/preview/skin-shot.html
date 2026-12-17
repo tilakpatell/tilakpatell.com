@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Skin shot</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #1a2029;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Two weightings of one figure at the same moments, for
+         scripts/skin-shot.mjs (through the dev server):
+         ?files=/a.glb,/b.glb&poses=clip@seconds@Bone,…&w=240&h=320&dir=front
+         A row a pose: each file whole, then each file close at the named
+         bone (where skin-clip-check.mjs found that clip's worst), every
+         clip played from the shared library as the site plays it
+         (clipLibrary.js's forFigure: the figure's hips and its own back).
+         dir: front, side, back or three (three-quarters, the default). -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { forFigure, restOf } from '/src/lib/three/clipLibrary.js';
+
+      const q = new URLSearchParams(location.search);
+      const W = Number(q.get('w') ?? 240);
+      const H = Number(q.get('h') ?? 320);
+      const files = q.get('files').split(',');
+      const poses = q.get('poses').split(',').map((p) => { const [clip, t, bone] = p.split('@'); return { clip, t: Number(t), bone }; });
+      const DIRS = { front: [0, 0.1, 1], side: [1, 0.1, 0], back: [0, 0.1, -1], three: [0.55, 0.25, 0.85] };
+      const dir = new THREE.Vector3(...(DIRS[q.get('dir') ?? 'three'] ?? DIRS.three)).normalize();
+      const loader = gltfLoader();
+      const figs = [];
+      for (const url of files) {
+        const g = await loader.loadAsync(url);
+        const root = g.scene;
+        const hips = root.getObjectByName('Hips');
+        figs.push({ url, root, hipsY: hips?.position.y ?? null, rest: restOf(root), mixer: new THREE.AnimationMixer(root) });
+      }
+      const cols = files.length * 2;
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W * cols, H * poses.length);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#1a2029');
+      // one key from the upper left front and the sky's light, so a crop shows its lit side and its shade
+      const sun = new THREE.DirectionalLight('#fff4e6', 2.6);
+      sun.position.set(2.5, 4, 3);
+      scene.add(sun, new THREE.HemisphereLight('#ccd8e6', '#3a3028', 0.9));
+      const cam = new THREE.PerspectiveCamera(30, W / H, 0.005, 100);
+      const info = [];
+      for (const [row, p] of poses.entries()) {
+        const y = (poses.length - 1 - row) * H;
+        for (const [k, f] of figs.entries()) {
+          scene.add(f.root);
+          const clip = await forFigure(p.clip, { hipsY: f.hipsY, rest: f.rest });
+          f.mixer.stopAllAction();
+          if (clip) {
+            f.mixer.clipAction(clip).play();
+            f.mixer.setTime(Math.min(p.t, clip.duration));
+          }
+          f.root.updateMatrixWorld(true);
+          f.root.traverse((o) => o.isSkinnedMesh && o.skeleton.update());
+          const box = new THREE.Box3().setFromObject(f.root, true);
+          const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+          const up = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+          // whole: the figure as it stands in that frame
+          cam.position.copy(mid).addScaledVector(dir, 1.15 * Math.max(size.y / 2 / up, Math.hypot(size.x, size.z) / 2 / (up * cam.aspect)) + size.z);
+          cam.lookAt(mid);
+          renderer.setViewport(k * W, y, W, H);
+          renderer.setScissor(k * W, y, W, H);
+          renderer.render(scene, cam);
+          // close: a quarter of its height round the bone
+          const bone = f.root.getObjectByName(p.bone);
+          const at = bone ? bone.getWorldPosition(new THREE.Vector3()) : mid;
+          const tall = Math.max(size.y, 0.5);
+          cam.position.copy(at).addScaledVector(dir, (0.14 * tall) / up);
+          cam.lookAt(at);
+          renderer.setViewport((files.length + k) * W, y, W, H);
+          renderer.setScissor((files.length + k) * W, y, W, H);
+          renderer.render(scene, cam);
+          scene.remove(f.root);
+        }
+        info.push(`${p.clip}@${p.t}@${p.bone}`);
+      }
+      document.title = JSON.stringify(info);
+      window.__done = true;
+    </script>
+  </body>
+</html>

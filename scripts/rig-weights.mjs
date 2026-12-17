@@ -21,6 +21,7 @@
 //   nearest(points, queries) → index of each query's nearest point     (pure)
 //   topFour(joints, weights) → [[joint, weight] × 4], summing to 1     (pure)
 //   idleOf(joints, seconds) → { times, rot: { name: [quat…] } }        (pure)
+//   matchInOrder(site, rigger, tol) → the file’s joint for each of the rigger’s (pure)
 
 import { fileURLToPath } from 'node:url';
 import { Logger, NodeIO } from '@gltf-transform/core';
@@ -30,6 +31,23 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { Matrix4, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+
+// The rigger's joints against the file's, both in the file's order: each of
+// the rigger's takes the next of the file's that stands within `tol` of it,
+// so a joint the rigger dropped is stepped over (never more than two). Null
+// when they do not line up.
+export function matchInOrder(site, rigger, tol) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  if (rigger.length > site.length || site.length - rigger.length > 2) return null;
+  const out = [];
+  let i = 0;
+  for (const p of rigger) {
+    while (i < site.length && d(site[i], p) > tol && site.length - i > rigger.length - out.length) i++;
+    if (i >= site.length || d(site[i], p) > tol) return null;
+    out.push(i++);
+  }
+  return out;
+}
 
 // A uniform grid over the points, searched outward ring by ring.
 export function nearest(points, queries) {
@@ -234,18 +252,18 @@ export async function put(site, rigged, out, { idle = false } = {}) {
   if (mode === 'weights' && fromJoints.some((j) => !names.has(j.getName()))) {
     // The rigger names a skeleton it was handed bone_0, bone_1…, in the order it
     // read them: matched to the file's by that order, each checked to stand
-    // where the file's does.
+    // where the file's does. It may drop a leaf it found nothing to weight
+    // (Rick's head_end, the tip of his hair): that joint is skipped, and
+    // keeps no vertex.
     const siteJoints = skin.listJoints();
     const ys = siteJoints.map((j) => j.getWorldMatrix()[13]), tall = Math.max(...ys) - Math.min(...ys);
-    if (siteJoints.length !== fromJoints.length) throw new Error(`the rigger has ${fromJoints.length} joints, ${site} ${siteJoints.length}`);
-    let far = 0;
+    const at = (j) => j.getWorldMatrix().slice(12, 15);
+    const pairs = matchInOrder(siteJoints.map(at), fromJoints.map(at), tall * 0.02);
+    if (!pairs) throw new Error(`the rigger's ${fromJoints.length} joints do not match ${site}'s ${siteJoints.length} in order and place`);
     names = new Map();
-    fromJoints.forEach((j, i) => {
-      const at = siteJoints[i].getWorldMatrix().slice(12, 15), there = j.getWorldMatrix().slice(12, 15);
-      far = Math.max(far, Math.hypot(at[0] - there[0], at[1] - there[1], at[2] - there[2]) / tall);
-      names.set(j.getName(), i);
-    });
-    if (far > 0.02) throw new Error(`the rigger's joints stand off the file's by up to ${(far * 100).toFixed(1)}% of its height`);
+    pairs.forEach((i, k) => names.set(fromJoints[k].getName(), i));
+    const dropped = siteJoints.filter((_, i) => !pairs.includes(i)).map((j) => j.getName());
+    if (dropped.length) console.log(`the rigger dropped ${dropped.join(', ')}: no vertex hangs from ${dropped.length > 1 ? 'them' : 'it'}`);
   }
   const missing = fromJoints.map((j) => j.getName()).filter((n) => !names.has(n));
   if (missing.length) throw new Error(`the rigger's joints ${missing.slice(0, 5).join(', ')} are not in ${site}`);

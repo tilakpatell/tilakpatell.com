@@ -12,6 +12,7 @@ It is not a package and nothing the browser is served imports it. It is installe
 
 - `scripts/rig-weights.mjs`: `prep` writes a plain copy of a site file for it to read (Blender, which it reads through, cannot open meshopt); `put` lays its output's weights, and for a creature its bones, on the site's own file.
 - `scripts/rig-census.mjs`: which files need it (the audit).
+- `scripts/skin-clip-check.mjs`: whether its weights beat a file’s own, joint by joint, over every clip the shared library can play on the figure (277, as the site retargets them), by stretch, squash and how far the skin pulls into the bone; `scripts/skin-shot.mjs` draws the worst of those moments on both files side by side (`scripts/preview/skin-shot.html`).
 
 ## How the site uses it
 
@@ -28,7 +29,7 @@ It is not a package and nothing the browser is served imports it. It is installe
 
 ## Rules
 
-- Never replace a site model with its output: `put` onto the original, and compare before and after (size, place, materials, maps, rest pose, mid-clip) before a file is committed. Held by `put`'s fit check, and by `scripts/skin-pose-check.mjs` on the result.
+- Never replace a site model with its output: `put` onto the original, and compare before and after (size, place, materials, maps, rest pose, mid-clip) before a file is committed. Held by `put`'s fit check, by `scripts/skin-pose-check.mjs` on the result, and by `scripts/skin-clip-check.mjs <site.glb> <after.glb>` over every clip the figure can play.
 - A rig that already works is not re-rigged. Nothing enforces it; `scripts/rig-census.mjs` says which work.
 - One single-model run at a time while the owner's game holds the GPU (it needs about 14 GB); batches wait for the card. Nothing enforces it.
 
@@ -42,4 +43,5 @@ The local changes, on 16 December 2026: the flash-attn shim; `sdpa` for `flash_a
 
 - Its weights are MIT (the Hugging Face card, `VAST-AI/SkinTokens`); the language model's config it downloads (`Qwen/Qwen3-0.6B`) is Apache-2.0.
 - `uv venv --python 3.11` failed on this desktop (it could not make the minor-version link); the venv was made from the full path of the Python uv had downloaded.
+- Handed Meshy’s skeleton, it may drop a leaf it finds nothing to weight (Rick’s and Morty’s `head_end`, the tip of the hair) and keep the rest in order: `put` matches its bones to the file’s by order and place (`matchInOrder`) and leaves that joint with no vertex.
 - Its loader goes through Blender (`bpy` 5.0), which drops a file's meshopt, quantization and extensions: hence `prep` before and `put` after.
