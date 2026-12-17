@@ -9,23 +9,29 @@
 //   node scripts/grip-shot.mjs <hero> <out.png> --poses clip@s,… [--cell 320x320]
 //   node scripts/grip-shot.mjs <hero> <out.png> --from <grip.json> [--worst 6]
 //     hero: a cast body on the game's rig (lib/cast/bodies.js); its files as skin-grip-check reads them
+//   node scripts/grip-shot.mjs <figure.glb> <out.png> --anim <figure.anim> --tall <m> [--hiltlen 0.28] --poses clip@s,…
+//     a Seven Forms figure on its own clips, a hilt of known size on its `grip` node (rig-hilt-grip.mjs)
 //
 // The browser as clip-shot.mjs finds it, on SwiftShader.
 
-import { chromium } from 'playwright-core';
-import { readFileSync } from 'node:fs';
-import { relative } from 'node:path';
-import { parseArgs } from './lib/args.mjs';
-import { findChromium } from './lib/chromium.mjs';
-import { filesOf } from './skin-grip-check.mjs';
+import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
+import { parseArgs } from "./lib/args.mjs";
+import { findChromium } from "./lib/chromium.mjs";
+import { filesOf } from "./skin-grip-check.mjs";
 
-const BASE = process.env.BASE ?? 'http://127.0.0.1:5188';
-const CHROME = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const BASE = process.env.BASE ?? "http://127.0.0.1:5188";
+const CHROME =
+  findChromium() ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
 
 // From skin-grip-check's report of one hero: its worst moments, each clip once, worst first
 export function posesFrom(result, n = 6) {
-  const rows = Object.entries(result.worst).map(([k, w]) => ({ k, ...w })).sort((a, b) => b.v - a.v);
-  const seen = new Set(), out = [];
+  const rows = Object.entries(result.worst)
+    .map(([k, w]) => ({ k, ...w }))
+    .sort((a, b) => b.v - a.v);
+  const seen = new Set(),
+    out = [];
   for (const r of rows) {
     const key = `${r.clip}@${r.t.toFixed(2)}`;
     if (seen.has(r.clip)) continue;
@@ -40,27 +46,68 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const [hero, out] = args._;
   const site = (f) => {
-    const rel = relative(process.cwd(), f).split('\\').join('/');
-    return `/${rel.startsWith('public/') ? rel.slice('public/'.length) : rel}`;
+    const rel = relative(process.cwd(), f).split("\\").join("/");
+    return `/${rel.startsWith("public/") ? rel.slice("public/".length) : rel}`;
   };
-  const f = await filesOf(hero);
-  const poses = typeof args.from === 'string' ? posesFrom(JSON.parse(readFileSync(args.from, 'utf8'))[0], Number(args.worst ?? 6)) : String(args.poses).split(',');
-  const [cw, ch] = typeof args.cell === 'string' ? args.cell.split('x').map(Number) : [320, 320];
-  const browser = await chromium.launch({ executablePath: CHROME, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const seven = typeof args.anim === "string";
+  const f = seven ? null : await filesOf(hero);
+  const poses =
+    typeof args.from === "string"
+      ? posesFrom(
+          JSON.parse(readFileSync(args.from, "utf8"))[0],
+          Number(args.worst ?? 6),
+        )
+      : String(args.poses).split(",");
+  const [cw, ch] =
+    typeof args.cell === "string"
+      ? args.cell.split("x").map(Number)
+      : [320, 320];
+  const browser = await chromium.launch({
+    executablePath: CHROME,
+    args: [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+      "--ignore-gpu-blocklist",
+    ],
+  });
   try {
-    const page = await browser.newPage({ viewport: { width: cw * 5, height: Math.min(ch * poses.length, 8000) } });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(String(e)));
-    const q = new URLSearchParams({ figure: site(f.figure), packs: [f.humanoid, f.pack].map(site).join(','), hilt: site(f.hilt), len: String(f.length), tall: String(f.tall), poses: poses.join(','), w: String(cw), h: String(ch) });
-    await page.goto(`${BASE}/scripts/preview/grip-shot.html?${q}`);
-    await page.waitForFunction(() => window.__done, null, { timeout: 600000 }).catch((e) => {
-      throw new Error(errors[0] ?? e.message);
+    const page = await browser.newPage({
+      viewport: { width: cw * 5, height: Math.min(ch * poses.length, 8000) },
     });
-    await (await page.$('canvas')).screenshot({ path: out });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    const q = seven
+      ? new URLSearchParams({
+          figure: site(hero),
+          anim: site(args.anim),
+          tall: String(args.tall),
+          hiltlen: String(args.hiltlen ?? 0.28),
+          poses: poses.join(","),
+          w: String(cw),
+          h: String(ch),
+        })
+      : new URLSearchParams({
+          figure: site(f.figure),
+          packs: [f.humanoid, f.pack].map(site).join(","),
+          hilt: site(f.hilt),
+          len: String(f.length),
+          tall: String(f.tall),
+          poses: poses.join(","),
+          w: String(cw),
+          h: String(ch),
+        });
+    await page.goto(`${BASE}/scripts/preview/grip-shot.html?${q}`);
+    await page
+      .waitForFunction(() => window.__done, null, { timeout: 600000 })
+      .catch((e) => {
+        throw new Error(errors[0] ?? e.message);
+      });
+    await (await page.$("canvas")).screenshot({ path: out });
     console.log(out, await page.title());
   } finally {
     await browser.close();
   }
 }
 
-if (process.argv[1]?.endsWith('grip-shot.mjs')) await main();
+if (process.argv[1]?.endsWith("grip-shot.mjs")) await main();
