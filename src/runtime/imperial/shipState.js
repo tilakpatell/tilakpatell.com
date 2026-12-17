@@ -28,7 +28,7 @@ const LABELS = Object.freeze({ shields: 'SHIELDS', bridge: 'BRIDGE', engines: 'E
 
 let own = null;
 let given = null;
-const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1 }));
+const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1, flown: true }));
 
 export const shipNow = () => given ?? whole();
 export function setShip(ship) {
