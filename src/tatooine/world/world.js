@@ -9,6 +9,7 @@ import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/g
 import { createGroundMesh } from '../land/groundMesh.js'
 import { loadSurfaces } from '../land/surfaceTextures.js'
 import { layersOf } from '../land/surfaces.js'
+import { readInstances } from '../land/instances.js'
 import { placeProps } from '../land/props.js'
 import { createProps } from '../land/propsDraw.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
@@ -45,13 +46,19 @@ export async function createTatooineWorld({ canvas, view }) {
   const drawn = createGroundMesh(ground, { quality: view.quality })
   scene.add(drawn.mesh)
   // the scanned surfaces stream in after the first frames; the ground draws plain till then
+  // (a proof reads which: false while they come, true, or 'missing')
+  let surfaces = false
   if (ground.classes) {
     loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
       .then((s) => {
         drawn.setSurfaces(s)
-        state.surfaces = true
+        surfaces = true
       })
-      .catch((e) => console.warn(e.message))
+      .catch((e) => {
+        // a proof says the ground drew plain, and does not wait for it
+        surfaces = 'missing'
+        console.warn(e.message)
+      })
   }
 
   const load = SKY['../sky/light.js']
@@ -82,11 +89,12 @@ export async function createTatooineWorld({ canvas, view }) {
     ? (await loadLife()).createLife({ scene, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
     : null
 
-  // the rocks, the homestead, the vaporators, the sandcrawler and the houses (props.js)
+  // the rocks, the homestead, the vaporators, the sandcrawler and the houses: where
+  // Houdini placed them when its land carries an instance list (instances.js), else props.js
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   const props = ground.classes
-    ? createProps({ scene, light, placements: placeProps(ground.share, ground.seed), ground, quality: view.quality, manifest, base })
+    ? createProps({ scene, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0 }
@@ -143,7 +151,7 @@ export async function createTatooineWorld({ canvas, view }) {
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', release)
 
-  const hook = { ready: false, frames: 0, patches: 0, view: state }
+  const hook = { ready: false, frames: 0, patches: 0, view: state, get surfaces() { return surfaces } }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
     place()
