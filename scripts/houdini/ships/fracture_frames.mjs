@@ -41,6 +41,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 const MOUNTS = [['/three/', join(ROOT, 'node_modules', 'three')], ['/models/', join(ROOT, 'public', 'models')], ['/src/', join(ROOT, 'src')]];
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (path === '/favicon.ico') {
+    res.writeHead(204).end();
+    return;
+  }
   let file = path === '/' ? join(HERE, 'fracture_view.html') : null;
   for (const [prefix, dir] of MOUNTS) if (!file && path.startsWith(prefix)) file = normalize(join(dir, path.slice(prefix.length)));
   if (!file || !existsSync(file) || !statSync(file).isFile()) {

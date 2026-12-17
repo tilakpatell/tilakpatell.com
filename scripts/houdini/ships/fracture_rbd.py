@@ -98,8 +98,8 @@ def main():
         pt = prim.vertices()[0].point()
         pid = name_of(packed, prim)
         names[pid] = pt
-        pt.setAttribValue('v', tuple(wanted[pid]['vel']))
-        pt.setAttribValue('w', tuple(wanted[pid]['spin']))
+        pt.setAttribValue('v', tuple(float(x) for x in wanted[pid]['vel']))  # JSON's 0 is an int, and hou looks for an int attribute
+        pt.setAttribValue('w', tuple(float(x) for x in wanted[pid]['spin']))
     feed = h.stash(packed)
 
     solver = h.net.createNode('rbdbulletsolver')

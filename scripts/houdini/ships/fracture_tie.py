@@ -88,7 +88,7 @@ PLAN = {
         # what each cut keeps of the source before it is cut; the pieces drawn at once (every part
         # and the two halves, which the whole body reuses) stay inside scripts/gen3d/budget.mjs
         'ultra': {'default': 0.42, 'Wings_Plane': 0.33},
-        'hq': {'default': 0.22, 'Wings_Plane': 0.15},
+        'hq': {'default': 0.18, 'Wings_Plane': 0.12},
         'mid': {'default': 0.085, 'Wings_Plane': 0.06},
         'lo': {'default': 0.045, 'Wings_Plane': 0.035},
     },

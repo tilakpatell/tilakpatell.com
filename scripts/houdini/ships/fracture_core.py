@@ -575,7 +575,13 @@ class Interior:
         inv = inv.reshape(-1)
         T = inv[T]
         T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
+        P0, N0 = P, N
         Q, N, P = Q[first], N[first], P[first]
+        # a part thinner than the plate (a window's bar, a gun's barrel): its skin, pushed in, came out of its far
+        # side and showed the padding on the outside. A skin point is outside where the shell nearest it faces it.
+        j = nearest_index(Q, P0)
+        out = ((Q - P0[j]) * N0[j]).sum(axis=1) > 0
+        T = T[~out[T].any(axis=1)]
         # the skin's own winding reversed: it faces into the hull
         Ti = T[:, ::-1]
         Ni = -normals_of(Q, T)
