@@ -4,8 +4,8 @@
 // overlapping pair away from each other along the line between them, each by half, until none overlaps; a rock
 // nobody touches stays exactly where it was drawn.
 //
-// REACH: how far a rock reaches, in its largest scale: the baked hero rocks' longest half-axis (frag-a's, 1.37 of its
-//   mean radius; Bennu's is 1.1)
+// REACH: how far a rock reaches, in its largest scale: past the baked hero rocks' reach (Lutetia's bounding radius
+//   is 1.375 of its mean radius, frag-a's longest half-axis was 1.37 before it; Bennu's is 1.1)
 // clearOf(rock) → the distance it keeps from another rock's centre to its own surface
 // apart(rocks, { band, passes }) → rocks, moved in place (pure but for that; the same rocks give the same moves),
 //   none pushed out of `band` ({ inner, outer, height }: a rock at its edge slides along it instead)

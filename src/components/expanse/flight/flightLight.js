@@ -51,7 +51,7 @@ import { heroSphere } from '../../../lib/three/light/heroShadow';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
 import { device } from '../../../lib/device';
-import { albedoOf, envShare, exposureFor, faceLight, lumaOf, skyOf, zenithMean } from './lightRules';
+import { albedoOf, bounceOf, envShare, exposureFor, faceLight, lumaOf, skyOf, zenithMean } from './lightRules';
 import { shadowFilter, teachShade } from './flightShade';
 import { reachOf } from './sunShadowRules';
 import { createShadowSun } from './flightSun';
@@ -109,7 +109,7 @@ function measureSky(renderer, material) {
 // `skyPlan` gives the level, its share of the sky light taken from the hemisphere's, rebaked as the
 // dome's colours move. Every level and touch screen wears it, whether or not the sun casts shadows.
 //   skyLight({ renderer, view, plan: { size, minMs } }) → { follow(dt), relight(), info(), dispose() }
-export function skyLight({ renderer, view, plan }) {
+export function skyLight({ renderer, view, plan, albedo = null }) {
   const { scene, hemi } = view;
   const env = createSkyEnv(renderer, { size: plan.size, near: 1, far: 4000, step: 0.01, minMs: plan.minMs });
   let hemiI = hemi.intensity;
@@ -139,7 +139,12 @@ export function skyLight({ renderer, view, plan }) {
       const skyUp = lumaOf(measureSky(renderer, view.envSky));
       const { gain, rest } = envShare({ hemiUp, skyUp });
       if (!(gain > 0)) return restore();
-      under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
+      if (albedo) {
+        // (the ground's own light under the sun and the sky: ./lightRules.js's bounceOf)
+        const s = view.sun, c = hemi.color, d = view.sunDir;
+        const [r, g, b] = bounceOf({ albedo: [albedo.r, albedo.g, albedo.b], sun: [s.color.r * s.intensity, s.color.g * s.intensity, s.color.b * s.intensity], sunSin: d.y / (d.length() || 1), sky: [c.r * hemiI, c.g * hemiI, c.b * hemiI] });
+        under.setRGB(r / gain, g / gain, b / gain);
+      } else under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
       scene.environment = env.bake(view.envSky, { ground: under, value, now });
       scene.environmentIntensity = gain;
       hemi.intensity = hemiI * rest;
@@ -173,11 +178,11 @@ export function skyLight({ renderer, view, plan }) {
   };
 }
 
-export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = null }) {
+export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = null, albedo = null }) {
   const on = Boolean(plan);
   const nothing = () => {};
   // (the sky's plan: as given, else the level's own)
-  const sky = skyLight({ renderer, view, plan: skyAt ?? skyOf(tier, deviceWhy()) });
+  const sky = skyLight({ renderer, view, plan: skyAt ?? skyOf(tier, deviceWhy()), albedo });
   if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: (ship, dt) => sky.follow(dt), relight: () => sky.relight(), level: nothing, pin: nothing, info: () => ({ shadows: false, ...sky.info() }), dispose: () => sky.dispose() };
   // ── the sun's shadows ── (a light of their own, black: ./flightSun.js)
   const sun = createShadowSun({ size: plan.size });
@@ -200,7 +205,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     sun.shadow.bias = depth > 0 ? -BIAS / depth : -0.00005;
   };
   bias();
-  shadowFilter({ taps: plan.taps, penumbra: plan.penumbra });
+  shadowFilter({ taps: plan.taps, penumbra: plan.penumbra, search: plan.search });
   // (a hull too large for the far square's reach, the Star Destroyer's: measured as it is cast)
   let large = null;
   let drawn = true;
@@ -240,6 +245,8 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     // what stands casts the sun's shadow, and takes it, faded at the square's edge
     cast(root) {
       each(root, (o) => {
+        // (a thing that only takes the shadow: a hosted planet's leaves, which Astra shades itself)
+        if (o.userData.receiveOnly) return void (o.receiveShadow = true);
         if (casting.has(o)) return;
         casting.add(o);
         o.castShadow = true;

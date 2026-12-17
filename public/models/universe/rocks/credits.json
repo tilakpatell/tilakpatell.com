@@ -7,14 +7,6 @@
     ],
     "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
   },
-  "frag-a": {
-    "source": "scripts/asteroid-bake/bake.py generate",
-    "name": "Fragment A, a generated collisional fragment (an S-type rock about 560 m long): a broken body with craters and boulders stamped at measured size laws, built at 2.9 million triangles, cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
-    "authors": [
-      "Made for tilakpatell.com by scripts/asteroid-bake.mjs"
-    ],
-    "license": "the site’s own"
-  },
   "eros": {
     "source": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/eros/near-a-msi-5-erosshape-v1_0_512q.bds",
     "name": "433 Eros, Gaskell’s NEAR MSI shape model (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
@@ -30,5 +22,45 @@
       "R. Gaskell, J. Saito, M. Ishiguro, T. Kubota, D. Scheeres; ISAS/JAXA (Hayabusa), via PDS and NAIF"
     ],
     "license": "ISAS/JAXA: free to use with the credit (https://global.jaxa.jp/policy.html)"
+  },
+  "pallas": {
+    "source": "https://sketchfab.com/3d-models/2-pallas-mpcd-model-59c1ec418b2f4f13bc182633a2cddc66",
+    "name": "2 Pallas, the shape model from VLT/SPHERE imaging (Marsset et al. 2020) via the MPCD (45,056 triangles), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "marin (https://sketchfab.com/marin14), from Marsset et al. 2020 (VLT/SPHERE) via the MPCD"
+    ],
+    "license": "CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)"
+  },
+  "vesta": {
+    "source": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_vesta_grv_icq0512_v1.bds",
+    "name": "4 Vesta, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF"
+    ],
+    "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
+  },
+  "ceres": {
+    "source": "https://naif.jpl.nasa.gov/pub/naif/DAWN/kernels/dsk/dawn_ceres_grv_icq0512_v2.bds",
+    "name": "1 Ceres, Dawn’s global shape model (ICQ q = 512, 3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn), via NAIF"
+    ],
+    "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
+  },
+  "ceres-albedo": {
+    "source": "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Ceres_Dawn_FC_DLR_global_20ppd_Oct2015.tif",
+    "name": "Ceres global mosaic, Dawn Framing Camera (20 pixels a degree), its brightness read as 1 Ceres’ surface over its shape by scripts/body-albedo.mjs",
+    "authors": [
+      "NASA/JPL-Caltech/UCLA/MPS/DLR/IDA (Dawn); mosaic by T. Roatsch, DLR (October 2015), via USGS Astrogeology"
+    ],
+    "license": "NASA science data (public domain)"
+  },
+  "lutetia": {
+    "source": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/lutetia/a_old_versions/ro-a-osinac_osiwac-5-lutetia-shape-v1_0_002m.bds",
+    "name": "21 Lutetia, Farnham’s shape model from Rosetta’s OSIRIS images (about 1.6 million plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "T. L. Farnham; ESA/Rosetta, MPS for the OSIRIS team; via the PDS Small Bodies Node and NAIF"
+    ],
+    "license": "PDS archive data, free to use with the credit"
   }
 }

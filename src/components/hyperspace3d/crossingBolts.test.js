@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { crossingBolts, warmFoes } from './crossingBolts';
+import { FOE_FILES, crossingBolts, warmFoes } from './crossingBolts';
 import { BACK, TUMBLE, foesOf, shootersOf, shotsBy } from './crossingFire';
 import { SHIP_NEAR } from './crossing';
 
@@ -164,6 +164,25 @@ describe('the fire through a crossing, drawn', () => {
     await warmFoes('rift', load);
     await warmFoes('rifthome', load);
     expect(load).toHaveBeenCalledTimes(1); // (kept)
+  });
+
+  it('flies the Meshy Gromflomite through the Rift once its file is here, not the one built in code', async () => {
+    // (an upright figure in its file, taller than it is deep)
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 0.3), new THREE.MeshStandardMaterial({ color: '#6a7436' }));
+    const scene = new THREE.Group();
+    scene.add(body);
+    const loadModel = vi.fn(async () => ({ scene }));
+    await warmFoes('rift', async () => ({ buildTraffic: () => null }), loadModel);
+    expect(loadModel).toHaveBeenCalledWith(FOE_FILES.gromflomite);
+    const f = crossingBolts('rift', { rand: seeded(3) });
+    const shared = [];
+    f.holder.traverse((o) => o.isMesh && o.geometry.attributes.position === body.geometry.attributes.position && shared.push(o));
+    // (one a Gromflomite of the wave, each its own copy, sharing the file's data)
+    expect(shared.length).toBeGreaterThan(0);
+    const copies = new Set(shared.map((o) => o.material));
+    expect(copies.size).toBeGreaterThanOrEqual(1);
+    for (const m of copies) expect(m).not.toBe(body.material);
+    f.dispose();
   });
 
   it('flies TIEs at the ship through the gates, the Star Destroyer firing too, and holds the tunnel for their wave', () => {

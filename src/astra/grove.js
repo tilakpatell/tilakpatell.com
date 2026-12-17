@@ -15,7 +15,7 @@ import {elevated} from './elevate.js'
 import {eachCell} from './cells.js'
 import {coverSampler,coverWeights,coverGrowth,coverMaterials,coverWorldRule} from './cover.js'
 import {surfaceLight} from './photometry.js'
-import {SOURCED,LEVELS,loadSourced,sourcedLevel,sourcedForm} from './sourced.js'
+import {SOURCED,LEVELS,HERBS,loadSourced,sourcedLevel,sourcedForm,herbForm,herbSpacing,herbAt} from './sourced.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
 const radial=(a,h=0)=>new V(Math.cos(a),h,Math.sin(a))
@@ -304,6 +304,7 @@ export function createGrove(texture){
   if(map)map.colorSpace=T.SRGBColorSpace
   const wax=key==='under'||key==='flower'||key==='vine'
   const mat=new T.MeshStandardMaterial({vertexColors:!own,roughness:own?own.roughness:key==='pad'?.30:key==='crystal'?.22:bark?.94:.85,side:T.DoubleSide,map,alphaTest:bark||!map?0:.34,normalMap:own?own.normal:bark?norm:null,flatShading:key==='crystal'})
+  if(own?.colour)mat.color.setRGB(...own.colour)
   mat.alphaToCoverage=!!map&&!bark
   mat.onBeforeCompile=shader=>{
     shader.uniforms.groveSun={value:shadowTarget.depthTexture}
@@ -517,6 +518,28 @@ export function createGrove(texture){
    }).catch(e=>{state.failed.push(species);console.warn('astra: '+species+' not loaded, its kind keeps Astra\'s form',e)}).finally(()=>state.pending--)
   }
  }
+ // A world's own ground herbs (its row's cover.herbs, sourced.js's HERBS): each species' living forms at their three
+ // levels, a pool a piece, loaded the first time a world names it.
+ const herbal={}
+ const HERB_CAP=[60,180,360]
+ function loadHerbs(o,quality,gl){
+  for(const rule of o.cover?.herbs??[]){
+   const folder=HERBS[rule.species]
+   if(!folder||herbal[rule.species]!==undefined)continue
+   herbal[rule.species]=null
+   const state=globalThis.__ASTRA_SOURCED__??={pending:0,loaded:[],failed:[]}
+   state.pending++
+   loadSourced(folder,quality,Math.min(8,gl.capabilities.getMaxAnisotropy()),herbForm).then(({info,forms,maps,pieces})=>{
+    const rows={}
+    for(const [name,levels] of Object.entries(forms))
+     rows[name]=levels.map((byPiece,level)=>pieces.filter(p=>byPiece[p.name]).map(p=>
+      mesh(byPiece[p.name],folder+'/'+p.name,HERB_CAP[level],{...p,...maps[p.name]})))
+    herbal[rule.species]={info,rows,names:Object.keys(rows)}
+    oldSite=null
+    state.loaded.push(folder)
+   }).catch(e=>{state.failed.push(folder);console.warn('astra: '+folder+' not loaded, the world goes without it',e)}).finally(()=>state.pending--)
+  }
+ }
  const wild=createJungle(T,true,true)
  const herbs=mesh(grassGeometry(),'grass',4800),hay=mesh(grassGeometry(true),'grass',2048)
  const plantsOn=elevated('plants'),sward=plantsOn?mesh(swardGeometry(),'grass',3600):null
@@ -574,6 +597,7 @@ export function createGrove(texture){
  let standingSite=''
  function prepare(gl,v){
   if(plantsOn)loadSpecies(v.quality??1,gl)
+  if(plantsOn)loadHerbs(v.obj,v.quality??1,gl)
   const patch=terrainPatch(v)
   let {up,height,scale,u,v:w,i,j}=patch
   const altitude=v.clearance*v.obj.r*1000
@@ -783,7 +807,7 @@ export function createGrove(texture){
         if(row&&row.every(p=>p.count<p.instanceMatrix.count)){
          for(const piece of row)place(piece,yaw,pick.scale,m,.9+.1*tone,1)
          if(range<51)emitters.push({id:v.obj.id+'@'+missing+':'+a+':'+b,x:m.x,y:m.y,z:m.z,height:tall,
-          radius:.5*own.info.forms[pick.name].spread*pick.scale,family:'deciduous'})
+          radius:.5*own.info.forms[pick.name].spread*pick.scale,family:treeForms[which].conifer?'conifer':'deciduous'})
          return
         }
        }
@@ -834,6 +858,26 @@ export function createGrove(texture){
    if(sward&&alt<38&&grassy>0){
     const level=swardLevel(v.quality??1),near=17+3*wood
     spread(.95,near,level.reach,level.density*grassy,sward)
+   }
+   // A world's own herbs: one a cell of the side its density asks, nearest first, where its row's dryness and slope
+   // allow; each the level its distance asks, sunk a little, turned and sized at random.
+   for(const rule of plantsOn&&alt<120?v.obj.cover?.herbs??[]:[]){
+    const kind=herbal[rule.species]
+    if(!kind)continue
+    const step=herbSpacing(rule.per100m2),reach=(v.quality??1)<.5?60:95
+    const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1
+    const salt=seed+7*kind.names.length+911
+    eachCell(ix,iy,R,(a,b)=>{
+     const x=(a*stride+rnd(a,b,salt)*stride-u)/scale,z=(b*stride+rnd(b,a,salt+3)*stride-w)/scale
+     const range=Math.hypot(x,z)
+     if(range>=reach||range<.8||landAt&&!landAt(x,z))return
+     const y0=point(x,z,0).y,slope=Math.hypot(point(x+1,z,0).y-y0,point(x,z+1,0).y-y0)
+     if(!herbAt(rule,dry,slope))return
+     const pools=kind.rows[kind.names[Math.floor(rnd(a,b,salt+5)*kind.names.length)]][sourcedLevel(range,v.quality)]
+     if(!pools.length||pools.some(m=>m.count>=m.instanceMatrix.count))return
+     const m=point(x,z,.04),yaw=tau*rnd(a,b,salt+7),size=(.8+.4*rnd(a,b,salt+9))*clamp01((reach-range)/8),tone=.88+.2*rnd(a,b,salt+11)
+     for(const piece of pools)place(piece,yaw,size,m,tone,1)
+    })
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.

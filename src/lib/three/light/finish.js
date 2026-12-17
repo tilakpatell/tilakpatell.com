@@ -30,8 +30,11 @@
 //   FINISH                 the uniforms every taught material shares (1 on, 0 the material as it was)
 //   FILL                   { colour, cap }: how much of the probe's colour the fill keeps (the rest its
 //                          grey); the shade with its fill at most `cap` of the full light, by luma
-//   finishShader(shaders, { ao }, chunks) → { vertexShader, fragmentShader, swapped }   pure strings
-//   teachFinish(material, { ao, lift, detailShadow }) → whether it was taught (once each)
+//   finishShader(shaders, chunks, { parts }) → { vertexShader, fragmentShader, swapped }   pure strings (`parts`:
+//                          the swaps wanted, by their names in `swapped`; none, every one)
+//   teachFinish(material, { ao, lift, detailShadow, pcss, parts }) → whether it was taught (once each); `pcss` a level's
+//     detail for the star's shadow edge (./starShadow.js), or set later by its teachPcss; off by default; `parts`
+//     as finishShader's (the galaxy's ships: ['traced'] and the star's edge, nothing of the look)
 //   (and ./traced.js's shadow and reflection, traced against the nearest worlds as spheres, its TRACED uniforms
 //   shared too: off till the scene turns them on, components/universe/spaceLight.js on High and Ultra)
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
@@ -46,6 +49,7 @@ import * as THREE from 'three';
 import { luma } from '../../colour';
 import { liftFor } from './aoBake';
 import { DIRECT_FROM, REFLECT_FROM, TRACED, TRACE_DIRECT, TRACE_PARS, TRACE_REFLECT } from './traced';
+import { pcssKey, pcssPatch } from './starShadow';
 
 export const FINISH = {
   uSlBurley: { value: 1 },
@@ -82,6 +86,10 @@ const VS_MAIN = `
 vSlOpen = 1.0 - _ao.x;
 #endif`;
 const FS_PARS = `
+// (the key's star as a disc in the direct glint: sin θ of it at this point, set in the directional loop for the
+// key alone, 0 for every other light; the roughness three takes for it, lib/light/realStar.js's keyRoughness)
+float slDisc = 0.0;
+float slDiscRough( float roughness, float s ) { return sqrt( length( vec2( roughness * roughness, 0.5 * s ) ) ); }
 uniform float uSlBurley;
 uniform float uSlF90;
 uniform float uSlAo;
@@ -156,6 +164,21 @@ const BURLEY_TO = `{
   float slB = mix( 1.0, slBurley( slNV, dotNL, slLH, material.roughness ), uSlBurley );
   reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) * slB;
 }`;
+// A polished face's glint of the key: three draws a star as a point, so its glint's peak is the same whatever the
+// star's size, and near it far over the real disc's (and past a half-float frame's 65,504: a black hull speckled
+// white at four of the Sun's radii). The key's lobe is widened by its star's size where it is drawn, the rule of
+// lib/light/realStar.js's keyAlpha (√(α² + (sin θ / 2)²)): about 1 % on a polished face at home, about 31 times
+// lower a peak at four radii; every other light (engines, lamps, a bolt) is as three draws it.
+export const SPECULAR_FROM = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+const SPECULAR_TO = `PhysicalMaterial slKey = material;
+  slKey.roughness = slDisc > 0.0 ? slDiscRough( material.roughness, slDisc ) : material.roughness;
+  vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, slKey );`;
+// (in the directional loop, after the traced shadow's line: the key told by its way, as that line tells it; its star's
+// place and radius in the view, ./traced.js's uSlStar; inside the star, the disc fills half the sky)
+const KEY_DISC = `
+		slDisc = ( uSlTrace.x > 0.0 && dot( directLight.direction, uSlKeyDir ) > 0.999 ) ? min( 1.0, uSlStar.w / max( length( uSlStar.xyz - geometryPosition ), 1e-6 ) ) : 0.0;`;
+// the GLSL's slDiscRough, in JS for its test
+export const discRough = (roughness, s) => Math.sqrt(Math.hypot(roughness * roughness, s / 2));
 const F90 = `
 material.specularF90 = mix( material.specularF90, saturate( 50.0 * dot( material.specularColor, vec3( 0.33 ) ) ), uSlF90 );`;
 const AO = `
@@ -174,40 +197,50 @@ const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiB
 export const ENV_DIFFUSE_FROM = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
 const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse;';
 
-export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk) {
-  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
+export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk, { parts = null } = {}) {
+  // (a material may want only some of the swaps: `parts`, by their names in `swapped`; none given, all of them)
+  const want = (p) => !parts || parts.includes(p);
+  const swapped = { burley: false, glint: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
   vs = vs.replace('#include <common>', `#include <common>${VS_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VS_MAIN}`);
   fs = fs.replace('#include <common>', `#include <common>${FS_PARS}${TRACE_PARS}`);
   const pars = chunks.lights_physical_pars_fragment;
-  if (fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
-    // (expanded here, so its direct diffuse line can be reached)
-    fs = fs.replace('#include <lights_physical_pars_fragment>', pars.replace(BURLEY_FROM, BURLEY_TO));
-    swapped.burley = true;
+  const burley = want('burley') && Boolean(pars?.includes(BURLEY_FROM));
+  const glint = want('glint') && Boolean(pars?.includes(SPECULAR_FROM));
+  if ((burley || glint) && fs.includes('#include <lights_physical_pars_fragment>')) {
+    // (expanded here, so its direct diffuse and specular lines can be reached)
+    let p = pars;
+    if (burley) p = p.replace(BURLEY_FROM, BURLEY_TO);
+    if (glint) p = p.replace(SPECULAR_FROM, SPECULAR_TO);
+    fs = fs.replace('#include <lights_physical_pars_fragment>', p);
+    swapped.burley = burley;
+    swapped.glint = glint;
   }
   // (the key's shadow traced from each point, and the worlds traced into a reflection: ./traced.js)
   const begin = chunks.lights_fragment_begin;
-  if (fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
-    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, TRACE_DIRECT));
-    swapped.traced = true;
+  // (and the key's star as a disc for the glint, beside it: the glint's own part, so it is set where the glint is)
+  const traced = want('traced');
+  if ((traced || swapped.glint) && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
+    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, `${traced ? TRACE_DIRECT : DIRECT_FROM}${swapped.glint ? KEY_DISC : ''}`));
+    swapped.traced = traced;
   }
   const maps = chunks.lights_fragment_maps;
-  if (fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
+  if (want('reflected') && fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
     fs = fs.replace('#include <lights_fragment_maps>', maps.replace(REFLECT_FROM, TRACE_REFLECT).replace(ENV_DIFFUSE_FROM, ENV_DIFFUSE_TO));
     swapped.reflected = true;
     swapped.envDiffuse = maps.includes(ENV_DIFFUSE_FROM);
   }
-  if (fs.includes('#include <lights_physical_fragment>')) {
+  if (want('f90') && fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
     swapped.f90 = true;
   }
-  if (fs.includes('#include <aomap_fragment>')) {
+  if (want('ao') && fs.includes('#include <aomap_fragment>')) {
     fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
     swapped.ao = true;
   }
-  if (fs.includes(SHADE_FROM) && fs.includes('#include <lights_pars_begin>')) {
+  if (want('shade') && fs.includes(SHADE_FROM) && fs.includes('#include <lights_pars_begin>')) {
     fs = fs.replace(SHADE_FROM, SHADE_TO).replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${SHADE_FN}`);
     swapped.shade = true;
   }
@@ -226,7 +259,7 @@ const LIT = (m) => m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || 
 // `ao`: the model it's on carries a baked `_ao`; `lift`: how far its ambient
 // is raised for it (aoBake.js's aoLevel). Call after the house look's adopt,
 // before the material is first drawn.
-export function teachFinish(material, { ao = false, lift = 1, detailShadow = null } = {}) {
+export function teachFinish(material, { ao = false, lift = 1, detailShadow = null, pcss = null, parts = null } = {}) {
   if (!LIT(material) || material.userData.spaceLight) return false;
   const before = material.onBeforeCompile;
   // (it moves no vertex and discards nothing, so a material lib/three/depthMask.js
@@ -245,16 +278,18 @@ export function teachFinish(material, { ao = false, lift = 1, detailShadow = nul
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
     Object.assign(sh.uniforms, FINISH, TRACED, own);
-    const out = finishShader(sh);
+    const out = finishShader(sh, THREE.ShaderChunk, { parts });
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;
     detailShadow?.patch(sh);
+    if (material.userData.slPcss) pcssPatch(sh, material.userData.slPcss);
   };
   material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}`;
+    return `${key ? key.call(this) : ''}|spaceLight${detailShadow ? '|detailShadow' : ''}${parts ? `|parts:${parts.join(',')}` : ''}${pcssKey(material.userData.slPcss)}`;
   };
   if (maskSafe) material.userData.maskSafe = true;
   if (ao) material.defines = { ...material.defines, SL_AO: '' };
+  if (pcss) material.userData.slPcss = pcss;
   // (not enumerable: Material.copy carries userData through JSON, and a copy isn't taught)
   Object.defineProperty(material.userData, 'spaceLight', { value: own, enumerable: false, configurable: true });
   material.needsUpdate = true;

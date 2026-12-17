@@ -22,7 +22,7 @@
 //
 // Its length (`lengthOf`). The tunnel holds for how far the jump goes, by
 // the log of the distance (each doubling counts alike): a hop between two
-// worlds of a system is the tunnel's own breath, the far side of the map
+// worlds of a system is the tunnel's own breath and a little more, the far side of the map
 // seconds more. The overlay says where to and how long, a bar running the
 // length of it.
 //
@@ -32,9 +32,18 @@
 // far mouth with the way it went in and coasts to rest where it parks:
 // parked dead still as the mouth opened, it had stopped in the goo.
 //
+// The line it goes up (`clearLine`). A jump meets no rock, so a ship that
+// came round dead onto its place launched straight at whatever stood
+// between: the Sun on the line, and it streaked into the Sun's disc. Now the
+// line comes off any ball in the way (a star, a world, a moon) by its disc
+// and a margin, the short way round, and the ship comes round onto that: it
+// goes past the limb, and comes out at its place all the same. What's past
+// where it's going (the world it parks short of) is left alone.
+//
 //   paceOf({ speed, cruise, boost, top }) → 0…1
 //   alignInput({ speed, cruise, boost, aligned }) → { throttle, boost }
 //   lengthOf(distance, { near, far, least, most }) → seconds past the tunnel's own
+//   clearLine(from, dir, bodies, { far, nose }) → dir, or a unit line clear of every ball ({ at, r }) this side of `far`
 //   launchTime(pace) → seconds
 //   launchAt(t, duration, { pace, first }) → { k, go, speed, stretch, thin, hold, fov, shake }
 //     go and speed in ship lengths (and a second): the scene scales them by its own ship
@@ -55,10 +64,21 @@ export const DROP = { time: 0.6, stretch: 6, thin: 0.45, fov: 12 };
 export const GLIDE = { time: 0.9, back: 2.2, fov: 5 };
 // the length: the distances (the universe map's units) a jump is a breath at
 // and longest at, and the seconds past the tunnel's own at each. Measured
-// over the map's 29 places: 140 to 800,000 apart, half of them over 260,000
-export const LENGTH = { near: 1500, far: 800000, least: 0, most: 2.4 };
+// over the map's 29 places: 140 to 800,000 apart, half of them over 260,000.
+// Never a blink: on the owner's GPU (2026-12-16) a jump's tunnel was caught in
+// one frame of a strip drawn every 400 ms, then a hard cut to the arrival; the
+// films' hyperspace lasts seconds. So even a hop holds its tunnel `least`
+// seconds past the tunnel's own 650 ms (2 s in all), the far side of the map
+// 3.4 more, and the place it comes out at has that long to load under it.
+export const LENGTH = { near: 1500, far: 800000, least: 1.4, most: 3.4 };
 // pointing this near the line (the dot of the nose and the way), a fast ship keeps its way coming round
 export const KEEP = 0.9;
+
+// the line clear of a ball: this many of its radii from its middle (a star is
+// drawn wider than the ball it is hit as, and its glare stands past that: at
+// 1.5 the nose sat on the Sun's glow), this many radians on past that, and the ways round
+// one that are tried (the short way first, then round the clock from it)
+export const CLEAR = { margin: 2.2, least: 0.03, ways: 12 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (k) => k * k * (3 - 2 * k);
@@ -84,6 +104,62 @@ export function lengthOf(distance, { near = LENGTH.near, far = LENGTH.far, least
   if (!Number.isFinite(distance) || distance <= near) return least;
   const k = clamp01(Math.log(distance / near) / Math.log(far / near));
   return least + (most - least) * k;
+}
+
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// `v` with its part along the unit `n` taken off, as a unit vector; null when nothing is left
+const across = (v, n) => {
+  const k = dot3(v, n);
+  const p = [v[0] - n[0] * k, v[1] - n[1] * k, v[2] - n[2] * k];
+  const l = Math.hypot(p[0], p[1], p[2]);
+  return l > 1e-6 ? [p[0] / l, p[1] / l, p[2] / l] : null;
+};
+
+// the balls a ship at `from` would see standing this side of `far`: each the
+// unit way to its middle, how far, and half the angle to keep off it
+function discs(from, bodies, far) {
+  const out = [];
+  if (!Array.isArray(bodies)) return out;
+  for (const b of bodies) {
+    const at = b?.at;
+    const r = b?.r;
+    if (!at || !(r > 0)) continue;
+    const c = [at[0] - from[0], at[1] - from[1], at[2] - from[2]];
+    const d = Math.hypot(c[0], c[1], c[2]);
+    if (!Number.isFinite(d) || d <= r || d - r >= far) continue; // (inside it, or past where it's going)
+    out.push({ to: [c[0] / d, c[1] / d, c[2] / d], d, half: Math.min(Math.PI / 2, Math.asin(Math.min(1, (r * CLEAR.margin) / d)) + CLEAR.least) });
+  }
+  return out;
+}
+// the first disc the line stands in (a hair inside its edge does not count: a line set on it stays)
+const blockedBy = (dir, list) => list.find((o) => dot3(o.to, dir) > Math.cos(o.half - 1e-7)) ?? null;
+
+export function clearLine(from, dir, bodies, { far = Infinity, nose = null } = {}) {
+  const list = discs(from, bodies, far);
+  if (!blockedBy(dir, list)) return dir;
+  // round each disc in the way, on its edge: the short way first (the side
+  // the line leans to; dead on, the side the nose leans to, or over it),
+  // then round the clock from there; of those clear of everything, the one
+  // that turns the line least
+  let best = null;
+  let bestDot = -Infinity;
+  for (const o of list) {
+    if (dot3(o.to, dir) <= Math.cos(o.half)) continue;
+    const u = across(dir, o.to) ?? (nose && across(nose, o.to)) ?? across([0, 1, 0], o.to) ?? across([1, 0, 0], o.to);
+    const w = cross3(o.to, u);
+    const c = Math.cos(o.half);
+    const s = Math.sin(o.half);
+    for (let i = 0; i < CLEAR.ways; i++) {
+      const a = (i / CLEAR.ways) * Math.PI * 2;
+      const ca = Math.cos(a) * s;
+      const sa = Math.sin(a) * s;
+      const cand = [o.to[0] * c + u[0] * ca + w[0] * sa, o.to[1] * c + u[1] * ca + w[1] * sa, o.to[2] * c + u[2] * ca + w[2] * sa];
+      const near = dot3(cand, dir);
+      if (near > bestDot && !blockedBy(cand, list)) (best = cand), (bestDot = near);
+    }
+  }
+  return best ?? dir; // (walled in on every side: as it was)
 }
 
 export const launchTime = (pace) => LAUNCH.most - (LAUNCH.most - LAUNCH.least) * clamp01(num(pace));

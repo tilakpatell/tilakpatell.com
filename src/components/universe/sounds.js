@@ -9,131 +9,20 @@
 // functions: the scene drives the engine each frame and the comms box calls
 // the rest. (The skill tree's unique weapons' are uniqueSounds.js's.)
 
-import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
+import { audioContext, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip, playFile } from '../../lib/clips';
 import { rickSound } from '../../lib/rickSounds';
 import { speech } from '../../lib/speech';
 import { CANNON, FLYBY, artooPhrase } from './recordings';
 import { playsOf } from './shipPowers';
-import { ENGINE_MIX, engineMix } from './engineMix';
+import { layerSrc } from './shipEngine';
+import { MIX, createRepeatGuard } from '../../lib/mix';
 import { blip, burst, noise, tones, whoosh } from './synth';
 import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 
-// Each ship's engine is its recording, looped (public/audio/engines, credited
-// in the README there): the X-wing's and the Falcon's from the films, a
-// garage-built hum for the cruiser and an old engine for the RV. Each file
-// holds three identical periods of its loop and plays the middle one over
-// and over, so the encoder's padding at either end never lands in it. The
-// X-wing's and the Falcon's are long runs of the films' engines (6 and 7 s,
-// from the Star Wars SFX Archive), each with the short loop it had before as
-// `was`, which plays if the long one won't.
-//
-// Under each recording, three layers designed for its class of ship (`cls`:
-// scripts/audio/engineDesigns.mjs, matches, labelled as such): its body (the
-// low end the recording lacks, answering the throttle), its afterburner's
-// burn (the boost, on the boost's own eased level) and its retros (braking).
-// How much of each, and the recording's pitch (`rate`, slowest to flat out),
-// tone (`tone`, a lowpass in Hz) and level, are engineMix.js's: one rule for
-// every ship on every map.
-export const ENGINES = {
-  xwing: { src: '/audio/engines/xwing-run.mp3', period: 6, was: { src: '/audio/engines/xwing.mp3', period: 0.85 }, gain: 0.55, rate: [0.86, 1.18], tone: [2200, 12000], cls: 'fighter' },
-  falcon: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500], cls: 'freighter' },
-  cruiser: { src: '/audio/engines/cruiser.mp3', period: 4.1, gain: 0.4, rate: [0.88, 1.22], tone: [1400, 7000], cls: 'saucer' },
-  rv: { src: '/audio/engines/rv.mp3', period: 6.4, gain: 0.5, rate: [0.8, 1.25], tone: [800, 5000], cls: 'ground' },
-  // (no recording of a capital ship's drive is in the site: the heaviest there is, the Falcon's long run,
-  // played two fifths lower and kept dark, so it rumbles where the Falcon roars; under it the capital class's drone)
-  destroyer: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.8, rate: [0.56, 0.72], tone: [420, 2400], cls: 'capital' },
-};
-// the designed layers' loops (each three periods of 2 s, the middle one played) and their levels under the recording
-export const LAYER = { period: 2, gain: { body: 0.32, burn: 0.42, retro: 0.3 } };
-export const layerSrc = (cls, layer) => `/audio/engines/${cls}-${layer}.mp3`;
-
-// A running engine: set({ speed, boost, on, throttle, rush, warp }) every
-// frame, stop() at the end. It's silent for the moment its recordings take
-// to load; a layer that won't load is left out.
-export function shipEngine(kind) {
-  const spec = ENGINES[kind];
-  const ac = audioContext();
-  const out = ac ? output() : null;
-  if (!spec || !ac || !out) return { set() {}, stop() {}, levels: () => null };
-  const master = ac.createGain();
-  master.gain.value = 0;
-  master.connect(out);
-  const tone = ac.createBiquadFilter();
-  tone.type = 'lowpass';
-  tone.frequency.value = spec.tone[0];
-  tone.Q.value = 0.5;
-  const recGain = ac.createGain();
-  recGain.gain.value = 1;
-  tone.connect(recGain).connect(master);
-  // the class's layers, each through its own level (zero till it's heard)
-  const layers = { body: ac.createGain(), burn: ac.createGain(), retro: ac.createGain() };
-  for (const g of Object.values(layers)) {
-    g.gain.value = 0;
-    g.connect(master);
-  }
-  const sources = { rec: null, body: null, burn: null, retro: null };
-  let alive = true;
-  let last = { speed: 0, boost: false, on: false, throttle: undefined, rush: undefined, warp: 0 };
-  // (toward a target, quicker up than down: a wind-down has its tail)
-  const toward = (param, v, now) => param.setTargetAtTime(v, now, v >= param.value ? ENGINE_MIX.rise : ENGINE_MIX.fall);
-  const apply = (input) => {
-    const now = ac.currentTime;
-    const m = engineMix(input, spec);
-    if (sources.rec) toward(sources.rec.playbackRate, m.rate, now);
-    toward(tone.frequency, m.tone, now);
-    toward(master.gain, input.on ? 1 : 0, now);
-    toward(recGain.gain, m.gain, now);
-    toward(layers.body.gain, m.body * LAYER.gain.body, now);
-    toward(layers.burn.gain, m.burn * LAYER.gain.burn, now);
-    toward(layers.retro.gain, m.retro * LAYER.gain.retro, now);
-    if (sources.burn) toward(sources.burn.playbackRate, m.burnRate, now);
-    if (sources.body) toward(sources.body.playbackRate, 0.92 + 0.16 * (m.rate - spec.rate[0]) / Math.max(1e-6, spec.rate[1] - spec.rate[0]), now);
-  };
-  const play = (name, buf, period, into) => {
-    if (!alive || !buf) return;
-    const src = ac.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    src.loopStart = period;
-    src.loopEnd = period * 2;
-    src.connect(into);
-    src.start(ac.currentTime, period);
-    sources[name] = src;
-    apply(last);
-  };
-  // (its recording with its period, or the one it had before)
-  const load = (rec) => loadBuffer(rec.src).then((buf) => buf && { buf, period: rec.period });
-  load(spec)
-    .catch(() => (spec.was ? load(spec.was) : null))
-    .then((got) => got && play('rec', got.buf, got.period, tone))
-    .catch(() => {});
-  for (const name of ['body', 'burn', 'retro'])
-    loadBuffer(layerSrc(spec.cls, name))
-      .then((buf) => play(name, buf, LAYER.period, layers[name]))
-      .catch(() => {});
-  return {
-    set({ speed = 0, boost = false, on = true, throttle, rush, warp = 0, burning }) {
-      if (!alive) return;
-      // (only when it's changed enough to hear: new targets for the audio
-      // thread every frame pile up for nothing)
-      const same = Math.abs(speed - last.speed) < 0.05 && boost === last.boost && on === last.on && Math.abs((throttle ?? 0) - (last.throttle ?? 0)) < 0.02 && Math.abs((rush ?? 0) - (last.rush ?? 0)) < 0.02 && Math.abs(warp - last.warp) < 0.02 && (burning ?? 1) === (last.burning ?? 1);
-      if (same) return;
-      last = { speed, boost, on, throttle, rush, warp, burning };
-      apply(last);
-    },
-    // (what each layer is at, and which have loaded: for a browser check, which can read but not hear them)
-    levels: () => ({ master: master.gain.value, rec: recGain.gain.value, body: layers.body.gain.value, burn: layers.burn.gain.value, retro: layers.retro.gain.value, rate: sources.rec?.playbackRate.value ?? 0, tone: tone.frequency.value, loaded: Object.keys(sources).filter((k) => sources[k]) }),
-    stop() {
-      if (!alive) return;
-      alive = false;
-      const now = ac.currentTime;
-      master.gain.setTargetAtTime(0, now, 0.08);
-      for (const src of Object.values(sources)) src?.stop(now + 0.5);
-      setTimeout(() => master.disconnect(), 700);
-    },
-  };
-}
+// Each ship's running engine is shipEngine.js's (its recordings, its layers and
+// how they follow the throttle), handed on from here as it always was.
+export { ENGINES, LAYER, layerSrc, shipEngine } from './shipEngine';
 
 const VOICES = {
   rick: { type: 'sawtooth', f: 125, spread: 0.3, syl: 0.075, gain: 0.05, filter: 900 },
@@ -352,10 +241,16 @@ export async function arrivalSound(id) {
 // engine)
 // recorded, each ship's own where there is one (the X-wing's pass and the
 // Falcon's roar from the films), a thruster's burst for the rest
+// Not on every boost: the engine's own burn swells with each (shipEngine.js), and the burst
+// plays once in MIX.repeat.boost's gap, a few times a minute at most, under the engine's level
+// (it played on every boost that lit, at 0.8, up to every 1.2 s: tapping the boost replayed
+// the X-wing's whole pass, 2026-12-16)
 const BOOST = { xwing: 'xwingPass', falcon: 'falconPass', cruiser: 'thruster', rv: 'thruster', destroyer: 'thruster' };
+const often = createRepeatGuard(MIX.repeat);
+const clock = () => audioContext()?.currentTime ?? 0;
 export function boostSound(kind, first) {
-  if (kind === 'falcon' && first) playClip('hyperspaceEnter', { duration: 2.6 });
-  else if (BOOST[kind]) playClip(BOOST[kind], { gain: 0.8 });
+  if (kind === 'falcon' && first) playClip('hyperspaceEnter', { duration: 2.6, gain: 0.7 });
+  else if (BOOST[kind] && often.allow('boost', clock())) playClip(BOOST[kind], { gain: 0.45, duration: 2.2 });
 }
 
 // A shot: the Falcon's quad lasers and the X-wing's cannons, from the films
@@ -528,8 +423,11 @@ const PASS_CLASS = {
 };
 export const passOf = (kind) => (FLYBY[kind] ? 'own' : kind === 'xwing' ? 'xwingPass' : PASS_CLASS[kind] ?? null);
 const rush = () => whoosh(1.1, 400, 1400, 0.12);
+// (a group going by one after another is one pass heard, not a pass each: MIX.repeat.flyby's gap; and a TIE's
+// scream, the film's, a few times a minute at most and under the X-wing's pass, not shrill on loop)
 export function flybySound(kind) {
   if (kind === 'meeseeks') return; // he says it himself
+  if (!often.allow(FLYBY[kind] ? 'tieScream' : 'flyby', clock())) return;
   if (!FLYBY[kind]) {
     const cls = PASS_CLASS[kind];
     if (kind === 'xwing') playClip('xwingPass', { duration: 2.6, gain: 0.42 }).then((h) => h || rush());
@@ -538,7 +436,7 @@ export function flybySound(kind) {
     return;
   }
   // its own scream, a TIE's if that won't play, or one made like it
-  const tie = () => playClip('tieScream', { duration: 2.4, gain: 0.7 }).then((h) => h || tieScream());
+  const tie = () => playClip('tieScream', { duration: 2.4, gain: 0.45 }).then((h) => h || tieScream());
   if (kind === 'tie') tie();
   else playClip(FLYBY[kind], { duration: 3.2, gain: 0.42 }).then((h) => h || tie()); // (at the TIE’s level, each over its whole pass)
 }

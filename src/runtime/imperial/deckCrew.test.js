@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BODIES, PACE, WAIT, beatAt, lengthOf } from './deckCrew';
+import { existsSync } from 'node:fs';
+import { BODIES, bodyFile, BODY_HEIGHT, OLIVE_GREY, PACE, UNIFORM, WAIT, beatAt, lengthOf, scaleFor } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
 import { GUNNERY, GUNNERY_CREW } from './gunnery';
 import { CONTROL, CONTROL_CREW } from './control';
@@ -38,7 +39,8 @@ describe('a crew member’s beat', () => {
 describe('the bridge’s crew', () => {
   const walkable = (x, z, y) => (y < -1 ? Math.abs(x) > 1.3 && Math.abs(x) < 5.3 && z > -4 && z < 6.4 : Math.abs(x) < 1.06 || z > 6.66);
   it('is unnamed officers and troopers on the owner’s bodies, each on a floor of the room', () => {
-    expect(BRIDGE_CREW.length).toBeGreaterThanOrEqual(6);
+    // (five posts: Piett at the glass is one of the two people now, stood by ./deckPerson.js)
+    expect(BRIDGE_CREW.length).toBeGreaterThanOrEqual(5);
     for (const post of BRIDGE_CREW) {
       expect(Object.keys(BODIES)).toContain(post.kind);
       expect(post.name).toBeUndefined();
@@ -99,3 +101,30 @@ describe('the new rooms’ watches', () => {
     expect([...GUNNERY_CREW, ...CONTROL_CREW].every((p) => p.name === undefined && p.line === undefined)).toBe(true);
   });
 });
+
+describe('Admiral Piett on the bridge', () => {
+  it('is not of the watch: he is one of the two people, stood where he was left (./deckPerson.js)', () => {
+    expect(BRIDGE_CREW.some((p) => p.known || p.id === 'piett' || p.kind === 'admiral')).toBe(false);
+  });
+  it('is the generated admiral at the 1.73 m he was made at: his body is not scaled', () => {
+    expect(scaleFor(undefined)).toBe(1);
+    expect(scaleFor(1.73) * BODY_HEIGHT).toBeCloseTo(1.73);
+  });
+  it('keeps the other body ready: the game’s officer in a fleet officer’s olive-grey (tunic, breeches and cap, nothing else)', () => {
+    expect(UNIFORM).toEqual(['M_Torso_05', 'M_Leg_03', 'SP_ImperialOfficer_Hat_mat_hat']);
+    const [r, g, b] = [OLIVE_GREY >> 16, (OLIVE_GREY >> 8) & 255, OLIVE_GREY & 255];
+    expect(g).toBeGreaterThan(r);
+    expect(r).toBeGreaterThan(b);
+    expect(g - b).toBeLessThan(40);
+  });
+});
+
+describe('the generated admiral’s body', () => {
+  it('has a committed cut for every level, and the game’s bodies keep the game’s own rule', () => {
+    for (const level of ['ultra', 'high', 'mid', 'low']) expect(existsSync(`public${bodyFile('admiral', level)}`), level).toBe(true);
+    expect(bodyFile('admiral', 'low')).toMatch(/crew-admiral-piett\.lo\.glb$/);
+    expect(bodyFile('officer', 'low')).toMatch(/officer\.lod1\.glb$/);
+    expect(Object.keys(BODIES)).toEqual(['officer', 'trooper', 'admiral']);
+  });
+});
+

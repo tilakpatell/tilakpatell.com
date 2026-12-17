@@ -27,10 +27,13 @@ import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/spa
 import { EARTH_R, bodyRadius, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
-// the Rick and Morty sector's worlds round its middle, on a golden-angle spiral
+// the Rick and Morty sector's worlds round its middle, on a golden-angle spiral, each the other side of the plane
+// from the one before: drawn at their own worlds' sizes (universes.js's MOONS, 2026-12-16), each keeps three reaches
+// clear (worldRings.test.js), about 970 for two neighbours, which a step of 510 out and 920 up or down holds while the
+// furthest stays inside the sector's edge
 const SECTOR_FIRST = 900;
-const SECTOR_STEP = 450;
-const SECTOR_HEIGHT = 300;
+const SECTOR_STEP = 510;
+const SECTOR_HEIGHT = 460;
 // the home system's sizes grow together by scale.js's HOME_SPREAD (the
 // stations themselves by HOME_SCALE, universes.js); the sun and the ring
 // round it more, all of it grown again about the sun by SUN_SCALE, so the sun
@@ -124,8 +127,13 @@ export const MOON = Object.freeze({ id: 'moon', name: 'The Moon', r: bodyRadius(
 // sows the square of it fewer). Moved out with the ring by HOME_OUT, across
 // and all, as thick as it was (scene.js sows HOME_OUT squared more), its
 // height as it was: its inside the stations' reach again past theirs
-// This local belt follows the station ring.
-export const BELT = { at: HOME_AT, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
+// No belt is drawn round Earth any more (2026-12-16: the main belt is round the Sun, between Mars and Jupiter,
+// mainBeltDraw.js). HOME_BAND is the ring the home belt was, kept as a band's shape: the belt code's tests and checks
+// sow it (belt.js, beltFines.js, beltCells.js), and the home layout's tests hold the stations clear of where it was.
+export const HOME_BAND = { at: HOME_AT, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
+// the overview's edge: what it frames round Earth (Earth, the Moon, the stations and room past them), where the home
+// belt's edge was, so the frame is as it was (flight.js's overviewPose)
+export const OVERVIEW_EDGE = HOME_BAND.outer;
 // the local view: Earth, the stations and the belt (what the overview shows)
 export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
@@ -149,7 +157,7 @@ export const POSITIONS = Object.fromEntries([
   ...MOONS.map((m, i) => {
     const r = SECTOR_FIRST + SECTOR_STEP * i;
     const a = i * GOLDEN + 0.9;
-    return [m.id, inSector(m.sector, [r * Math.cos(a), SECTOR_HEIGHT * Math.sin(i * 2.4 + 1), r * Math.sin(a)])];
+    return [m.id, inSector(m.sector, [r * Math.cos(a), SECTOR_HEIGHT * (i % 2 ? 1 : -1), r * Math.sin(a)])];
   }),
 ]);
 // Where each was laid: POSITIONS as it is written above, kept apart and frozen.

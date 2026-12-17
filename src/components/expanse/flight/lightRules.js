@@ -24,7 +24,7 @@
 //     runtime's chain (below)
 //
 // The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
-//   shadowPlan(row, { why }) → { size, taps, penumbra, split, far, slow, room } | null
+//   shadowPlan(row, { why }) → { size, taps, search, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
 //
@@ -37,7 +37,7 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
-import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
+import { CASCADE, PENUMBRA, TAPS, SEARCH } from './sunShadowRules';
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -124,7 +124,7 @@ const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 },
 export function shadowPlan(row, { why = [] } = {}) {
   if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
   const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
-  return { size, taps: TAPS[size], penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
+  return { size, taps: TAPS[size], search: SEARCH[size] ?? 0, penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
@@ -171,6 +171,29 @@ export function zenithMean(pixels, size, tanHalf) {
 }
 
 export const GAIN = { min: 0.1, max: 2 };
+
+// On a hosted planet Astra draws the ground, so the site's sun shadow never reached it: what stands on
+// it read as set down on a picture. With HOSTED_SHADE the site's leaves there (./hosted/depth.js's
+// hostedShade) take the sun's squares and multiply Astra's pixels by the share of light they keep.
+// Off until its pictures are judged (`?hostedShade` on the dev server turns it on).
+export const HOSTED_SHADE = false;
+export const hostedShadeOn = ({ dev = false, search = '' } = {}) => HOSTED_SHADE || (dev && /[?&]hostedShade\b/.test(search));
+
+// The ground's contact shade (the runtime's 'ao' pass, three's GTAO at half size, on every level a
+// graphics chip develops, the first thing shed when frames run late): what stands on the ground sits in
+// it, as the Star Destroyer's rooms sit in theirs (radius 0.7 m there). Out of doors the things are larger
+// (a rock of a metre or two, a ship's skids, a walker's feet), so the search reaches 1.5 m.
+export const GROUND_AO = { radius: 1.5, thickness: 1, intensity: 0.9 };
+
+// The ground as the sky's lower half sees it: the light it sends back up, its own colour under the
+// sun's and the sky's light (Lambert: albedo × (the sun × the sine of its height + the sky) / π), each
+// channel in linear light. A thing's underside and shade see this: bright off sunlit snow, dim off
+// dark rock, never the rock's colour at the sky's strength whatever the ground is.
+//   bounceOf({ albedo: [r, g, b], sun: [r, g, b], sunSin, sky: [r, g, b] }) → [r, g, b]
+export function bounceOf({ albedo, sun, sunSin, sky }) {
+  const up = Math.max(0, sunSin);
+  return albedo.map((a, i) => (Math.max(0, a) * (Math.max(0, sun[i]) * up + Math.max(0, sky[i]))) / Math.PI);
+}
 export function envShare({ hemiUp, skyUp }) {
   if (!(hemiUp > 0)) return { gain: 1, rest: 0 };
   if (!(skyUp > 1e-4)) return { gain: 0, rest: 1 };

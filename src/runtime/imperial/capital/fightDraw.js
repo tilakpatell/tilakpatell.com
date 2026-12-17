@@ -20,9 +20,13 @@
 //     lane's scar (lib/three/hullSurface.js)
 //     a foe whose model has its own turrets (loadFoe's userData.turrets) has each turned toward the ship
 //     at FOE_SLEW, and darkened once that gun is knocked out (battle.js's gunHealth)
+//     `frame`: the group the fight is hung in where its space is not the scene's own (the bridge's:
+//     ./bridgeGlass.js), for what is worked out in the world
 //   FIRE_EVERY: seconds between a burning system's bursts
 
+import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
+import { chainOf } from '../../../lib/three/fx/blastChain';
 import { boltGeometry, boltMaterials } from '../../../lib/three/bolts';
 import { createExplosions } from '../../../lib/three/explosions';
 import { createHullScars, scarTexture } from '../../../lib/three/fx/hullScars';
@@ -51,6 +55,8 @@ export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLO
 export const FIRE_EVERY = 0.7;
 // radians a second a foe's own turret turns at
 export const FOE_SLEW = 0.5;
+// a hull section's blast: the size of each burst its chain walks along it (metres, before the chain's own spread)
+export const SECTION_BLAST = 70;
 const TAU = Math.PI * 2;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
@@ -85,7 +91,7 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
     gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
   }`;
 
-export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null }) {
+export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null, frame = null }) {
   const { battle } = fight;
   const meshes = {};
   const counts = {};
@@ -106,9 +112,13 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
   }
   const pool = createLightPool(scene, POOL[tier] ?? 8);
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
+  // a broken section's blasts still to come, each at its own moment of the draw's clock
+  const chained = [];
+  const chains = [];
+  let clock = 0;
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
-  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
+  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28, scorch: true }) : null;
   const at = new T.Vector3(), out = new T.Vector3(), aimAt = new T.Vector3(), local = new T.Vector3();
   let burn = 0;
   // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)
@@ -150,6 +160,12 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
 
   return {
     update(dt, camera, height = 720) {
+      clock += Math.max(0, dt);
+      for (let i = chained.length - 1; i >= 0; i--) {
+        if (chained[i].t > clock) continue;
+        blasts.burst(new T.Vector3().fromArray(chained[i].at), chained[i].size, null);
+        chained.splice(i, 1);
+      }
       turrets?.update(dt);
       // the enemy, where the battle has them, each heading the way it moves
       for (const foe of battle.foes) {
@@ -169,7 +185,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
       }
       // a foe's own turrets, where its model has them: each turned toward the ship it fires on, and gone dark once knocked out
       if (watch) {
+        // (the ship's place in the world: through the group the fight hangs in, where it hangs in one)
         aimAt.fromArray(watch.pose.at);
+        if (frame) frame.localToWorld(aimAt);
         for (const row of drawn.values()) {
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {
@@ -190,6 +208,8 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
             const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
             t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
+            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x)
+            if (t.barrels) t.barrels.rotation.x = -slewTo(-t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
           }
         }
       }
@@ -210,6 +230,18 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           blasts.burst(way.fromArray(e.at), look.blast * (e.shield ? 0.4 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
           continue;
         }
+        if (e.type === 'section-break') {
+          // a hull section going: the damage lane's chain of blasts walked along it (lib/three/fx/blastChain.js)
+          for (const b of chainOf(e.at, { seed: chains.length + 1, size: 1 })) chained.push({ at: b.at, t: clock + b.t, size: SECTION_BLAST * b.size });
+          chains.push(e.id);
+          continue;
+        }
+        if (e.type === 'fighter-hit') {
+          // on the flown fighter: a small burst where it was met
+          blasts.burst(way.fromArray(e.at), look.blast * 0.5, null);
+          continue;
+        }
+        if (!e.foe) continue;
         const row = drawn.get(e.foe.id);
         if (e.type === 'kill') {
           blasts.burst(way.fromArray(e.foe.at), (e.foe.metres ?? 20) * 0.9, null);

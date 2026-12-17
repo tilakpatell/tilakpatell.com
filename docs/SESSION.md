@@ -18,7 +18,7 @@ npm ci                                     # also puts the git hook in place (th
 
 Sessions working on assets may use the keys bound to their own environment. A checkout alone gives no access. Check presence without printing values. With shell tracing off, map only the names needed by the command.
 
-- For Cloudflare R2, `ACCESSKEY` and `SECRETKEY` are the S3 pair. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:?}" R2_SECRET_ACCESS_KEY="${SECRETKEY:?}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
+- For Cloudflare R2, the S3 pair is `ACCESSKEY` and `SECRETKEY`, or `ACCESS_KEY` and `SECRET_ACCESS_KEY` in an environment that names them so: check which is set before calling a key missing. Use `R2_ACCESS_KEY_ID="${ACCESSKEY:-${ACCESS_KEY:?}}" R2_SECRET_ACCESS_KEY="${SECRETKEY:-${SECRET_ACCESS_KEY:?}}" node <script>` for a command that needs them. See [Cloudflare](stack/cloudflare.md).
 - For Meshy, use `MESHY_API_KEY="${MESHY:?}" node <script>` for the assigned Meshy task.
 
 If the standard variables are already set, use them directly. On a Cloud machine with a configured HTTPS proxy, Node 22.21+ and 24.5+ can use it with `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1` for the command. Keep TLS verification on. Never paste a key in a handover, a log or a pull request. If a binding is missing, record only its name. A local audit and a check against private storage are separate results.
@@ -29,6 +29,7 @@ If the standard variables are already set, use them directly. On a Cloud machine
 2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`grep -rn '<a name>' docs/superpowers/landed/`), not a read.
 3. `docs/health/RULES.md`: what may import what, sizes, tests, the UI.
 4. `git log --oneline -15 origin/main`, and the open pull requests with the files each one changes. Those files are another session’s: leave them alone unless the pull request is yours.
+5. The coordination issue ([#3001](https://github.com/tilakpatell/tilakpatell.com/issues/3001), the open issue labelled `coordination`): its body, the newest `INDEX` comment and the newest comments for your area. Then post your `CLAIM` there (the body says what a claim names). Work another lane has claimed is talked over there, or left to it (`docs/health/RULES.md`, “Everything is posted to the coordination issue”).
 
 When a doc and the code disagree, the code is right and the doc is fixed in this session’s pull request.
 
@@ -38,6 +39,7 @@ When a doc and the code disagree, the code is right and the doc is fixed in this
 - The standing rules: `docs/health/RULES.md`, with “The owner’s standing rules” (for anything drawn, loaded or said).
 - A rule or any pure logic gets its test first, beside the file.
 - A new dependency gets its page under `docs/stack/` before its first import.
+- **Post and push as you go.** Each pull request, the owner’s words as received (word for word), a decision, a blocker or a desktop run is a comment on the coordination issue, and the lane’s `STATE` comment is edited at every push. Commit and push at every green step and at least every 30 minutes, with the pull request opened at the first push (step 6): a session can stop at any moment, and what is not pushed is lost.
 
 ## 4. Write it down
 
@@ -64,7 +66,7 @@ node scripts/health.mjs --check --skip build
 node scripts/docs-check.mjs
 ```
 
-All five green, here, before the push. The last is also run for you as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
+All five green, here, before the pull request is marked ready or merged (step 7). A push before then (step 3: at every green step, at least every 30 minutes) need not wait for them: its commit says WIP and lists what was and was not checked. The last of the five still runs as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused, so a change’s page goes up with its first code. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
 
 ## 6. Open the pull request
 
@@ -99,6 +101,8 @@ A check that stays red and cannot be fixed in the session is not merged round. T
 
 The report at the end is a few lines: what changed, the pull request’s link, the numbers, what is left and where that is written down. If the session ends before the merge, the pull request’s description carries the same, so the next session can pick it up without this one’s memory.
 
+The same report goes on the coordination issue: the lane’s `STATE` comment brought up to date, and a `HANDOVER` comment that links it. A session that sees it may stop (a limit warning, or the owner says so) pushes first, then hands over.
+
 ## Taking a change out
 
 “Revert change 12” (the number on the `/changes` page, which shows the words beside every entry) is a change like any other, on a branch from `main`:
@@ -116,13 +120,15 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 
 | where | when | what it does |
 | --- | --- | --- |
-| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule, and puts the git hook in place |
+| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule and the coordination issue, and puts the git hook in place |
 | | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
 | the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, a line added to a page that takes no more, and every page in its shape |
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
+
+`.claude/settings.json` also carries the permission rules Claude Code sessions start with (`permissions.allow`): shell commands, file reads and edits, web fetches, and the session and artifact tools run without a prompt, on the owner’s word of 16 December (“always allow everything”). The gates in this table are what still refuse: a rule allows a command, it does not pass the docs gate for it.
 
 The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
 
@@ -133,4 +139,5 @@ The repository sets no required check on GitHub (the desktop runner’s pull req
 - A change to code with no page and no `Docs: none` line.
 - A push with `--no-verify`, or a hook taken out, to get past the docs gate.
 - A key, a token or a password printed or committed.
+- Work left only in a container: unpushed commits, or a state posted nowhere but a chat.
 - Another session’s open files; a reformat or a rename of lines you are not changing.

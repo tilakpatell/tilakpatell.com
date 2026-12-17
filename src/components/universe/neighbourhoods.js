@@ -48,8 +48,9 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Wizards and rings, in the light of the Veil.',
     centre: [-274000, -250, 126000],
     members: { middleearth: [-7800, -200, 2600], potter: [9534, -125, -8984] },
-    // The Veil lies clear of the orbits around both Vesper and Auryn.
-    landmarks: { veil: [1200, 0, -6800], vesper: [-1500, 250, 7900], auryn: [10532, -200, -12940] },
+    // (The Veil was a landmark here, at [1200, 0, -6800]. At its true size since 2026-12-16 it would hold Middle-earth,
+    // Vesper and Auryn, so it lies alone in open space, an open nebula: deep.js's `open`. Still the largest thing in this sky)
+    landmarks: { vesper: [-1500, 250, 7900], auryn: [10532, -200, -12940] },
   },
   {
     id: 'earthside',
@@ -69,7 +70,9 @@ export const NEIGHBOURHOODS = Object.freeze([
     // beside Music, 2026-12-06, 4,000 off it, away from the Cradle and from the sector's face: Music's ring
     // round it, 8,500 out from where it was, ran through the gas and over the face, so it was held; now the
     // ring keeps 1,700 clear of the gas and 1,200 inside the face, and Music its 3,900 from every place)
-    landmarks: { cradle: [0, 0, 0], chorus: [11670, 300, -500] },
+    // (The Cradle was this neighbourhood's middle. At its true size since 2026-12-16 it would hold Music and Chorus, so
+    // it lies alone in open space, an open nebula (deep.js's `open`); the middle stays where it was, now empty)
+    landmarks: { chorus: [11670, 300, -500] },
   },
   {
     id: 'arcade',

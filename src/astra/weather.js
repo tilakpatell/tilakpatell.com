@@ -2,7 +2,10 @@ import {surfaceLight} from './photometry.js'
 import {terrainPatch} from './terrain.js'
 import {createStormPass} from './storms.js'
 import {createAirTexture} from './air.js'
+import {elevated} from './elevate.js'
 
+// (the 'weather' elevation: snow lying on the ground drifts in the wind, ./elevate.js)
+const drifting=elevated('weather')
 const gridSize=33,spacing=.5
 
 // Three interleaved volumes in metres. Each wraps outside its visible sphere,
@@ -17,8 +20,10 @@ uniform vec3 offset,velocity,sun,lightColor;
 uniform vec2 scale;
 uniform vec2 ground,depthPlanes;
 uniform highp sampler2D relief;
-uniform vec4 patchOffset;
-uniform float sand,alt,force;
+${elevated('weather')?`uniform highp sampler2D cover;
+uniform vec4 coverRot,coverK;
+`:''}uniform vec4 patchOffset;
+uniform float sand,alt,force${elevated('weather')?',frost':''};
 uniform float shift,clock,snow,wet,pixel,gravity;
 out vec2 uv;
 flat out vec4 shade;
@@ -38,7 +43,8 @@ void main(){
   float size=shape.y*shape.y;
   float ice=step(spawn.w,snow);
   bool dusty=sand>0.;
-  bool funnel=dusty&&spawn.w<.18;
+${elevated('weather')?`  // (frost: the saltating grains are snow lifted off the ground, white, with no dust devils)
+  bool funnel=dusty&&frost<.5&&spawn.w<.18;`:`  bool funnel=dusty&&spawn.w<.18;`}
   float speed=mix(5.1+4.6*size,.49+.98*size,ice)*gravity;
   // Ground-relative advection is accumulated in JS to avoid changes in
   // weather rewinding the wind field. Flutter varies with each crystal.
@@ -83,7 +89,16 @@ void main(){
     }
     world.y=h-alt+dot(world.xz,ground);
   }
-  vec3 q=toCamera*world;
+${elevated('weather')?`  // (under a canopy nothing falls: weathercover.js's map of what stands over the ground, from above)
+  if(coverK.w>.5){
+    vec2 g=vec2(dot(coverRot.xy,world.xz),dot(coverRot.zw,world.xz));
+    vec2 st=.5+vec2(g.x,-g.y)/(2.*coverK.z);
+    if(st.x>0.&&st.y>0.&&st.x<1.&&st.y<1.){
+      float d=textureLod(cover,st,0.).r;
+      if(d<.999&&world.y+alt<coverK.x-d*coverK.y-.3)return;
+    }
+  }
+`:''}  vec3 q=toCamera*world;
   float r=length(q);
   if(q.z<.15||r>.5*cell||abs(q.x+shift*scale.x*q.z)>scale.x*q.z+.1*cell||
       abs(q.y)>scale.y*q.z+.1*cell)return;
@@ -96,7 +111,7 @@ void main(){
   vec2 axis;
   if(dusty){
     float gust=.76+.24*sin(dot(world.xz,vec2(.23,.14))-clock*1.3);
-    color*=mix(vec3(.73,.47,.24),vec3(1.,.86,.61),shape.y*.79+rim*.21);
+    color*=${elevated('weather')?'frost>.5?mix(vec3(.84,.89,.96),vec3(1.),shape.y*.79+rim*.21):':''}mix(vec3(.73,.47,.24),vec3(1.,.86,.61),shape.y*.79+rim*.21);
     alpha*=suspend*gust*sand*smoothstep(.32,2.,r);
     if(funnel||mist){
       float diameter=funnel?.27+.91*shape.z:2.4+6.*size+3.*force;
@@ -266,12 +281,13 @@ export function createWeather(T,noise){
   geo.setAttribute('spawn',new T.InstancedBufferAttribute(spawn,4))
   geo.setAttribute('shape',new T.InstancedBufferAttribute(shape,4))
   const u={}
-  for(const k of ['shift','clock','snow','wet','pixel','gravity','sand','alt','force'])u[k]={value:0}
+  for(const k of ['shift','clock','snow','wet','pixel','gravity','sand','alt','force',...(drifting?['frost']:[])])u[k]={value:0}
   u.ground={value:new T.Vector2()}
   const updateContact=contactField(T,u)
   u.depthPlanes={value:new T.Vector2()}
   for(const k of ['offset','velocity','sun','lightColor'])u[k]={value:new V()}
   u.toCamera={value:new T.Matrix3()}
+  if(drifting){u.cover={value:new T.DataTexture(new Uint8Array(4),1,1)};u.coverRot={value:new T.Vector4(1,0,0,1)};u.coverK={value:new T.Vector4()}}
   u.scale={value:new T.Vector2()}
   const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:u,vertexShader,fragmentShader,
     transparent:true,depthTest:true,depthWrite:false,toneMapped:false})
@@ -300,7 +316,11 @@ export function createWeather(T,noise){
     u.depthPlanes.value.set(hot?(altitude>450?2:.065):.045,hot?125000:5500)
     const stormDust=cell?.kind==='dust'?cell.power*(1-smooth((altitude-15)/34)):0
     const sand=Math.max(stormDust,smooth(((c.desert||0)-.5)*2.6)*smooth((c.wind-2)/6)*(1-smooth((altitude-7)/29))*(1-smooth(wet/.16)))
-    const strength=Math.max(wet,sand)
+    // Drifting and blowing snow: the snow lying on the ground lifted by the wind, from about 5 m/s
+    // (AMS: drifting below 2 m, blowing above it), whether or not any is falling, kept near the ground.
+    const drift=drifting?smooth(((c.snow||0)-.25)*2)*smooth(((c.wind||0)-5)/7)*(1-smooth((altitude-7)/29)):0
+    const lifted=Math.max(sand,drift)
+    const strength=Math.max(wet,lifted)
     if(strength<.002)return
     const t=v.reduced?v.time*.32:v.time
     up.copy(v.eye).normalize()
@@ -308,11 +328,18 @@ export function createWeather(T,noise){
     if(east.lengthSq()<1e-10)east.set(0,0,1)
     east.normalize()
     across.crossVectors(up,east)
-    u.sand.value=sand>wet?sand:0
+    u.sand.value=lifted>wet?lifted:0
+    if(drifting)u.frost.value=drift>sand?1:0
     u.force.value=(cell?.power||0)*(v.reduced?.31:1)
     u.alt.value=altitude
     updateContact(v,east,across,altitude)
-    if(sand>wet){
+    if(drifting){
+      // (what stands over the ground, from render.js's pass: weathercover.js; none, nothing held back)
+      const c=v.weatherCover
+      u.coverK.value.set(c?.top??0,c?.span??1,c?.half??1,c?1:0)
+      if(c){u.cover.value=c.map;u.coverRot.value.fromArray(c.rot)}
+    }
+    if(lifted>wet){
       const slope=terrainPatch(v).slope
       u.ground.value.set(east.dot(slope),across.dot(slope))
     }

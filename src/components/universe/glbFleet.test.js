@@ -126,7 +126,8 @@ describe('the Star Wars fleet on the map', () => {
     expect(meshes).toBe(0);
     expect(fleet.has('tie')).toBe(false);
     expect(fleet.builds('tie')).toBe(false);
-    expect(fleet.builds('xwing')).toBe(true);
+    // (nor any other kind with a file: the X-wing waits for its own too, the owner's first-sight rule)
+    expect(fleet.builds('xwing')).toBe(false);
     const spare = { group: new THREE.Group(), dispose: vi.fn() };
     fleet.stock('tie', spare);
     expect(spare.dispose).toHaveBeenCalled();
@@ -240,9 +241,13 @@ describe('the Star Wars fleet on the map', () => {
     fleet.dispose();
   });
 
+  it('flies no kind with a file built in code while it comes: each waits unseen, the first sight of it the ship', () => {
+    for (const [kind, def] of Object.entries(GLB)) expect(def.built, kind).toBe(false);
+  });
+
   it('flies the other fighters in the galaxy’s far copies, lent through its face', () => {
     for (const kind of ['slave1', 'ywing', 'awing']) {
-      expect(GLB[kind], kind).toEqual({ ...farCut(kind), built: kind !== 'slave1' });
+      expect(GLB[kind], kind).toEqual({ ...farCut(kind), built: false });
       expect(GLB[kind].url, kind).toBe(`/models/galaxy/lod/${kind}.glb`);
       expect(existsSync(new URL(`../../../public${GLB[kind].url}`, import.meta.url)), kind).toBe(true);
     }

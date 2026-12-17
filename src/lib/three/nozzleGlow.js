@@ -43,7 +43,7 @@
 // BANK_TIME: the one clock every bank's flicker reads
 
 export const MOST = 32;
-export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.8, heat: 0.05 });
+export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.15, heat: 0.05, bars: 0.4 }); // (white: only a hint of white at the throat's very middle: a hot light keeps its hue, the owner’s graphics standard; bars: how much of a grille's own picture its light keeps, nozzleGlow's slots)
 export const BANK_TIME = { value: 0 };
 
 const sat = (v) => Math.max(0, Math.min(1, v));
@@ -182,7 +182,11 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     float spread = ${GLOW.side.toFixed(2)} + ${(1 - GLOW.side).toFixed(2)} * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep);
     vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * core * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep));
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
-    totalEmissiveRadiance += inner * flick * bankPicture * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
+    // (a slot is a grille: the light fills behind its bars and shows between and through them, one bar of light along
+    // the strip, the file's own bars still drawn over it. Multiplied by the file's picture outright, each bar cut the
+    // light to black and the Falcon's grille read as thirteen separate rectangles, the owner's RTX 5090, 2026-12-16)
+    vec3 picture = wide > 0.0 ? mix(vec3(1.0), bankPicture, ${GLOW.bars.toFixed(2)}) : bankPicture;
+    totalEmissiveRadiance += inner * flick * picture * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
     if (wide > 0.0) break; // (slots lie end to end: a face is one's)
     // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)
     totalEmissiveRadiance += inner * vec3(1.0, 0.31, 0.06) * uBankGlow.z * wall * (1.0 - core * 0.6);

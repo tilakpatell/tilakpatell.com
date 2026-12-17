@@ -63,6 +63,7 @@
 // front's points and wins as well: universe/economy.js's EARN keys).
 
 import * as THREE from 'three';
+import { HULLS } from '../../data/hulls';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
@@ -92,7 +93,7 @@ import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
 import { OVERDRIVE, SHIP, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, capitalFlight, swapFlight, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, capitalFlight, swapFlight, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, veilShip, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -123,6 +124,8 @@ import { paintById } from '../universe/paint';
 import { FASTEST, STOCK_LOADOUT, readLoadout, statsOf } from '../universe/outfit';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { createHullShadow } from './hullShadow';
+import { traceOf, writeTrace } from './eclipse';
+import { TRACED, castersFor, keyFix } from '../../lib/three/light/traced';
 import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
 import { plateHull } from '../../lib/three/hullSurface';
@@ -144,9 +147,10 @@ import { createPickupFx } from './pickupFx';
 import { createRadar } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
+import { createSightLayer } from '../../runtime/hud/flight/sightLayer.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
-import { alignInput, paceOf } from '../../lib/flight/jump';
+import { alignInput, clearLine, paceOf } from '../../lib/flight/jump';
 import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, muzzleOf, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
@@ -267,6 +271,9 @@ const NAME_CONE = 0.14;
 const NAME_NEAR = 8;
 // how deep the dark between the band's star clouds is (sky.js's setDeep: 0 as baked, 1 the faint glow toward black,
 // 2 the whole dimmed too)
+// a flown ship this long or longer is a capital ship to the battles' heavy guns (the Star Destroyer, 1,600 m)
+const CAPITAL_METRES = 300;
+
 export const GALAXY_DEEP = 1.25;
 
 export async function create(canvas, ctx) {
@@ -753,8 +760,13 @@ export async function create(canvas, ctx) {
   // built whole, no ship): the veil stays up till it's in
   // (prepare), so the galaxy's never shown with its stand-in hull
   let shipIn = null;
+  // (and, a ship changed in flight, its stand-in never seen: hidden till its own model is on, as the map's is,
+  // ../universe/shipSwap.js; only a model that never comes lets it show)
+  let veil = null;
   const setShip = (kind) => {
     if (kind === state.kind) return;
+    veil?.drop();
+    veil = null;
     cancelJump('ship');
     engine?.stop();
     engine = null;
@@ -791,6 +803,17 @@ export async function create(canvas, ctx) {
     exhaust.mount(kind, state.model);
     restat();
     dress();
+    if (SHIP_MODELS[kind] || kind === 'cruiser') {
+      const model = state.model;
+      veil = veilShip(model, { later: (fn, ms) => setTimeout(() => !disposed && state.model === model && (fn(), ctx.invalidate()), ms) });
+    }
+    // (the veil lifted as the model goes on, or as none is coming)
+    const lift = (model, why) => {
+      if (state.model !== model || !veil) return;
+      veil.lift(why);
+      veil = null;
+      ctx.invalidate();
+    };
     if (SHIP_MODELS[kind]) {
       const model = state.model;
       shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: paintHull, white: ASTRA.exposure })
@@ -800,7 +823,8 @@ export async function create(canvas, ctx) {
           if (disposed || state.model !== model || !model.mount(m)) disposeTree(m);
           else exhaust.mounted();
           ctx.invalidate();
-        });
+        })
+        .finally(() => lift(model, 'mounted')); // (or none came: the stand-in is the ship, shown now)
     } else if (kind === 'cruiser') {
       const model = state.model;
       shipIn = import('../rickmorty/cruiser3d')
@@ -815,7 +839,8 @@ export async function create(canvas, ctx) {
           exhaust.mounted(c.engines);
           ctx.invalidate();
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => lift(model, 'mounted'));
     }
     state.view = state.seat;
   };
@@ -1762,7 +1787,9 @@ export async function create(canvas, ctx) {
       }
       return false;
     }
-    const dir = courseTo(state.sys, to);
+    // (the course, off this system's star or a world standing on it: lib/flight/jump.js's clearLine)
+    const course = courseTo(state.sys, to);
+    const dir = state.ship ? clearLine([state.ship.x, state.ship.y, state.ship.z], course, state.space?.solids) : course;
     jumpDir.set(...dir);
     state.auto = null;
     powers.cancel();
@@ -2326,7 +2353,8 @@ export async function create(canvas, ctx) {
       // (back from a death and safe: the battle's fire flies through you, as a power's ghost's does)
       const opts = powers.warOpts;
       if (state.clock < state.safeUntil) opts.ghost = true;
-      const w = war.update(dt, t, camera, live, { shield: state.shield, down: Boolean(state.crash), ...opts });
+      // (flying a capital ship, the Destroyer: the other side's capital ships fire their heavy guns at you too)
+      const w = war.update(dt, t, camera, live, { shield: state.shield, down: Boolean(state.crash), capital: (HULLS[state.kind]?.metres ?? 0) >= CAPITAL_METRES, ...opts });
       if (w.hurt && live) hurt(w.hurt, null, false, w.hurtFrom ?? null); // (the war's fire: where its last shot met you, warfront.js)
       powers.hold = Boolean(live && (w.ship || w.speedCap)); // (no portal out of a set piece's hold)
       // (a set piece's hold on the ship: kept inside a tunnel, slowed to fly it, caught in a reactor's blast)
@@ -2475,7 +2503,8 @@ export async function create(canvas, ctx) {
   // the overlay (the kit's, runtime/hud/flight: frame.js's record filled from
   // hudIn each frame, flightHud.js writing it where the page put its markup)
   const frame = createFrame();
-  const flightHud = createFlightHud({ distText });
+  const sightLayer = createSightLayer({ parent: scene, camera }); // (the pick's mark drawn in the picture, placed by the HUD's writer)
+  const flightHud = createFlightHud({ distText, layer: sightLayer });
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   // The HUD's goal for the plotted course: its name, light-years and bearing, worked out when the course or the system changes (the key),
@@ -2623,10 +2652,13 @@ export async function create(canvas, ctx) {
   const t0 = performance.now();
   const sunWorld = new THREE.Vector3();
   const toShip = new THREE.Vector3();
+  const keyWay = new THREE.Vector3(); // (the way to the key, for the trace: eclipse.js)
   let first = true;
   let lastNow = 0;
   let lastFrame = 0; // (the wall clock at the last frame: the catch-up)
-  function render(ms, now) {
+  // (`unseen`: a beat under a cover that hides the page whole, which the runtime says nobody sees (runtime.js):
+  // stepped, its picture left out, as the universe map does)
+  function render(ms, now, unseen = false) {
     if (import.meta.env.DEV) {
       // (the gap between this frame and the last, as the page saw it: a tab that was hidden shows as one long frame)
       if (lastNow) longest = Math.max(longest, now - lastNow);
@@ -2790,6 +2822,13 @@ export async function create(canvas, ctx) {
       keys[0].intensity = 2.2 * light;
       keys[1].intensity = world.sunLights[1] ? 1.1 * light : 0;
       ambient.intensity = 0.22 + 0.12 * light;
+      // (and a point at a time on the hulls hullShadow.js teaches: the planet and its moons traced against the
+      // sun's disc from each lit point, the key the ship's shadow took given back on them, eclipse.js)
+      if (state.ship) {
+        keyWay.subVectors(keys[0].position, keys[0].target.position).normalize();
+        const trace = traceOf({ solids: world.solids, sunDir: world.sunLights[0].dir.toArray(), sunSize: world.sunLights[0].size, ship: [state.ship.x, state.ship.y, state.ship.z], most: castersFor(device().detail) });
+        writeTrace(TRACED, trace, camera, keyWay.toArray(), keyFix([light, light, light]));
+      } else TRACED.uSlTrace.value.set(0, 0);
     }
     const inTunnel = state.jump?.phase === 'tunnel';
     // (inside a level's area of its own, Kamino's storm, its dome is the sky: the galaxy's hidden)
@@ -2857,10 +2896,11 @@ export async function create(canvas, ctx) {
     holeDraw.frame(camera, t, { shown: Boolean(state.world?.group.visible), reduced });
     // Fit after the ships and camera have moved. A hidden ship in the
     // cockpit still sees the shadow on a capital beside it.
-    if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots);
+    if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots, world.sunLights?.[0]?.size);
     else hullShadow.sleep();
     renderer.info.reset();
-    post.render(size.w, size.h);
+    // (not on a beat nobody sees, three in four under a jump's or a crossing's whole cover; its first frame always)
+    if (first || !unseen) post.render(size.w, size.h);
     // a face of the live sky, from the ship as it was just drawn (none inside a level's own area, whose look owns
     // the environment, nor through a jump's tunnel, nor once the scene has been told to give up quality)
     const mirrored = liveSky.step(dt, {
@@ -3601,6 +3641,7 @@ export async function create(canvas, ctx) {
       shots.dispose();
       hullShadow.dispose();
       disposeTree(scene);
+      sightLayer.dispose();
       post.dispose();
       env?.dispose();
       liveSky.dispose();

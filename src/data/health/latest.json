@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-15",
-  "sha": "7bd3b27038",
+  "date": "2026-12-16",
+  "sha": "998a20e99b",
   "metrics": {
     "big-files": {
       "value": 25,
@@ -13,19 +13,19 @@
         },
         {
           "file": "src/components/universe/scene.js",
-          "n": 8465
+          "n": 8713
         },
         {
           "file": "src/components/galaxy/surface/scene.js",
-          "n": 4752
+          "n": 4792
         },
         {
           "file": "src/components/universe/footScene.js",
-          "n": 3666
+          "n": 3769
         },
         {
           "file": "src/components/galaxy/scene.js",
-          "n": 3579
+          "n": 3618
         },
         {
           "file": "src/components/middleearth/shire/build.js",
@@ -68,16 +68,16 @@
           "n": 2100
         },
         {
+          "file": "src/astra/terrain.js",
+          "n": 1995
+        },
+        {
           "file": "src/components/galaxy/surface/props/core.js",
           "n": 1883
         },
         {
           "file": "src/components/middleearth/towns/edoras/folk.js",
           "n": 1750
-        },
-        {
-          "file": "src/astra/terrain.js",
-          "n": 1712
         },
         {
           "file": "src/components/dotmatrix/scene.js",
@@ -88,12 +88,16 @@
           "n": 1589
         },
         {
-          "file": "src/components/universe/planets.js",
-          "n": 1567
+          "file": "src/components/universe/hunterRules.js",
+          "n": 1568
         },
         {
           "file": "src/components/universe/stations.js",
           "n": 1563
+        },
+        {
+          "file": "src/components/universe/planets.js",
+          "n": 1556
         },
         {
           "file": "src/components/cybertron/world/CybertronBackdrop3D.js",
@@ -101,19 +105,20 @@
         },
         {
           "file": "src/components/universe/places/dockScene.js",
-          "n": 1513
-        },
-        {
-          "file": "src/components/universe/hunterRules.js",
-          "n": 1507
+          "n": 1517
         }
       ]
     },
     "boundary-breaks": {
-      "value": 476,
+      "value": 474,
       "unit": "imports",
       "label": "imports across a line docs/health/RULES.md draws",
       "detail": [
+        {
+          "file": "src/lib/flight/nozzle.test.js → src/components/universe/engines.js",
+          "n": 1,
+          "note": "lib knows no page"
+        },
         {
           "file": "src/lib/land/layers.test.js → src/components/galaxy/surface/terrain.js",
           "n": 1,
@@ -126,11 +131,6 @@
         },
         {
           "file": "src/lib/level/shapeSolids.test.js → src/components/galaxy/surface/walker.js",
-          "n": 1,
-          "note": "lib knows no page"
-        },
-        {
-          "file": "src/lib/seeded.test.js → src/components/middleearth/shire/rules.js",
           "n": 1,
           "note": "lib knows no page"
         },
@@ -242,24 +242,12 @@
       ]
     },
     "cycles": {
-      "value": 5,
+      "value": 2,
       "unit": "cycles",
       "label": "import cycles among src/ modules",
       "detail": [
         {
-          "file": "src/components/rickmorty/world/interiors/govportal.js → src/components/rickmorty/world/interiors/lab.js",
-          "n": 2
-        },
-        {
-          "file": "src/lib/three/gltf.js → src/lib/three/textures.js",
-          "n": 2
-        },
-        {
           "file": "src/pages/Galaxy.jsx → src/pages/GalaxySurface.jsx",
-          "n": 2
-        },
-        {
-          "file": "src/runtime/index.js → src/runtime/useWorld.js",
           "n": 2
         },
         {
@@ -269,36 +257,20 @@
       ]
     },
     "lint-disables": {
-      "value": 54,
+      "value": 39,
       "unit": "comments",
       "label": "eslint-disable comments",
       "detail": [
         {
           "file": "src/components/earth/EarthWorld.jsx",
-          "n": 8
+          "n": 3
         },
         {
           "file": "src/components/Achievements.jsx",
           "n": 2
         },
         {
-          "file": "src/components/cybertron/Iacon.jsx",
-          "n": 2
-        },
-        {
-          "file": "src/components/deathstar/Planets.jsx",
-          "n": 2
-        },
-        {
           "file": "src/components/galaxy/surface/SurfaceView.jsx",
-          "n": 2
-        },
-        {
-          "file": "src/components/travel/PlacesExplorer.jsx",
-          "n": 2
-        },
-        {
-          "file": "src/components/ui.jsx",
           "n": 2
         },
         {
@@ -372,6 +344,22 @@
         {
           "file": "src/components/middleearth/MapBackdrop.jsx",
           "n": 1
+        },
+        {
+          "file": "src/components/middleearth/Scene3D.jsx",
+          "n": 1
+        },
+        {
+          "file": "src/components/office/OfficeTour3D.jsx",
+          "n": 1
+        },
+        {
+          "file": "src/components/rickmorty/portal/PortalPanic.jsx",
+          "n": 1
+        },
+        {
+          "file": "src/components/travel/AkshardhamDay.jsx",
+          "n": 1
         }
       ]
     },
@@ -387,7 +375,7 @@
       ]
     },
     "kbd-styles": {
-      "value": 3,
+      "value": 4,
       "unit": "rules",
       "label": "Key-cap rules outside the house .kbd",
       "detail": [
@@ -397,6 +385,10 @@
         },
         {
           "file": "src/components/rickmorty/world/sewer/sewer.css",
+          "n": 1
+        },
+        {
+          "file": "src/components/universe/landing/descent.css",
           "n": 1
         }
       ]
@@ -414,7 +406,7 @@
       "detail": []
     },
     "glsl-sites": {
-      "value": 640,
+      "value": 667,
       "unit": "sites",
       "label": "GLSL sites a WebGPU port removes",
       "detail": [
@@ -428,7 +420,7 @@
         },
         {
           "file": "src/components/universe/planetShading.js",
-          "n": 13
+          "n": 14
         },
         {
           "file": "src/components/albuquerque/world/scene.js",
@@ -483,14 +475,6 @@
           "n": 5
         },
         {
-          "file": "src/components/galaxy/sky.js",
-          "n": 5
-        },
-        {
-          "file": "src/components/universe/beltFines.js",
-          "n": 5
-        },
-        {
           "file": "src/components/universe/rmWorlds.js",
           "n": 5
         },
@@ -516,6 +500,14 @@
         },
         {
           "file": "src/components/expanse/flight/astraGiant.js",
+          "n": 4
+        },
+        {
+          "file": "src/components/expanse/flight/shore.js",
+          "n": 4
+        },
+        {
+          "file": "src/components/galaxy/sky.js",
           "n": 4
         }
       ]
@@ -719,7 +711,7 @@
       ]
     },
     "art-mix": {
-      "value": 7,
+      "value": 8,
       "unit": "worlds",
       "label": "worlds that wear a scan and a toon ramp at once",
       "detail": [
@@ -734,6 +726,12 @@
           "n": 1,
           "scan": "src/components/galaxy/surface/kit.js",
           "ramp": "src/components/rickmorty/portal/meshyCast.js"
+        },
+        {
+          "file": "src/components/universe/shipyard",
+          "n": 1,
+          "scan": "src/components/universe/shipyard/dockFloor.js",
+          "ramp": "src/components/rickmorty/cruiser3d.js"
         },
         {
           "file": "src/components/galaxy",
@@ -790,14 +788,14 @@
           "note": "scripts/astra-scan-heights.mjs"
         },
         {
-          "file": "docs/superpowers/HANDOFF-home-insides.md",
-          "n": 1,
-          "note": "src/data/hulls.js"
-        },
-        {
           "file": "docs/superpowers/HANDOFF-real-galaxy.md",
           "n": 1,
           "note": "src/lib/space/astra/"
+        },
+        {
+          "file": "docs/superpowers/left/space-exteriors/december-grime-views.md",
+          "n": 1,
+          "note": "docs/superpowers/left/space-exteriors/grime-at-the-station-views-scale.md"
         }
       ]
     },

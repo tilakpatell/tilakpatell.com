@@ -1,19 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { DS_SURFACE, DS_TRENCH, deepenTrench, detailWeights, polarFade, wallAt } from './deathStarLook';
+import { trenchBand, trenchOf } from '../universe/shared/space';
+import { DS_SEGMENTS, DS_SURFACE, DS_TRENCH, SLACK, detailWeights, polarFade, reshapeTrench, trenchShape, wallAt } from './deathStarLook';
 
-describe('his trench, deepened', () => {
-  it('is his model’s own: 0.43 units wide on the galaxy’s station, and Ultra makes it as deep as the trench run’s for its width', () => {
-    expect(DS_TRENCH.width * 34).toBeCloseTo(0.43, 2);
-    expect((DS_TRENCH.rimR - DS_TRENCH.modelFloorR) * 34).toBeCloseTo(0.25, 2);
-    const depth = DS_TRENCH.rimR - DS_TRENCH.floorR;
-    expect(depth / DS_TRENCH.width).toBeCloseTo(7.1 / 6.6, 6);
-    expect(depth).toBeGreaterThan(1.8 * (DS_TRENCH.rimR - DS_TRENCH.modelFloorR));
-    // his lit windows are painted on the floor's rows
-    expect(DS_TRENCH.windows[0]).toBeGreaterThan(DS_TRENCH.south[1] - 0.0002);
-    expect(DS_TRENCH.windows[1]).toBeLessThan(DS_TRENCH.north[1] + 0.0002);
+describe('his trench, cut to the one the ship flies', () => {
+  const R = 34; // (the galaxy's station: its hull's rim radius drawn at 34)
+  const station = { at: [1, 0, 0], r: R, trench: { segments: DS_SEGMENTS } };
+  const shape = trenchShape(DS_SEGMENTS);
+  const toUnits = (x) => (x / DS_TRENCH.rimR) * R;
+
+  it('is a little wider and deeper than the trench run’s model, so that covers it up close', () => {
+    const run = trenchOf(station);
+    const width = 2 * Math.sin(shape.halfLat) * toUnits(shape.rimR);
+    const depth = toUnits(shape.rimR - shape.floorR);
+    expect(width).toBeCloseTo(run.width * SLACK.width, 2);
+    expect(depth).toBeCloseTo(run.depth * SLACK.depth, 6);
+    expect(run.width).toBeCloseTo(1.68, 2);
+    expect(run.depth).toBeCloseTo(2.47, 2);
   });
 
-  it('takes the floor and the walls’ feet down along their radius, and leaves the rims and the hull', () => {
+  it('holds everything the ship can reach: the band inside the walls, the band’s floor above his', () => {
+    const band = trenchBand(station);
+    const halfUnits = Math.sin(shape.halfLat) * toUnits(shape.rimR);
+    expect(band.half).toBeLessThan(halfUnits);
+    // (the ship's floor is its middle's: its own radius, 0.15, above it)
+    expect(band.floor).toBeGreaterThan(toUnits(shape.floorR));
+  });
+
+  it('moves his rims, walls and floor to the shape, each at its own longitude, and leaves the hull', () => {
     const at = (latDeg, lon, r) => {
       const la = (latDeg * Math.PI) / 180;
       return [Math.cos(la) * Math.cos(lon) * r, Math.cos(la) * Math.sin(lon) * r, Math.sin(la) * r];
@@ -21,15 +34,19 @@ describe('his trench, deepened', () => {
     const pts = [at(0.367, 1, 0.99205), at(-0.367, 2, 0.99205), at(0.364, 1, 0.99935), at(-0.364, 3, 0.9994), at(10, 0, 0.9995), at(80, 0, 0.991)];
     const p = new Float32Array(pts.flat());
     const before = Float32Array.from(p);
-    expect(deepenTrench(p)).toBe(2);
-    for (const i of [0, 1]) {
-      const r = Math.hypot(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
-      expect(r).toBeCloseTo(DS_TRENCH.floorR, 5);
-      // along its own radius: the same direction
-      const r0 = Math.hypot(before[i * 3], before[i * 3 + 1], before[i * 3 + 2]);
-      for (let k = 0; k < 3; k++) expect(p[i * 3 + k] / r).toBeCloseTo(before[i * 3 + k] / r0, 5);
+    expect(reshapeTrench(p, shape)).toBe(4);
+    const latOf = (i) => Math.asin(p[i * 3 + 2] / Math.hypot(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+    const lonOf = (q, i) => Math.atan2(q[i * 3 + 1], q[i * 3]);
+    const rOf = (i) => Math.hypot(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+    for (const i of [0, 1, 2, 3]) {
+      expect(Math.abs(latOf(i))).toBeCloseTo(shape.halfLat, 5);
+      expect(Math.sign(latOf(i))).toBe(Math.sign(before[i * 3 + 2]));
+      expect(lonOf(p, i)).toBeCloseTo(lonOf(before, i), 5);
     }
-    expect([...p.slice(6)]).toEqual([...before.slice(6)]);
+    expect(rOf(0)).toBeCloseTo(shape.floorR, 5);
+    expect(rOf(1)).toBeCloseTo(shape.floorR, 5);
+    expect(rOf(2)).toBeCloseTo(0.99935, 5);
+    expect([...p.slice(12)]).toEqual([...before.slice(12)]);
   });
 
   it('knows a wall’s row, and how far down it', () => {
