@@ -44,9 +44,9 @@ describe('the plot', () => {
     expect(hull.filter((s) => s.part === 'guns')).toEqual([]);
     const wings = hull.filter((s) => s.part === 'wingL' || s.part === 'wingR');
     expect(wings.every((s) => s.role === 'amber')).toBe(true);
-    // (the X-wing's wing is a line of length √(7.5² + 4.5²) in the box, scaled to 26 across: half of it)
+    // (the X-wing's wing is a line of length √(7.5² + 2²) in the box, scaled to 26 across: half of it)
     const len = (r) => Math.hypot(r.at(-1)[0] - r[0][0], r.at(-1)[1] - r[0][1]);
-    expect(len(wings[0].run)).toBeCloseTo((Math.hypot(7.5, 4.5) * 26) / 24 / 2, 4);
+    expect(len(wings[0].run)).toBeCloseTo((Math.hypot(7.5, 2) * 26) / 24 / 2, 4);
     const engines = hull.filter((s) => s.part === 'engines');
     expect(engines.every((s) => s.role === 'warn')).toBe(true);
     expect(tagged(list, 'cross').length).toBe(1);

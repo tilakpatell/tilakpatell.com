@@ -1,6 +1,6 @@
 // The ring of a hit and the meters as plain strokes (the design, §4.2, §4.8, §6.2, §7; ruled 17 December).
 import { describe, expect, it } from 'vitest';
-import { hitRingOf, meterOf, arcMeterOf, helmOf, throttleOf } from './meter.js';
+import { hitRingOf, meterOf, arcMeterOf, helmOf, throttleOf, leadRingOf } from './meter.js';
 
 describe('the ring of a hit', () => {
   it('draws the arc toward the hit at 66 units, doubled when it reached the hull', () => {
@@ -109,5 +109,14 @@ describe('an arc meter, the helm and the throttle', () => {
     expect(t.find((s) => s.tag === 'now').role).toBe('accent');
     expect(t.filter((s) => s.tag === 'notch').length).toBe(1);
     expect(t.filter((s) => s.tag === 'set')[0].role).toBe('accent');
+  });
+});
+
+describe('a battery’s lead ring', () => {
+  it('closes from 22 units to the pick’s ring, in ink while it closes, in the accent only once closed', () => {
+    const open = leadRingOf({ side: 24, closing: 0.3 });
+    expect(open).toEqual([{ role: 'ink', w: 1.5, arc: [0, 0, 12 + 6 + 16 * 0.7, 0, 360], tag: 'lead' }]);
+    expect(leadRingOf({ side: 24, closing: 0.99 })[0].role).toBe('ink');
+    expect(leadRingOf({ side: 24, closing: 1 })).toEqual([{ role: 'accent', w: 1.5, arc: [0, 0, 18, 0, 360], tag: 'lead' }]);
   });
 });

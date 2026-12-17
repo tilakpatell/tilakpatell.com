@@ -135,3 +135,15 @@ export const DECLARED = [
   // ── the space stations' own ──
   ...STATIONS_ROWS,
 ];
+
+// Openings built in code, not files: a hall's opening taller than the door class (rule.mjs, 1.9 to 3.5 m), declared
+// with the reason, until the one-scale lane takes a class for them (#3001, 7798838898). Ruled by the space stations'
+// manager, 2026-12-17 (#3001, 7800031859): the owner's own, the openings of public halls, not doors a person opens;
+// the tallest body that walks the station is 2.95 m. Metres, his frame (home/station/experience/plan.js's SHELLS).
+export const OPENINGS = Object.freeze([
+  { station: 'experience', where: 'bay → lobby', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'lobby → nave', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → rotunda', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → instrument room', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → screen room', w: 5, h: 4.2, is: 'opening', why: 'the owner’s, a hall’s opening' },
+]);
