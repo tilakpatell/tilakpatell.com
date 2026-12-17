@@ -222,13 +222,22 @@ class Houdini:
     def load_obj(self, path, mesh, mat, piece, tol):
         f = self.net.createNode('file')
         f.parm('file').set(path.replace('\\', '/'))
+        # the file reads uv and N onto its points, one point per corner; welded as they were, a point kept one
+        # uv across a texture seam and one normal across a hard edge, and the paint smeared (39 in 100 of the
+        # ball's triangles spanned two islands). On the corners they stay where the model put them.
+        pro = self.net.createNode('attribpromote')
+        pro.setFirstInput(f)
+        pro.parm('inname').set('uv N')
+        pro.parm('inclass').set('point')
+        pro.parm('outclass').set('vertex')
         fu = self.net.createNode('fuse::2.0')
-        fu.setFirstInput(f)
+        fu.setFirstInput(pro)
         fu.parm('tol3d').set(tol)
         fu.cook(force=True)
         g = hou.Geometry()
         g.merge(fu.geometry())
         fu.destroy()
+        pro.destroy()
         f.destroy()
         for name, value in (('mesh', mesh), ('mat', mat), ('piece', piece)):
             if g.findPrimAttrib(name) is None:

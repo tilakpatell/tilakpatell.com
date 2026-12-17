@@ -57,7 +57,7 @@ console.log(`serving on ${port}; opening the browser`);
 const browser = await chromium.launch({ executablePath: findChromium() ?? undefined, args: launchArgs({ angle: angleFor() }) });
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
-  page.on('console', (m) => m.type() === 'error' && console.error('page:', m.text()));
+  page.on('console', (m) => m.type() === 'error' && console.error('page:', m.text(), m.location()?.url ?? ''));
   page.on('pageerror', (e) => console.error('page:', e.message));
   page.on('response', (r) => r.status() >= 400 && console.error('page: missing', r.status(), r.url()));
   // a shared machine is slow: the page and its models get minutes, not Playwright's 30 s

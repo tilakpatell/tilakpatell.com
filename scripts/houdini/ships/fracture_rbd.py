@@ -40,6 +40,15 @@ def hull_volume(geo):
     return abs(float(np.einsum('ij,ij->i', a[:, 0], np.cross(a[:, 1], a[:, 2])).sum()) / 6.0)
 
 
+def name_of(geo, prim):
+    """A packed piece's name: pack's carried attribute where there is one, else the fragment's own name."""
+    if geo.findPrimAttrib('name') is not None:
+        return prim.attribValue('name')
+    if geo.findPointAttrib('name') is not None:
+        return prim.vertices()[0].point().attribValue('name')
+    return prim.intrinsicValue('fragmentname')
+
+
 def main():
     kind = sys.argv[1] if len(sys.argv) > 1 else 'tie'
     work = os.path.join(HERE, '.work', kind)
@@ -78,17 +87,16 @@ def main():
     pack.parm('packbyname').set(1)
     pack.parm('nameattribute').set('name')
     pack.parm('pivot').set('centroid')
+    pack.parm('transfer_attributes').set('name')
     pack.cook(force=True)
     packed = hou.Geometry()
     packed.merge(pack.geometry())
     packed.addAttrib(hou.attribType.Point, 'v', (0.0, 0.0, 0.0))
     packed.addAttrib(hou.attribType.Point, 'w', (0.0, 0.0, 0.0))
     names = {}
-    # pack keeps the name on its points; an older pack kept it on the prims
-    on_prims = packed.findPrimAttrib('name') is not None
     for prim in packed.prims():
         pt = prim.vertices()[0].point()
-        pid = prim.attribValue('name') if on_prims else pt.attribValue('name')
+        pid = name_of(packed, prim)
         names[pid] = pt
         pt.setAttribValue('v', tuple(wanted[pid]['vel']))
         pt.setAttribValue('w', tuple(wanted[pid]['spin']))
@@ -116,10 +124,9 @@ def main():
             print('solver point attributes:', first_attribs, flush=True)
         bodies = {}
         has_w = g.findPointAttrib('w') is not None
-        prim_names = g.findPrimAttrib('name') is not None
         for prim in g.prims():
             pt = prim.vertices()[0].point()
-            pid = prim.attribValue('name') if prim_names else pt.attribValue('name')
+            pid = name_of(g, prim)
             if pid not in names:
                 continue
             bodies[pid] = {
