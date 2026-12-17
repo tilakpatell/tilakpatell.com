@@ -152,15 +152,16 @@ def shape_boot(X, Z, wrap=False, scale=1.0, lugs=True):
     toe = ellipse(xs, zs, 0, 0.11, 0.040, 0.030)
     sdf = smin(smin(smin(heel, arch, FOOT_K), ball, FOOT_K), toe, FOOT_K) * scale
     f = _boot_weight(zs)
+    mod = np.zeros_like(f)       # relative lug / ridge modulation; the caller fades it in on the floor plateau
     if lugs:
         if not wrap:
-            sq = np.where(np.sin(2 * math.pi * zs / 0.012) >= 0, 1.0, -1.0)
+            sq = np.tanh(4.0 * np.sin(2 * math.pi * zs / 0.012))     # smoothed square wave
             tread = ((zs < -0.04) & (zs > -0.14)) | ((zs > 0.01) & (zs < 0.10))
-            f = f * (1.0 + 0.15 * sq * tread)
+            mod = 0.15 * sq * tread
         else:
-            f = f * (1.0 + 0.05 * value_noise(xs, zs, 0.01, seed=3)
-                     + 0.04 * np.sin(2 * math.pi * (xs + zs) / 0.02))
-    return sdf, f
+            mod = (0.05 * value_noise(xs, zs, 0.01, seed=3)
+                   + 0.04 * np.sin(2 * math.pi * (xs + zs) / 0.02))
+    return sdf, f, mod
 
 
 def components(mask):
@@ -277,7 +278,13 @@ def make_stamp(load_name, load, mat_name, mat, max_sink, version=VERSION):
         nx, x0 = _canvas(bx0, bx1, px, margin)
         nz, z0 = _canvas(bz0, bz1, px, margin)
     X, Z = np.meshgrid(x0 + px * np.arange(nx), z0 + px * np.arange(nz))
-    sdf, mult = fn(X, Z)
+    res = fn(X, Z)
+    if len(res) == 3:               # boot / wrap: tread and cloth modulation only on the floor plateau
+        sdf, mult, mod = res
+        e_wall = max(0.15 * z, 1e-9)
+        mult = mult * (1.0 + mod * smoothstep(e_wall, 2.0 * e_wall, -sdf))
+    else:
+        sdf, mult = res
     inside = sdf < 0
     n_comp = components(inside)
     if kind in ("boot", "wrap", "wrap07"):

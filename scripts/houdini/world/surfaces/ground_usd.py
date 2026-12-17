@@ -227,10 +227,17 @@ def make(shot, cell_m=MESH_CELL_M):
     if layout:
         wh = image('which', os.path.join(d, 'which.png'), True)
         wsep = node('wsep', 'ND_separate3_color3', **{'in': (C, (wh, 'out'))})
+        wsep_b = None
+        if any(L['channel'] == 'A' for L in layout):
+            whb = image('which_b', os.path.join(d, 'which_b.png'), True)
+            wsep_b = node('wsep_b', 'ND_separate3_color3', **{'in': (C, (whb, 'out'))})
+
+        def wchan(ch):
+            return (wsep_b, 'outr') if ch == 'A' else (wsep, {'R': 'outr', 'G': 'outg', 'B': 'outb'}[ch])
         for i, L in enumerate(layout):
             det = detail_dir(SHARED, L)
             g = node(f'st_{i}', 'ND_geompropvalue_vector2', geomprop=(Sdf.ValueTypeNames.String, f'tat_st_{i}'))
-            w = (wsep, {'R': 'outr', 'G': 'outg', 'B': 'outb'}[L['channel']])
+            w = wchan(L['channel'])
             ih = node(f'dh_{i}', 'ND_image_float', texcoord=(V, (g, 'out')))
             f = ih.CreateInput('file', Sdf.ValueTypeNames.Asset)
             f.Set(Sdf.AssetPath(os.path.join(det, 'detail_h.png').replace('\\', '/')))
@@ -252,7 +259,7 @@ def make(shot, cell_m=MESH_CELL_M):
         pal = palette_gains([L['name'] for L in layout])
         gsum = None
         for i, L in enumerate(layout):
-            w = (wsep, {'R': 'outr', 'G': 'outg', 'B': 'outb'}[L['channel']])
+            w = wchan(L['channel'])
             gi = node(f'pal_{i}', 'ND_multiply_color3FA', in1=(C, tuple(pal[L['name']])), in2=(F, w))
             gsum = (gi, 'out') if gsum is None else (node(f'pal_sum_{i}', 'ND_add_color3', in1=(C, gsum), in2=(C, (gi, 'out'))), 'out')
         colour = (node('cpal', 'ND_multiply_color3', in1=(C, colour), in2=(C, gsum)), 'out')
