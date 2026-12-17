@@ -89,7 +89,7 @@ export async function run(ctx) {
     if (id === 'ship') await shipPages(ctx, page);
     if (id === 'settings') await settingsSections(ctx, page);
     if (id === 'help') await helpOpen(ctx, page);
-    if (id === 'map') await mapStates(ctx, page);
+    if (id === 'map') await mapStates(ctx, page, openMenu);
     if (id === 'cargo') await cargoStates(ctx, page);
   }
 
@@ -314,7 +314,7 @@ async function helpOpen(ctx, page) {
 // .navmap-list-name), shown by its card (.navmap-pick’s .navmap-place-name); a drive picked (a .navmap-drive
 // radio not checked, then aria-checked); a course set (the card’s .navmap-go), told by the ship’s travel or the menu
 // shutting for the trip
-async function mapStates(ctx, page) {
+async function mapStates(ctx, page, openMenu) {
   if (!ctx.want('map-')) return;
   // (the list’s first row, whatever view the tab opens on: the Solar System’s Sun, the Earth stations’ Home)
   const picked = await page.evaluate(() => {
@@ -356,9 +356,10 @@ async function mapStates(ctx, page) {
     await ctx.settle(1200);
     await ctx.shot('map-course', () => ({ open: Boolean(document.querySelector('.hud-pause[role="dialog"]')), travel: Boolean(window.__universeDebug?.state?.travel), route: Boolean(window.__universeDebug?.state?.route) }));
   }
-  // back to the menu for what follows
+  // back to the menu for what follows, by the hand in use (a finger has no Esc: the chip)
   if (!(await page.evaluate(() => Boolean(document.querySelector('.hud-pause[role="dialog"]'))))) {
-    await page.keyboard.press('Escape');
+    await ctx.settle(1500);
+    await openMenu();
     await ctx.until(() => Boolean(document.querySelector('.hud-pause[role="dialog"]')), null, 5000);
   }
 }
