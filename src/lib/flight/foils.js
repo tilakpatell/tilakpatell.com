@@ -20,6 +20,8 @@
 //   stop it reaches (never past it: shut, the wings never pass through each other)
 // createFoilMotion({ open }) → { open, target, moving, want(to, { quick, delay }), hold(open), step(dt) → open }: one ship's
 //   wings, following what they are asked from wherever they are (`delay`: wings flying together open a beat apart)
+// FOIL_CALM, createFoilWant({ calm }) → { step(dt, { state, jumping, landing }) → { to, quick } }: when the wings
+//   move, from the fight's one state (runtime/hud/fightState.js), a jump and a landing
 // openOf(object) → how open a ship's wings are, 0 … 1 (its userData.foils' open): the one question bolts,
 //   engines, hits, breaks and other pilots' flight ask
 
@@ -131,6 +133,36 @@ export function createFoilMotion({ open = 0 } = {}) {
     },
   };
   return m;
+}
+
+// When the wings move (the ships manager, 2026-12-17): open from `alert` (and in a fight or a critical one), shut only
+// after FOIL_CALM seconds of `calm`, so an enemy that comes and goes does not flap them; always shut for a jump
+// (quickly, as it begins) and to land. `down` leaves them as they were. Boost changes nothing.
+export const FOIL_CALM = 10;
+const OPEN_IN = new Set(['alert', 'fight', 'critical']);
+export function createFoilWant({ calm = FOIL_CALM } = {}) {
+  let to = 0;
+  let quiet = 0;
+  let hurry = false; // (a jump begun with them open: quick for the whole jump)
+  return {
+    step(dt, { state = 'calm', jumping = false, landing = false } = {}) {
+      const d = Math.max(0, Number.isFinite(dt) ? dt : 0);
+      hurry = Boolean(jumping) && (hurry || to > 0);
+      if (jumping || landing) {
+        to = 0;
+        quiet = calm;
+        return { to, quick: hurry };
+      }
+      if (OPEN_IN.has(state)) {
+        to = 1;
+        quiet = 0;
+      } else if (state === 'calm') {
+        quiet += d;
+        if (quiet >= calm) to = 0;
+      }
+      return { to, quick: false };
+    },
+  };
 }
 
 export function openOf(object) {

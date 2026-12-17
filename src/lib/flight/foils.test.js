@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOILS, FOIL_OPEN_DEG, HINGE, foilsFor, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
+import { FOILS, FOIL_CALM, FOIL_OPEN_DEG, HINGE, createFoilWant, foilsFor, FOIL_TIME, createFoilMotion, foilAngle, mouthAt, nozzleAt, openOf, travel, turnAbout } from './foils';
 
 const near = (a, b, e = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) <= e);
 
@@ -127,5 +127,29 @@ describe('the X-wing’s wings: their hinges, the angle over time, and what ride
     expect(m.moving).toBe(false);
     m.step(1);
     expect(m.open).toBe(0.5);
+  });
+
+  it('opens for a fight and shuts after ten quiet seconds, for a jump and to land, and boost changes nothing', () => {
+    expect(FOIL_CALM).toBe(10);
+    const w = createFoilWant();
+    const at = (dt, input) => w.step(dt, input);
+    expect(at(0.1, { state: 'calm' })).toEqual({ to: 0, quick: false });
+    expect(at(0.1, { state: 'alert' })).toEqual({ to: 1, quick: false });
+    for (const state of ['fight', 'critical']) expect(at(0.1, { state }).to).toBe(1);
+    // an enemy that comes and goes: calm for less than ten seconds keeps them open, and the count starts again
+    expect(at(9, { state: 'calm' }).to).toBe(1);
+    expect(at(0.1, { state: 'alert' }).to).toBe(1);
+    expect(at(9.5, { state: 'calm' }).to).toBe(1);
+    expect(at(0.6, { state: 'calm' }).to).toBe(0);
+    // a jump begun in a fight: shut at once and quickly; landing shuts them too
+    at(0.1, { state: 'fight' });
+    expect(at(0.1, { state: 'fight', jumping: true })).toEqual({ to: 0, quick: true });
+    expect(at(0.1, { state: 'fight', jumping: true })).toEqual({ to: 0, quick: true });
+    expect(at(0.1, { state: 'alert', landing: true })).toEqual({ to: 0, quick: false });
+    // down (the ship lost): as they were
+    at(0.1, { state: 'fight' });
+    expect(at(0.1, { state: 'down' }).to).toBe(1);
+    // boost is not an input at all
+    expect(at(0.1, { state: 'alert', boost: true }).to).toBe(1);
   });
 });
