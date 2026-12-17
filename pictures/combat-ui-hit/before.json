@@ -1,0 +1,379 @@
+{
+  "label": "before",
+  "reduced": false,
+  "url": "http://127.0.0.1:5189",
+  "steps": [
+    0,
+    16,
+    33,
+    50,
+    80,
+    120,
+    200
+  ],
+  "cases": {
+    "shields": {
+      "what": "a shields hit, the shields full",
+      "before": {
+        "shield": 100,
+        "crash": false
+      },
+      "after": {
+        "shield": 96.36363636363636,
+        "crash": false,
+        "state": null
+      },
+      "frames": [
+        {
+          "ms": 0,
+          "mean": {
+            "r": 26.5,
+            "g": 5.6,
+            "b": 5
+          }
+        },
+        {
+          "ms": 16,
+          "mean": {
+            "r": 22,
+            "g": 5,
+            "b": 4.6
+          }
+        },
+        {
+          "ms": 33,
+          "mean": {
+            "r": 14.8,
+            "g": 4.2,
+            "b": 4.1
+          }
+        },
+        {
+          "ms": 50,
+          "mean": {
+            "r": 3.2,
+            "g": 3,
+            "b": 3.4
+          }
+        },
+        {
+          "ms": 80,
+          "mean": {
+            "r": 3.2,
+            "g": 3,
+            "b": 3.4
+          }
+        },
+        {
+          "ms": 120,
+          "mean": {
+            "r": 3.2,
+            "g": 3,
+            "b": 3.4
+          }
+        },
+        {
+          "ms": 200,
+          "mean": {
+            "r": 3.2,
+            "g": 3,
+            "b": 3.4
+          }
+        }
+      ]
+    },
+    "hull-black": {
+      "what": "a hull hit, over the darkest view",
+      "before": {
+        "shield": 30,
+        "crash": false
+      },
+      "after": {
+        "shield": 26.363636363636363,
+        "crash": false,
+        "state": null
+      },
+      "frames": [
+        {
+          "ms": 0,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 16,
+          "mean": {
+            "r": 39.5,
+            "g": 7.1,
+            "b": 5.8
+          }
+        },
+        {
+          "ms": 33,
+          "mean": {
+            "r": 26.4,
+            "g": 5.6,
+            "b": 4.8
+          }
+        },
+        {
+          "ms": 50,
+          "mean": {
+            "r": 9,
+            "g": 3.6,
+            "b": 3.6
+          }
+        },
+        {
+          "ms": 80,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 120,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 200,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        }
+      ]
+    },
+    "hull-bright": {
+      "what": "a hull hit, over the brightest view",
+      "before": {
+        "shield": 30,
+        "crash": false
+      },
+      "after": {
+        "shield": 26.363636363636363,
+        "crash": false,
+        "state": null
+      },
+      "frames": [
+        {
+          "ms": 0,
+          "mean": {
+            "r": 54.5,
+            "g": 19.4,
+            "b": 18.1
+          }
+        },
+        {
+          "ms": 16,
+          "mean": {
+            "r": 36.5,
+            "g": 18,
+            "b": 17.5
+          }
+        },
+        {
+          "ms": 33,
+          "mean": {
+            "r": 25.4,
+            "g": 17.2,
+            "b": 17.3
+          }
+        },
+        {
+          "ms": 50,
+          "mean": {
+            "r": 20.4,
+            "g": 17,
+            "b": 17.2
+          }
+        },
+        {
+          "ms": 80,
+          "mean": {
+            "r": 20.4,
+            "g": 17,
+            "b": 17.2
+          }
+        },
+        {
+          "ms": 120,
+          "mean": {
+            "r": 20.4,
+            "g": 17,
+            "b": 17.2
+          }
+        },
+        {
+          "ms": 200,
+          "mean": {
+            "r": 20.4,
+            "g": 17,
+            "b": 17.2
+          }
+        }
+      ]
+    },
+    "critical": {
+      "what": "entering critical: the shields under 35, a hit",
+      "before": {
+        "shield": 20,
+        "crash": false
+      },
+      "after": {
+        "shield": 16.363636363636363,
+        "crash": false,
+        "state": null
+      },
+      "frames": [
+        {
+          "ms": 0,
+          "mean": {
+            "r": 39.7,
+            "g": 7.3,
+            "b": 6
+          }
+        },
+        {
+          "ms": 16,
+          "mean": {
+            "r": 29.5,
+            "g": 6.2,
+            "b": 5.3
+          }
+        },
+        {
+          "ms": 33,
+          "mean": {
+            "r": 23.7,
+            "g": 5.5,
+            "b": 4.9
+          }
+        },
+        {
+          "ms": 50,
+          "mean": {
+            "r": 3.4,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 80,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 120,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        },
+        {
+          "ms": 200,
+          "mean": {
+            "r": 3.3,
+            "g": 3.1,
+            "b": 3.3
+          }
+        }
+      ]
+    }
+  },
+  "views": [
+    {
+      "spot": "dark",
+      "heading": 5.498,
+      "mean": 248.8
+    },
+    {
+      "spot": "dark",
+      "heading": 4.712,
+      "mean": 249.3
+    },
+    {
+      "spot": "dark",
+      "heading": 0,
+      "mean": 253
+    },
+    {
+      "spot": "dark",
+      "heading": 3.927,
+      "mean": 254.29999999999998
+    },
+    {
+      "spot": "dark",
+      "heading": 3.142,
+      "mean": 255.2
+    },
+    {
+      "spot": "dark",
+      "heading": 0.785,
+      "mean": 273.5
+    },
+    {
+      "spot": "dark",
+      "heading": 1.571,
+      "mean": 281.9
+    },
+    {
+      "spot": "dark",
+      "heading": 2.356,
+      "mean": 282.9
+    },
+    {
+      "spot": "bright",
+      "heading": 5.498,
+      "mean": 12
+    },
+    {
+      "spot": "bright",
+      "heading": 4.712,
+      "mean": 13
+    },
+    {
+      "spot": "bright",
+      "heading": 3.927,
+      "mean": 17
+    },
+    {
+      "spot": "bright",
+      "heading": 0.785,
+      "mean": 17.5
+    },
+    {
+      "spot": "bright",
+      "heading": 0,
+      "mean": 18.7
+    },
+    {
+      "spot": "bright",
+      "heading": 3.142,
+      "mean": 22.200000000000003
+    },
+    {
+      "spot": "bright",
+      "heading": 1.571,
+      "mean": 36.900000000000006
+    },
+    {
+      "spot": "bright",
+      "heading": 2.356,
+      "mean": 40
+    }
+  ],
+  "errors": []
+}
