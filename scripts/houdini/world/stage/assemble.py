@@ -5,7 +5,8 @@
 Writes `stage/tatooine.usda`. For each part it takes the part's own
 published file where there is one, else the stand-in, and says which in
 the file's doc string, so a render's settings record what it was made of.
-Stronger layers first: cameras, sky, placement, surfaces, land.
+Stronger layers first: cameras, sky, placement, the ground's binding,
+surfaces, walls, town, land.
 
 Tested by test_assemble.py.
 """
@@ -19,8 +20,11 @@ PARTS = [
     ('sky', 'sky/sky.usd', ['stage/standin/sky.usda']),
     ('placement', 'placement/{place}.usd', ['stage/standin/placed_{place}.usdc']),
     ('scale', 'life/scale/stand_{place}.usda', []),
-    ('surfaces-binding', 'surfaces/binding_{place}.usd', ['stage/standin/look_{place}.usda']),
+    # the real materials laid on the land by its masks (ground.py); never a flat stand-in colour
+    ('surfaces-binding', 'surfaces/binding_{place}.usd', ['stage/ground_{place}.usda']),
     ('surfaces', 'surfaces/surfaces.usd', ['surfaces/surfaces.usda']),
+    ('walls', 'walls/{place}/walls.usd', []),          # scanned rock over the cliffs
+    ('town', 'town/street.usda', []),                  # Mos Eisley's first street, a place of its own
     ('land', 'land/{place}/land.usd', ['stage/standin/land_{place}.usdc']),
     ('land-region', 'land/region/land.usd', ['stage/standin/land_region.usdc']),
 ]
