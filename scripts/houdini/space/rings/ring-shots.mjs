@@ -40,7 +40,8 @@ const planet = text('planet', 'E:0,0:93:0');
 const tier = text('quality', 'ultra');
 const [W, H] = text('size', '3840x2160').split('x').map(Number);
 const out = resolve(text('out', 'C:/houdini-space/rings/shots'));
-const sides = args.only === 'on' ? [1] : args.only === 'off' ? [0] : [0, 1];
+// (on first: its eyes are kept, and the off frames are taken from them)
+const sides = args.only === 'on' ? [1] : args.only === 'off' ? [0] : [1, 0];
 const shots = text('shots', 'far,lit,plane,unlit,back,skim').split(',').filter(Boolean);
 const moves = Number(text('move', '0')) || 0;
 const fov = Number(text('fov', '0')) || 0;
@@ -74,14 +75,18 @@ async function whereIs(server, id) {
   }
   try {
     const { resolvePlace } = await (server ?? own).ssrLoadModule('/src/components/universe/places/resolve.js');
-    return resolvePlace(id)?.at ?? null;
+    const { lookup } = await (server ?? own).ssrLoadModule('/src/astra/expedition.js');
+    const p = resolvePlace(id);
+    // (the planet's real radius: Astra's, in Earth radii, that the map's radius was squeezed from)
+    const er = p?.src?.row?.address ? lookup(p.src.row.address)?.er : null;
+    return { at: p?.at ?? null, km: er ? er * 6371 : null };
   } finally {
     await own?.close();
   }
 }
 
 // (in the page: the camera held at `cam` round the planet's ring; returns where it looked, or null while not built)
-const aim = ([id, cam, slide]) => {
+const aim = ([id, cam, slide, pose]) => {
   const d = window.__universeDebug;
   const { THREE, scene, state } = d;
   const ring = scene.getObjectByName(`ring:${id}`);
@@ -126,14 +131,64 @@ const aim = ([id, cam, slide]) => {
     const side = new THREE.Vector3().crossVectors(look.clone().sub(eye), N).normalize();
     eye.addScaledVector(side, slide);
   }
-  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, look, N));
+  // (the "off" frame from the "on" frame's very eye, so the moons, the star and the sky are the same and only the ring differs)
+  let up = N;
+  if (pose) {
+    eye = new THREE.Vector3(...pose.eye);
+    look = new THREE.Vector3(...pose.look);
+    up = new THREE.Vector3(...pose.up);
+  }
+  const quat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(eye, look, up));
   const dist = Math.min(eye.distanceTo(look), 2);
   const target = eye.clone().addScaledVector(look.clone().sub(eye).normalize(), dist);
   // (the ship out of the frame: behind the eye, near enough that the system stays built)
   const back = eye.clone().addScaledVector(look.clone().sub(eye).normalize(), -40);
   d.teleport(back.x, back.y, back.z);
   state.held = { name: 'rings', view: { target, quat, dist }, t: state.held?.t ?? 0 };
-  return { photo: Boolean(ring.material.uniforms?.uWakeN), href: window.location.href, n: n.toArray().map((v) => +v.toFixed(3)), sun: sun.toArray().map((v) => +v.toFixed(3)), sunUp: Math.asin(Math.min(1, Math.abs(sun.dot(n)))), outer, radius: row.radius };
+  const arr = (v) => v.toArray();
+  return {
+    photo: Boolean(ring.material.uniforms?.uProfile),
+    href: window.location.href,
+    n: n.toArray().map((v) => +v.toFixed(3)),
+    sun: sun.toArray().map((v) => +v.toFixed(3)),
+    sunUp: Math.asin(Math.min(1, Math.abs(sun.dot(n)))),
+    outer,
+    inner: row.ringBand.inner,
+    radius: row.radius,
+    pose: { eye: arr(eye), look: arr(look), up: arr(up) },
+    frame: { at: arr(at), x: arr(x), y: arr(y) },
+  };
+};
+
+// (in the page, after a frame: the point on the ring a 100% crop should be centred on, the nearest of the
+// dense ring's middle round it that is on screen and not behind the planet, and map units a pixel there)
+const cropAt = ([frame, ring, radius, at]) => {
+  const d = window.__universeDebug;
+  const { THREE, scene, camera } = d;
+  let map = scene.getObjectByName(ring);
+  while (map.parent && map.parent !== scene) map = map.parent;
+  map.updateMatrixWorld(true);
+  const V = (a) => new THREE.Vector3(...a);
+  const c = V(frame.at);
+  const camW = camera.getWorldPosition(new THREE.Vector3());
+  const planet = c.clone().applyMatrix4(map.matrixWorld);
+  const pc = planet.clone().project(camera);
+  const pr = Math.atan(radius / planet.distanceTo(camW)) / ((camera.fov * Math.PI) / 360);
+  let best = null;
+  for (let i = 0; i < 180; i++) {
+    const t = (i / 180) * 2 * Math.PI;
+    const w = c.clone().addScaledVector(V(frame.x), Math.cos(t) * at).addScaledVector(V(frame.y), Math.sin(t) * at).applyMatrix4(map.matrixWorld);
+    const s = w.clone().project(camera);
+    if (Math.abs(s.x) > 0.8 || Math.abs(s.y) > 0.8 || s.z > 1) continue;
+    const dist = w.distanceTo(camW);
+    // (not where the planet covers it, unless the ring is in front of the planet there)
+    const behind = Math.hypot((s.x - pc.x) * camera.aspect, s.y - pc.y) < pr && dist > planet.distanceTo(camW);
+    if (behind) continue;
+    if (!best || dist < best.dist) best = { x: (s.x + 1) / 2, y: (1 - s.y) / 2, dist };
+  }
+  if (!best) return null;
+  const h = d.renderer.getDrawingBufferSize(new THREE.Vector2()).y;
+  return { x: +best.x.toFixed(4), y: +best.y.toFixed(4), unitsPerPx: (2 * best.dist * Math.tan((camera.fov * Math.PI) / 360)) / h };
 };
 
 async function main() {
@@ -143,6 +198,9 @@ async function main() {
   const browser = await chromium.launch({ executablePath: exe, args: gpuArgs([], { uncapped: true }) });
   const errors = [];
   const report = { planet, tier, size: [W, H], shots: {} };
+  const poses = new Map(); // shot → the on frame's pose and crop
+  const near = await whereIs(server, planet);
+  report.radiusKm = near?.km ?? null;
   try {
     for (const on of sides) {
       const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -167,7 +225,6 @@ async function main() {
       await hideAround(page);
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
       // near the planet's sector first, so it loads; then near the planet till its ring is built
-      const near = await whereIs(server, planet);
       await page.evaluate(
         ([id, at]) => {
           const d = window.__universeDebug;
@@ -179,7 +236,7 @@ async function main() {
             d.teleport(sx * 120000, sy * 120000, sz * 120000, 0, 0);
           }
         },
-        [planet, near],
+        [planet, near?.at ?? null],
       );
       for (let i = 0; !(await page.evaluate((id) => Boolean(window.__universeDebug.places.resolve(id)), planet)); i++) {
         if (i % 15 === 0) console.log('waiting for the planet', JSON.stringify(await page.evaluate(() => [window.__universeDebug.state.ship.x, window.__universeDebug.state.ship.z].map(Math.round))));
@@ -214,9 +271,11 @@ async function main() {
         const frames = moves && name === 'plane' ? moves : 0;
         for (let i = -1; i < frames; i++) {
           const slide = i < 0 ? 0 : (i + 1) * 0.08;
-          let where = await page.evaluate(aim, [planet, cam, slide]);
+          const key = `${name}:${i}`;
+          const kept = on ? null : (poses.get(key)?.pose ?? null);
+          let where = await page.evaluate(aim, [planet, cam, slide, kept]);
           await page.evaluate(() => window.__universe().frames(8));
-          where = await page.evaluate(aim, [planet, cam, slide]);
+          where = await page.evaluate(aim, [planet, cam, slide, kept]);
           // (a server on --url that is another checkout's draws today's ring under the switch: refuse it)
           if (where && Boolean(on) !== where.photo) throw new Error(`${name}: the switch is ${on ? 'on' : 'off'} but the ring drawn is ${where.photo ? 'the photo one' : "today's"}: is ${base} this checkout's server?`);
           const real = await page.evaluate(async () => {
@@ -229,14 +288,18 @@ async function main() {
             const b = renderer.getDrawingBufferSize(new THREE.Vector2());
             return { ms: Math.round(ms * 10) / 10, buffer: [b.x, b.y], calls: renderer.info.render.calls };
           });
-          await page.evaluate(aim, [planet, cam, slide]);
+          await page.evaluate(aim, [planet, cam, slide, kept]);
           await page.evaluate(() => window.__universe().frames(2));
+          // (the crop on the dense ring's middle, from the on frame's: the same place in both)
+          if (on) poses.set(key, { pose: where.pose, crop: await page.evaluate(cropAt, [where.frame, `ring:${planet}`, where.radius, where.inner + 0.55 * (where.outer - where.inner)]) });
+          const crop = poses.get(key)?.crop ?? null;
+          const kmPerPx = crop && report.radiusKm ? +((crop.unitsPerPx * report.radiusKm) / where.radius).toFixed(2) : null;
           const png = await page.screenshot({ type: 'png', timeout: 600000 });
           const meta = await sharp(png).metadata();
           const file = `${planet.replace(/[^\w]+/g, '_')}-${name}${i < 0 ? '' : `-move-${i}`}-${on ? 'on' : 'off'}`;
           await mkdir(out, { recursive: true });
           await writeFile(join(out, `${file}.png`), png);
-          report.shots[file] = { ...real, picture: [meta.width, meta.height], where };
+          report.shots[file] = { ...real, picture: [meta.width, meta.height], crop, kmPerPx, where };
           console.log(file, JSON.stringify(report.shots[file]));
         }
       }
