@@ -128,8 +128,10 @@ const fits = (span) => {
   const d = leastAhead(span);
   return d === null ? null : gunOf(span, d).overhang <= OVERHANG ? gunOf(span, d) : null;
 };
-// (the longest that fits, to 0.1 m: a longer house reaches further past the drum)
-let chosen = fits(TURRET.span);
+// (the longest that fits, to 0.1 m: a longer house reaches further past the drum; --house <span> <ahead> measures one)
+const given = process.argv.indexOf('--house');
+let chosen = given > 0 ? gunOf(Number(process.argv[given + 1]), Number(process.argv[given + 2])) : fits(TURRET.span);
+if (given > 0 && !clearAtRest(chosen)) throw new Error('that house meets her hull at rest');
 if (!chosen) {
   let lo = 15, hi = TURRET.span;
   if (!fits(lo)) throw new Error('no house of 15 m or more clears every rest within the overhang');
@@ -141,7 +143,7 @@ if (!chosen) {
   chosen = fits(Math.floor(lo * 10) / 10);
 }
 
-const out = { span: chosen.span, ahead: chosen.ahead, overhang: r3(chosen.overhang), margin: MARGIN, arcs: {} };
+const out = { step: STEP, span: chosen.span, ahead: chosen.ahead, overhang: r3(chosen.overhang), margin: MARGIN, arcs: {} };
 console.log(`the house: ${chosen.span} m on its longer side (was ${TURRET.span}), ${chosen.ahead} m ahead of its axis, overhang ${r3(chosen.overhang)} of its length`);
 const reach = Math.max(...chosen.shell.outline.map(([x, z]) => Math.hypot(x, z)), ...chosen.barrels.flatMap((q) => [Math.hypot(q.min[0], q.min[2]), Math.hypot(q.max[0], q.min[2]), Math.hypot(q.min[0], q.max[2]), Math.hypot(q.max[0], q.max[2])])) + MARGIN;
 const crown = Math.max(chosen.hi, ...chosen.barrels.map((q) => q.max[1])) + MARGIN;
@@ -150,7 +152,8 @@ for (const { b, rest, pts } of around) {
   // (in the battery's own terms: lib/capital/batteries.js's facing, 0 the bow and + to starboard, the negative of a
   // house's yaw; and how far either side of its beam it turns)
   const fore = r3(Math.abs(arc[b.at[0] < 0 ? 1 : 0] - rest)), aft = r3(Math.abs(arc[b.at[0] < 0 ? 0 : 1] - rest));
-  out.arcs[b.id] = { yaw: arc.map(r3), fore, aft };
+  // (the row's arc: its middle as a facing, its half width)
+  out.arcs[b.id] = { yaw: arc.map(r3), fore, aft, facing: r3(-(arc[0] + arc[1]) / 2), half: r3((arc[1] - arc[0]) / 2) };
   console.log(b.id, `turns ${deg(fore)}° toward the bow and ${deg(aft)}° toward the stern of its beam`);
 }
 if (process.argv.includes('--write')) await writeFile(new URL('./capital/houseArcs.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
