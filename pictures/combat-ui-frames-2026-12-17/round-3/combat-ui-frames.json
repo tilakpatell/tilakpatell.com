@@ -1,0 +1,798 @@
+{
+  "note": "plate: software GL at Low (this container), layout only",
+  "census": "owed by #3305",
+  "frames": [
+    {
+      "name": "flight-calm-1920x1080",
+      "plate": "flight-calm-1920x1080.png",
+      "id": "flight-calm",
+      "state": "calm",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [
+          "nav"
+        ],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-alert-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-alert",
+      "state": "alert",
+      "census": {
+        "words": 1,
+        "figures": 1,
+        "caps": 1,
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-3840x2160",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-1180x820t",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 8
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-shields-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-shields",
+      "state": "fight",
+      "census": {
+        "words": 1,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-critical-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-critical",
+      "state": "critical",
+      "census": {
+        "words": 3,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "warn",
+          "friend"
+        ],
+        "sizes": [
+          "prompt",
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-kill-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-kill",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "accent",
+          "friend"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-down-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-down",
+      "state": "down",
+      "census": {
+        "words": 4,
+        "figures": 0,
+        "caps": 1,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 0,
+        "middle": [
+          "killer"
+        ],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-seat-1920x1080",
+      "plate": "flight-seat-1920x1080.png",
+      "id": "flight-seat",
+      "state": "fight",
+      "census": {
+        "words": 1,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "galaxy-battle-1920x1080",
+      "plate": "galaxy-battle-1920x1080.png",
+      "id": "galaxy-battle",
+      "state": "fight",
+      "census": {
+        "words": 4,
+        "figures": 2,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": [
+        {
+          "text": "Bomber",
+          "p90": 0.7980337254901961
+        },
+        {
+          "text": "24",
+          "p90": 0.7997011764705882
+        }
+      ]
+    },
+    {
+      "name": "powers-states-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "powers-states",
+      "state": "alert",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 1,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [],
+        "corners": 0,
+        "middle": [
+          "strip"
+        ],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": [
+        {
+          "text": "Not charged",
+          "p90": 0.6919356862745099
+        }
+      ]
+    },
+    {
+      "name": "battery-states-1920x1080",
+      "plate": "capital-battery-1920x1080.png",
+      "id": "battery-states",
+      "state": "alert",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [],
+        "corners": 0,
+        "middle": [
+          "bstrip"
+        ],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-map-1920x1080",
+      "plate": "capital-map-1920x1080.png",
+      "id": "capital-map",
+      "state": "fight",
+      "census": {
+        "words": 1,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-helm-1920x1080",
+      "plate": "capital-helm-1920x1080.png",
+      "id": "capital-helm",
+      "state": "fight",
+      "census": {
+        "words": 3,
+        "figures": 0,
+        "caps": 1,
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-helm-3840x2160",
+      "plate": "capital-helm-1920x1080.png",
+      "id": "capital-helm",
+      "state": "fight",
+      "census": {
+        "words": 3,
+        "figures": 0,
+        "caps": 1,
+        "colours": [
+          "ink",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-helm-1180x820t",
+      "plate": "capital-helm-1920x1080.png",
+      "id": "capital-helm",
+      "state": "fight",
+      "census": {
+        "words": 3,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 8
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-battery-1920x1080",
+      "plate": "capital-battery-1920x1080.png",
+      "id": "capital-battery",
+      "state": "fight",
+      "census": {
+        "words": 1,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "capital-bay-1920x1080",
+      "plate": null,
+      "id": "capital-bay",
+      "state": "alert",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-engaged-1920x1080",
+      "plate": "saber-engaged-1920x1080.png",
+      "id": "saber-engaged",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-engaged-3840x2160",
+      "plate": "saber-engaged-1920x1080.png",
+      "id": "saber-engaged",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-engaged-1180x820t",
+      "plate": "saber-engaged-1920x1080.png",
+      "id": "saber-engaged",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 6
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-unblockable-1920x1080",
+      "plate": "saber-unblockable-1920x1080.png",
+      "id": "saber-unblockable",
+      "state": "fight",
+      "census": {
+        "words": 1,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "warn"
+        ],
+        "sizes": [
+          "prompt",
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-behind-1920x1080",
+      "plate": "saber-behind-1920x1080.png",
+      "id": "saber-behind",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-broken-1920x1080",
+      "plate": "saber-broken-1920x1080.png",
+      "id": "saber-broken",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 1,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "saber-three-1920x1080",
+      "plate": "saber-three-1920x1080.png",
+      "id": "saber-three",
+      "state": "fight",
+      "census": {
+        "words": 0,
+        "figures": 0,
+        "caps": 0,
+        "colours": [
+          "ink"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-skin-xwing-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-skin-falcon-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-skin-cruiser-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-skin-rv-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    },
+    {
+      "name": "flight-fight-skin-destroyer-1920x1080",
+      "plate": "flight-fight-1920x1080.png",
+      "id": "flight-fight",
+      "state": "fight",
+      "census": {
+        "words": 2,
+        "figures": 1,
+        "caps": 0,
+        "colours": [
+          "ink",
+          "friend",
+          "accent"
+        ],
+        "sizes": [
+          "label"
+        ],
+        "corners": 1,
+        "middle": [],
+        "panels": 0,
+        "touch": 0
+      },
+      "over": [],
+      "counted": null,
+      "bright": []
+    }
+  ]
+}
