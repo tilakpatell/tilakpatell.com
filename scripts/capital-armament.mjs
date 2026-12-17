@@ -12,6 +12,7 @@ import { createServer } from 'vite';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
+import { boundsOf, readGltf } from './scale/glb.mjs';
 
 const argv = process.argv.slice(2);
 const out = argv.includes('--write') ? argv[argv.indexOf('--write') + 1] : null;
@@ -29,7 +30,7 @@ try {
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
-const r1 = (v) => Math.round(v * 10) / 10;
+const r1 = (v) => Math.round(v * 100) / 100;
 
 // a map's pixel size from its own header (PNG, JPEG, WebP), so no decoder is needed
 function sizeOf(buf, mime) {
@@ -57,27 +58,17 @@ async function measure(path) {
   const doc = await io.read(path);
   const root = doc.getRoot();
   let tris = 0;
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (const scene of root.listScenes()) scene.traverse((node) => {
-    const mesh = node.getMesh();
-    if (!mesh) return;
-    const m = node.getWorldMatrix();
-    for (const prim of mesh.listPrimitives()) {
-      const idx = prim.getIndices();
-      const pos = prim.getAttribute('POSITION');
-      tris += (idx ? idx.getCount() : pos.getCount()) / 3;
-      const a = pos.getMin([]), z = pos.getMax([]);
-      for (const c of [[a[0], a[1], a[2]], [z[0], z[1], z[2]], [a[0], z[1], a[2]], [z[0], a[1], z[2]], [a[0], a[1], z[2]], [z[0], z[1], a[2]], [a[0], z[1], z[2]], [z[0], a[1], a[2]]]) {
-        const w = [0, 1, 2].map((k) => m[k] * c[0] + m[4 + k] * c[1] + m[8 + k] * c[2] + m[12 + k]);
-        for (let k = 0; k < 3; k++) min[k] = Math.min(min[k], w[k]), max[k] = Math.max(max[k], w[k]);
-      }
-    }
-  });
+  for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const idx = prim.getIndices();
+    tris += (idx ? idx.getCount() : prim.getAttribute('POSITION').getCount()) / 3;
+  }
+  // (the bounds as the scale gate reads them: its boundsOf undoes a quantized, normalized position, which a raw min and max do not)
+  const size = boundsOf(readGltf(path)).size.map(r1);
   const maps = [...new Set(root.listTextures().map((t) => (sizeOf(t.getImage(), t.getMimeType()) ?? [0, 0]).join('×')))];
   const names = root.listNodes().map((n) => n.getName());
   const parts = ['Base', 'Turret', 'House', 'Barrels'].filter((p) => names.includes(p));
   const muzzles = names.filter((n) => /^Muzzle_\d+$/.test(n)).length;
-  return { tris: Math.round(tris), maps, size: min.map((v, k) => r1(max[k] - v)), parts, muzzles, names };
+  return { tris: Math.round(tris), maps, size, parts, muzzles, names };
 }
 
 // which code names a file: a search of src/ for its name without the cut (`.lo`, `.hq`, `.ultra`); the kit's
