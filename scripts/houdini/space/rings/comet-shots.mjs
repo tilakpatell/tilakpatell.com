@@ -5,7 +5,7 @@
 //
 //   node scripts/houdini/space/rings/comet-shots.mjs [--sector 0,0] [--nth 0] [--size 3840x2160]
 //     [--quality ultra] [--shots side,head,sunward,inside] [--query ''] [--name before]
-//     [--out C:/houdini-space/rings/comets] [--url http://127.0.0.1:5300]
+//     [--out C:/houdini-space/rings/comets] [--url http://127.0.0.1:5300 (else its own dev server)]
 //
 // The cameras: side (square to the tail, far enough for all of it), head (a
 // few comas off the nucleus, the tail running away), sunward (from the star's
@@ -33,25 +33,28 @@ const shots = text('shots', 'side,head,sunward,inside').split(',').filter(Boolea
 const query = text('query', '');
 const label = text('name', 'before');
 
-async function ssr() {
+// (this checkout's own dev server, closed when the shots end; --url to use one already running)
+async function serve() {
   const { createServer } = await import('vite');
-  return createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } });
+  const given = text('url', null);
+  if (given) {
+    const ssr = await createServer({ root: ROOT, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } });
+    return { base: given.replace(/\/$/, ''), server: ssr, stop: () => ssr.close() };
+  }
+  const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
+  await server.listen();
+  return { base: `http://127.0.0.1:${server.httpServer.address().port}`, server, stop: () => server.close() };
 }
 
 // (the comet the generator makes nth in the sector, and where its head is now)
-async function findComet() {
-  const server = await ssr();
-  try {
-    const gen = await server.ssrLoadModule('/src/components/expanse/shared/gen.js');
-    const { rowAt } = await server.ssrLoadModule('/src/components/expanse/gen/paths.js');
-    const sector = gen.fullSector(gen.UNIVERSE, sx, 0, sz);
-    const rows = sector.extras?.comet ?? [];
-    if (!rows[nth]) throw new Error(`sector ${sx},${sz} has ${rows.length} comets`);
-    const row = rows[nth];
-    return { name: row.name, seed: String(row.seed), size: row.size, tail: row.tail, at: rowAt(row, gen.spaceTime(Date.now())) };
-  } finally {
-    await server.close();
-  }
+async function findComet(server) {
+  const gen = await server.ssrLoadModule('/src/components/expanse/shared/gen.js');
+  const { rowAt } = await server.ssrLoadModule('/src/components/expanse/gen/paths.js');
+  const sector = gen.fullSector(gen.UNIVERSE, sx, 0, sz);
+  const rows = sector.extras?.comet ?? [];
+  if (!rows[nth]) throw new Error(`sector ${sx},${sz} has ${rows.length} comets`);
+  const row = rows[nth];
+  return { name: row.name, seed: String(row.seed), size: row.size, tail: row.tail, at: rowAt(row, gen.spaceTime(Date.now())) };
 }
 
 // (in the page: the camera held at `cam` round the comet; null while its sector isn't in)
@@ -97,10 +100,10 @@ const aim = async ([seed, cam]) => {
 };
 
 async function main() {
-  const comet = await findComet();
+  const served = await serve();
+  const comet = await findComet(served.server);
   console.log('comet', JSON.stringify(comet));
-  const base = text('url', null)?.replace(/\/$/, '');
-  if (!base) throw new Error('pass --url (a dev server of this checkout)');
+  const { base } = served;
   const browser = await chromium.launch({ executablePath: findChromium(), args: gpuArgs([], { uncapped: true }) });
   const errors = [];
   const report = { comet, tier, size: [W, H], query, shots: {} };
@@ -161,6 +164,7 @@ async function main() {
   await mkdir(out, { recursive: true });
   await writeFile(join(out, `${label}.json`), `${JSON.stringify(report, null, 2)}\n`);
   await browser.close();
+  await served.stop();
   if (report.errors.length) console.log(`ERRORS ${report.errors.join(' | ').slice(0, 4000)}`);
   process.exit(report.errors.length ? 1 : 0);
 }
