@@ -30,10 +30,10 @@ This lane’s five (`scripts/lib/game-ui/counts.mjs`):
 
 | column | what it is |
 | --- | --- |
-| `controls`, `small` | what can be pressed (a button, a link, a field, a tab, a switch, a slider, an option, known by its tag and class), and how many are drawn under the hit floor: 36 px with a mouse, 44 by touch (`docs/health/RULES.md`, UI rule 2) |
+| `controls`, `small` | what can be pressed (a button, a link, a field, a tab, a switch, a slider, an option, known by its tag or a class that ends in its word), and how many are drawn under the hit floor: 36 px with a mouse, 44 by touch (`docs/health/RULES.md`, UI rule 2) |
 | `nest` | the deepest run of framed boxes one inside another (a panel in a panel in a panel), by their boxes |
 | `radii`, `borders` | distinct corner radii and border styles on screen; a dash while the census’s rows do not carry them |
-| `contrast`, `<4.5` | the lowest contrast of a run of text against the smallest painted box under it, both laid over black where see-through, and how many runs are under 4.5 to 1 |
+| `contrast`, `<4.5` | the lowest contrast of a run of text against the painted boxes under it (its own among them), each laid over the one beneath and the largest over black, and how many runs are under 4.5 to 1 |
 | `sheet`, `shows` | the largest painted box’s share of the screen, and the share of the screen under no box at least half opaque (the picture still showing) |
 
 What the census’s rows lack, and so is counted without: a control’s `role` and its hit area (a `.hit-pad` reaches further than its drawing, so `small` may name a control whose press is wide enough); an element’s parent (`nest` is by geometry); its corner `radius` and `borderStyle` (`radii` and `borders` are dashes). The rows belong to the combat UI lane’s reader; these were asked of it on #3001.
