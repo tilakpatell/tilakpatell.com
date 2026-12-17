@@ -111,41 +111,65 @@ async function packCut(cut) {
   // Low's fused piece carries its parts' masses, and its box holds their boxes
   // (fracture_lib.mjs's fuseEntry; the ball keeps its own box, the small parts ride in it)
   const wanted = [...fused, ...(meta.pieces.some((p) => p.id === 'body-fore') ? [{ id: 'body-fore', parts: [] }, { id: 'body-aft', parts: [] }] : [])];
+  const split = wanted.some((w) => w.id === 'body-fore');
+  // with the halves in the file, the whole ball is drawn as the two halves together: their
+  // meshes are shared, so the file holds the body's triangles once (its own cut is not packed)
+  const order = split ? [...wanted.filter((w) => w.id !== 'body'), wanted.find((w) => w.id === 'body')] : wanted;
+  const made = {};
   const pieces = [];
   let total = 0;
-  for (const { id, parts } of wanted) {
+  const f32 = ([off, len]) => new Float32Array(bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + len));
+  const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
+  for (const { id, parts } of order) {
     const e = fuseEntry(entry(id), parts.filter((p) => p !== id).map(entry));
     const centre = toFile(e.collider.at);
     const node = doc.createNode(`piece_${id}`).setTranslation(centre);
     // what it carries: its own triangles, and on Low the parts fused into it (a pylon on its wing)
     const sources = [id, ...parts.filter((p) => p !== id)].filter((p) => groups[p]);
-    const look = doc.createMesh(`part_${id}`);
-    const torn = doc.createMesh(tornName(id));
-    for (const sid of sources) {
-      for (const g of groups[sid]) {
-        const f32 = ([off, len]) => new Float32Array(bin.buffer.slice(bin.byteOffset + off, bin.byteOffset + off + len));
-        const P = f32(g.P);
-        for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) P[i + k] -= centre[k];
-        const C = f32(g.C);
-        const col = new Float32Array((C.length / 3) * 4);
-        for (let i = 0, j = 0; i < C.length; i += 3, j += 4) col.set([C[i], C[i + 1], C[i + 2], 1], j);
-        const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
-        const prim = doc.createPrimitive()
-          .setAttribute('POSITION', acc('VEC3', P))
-          .setAttribute('NORMAL', acc('VEC3', f32(g.N)))
-          .setAttribute('TEXCOORD_0', acc('VEC2', f32(g.UV)))
-          .setAttribute('COLOR_0', acc('VEC4', col))
-          .setMaterial(matOf(g.mat));
-        (g.mat === 'interior' ? torn : look).addPrimitive(prim);
-        total += g.count / 3;
+    if (split && id === 'body') {
+      for (const [kindOf, name] of [['look', `part_${id}`], ['torn', tornName(id)]]) {
+        const holder = doc.createNode(name);
+        for (const half of ['body-fore', 'body-aft']) {
+          const m = made[half]?.[kindOf];
+          if (!m) continue;
+          holder.addChild(doc.createNode(`${name}_${half.split('-')[1]}`).setMesh(m.mesh).setTranslation(m.centre.map((v, k) => v - centre[k])));
+        }
+        if (holder.listChildren().length) node.addChild(holder);
+      }
+    } else {
+      const look = doc.createMesh(`part_${id}`);
+      const torn = doc.createMesh(tornName(id));
+      for (const sid of sources) {
+        for (const g of groups[sid]) {
+          const P = f32(g.P);
+          for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) P[i + k] -= centre[k];
+          const C = f32(g.C);
+          const col = new Float32Array((C.length / 3) * 4);
+          for (let i = 0, j = 0; i < C.length; i += 3, j += 4) col.set([C[i], C[i + 1], C[i + 2], 1], j);
+          const prim = doc.createPrimitive()
+            .setAttribute('POSITION', acc('VEC3', P))
+            .setAttribute('NORMAL', acc('VEC3', f32(g.N)))
+            .setAttribute('TEXCOORD_0', acc('VEC2', f32(g.UV)))
+            .setAttribute('COLOR_0', acc('VEC4', col))
+            .setMaterial(matOf(g.mat));
+          (g.mat === 'interior' ? torn : look).addPrimitive(prim);
+          total += g.count / 3;
+        }
+      }
+      made[id] = {};
+      if (look.listPrimitives().length) {
+        node.addChild(doc.createNode(`part_${id}`).setMesh(look));
+        made[id].look = { mesh: look, centre };
+      }
+      if (torn.listPrimitives().length) {
+        node.addChild(doc.createNode(tornName(id)).setMesh(torn));
+        made[id].torn = { mesh: torn, centre };
       }
     }
-    if (look.listPrimitives().length) node.addChild(doc.createNode(`part_${id}`).setMesh(look));
-    if (torn.listPrimitives().length) node.addChild(doc.createNode(tornName(id)).setMesh(torn));
     const physical = doc.createNode(bodyName(id)).setExtras({ mass: Math.round(e.mass * 10) / 10 });
     physical.addChild(doc.createNode('cuboid').setScale(e.collider.size.map((v) => v * frame.length)));
     node.addChild(physical);
-    const info = { part: id, parts: sources, kind: e.kind, share: e.share, mass: Math.round(e.mass * 10) / 10, root: e.root ?? null, seam: e.seam ?? null, collider: e.collider };
+    const info = { part: id, parts: split && id === 'body' ? ['body-fore', 'body-aft'] : sources, kind: e.kind, share: e.share, mass: Math.round(e.mass * 10) / 10, root: e.root ?? null, seam: e.seam ?? null, collider: e.collider };
     node.setExtras(info);
     top.addChild(node);
     pieces.push(info);

@@ -845,6 +845,18 @@ def run(plan, work, cuts=None):
     def share_of(share, name):
         return next((v for k, v in share.items() if k != 'default' and name.startswith(k)), share['default'])
 
+    keep = {m['name'] for m in ship['meshes'] if m['tris'] <= plan.get('keep_under', 500)}
+
+    def reduce_kept(geo, count):
+        """Reduced to about `count`, the small meshes left as they are."""
+        small = hou.Geometry()
+        small.merge(geo)
+        small.deletePrims([p for p in small.prims() if p.attribValue('mesh') not in keep])
+        rest = hou.Geometry()
+        rest.merge(geo)
+        rest.deletePrims([p for p in rest.prims() if p.attribValue('mesh') in keep])
+        return merge(small, hd.reduce_to(rest, max(1, count - len(small.prims()))))
+
     out_dir = os.path.join(work, 'cuts')
     os.makedirs(out_dir, exist_ok=True)
     report = {}
@@ -854,7 +866,8 @@ def run(plan, work, cuts=None):
         parts = []
         for name, g in source.items():
             r = hou.Geometry()
-            r.merge(hd.reduce(g, share_of(share, name) * 100))
+            # a small mesh (a wing's flat panel, a lamp) is kept whole: a share of 24 triangles is none
+            r.merge(g if name in keep else hd.reduce(g, share_of(share, name) * 100))
             set_prim(r, 'piece', plan['start'](name, cut))
             print('  ', cut, name, len(g.prims()), '->', len(r.prims()), 'prims', flush=True)
             parts.append(r)
@@ -889,8 +902,8 @@ def run(plan, work, cuts=None):
             print('  ', cut, c.get('name', c['shape']), len(inside.prims()), 'in,', len(outside.prims()), 'out', flush=True)
             geo = merge(rest, inside, outside)
         pieces = {}
-        whole = arrays_of(hd.reduce_to(before_split if before_split is not None else geo, target))
-        split = arrays_of(hd.reduce_to(geo, target * 1.05))
+        whole = arrays_of(reduce_kept(before_split if before_split is not None else geo, target))
+        split = arrays_of(reduce_kept(geo, target * 1.05))
         for pid in plan['pieces']:
             src = split if pid in plan.get('after_split', ()) else whole
             built = build_piece(src, pid, plan, L, noise, rng, plan['scale'][cut])

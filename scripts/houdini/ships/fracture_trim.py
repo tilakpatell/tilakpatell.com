@@ -232,13 +232,16 @@ class Sheet:
         stitch = np.exp(-((np.minimum(np.abs(np.abs(fx) - 0.5), np.abs(np.abs(fy) - 0.5)) * cell) / (3 * self.k)) ** 2)
         crinkle = periodic_noise(self.rng, H, W, 7 * self.k, 30 * self.k)
         h = 40 * pillow - 10 * stitch + 3.0 * crinkle + 2 * mid
-        gold = np.array([0.80, 0.60, 0.26], np.float32)
-        silver = np.array([0.74, 0.75, 0.77], np.float32)
-        col = mix(gold, silver, smooth(1.4, 1.9, big)[..., None]) * (0.62 + 0.3 * pillow[..., None] + 0.08 * crinkle[..., None] + 0.05 * mid[..., None])
+        # the blanket's outer cloth, not foil: a dull grey-tan glass-fibre weave, greyer where it has aged
+        cloth = np.array([0.42, 0.40, 0.36], np.float32)
+        grey = np.array([0.33, 0.335, 0.34], np.float32)
+        col = mix(cloth, grey, smooth(0.8, 1.9, big)[..., None]) * (0.70 + 0.2 * pillow[..., None] + 0.06 * crinkle[..., None] + 0.05 * mid[..., None])
         col = col * (1 - 0.55 * stitch[..., None])
         scorch = smooth(1.5, 2.3, big + 0.4 * mid) * 0.75
         col = col * (1 - scorch[..., None])
-        self.paint(sl, h, col, np.clip(0.22 + 0.18 * np.abs(crinkle) + 0.5 * scorch, 0.05, 1), 1.0 - 0.8 * scorch)
+        soot = smooth(0.6, 1.8, big + 0.6 * mid) * 0.35
+        col = col * (1 - soot[..., None])
+        self.paint(sl, h, col, np.clip(0.72 + 0.12 * np.abs(crinkle) + 0.2 * scorch, 0.05, 1), 0.02 * np.ones_like(scorch))
 
     def plating(self, sl):
         x, y, H, W = self.grid(sl)
