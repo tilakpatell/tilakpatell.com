@@ -62,14 +62,21 @@ A count is never shown because it exists. The hold is told when it changes and w
 
 The bottom corners, the left and right edges and the middle are the picture’s.
 
-**3.3 Four depths.** Where the visitor’s attention is, from a closed list, in one tested table beside presence’s (a part shows only where both tables let it):
+**3.3 Where you are: a second word.** Presence says how hot it is. A second word, `where`, says where you are and what has the screen: one value at a time from a closed list, this lane’s, in a module of its own beside presence (`src/runtime/hud/where.js`), ruled with the combat UI and the space stations lanes (#3001, comment 7801035459). The combat UI’s one table reads both: a part shows only where its row lets it, by `shows(part, state, where)`.
 
-| depth | when | what is out |
+| `where` | you are | read as |
 | --- | --- | --- |
-| `play` | nothing is open | the calm screen’s parts, by presence |
-| `sheet` | a sheet is open at a side; the world goes on and can be seen | the sheet and the news; the prompt and teaching give way to it |
-| `cover` | the menu or the map has the screen; the picture is held and dimmed | the cover alone |
-| `between` | a way between places | its own line, and nothing else |
+| `cruise`, `bound`, `parked` | flying: nowhere picked; to a picked place; holding off a place you can dock at or land on | `play` |
+| `docking` | flown for you at a place: a run in, a launch | `play` |
+| `afoot` | walking, anywhere | `play` |
+| `seated` | at a seat or a station that has the hand | `play` |
+| `talk` | in a talk: the world goes on and the answers have the hand | `play` |
+| `sheet` | a sheet is open at a side: the world goes on and can be seen | `sheet` |
+| `cover` | the menu or the map has the screen: the picture is held and dimmed | `cover` |
+| `between` | a way between places has the screen | `between` |
+| `page` | a Classic page is up over the game | `between` |
+
+The last five lie over one of the first six, which is kept and comes back when they go. Under a `sheet` the prompt and teaching give way to it and the news stays; under a `cover` every part on the picture is away; `between` shows its own line and nothing else.
 
 **3.4 A sheet’s material.** One glass, the kit’s (`--hud-glass-ui`), edged by the hairline and lit along its top, never blurred. **No box stands inside a box.** A sheet is one surface: what is in it is set apart by space, by a hairline rule and by type, never by a frame of its own. A cover has no box at all: the held picture is dimmed by the keel’s dark at 0.78 and the cover’s rows lie on it, in one column no wider than 1,120 u.
 
@@ -238,7 +245,7 @@ The interface reads and works nothing out. Each lane offers one read-only, teste
 | --- | --- |
 | every place | the acts in reach, nearest first: the verb, the thing, the hand’s action, whether it can be done and why not, whether it is a hold |
 | the living cast | a talk: who speaks, the line, what may be answered and which can be picked, whether a line may be stepped on |
-| a way between places | its phases by name, how far through it is from 0 to 1, whether it may be skipped, its name and one line |
+| a way between places | its phases by name, how far through it is from 0 to 1, whether it may be skipped, its name and one line (the way into a planet gives the first three already: `src/lib/land/flight/entry.js`’s `entryProgress`) |
 | any lane | news: its kind, its line, its weight, its act if it has one |
 | a place with things to do | the thing in hand and its steps, each done or not |
 | the hands’ table | an action’s cap for the hand in use, and a controller’s family |
@@ -269,7 +276,7 @@ Each is a sheet’s rules or a row of a table, small to put back. The work goes 
 
 ## 17. What is tested, and how it is checked
 
-- **Pure, beside the file**: the depths’ table; the one way through (what a verb does at each level, where focus lands, what is kept); the queue of news; the rule of the nearest act; the legend for a hand; a list’s window.
+- **Pure, beside the file**: `where` and what lies over what; the one way through (what a verb does at each level, where focus lands, what is kept); the queue of news; the rule of the nearest act; the legend for a hand; a list’s window.
 - **The sheet**: one test reads the kit’s sheets as text: every length a multiple of the unit, three sizes, the four colour roles and no others, no box in a box, no `filter`, `mask` or `zoom`, one reduced-motion block.
 - **The count, the walk and the cost**: `scripts/game-ui-shots.mjs --check` holds §3.11, `scripts/game-ui-walk.mjs --check` holds §4 (every control reached by each hand, focus seen, back one level, no dead end, the hand’s own caps), and the cost’s bench holds §13, before and after each piece.
 - **Every hand**: keys, a controller and a supported tablet by touch (1180 × 820 and 820 × 1180). Phones stay on the Classic site and nothing here opens a way in.
