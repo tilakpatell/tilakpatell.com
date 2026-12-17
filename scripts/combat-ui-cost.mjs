@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 // What the fight's HUD costs a frame, measured in a browser with the HUD as it is and then put away three ways, so
 // the share of each part is known: `none` (every HUD element display: none and the scene's sight layer off),
 // `marks` (only the overlay's marks), `sight` (only the scene's sight layer). The variants take turns in blocks of
@@ -12,7 +12,8 @@
 // scripts/lib/hud-cost-scan.mjs (tested), printed with `--scan`.
 //
 //   node scripts/combat-ui-cost.mjs [--scenes dogfight-4,rest] [--quality low] [--size 1920x1080] [--frames 300]
-//     [--block 30] [--trace 60] [--out lab/combat-ui-cost] [--port 5311] [--check] [--scan]
+//     [--block 30] [--trace 60] [--out lab/combat-ui-cost] [--port 5311] [--check] [--scan] [--commits-only]
+//     [--roots '<selectors>'] [--scenes-from <module>]
 //
 // Scenes: rest (the map at rest, the quiet HUD), dogfight-4 and dogfight-8 (hunters on you, guns firing),
 // shields-low, missile (a missile boat's missile on you). The script serves the site itself (vite, as
@@ -30,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { FILES, scan } from './lib/hud-cost-scan.mjs';
-import { HUD, MARKS } from './lib/hud-cost-page.mjs';
+import { HUD as FIGHT_HUD, MARKS } from './lib/hud-cost-page.mjs';
 import { SCENES, scenes as openers } from './lib/hud-cost-scenes.mjs';
 import { commitsBy, forcedOf, frameShare, layersOf, metricsDelta, overBudget, perFrame, recalcElements, shareOf, sourceLine, writeSpread, hudCommits, gapTo, spread, traceTotals, writesByTarget } from './lib/hud-cost.mjs';
 
@@ -56,7 +57,12 @@ if (args.scan) {
   process.exit(0);
 }
 
-const ALL = SCENES;
+// a caller's own roots (a CSS selector list: what counts as the HUD) in place of the fight's, and a caller's own
+// scenes: a module whose `scenes({ browser, screen, quality, base, context })` gives openers as hud-cost-scenes.mjs's
+// do (`context(store)` is the bench's own page, its hands already in), so another screen is measured by this bench
+const HUD = args.roots ? String(args.roots) : FIGHT_HUD;
+const extra = args['scenes-from'] ? await import(pathToFileURL(resolve(HERE, String(args['scenes-from']))).href) : null;
+const ALL = extra?.SCENES ?? SCENES;
 const scenes = String(args.scenes ?? ALL.join(','))
   .split(',')
   .filter(Boolean);
@@ -106,7 +112,7 @@ const browser = await chromium.launch({
 });
 
 // ── the scenes: scripts/lib/hud-cost-scenes.mjs ──
-const SETUP = openers({ browser, screen, quality, base });
+const SETUP = { ...openers({ browser, screen, quality, base }), ...(extra ? extra.scenes({ browser, screen, quality, base, context: openers({ browser, screen, quality, base }).context }) : {}) };
 
 // ── the measure ──
 const readTrace = async (cdp) => {
@@ -215,6 +221,21 @@ async function measure(name) {
   if (s.skipped) {
     row.skipped = s.skipped;
     await ctx.close();
+    return row;
+  }
+  // how many elements the HUD's roots match here: a scene that measures nothing must not be a selector that missed
+  row.roots = await page.evaluate((sel) => document.querySelectorAll(sel).length, HUD);
+  // `--commits-only`: the HUD as it is, the React commits alone (a short pass)
+  if (args['commits-only']) {
+    await page.evaluate(async (n) => {
+      window.__hudCost.on = true;
+      await window.__hudCost.frames(n);
+      window.__hudCost.on = false;
+    }, FRAMES);
+    const got = await page.evaluate(() => ({ commits: window.__hudCost.commits.map((x) => ({ names: x.names })), ms: window.__hudCost.dt.reduce((a, x) => a + x.ms, 0) }));
+    await page.evaluate(() => (window.__hudCostDone = true));
+    await ctx.close();
+    row.commitsOnly = { all: commitsBy(got.commits, got.ms), hud: hudCommits(got.commits, FRAMES), pagePerFrame: +(got.commits.length / FRAMES).toFixed(3) };
     return row;
   }
   await page.screenshot({ path: join(out, `hud-cost-${name}-${quality}.png`) });
@@ -420,6 +441,12 @@ for (const name of scenes) {
   try {
     const row = await measure(name);
     report.scenes.push(row);
+    if (row.commitsOnly) {
+      const c = row.commitsOnly;
+      console.log(`${name}: commits ${c.pagePerFrame}/frame, of them rendering the HUD ${c.hud.perFrame}/frame (${c.hud.by.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}); roots ${c.all.roots.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}`);
+      await writeFile(join(out, 'hud-cost.json'), JSON.stringify(report, null, 2));
+      continue;
+    }
     if (row.skipped) {
       console.log(`${name}: skipped, ${row.skipped}`);
       continue;

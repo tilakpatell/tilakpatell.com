@@ -1,0 +1,90 @@
+"""Turns a planet recipe's places into latitudes and longitudes: planet/places.json.
+
+    python scripts/houdini/world/planet/places.py <recipe planet.json> <out places.json>
+
+A place is given one of three ways, all read from the recipe (this file holds no world's numbers):
+  - {"anchor": id}: an anchor's region coordinates;
+  - {"regionX": m, "regionZ": m}: metres east and north of the region's centre;
+  - {"fromAnchor": id, "bearingDeg": b, "distanceKm": d}: a great-circle walk from an anchor.
+An area is a place with "area" in place of "at": its centre given as above, and two radii in km,
+the first along the bearing "rotDeg" (clockwise from north), the second across it.
+
+Region metres become latitude and longitude on the sphere by the region's own map: the region is
+a plane tangent at its centre, with z to true north (an azimuthal equidistant map, the same as
+geo.region_to_latlon). Over 12 km from the centre it differs from the sphere by under 1 cm.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import geo  # noqa: E402
+
+
+def resolve_centre(spec, recipe, anchors_ll):
+    R = recipe["body"]["radiusKm"] * 1000.0
+    reg = recipe["region"]
+    if "anchor" in spec:
+        return anchors_ll[spec["anchor"]]
+    if "regionX" in spec:
+        return geo.region_to_latlon(spec["regionX"], spec["regionZ"], reg["centreLatDeg"], reg["centreLonDeg"], R)
+    if "fromAnchor" in spec:
+        lat, lon = anchors_ll[spec["fromAnchor"]]
+        return geo.destination(lat, lon, spec["bearingDeg"], spec["distanceKm"] * 1000.0, R)
+    raise ValueError(f"a place needs anchor, regionX or fromAnchor: {spec}")
+
+
+def build(recipe):
+    R = recipe["body"]["radiusKm"] * 1000.0
+    reg = recipe["region"]
+    anchors_ll = {
+        k: geo.region_to_latlon(a["regionX"], a["regionZ"], reg["centreLatDeg"], reg["centreLonDeg"], R)
+        for k, a in recipe["anchors"].items()
+    }
+    out = []
+    for p in recipe["places"]:
+        spec = p.get("at") or p.get("area")
+        lat, lon = resolve_centre(spec, recipe, anchors_ll)
+        row = {
+            "id": p["id"], "name": p["name"], "lat": round(lat, 5), "lon": round(lon, 5),
+            "on": p["on"], "kind": p["kind"], "sources": p["sources"],
+        }
+        x, z = geo.latlon_to_region(lat, lon, reg["centreLatDeg"], reg["centreLonDeg"], R)
+        row["regionX"], row["regionZ"] = round(x, 1), round(z, 1)
+        if "area" in p:
+            row["area"] = {"radiiKm": spec["radiiKm"], "rotDeg": spec.get("rotDeg", 0)}
+        if "note" in p:
+            row["note"] = p["note"]
+        out.append(row)
+    # which areas each place stands in, for the check against the sources
+    areas = [r for r in out if "area" in r]
+    for r in out:
+        r["inside"] = [a["id"] for a in areas if a is not r and geo.in_ellipse(
+            r["lat"], r["lon"], a["lat"], a["lon"], a["area"]["radiiKm"], a["area"]["rotDeg"], R)]
+    return {
+        "what": "every named place on Tatooine: latitude and longitude (degrees, north and east), what it stands on, and its sources",
+        "by": "tat-planet",
+        "made": "scripts/houdini/world/planet/places.py from scripts/houdini/world/recipes/tatooine/planet.json",
+        "radiusKm": recipe["body"]["radiusKm"],
+        "region": {"centreLatDeg": reg["centreLatDeg"], "centreLonDeg": reg["centreLonDeg"], "sizeM": reg["sizeM"],
+                    "map": "azimuthal equidistant about the centre, x east, z true north, metres"},
+        "kinds": "film, canon, legends, real or ours: as sizes.json",
+        "places": out,
+    }
+
+
+def main():
+    recipe = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    data = build(recipe)
+    dst = Path(sys.argv[2])
+    tmp = dst.with_suffix(".new.json")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(dst)
+    for r in data["places"]:
+        km = math.hypot(r["regionX"], r["regionZ"]) / 1000
+        print(f'{r["id"]:18s} {r["lat"]:9.4f} {r["lon"]:9.4f} {km:7.1f} km  in {",".join(r["inside"]) or "-"}')
+
+
+if __name__ == "__main__":
+    main()

@@ -125,6 +125,14 @@ describe('orders to a capital ship', () => {
   });
 });
 
+describe('the last order’s time', () => {
+  it('is kept beside the last order, when it was given', () => {
+    const ship = order(createShip({ length: 1600 }), { type: 'course', by: 'officer', yaw: 1 }, 12).ship;
+    expect(ship.lastAt).toBe(12);
+    expect(createShip({ length: 1600 }).lastAt).toBe(null);
+  });
+});
+
 describe('a ship whose engagement has ended', () => {
   it('takes no order but a launch once lost, and that only while she can be left', async () => {
     const { ENGAGE } = await import('./outcome');

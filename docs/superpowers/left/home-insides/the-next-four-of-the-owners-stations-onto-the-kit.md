@@ -1,6 +1,6 @@
 # The next four of the owner’s stations onto the kit
 
-Projects and Home are on the kit. Experience (`claude/hangar-source` at `7f1c57db`: `hangar-source/app/js/stations/experience.js`, `experience_plan.js`, `experience_dioramas.js`, `experience_wings.js`; its README and 17 pictures), then Résumé, Contact and Terminal (at `7cff4296`: each a module, a plan and its wings, a README and pictures) are not started on `main`: nothing of them is on a branch either, so the next session starts from `main`.
+Projects, Home and Experience are on the kit (Experience by the skill `.claude/skills/porting-a-home-station/`, which the next three follow). Experience (`claude/hangar-source` at `7f1c57db`: `hangar-source/app/js/stations/experience.js`, `experience_plan.js`, `experience_dioramas.js`, `experience_wings.js`; its README and 17 pictures), then Résumé, Contact and Terminal (at `7cff4296`: each a module, a plan and its wings, a README and pictures) are not started on `main`: nothing of them is on a branch either, so the next session starts from `main`.
 
 In order, one station a pull request, by [the recipe](../../../architecture/universe-home-stations.md#porting-a-station-onto-the-kit); steps 2 and 3 (his shared shell and props in the kit, the stage taking a module) are done:
 

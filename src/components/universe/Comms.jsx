@@ -100,7 +100,7 @@ export default function Comms({ crew, reduced, control }) {
       const speaker = speakerFor(said, crew);
       if (!speaker) continue;
       n.current += 1;
-      const fight = fightNow(box.current); // (the faces away: a caption, written, the card gone if one is up; else the card)
+      const fight = fightNow(); // (the faces away: a caption, written, the card gone if one is up; else the card)
       if (fight) {
         writeCaption(cap.current, { name: speaker.name, color: speaker.color, text });
         setLine((l) => (l ? null : l));

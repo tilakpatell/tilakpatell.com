@@ -357,6 +357,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
       travel: (id, d, o) => view.current?.travel?.(id, d, o) ?? false,
+      dockAt: (id) => view.current?.dockAt?.(id) ?? false, // (the place card's Dock: what E does parked there, dockAct.js)
+      homeNames: (el, onPick) => view.current?.homeNames?.(el, onPick), // (the home stations' names, written each frame: homeNames.js)
       useAid: (good) => view.current?.useAid?.(good) ?? null, // (a fight's aid from the hold: the Cargo tab's, scene.js's handle)
       moveTo: (pose) => view.current?.moveTo?.(pose) ?? false, // (the nav map's helm: the ship put where it was driven to)
       where: () => view.current?.where?.() ?? null,

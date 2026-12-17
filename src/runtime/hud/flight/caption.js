@@ -2,14 +2,14 @@
 // comms' caption element through its ref, so a crew's line makes no React commit in a fight (the HUD's cost; the
 // manager's ruling, #3001 7799858325). The comms' own box is aria-live, so the caption is still read out.
 //
-//   fightNow(el): whether the faces are away on the map that shares a page with `el` (the writer's data-away,
-//     presence.js's AWAY): the caption's time. One attribute read, a line at a time, never a frame's.
+//   fightNow(): whether the faces are away in the fight's one state (../fightState.js, presence.js's table): the
+//     caption's time. Read a line at a time, never a frame's.
 //   writeCaption(caption, { name, color, text } | null): written and shown, or hidden.
+import { shows } from '../presence.js';
+import { fightState } from '../fightState.js';
 
-export function fightNow(el) {
-  const map = el?.closest?.('.universe-page, .galaxy-page')?.querySelector?.('.universe-map');
-  const away = map?.getAttribute?.('data-away') ?? '';
-  return ` ${away} `.includes(' faces ');
+export function fightNow() {
+  return !shows('faces', fightState());
 }
 
 export function writeCaption(caption, said) {

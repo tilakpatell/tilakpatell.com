@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FORMS, MOVES, TUNING, ZONES, STYLES, styleFor, createFighter, setForm, attackCost, tryAttack, raiseGuard,
-  parryWindow, live, meet, strikeDamage, push, tryPush, pushCost, regen, deflect,
+  parryWindow, live, meet, strikeDamage, push, tryPush, pushCost, regen, deflect, PARRY_SCALE, restoreGuard,
 } from './sevenForms.js';
 
 describe('the seven forms', () => {
@@ -144,5 +144,80 @@ describe('styles', () => {
     expect(FORMS[styleFor('vader').form].name).toBe('Djem So');
     expect(STYLES.vader.pace).toBeLessThan(1);
     expect(styleFor('nobody')).toBe(STYLES.default);
+  });
+});
+
+describe('the combat system’s stances and guard (docs/superpowers/specs/2026-12-16-saber-combat-system-design.md, section 2)', () => {
+  it('gives each form a reach of its own: thrusts and leaps further, the defensive form nearest', () => {
+    const by = Object.fromEntries(FORMS.map((f) => [f.name, f.reach]));
+    expect(by).toEqual({ 'Shii-Cho': 1, Makashi: 1.1, Soresu: 0.9, Ataru: 1.15, 'Djem So': 1, Niman: 0.95, Juyo: 1.05 });
+  });
+
+  it('gives each character a loadout of stances, every one a form, its own form first', () => {
+    for (const [who, s] of Object.entries(STYLES)) {
+      expect(s.stances[0], who).toBe(s.form);
+      for (const i of s.stances) expect(FORMS[i], `${who} ${i}`).toBeTruthy();
+    }
+    expect(STYLES.default.stances).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(STYLES.vader.stances).toEqual([4, 6]);
+    expect(createFighter({ stances: [4, 6] }).stances).toEqual([4, 6]);
+  });
+
+  it('scales the parry window by difficulty, never under the floor times the scale', () => {
+    const by = Object.fromEntries(FORMS.map((f) => [f.name, f]));
+    expect(PARRY_SCALE).toEqual({ easy: 1.5, normal: 1, hard: 0.8, outlaw: 0.7 });
+    expect(parryWindow(by['Shii-Cho'], PARRY_SCALE.easy)).toBeCloseTo(0.33);
+    expect(parryWindow(by.Juyo, PARRY_SCALE.outlaw)).toBeCloseTo(0.176 * 0.7);
+    expect(parryWindow(by.Juyo)).toBeCloseTo(0.176);
+  });
+
+  it('opens no parry window for a guard raised again inside the rearm, so a mashed guard only blocks', () => {
+    expect(TUNING.parryRearm).toBeGreaterThan(Math.max(...FORMS.map((f) => parryWindow(f, PARRY_SCALE.easy))));
+    const att = createFighter({ form: 0 });
+    const def = createFighter({ form: 1 });
+    raiseGuard(def, 0);
+    def.state = 'idle';
+    raiseGuard(def, 0.2); // again, 0.2 s later: inside the 0.4 s rearm
+    expect(meet(att, def, MOVES.RS, 0.25).kind).toBe('block');
+    def.state = 'idle';
+    raiseGuard(def, 1);
+    expect(meet(att, def, MOVES.RS, 1.05).kind).toBe('parry');
+  });
+
+  it('scales a fighter’s own parry window by its `parryK`', () => {
+    const att = createFighter();
+    const def = createFighter({ parryK: PARRY_SCALE.easy });
+    raiseGuard(def, 0);
+    expect(meet(att, def, MOVES.RS, 0.3).kind).toBe('parry'); // 0.3 < 0.33, past normal’s 0.22
+  });
+
+  it('holds posture inside 0 and its greatest, whatever wears it', () => {
+    const att = createFighter({ form: 4 });
+    const def = createFighter({ form: 6 });
+    raiseGuard(def, 0);
+    for (let n = 0; n < 12; n++) {
+      def.state = 'block';
+      meet(att, def, MOVES.HH, 5 + n);
+      expect(def.posture).toBeGreaterThanOrEqual(0);
+    }
+    const p = createFighter();
+    p.state = 'block';
+    p.posture = 3;
+    push(createFighter({ form: 5 }), p, 1, 1);
+    expect(p.posture).toBe(0);
+    regen(p, 100); // the delay runs out
+    regen(p, 100); // then it climbs, and stops at its greatest
+    expect(p.posture).toBe(TUNING.posture);
+  });
+
+  it('brings a broken guard back at half when its stagger ends', () => {
+    expect(TUNING.breakRefill).toBe(50);
+    const f = createFighter();
+    f.posture = 0;
+    restoreGuard(f);
+    expect(f.posture).toBe(50);
+    f.posture = 80;
+    restoreGuard(f);
+    expect(f.posture).toBe(80); // never lowers a guard that came back on its own
   });
 });

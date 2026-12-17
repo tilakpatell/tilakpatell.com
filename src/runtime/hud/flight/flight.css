@@ -53,9 +53,10 @@
   top: 0;
   opacity: 0;
   transition: opacity 0.18s;
-  will-change: transform;
 }
-.universe-hud > span[data-on] { opacity: 1; }
+/* (a mark promoted to a layer of its own only while it's on, as it moves: one never shown holds no layer. Its
+   translate3d keeps it on one through its fade out, so it's let go only once it's gone: the HUD's cost, combat UI) */
+.universe-hud > span[data-on] { opacity: 1; will-change: transform; }
 /* scrambled: a flare's shockwave through the ship (a jitter, and a flicker) */
 .universe-hud[data-static] > span[data-on] { animation: universe-static 90ms steps(2) infinite; }
 @keyframes universe-static {

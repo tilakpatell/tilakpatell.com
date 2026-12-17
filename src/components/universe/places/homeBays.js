@@ -27,10 +27,8 @@
 //     turned by yaw about y (facing (sin yaw, 0, cos yaw), as three.js turns a group); own: a station with its own
 //     hangar (ownBay), whose door is the mouth, in metres (METRE), and whose hull is met (`shape`, hullShape)
 //   ownBay(id) → the station's module where it has its own hangar (a berth and a hull), else null
-//   ownDoorAt(own) → [x, y, z]: that hull's door's middle in the station's frame before it turns, the hull's middle
-//     the station's: the hangar is the station, at its true size
-//   ownBall(own) → r: the ball the map's flight meets that station by, inside its hull and clear of its door; null
-//     without one
+//   ownDoorAt(own, size) → [x, y, z]: that hull's door's middle in the bay's frame before it turns, the hull's middle
+//     under the station's where the old bay's was (BAY.drop of its size down)
 //   hullShape(berth, hull) → { s, hull, tunnel }: the hull's boxes in the mouth's frame, what bayMeets meets
 //   screenUrl(id, tier, mode) → the picture of a station’s page (scripts/home-screens.mjs), in the site’s
 //     mode ('light' | 'dark', the page’s html[data-mode]): on its screen inside (homeDress.js), and over
@@ -136,37 +134,26 @@ export function hullShape(berth, hull) {
   return Object.freeze({ s: METRE, hull: Object.freeze(hull.solid.map(box)), tunnel: Object.freeze(hull.open.map(box)) });
 }
 
-// A station with its own hangar is that hangar: the owner's hull round its true-size bay (its dome, wings, mast and
-// dish his exterior's) is the station, its middle the station's, with no old body over it and no mast (the owner,
-// 16 Dec: the hangar "the main big thing", not "the bottom part"). Where its door's middle is, in the station's frame
-// before it turns (the station's middle the origin, the face +z, the dock's +x +x), map units; homeHull.js draws the
-// hull round it
-const boxOfHull = (own) => {
-  const all = own.hull.solid;
-  const lo = (k) => Math.min(...all.map((b) => b[k]));
-  const hi = (k) => Math.max(...all.map((b) => b[k]));
-  return { x0: lo('x0'), x1: hi('x1'), y0: lo('y0'), y1: hi('y1'), z0: lo('z0'), z1: hi('z1') };
-};
-export function ownDoorAt(own) {
+// A station's own hull hangs under it on a mast where the old bay hung (BAY.drop of its size down, clear of the
+// station's own trusses, which a run in toward a hull close under it flew through), its middle under the
+// station's: where its door's middle is then, in the bay's frame before it turns (the station's middle the
+// origin, the face +z, the dock's +x +x), map units; homeHull.js draws the hull round it
+export function ownDoorAt(own, size) {
   const d = own.berth.door;
-  const b = boxOfHull(own);
-  return [(d.x - (b.x0 + b.x1) / 2) * METRE, (d.y - (b.y0 + b.y1) / 2) * METRE, (d.z - (b.z0 + b.z1) / 2) * METRE];
-}
-// the ball the map's flight meets such a station by (ship.js's SOLIDS), map units: round its middle, inside every side
-// of its hull and clear of its door, so a run in reaches the door and the walls are met as they are (bayMeets); null
-// for a station without its own hangar
-export function ownBall(own) {
-  if (!own?.hull) return null;
-  const b = boxOfHull(own);
-  const half = Math.min(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / 2;
-  const [dx, dy, dz] = ownDoorAt(own);
-  return Math.min(half * METRE, Math.hypot(dx, dy, dz) * 0.8);
+  const all = own.hull.solid;
+  const x0 = Math.min(...all.map((b) => b.x0));
+  const x1 = Math.max(...all.map((b) => b.x1));
+  const z0 = Math.min(...all.map((b) => b.z0));
+  const z1 = Math.max(...all.map((b) => b.z1));
+  const y0 = Math.min(...all.map((b) => b.y0));
+  const y1 = Math.max(...all.map((b) => b.y1));
+  return [(d.x - (x0 + x1) / 2) * METRE, -BAY.drop * size + (d.y - (y0 + y1) / 2) * METRE, (d.z - (z0 + z1) / 2) * METRE];
 }
 
 export function mouthAt(at, size, yaw, own = null) {
   const face = [Math.sin(yaw), 0, Math.cos(yaw)];
   if (own?.berth && own.hull) {
-    const [dx, dy, dz] = ownDoorAt(own);
+    const [dx, dy, dz] = ownDoorAt(own, size);
     const r = own.berth.reach * METRE;
     const mid = [at[0] + face[0] * dz + face[2] * dx, at[1] + dy, at[2] + face[2] * dz - face[0] * dx];
     return { at: mid, face, r, deck: own.berth.door.y * METRE - REST, room: (own.berth.door.z - own.berth.back) * METRE - r * 0.45, shape: hullShape(own.berth, own.hull) };
