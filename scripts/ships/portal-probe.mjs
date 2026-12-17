@@ -100,9 +100,10 @@ try {
         o.getWorldPosition(p);
         lights.push({ name: o.name || o.type, kind: o.type, intensity: +o.intensity.toFixed(3), dist: +p.distanceTo(sp).toFixed(3), colour: o.color.getHexString(), range: o.distance ?? null });
       }
+    });
+    // (the ship's own model: the scene is moved round the camera, so its map place is not where it is drawn)
+    d.state.model?.group?.traverse((o) => {
       if (!o.isMesh || !o.visible) return;
-      o.getWorldPosition(p);
-      if (p.distanceTo(sp) > 0.4) return;
       for (const m of [o.material].flat()) {
         if (!m || mats.has(m.uuid)) continue;
         mats.set(m.uuid, { mesh: o.name, type: m.type, colour: m.color?.getHexString?.(), emissive: m.emissive?.getHexString?.(), emissiveIntensity: m.emissiveIntensity, envMapIntensity: m.envMapIntensity, env: Boolean(m.envMap), toneMapped: m.toneMapped, roughness: m.roughness, metalness: m.metalness, blending: m.blending, defines: Object.keys(m.defines ?? {}).join(' ') });
