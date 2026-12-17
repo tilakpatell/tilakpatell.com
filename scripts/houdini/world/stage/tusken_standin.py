@@ -62,6 +62,26 @@ def bounds(vs):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body = load(os.path.join(RAW, 'body.glb'))
 body.name = 'body'
+body.rotation_mode = 'XYZ'          # glTF comes in with quaternions; euler turns are ignored otherwise
+lo, hi = bounds(verts(body))
+# turn the figure to face Blender's -Y (USD +Z): the A-pose arms give the widest axis, the toes the front
+vs = verts(body)
+H = hi.z - lo.z
+feet = [v for v in vs if v.z < lo.z + 0.06 * H]
+cx, cy = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+fx = sum(v.x for v in feet) / len(feet) - cx
+fy = sum(v.y for v in feet) / len(feet) - cy
+if hi.x - lo.x < hi.y - lo.y:       # shoulders along Y: it faces +X or -X
+    # the heels stand out further behind than the toes in front under the robe (checked by eye on front.png, v002 was backwards)
+    turn = 1.5707963 if fx > 0 else -1.5707963
+else:                               # shoulders along X: it faces +Y or -Y
+    turn = 3.1415927 if fy > 0 else 0.0
+body.rotation_euler = (0, 0, turn)
+bpy.context.view_layer.update()
+bpy.ops.object.select_all(action='DESELECT')
+body.select_set(True)
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 lo, hi = bounds(verts(body))
 raw_h = hi.z - lo.z
 k = HEIGHT / raw_h
@@ -83,6 +103,7 @@ hand = sum(band[:40], Vector()) / 40
 
 gaffi = load(os.path.join(RAW, 'gaffi.glb'))
 gaffi.name = 'gaffi'
+gaffi.rotation_mode = 'XYZ'
 gv = verts(gaffi)
 glo, ghi = bounds(gv)
 ext = ghi - glo
@@ -139,11 +160,27 @@ blo, bhi = bounds(all_v)
 meta = dict(
     what='TEST STAND-IN: the Tripo Tusken (raw, unrigged) with its gaffi, for scale in judged frames, until the models lane publishes the Tusken',
     source=['models/_gen/tusken_raider/raw/tripo/body.glb', 'models/_gen/tusken_raider/raw/tripo/gaffi.glb'],
-    rawBodyHeight=raw_h, scale=k, heightM=HEIGHT, sinkM=SINK, gaffiLengthM=GAFFI, gaffiFlipped=flip,
+    rawBodyHeight=raw_h, scale=k, turnedDeg=round(turn * 57.29578, 1), feetOffset=[fx, fy],
+    bodyBoundsZup=dict(min=list(bounds(verts(body))[0]), max=list(bounds(verts(body))[1])),
+    gaffiBoundsZup=dict(min=list(bounds(verts(gaffi))[0]), max=list(bounds(verts(gaffi))[1])), heightM=HEIGHT, sinkM=SINK, gaffiLengthM=GAFFI, gaffiFlipped=flip,
     handBlender=list(hand), boundsBlenderZup=dict(min=list(blo), max=list(bhi)),
     axes='USD Y up, metres, feet at the origin less the sink, facing +Z',
     sizeSource='models/_gen/tusken_raider/brief.json: 1.85 m, 1.9 m with the headdress; gaffi 1.4 m (ours)')
 json.dump(meta, open(os.path.join(out_dir, 'meta.json'), 'w'), indent=1)
+# a front view to check by eye: it should face the camera, gaffi in its right hand (the picture's left)
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
+bpy.context.scene.collection.objects.link(cam)
+cam.location = (0, -6, 1.0)
+cam.rotation_euler = (1.5707963, 0, 0)
+cam.data.lens = 50
+bpy.context.scene.camera = cam
+sc = bpy.context.scene
+sc.render.engine = 'BLENDER_WORKBENCH'
+sc.display.shading.color_type = 'TEXTURE'
+sc.render.resolution_x, sc.render.resolution_y = 480, 640
+sc.render.filepath = os.path.join(out_dir, 'front.png')
+bpy.ops.render.render(write_still=True)
+
 ptr = os.path.join(MASTER, 'life', 'scale', 'tusken_test_standin.usd')
 with open(ptr + '.new', 'w', newline='\n') as f:
     f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [@./tusken_test_standin/{VERSION}/tusken_test_standin.usd@]\n)\n')
