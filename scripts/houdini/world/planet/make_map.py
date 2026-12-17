@@ -1,0 +1,300 @@
+"""The planet's map, made by causes: python make_map.py <recipe planet.json> <out dir> [--n 1024]
+
+Order, each step a cause and every number from the recipe's "map":
+  1. the old crust: broad swells and basins, the recipe's named basins and uplands where the places are,
+     and the old mountain belts along great circles;
+  2. the old sea: water filled the lowest share of the planet (seaPast); its floor took sediment and
+     flattened, and its shores cut benches at the high stand and at a later, lower one;
+  3. the wet past: rivers drained the land above the sea, and cut canyons by stream power;
+  4. the rock beds: where the crust is bedded rock it weathered into steps (cuestas, mesas, escarpments);
+  5. the drying: the seas went; what water was left gathered in the lowest closed basins and left salt
+     pans (the present fill of every depression);
+  6. the winds of a dry world with this length of day, two seasons from the axial tilt, steered by the land;
+  7. the sand: the old sea floors and river beds feed it, the wind carries it until the wind's capacity
+     falls, and there it stays: the dune seas, and their dune kind from how many winds blow (RDP/DP);
+  8. the provinces: what the ground is, for every lane that needs to know (and its colour from orbit).
+
+Writes, in <out dir>: one .npy a field, shape (6, N, N) (cube.py says the layout), and meta.json.
+"""
+import argparse
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cube  # noqa: E402
+import causes  # noqa: E402
+import geo  # noqa: E402
+import noise  # noqa: E402
+
+T0 = time.time()
+
+
+def log(*a):
+    print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
+
+
+def place_index(recipe):
+    """Each place's centre (lat, lon) and area, as places.py resolves them."""
+    import places
+    built = places.build(recipe)
+    return {p["id"]: p for p in built["places"]}
+
+
+def ellipse_u(dirs, lat, lon, radii_km, rot_deg, R):
+    """Normalised ellipse distance of every direction from an area's centre (1 on its edge), on the
+    tangent plane at the centre (good to a few per cent within a few hundred kilometres)."""
+    c = cube.dir_of_latlon(lat, lon)
+    e, n = cube.east_north(c[None, :])
+    e, n = e[0], n[0]
+    cosang = np.clip(dirs @ c, -1, 1)
+    ang = np.arccos(cosang)
+    tx = dirs @ e
+    tz = dirs @ n
+    tl = np.maximum(np.hypot(tx, tz), 1e-12)
+    x = ang * R * tx / tl / 1000.0
+    z = ang * R * tz / tl / 1000.0
+    a = math.radians(rot_deg)
+    u = x * math.sin(a) + z * math.cos(a)
+    v = x * math.cos(a) - z * math.sin(a)
+    return np.sqrt((u / radii_km[0]) ** 2 + (v / radii_km[1]) ** 2).astype(np.float32)
+
+
+def smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def great_circle_distance(dirs, a, b):
+    """Angular distance (radians) from each direction to the arc from a to b (unit vectors)."""
+    nrm = np.cross(a, b)
+    nrm /= np.linalg.norm(nrm)
+    off = np.abs(np.arcsin(np.clip(dirs @ nrm, -1, 1)))
+    # beyond the arc's ends, the distance to the nearer end
+    p = dirs - np.outer(dirs @ nrm, nrm)
+    p /= np.maximum(np.linalg.norm(p, axis=1, keepdims=True), 1e-12)
+    span = math.acos(np.clip(a @ b, -1, 1))
+    ta = np.arccos(np.clip(p @ a, -1, 1))
+    tb = np.arccos(np.clip(p @ b, -1, 1))
+    inside = (ta <= span + 1e-9) & (tb <= span + 1e-9)
+    da = np.arccos(np.clip(dirs @ a, -1, 1))
+    db = np.arccos(np.clip(dirs @ b, -1, 1))
+    return np.where(inside, off, np.minimum(da, db)).astype(np.float32)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("recipe")
+    ap.add_argument("out")
+    ap.add_argument("--n", type=int, default=1024)
+    args = ap.parse_args()
+
+    recipe = json.loads(Path(args.recipe).read_text(encoding="utf-8"))
+    M = recipe["map"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    N = args.n
+    seed = M["seed"]
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    log(f"grid N={N}: {6 * N * N:,} samples")
+    d = cube.grid_dirs(N, np.float64).reshape(-1, 3)
+    df = d.astype(np.float32)
+    lat, lon = cube.latlon_of_dirs(d)
+    east, north = cube.east_north(d)
+    nbr = cube.neighbours(N)
+    e = causes.tangents(df, nbr)
+    dist = np.empty(nbr.shape, dtype=np.float32)
+    for k in range(8):
+        m = np.where(nbr[:, k] >= 0, nbr[:, k], np.arange(len(nbr)))
+        dist[:, k] = np.arccos(np.clip(np.sum(d * d[m], axis=1), -1, 1)) * R
+    dist[nbr < 0] = 1e30
+    area = (0.5 * (dist[:, 0] + dist[:, 1]) * 0.5 * (dist[:, 2] + dist[:, 3])).astype(np.float64)
+    cell_km = float(np.median(dist[:, 0])) / 1000
+    log(f"cells: median {cell_km:.2f} km; area sum / sphere = {area.sum() / (4 * math.pi * R * R):.4f}")
+    places = place_index(recipe)
+
+    # 1. the old crust ------------------------------------------------------------------------
+    C = M["crust"]
+    wd = noise.warp(df, C["warpFreq"], C["warpAmount"], seed)
+    h = C["swellM"] * noise.fbm(wd, C["swellFreq"], 6, seed)
+    h += C["roughM"] * noise.fbm(wd, C["roughFreq"], 7, seed + 7)
+    belt_mask = np.zeros(len(d), dtype=np.float32)
+    for b in M["belts"]:
+        a = cube.dir_of_latlon(*b["from"])
+        z = cube.dir_of_latlon(*b["to"])
+        gd = great_circle_distance(df, a, z) * R / 1000.0
+        width = b["widthKm"] * (1 + 0.35 * noise.fbm(wd, 6.0, 3, seed + 11))
+        core = np.exp(-(gd / width) ** 2)
+        belt_mask = np.maximum(belt_mask, core)
+        crest = noise.ridged(wd, b["ridgeFreq"], 6, seed + 13)
+        h += core * (b["heightM"] * (0.35 + 0.65 * crest))
+    shapes = M["shapes"]
+    up_mask = np.zeros(len(d), dtype=np.float32)
+    for s in shapes:
+        p = places[s["place"]]
+        radii = s.get("radiiKm", p["area"]["radiiKm"])
+        rot = s.get("rotDeg", p["area"]["rotDeg"])
+        u = ellipse_u(df, p["lat"], p["lon"], radii, rot, R)
+        # a ragged edge: the ellipse is where the cause is, not the shape it leaves
+        u = u * (1 + s.get("ragged", 0.25) * noise.fbm(wd, 40.0, 4, seed + 17 + len(s["place"])))
+        prof = 1 - smoothstep(s.get("inner", 0.55), s.get("outer", 1.25), u)
+        h += s["deltaM"] * prof
+        if s["deltaM"] > 0:
+            up_mask = np.maximum(up_mask, prof)
+    log(f"crust: {h.min():.0f} .. {h.max():.0f} m")
+
+    # 2. the old sea --------------------------------------------------------------------------
+    S = M["sea"]
+    L0 = float(np.quantile(h, S["pastShare"]))
+    L1 = float(np.quantile(h, S["laterShare"]))
+    sea = h < L0
+    depth = np.where(sea, L0 - h, 0)
+    floor = L0 - depth * S["floorKeep"]
+    floor_s = causes.smooth(floor.astype(np.float32), nbr, S["sedimentPasses"])
+    h = np.where(sea, floor_s, h)
+    for lev, wM in ((L0, S["benchM"]), (L1, S["benchM"] * 0.7)):
+        band = np.exp(-((h - lev) / wM) ** 2)
+        h = h + band * (lev + 0.15 * wM - h) * S["benchPull"]
+    h = h.astype(np.float32)
+    log(f"old sea: level {L0:.0f} m (later {L1:.0f} m), {sea.mean() * 100:.1f}% of the planet")
+
+    # 3. the wet past: rivers and canyons above the old sea -----------------------------------
+    W = M["rivers"]
+    floor_rock = np.where(sea, h, h - W["maxCutM"]).astype(np.float32)
+    for it in range(W["passes"]):
+        hf = causes.fill(h, nbr, np.float32(1e-3), sea)
+        A, rec, slope = causes.flow(hf, nbr, dist, area, sea)
+        drec = np.where(rec >= 0, np.take_along_axis(dist, np.argmax(nbr == rec[:, None], axis=1)[:, None], 1)[:, 0], 1.0)
+        h = causes.incise_step(h, hf, A, rec, drec.astype(np.float32), W["K"], W["m"], W["n"], W["dt"], floor_rock)
+    hf = causes.fill(h, nbr, np.float32(1e-3), sea)
+    A, rec, slope = causes.flow(hf, nbr, dist, area, sea)
+    log(f"rivers: {W['passes']} passes; largest basin {A.max() / 1e6:,.0f} km2")
+
+    # 4. the rock beds weather into steps -----------------------------------------------------
+    Bd = M["beds"]
+    high = smoothstep(np.quantile(h, Bd["aboveShare"]) - 100, np.quantile(h, Bd["aboveShare"]) + 100, h)
+    bedded = np.clip(up_mask * Bd["inUplands"] + high * Bd["elsewhere"] * (1 - belt_mask), 0, 1)
+    bedded *= (~sea)
+    tw = h + Bd["tiltM"] * noise.fbm(wd, 3.0, 3, seed + 23)
+    T = Bd["thicknessM"]
+    k = np.floor(tw / T)
+    frac = tw / T - k
+    stepped = (k + smoothstep(1 - Bd["cliffShare"], 1.0, frac)) * T - (tw - h)
+    h = (h * (1 - bedded) + stepped * bedded).astype(np.float32)
+    bed_index = np.mod(np.floor(tw / T), 64).astype(np.uint8)
+
+    # fine relief: what a sample of this size holds of the land below it
+    h += M["detailM"] * noise.fbm(wd, M["detailFreq"], 5, seed + 29) * (0.4 + 0.6 * (~sea))
+    h = h.astype(np.float32)
+
+    # 5. the drying: salt pans in the lowest closed basins ------------------------------------
+    P = M["pans"]
+    hf = causes.fill(h, nbr, np.float32(0.0), np.zeros(len(h), np.bool_))
+    D = (hf - h).astype(np.float32)
+    Dmax = causes.dilate_max(D, nbr, max(1, int(P["reachKm"] / cell_km)))
+    # what water was left lies in each closed basin's lowest few metres: the pan is the floor within
+    # panDepthM of the basin's deepest point, flat, a little below its rim of mud
+    pan = (D > P["minDepthM"]) & (D > Dmax - P["panDepthM"]) & (Dmax > P["basinDepthM"])
+    level = hf - Dmax + P["panDepthM"] * 0.2
+    h = np.where(pan, np.minimum(h, level) - P["belowM"], h).astype(np.float32)
+    salt = causes.smooth(pan.astype(np.float32), nbr, 2)
+    log(f"pans: {pan.mean() * 100:.2f}% of the planet")
+
+    # 6. the winds ----------------------------------------------------------------------------
+    Wi = M["wind"]
+    hs = causes.smooth(h, nbr, int(min(2000, (Wi["smoothKm"] / cell_km) ** 2)))
+    g = causes.grad(hs, nbr, dist, e)
+    seasons = []
+    for shift in (Wi["seasonShiftDeg"], -Wi["seasonShiftDeg"]):
+        belts = dict(Wi["belts"])
+        # the belts follow the sun: north in the northern summer
+        w = causes.winds(d, east, north, lat - shift, g, belts, Wi["steer"])
+        # stationary waves: the lows and highs that land and old basins hold in place
+        wu = Wi["waveMS"] * noise.fbm(df, Wi["waveFreq"], 3, seed + 41 + int(shift * 10))
+        wv = Wi["waveMS"] * noise.fbm(df, Wi["waveFreq"], 3, seed + 43 + int(shift * 10))
+        w = (w + east * wu[:, None] + north * wv[:, None]).astype(np.float32)
+        seasons.append(w)
+    log("winds: two seasons")
+
+    # 7. the sand -----------------------------------------------------------------------------
+    Sd = M["sand"]
+    passes = int(min(2000, (Sd["basinKm"] / cell_km) ** 2))
+    lowness = np.clip((causes.smooth(h, nbr, passes) - h) / Sd["basinM"], 0, 1)
+    supply = (sea * Sd["fromSeaFloor"] + (np.log10(np.maximum(A, 1)) > Sd["riverLog10"]) * Sd["fromRivers"]).astype(np.float32)
+    supply = causes.smooth(supply, nbr, 2) * (1 - salt)
+    rev = causes.reverse_slots(nbr)
+    wts = [causes.route_weights(w, e, nbr, Sd["spread"]) for w in seasons]
+    speed = [np.linalg.norm(w, axis=1) for w in seasons]
+    cap = [(Sd["capacity"] * np.maximum(s - Sd["thresholdMS"], 0) ** 3 * (1 - Sd["trap"] * lowness)).astype(np.float32) for s in speed]
+    B = supply.copy()
+    Q = np.zeros_like(B)
+    hops = int(Sd["travelKm"] / cell_km)
+    for it in range(hops):
+        sidx = (it // Sd["hopsASeason"]) % 2
+        Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, rev, np.float32(Sd["rate"]))
+    B += Q
+    sand_m = (B / max(supply.mean(), 1e-9) * Sd["meanDepthM"]).astype(np.float32)
+    # dune kind from the sand-moving winds' directional variability (Fryberger's RDP/DP)
+    dp = sum(np.maximum(s - Sd["thresholdMS"], 0) ** 3 for s in speed)
+    res = sum(w * (np.maximum(s - Sd["thresholdMS"], 0) ** 2 / np.maximum(s, 1e-6))[:, None] for w, s in zip(seasons, speed))
+    rdp = np.linalg.norm(res, axis=1)
+    ratio = np.where(dp > 0, rdp / np.maximum(dp, 1e-9), 1).astype(np.float32)
+    log(f"sand: {hops} hops; covered (> {Sd['seaM']} m): {(sand_m > Sd['seaM']).mean() * 100:.1f}%")
+
+    # 8. the provinces ------------------------------------------------------------------------
+    slope_deg = np.degrees(np.arctan(np.linalg.norm(causes.grad(h, nbr, dist, e), axis=1)))
+    prov = np.full(len(d), 1, np.uint8)  # 1 reg: gravel plain
+    prov[sea & (sand_m <= Sd["seaM"])] = 7  # old sea floor: silt flats and hardpan
+    prov[(bedded > 0.5)] = 3  # bedded rock: plateaus, mesas, cuestas
+    prov[(bedded > 0.5) & (slope_deg > M["badlandsSlopeDeg"])] = 6  # escarpments and badlands
+    prov[(belt_mask > 0.35) & (h > L0 + M["mountainAboveSeaM"])] = 4  # the old ranges
+    prov[sand_m > Sd["seaM"]] = 2  # sand sea
+    prov[(salt > 0.5) & (sand_m < 2 * Sd["seaM"])] = 5  # salt pan, unless the sand has buried it
+    names = {1: "reg", 2: "sand sea", 3: "bedded rock", 4: "mountains", 5: "salt pan", 6: "escarpment and badlands", 7: "old sea floor"}
+
+    dune = np.zeros(len(d), np.uint8)  # 0 none, 1 barchan, 2 transverse, 3 linear, 4 star
+    ds = sand_m > Sd["seaM"]
+    thin = sand_m < Sd["barchanBelowM"]
+    dune[ds & (ratio > 0.8) & thin] = 1
+    dune[ds & (ratio > 0.8) & ~thin] = 2
+    dune[ds & (ratio <= 0.8) & (ratio > 0.3)] = 3
+    dune[ds & (ratio <= 0.3)] = 4
+
+    shape = (6, N, N)
+    wind_mean = 0.5 * (seasons[0] + seasons[1])
+    fields = {
+        "height": h, "sand": sand_m, "salt": salt, "flow": np.log10(np.maximum(A, 1)).astype(np.float32),
+        "province": prov, "dune": dune, "rdp_dp": ratio, "bed": bed_index, "slope": slope_deg.astype(np.float32),
+        "wind_east": np.sum(wind_mean * east, axis=1).astype(np.float32),
+        "wind_north": np.sum(wind_mean * north, axis=1).astype(np.float32),
+        "old_sea": sea.astype(np.uint8),
+        "rock": bedded.astype(np.float32), "ranges": belt_mask.astype(np.float32),
+    }
+    for k, v in fields.items():
+        np.save(out / f"{k}.npy", v.reshape(shape))
+    meta = {
+        "what": "Tatooine's planet map, made by causes (scripts/houdini/world/planet/make_map.py)",
+        "recipe": str(Path(args.recipe).as_posix()),
+        "faceSamples": N, "radiusM": R, "medianCellKm": round(cell_km, 3),
+        "layout": "each field (6, N, N): [face, j, i]; faces and (s, t) as src/astra/planet/cubeface.js; cell-centred, s = -1 + (2i + 1)/N, t = -1 + (2j + 1)/N; row 0 is t = -1",
+        "latlon": "the site's (src/lib/land/flight/sphere.js): +Y north, longitude 0 at +X, 90 E at -Z",
+        "units": {"height": "metres over the planet's datum", "sand": "metres of sand", "salt": "0..1", "flow": "log10 drained area, m2", "slope": "degrees", "wind_east": "m/s", "wind_north": "m/s", "rdp_dp": "resultant over total drift potential, 0..1", "bed": "rock bed index, mod 64"},
+        "province": names,
+        "dune": {0: "none", 1: "barchan", 2: "transverse", 3: "linear", 4: "star"},
+        "oldSeaLevelM": L0, "laterSeaLevelM": L1,
+        "heightRangeM": [float(h.min()), float(h.max())],
+        "shares": {names[k]: round(float((prov == k).mean()), 4) for k in names},
+        "seconds": round(time.time() - T0, 1),
+    }
+    (out / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    log("shares:", meta["shares"])
+    log("done")
+
+
+if __name__ == "__main__":
+    main()
