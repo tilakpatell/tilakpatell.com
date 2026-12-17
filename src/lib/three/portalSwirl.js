@@ -85,6 +85,23 @@ uniform float uSwirlLight; // its glow's strength
 uniform float uSwirlT;
 uniform float uBlue;
 vec3 sw_palette(vec3 c) { return mix(c, c.brg, uBlue); }
+// fine detail finer than the bake's voxels, carried along the solved flow: two layers half a period apart,
+// each dragged along the flow and reset when the other is at its strongest, so it streams and never pops
+float sw_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float sw_noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sw_hash(i), sw_hash(i + vec2(1.0, 0.0)), u.x), mix(sw_hash(i + vec2(0.0, 1.0)), sw_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float sw_fine(vec2 p) { return sw_noise(p) * 0.62 + sw_noise(p * 2.3 + 7.1) * 0.38; }
+float sw_detail(vec2 uv, vec2 flowSecond) {
+  const float PERIOD = 0.45;
+  float ph0 = fract(uSwirlT / PERIOD);
+  float ph1 = fract(uSwirlT / PERIOD + 0.5);
+  float a = sw_fine((uv - flowSecond * ph0 * PERIOD) * 90.0);
+  float b = sw_fine((uv - flowSecond * ph1 * PERIOD) * 90.0 + 31.7);
+  return mix(a, b, abs(1.0 - 2.0 * ph0));
+}
 `;
 
 // after map_fragment: where the goo is, how thick, its colour; and the rim, clear enough to see through
@@ -103,8 +120,19 @@ const READ = /* glsl */ `
   float swThick = swG.g;
   float swGlow = swG.b;
   float swCurl = mix(swFa.z, swFb.z, uSwirlK);
-  // solid within the lip (a gap in the goo shows the throat, not space); ragged where the goo runs over it
-  float swInner = smoothstep(0.99, 0.9, swR);
+  vec3 swN = vec3(0.0, 0.0, 1.0); // the relief's normal in the face's own frame (set with the normal)
+  vec2 swFlowSecond = mix(swFa.xy, swFb.xy, uSwirlK) * 24.0;
+  // the lip: a thick wet roll of goo round the edge, its radius and girth wandering round it and in time
+  // (read off the direction, never the angle, so it has no seam)
+  vec2 swDir = swO / max(swR, 1e-4);
+  float swLipW = 0.03 + 0.022 * sw_noise(swDir * 4.0 + vec2(uSwirlT * 0.7, 3.1));
+  float swLipR = 0.955 + 0.03 * (sw_noise(swDir * 6.5 - vec2(1.7, uSwirlT * 1.1)) - 0.5);
+  float swLipD = (swR - swLipR) / swLipW;
+  float swLip = exp(-swLipD * swLipD) * smoothstep(0.55, 1.0, swOpen);
+  swThick = max(swThick, swLip * 0.85);
+  // solid within the lip (a gap in the goo shows the throat, not space), and a hard wet edge past its roll;
+  // ragged where the goo runs over it
+  float swInner = smoothstep(swLipR + swLipW * 1.1, swLipR + swLipW * 0.6, swR);
   float swCover = clamp(max(swInner, smoothstep(0.02, 0.22, swThick)), 0.0, 1.0) * step(swR, uSwirlHalf * 0.995);
   // (the spilling front, ragged with the goo's own thickness: thick goo runs ahead)
   float swEdge = 1.0 - smoothstep(0.9 + 0.12 * swThick, 1.0 + 0.12 * swThick, swFront);
@@ -139,7 +167,15 @@ const NORMAL = /* glsl */ `
     vec3 B = q1p * st0.y + q0p * st1.y;
     float det = max(dot(T, T), dot(B, B));
     float sc = det == 0.0 ? 0.0 : inversesqrt(det);
-    vec3 slope = vec3(-hx, -hy, 0.0) * uSwirlBump / (2.0 * e);
+    // and the fine ripples on it, stronger where the goo is thick enough to hold them
+    float f = 1.0 / 900.0;
+    float dx = sw_detail(swUv + vec2(f, 0.0), swFlowSecond) - sw_detail(swUv - vec2(f, 0.0), swFlowSecond);
+    float dy = sw_detail(swUv + vec2(0.0, f), swFlowSecond) - sw_detail(swUv - vec2(0.0, f), swFlowSecond);
+    float ripple = 0.0016 * smoothstep(0.05, 0.4, swThick);
+    vec3 slope = vec3(-hx, -hy, 0.0) * uSwirlBump / (2.0 * e) + vec3(-dx, -dy, 0.0) * ripple / (2.0 * f);
+    // the lip's roll, rising and falling across the edge (its height's slope in face uv: d/duv = 2 half d/dO)
+    slope.xy += swDir * (2.0 * swLipD / swLipW * swLip) * 2.0 * uSwirlHalf * uSwirlBump * 0.8;
+    swN = normalize(vec3(slope.xy, 1.0));
     normal = normalize(T * sc * slope.x + B * sc * slope.y + n0);
   }
 `;
@@ -149,7 +185,8 @@ const GLOW = /* glsl */ `
   {
     float d = swR;
     float fall = 1.0 - smoothstep(0.12, 1.0, d);
-    float heat = swThick * (0.22 + 0.75 * swGlow + 1.25 * fall) + 0.18 * swCurl * swThick;
+    // (liquid, not gas: its light is in the thick, fresh goo and down the hole, the thin goo and the gaps dark)
+    float heat = swThick * swThick * (0.2 + 0.8 * swGlow + 0.6 * fall) + 0.12 * swCurl * swThick;
     // the front, while it is still spilling, is fresh goo: hot
     float front = exp(-pow((swFront - 0.95) / 0.06, 2.0)) * (1.0 - smoothstep(0.85, 1.0, uSwirlOpen));
     heat += front * (0.5 + swThick);
@@ -157,14 +194,23 @@ const GLOW = /* glsl */ `
     vec3 warm = vec3(0.13, 1.0, 0.09);
     vec3 hot = vec3(0.72, 1.0, 0.42);
     vec3 c = mix(mix(cool, warm, smoothstep(0.0, 0.45, heat)), hot, smoothstep(0.45, 1.5, heat));
-    vec3 light = c * (0.025 + 1.35 * heat);
-    // the throat between the arms, lit from further down
-    light += warm * exp(-d * d / 0.07) * 0.6 * (1.0 - 0.5 * swThick);
+    vec3 light = c * (0.02 + 1.1 * heat);
+    // the goo's glow is lit through its own relief: a fold's face toward the hot eye bright, its back in
+    // its own shadow, and a wet glint on each ridge that catches the eye's light toward the viewer
+    vec2 toEye = -swO / max(d, 1e-3);
+    vec3 L = normalize(vec3(toEye * 0.85, 0.55));
+    float lit = max(dot(swN, L), 0.0);
+    float shade = mix(0.18, 1.25, lit * lit);
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float glint = pow(max(dot(swN, H), 0.0), 90.0) * smoothstep(0.08, 0.5, swThick);
+    light = light * shade * mix(0.2, 1.0, smoothstep(0.04, 0.4, swThick)) + hot * glint * (0.6 + 1.6 * fall);
+    // the throat between the arms, dark, lit only from further down
+    light += warm * exp(-d * d / 0.018) * 0.16 * (1.0 - 0.7 * swThick);
     float peak = max(light.r, max(light.g, light.b));
     light *= 1.3 * (1.0 - exp(-peak / 1.3)) / max(peak, 1e-4);
-    // the light at the bottom: a point
-    float eye = d / 0.05;
-    light += vec3(0.8, 1.0, 0.58) * exp(-eye * eye) * 6.0;
+    // the light at the bottom: a small point, the goo turning round it still seen
+    float eye = d / 0.028;
+    light += vec3(0.8, 1.0, 0.58) * exp(-eye * eye) * 2.0;
     totalEmissiveRadiance = sw_palette(light) * uSwirlLight * swCover;
   }
 `;
@@ -194,8 +240,8 @@ export function createSwirlMaterial() {
     uSwirlOpen: { value: 1 },
     uSwirlHalf: { value: SWIRL_HALF },
     uSwirlTexel: { value: 1 / 512 },
-    uSwirlBump: { value: 0.006 },
-    uSwirlLight: { value: 1 },
+    uSwirlBump: { value: 0.014 },
+    uSwirlLight: { value: 0.85 },
     uSwirlT: { value: 0 },
     uBlue: { value: 0 },
   };

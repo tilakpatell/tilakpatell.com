@@ -170,7 +170,8 @@ try {
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
   });
   const summary = { scene, level: LEVEL, ship: SHIP, w: W, h: H, gpu, frames: ms.length, median: pct(0.5), p95: pct(0.95), worst: ms.at(-1) ?? null, over33: ms.filter((x) => x > 33.4).length };
-  if (timed) writeFileSync(`${prefix}-${scene}-${LEVEL}.json`, JSON.stringify({ ...summary, every: frames }, null, 1));
+  // (the summary, and only the frames over 33 ms: [ms since the start, the frame's ms])
+  if (timed) writeFileSync(`${prefix}-${scene}-${LEVEL}.json`, JSON.stringify({ ...summary, slow: frames.filter((f) => f[1] > 33.4) }, null, 1));
   console.log(JSON.stringify(summary));
 } finally {
   await browser.close();
