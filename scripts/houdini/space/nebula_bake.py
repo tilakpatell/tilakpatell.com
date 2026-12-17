@@ -249,7 +249,9 @@ float env = 1 - smooth(0.8, 0.98, edge);
 float torn = 0, amp = 1;
 vector p = @P * {5, 2.2, 5} + seed;
 for (int o = 0; o < 4; o++) { torn += amp * (noise(p) - 0.5) * 2; amp *= 0.55; p *= 2.07; }
-float foot = smooth(-0.95, -0.5, @P.y + 0.3 * torn);
+// (only at the box's floor: the columns grow out of one solid cloud that runs on
+// below them, and the cloud's own gas takes over where the brick ends)
+float foot = smooth(-1.0, -0.82, @P.y + 0.12 * torn);
 @dust = max(n, 0) * env * foot;
 @lit = lit;
 // the skin on the lit faces, and the faint streamers leaving it while the light still reaches them;

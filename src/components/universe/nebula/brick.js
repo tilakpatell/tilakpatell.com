@@ -33,6 +33,8 @@ export const BRICK_TUNE = Object.freeze([420, 170, 3, 1.85]);
 export const BRICK = /* glsl */ `
 // the cavity's glow against the skin's (a share of BRICK_TUNE's gas)
 const float BRICK_CAVITY = .03;
+// the oxygen halo off a lit face against the skin's
+const float BRICK_HALO = .004;
 bool nebBrickNear(highp sampler3D uShape, vec3 q) {
   if (any(greaterThan(abs(q), vec3(1.06)))) return false;
   vec4 s = textureLod(uShape, q * .5 + .5, 4.);
@@ -56,12 +58,21 @@ void nebBrickAt(highp sampler3D uShape, vec3 uShapeStar, vec4 uShapeTune, vec3 q
   // the solid dust, and the thin dust the solve left round it (s.g squared is its density)
   dust = uShapeTune.y * (solid * (.5 + .8 * s.g) + .22 * s.g * s.g * (1. - solid));
   vec3 oxygen = mix(c0, vec3(.037, .60, .88), .72);
-  vec3 hydrogen = mix(c1, vec3(.87, .096, .16), .5);
   vec3 sulphur = mix(c2, vec3(1., .57, .25), .72);
-  // the skin: dense hot gas (s.r cubed keeps the thin, bright front) where light still reaches
+  // the front, as Hubble's plate has it at 100%: a thin rim hard against the dust
+  // (dense hot gas: s.r cubed keeps only the thin front), in hydrogen's and
+  // sulphur's lines, then a broad glow in oxygen's teal falling away from the
+  // face over many times the rim's width (s.r, the thin gas the solve blew off
+  // it). Both only where the cluster's light still reaches: no halo on a shadowed side.
   float sunlit = smoothstep(.06, .5, s.b);
   float skin = 2. * s.r * s.r * s.r * sunlit * (1. - solid) * (.8 + .5 * grain.w);
-  glow = mix(sulphur * 1.25, hydrogen, .3) * skin * uShapeTune.x;
+  // (the gas leaves a lit face along the light, at right angles to it: rays, the
+  // grain drawn out along the cluster's axis and only below a voxel across it)
+  vec3 across = q - uShapeStar * dot(q, uShapeStar);
+  float ray = nurseryNoise(across * vox * .06 + seed.zxy).x;
+  float halo = s.r * sunlit * (1. - solid) * (.45 + 1.1 * ray * ray);
+  vec3 rim = mix(mix(c1, vec3(.80, .92, .38), .6), sulphur, .3);
+  glow = rim * skin * uShapeTune.x + mix(oxygen, vec3(.25, .80, .78), .35) * halo * BRICK_HALO * uShapeTune.x;
   // the cavity: the thin hot gas the solve left in the open, taken smooth (a coarse
   // mip, so no voxel or lump of it shows), glowing in oxygen's teal-green where the
   // cluster's light reaches it. It fills the space behind and between the columns,
