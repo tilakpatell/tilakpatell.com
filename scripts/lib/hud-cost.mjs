@@ -9,35 +9,71 @@ export const spread = (xs) => {
   if (!xs.length) return { n: 0, mean: 0, p50: 0, p95: 0, max: 0 };
   const s = [...xs].sort((a, b) => a - b);
   const at = (p) => s[Math.min(s.length - 1, Math.floor(p * s.length))];
-  return { n: s.length, mean: round(s.reduce((a, b) => a + b, 0) / s.length), p50: round(at(0.5)), p95: round(at(0.95)), max: round(s[s.length - 1]) };
+  return {
+    n: s.length,
+    mean: round(s.reduce((a, b) => a + b, 0) / s.length),
+    p50: round(at(0.5)),
+    p95: round(at(0.95)),
+    max: round(s[s.length - 1]),
+  };
 };
 
 // CDP's Performance.getMetrics, as a record
-export const metricsOf = (metrics) => Object.fromEntries(metrics.map((m) => [m.name, m.value]));
+export const metricsOf = (metrics) =>
+  Object.fromEntries(metrics.map((m) => [m.name, m.value]));
 
 // how far each counter grew between two readings; durations (seconds in CDP) in ms
 export const metricsDelta = (before, after, names) => {
   const a = metricsOf(before);
   const b = metricsOf(after);
-  return Object.fromEntries(names.map((n) => [n, round(((b[n] ?? 0) - (a[n] ?? 0)) * (/Duration$/.test(n) ? 1000 : 1))]));
+  return Object.fromEntries(
+    names.map((n) => [
+      n,
+      round(((b[n] ?? 0) - (a[n] ?? 0)) * (/Duration$/.test(n) ? 1000 : 1)),
+    ]),
+  );
 };
 
-export const perFrame = (totals, frames) => Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, frames > 0 ? round(v / frames, 4) : 0]));
+export const perFrame = (totals, frames) =>
+  Object.fromEntries(
+    Object.entries(totals).map(([k, v]) => [
+      k,
+      frames > 0 ? round(v / frames, 4) : 0,
+    ]),
+  );
 
 // what the HUD adds over the same scene without it, and its share of the whole
 export const shareOf = (withHud, without) => {
   const delta = Math.max(0, withHud - without);
-  return { with: round(withHud), without: round(without), delta: round(delta), share: withHud > 0 ? round(delta / withHud) : 0 };
+  return {
+    with: round(withHud),
+    without: round(without),
+    delta: round(delta),
+    share: withHud > 0 ? round(delta / withHud) : 0,
+  };
 };
 
 // a cost in ms as a share of a frame at 60 and at 120 a second
-export const frameShare = (ms) => ({ ms: round(ms), of60: round(ms / (1000 / 60)), of120: round(ms / (1000 / 120)) });
+export const frameShare = (ms) => ({
+  ms: round(ms),
+  of60: round(ms / (1000 / 60)),
+  of120: round(ms / (1000 / 120)),
+});
 
 // the renderer's own steps in a devtools.timeline trace, on one thread, in ms
-export const STEPS = ['UpdateLayoutTree', 'Layout', 'PrePaint', 'Paint', 'Layerize', 'Commit'];
+export const STEPS = [
+  "UpdateLayoutTree",
+  "Layout",
+  "PrePaint",
+  "Paint",
+  "Layerize",
+  "Commit",
+];
 export const traceTotals = (events, { pid, tid }) => {
   const out = Object.fromEntries(STEPS.map((s) => [s, 0]));
-  for (const e of events) if (e.ph === 'X' && e.pid === pid && e.tid === tid && e.name in out) out[e.name] += (e.dur ?? 0) / 1000;
+  for (const e of events)
+    if (e.ph === "X" && e.pid === pid && e.tid === tid && e.name in out)
+      out[e.name] += (e.dur ?? 0) / 1000;
   for (const s of STEPS) out[s] = round(out[s]);
   return out;
 };
@@ -48,26 +84,50 @@ export const writesByTarget = (records, frames) => {
   const by = new Map();
   let idle = 0;
   for (const r of records) {
-    const row = by.get(r.target) ?? { target: r.target, writes: 0, idle: 0, perFrame: 0, kinds: {} };
+    const row = by.get(r.target) ?? {
+      target: r.target,
+      writes: 0,
+      idle: 0,
+      perFrame: 0,
+      kinds: {},
+    };
     row.writes++;
-    const kind = r.type === 'attributes' ? r.name : r.type === 'characterData' ? 'text' : r.type;
+    const kind =
+      r.type === "attributes"
+        ? r.name
+        : r.type === "characterData"
+          ? "text"
+          : r.type;
     row.kinds[kind] = (row.kinds[kind] ?? 0) + 1;
-    if (r.type !== 'childList' && r.old === r.now) {
+    if (r.old === r.now) {
       row.idle++;
       idle++;
     }
     by.set(r.target, row);
   }
-  const rows = [...by.values()].map((r) => ({ ...r, perFrame: frames > 0 ? round(r.writes / frames) : 0 })).sort((a, b) => b.writes - a.writes);
-  return { perFrame: frames > 0 ? round(records.length / frames) : 0, idlePerFrame: frames > 0 ? round(idle / frames) : 0, rows };
+  const rows = [...by.values()]
+    .map((r) => ({ ...r, perFrame: frames > 0 ? round(r.writes / frames) : 0 }))
+    .sort((a, b) => b.writes - a.writes);
+  return {
+    perFrame: frames > 0 ? round(records.length / frames) : 0,
+    idlePerFrame: frames > 0 ? round(idle / frames) : 0,
+    rows,
+  };
 };
 
 // React's commits ({ t: ms, names: [the components that rendered] }) over a span of ms
 export const commitsBy = (commits, ms) => {
   const tally = new Map();
-  for (const c of commits) for (const n of c.names) tally.set(n, (tally.get(n) ?? 0) + 1);
-  const top = [...tally.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12);
-  return { commits: commits.length, perSecond: ms > 0 ? round(commits.length / (ms / 1000)) : 0, top };
+  for (const c of commits)
+    for (const n of c.names) tally.set(n, (tally.get(n) ?? 0) + 1);
+  const top = [...tally.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 12);
+  return {
+    commits: commits.length,
+    perSecond: ms > 0 ? round(commits.length / (ms / 1000)) : 0,
+    top,
+  };
 };
 
 // CDP's LayerTree, each layer marked `hud` when its node is in the HUD: how many, the HUD's memory (4 bytes a
@@ -75,8 +135,16 @@ export const commitsBy = (commits, ms) => {
 export const layersOf = (layers) => {
   const hud = layers.filter((l) => l.hud);
   const reasons = {};
-  for (const l of hud) for (const r of l.reasons ?? []) reasons[r] = (reasons[r] ?? 0) + 1;
-  return { all: layers.length, hud: hud.length, hudBytes: hud.filter((l) => l.drawsContent).reduce((a, l) => a + l.width * l.height * 4, 0), reasons };
+  for (const l of hud)
+    for (const r of l.reasons ?? []) reasons[r] = (reasons[r] ?? 0) + 1;
+  return {
+    all: layers.length,
+    hud: hud.length,
+    hudBytes: hud
+      .filter((l) => l.drawsContent)
+      .reduce((a, l) => a + l.width * l.height * 4, 0),
+    reasons,
+  };
 };
 
 // the HUD's parts by what each takes off a frame (ms), the largest first, those that take nothing left out
@@ -87,12 +155,112 @@ export const rankOffenders = (rows) =>
     .map((r, i) => ({ rank: i + 1, ...r }));
 
 // the counts a scene is held to; milliseconds only where the frame's time means something (a real GPU)
-export const COUNTS = ['commitsPerFrame', 'layoutsPerFrame', 'forcedLayouts', 'writesPerFrame', 'recalcElementsPerFrame'];
-const rowFor = (table, name) => (table.default ? { ...table.default, ...(table.scenes?.[name] ?? {}), ms: { ...(table.default.ms ?? {}), ...(table.scenes?.[name]?.ms ?? {}) } } : table);
+export const COUNTS = [
+  "commitsPerFrame",
+  "layoutsPerFrame",
+  "forcedLayouts",
+  "writesPerFrame",
+  "recalcElementsPerFrame",
+];
+const rowFor = (table, name) =>
+  table.default
+    ? {
+        ...table.default,
+        ...(table.scenes?.[name] ?? {}),
+        ms: {
+          ...(table.default.ms ?? {}),
+          ...(table.scenes?.[name]?.ms ?? {}),
+        },
+      }
+    : table;
 export const overBudget = (scene, table, { timing }) => {
   const row = rowFor(table, scene.name);
   const over = [];
-  for (const k of COUNTS) if (row[k] != null && scene[k] != null && scene[k] > row[k]) over.push({ scene: scene.name, what: k, is: scene[k], max: row[k] });
-  if (timing) for (const [k, max] of Object.entries(row.ms ?? {})) if (scene.ms?.[k] != null && scene.ms[k] > max) over.push({ scene: scene.name, what: `ms.${k}`, is: scene.ms[k], max });
+  for (const k of COUNTS)
+    if (row[k] != null && scene[k] != null && scene[k] > row[k])
+      over.push({ scene: scene.name, what: k, is: scene[k], max: row[k] });
+  if (timing)
+    for (const [k, max] of Object.entries(row.ms ?? {}))
+      if (scene.ms?.[k] != null && scene.ms[k] > max)
+        over.push({ scene: scene.name, what: `ms.${k}`, is: scene.ms[k], max });
   return over;
+};
+
+// a layout or a style pass run inside a script (a box read in the frame loop after a write): forced. Where each
+// was asked for, by the top of its stack (a path from the repository's root, its line 1-based, the function)
+const SCRIPT = new Set([
+  "FireAnimationFrame",
+  "FunctionCall",
+  "TimerFire",
+  "EventDispatch",
+  "EvaluateScript",
+  "v8.callFunction",
+  "RunMicrotasks",
+]);
+const placeOf = (frame) => {
+  if (!frame) return "unknown";
+  const path = String(frame.url ?? "")
+    .replace(/^[a-z]+:\/\/[^/]+\//, "")
+    .replace(/[?#].*$/, "");
+  return `${path}:${(frame.lineNumber ?? 0) + 1} ${frame.functionName || "(anonymous)"}`;
+};
+export const forcedOf = (events, { pid, tid }) => {
+  const mine = events.filter(
+    (e) => e.ph === "X" && e.pid === pid && e.tid === tid,
+  );
+  const scripts = mine.filter((e) => SCRIPT.has(e.name));
+  const inside = (e) =>
+    scripts.some(
+      (s) => e.ts >= s.ts && e.ts + (e.dur ?? 0) <= s.ts + (s.dur ?? 0),
+    );
+  const forced = mine.filter(
+    (e) => (e.name === "Layout" || e.name === "UpdateLayoutTree") && inside(e),
+  );
+  const where = new Map();
+  for (const e of forced) {
+    const k = placeOf(
+      e.args?.beginData?.stackTrace?.[0] ?? e.args?.data?.stackTrace?.[0],
+    );
+    where.set(k, (where.get(k) ?? 0) + 1);
+  }
+  return {
+    count: forced.length,
+    ms: round(forced.reduce((a, e) => a + (e.dur ?? 0) / 1000, 0)),
+    where: [...where.entries()]
+      .map(([at, count]) => ({ at, count }))
+      .sort((a, b) => b.count - a.count),
+  };
+};
+
+// the elements whose style was worked out again, over a trace (UpdateLayoutTree's elementCount)
+export const recalcElements = (events, { pid, tid }) =>
+  events
+    .filter(
+      (e) =>
+        e.ph === "X" &&
+        e.pid === pid &&
+        e.tid === tid &&
+        e.name === "UpdateLayoutTree",
+    )
+    .reduce(
+      (a, e) =>
+        a + (e.args?.elementCount ?? e.args?.beginData?.elementCount ?? 0),
+      0,
+    );
+
+// a line of a module as the dev server serves it (its imports rewritten, its indents tabs), back to the same words
+// in the file on disk: the nearest line with the same text, or the line itself when no line has it
+export const sourceLine = (served, source, line) => {
+  const norm = (s) => s.replace(/\s+/g, " ").trim();
+  const want = norm(served.split("\n")[line - 1] ?? "");
+  if (!want) return line;
+  let best = null;
+  source.split("\n").forEach((s, i) => {
+    if (
+      norm(s) === want &&
+      (best == null || Math.abs(i + 1 - line) < Math.abs(best - line))
+    )
+      best = i + 1;
+  });
+  return best ?? line;
 };
