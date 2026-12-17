@@ -33,7 +33,8 @@ const exe = process.env.CHROMIUM ?? '/opt/pw-browsers/chromium';
 const sizeOf = (s) => ({ touch: s.endsWith('t'), W: Number(s.replace('t', '').split('x')[0]), H: Number(s.replace('t', '').split('x')[1]) });
 
 // ── the plates: the flight's, from the universe map, the HUD taken off ──
-const HIDE = 'body *:not(canvas) { visibility: hidden !important; } canvas { visibility: visible !important; }';
+// (everything hidden but the renderer's own canvas, marked as the plate's: the old HUD's radar is a canvas too)
+const HIDE = 'body * { visibility: hidden !important; } canvas[data-plate] { visibility: visible !important; }';
 const plates = async () => {
   const { openUniverse } = await import('./lib/flight-open.mjs');
   mkdirSync(PLATES, { recursive: true });
@@ -55,6 +56,7 @@ const plates = async () => {
         const out = [];
         d.scene.traverse((o) => o.name?.startsWith('sight') && out.push(o));
         for (const o of out) o.removeFromParent();
+        d.renderer.domElement.dataset.plate = '';
         const ahead = (s, k, side = 0, up = 0) => ({ x: s.x - Math.sin(s.heading) * k + Math.cos(s.heading) * side, y: s.y + up, z: s.z - Math.cos(s.heading) * k - Math.sin(s.heading) * side });
         window.__plate = async (k, side, up, frames = 30) => {
           const h = d.hunters;
