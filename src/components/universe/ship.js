@@ -289,16 +289,16 @@ export function ceilingAt(x, z) {
 }
 // The band a point flies in: the height of its middle and how far it reaches above and below that. The flyable space
 // is the band's, not a slab's, so a system that is not laid in the map's plane can have one of its own (its plane's
-// tilt; the relayout's three-dimensional ceiling, docs/superpowers/left/real-galaxy/the-ecliptic-waits-on-a-ceiling-in-
-// three-dimensions.md). Today there is one band, the map's own: its middle the map's plane, its reach the ceiling.
+// tilt; the three-dimensional ceiling, docs/superpowers/landed/real-galaxy/2026-12-16-the-solar-system-at-the-
+// ecliptics-real-tilt.md): the map's own band, and the Solar System's along the ecliptic.
 // A band is { mid, half, up }: its middle plane's height straight over (x, z), how far it reaches either side of that
 // plane along its own up (a unit vector), and that up. The map's own band is level: up is the map's.
 //
 // ECLIPTIC_BAND (off): the Solar System's own band besides, along the ecliptic tilted onto the map (lib/space/
 // milkyway.js's eclipticToMap: its up is the ecliptic's north), through Earth and the Sun, as thick as deep space's
-// and as far out as SOLAR_REACH from the Sun. Where a point is in both, it flies in the one it has more room in; in
+// and as far out as SOLAR_REACH from the Sun, past the home system's edge. Where a point is in both, it flies in the one it has more room in; in
 // neither, the nearer one turns it back. It is switched on with the Solar System's tilt (step 3).
-export const ECLIPTIC_BAND = false;
+export const ECLIPTIC_BAND = true;
 const LEVEL = Object.freeze([0, 1, 0]);
 const ECLIPTIC_UP = Object.freeze(eclipticToMap([0, 1, 0]));
 export const SOLAR_REACH = orbitOf(31); // (past Neptune's orbit, 30 AU, on the law)
@@ -307,7 +307,10 @@ const levelBand = (x, z) => ({ mid: 0, half: ceilingAt(x, z), up: LEVEL });
 const eclipticBand = (x, z) => ({ mid: -(ECLIPTIC_UP[0] * x + ECLIPTIC_UP[2] * z) / ECLIPTIC_UP[1], half: DEEP.ceiling, up: ECLIPTIC_UP });
 export function bandAt(x, y, z, { ecliptic = ECLIPTIC_BAND, sun = SUN.at } = {}) {
   const level = levelBand(x, z);
-  if (!ecliptic || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
+  // (the home system keeps its own ceiling: the stations and Earth fly level, under SHIP.ceiling. Just past its edge
+  // the ecliptic's band, deep space's thickness round a middle that climbs 1.7 a unit toward the Sun, still crosses the
+  // map's own, so a ship steps from one into the other there)
+  if (!ecliptic || Math.hypot(x, y, z) < DEEP.system || Math.hypot(x - sun[0], y - sun[1], z - sun[2]) > SOLAR_REACH) return level;
   const tilted = eclipticBand(x, z);
   return roomIn(tilted, y) > roomIn(level, y) ? tilted : level;
 }
