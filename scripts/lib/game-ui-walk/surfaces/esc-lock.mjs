@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, Document */
 // Esc where the pointer is held: on foot, with the pointer locked (a click on the picture) and with it free, how many
 // presses of Esc to an open menu, how many to be back in the game, and which code eats each press. The page's
 // keydown listeners are wrapped before any code runs (`spyEscape`), so each Escape says which listener took it (called
