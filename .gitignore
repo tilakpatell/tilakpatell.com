@@ -158,6 +158,8 @@ scripts/twin-parity/out/
 /public/films/bf2017/tile-supremacy.webm
 /public/films/bf2017/tile-tutorials.webm
 /public/films/bf2017/tile-vs.webm
+# the explosion library's atlases (scripts/ships/blast-pack.mjs): on the bucket, their JSON in git
+/public/blasts/v1/*.webp
 /public/models/galaxy/arc170.glb
 /public/models/galaxy/awing.glb
 /public/models/galaxy/bf2017/clips-1p.glb
