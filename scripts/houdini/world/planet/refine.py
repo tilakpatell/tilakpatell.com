@@ -193,7 +193,10 @@ def main():
     inside = cheb < half - 0.5 * cell
     ring = (cheb > half + Rf["ringKm"][0] * 1000) & (cheb < half + Rf["ringKm"][1] * 1000)
     datum = float(np.median(h[idx[ring]]) - np.median(Rg.edge_heights()))
-    rh = Rg.height(x[inside], z[inside], cell) + datum
+    # one datum for the planet and the land lane's tiles (FINISH.md, "The sphere"): the whole planet is
+    # moved by -datum, so the region's heights go in as they are, radial metres over the 5,232.5 km sphere
+    h -= np.float32(datum)
+    rh = Rg.height(x[inside], z[inside], cell)
     corr_in = rh - h[idx[inside]]
     h[idx[inside]] = rh
     # carry the edge's difference out: each outside sample takes the inverse-square mean of the
@@ -231,7 +234,9 @@ def main():
     po = np.where(s_out > sea_m, 2, np.where((po == 2) & (s_out <= sea_m), 1, po)).astype(np.uint8)
     pr[idx[out_m]] = po
     seam = {
-        "datumM": round(datum, 2),
+        "datumM": 0.0,
+        "planetShiftM": round(-datum, 2),
+        "datumWhy": "the planet was moved by planetShiftM so its datum is the land lane's region datum: the region's heights go in unchanged (FINISH.md, The sphere)",
         "samplesInside": int(inside.sum()),
         "edgeDifferenceM": {"median": round(float(np.median(np.abs(corr_in))), 1), "p95": round(float(np.percentile(np.abs(corr_in), 95)), 1)},
     }
@@ -247,6 +252,10 @@ def main():
         "region": {"dir": str(Path(a.region).as_posix()), "centreLatDeg": reg["centreLatDeg"], "centreLonDeg": reg["centreLonDeg"],
                    "sizeM": Rg.size, **seam},
         "heightRangeM": [float(h.min()), float(h.max())],
+        "oldSeaLevelM": cmeta["oldSeaLevelM"] - datum, "laterSeaLevelM": cmeta["laterSeaLevelM"] - datum,
+        "sphere": {"radiusM": R, "anchorLatDeg": reg["centreLatDeg"], "anchorLonDeg": reg["centreLonDeg"],
+                   "chart": "the region and every land tile: azimuthal equidistant about the anchor, x east, z true north, metres of arc (geo.py; src/lib/land/flight/sphere.js chartOf)",
+                   "heights": "radial metres over the sphere of radiusM; the same datum as the land lane's region and tiles"},
         "seconds": round(time.time() - T0, 1),
     })
     from manifest import manifest
