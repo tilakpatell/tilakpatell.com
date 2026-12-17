@@ -130,7 +130,7 @@ def make(name, s, r, small=False, log=print):
 
     # each stone shrunk to its patch's cover; a convex top; its height a share of its width
     sr, sc_ = S[:, 0].astype(int) % N, S[:, 1].astype(int) % N
-    cov = np.clip(cover_f[sr, sc_] * rng.uniform(0.75, 1.15, n_s), 0.05, 0.99)    # gaps vary stone by stone
+    cov = np.clip(1 - (1 - cover_f[sr, sc_]) * rng.uniform(0.5, 1.5, n_s), 0.05, 0.995)    # gaps vary stone by stone, about the patch's
     gap = inr * (1 - np.sqrt(cov))
     gap = np.maximum(gap, inr - 0.5 * p['largestM'] / px)                  # none over the largest: those are placement's
     width = 2 * (inr - gap) * px                                             # metres, across
@@ -139,6 +139,7 @@ def make(name, s, r, small=False, log=print):
     tilt = rng.normal(0, 0.06, (n_s, 2)).astype(np.float32)
     u = np.clip((edge - gap[sid]) / np.maximum(inr - gap, 1.0)[sid], 0, 1)
     stone = u > 0
+    log(f'  cells shrunk: cover {float(stone.mean()):.2f}, by patch {[round(float(stone[patch == i].mean()), 2) for i in range(len(cls))]}, asked {[c["cover"] for c in cls]}')
     prof = 1 - (1 - u) ** rnd[sid]
     rr, cc = np.mgrid[0:N, 0:N]
     dr = wrapd(rr - S[sid, 0], N).astype(np.float32)
@@ -166,11 +167,11 @@ def make(name, s, r, small=False, log=print):
     log(f'  scans ({time.time() - t0:.0f}s)')
 
     # each stone meets the silt at its rim (its buried part is below), its top `above` over it
-    hs = silt + prof * above[sid] + (tilt[sid, 0] * dr + tilt[sid, 1] * dc) * px + skin_h * np.minimum(0.0006, above[sid] * 0.15) * prof
+    hs = silt + 0.0002 + prof * above[sid] + (tilt[sid, 0] * dr + tilt[sid, 1] * dc) * px + skin_h * np.minimum(0.0006, above[sid] * 0.15) * prof
     # fines banked at each stone's foot: full in the gaps, gone a little way up the stone
     # (uneven: a noise sets how much each gap holds, so no even ring outlines the stones)
     fill = np.clip(0.5 + 0.5 * lib.spectral(N, tile, 0.01, 0.2, 1.0, seed=41), 0, 1)
-    collar = np.clip(lib.blur(stone.astype(np.float32), 0.0015 / px) * 1.4, 0, 1) * p['collarM'] * fill * (1 - np.clip(prof * 3, 0, 1))
+    collar = np.clip(lib.blur(stone.astype(np.float32), 0.0015 / px) * 1.4, 0, 1) * p['collarM'] * fill * (~stone)              # only in the gaps: on a stone's rim it would bury it
     ground = silt + collar
     h = np.where(stone, np.maximum(hs, ground), ground).astype(np.float32)
     on_stone = stone & (hs > ground)

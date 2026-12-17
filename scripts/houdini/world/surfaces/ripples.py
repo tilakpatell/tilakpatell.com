@@ -166,7 +166,7 @@ def make(name, s, r, small=False, log=print):
         wk = np.exp(2.5 * w[k]) / wsum
         d = lib.read_scan(asset, 'disp', tpm, N)
         c = lib.read_scan(asset, 'diff', tpm, N)
-        gh += wk * lib.highpass(d, 2)                        # under a millimetre: grains, not the scan's clods and humps
+        gh += wk * lib.highpass(d, 1)                        # under half a millimetre: grains, not the scan's clods and humps
         cl = lib.luminance(c)
         gc += wk[..., None] * (lib.highpass(cl, 6) / (cl.mean() + 1e-6))[..., None]
     gh = gh / (gh.std() + 1e-9) * s['grainReliefM']           # grain relief, a fraction of a millimetre
@@ -179,6 +179,17 @@ def make(name, s, r, small=False, log=print):
     hv = np.clip(heavy * A.get('heavyCover', 0.0), 0, 1)[..., None]
     col = col * (1 - hv) + np.array(A['heavy'], np.float32)[None, None] * hv
     col = col * (1 + 0.55 * gc)                              # grain to grain, as the scans show it
+    # grain by grain: a texel (0.5 mm) holds a few grains of quartz, feldspar
+    # and dark lithics, so its colour scatters about the mean, with now and
+    # then a dark grain or a clear bright one: the salt and pepper of sand in
+    # every close photograph
+    gs = s.get('grainSpeckle', {'sigma': 0.16, 'dark': 0.03, 'darkTone': 0.45, 'bright': 0.02, 'brightTone': 1.35})
+    grng = np.random.default_rng(61)
+    sp = np.exp(gs['sigma'] * grng.standard_normal((N, N)).astype(np.float32))
+    u = grng.random((N, N), dtype=np.float32)
+    sp = np.where(u < gs['dark'], gs['darkTone'], np.where(u > 1 - gs['bright'], gs['brightTone'], sp)).astype(np.float32)
+    col = col * sp[..., None]
+    del sp, u
     hue = lib.spectral(N, tile, 0.3, tile, 1.2, seed=41)
     col = col * (1 + 0.04 * hue[..., None] * np.array([1.0, 0.6, 0.2], np.float32))
 
