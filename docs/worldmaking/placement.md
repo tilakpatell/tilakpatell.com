@@ -65,6 +65,24 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 
 **Cost** (the stand-in tile, the first apron, 90 m square, on the shared desktop): rockfall and laying for 400,000 blocks take 13 s; Bullet settles 584 blocks in 6 minutes at low priority (most of it the first twelve frames).
 
+## Washes
+
+**In:** a start point on the wash and a length; the land's `flow` (drainage) map and height; the recipe's `wash` block.
+
+**The line.** `channel.trace` walks down the drainage map cell by cell, each step to the lowest of the most-drained neighbours (the height blurred by a few metres, so the pits of a 1 m grid do not turn it back), and blurs the staircase into a course. `Channel` gives every point along it its distance s, the direction downstream, the left, and the curvature (positive turning left; the inside of a bend is where it points). The stand-in tile's washes are straight one-cell grooves, so `--meander WAVELENGTH AMPLITUDE` bends the line (real washes bend at 10 to 14 widths) and `--carve` cuts a flat-floored channel with soft banks, fading in and out at its ends. The land lane's tile has its own washes and needs neither.
+
+**The stones, by cause, in the order they are laid:**
+
+1. *Keystones*: the biggest stones a flood barely moves, near the thalweg (`across`), spaced by a gamma renewal process (`spacingM`, `spacingShape`), sizes by a power law. Each has 2 to 5 smaller stones lodged against its upstream side, shingled, their tops leaning upstream by `dipDeg` (imbrication).
+2. *Jams*: where the curvature passes `bendK`, boulders against the outer bank.
+3. *Bars*: on the inside of each bend (curvature over `bar.bendK`), cobbles packed to `cover`, log-normal sizes, imbricated, their long axes across the flow; thickest mid-bend, thinning to their edges.
+4. *The inner bend*: finer gravel at the bar's bank side.
+5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand; a few strays between.
+
+They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there (for the scour in front and the tail behind, in the contact map: to come).
+
+**Cost:** 60 m of wash, 93,517 stones (52,402 of 2 to 5 cm), laid in 2 s; 152 settled by Bullet in 3 s.
+
 ## Set into the ground
 
 A stone on the ground (its lowest point within `touchM` of the land) sinks by a share of its height that depends on what it lies on: `sand` in sand of `sandFullM` or more, `gravel`, `talus`, `soil`, `rock` on bare rock, blended by the land's masks, each stone spread by `spread` (log-normal). A stone resting on stones sinks as much as the most-sunk stone under it.

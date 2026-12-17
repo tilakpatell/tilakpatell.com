@@ -22,7 +22,8 @@ def read(path):
 
 def tonemap(px, key=0.18):
     lum = px @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    k = float(np.exp(np.mean(np.log(lum + 1e-4))))
+    lit = lum[lum > 1e-3]                       # leave out the empty sky, which a clay frame does not draw
+    k = float(np.exp(np.mean(np.log(lit + 1e-4)))) if lit.size else 1.0
     x = px * (key / max(k, 1e-6))
     a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14         # Narkowicz's fit of the ACES curve
     y = np.clip((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1)

@@ -52,6 +52,21 @@
     "bounce": 0.05,
     "frames": 72,
     "substeps": 10,
-    "dropM": 0.04
+    "dropM": 0.04,
+    "tiltSdDeg": 10,
+    "edgeShare": 0.0,
+    "sleepS": 0.5
+  },
+  "wash": {
+    "about": "A wash's stones (wash.py). Sizes are b axes in metres; cover is the share of the ground the stones hide; dips are the imbrication, the tilt a flood leaves a stone at, its top leaning upstream.",
+    "widthM": 9.0,
+    "depthM": 0.7,
+    "bankM": 1.8,
+    "keystone": {"spacingM": 7.0, "spacingShape": 1.6, "across": 0.25, "dmin": 0.35, "dmax": 1.3, "b": 2.2, "stoss": [2, 5], "stossShare": [0.35, 0.75], "dipDeg": 22, "tailHeights": 3.0},
+    "jam": {"bendK": 0.035, "count": [6, 14], "dmin": 0.3, "dmax": 1.1, "b": 2.0, "dipDeg": 25},
+    "bar": {"bendK": 0.012, "d50": 0.07, "sigma": 0.55, "dmin": 0.025, "dmax": 0.35, "cover": 0.6, "dipDeg": 15, "inner": [0.05, 0.48]},
+    "innerBend": {"d50": 0.025, "sigma": 0.4, "dmin": 0.012, "dmax": 0.08, "cover": 0.45, "inner": [0.3, 0.5]},
+    "bed": {"d50": 0.035, "sigma": 0.6, "dmin": 0.015, "dmax": 0.2, "cover": 0.2, "dipDeg": 12, "sheetCover": 0.55, "sheetLengthM": [2.0, 7.0], "sheetAspect": [0.15, 0.45], "sheetFining": 0.6, "strayCover": 0.02},
+    "simMinM": 0.25
   }
 }

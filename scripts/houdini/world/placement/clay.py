@@ -1,4 +1,4 @@
-"""A clay render of a placement: one grey for land and stones, a low sun and
+﻿"""A clay render of a placement: one grey for land and stones, a low sun and
 a sky, so only form and placement are judged (hython, Karma).
 
     hython clay.py TILE_DIR PLACED.usd OUT_DIR --box X0 Z0 SIZE
@@ -125,14 +125,14 @@ for p in ('/land', '/World'):
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
 # the sun and the sky
 sun = UsdLux.DistantLight.Define(stage, '/lights/sun')
-sun.CreateIntensityAttr(4.0)
+sun.CreateIntensityAttr(9.0)
 sun.CreateAngleAttr(0.53)
 sun.CreateColorAttr(Gf.Vec3f(1.0, 0.95, 0.88))
 xf = UsdGeom.Xformable(sun)
 xf.AddRotateYOp().Set(180.0 - v['az'])
 xf.AddRotateXOp().Set(-v['alt'])
 dome = UsdLux.DomeLight.Define(stage, '/lights/sky')
-dome.CreateIntensityAttr(0.6)
+dome.CreateIntensityAttr(0.35)
 dome.CreateColorAttr(Gf.Vec3f(0.62, 0.72, 0.9))
 def lookat(path, eye, look, focal, ortho=None):
     cam = UsdGeom.Camera.Define(stage, path)
