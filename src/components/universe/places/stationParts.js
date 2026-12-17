@@ -33,28 +33,16 @@ import * as units from './stationPartsUnits';
 
 export { LIGHT, PAINT };
 
-// A band of windows on a face x by y looking down +z: rows of panes between mullions under a dark
-// lintel, most lit, each its own warmth and none quite as bright as the next; a run of them dark.
-function trueWindows(h, w, hgt, { cols = 8, rows = 1, lit = 0.62, light = LIGHT.window, proud = 0.12 * metre(h) } = {}) {
+// A band of windows on a face w by hgt looking down +z: its rows a storey apart and its panes PART.windowBand's,
+// drawn as one quad of cells (`rows`, materials.js's RoomMaterial with cells: rows, not geometry), lit in runs, on a
+// dark ground under a sill. (cols, rows, lit: the old pane's; the cells are the part's, however big the face.)
+function trueWindows(h, w, hgt, { light = LIGHT.window, proud = 0.12 * metre(h) } = {}) {
   const m = metre(h);
-  const [cw, ch] = [w / cols, hgt / rows];
-  const mull = Math.min(0.34, Math.min(cw, ch) * 0.34);
+  const [cw, ch] = PART.windowBand.cell.map((v) => v * m);
+  const across = Math.max(1, Math.round(w / cw));
+  const up = Math.max(1, Math.round(hgt / ch));
   h.box('dark', [w + 0.3 * m, hgt + 0.3 * m, proud], { bevel: 0.03 * m, color: PAINT.dark });
-  let dark = 0;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      // (dark panes come in runs, as rooms do)
-      if (dark > 0) dark--;
-      else if (h.rand() > lit) dark = 1 + Math.floor(h.rand() * 3);
-      const on = dark === 0;
-      const k = 0.18 + h.rand() * h.rand() * 0.82;
-      const tone = h.rand() < 0.2 ? LIGHT.cool : light;
-      h.at([-w / 2 + cw * (i + 0.5), -hgt / 2 + ch * (j + 0.5), proud / 2 + 0.012 * m], null, (g) => {
-        // (a lit pane is a room seen into, drawn behind the glass: materials.js's RoomMaterial; a dark one, glass)
-        if (on) g.pane('room', cw - mull, ch - mull, { color: times(tone, k * 0.7) });
-        else g.box('pane', [cw - mull, ch - mull, 0.02 * m], { bevel: 0, color: [0.02, 0.025, 0.03] });
-      });
-    }
+  h.at([0, 0, proud / 2 + 0.012 * m], null, (g) => g.band('rows', w, hgt, { cell: [w / across, hgt / up], at: [Math.floor(h.rand() * 997), Math.floor(h.rand() * 997)], color: times(light, 0.7) }));
   // a sill proud of the band, to catch the star
   h.fine((f) => f.at([0, -hgt / 2 - 0.16 * m, proud / 2 + 0.06 * m], null, (q) => q.box('worn', [w + 0.5 * m, 0.14 * m, 0.2 * m], { bevel: 0.04 * m, color: PAINT.steel })));
 }
@@ -647,7 +635,28 @@ function trueDrumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white
 }
 
 // Windows round a drum at height y: `n` panes on its skin, in runs of lit and dark, as windows() lays them.
-export function windowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGHT.window, rows = 1 } = {}) {
+// Windows round a drum at height y, as rows of cells: the band `rows` panes of `hgt` high (in the old part's
+// units, the band it covered), its cells PART.windowBand's, a flat quad a few cells wide each step round.
+function trueWindowRing(h, r, y, { hgt = 0.7, light = LIGHT.window, rows = 1 } = {}) {
+  const m = metre(h);
+  const [cw, ch] = PART.windowBand.cell.map((v) => v * m);
+  const band = Math.max(ch, rows * (hgt + 0.25) - 0.25);
+  const up = Math.max(1, Math.round(band / ch));
+  const per = h.detail < 0.6 ? 4 : 2; // (cells a facet: a light cut's facets wider)
+  const n = Math.max(8, Math.round((TAU * r) / (cw * per)));
+  const fw = 2 * r * Math.sin(Math.PI / n);
+  const at = Math.floor(h.rand() * 997);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * TAU;
+    h.at([Math.sin(a) * r * Math.cos(Math.PI / n), y, Math.cos(a) * r * Math.cos(Math.PI / n)], [0, a, 0], (q) => q.band('rows', fw, band, { cell: [fw / per, band / up], at: [at + i * per, 0], color: times(light, 0.75) }));
+  }
+}
+
+export function windowRing(h, ...a) {
+  if (h.metric) return trueWindowRing(h, ...a);
+  return unitWindowRing(h, ...a);
+}
+function unitWindowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGHT.window, rows = 1 } = {}) {
   const w = (TAU * r) / n;
   let dark = 0;
   for (let j = 0; j < rows; j++)

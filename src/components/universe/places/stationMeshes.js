@@ -12,7 +12,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { GRIME, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { GRIME, RoomMaterial, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { PART } from './stationKitSizes';
 import { stone } from '../../../lib/three/stone';
 import { buildStation } from './stationPlans';
 
@@ -59,7 +60,9 @@ function rockGeometry(rocks, far, tile) {
 }
 
 export async function stationMeshes(model, { level = 'high', far = false, max = 8, renderer = null, materials = hullMaterials, build = buildStation } = {}) {
-  const [built, mats] = await Promise.all([build(model, { detail: far ? FAR : (DETAIL[level] ?? 1) }), materials({ renderer, level })]);
+  const [built, loaded] = await Promise.all([build(model, { detail: far ? FAR : (DETAIL[level] ?? 1) }), materials({ renderer, level })]);
+  // (a facade's window rows: a band of cells, each a pane on a room (lib/three/hull's RoomMaterial with cells))
+  const mats = { ...loaded, rows: loaded.rows ?? new RoomMaterial({ cells: { pane: PART.windowBand.pane, cell: PART.windowBand.cell, lit: 0.62 } }) };
   if (!built) return null;
   const meshes = [];
   let blink = null;

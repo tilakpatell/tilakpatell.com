@@ -123,20 +123,50 @@ float roomLight( vec3 tone ) {
   return mix( light, 0.4, far );
 }`;
 
+// A band's cells as panes (RoomMaterial's `cells`: { pane: [w, h], cell: [w, h], lit }, metres): each cell a pane
+// in its frame, lit in runs (`lit` of them) or dark glass, a lit one a room seen through it as a pane's, the band
+// its mean once a cell is under a few pixels. Built from ROOM_FRAG, which it leaves as it is.
+const cellsFrag = ({ pane, cell, lit }) => {
+  const f = (v) => v.toFixed(4);
+  const [px, py] = [pane[0] / cell[0], pane[1] / cell[1]];
+  const mean = lit * px * py * 0.4;
+  return ROOM_FRAG.replace('float roomLight( vec3 tone ) {', 'float roomPane( vec3 tone, vec2 vRoomUv ) {').replace(
+    '  vec3 d = vec3( dot( eye, t ), dot( eye, b ), min( dot( eye, n ), -0.05 ) );',
+    `  vec3 d = vec3( dot( eye, t ) * ${f(pane[1] / pane[0])}, dot( eye, b ), min( dot( eye, n ), -0.05 ) );`,
+  ) + `
+#define ROOM_CELLS
+float roomLight( vec3 tone ) {
+  vec2 id = floor( vRoomUv );
+  vec2 q = ( fract( vRoomUv ) - vec2( ${f((1 - px) / 2)}, ${f((1 - py) / 2)} ) ) / vec2( ${f(px)}, ${f(py)} );
+  float far = smoothstep( 0.12, 0.45, max( length( dFdx( vRoomUv ) ), length( dFdy( vRoomUv ) ) ) );
+  // (rooms come lit or dark in runs of a few along a row, as rooms do)
+  bool on = roomHash( vec2( floor( id.x / 3.0 ), id.y ) + 0.37 ) < ${f(lit)} && roomHash( id + 5.1 ) > 0.12;
+  float light = 0.0;
+  if ( q.x >= 0.0 && q.x <= 1.0 && q.y >= 0.0 && q.y <= 1.0 ) light = on ? roomPane( tone * ( 0.55 + 0.9 * roomHash( id + 9.7 ) ), vec2( id.x + q.x, q.y ) ) * ( 0.25 + 0.75 * roomHash( id + 2.3 ) ) : 0.02;
+  return mix( light, ${f(mean)}, far );
+}`;
+};
+
 export class RoomMaterial extends THREE.MeshBasicMaterial {
-  constructor(params = {}) {
-    super({ vertexColors: true, toneMapped: false, name: 'hull-room', ...params });
+  constructor({ cells = null, ...params } = {}) {
+    super({ vertexColors: true, toneMapped: false, name: cells ? 'hull-room-cells' : 'hull-room', ...params });
+    this.cells = cells;
+  }
+  copy(source) {
+    super.copy(source);
+    this.cells = source.cells ?? null;
+    return this;
   }
   onBeforeCompile(shader) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${ROOM_VERT}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vRoomUv = uv;\n  vRoomPos = mvPosition.xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <color_pars_fragment>', `#include <color_pars_fragment>${ROOM_FRAG}`)
+      .replace('#include <color_pars_fragment>', `#include <color_pars_fragment>${this.cells ? cellsFrag(this.cells) : ROOM_FRAG}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= roomLight( vColor.rgb );');
   }
   customProgramCacheKey() {
-    return 'hull-room';
+    return this.cells ? 'hull-room-cells' : 'hull-room';
   }
 }
 

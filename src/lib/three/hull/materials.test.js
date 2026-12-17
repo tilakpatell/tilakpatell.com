@@ -114,4 +114,19 @@ describe('the hull’s materials', () => {
     expect(Object.keys(g.attributes).sort()).toEqual(['color', 'normal', 'position', 'uv']);
     expect(g.boundingSphere.radius).toBeGreaterThan(0);
   });
+
+  it('keeps a pane’s room as it was without cells, and draws a band’s cells as panes with them', async () => {
+    const { createHash } = await import('node:crypto');
+    // (the room's fragment as main had it on 2026-12-17, before the cells: the gate's, wrecks' and mines' rooms)
+    expect(createHash('sha256').update(ROOM_FRAG).digest('hex')).toBe('ff00e43231b915aa45a8db528430fea2723f04d863d1b192b9214db42c85de00');
+    const plain = { vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <color_pars_fragment>\n#include <color_fragment>' };
+    new RoomMaterial().onBeforeCompile(plain);
+    expect(plain.fragmentShader).not.toContain('ROOM_CELLS');
+    const rows = new RoomMaterial({ cells: { pane: [2.6, 1.5], cell: [3.5, 3.5], lit: 0.62 } });
+    const shader = { vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <color_pars_fragment>\n#include <color_fragment>' };
+    rows.clone().onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('ROOM_CELLS');
+    expect(rows.clone().customProgramCacheKey()).toBe('hull-room-cells');
+    expect(new RoomMaterial().customProgramCacheKey()).toBe('hull-room');
+  });
 });
