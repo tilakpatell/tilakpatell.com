@@ -574,6 +574,11 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     // __universeDebug.gunner(kind, aim, { tail, pw, gw }); null leaves it; tail: a foe closing
     // from behind; pw and gw: who flies a cruiser and who's at its gun, 'rick' or 'morty')
     preview(kind, at = null, opts = null) {
+      // (the same ship again with an aim and nothing else: only the aim wanted, the turret slewing to it and the pilot flying on)
+      if (kind && preview?.kind === kind && at && !opts) {
+        want = { y: at.y ?? 0, p: at.p ?? 0 };
+        return;
+      }
       previewTail = Boolean(kind && opts?.tail);
       const pw = opts?.pw ?? null;
       const gw = opts?.gw ?? null;
@@ -583,7 +588,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
     },
-    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
+    debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot, pilot: solo ? { mode: solo.st.mode, x: solo.pose.x, y: solo.pose.y, z: solo.pose.z, heading: solo.pose.heading, pitch: solo.pose.pitch, bank: solo.pose.bank, speed: solo.pose.speed } : null }),
     dispose() {
       letGoPointer();
       dropStation();
