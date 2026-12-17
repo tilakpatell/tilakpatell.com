@@ -174,6 +174,16 @@ What it cannot fix: the grade raises the colour that is there. Where the materia
 
 Frames (960 x 540, morning, the scene's renders developed again): `renders/2026-12-17-<shot>-morning-land2-colour-film/frame-film.{png,jpg}` for walk, ground, wall, over and far; before: the scene's `renders/2026-12-17-<shot>-morning-land2-colour/frame.jpg`.
 
+**Changed the same evening.** The research (`sources/light-and-colour.json`) measured the real ground at the filming places as more saturated (0.5 to 0.9) than the films show (0.04 to 0.29): the films' grades take colour out. So the colour belongs in the materials, and the film look's chroma came down to ×1.8; the toe and shoulder stay.
+
+## Sky `v003`: the sourced suns and a sunset that reads as one (17 December)
+
+- The two suns as sourced (see "What goes in"), the measured ground albedo, and AERONET's dust. Solved with `make_sky.py` (2.5 min a setting on four threads), the air tables again (15 tables, 7 min), the sand again (its colour follows the ground's albedo). The shade maps are v002's: Tatoo I's path did not change.
+- Level light: morning 31.3 klux (suns 19.3), noon 101 klux (82.6), sunset 3.3 klux (the suns 0.25). At sunset the suns' beams are red (Tatoo I G/R 0.49, B/R 0.07 at 4°; Tatoo II 0.36 and 0.005 at 2.3°), the sky toward them warm and away from them blue.
+- **The sunset exposure.** The incident meter at sunset reads almost only the sky, so a metered frame looks like an overcast day: the owner's "walk_sunset doesn't read as sunset". `sky.json`'s `camera.meterEvComp` gives each setting a compensation (sunset −1.5 stops, ours), which `publish.py` copies into each `suns.json` and `camera.meter_lux` applies. `camera.develop_frame(rgb, suns, lit)` is the one call for a frame.
+- The test's sky colour bound changed with the dust: Earth's sky light is B/R 1.24 under the measured, blue-absorbing dust (the research's own model gives 1.1 at AOD 0.12).
+- Frames, 960 x 540: `renders/2026-12-17-{walk,over}-{sunset,morning}-sky3/frame.{png,jpg}`. Before: the scene's `renders/2026-12-17-full-walk_sunset/` and `renders/2026-12-17-walk-sunset-film/` (the old K star; the floor read green-cyan because a sky solved over the old pale ground lit it).
+
 ## Land version 2 (sky `v002`, 17 December)
 
 What went in: `land/mouth-v2` (the floor lifted so it drains out of the mouth), the scene's v2 cameras (`stage/v2/cameras.usda`, the same eye and look as `recipes/tatooine/stage.json`, stood on the new heights), `planet/wind.json` version 2, and the surfaces lane's v2 ground patches (`surfaces/ground-v2/<shot>`).
