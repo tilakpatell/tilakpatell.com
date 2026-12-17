@@ -109,6 +109,8 @@ function filmer(page, plan, tag) {
     const out = { id, file: nth ? `${id}-${nth + 1}` : id, title, hand, how, start, span, fps, frames, presses, clips: await page.evaluate((t) => window.__pathProbe.clips(t), frames[0]?.t ?? 0) };
     strips.push(out);
     await sheet(page, plan, tag, out, shots);
+    // (written after every strip: a page that crashes later keeps what was filmed)
+    writeFileSync(join(plan.out, `${tag}.partial.json`), JSON.stringify(strips.map((x) => ({ ...measure(x), title: x.title, sheet: x.sheet, worst: x.worst })), null, 1));
     console.log(`filmed ${id} · ${title} · ${frames.length} frames · phases ${[...new Set(frames.map((f) => f.phase))].join(",")} · body in ${frames.filter((f) => f.body).length}`);
     return out;
   };
