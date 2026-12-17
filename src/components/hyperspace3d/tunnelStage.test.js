@@ -2,50 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../lib/device', () => ({ device: () => ({ detail: 'low' }) }));
 
-const { ARRIVE, BEATS, BLUE_SIZE, beatOf, blueTunnel, jumpBeat, onJumpBeat, setJumpBeat, tunnelLight } = await import('./tunnelStage');
-const { T } = await import('./timeline');
+const { BLUE_SIZE, TUNNELS, blueTunnel, tunnelLight, tunnelMaker, warmTunnel } = await import('./tunnelStage');
 const { BAKE } = await import('./tunnelVolume');
 const { TUNNEL_LOOK } = await import('./tunnel');
-
-describe('a tunnel handed to the stage: the five beats', () => {
-  it('runs open, in, inside, out, arrive, in that order, each from 0 to 1', () => {
-    expect(BEATS).toEqual(['open', 'in', 'inside', 'out', 'arrive']);
-    let last = -1;
-    for (let t = 0; t <= T.end + ARRIVE; t += 10) {
-      const { beat, into, progress } = beatOf(t);
-      const i = BEATS.indexOf(beat);
-      expect(i).toBeGreaterThanOrEqual(last);
-      last = i;
-      expect(into).toBeGreaterThanOrEqual(0);
-      expect(into).toBeLessThanOrEqual(1);
-      expect(progress).toBeGreaterThanOrEqual(0);
-      expect(progress).toBeLessThanOrEqual(1);
-    }
-    expect(last).toBe(BEATS.length - 1);
-  });
-  it('goes in at the jump, is inside from the flash, out as the far end opens, arrives as the tunnel ends', () => {
-    expect(beatOf(T.jump - 1).beat).toBe('open');
-    expect(beatOf(T.jump).beat).toBe('in');
-    expect(beatOf(T.flash).beat).toBe('inside');
-    expect(beatOf(T.tunnel).beat).toBe('out');
-    expect(beatOf(T.end).beat).toBe('arrive');
-    expect(beatOf(T.end + ARRIVE + 500)).toEqual({ beat: 'arrive', into: 1, progress: 1 });
-    expect(beatOf((T.flash + T.tunnel) / 2).into).toBeCloseTo(0.5, 6);
-  });
-  it('tells whoever listens, once a change, and takes them off again', () => {
-    const heard = [];
-    const off = onJumpBeat((b) => heard.push(b?.beat ?? null));
-    setJumpBeat(beatOf(0));
-    setJumpBeat(beatOf(10));
-    setJumpBeat(beatOf(T.jump));
-    setJumpBeat(null);
-    off();
-    setJumpBeat(beatOf(T.flash));
-    expect(heard).toEqual(['open', 'in', null]);
-    expect(jumpBeat()?.beat).toBe('inside');
-    setJumpBeat(null);
-  });
-});
 
 describe('the blue tunnel, in metres', () => {
   it('is the bake in tube radii of BLUE_SIZE.unit metres: its walls, its loop, its speed', () => {
@@ -95,5 +54,16 @@ describe('the blue tunnel, as the stage takes it', () => {
     tunnel.dispose();
     tunnel.dispose();
     expect(disposed).toHaveLength(1);
+  });
+});
+
+describe('a tunnel asked for by name', () => {
+  it('has the blue one here from the start, and draws it for a name it does not know', async () => {
+    expect(Object.keys(TUNNELS)).toContain('hyperspace');
+    expect(tunnelMaker('hyperspace')).toBe(blueTunnel);
+    expect(tunnelMaker(undefined)).toBe(blueTunnel);
+    expect(tunnelMaker('nonsense')).toBe(null);
+    expect(await warmTunnel('nonsense')).toBe(null);
+    expect(await warmTunnel('hyperspace')).toBe(blueTunnel);
   });
 });

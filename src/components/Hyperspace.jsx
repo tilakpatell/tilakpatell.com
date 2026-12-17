@@ -41,7 +41,7 @@ import { fitJump, refit } from './jumps/fit';
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (t) => Math.max(0, Math.min(1, t));
 
-export default function Hyperspace({ onPeak, onDone, onExit, sound = false, entry = false, from = 0, ride = null }) {
+export default function Hyperspace({ onPeak, onDone, onExit, sound = false, entry = false, from = 0, ride = null, tunnel = null, seed = 0 }) {
   const three = use3D();
   // chosen once, as the jump starts: 3D only if its scene is already here
   const [scene, setScene] = useState(() => (three.on && !prefersReducedMotion() ? jumpScene() : null));
@@ -102,7 +102,7 @@ export default function Hyperspace({ onPeak, onDone, onExit, sound = false, entr
     };
   }, [sound, entry, from]);
 
-  if (scene) return <Hyperspace3D scene={scene} entry={entry} from={from} ride={entry ? null : ride} onPeak={peak} onExit={exit} onDone={done} onFail={fail} />;
+  if (scene) return <Hyperspace3D scene={scene} entry={entry} from={from} ride={entry ? null : ride} tunnel={entry ? null : tunnel} seed={seed} onPeak={peak} onExit={exit} onDone={done} onFail={fail} />;
   return <Hyperspace2D entry={entry} from={from} onPeak={peak} onExit={exit} onDone={done} />;
 }
 

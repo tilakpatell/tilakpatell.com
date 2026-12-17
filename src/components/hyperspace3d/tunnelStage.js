@@ -26,41 +26,22 @@
 // jumpBeat(), onJumpBeat(fn) → undo, setJumpBeat(b): the running jump's beat, for the page
 //   (the stage says it each frame; null between jumps), as jumpCover is said
 //
+// A jump asks for its tunnel by name (scene.js's run({ tunnel, seed })), one of TUNNELS, each a
+// maker fetched ahead: warmTunnel(name) → a promise of the maker (or null), as a page warms its
+// jump; tunnelMaker(name) → the maker if it is here, else null, and the stage draws the blue
+// one (nothing is fetched or linked at the jump). One line a builder in TUNNELS.
 // blueTunnel({ level, seed, load }) → today's blue hyperspace as such a tunnel: tunnel.js's
 //   program and tunnelVolume.js's cube (`load`, its loader: tests give their own)
 // BLUE_SIZE: its size in metres, and why
 
-import { T, clamp } from './timeline';
+import { clamp } from './timeline';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { BAKE, loadTunnelVolume } from './tunnelVolume';
 import { WALL_PASS, heartFlicker, wallPass } from './ridePicture';
 import * as THREE from 'three';
 
-export const BEATS = Object.freeze(['open', 'in', 'inside', 'out', 'arrive']);
-export const ARRIVE = 600; // ms after the tunnel's end: the door shut behind, its light gone off the hull
-
-const EDGES = [0, T.jump, T.flash, T.tunnel, T.end, T.end + ARRIVE];
-
-export function beatOf(t) {
-  const at = Math.max(0, Number(t) || 0);
-  let i = BEATS.length - 1;
-  while (i > 0 && at < EDGES[i]) i--;
-  return { beat: BEATS[i], into: clamp((at - EDGES[i]) / (EDGES[i + 1] - EDGES[i])), progress: clamp(at / EDGES[BEATS.length]) };
-}
-
-let now = null;
-const hearing = new Set();
-export const jumpBeat = () => now;
-export function onJumpBeat(fn) {
-  hearing.add(fn);
-  return () => hearing.delete(fn);
-}
-// (each frame's; the listeners hear a new beat only, the number goes on in jumpBeat())
-export function setJumpBeat(b) {
-  const was = now?.beat ?? null;
-  now = b ? { beat: b.beat, into: b.into, progress: b.progress } : null;
-  if ((now?.beat ?? null) !== was) for (const fn of [...hearing]) fn(now);
-}
+// (the beats are beats.js's, from main: re-exported here, where a tunnel's maker looks)
+export { ARRIVE, BEATS, beatOf, jumpBeat, onJumpBeat, setJumpBeat } from './beats';
 
 // The blue tunnel's size. The bake is in tube radii (hyperspace_bake.py); one is 100 m, so its
 // clear core is 50 m round the ship and its gas 50 to 120 m out. Chosen so the ships are their
@@ -121,3 +102,25 @@ export function blueTunnel({ level, seed = 0, look = TUNNEL_LOOK, load = loadTun
     },
   };
 }
+
+// The tunnels by name: one line a builder (Rick's, `rick`, and the RV's, `rv`, to come from the
+// portals builder: `rick: () => import('./rickTunnel').then((m) => m.rickTunnel),`)
+export const TUNNELS = Object.freeze({
+  hyperspace: () => Promise.resolve(blueTunnel),
+});
+
+const makers = new Map([['hyperspace', blueTunnel]]);
+
+export function warmTunnel(name) {
+  if (makers.has(name)) return Promise.resolve(makers.get(name));
+  const fetch = TUNNELS[name];
+  if (!fetch) return Promise.resolve(null);
+  return fetch()
+    .then((make) => {
+      if (typeof make === 'function') makers.set(name, make);
+      return makers.get(name) ?? null;
+    })
+    .catch(() => null);
+}
+
+export const tunnelMaker = (name) => makers.get(name ?? 'hyperspace') ?? null;

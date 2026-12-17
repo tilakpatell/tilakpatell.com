@@ -40,12 +40,13 @@ import * as THREE from 'three';
 import { createRenderer, maxRatio, precompile } from '../../lib/three/renderer';
 import { uploadSlices, warmDraw } from '../../lib/three/gpuWork';
 import { setScreenCover, setScreenOpaque } from '../../lib/screenCover';
-import { holdsSharp } from '../../lib/device';
+import { device, holdsSharp } from '../../lib/device';
 import { jumpShip } from '../../lib/jumpShip';
 import { emerge, expectEmerge } from '../../lib/emerge';
 import { rideShip } from './rideShip';
 import { ridePicture } from './ridePicture';
-import { beatOf, blueTunnel, setJumpBeat } from './tunnelStage';
+import { blueTunnel, tunnelMaker } from './tunnelStage';
+import { beatOf, setJumpBeat } from './beats';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_LOOK } from './tunnel';
 import { isCrossing } from './crossing';
@@ -464,7 +465,7 @@ export function run(options) {
   }
 }
 
-function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onDone, onFail, uncover }) {
+function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName = null, seed = 0, onPeak, onExit, onDone, onFail, uncover }) {
   const riding = !entry && Boolean(ride);
   const crossing = riding && isCrossing(ride.look) ? ride.look : null;
   const lookName = crossing ?? 'hyper';
@@ -482,6 +483,13 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   document.body.appendChild(canvas);
   // (a crossing, long, steps its sharpness down while its frames run slow:
   // pace.js; not on a device that keeps its sharpness, High and Ultra)
+  // the tunnel the jump asked for by name (tunnelStage.js's TUNNELS), if it is here, in its own
+  // pass in place of the blue one; else the stage's own blue hyperspace (`hyper`)
+  const make = !entry && tunnelName && tunnelName !== 'hyperspace' ? tunnelMaker(tunnelName) : null;
+  const own = make ? make({ level: device().detail, seed, view }) : null;
+  const ownPass = own ? screenPass(own.frag, own.uniforms, over, -1) : null;
+  if (ownPass) scene.add(ownPass);
+  const way = own ?? hyper;
   const pace = createPace(gl.ratio, { on: Boolean(crossing) && !holdsSharp() });
   // (a crossing’s traffic comes from further off: crossing.js’s FAR)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
@@ -669,8 +677,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       starU.uFade.value *= h;
       glowU.uGlow.value *= h;
     }
-    hyper.update({ clock, amount, hole: !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0 });
-    setJumpBeat(beatOf(t)); // (the page's word for where the jump is: tunnelStage.js)
+    way.update({ clock, amount, hole: !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0 });
+    setJumpBeat(beatOf(t)); // (the page's word for where the jump is: beats.js)
     // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
     // in their place keeps them hidden throughout; linked before the first frame all the same)
     if (!cross || cross.hyper) {
@@ -678,7 +686,8 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       flash.visible = on.flash;
       glow.visible = on.glow;
       stars.visible = on.streaks;
-      tunnel.visible = on.tunnel;
+      tunnel.visible = on.tunnel && !own;
+      if (ownPass) ownPass.visible = on.tunnel;
     }
     // (through a portal, its picture covers what it covers: the canvas under it clear)
     ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
@@ -695,7 +704,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
       picture.follow(focus, { value: 0, now });
       if (!cross && ship?.key) {
         // (the tunnel's light on it, at the level the picture set the key: tunnelStage.js)
-        ship.lightBy?.(hyper.light(clock, 1), ship.key.intensity);
+        ship.lightBy?.(way.light(clock, 1), ship.key.intensity);
       }
     }
     // (the ship last, over all)
@@ -765,6 +774,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     setScreenOpaque(cover, false);
     canvas.style.backdropFilter = backdrop = '';
     setJumpBeat(null);
+    own?.dispose(); // (its pass is the jump's own, freed with the rest below)
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     letRideGo?.();
