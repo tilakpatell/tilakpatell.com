@@ -511,6 +511,43 @@ def write_proxy(path, name, hull):
     st.GetRootLayer().Save()
 
 
+def surface_colours(fam, shared):
+    """One colour for each bed, the surfaces lane's: when it has published the
+    family's bed (`look.surface`), its fresh and weathered albedo and its
+    roughness replace the recipe's own."""
+    look = fam["look"]
+    name = look.get("surface")
+    path = os.path.join(shared, "surfaces", name or "", "surface.json")
+    if not name or not os.path.exists(path):
+        log(f"{fam['name']}: the recipe's own colours (no surface published for it)")
+        return
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+
+    def find(o):
+        if isinstance(o, dict):
+            if isinstance(o.get("albedo"), dict) and "fresh" in o["albedo"] and "weathered" in o["albedo"]:
+                return o
+            for v in o.values():
+                r = find(v)
+                if r:
+                    return r
+        return None
+
+    s = find(doc)
+    if not s:
+        log(f"{fam['name']}: {path} has no fresh and weathered albedo; the recipe's own colours")
+        return
+    alb = s["albedo"]
+    look["fresh"] = alb["fresh"]
+    look["old"] = alb["weathered"]
+    if "sandInJoints" in alb:
+        look["dust"] = alb["sandInJoints"]
+    if isinstance(s.get("roughness"), list):
+        look["rough"] = s["roughness"]
+    log(f"{fam['name']}: colours from surfaces/{name} (fresh {alb['fresh']}, weathered {alb['weathered']})")
+
+
 def main():
     a = parse()
     with open(a.recipe) as f:
@@ -518,6 +555,7 @@ def main():
     with open(os.path.join(a.work, "meta.json")) as f:
         meta = json.load(f)
     fam = next(f for f in recipe["rocks"]["families"] if f["name"] == meta["family"])
+    surface_colours(fam, recipe["shared"])
     name = meta["name"]
     big = max(meta["size"])
     res = a.res or (recipe["maps"]["walk"] if big >= 0.8 else recipe["maps"]["prop"] if big >= 0.15 else recipe["maps"]["small"])

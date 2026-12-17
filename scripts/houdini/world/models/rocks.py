@@ -471,21 +471,70 @@ def write_usd(g, path):
         a.Set(Vt.FloatArray.FromNumpy(np.asarray(g.pointFloatAttribValues(name), dtype=np.float32)))
     stage.GetRootLayer().Save()
 
+def rest_down(P, rng, coarse=3000, fine=600):
+    """The way down a piece comes to rest: the unit direction d (in its own
+    frame, about its centre) for which its centre stands lowest over its
+    support, min over d of max(P . d). That is the bottom of its potential:
+    a fallen block lies on a broad face, never on a point."""
+    import numpy as np
+
+    def best(D):
+        h = np.empty(len(D))
+        for i in range(0, len(D), 256):
+            h[i:i + 256] = (P @ D[i:i + 256].T).max(axis=0)
+        k = int(np.argmin(h))
+        return D[k], h[k]
+
+    D = rng_normal(rng, (coarse, 3))
+    D /= np.linalg.norm(D, axis=1, keepdims=True)
+    d, h = best(D)
+    for spread in (0.12, 0.03):  # refine round the best, about 7 then 2 degrees
+        D = d + spread * rng_normal(rng, (fine, 3))
+        D /= np.linalg.norm(D, axis=1, keepdims=True)
+        d2, h2 = best(np.vstack([D, d[None]]))
+        if h2 <= h:
+            d, h = d2, h2
+    return d
+
+
+def rng_normal(rng, shape):
+    import numpy as np
+    return np.random.default_rng(rng.randrange(1 << 30)).standard_normal(shape)
+
+
+def rotation_to(a, b):
+    """The rotation (3x3, row-vector convention: p' = p @ R) that turns unit a onto unit b."""
+    import numpy as np
+    v = np.cross(a, b)
+    c = float(np.dot(a, b))
+    if np.linalg.norm(v) < 1e-9:
+        return np.eye(3) if c > 0 else np.diag([1.0, -1.0, -1.0]) if abs(a[0]) < 0.9 else np.diag([-1.0, -1.0, 1.0])
+    vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    M = np.eye(3) + vx + vx @ vx / (1 + c)  # column convention: b = M @ a
+    return M.T
+
+
 def rest(g, rng):
-    """Turn a piece to lie as a fallen one does: on its broadest face, its
-    longest side level, tipped a few degrees, at a random heading."""
+    """Turn a piece to lie as a fallen one does: on the face where its centre
+    stands lowest, its long side along x, at one of two headings."""
     import numpy as np
     P = np.asarray(g.pointFloatAttribValues("P"), dtype=np.float64).reshape(-1, 3)
     c = P.mean(axis=0)
-    w, v = np.linalg.eigh(np.cov((P - c).T))
-    long_, mid, short = v[:, 2], v[:, 1], v[:, 0]
-    if np.linalg.det(np.stack([long_, short, mid])) < 0:
-        mid = -mid
+    Q = P - c
+    if len(Q) > 20000:
+        Q = Q[np.random.default_rng(1).choice(len(Q), 20000, replace=False)]
+    d = rest_down(Q, rng)
+    R1 = rotation_to(d, np.array([0.0, -1.0, 0.0]))
+    S = Q @ R1
+    # the long side along x: the main axis of the footprint
+    w, v = np.linalg.eigh(np.cov(S[:, [0, 2]].T))
+    ax = v[:, 1]
+    ang = math.atan2(ax[1], ax[0]) + (math.pi if rng.random() < 0.5 else 0.0)
+    ca, sa = math.cos(ang), math.sin(ang)
+    R2 = np.array([[ca, 0, -sa], [0, 1, 0], [sa, 0, ca]])  # about y, row convention
     R = np.eye(4)
-    R[:3, :3] = np.stack([long_, short, mid], axis=0).T  # columns: where x, y, z go from
-    tilt = hou.hmath.buildRotate(rng.uniform(-6, 6), rng.uniform(0, 360), rng.uniform(-6, 6))
-    m = hou.Matrix4(R.tolist()) * tilt
-    g.transform(hou.hmath.buildTranslate(*(-c)) * m)
+    R[:3, :3] = R1 @ R2
+    g.transform(hou.hmath.buildTranslate(*(-c)) * hou.Matrix4(R.tolist()))
 
 
 def write_piece(mark, out_dir, meta, rng):

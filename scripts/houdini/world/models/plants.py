@@ -178,28 +178,76 @@ def plant_material(name, look, part):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
-    b = nt.nodes["Principled BSDF"]
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    # fibres run along the stem (v of the UVs)
-    mp.inputs["Scale"].default_value = (60.0, 3.0, 60.0) if part == "wood" else (20.0, 20.0, 20.0)
-    nt.links.new(tc.outputs["UV"] if part == "wood" else tc.outputs["Object"], mp.inputs["Vector"])
-    nt.links.new(mp.outputs["Vector"], noise.inputs["Vector"])
-    noise.inputs["Detail"].default_value = 12.0
-    noise.inputs["Roughness"].default_value = 0.7
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    N, L = nt.nodes, nt.links
+    b = N["Principled BSDF"]
+    tc = N.new("ShaderNodeTexCoord")
+
+    def node(kind, **inputs):
+        n = N.new(kind)
+        for k, v in inputs.items():
+            n.inputs[k].default_value = v
+        return n
+
+    def mix(fac, a, c, blend="MIX"):
+        n = N.new("ShaderNodeMix")
+        n.data_type = "RGBA"
+        n.blend_type = blend
+        for sock, v in ((n.inputs["Factor"], fac), (n.inputs[6], a), (n.inputs[7], c)):
+            if isinstance(v, bpy.types.NodeSocket):
+                L.new(v, sock)
+            else:
+                sock.default_value = v if not isinstance(v, (list, tuple)) or len(v) == 4 else tuple(v) + (1.0,)
+        return n.outputs[2]
+
     cols = look[part]
+    if part == "wood":
+        # bark: fibres along the stem (v of the UVs), split by fine fissures
+        mp = node("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = (1.0, 0.08, 1.0)
+        L.new(tc.outputs["UV"], mp.inputs["Vector"])
+        fib = node("ShaderNodeTexNoise", Scale=40.0, Detail=10.0, Roughness=0.75)
+        L.new(mp.outputs["Vector"], fib.inputs["Vector"])
+        fis = node("ShaderNodeTexVoronoi", Scale=55.0)
+        fis.feature = "DISTANCE_TO_EDGE"
+        L.new(mp.outputs["Vector"], fis.inputs["Vector"])
+        grain = fib.outputs["Fac"]
+        crack = N.new("ShaderNodeMapRange")
+        L.new(fis.outputs["Distance"], crack.inputs["Value"])
+        crack.inputs["From Min"].default_value, crack.inputs["From Max"].default_value = 0.0, 0.08
+        height = crack.outputs["Result"]
+    else:
+        grain_n = node("ShaderNodeTexNoise", Scale=25.0, Detail=8.0, Roughness=0.6)
+        L.new(tc.outputs["Object"], grain_n.inputs["Vector"])
+        grain = grain_n.outputs["Fac"]
+        height = grain
+    ramp = N.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.3, 0.7
     ramp.color_ramp.elements[0].color = tuple(cols[0]) + (1,)
     ramp.color_ramp.elements[1].color = tuple(cols[1]) + (1,)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    L.new(grain, ramp.inputs["Fac"])
+    col = ramp.outputs["Color"]
+    # patches over the whole plant: older wood, a drier stem
+    patch = node("ShaderNodeTexNoise", Scale=4.0, Detail=3.0)
+    L.new(tc.outputs["Object"], patch.inputs["Vector"])
+    col = mix(patch.outputs["Fac"], col, mix(0.5, col, (0.5, 0.5, 0.5, 1), "MULTIPLY"), "MIX")
+    if part == "wood":
+        col = mix(height, (0.08, 0.06, 0.05, 1), col)  # the fissures dark
+    # crotches and the inside of the cushion are dark; tops carry dust
+    ao = N.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value = 0.05
+    col = mix(ao.outputs["AO"], mix(1.0, col, (0.45, 0.42, 0.38, 1), "MULTIPLY"), col)
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], sep.inputs[0])
+    up = N.new("ShaderNodeMapRange")
+    L.new(sep.outputs["Z"], up.inputs["Value"])
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = 0.35, 0.95
+    up.inputs["To Max"].default_value = look.get("dust", 0.45)
+    col = mix(up.outputs["Result"], col, (0.55, 0.45, 0.34, 1))
+    L.new(col, b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = look.get("rough", 0.8)
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Distance"].default_value = 0.0006
-    bump.inputs["Strength"].default_value = 0.6
-    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    bump = node("ShaderNodeBump", Distance=0.0004, Strength=0.8)
+    L.new(height, bump.inputs["Height"])
+    L.new(bump.outputs["Normal"], b.inputs["Normal"])
     if part in ("bead", "blade"):
         b.inputs["Subsurface Weight"].default_value = 0.15 if part == "bead" else 0.05
         if "Transmission Weight" in b.inputs and part == "blade":
