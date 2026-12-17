@@ -3,6 +3,12 @@
 // its line over it; every word is HTML in the house sans with the keel as a text-shadow of no blur. No filter, mask,
 // backdrop-filter or zoom anywhere, so a builder can lift these rules into the real HUD.
 import { SKINS, frameOf, census, overBudget } from './frames.mjs';
+// the fight's kit (src/runtime/hud/fight/): what was judged is what ships, so the instruments are drawn by its code
+import { lookOf } from '../../../src/runtime/hud/fight/look.js';
+import { paint } from '../../../src/runtime/hud/fight/paint.js';
+import { plotOf } from '../../../src/runtime/hud/fight/plot.js';
+import { powersOf } from '../../../src/runtime/hud/fight/powers.js';
+import { hitRingOf, meterOf, helmOf, throttleOf } from '../../../src/runtime/hud/fight/meter.js';
 
 const q = new URLSearchParams(location.search);
 const [W, H] = (q.get('size') ?? '1920x1080').split('x').map(Number);
@@ -43,6 +49,17 @@ if (frame?.fight !== 'saber') root.style.setProperty('--font', shipSkin.face);
 
 let GLYPHS = null;
 const glyph = (id) => GLYPHS?.getElementById(id)?.innerHTML ?? '';
+// the kit's canvas over the plate, and its look: the skin's (or a duel's blade's) accent, at the HUD's scale
+const kitCanvas = document.getElementById('kit');
+// (as many pixels as the screen has under it, as surface.js sizes the real one, so a four-times crop is sharp)
+const dpr = window.devicePixelRatio || 1;
+kitCanvas.width = W * dpr;
+kitCanvas.height = H * dpr;
+const kit = kitCanvas.getContext('2d');
+kit.setTransform(dpr, 0, 0, dpr, 0, 0);
+const skinKey = Object.keys(SKINS).find((k) => SKINS[k] === shipSkin) ?? 'xwing';
+const look = { ...lookOf({ skin: skinKey, scale: U }), ...(frame?.accent ? { accent: frame.accent } : {}) };
+const kitAt = (list, at) => paint(kit, list, look, { at });
 const px = ([x, y]) => [x * W, y * H];
 // the flanks, placed by the view's height: the middle ± 0.53 of it, 86% down (66% from the seat)
 const flankAt = (p) => (p.flank ? [W / 2 + (p.flank === 'left' ? -1 : 1) * 0.53 * H, (p.down ?? 0.86) * H] : px(p.at));
@@ -130,56 +147,39 @@ const lead = (p) => {
 
 // a hit: the arc toward it at 66 units (doubled on the hull), and the rest of the ring to the shields' share, faint;
 // under 35% in the warning's colour, at nought in dashes (§4.2)
-const hitring = (p) => {
-  const half = p.hull ? 50 : 25;
-  const low = p.share < 0.35;
-  const share = p.share <= 0 ? arc(66, 0, 360, 'dashes') : arc(66, p.bearing + half + 4, p.bearing + half + 4 + (360 - 2 * half - 8) * p.share, low ? 'warn' : 'faint');
-  el('hitring', px(p.at), mark(70, `${share}${arc(66, p.bearing - half, p.bearing + half, 'warn thick')}`));
-};
-
-// the plot: a disc of 44 units, your hull at its middle in five strokes 26 across, the shields' share round it at 20,
-// the radar round that (§4.3, its sizes as ruled 17 December); from the seat the hull and shields alone
-// worn: half its length, in amber; out: crossed in red; lost: gone (ruled 17 December)
-const HULL_CLASS = { ok: '', worn: 'amber halfway', hurt: 'warn', lost: 'gone' };
+// a hit: the kit's ring (meter.js's hitRingOf), at the sight
+const hitring = (p) => kitAt(hitRingOf({ bearing: p.bearing, share: p.share, hull: p.hull, since: 0 }), px(p.at));
+// the plot: the kit's (plot.js's plotOf), from the frame's strokes' states read back into the rules' four systems
+const HEALTH = { ok: 1, worn: 0.4, hurt: 0.1 };
+const SYSTEM = { guns: 'guns', wingL: 'wings', wingR: 'wings', engines: 'engines', heart: 'shields' };
 const plot = (p) => {
-  const hull = SKINS[frame.skin]?.hull ?? shipSkin.hull;
-  let strokes = glyph(hull);
-  for (const [k, state] of Object.entries(p.hull ?? {})) strokes = strokes.replace(`class="s-${k}"`, `class="s-${k} ${HULL_CLASS[state] ?? ''}"${state === 'worn' ? ' pathLength="100"' : ''}`);
-  const body = `<g transform="scale(${26 / 24})">${strokes}</g>`;
-  const radar = p.radar === false ? '' : `<circle r="44" class="faint" /><path class="faint" d="M0 -44v4M0 44v-4M-44 0h4M44 0h-4" />`;
-  const shields = p.ghost ? '' : arc(20, 0, 360 * p.share, p.share < 0.35 || p.warn ? 'warn' : '') + (p.share < 1 ? arc(20, 360 * p.share, 360, 'faint') : '');
-  const dots = (p.contacts ?? []).map((c) => {
-    const [x, y] = pt(27 + 14 * c.r, c.b);
-    if (c.side === 'friend') return `<path class="friend" d="M${x - 2.5} ${y + 1}A2.5 2.5 0 0 1 ${x + 2.5} ${y + 1}" />`;
-    return `<path d="M${x - 2.5} ${y}V${y - 2.5}H${x}M${x + 2.5} ${y}V${y + 2.5}H${x}" />`;
-  });
-  const d = el(`plot${p.ghost ? ' ghost' : ''}`, flankAt(p), mark(48, radar + (p.ghost ? '' : body + shields) + dots.join('')));
-  // a stroke under 0.25 is crossed in red (the lamps' rule): a cross of 3 units over its middle, in each of its layers
-  for (const s of d.querySelectorAll('g > g .warn[class^="s-"]')) {
-    const b = s.getBBox();
-    const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
-    s.insertAdjacentHTML('afterend', `<path class="warn" d="M${cx - 3} ${cy - 3}L${cx + 3} ${cy + 3}M${cx + 3} ${cy - 3}L${cx - 3} ${cy + 3}" />`);
+  const damage = {};
+  const lost = [];
+  for (const [k, st] of Object.entries(p.hull ?? {})) {
+    if (st === 'lost') lost.push(k);
+    else damage[SYSTEM[k]] = Math.min(damage[SYSTEM[k]] ?? 1, HEALTH[st] ?? 1);
+  }
+  const state = p.ghost ? 'calm' : frame.state;
+  const hull = SKINS[frame.skin]?.hull?.replace('hull-', '') ?? look.hull;
+  kitAt(plotOf({ hull, damage, lost, shields: p.share ?? 1, contacts: p.contacts ?? [], state, seat: p.radar === false }), flankAt(p));
+  el('kitbox plot', flankAt(p)); // (an empty box where the kit painted it, for the four-times crop)
+};
+// the powers: a glyph each, a ring round it grown as it charges; ink when ready, the accent while on, dim cooling (§4.4)
+// the powers: the kit's (powers.js's powersOf), each glyph in its ring along the row; caps in the page
+const powers = (p) => {
+  const [x0, y0] = flankAt(p);
+  const row = powersOf(p.items.map((it, n) => ({ id: `${it.glyph}-${n}`, glyph: it.glyph, state: it.state, charge: it.charge, key: it.cap })), { uses: Object.fromEntries(p.items.map((it, n) => [`${it.glyph}-${n}`, it.cap ? 0 : 3])), now: 0 });
+  for (const o of row) {
+    kitAt(o.strokes, [x0 + o.x * U, y0]);
+    if (o.cap) el('powercap', [x0 + o.x * U, y0 + 22 * U], cap(o.cap));
   }
 };
-
-// the powers: a glyph each, a ring round it grown as it charges; ink when ready, the accent while on, dim cooling (§4.4)
-const powers = (p) => {
-  const items = p.items.map((i) => {
-    const ring = i.state === 'cool' ? arc(15, 0, 360 * i.charge) + arc(15, 360 * i.charge, 360, 'faint') : `<circle r="15" class="${i.state === 'on' ? 'acc' : ''}" />`;
-    return `<span class="power ${i.state}">${mark(17, ring + glyphAt(i.glyph, 20, i.state === 'on' ? 'acc' : ''))}${cap(i.cap)}</span>`;
-  });
-  el('powers', flankAt(p), items.join(''));
-};
-
 const caution = (p) => el(`caution ${p.colour}`, px(p.at), `${mark(9, glyphAt(p.shape === 'triangle' ? 'c-system' : 'c-missile', 16, p.colour))}${words('prompt', p.words)}`);
 const voice = (p) => el('voice', [0, 0], `${words('who', p.who)}${words('line', p.words)}`);
 const gunline = (p) => el('gunline', px(p.at), `${words('label', p.words)}${p.pips ? `<span class="pips">${'<i></i>'.repeat(p.pips)}</span>` : ''}`);
 // the throttle: a short arc right of the ring, a notch at the best turn and the set mark; no number (§4.8)
-const throttle = (p) => {
-  const a = (t) => 50 + 80 * (1 - t);
-  const tick = (t, r0, r1, cls = '') => { const [x0, y0] = pt(r0, a(t)); const [x1, y1] = pt(r1, a(t)); return `<path class="${cls}" d="M${x0} ${y0}L${x1} ${y1}" />`; };
-  el('throttle', px(p.at), mark(40, `${arc(32, 50, 130, 'faint')}${arc(32, a(p.now), 130, p.boost ? 'acc' : '')}${tick(0.45, 29, 32)}${tick(p.set, 32, 37, 'acc')}`));
-};
+// the throttle: the kit's (meter.js's throttleOf), right of the reticle's ring
+const throttle = (p) => kitAt(throttleOf({ now: p.now, set: p.set, boost: p.boost }), px(p.at));
 const tail = (p) => el('tail', px(p.at), mark(9, glyphAt('m-tail', 16, p.amber ? 'amber' : '')));
 // at the edge, on its bearing: an open chevron (the pick's), or the warning's for what is coming at you (§4.6, §7.4)
 const edge = (p) => {
@@ -206,12 +206,11 @@ const bay = (p) => {
   el('bay', px(p.at), mark(134, rings.join('')));
 };
 // the helm: an arc at the foot's middle with the turn ordered and the turn she is making; a telegraph of five ticks
+// the helm: the kit's arc on a chord of 160 units and its telegraph (meter.js's helmOf), the arc's centre below the foot
 const helm = (p) => {
-  const tick = (a, r0, r1, cls) => { const [x0, y0] = pt(r0, a); const [x1, y1] = pt(r1, a); return `<path class="${cls}" d="M${x0} ${y0}L${x1} ${y1}" />`; };
-  const tel = [0, 1, 2, 3, 4].map((i) => `<path class="${i === p.telegraph ? 'acc' : 'faint'}" d="M${-24 + i * 12} ${i === p.telegraph ? 6 : 8}V14" />`).join('');
-  // (a chord of 160 units, as ruled: the arc's radius 80 / sin 50°)
   const r = 80 / Math.sin((50 * Math.PI) / 180);
-  el('helm', px(p.at), mark(r * 0.75, `<g transform="translate(0 ${r * 0.72})">${arc(r, -50, 50, 'faint')}${tick(0, r - 5, r + 5, 'faint')}${tick(p.ordered * 2, r - 7, r + 9, 'acc')}${tick(p.making * 2, r - 4, r + 5, '')}</g>${tel}`));
+  const [x, y] = px(p.at);
+  kitAt(helmOf({ ordered: (p.ordered * 2) / 50, making: (p.making * 2) / 50, telegraph: p.telegraph }), [x, y + r * 0.72 * U]);
 };
 const helmTeach = (p) => el('helm-teach caution', px(p.at), `${cap(p.cap)}${words('prompt', p.words)}`);
 // a battery's seat: the sight's family; heat the arc inside the ring, a bracket at the arc's edge, a bar if blocked
@@ -220,47 +219,48 @@ const battery = (p) => {
   const blocked = p.blocked ? '<path class="warn thick" d="M-16 0H16" />' : '';
   el('reticle battery', px(p.at), mark(30, `<circle r="13" pathLength="360" class="sight-ring" /><circle r="1" class="dot" />${arc(9.5, -60, -60 + 120 * p.heat, p.heat > 0.8 ? 'amber' : '')}${bracket}${blocked}`));
 };
-// a duel's opponent (ruled 17 December): the lock's corners at the chest, 2 units thick (the warning's diamond 24
-// across for a strike that cannot be blocked); over its head the guard 3 units thick and 64 wide, shortening toward its
-// middle; its health under that 1.5 units; each on a track of ink at 0.25, and every mark cased (§7.1)
+// a duel's opponent: the lock's corners at the chest (the sight's), its guard 3 units by 64 over its head and its
+// health 1.5 under that, by the kit's meters (meter.js's meterOf), cased by its painter
 const foe = (p) => {
   const [hx, hy] = px(p.head);
   if (p.kind === 'foe') el('foe', px(p.at), lockHtml({ size: 10, line: 2 }, p.unblockable ? 'warnc diamond' : '').html);
-  const g = 64 * (p.guard ?? 1);
-  let guard;
-  if (p.broken) guard = '<path d="M-32 0h11M21 0h11" class="warn" style="stroke-width:3" />';
-  else if (p.kind === 'foe-near' && (p.guard ?? 1) >= 1 && !p.tough) guard = '';
-  else guard = `<path class="track" style="stroke-width:3" d="M-32 0H32" /><path style="stroke-width:3" d="M${-g / 2} 0H${g / 2}" />${p.tough ? `<path style="stroke-width:3" d="M${-g / 2} -5H${g / 2}" />` : ''}`;
-  const health = p.health != null && p.health < 1 ? `<path class="track" style="stroke-width:1.5" d="M-32 7H32" /><path style="stroke-width:1.5" d="M-32 7H${-32 + 64 * p.health}" />` : '';
-  if (guard || health) el(`guard${p.kind === 'foe-near' ? ' near' : ''}`, [hx, hy], mark(36, guard + health));
+  const quiet = p.kind === 'foe-near' && (p.guard ?? 1) >= 1 && !p.tough;
+  const list = [];
+  if (!quiet) list.push(...meterOf({ share: p.guard ?? 1, length: 64, weight: 3, from: 'middle', broken: p.broken }));
+  if (p.tough && !quiet) list.push(...meterOf({ share: p.guard ?? 1, length: 64, weight: 3, from: 'middle' }).filter((x) => x.tag === 'fill').map((x) => ({ ...x, run: x.run.map(([a, b]) => [a, b - 5]) })));
+  if (p.health != null && p.health < 1) list.push(...meterOf({ share: p.health, length: 64, weight: 1.5 }).map((x) => ({ ...x, ...(x.run ? { run: x.run.map(([a, b]) => [a, b + 7]) } : {}) })));
+  kitAt(list, [hx - 32 * U, hy]);
+  if (list.length) el('kitbox guard kitbox-wide', [hx, hy]); // (where the kit painted the guard, for the crop)
   if (p.broken) el('finisher', px(p.at), `${mark(14, glyphAt('m-finisher', 24, 'acc'))}${cap(p.cap)}`);
 };
-// you, at the left flank: a meter is heavier than a mark (ruled 17 December). Health 4 units thick and 120 long, the
-// Force 3 and ticked at a push's cost, the guard and stamina 2, each on a track of ink at 0.25; the stance's mark beside
+// you, at the left flank: the kit's meters (health 4 by 120, the Force 3 ticked at a push, the guard or stamina 2
+// while short) and the stance's glyph beside them, painted by the kit
 const self = (p) => {
-  const line = (y, v, w, cls = '', ticks = 0) => `<path class="track" style="stroke-width:${w}" d="M0 ${y}H120" /><path class="${cls}" style="stroke-width:${w}" d="M0 ${y}H${120 * v}" />${ticks ? Array.from({ length: ticks - 1 }, (_, i) => `<path class="tick" d="M${(120 * (i + 1)) / ticks} ${y - 3}V${y + 3}" />`).join('') : ''}`;
-  const rows = [line(-9, p.health, 4, p.health < 0.35 ? 'warn' : '')];
-  if (p.force < 1) rows.push(line(0, p.force, 3, 'acc', 4));
+  const [x, y] = px(p.at);
+  const list = [{ role: 'ink', w: 1.5, glyph: p.stance, at: [-82, 0], size: 22 }];
+  const at = (rows, dy) => rows.map((r) => ({ ...r, ...(r.run ? { run: r.run.map(([a, b]) => [a - 60, b + dy]) } : {}), ...(r.runs ? { runs: r.runs.map((q) => q.map(([a, b]) => [a - 60, b + dy])) } : {}) }));
+  list.push(...at(meterOf({ share: p.health, length: 120, weight: 4, role: p.health < 0.35 ? 'warn' : 'ink' }), -9));
+  if (p.force < 1) list.push(...at(meterOf({ share: p.force, length: 120, weight: 3, ticks: 4, role: 'accent' }), 0));
   const short = p.guard < 1 ? p.guard : p.stamina;
-  if (short != null && short < 1) rows.push(line(8, short, 2, short < 0.35 ? 'amber' : ''));
-  el('self', px(p.at), `${mark(14, glyphAt(p.stance, 22))}<svg class="mk lines3" viewBox="-3 -14 126 28" style="--w:126;--h:28"><g class="k">${rows.join('')}</g><g class="i">${rows.join('')}</g></svg>`);
+  if (short != null && short < 1) list.push(...at(meterOf({ share: short, length: 120, weight: 2, role: short < 0.35 ? 'amber' : 'ink' }), 8));
+  kitAt(list, [x, y]);
 };
-// a power's four states, drawn twice the size with a caption under each (a sheet, not the HUD): ready, on, cooling,
-// refused (nudged once, the ring dashed, its why in the caution line's colour); its key cap as it shows on a first use
+// a power's four states, at twice the size, by the kit's powersOf (ready with its cap, on, cooling, refused: nudged
+// and its share in amber), each captioned; a refusal's why in the caution line (ruled 17 December)
 const strip = (p) => {
-  const STATE = { ready: [1, ''], on: [1, 'acc'], cool: [0.4, ''], refused: [0.4, ''] };
-  const items = p.states.map((st) => {
-    const [charge, cls] = STATE[st];
-    const ring = st === 'cool' || st === 'refused' ? arc(15, 0, 360 * charge, st === 'refused' ? 'amber' : '') + arc(15, 360 * charge, 360, 'faint') : `<circle r="15" class="${cls}" />`;
-    const nudge = st === 'refused' ? ' style="translate:calc(var(--u) * 3) 0"' : '';
-    const why = '';
-    return `<span class="power ${st === 'refused' ? 'cool' : st}"${nudge}>${mark(17, ring + glyphAt(p.glyph, 20, cls))}${st === 'ready' ? cap(p.cap) : ''}${why}<span class="sheet-cap">${{ ready: 'ready, first use', on: 'on', cool: 'cooling', refused: 'refused' }[st]}</span></span>`;
+  const STATE = { ready: ['ready', 1], on: ['on', 1], cool: ['cool', 0.4], refused: ['cool', 0.4] };
+  const [x0, y0] = px(p.at);
+  const big = { ...look, u: U * 2 };
+  p.states.forEach((st, n) => {
+    const [state, charge] = STATE[st];
+    const [o] = powersOf([{ id: 'p', glyph: p.glyph, state, charge, key: p.cap, ...(st === 'refused' ? { refusedAt: 0 } : {}) }], { uses: { p: st === 'ready' ? 0 : 3 }, now: 0.05 });
+    const x = x0 + (n - (p.states.length - 1) / 2) * 128 * U;
+    paint(kit, o.strokes, big, { at: [x, y0] });
+    if (o.cap) el('powercap', [x, y0 + 44 * U], cap(o.cap));
+    el('sheetcap', [x, y0 + 72 * U], `<span class="sheet-cap">${{ ready: 'ready, first use', on: 'on', cool: 'cooling', refused: 'refused' }[st]}</span>`);
   });
-  el('powers strip', px(p.at), items.join(''));
-  // a refusal's why goes in the caution line, where the eye is (ruled 17 December)
   el('caution amber', [W / 2, H * 0.5 + 150 * U], `${mark(9, glyphAt('c-system', 16, 'amber'))}${words('prompt', p.why)}`);
 };
-
 // by touch (ruled 17 December): one thumb's arc about the lower right corner. SLOTS are each control's place from the
 // corner, in the kit's pixels times the HUD's scale (up and left are negative), with its size: Fire (76) where the thumb
 // rests, 150 out on the diagonal; Boost (64) inside it, 66 out; Target (52) 96 above Fire; the line in hand (52) 92

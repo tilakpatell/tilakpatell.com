@@ -311,7 +311,7 @@ const render = async () => {
       const bp = await big.newPage();
       await bp.addInitScript((d) => (window.__plateData = d), plate ? asData(plate) : null);
       await bp.goto(`${BASE}/scripts/preview/combat-ui/?${q}`);
-      await bp.waitForSelector('body[data-ready]', { timeout: 30000 });
+      await bp.waitForSelector('body[data-ready]', { timeout: 120000 });
       const png4 = await bp.screenshot({ clip: { x: box.x + box.width / 2 - cw / 2, y: box.y + box.height / 2 - ch / 2, width: cw, height: ch } });
       writeFileSync(join(OUT, `${f.id}-x4.png`), png4);
       writeFileSync(join(OUT, `${f.id}-x4.webp`), Buffer.from(await toWebp(bp, png4), 'base64'));
