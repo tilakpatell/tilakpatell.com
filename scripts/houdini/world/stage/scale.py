@@ -20,15 +20,15 @@ RECIPE = os.path.join(os.path.dirname(__file__), '..', 'recipes', 'tatooine', 's
 # metres ahead of the camera along its view (east, north), metres to its right;
 # None stands the person on the point the camera looks at
 WHERE = {
-    'walk': (14.0, 2.0),
-    'ground': (8.0, 1.5),
+    'walk': (7.0, 1.5),
+    'ground': (7.0, 2.0),
     'wall': (12.0, 3.0),
     'over': None,
     'far': None,
     'people': (12.0, -1.5),
     'ship': (30.0, 4.0),
 }
-TURN = 20.0     # degrees off facing the camera straight, so the form reads
+TURN = 35.0     # degrees off facing the camera straight, so the form reads
 
 
 def stand_point(eye, look, where):
@@ -55,10 +55,13 @@ def stand_usda(rows, person_rel='person.usd'):
     out = ['#usda 1.0', '(', '    metersPerUnit = 1', '    upAxis = "Y"', ')', '', 'over "World"', '{',
            '    def Xform "Scale" (', '        doc = "1.8 m people for scale, one before each camera; drop this layer to hide them"', '    )', '    {']
     for shot, e, n, h, yaw in rows:
-        out += [f'        def Xform "{shot}" (', f'            prepend references = @{person_rel}@', '        )', '        {',
+        # the figure is a child, so its own root transform (a file's up-axis turn) is kept, not replaced by ours
+        out += [f'        def Xform "{shot}"', '        {',
                 f'            double3 xformOp:translate = ({e:.3f}, {h:.3f}, {-n:.3f})',
                 f'            float xformOp:rotateY = {yaw:.2f}',
-                '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]', '        }']
+                '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]',
+                '            def Xform "figure" (', f'                prepend references = @{person_rel}@', '            )', '            {', '            }',
+                '        }']
     out += ['    }', '}', '']
     return '\n'.join(out)
 
@@ -84,9 +87,8 @@ def main(argv=None):
         print(f'{shot:7s} person at east {e:.1f} north {n:.1f}, ground {rows[-1][3]:.2f} m')
     p = os.path.join(a.master, 'life', 'scale', f'stand_{a.place}.usda')
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    # the Tusken from the models lane's generation, a test stand-in (tusken_standin.py), until a
-    # published person; else the grey 1.8 m figure
-    figure = 'tusken_test_standin.usd' if os.path.exists(os.path.join(os.path.dirname(p), 'tusken_test_standin.usd')) else 'person.usd'
+    # no game or film figures (the coordinator's rule, 17 December): our own neutral figure (figure.py)
+    figure = 'figure_neutral.usd' if os.path.exists(os.path.join(os.path.dirname(p), 'figure_neutral.usd')) else 'person.usd'
     print(f'figure: {figure}')
     with open(p + '.new', 'w', newline='\n') as f:
         f.write(stand_usda(rows, figure))

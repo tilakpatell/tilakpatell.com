@@ -1,0 +1,349 @@
+"""The whole of Tatooine on one stage: every part, newest, each its own sublayer with a switch.
+
+    hython full.py [--place auto|mouth-v2|mouth-v3] [--version v001] [--swap]
+
+Builds stage/full/<version>/:
+  tatooine_full.usda   sublayers only, every part through its own published pointer, resolved at
+                       build time to the version folder (current.json, or a pointer layer's one sublayer)
+  cameras.usda         the judged shots, the extra angles, wall placed again on this land, the figure's
+  figures.usda         our neutral 1.75 m figure before every camera (no game or film figures)
+  stones_reseat.usdc   when placement has nothing for this land: stones.py's stand-in
+  cuts.usda            no displacement on close patches finer than 0.25 m
+  town.usda            Mos Eisley (town/street.usda) set at its region origin on the horizon's ground
+  manifest.json        part, on, path, version, prims, bytes on disk; switches.json (part: on/off)
+With --swap: stage/full/tatooine_full.usda and stage/full/current.json point at it.
+
+The land: the newest land/mouth-v<N> for which the surfaces lane has bound its looks
+(surfaces/binding_mouth-v<N>.usd); a newer land without its looks would render in the stand-in
+colour, which no frame may show.
+"""
+import argparse
+import glob
+import json
+import math
+import os
+import re
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import assemble  # noqa: E402
+import cameras  # noqa: E402
+import scale  # noqa: E402
+
+RECIPE = os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json')
+ORDER = ['cameras', 'sky', 'figures', 'stones', 'vaporator', 'weathering', 'cuts', 'surfaces-binding',
+         'ground-patches', 'surfaces', 'walls', 'town', 'land', 'horizon']
+
+
+def rel(p, base):
+    return os.path.relpath(p, base).replace('\\', '/')
+
+
+def resolve(master, path):
+    """(the version file a published pointer names, its version or None)."""
+    if not os.path.exists(path):
+        return None, None
+    cur = os.path.join(os.path.dirname(path), 'current.json')
+    if os.path.exists(cur):
+        try:
+            c = json.load(open(cur))
+            v = c.get('version') or c.get('current')
+            cand = []
+            if c.get('path'):
+                cp = c['path']
+                cand += [cp if os.path.isabs(cp) else os.path.join(os.path.dirname(path), cp),
+                         os.path.join(master, cp), os.path.join(os.path.dirname(path), cp, os.path.basename(path))]
+            if v:
+                cand.append(os.path.join(os.path.dirname(path), v, os.path.basename(path)))
+            for q in cand:
+                if os.path.isfile(q):
+                    return os.path.normpath(q), v
+                if os.path.isdir(q) and os.path.isfile(os.path.join(q, os.path.basename(path))):
+                    return os.path.normpath(os.path.join(q, os.path.basename(path))), v
+        except (OSError, ValueError):
+            pass
+    if os.path.getsize(path) < 4096:
+        try:
+            text = open(path, encoding='utf-8', errors='replace').read()
+            subs = re.findall(r'@([^@]+)@', text)
+            if text.startswith('#usda') and len(subs) == 1 and 'def ' not in text and 'over ' not in text:
+                q = os.path.normpath(os.path.join(os.path.dirname(path), subs[0]))
+                if os.path.exists(q):
+                    m = re.search(r'[\\/](v\d{3})[\\/]', q)
+                    return q, m.group(1) if m else None
+        except OSError:
+            pass
+    return os.path.normpath(path), None
+
+
+def pick_land(master, want):
+    if want != 'auto':
+        return want
+    best = None
+    for d in glob.glob(os.path.join(master, 'land', 'mouth-v*')):
+        name = os.path.basename(d)
+        k = int(name.rsplit('-v', 1)[1])
+        if os.path.exists(os.path.join(d, 'land.usd')) and os.path.exists(os.path.join(master, 'surfaces', f'binding_{name}.usd')):
+            best = max(best or (k, name), (k, name))
+    return best[1] if best else 'mouth-v2'
+
+
+def place_wall(recipe, heights_land, land_dir):
+    """Eye 20 m out from a lit cliff face near the old wall camera, square to the face."""
+    ws = recipe['fullShots']['wallSearch']
+    hj = json.load(open(os.path.join(land_dir, 'heights.json')))['tiles'][0]
+    H = np.load(os.path.join(land_dir, hj['file']), mmap_mode='r')
+    cell = hj['size'] / (hj['samples'] - 1)
+    k = hj['samples'] - 1
+    ce, cn = ws['centre']
+    r = ws['radiusM']
+    j0, j1 = int((ce - r - hj['x0']) / cell), int((ce + r - hj['x0']) / cell)
+    i0, i1 = int((hj['z0'] + k * cell - (cn + r)) / cell), int((hj['z0'] + k * cell - (cn - r)) / cell)
+    sub = np.asarray(H[i0:i1, j0:j1], np.float64)
+    gn, ge = np.gradient(sub, cell)          # rows go south: d/drow = -d/dnorth
+    dzdn, dzde = -gn, ge
+    slope = np.degrees(np.arctan(np.hypot(dzde, dzdn)))
+    sun = math.radians(recipe['lights']['morning']['suns'][0]['azimuth'])
+    sun_en = np.array([math.sin(sun), math.cos(sun)])
+    best = None
+    ii, jj = np.nonzero(slope[::4, ::4] > ws['minFaceDeg'])
+    for i, j in zip(ii * 4, jj * 4):
+        g = np.array([dzde[i, j], dzdn[i, j]])
+        nrm = -g / (np.linalg.norm(g) + 1e-9)            # out of the face, downhill
+        if nrm @ sun_en < 0.2:
+            continue                                      # a face the morning sun does not light
+        e = hj['x0'] + (j0 + j) * cell
+        n = hj['z0'] + k * cell - (i0 + i) * cell
+        ee, en = e + nrm[0] * ws['distanceM'], n + nrm[1] * ws['distanceM']
+        try:
+            ge0 = heights_land(ee, en)
+            gs = [heights_land(ee + nrm[0] * d, en + nrm[1] * d) for d in (-2, 2)]
+            face_top = max(heights_land(e - nrm[0] * d, n - nrm[1] * d) for d in (0, 5, 10, 20, 30))
+            cliff = heights_land(e, n)
+        except ValueError:
+            continue
+        if math.degrees(math.atan(abs(gs[0] - gs[1]) / 4)) > ws['maxGroundDeg']:
+            continue
+        eye_y = ge0 + 1.7
+        clear = all(heights_land(ee - nrm[0] * t * ws['distanceM'], en - nrm[1] * t * ws['distanceM'])
+                    < eye_y + (cliff - eye_y) * t - 0.3 for t in np.linspace(0.05, 0.85, 12))
+        if not clear:
+            continue
+        score = (face_top - ge0) - 0.05 * math.hypot(e - ce, n - cn)
+        if best is None or score > best[0]:
+            best = (score, ee, en, e, n, cliff - heights_land(e, n), face_top - ge0)
+    if best is None:
+        return None
+    _, ee, en, e, n, _, height = best
+    look_up = min(height * 0.45, 25.0)
+    return {'what': f'20 m from a lit cliff face, square to it, on the land in use (full.py; face {height:.0f} m high)',
+            'eye': [round(ee, 2), round(en, 2), 1.7], 'look': [round(e, 2), round(n, 2), round(look_up, 2)], 'focal': ws['focal']}
+
+
+def figure_shots(recipe, shot='walk'):
+    s = recipe['shots'][shot]
+    fe, fn = scale.stand_point(s['eye'], s['look'], scale.WHERE[shot])
+    de, dn = s['eye'][0] - fe, s['eye'][1] - fn
+    d = math.hypot(de, dn)
+    out = {}
+    for name, key in (('figure_front', 'figureFront'), ('figure_close', 'figureClose')):
+        c = recipe['fullShots'][key]
+        out[name] = {'what': f'our neutral figure before {shot}, {c["focal"]} mm', 'focal': c['focal'],
+                     'eye': [fe + de / d * c['distanceM'], fn + dn / d * c['distanceM'], c['eyeUpM']],
+                     'look': [fe, fn, c['lookUpM']]}
+    return out
+
+
+def prims_and_bytes(path):
+    from pxr import Sdf
+    n = 0
+    try:
+        lay = Sdf.Layer.FindOrOpen(path)
+        stack = [lay.pseudoRoot]
+        while stack:
+            p = stack.pop()
+            n += 1
+            stack.extend(p.nameChildren)
+    except Exception:  # noqa: BLE001
+        n = None
+    d = os.path.dirname(path)
+    if re.search(r'[\\/]v\d{3}$', d):
+        size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(d) for f in fs)
+    else:
+        size = os.path.getsize(path)
+    return (n - 1 if n else n), size
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
+    ap.add_argument('--place', default='auto')
+    ap.add_argument('--version', default='v001')
+    ap.add_argument('--swap', action='store_true')
+    a = ap.parse_args(argv)
+    m = a.master
+    recipe = json.load(open(RECIPE))
+    place = pick_land(m, a.place)
+    tile = place.split('-v')[0]
+    vdir = os.path.join(m, 'stage', 'full', a.version)
+    if os.path.exists(os.path.join(vdir, 'PUBLISHED')):
+        raise SystemExit(f'{vdir} is published; build a new version')
+    os.makedirs(vdir, exist_ok=True)
+    land_dir = os.path.join(m, 'land', place)
+    hs = cameras.Heights.load(os.path.join(land_dir, 'heights.json'), os.path.join(m, 'land', 'region', 'heights.json'),
+                              os.path.join(m, 'stage', 'standin', 'heights.json'))
+    hs_land = cameras.Heights.load(os.path.join(land_dir, 'heights.json'))
+    log = []
+    say = lambda s: (print(s, flush=True), log.append(s))
+    say(f'land: {place}')
+
+    # cameras
+    shots = dict(recipe['shots'])
+    wall = place_wall(recipe, hs_land, land_dir)
+    if wall:
+        shots['wall'] = wall
+        say(f'wall camera placed again: eye {wall["eye"]}, look {wall["look"]}')
+    else:
+        say('wall camera: no lit face found with clear ground 20 m out; the recipe\'s kept')
+    for k, v in recipe['fullShots'].items():
+        if isinstance(v, dict) and 'eye' in v:
+            shots[k] = v
+    shots.update(figure_shots(dict(recipe, shots=shots)))
+    with open(os.path.join(vdir, 'cameras.usda'), 'w', newline='\n') as f:
+        f.write(cameras.cameras_usda(dict(recipe, shots=shots), hs))
+    json.dump(shots, open(os.path.join(vdir, 'shots.json'), 'w'), indent=1)
+
+    # figures: our neutral figure before each camera, on the drawn ground
+    import carry
+    drawn = carry.Ground(m, place, assemble.patch_dir(place))
+    fig_ptr = os.path.join(m, 'life', 'scale', 'figure_neutral.usd')
+    fig, _ = resolve(m, fig_ptr)
+    rows = []
+    for shot in ('walk', 'ground', 'wall', 'over', 'people', 'ship', 'mouth_east', 'wash_up'):
+        s = shots[shot]
+        e, n = scale.stand_point(s['eye'], s['look'], scale.WHERE.get(shot, (8.0, 1.5)))
+        h = float(drawn(np.array([e]), np.array([n]))[0])
+        rows.append((shot, e, n, h if h == h else hs(e, n), scale.facing_deg((e, n), s['eye'])))
+    with open(os.path.join(vdir, 'figures.usda'), 'w', newline='\n') as f:
+        f.write(scale.stand_usda(rows, rel(fig, vdir)).replace('1.8 m people for scale', 'our 1.75 m neutral figure for scale'))
+
+    # stones
+    parts = {}
+    own = os.path.join(m, 'placement', f'{place}.usd')
+    if os.path.exists(own):
+        parts['stones'] = resolve(m, own) + ('own',)
+    else:
+        import stones
+        out = os.path.join(vdir, 'stones_reseat.usdc')
+        stones.main(['--master', m, '--place', place, '--out', out])
+        parts['stones'] = (out, a.version, 'stand-in: tat-scene re-seat (stones.py), placement has nothing for this land')
+
+    vap = os.path.join(m, 'models', 'vaporator', 'vaporator.usd')
+    if os.path.exists(vap):
+        site = json.load(open(os.path.join(m, 'placement', 'sites', 'vaporator.json')))
+        y = float(drawn(np.array([site['x']]), np.array([site['z']]))[0])
+        with open(os.path.join(vdir, 'vaporator.usda'), 'w', newline='\n') as f:
+            f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n)\n\nover "World"\n{{\n    def Xform "Vaporator" (\n'
+                    f'        prepend references = @{rel(resolve(m, vap)[0], vdir)}@\n    )\n    {{\n'
+                    f'        double3 xformOp:translate = ({site["x"]}, {y:.3f}, {-site["z"]})\n'
+                    f'        uniform token[] xformOpOrder = ["xformOp:translate"]\n    }}\n}}\n')
+        parts['vaporator'] = (os.path.join(vdir, 'vaporator.usda'), a.version, 'own model at its site')
+    else:
+        say('vaporator: models/vaporator has no published vaporator.usd yet, left out')
+
+    wl = sorted(glob.glob(os.path.join(m, 'weathering', 'out', place, '*.usd*')))
+    parts['weathering'] = [resolve(m, p) + ('own',) for p in wl if not p.endswith(('.new', '.tmp'))]
+
+    import ground
+    cpath, cut = ground.write_cuts(m, place, out=os.path.join(vdir, 'cuts.usda'))
+    parts['cuts'] = (cpath, a.version, 'own: ' + (', '.join(cut) or 'nothing cut'))
+    b = os.path.join(m, 'surfaces', f'binding_{place}.usd')
+    if os.path.exists(b):
+        parts['surfaces-binding'] = resolve(m, b) + ('own',)
+    parts['ground-patches'] = [resolve(m, p) + ('own',) for p in sorted(glob.glob(os.path.join(m, *assemble.patch_dir(place).split('/'), '*', 'ground_*.usdc')))]
+    for s in ('surfaces/surfaces.usd', 'surfaces/surfaces.usda'):
+        if os.path.exists(os.path.join(m, s)):
+            parts['surfaces'] = resolve(m, os.path.join(m, s)) + ('own',)
+            break
+    for w in (f'walls/{place}/walls.usd', f'walls/{tile}/walls.usd'):
+        p = os.path.join(m, w)
+        if os.path.exists(p):
+            meta = os.path.join(os.path.dirname(resolve(m, p)[0]), 'meta.json')
+            laid_on = json.load(open(meta)).get('land', '') if os.path.exists(meta) else ''
+            if laid_on and not laid_on.endswith(place):
+                say(f'walls: {w} was laid on {laid_on}, not {place}: left out')
+                break
+            parts['walls'] = resolve(m, p) + ('own',)
+            break
+
+    # the town at its region origin, on the horizon's ground
+    t = recipe['town']
+    street = os.path.join(m, 'town', 'street.usda')
+    if os.path.exists(street):
+        hs_region = cameras.Heights.load(os.path.join(m, 'land', 'region', 'heights.json'), os.path.join(m, 'stage', 'standin', 'heights.json'))
+        oy = hs_region(*t['origin'])
+        c = t['town_40m']
+        from frame import look_at
+        mtx = look_at(np.array(c['eye'], float), np.array(c['look'], float))
+        rows_m = ', '.join('(' + ', '.join(f'{v:.6f}' for v in row) + ')' for row in mtx)
+        with open(os.path.join(vdir, 'town.usda'), 'w', newline='\n') as f:
+            f.write('\n'.join([
+                '#usda 1.0', '(', '    defaultPrim = "World"', '    metersPerUnit = 1', '    upAxis = "Y"', ')', '', 'over "World"', '{',
+                f'    def Xform "MosEisley" (', f'        doc = "town/street.usda at its region origin {t["origin"]}, on the horizon ground ({oy:.2f} m)"',
+                f'        prepend references = @{rel(street, vdir)}@</World>', '    )', '    {',
+                f'        double3 xformOp:translate = ({t["origin"][0]}, {oy:.3f}, {-t["origin"][1]})',
+                '        uniform token[] xformOpOrder = ["xformOp:translate"]',
+                '        over "Scale" (active = false)', '        {', '        }',
+                '        over "Cameras"', '        {', '            def Camera "town_40m"', '            {',
+                f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
+                '                float2 clippingRange = (0.1, 200000)',
+                f'                matrix4d xformOp:transform = ({rows_m})', '                uniform token[] xformOpOrder = ["xformOp:transform"]',
+                '            }', '        }', '    }', '}', '']))
+        parts['town'] = (os.path.join(vdir, 'town.usda'), a.version, f'town/street.usda placed at region {t["origin"]}')
+    parts['land'] = resolve(m, os.path.join(land_dir, 'land.usd')) + ('own',)
+    planet = sorted(glob.glob(os.path.join(m, 'planet', 'map', '*.usd*')))
+    parts['horizon'] = (resolve(m, planet[-1]) + ('own',)) if planet else (os.path.join(m, 'stage', 'standin', 'land_region.usdc'), None, 'stand-in: no planet/map yet')
+    parts['cameras'] = (os.path.join(vdir, 'cameras.usda'), a.version, 'own')
+    sky = resolve(m, os.path.join(m, 'sky', 'sky.usd'))
+    parts['sky'] = sky + ('own',)
+    parts['figures'] = (os.path.join(vdir, 'figures.usda'), a.version, f'own: {rel(fig, m)}')
+
+    sw_path = os.path.join(m, 'stage', 'full', 'switches.json')
+    switches = json.load(open(sw_path)) if os.path.exists(sw_path) else {}
+    manifest, subs = [], []
+    for part in ORDER:
+        v = parts.get(part)
+        if not v:
+            manifest.append(dict(part=part, on=False, path=None, why='nothing published'))
+            continue
+        for path, version, kind in (v if isinstance(v, list) else [v]):
+            on = switches.get(part, True)
+            prims, size = prims_and_bytes(path)
+            manifest.append(dict(part=part, on=on, path=rel(path, m), version=version, kind=kind, prims=prims, bytes=size))
+            if on:
+                subs.append(f'@{rel(path, vdir)}@')
+    sky_dir = os.path.dirname(sky[0])
+    text = '\n'.join(['#usda 1.0', '(', f'    doc = "Tatooine, the whole stage, {a.version}: land {place}; built {time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())} by full.py"',
+                      '    defaultPrim = "World"', '    metersPerUnit = 1', '    upAxis = "Y"', '    subLayers = [', '        ' + ',\n        '.join(subs), '    ]', ')', ''])
+    with open(os.path.join(vdir, 'tatooine_full.usda'), 'w', newline='\n') as f:
+        f.write(text)
+    json.dump(dict(version=a.version, land=place, skyDir=rel(sky_dir, m), built=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                   parts=manifest, log=log), open(os.path.join(vdir, 'manifest.json'), 'w'), indent=1)
+    if not os.path.exists(sw_path):
+        json.dump({p: True for p in ORDER}, open(sw_path, 'w'), indent=1)
+    for row in manifest:
+        print(f"{row['part']:17s} {'on ' if row['on'] else 'off'} {row.get('version') or '':6s} {row.get('prims') or '':>8} {(row.get('bytes') or 0) / 2**20:9.1f} MB  {row.get('path')}")
+    if a.swap:
+        full = os.path.join(m, 'stage', 'full')
+        assemble.write_atomic(os.path.join(vdir, 'PUBLISHED'), time.strftime('%Y-%m-%d %H:%M UTC\n', time.gmtime()))
+        assemble.write_atomic(os.path.join(full, 'tatooine_full.usda'), assemble.pointer_usda(f'{a.version}/tatooine_full.usda'))
+        assemble.write_atomic(os.path.join(full, 'current.json'), json.dumps(dict(version=a.version, path=f'{a.version}/tatooine_full.usda')))
+        print('published', vdir)
+
+
+if __name__ == '__main__':
+    main()

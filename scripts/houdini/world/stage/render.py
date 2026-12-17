@@ -249,12 +249,12 @@ def inside_place(view, depth, centre, size):
     return np.isfinite(depth) & (np.abs(east - centre[0]) <= half) & (np.abs(north - centre[1]) <= half)
 
 
-def air_table(master, setting, height):
+def air_table(master, setting, height, sky=None):
     """tat-weather's air table for the setting at the height nearest the camera's (in log)."""
     import glob
     import math
     best = None
-    for p in glob.glob(os.path.join(master, 'sky', setting, f'aerial-{setting}-*m.npz')):
+    for p in glob.glob(os.path.join(sky or os.path.join(master, 'sky'), setting, f'aerial-{setting}-*m.npz')):
         try:
             hm = float(os.path.basename(p)[len(f'aerial-{setting}-'):-len('m.npz')])
         except ValueError:
@@ -265,7 +265,7 @@ def air_table(master, setting, height):
     return (best[1], best[2]) if best else (None, None)
 
 
-def develop(exr, png, master, setting, depth_npy=None, view=None):
+def develop(exr, png, master, setting, depth_npy=None, view=None, sky=None):
     """The frame with the air added (tat-weather's apply_aerial, by depth), then
     through the lane's one camera response (tat-weather's camera.py): Daylight
     white balance, an incident meter on the setting's level illuminance, a
@@ -287,7 +287,7 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
     if depth is not None and depth_npy:
         np.save(depth_npy, depth)
     cam, source = weather_module(master, 'camera')
-    suns = os.path.join(master, 'sky', setting, 'suns.json')
+    suns = os.path.join(sky or os.path.join(master, 'sky'), setting, 'suns.json')   # sky: the sky's version folder
     if cam is None or not os.path.exists(suns):
         # never another tone: a frame developed differently cannot be set beside the others
         raise SystemExit(f'no camera response: camera.py {"found" if cam else "missing"}, {suns} {"found" if os.path.exists(suns) else "missing"}')
@@ -295,7 +295,7 @@ def develop(exr, png, master, setting, depth_npy=None, view=None):
     air = 'none: no depth'
     if depth is not None and view is not None and view['dirs'].shape[:2] == depth.shape:
         aer, asrc = weather_module(master, 'apply_aerial')
-        tpath, theight = air_table(master, setting, view['height'])
+        tpath, theight = air_table(master, setting, view['height'], sky)
         if aer is not None and tpath:
             d = np.where(np.isfinite(depth) & (depth < 1e9), depth, np.inf)
             rgb = aer.apply(rgb, d, view['dirs'], view['cos'], aer.load(tpath))

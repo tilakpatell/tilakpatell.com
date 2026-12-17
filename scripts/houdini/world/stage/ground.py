@@ -279,7 +279,7 @@ def write(master, place, version=None):
 FINEST_DISPLACED = 0.25   # m: a mesh finer than this is not displaced again (NEWS, 17 Dec 11:56)
 
 
-def write_cuts(master, place, version=None):
+def write_cuts(master, place, version=None, out=None):
     """{stage version}/cuts.usda: the displacement of every close patch whose mesh is already
     finer than FINEST_DISPLACED is cut, whoever binds the land; the patch keeps its look."""
     import json
@@ -306,7 +306,7 @@ def write_cuts(master, place, version=None):
         mesh.specifier = Sdf.SpecifierOver
         Sdf.AttributeSpec(mesh, 'primvars:karma:object:truedisplace', Sdf.ValueTypeNames.Int).default = 0
         cut.append(f'{shot} ({cell} m)')
-    path = os.path.join(master, *assemble.stage_dir(place, version).split('/'), 'cuts.usda')
+    path = out or os.path.join(master, *assemble.stage_dir(place, version).split('/'), 'cuts.usda')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     lay.Export(path + '.new.usda')
     os.replace(path + '.new.usda', path)
