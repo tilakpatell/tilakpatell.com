@@ -14,6 +14,7 @@ How a planet’s surfaces are made so they hold up at 3840 x 2160 and 100 % besi
 | `scripts/houdini/world/surfaces/rock_top.py` | the top of a hard bed: joints, slabs, chips, solution pans, sand in the lows | the terrain venv |
 | `scripts/houdini/world/surfaces/library.py` | `surfaces.usda`: a MaterialX material a surface, hex-tiled, truly displaced | hython |
 | `scripts/houdini/world/surfaces/rig.py` | the test rig, rendered with husk (Karma) | hython |
+| `scripts/houdini/world/surfaces/develop.py` | the rig’s light, and its frames developed as one camera would take them (the sky lane’s camera response) | hython |
 
 The terrain venv is `C:\Users\tilak\houdini-terrain\venv` (numpy, scipy, PIL, numba). Scans live outside git in `~/houdini-terrain/scans/<asset>/`. What the tools make goes to the shared folder, `~/tatooine-master/surfaces/<surface>/`: `height.png` (16-bit over the range `surface.json` states), `albedo.png` (sRGB), `rough.png`, `data.exr` (height in metres and roughness, for the material), `preview.png`, `surface.json` (true width, texels a metre, what was measured), and `rig/` (the rig’s frames and their settings).
 
@@ -44,22 +45,26 @@ The terrain venv is `C:\Users\tilak\houdini-terrain\venv` (numpy, scipy, PIL, nu
 
 ## The material library (`library.py`)
 
-One file, `~/tatooine-master/surfaces/surfaces.usda`, a material a surface at `/World/Looks/<surface>`, written as UsdShade with MaterialX node ids (`ND_hextiledimage_color3`, `ND_standard_surface_surfaceshader`, `ND_displacement_float`), so any stage can sublayer it. The texture coordinate is world position (x, north) in metres: no uvs needed. `hextiledimage` exists for colour only in MaterialX 1.39.5, so height and roughness travel as the red and green of one raw EXR. Each material’s custom data carries `tat:displacementBoundM`, which a mesh using it sets as `primvars:karma:object:displacementbound`. Specular IOR 1.55 (quartz and calcite). Written beside the old file and renamed over it; the last two stay in `surfaces/old/`.
+One file, `~/tatooine-master/surfaces/surfaces.usda`, a material a surface at `/World/Looks/<surface>`, written as UsdShade with MaterialX node ids (`ND_hextiledimage_color3`, `ND_standard_surface_surfaceshader`, `ND_displacement_float`), so any stage can sublayer it. The texture coordinate is world position (x, north) in metres: no uvs needed. `hextiledimage` exists for colour only in MaterialX 1.39.5, so height and roughness travel as the red and green of one raw EXR. Hexagons blend with `falloffcontrast` 4: under 1 the blend is soft, and relief averaged across a wide blend comes out flat in bands. Each material’s custom data carries `tat:displacementBoundM`, which a mesh using it sets as `primvars:karma:object:displacementbound`. Specular IOR 1.55 (quartz and calcite). Written beside the old file and renamed over it; the last two stay in `surfaces/old/`.
 
 ## The rig (`rig.py`)
 
 A 6 m patch (a 2 cm grid Karma dices to about a pixel), a grey ball (18 %) and a chrome ball, a ColorChecker (its 24 published sRGB values, made linear) and a one-metre ruler in 10 cm bands. Cameras on a 36 mm sensor: `03` at 0.3 m (50 mm), `17` at 1.7 m (35 mm), `12` at 12 m (85 mm, the whole patch). The sun comes across the view, with a clear sky dome for its light only. Rendered by `husk` on Karma XPU.
 
-The frame is exposed as a photographer would: scaled so an 18 % card lying flat reads middle grey, white-balanced 85 % of the way to the light on that card, then ACES 2.0 SDR.
+The frame is developed as one camera would take it (`develop.py`), with the response every lane uses (`sky/camera.py`): the Daylight white balance at 5,500 K, an incident meter that puts a level 18 % card at 0.18, and a camera’s tone that keeps every value under 0.75 and rolls the highlights to white about 3.5 stops over grey. A low sun stays warm, as it does in a photograph.
 
-- What failed: the first tone map read Karma’s output as ACEScg. Houdini 22’s OCIO `scene_linear` is Linear Rec.709, and Karma renders in it, so every colour came out wider and warm ones redder: the “red like Mars” of the old frames. The source space is now read from the config’s `scene_linear` role.
+- What failed: the first tone map read Karma’s output as ACEScg. Houdini 22’s OCIO `scene_linear` is Linear Rec.709, and Karma renders in it, so every colour came out wider and warm ones redder: the “red like Mars” of the old frames. The source space is now read from the config’s `scene_linear` role. Then each frame was white-balanced 85 % of the way to the light on the card and put through ACES 2.0 SDR; the sky lane measured that ACES pulls a chart’s greys 4.5 L* toward the middle (frames read flat beside photographs), and a balance to each light hides a low sun’s colour, so the rig now uses the shared camera.
+- What failed in the colour: the sand’s red over blue was 1.79, a sand with 2 % goethite (1.72) or more. Clean quartz sand measures 1.21; the pale wash sand is now 1.65, and dry silt from straight above is about 0.48 in red and 0.28 in blue.
 
 ```
 python fetch_scans.py                                   # once: the recipe's scans, about 270 MB each at 8K
 python ripples.py && python pavement.py && python rock_top.py     # 4 m tiles; --small for a quick patch
 hython library.py                                       # surfaces.usda
-hython rig.py desert_pavement --cam 03,17,12 --sun 10,60 --res 3840x2160 --spp 128 --lock
+hython rig.py desert_pavement --cam 03,17,12 --sun 10,60 --res 3840x2160 --spp 128 --lock --minutes 30
+hython develop.py FRAME.exr                             # develop a frame again
 ```
+
+The desktop is shared. A card job takes one of its three card places (`C:\houdini-space\gpu.lock`, `gpu-2.lock`, `gpu-3.lock`: `QUEUE.md` there), writes a line in `queue.log` as it starts and ends, and runs below normal priority; numpy and numba get 4 threads (`OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `NUMBA_NUM_THREADS`, set before Python starts), and every generator lowers its own priority as it imports `lib.py`.
 
 Timings on the desktop (RTX 5090, 16 cores): ripples about 10 minutes (the model), pavement about 6, the cap about 3, the library under a minute, a 960 x 540 rig frame about 75 s on XPU.
 

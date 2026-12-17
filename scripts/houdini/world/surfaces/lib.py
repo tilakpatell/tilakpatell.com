@@ -17,6 +17,22 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 
+
+
+def _be_gentle():
+    """The desktop is shared (QUEUE.md in the houdini-space folder): every
+    generator runs below normal priority. Its thread limits (4 for numpy and
+    numba) must be set before Python starts; tat-surfaces' commands do."""
+    if os.name == 'nt':
+        try:
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)    # BELOW_NORMAL_PRIORITY_CLASS
+        except Exception:
+            pass
+
+
+_be_gentle()
 SCANS = os.environ.get('TAT_SCANS', os.path.expanduser('~/houdini-terrain/scans'))
 SHARED = os.environ.get('TAT_SHARED', os.path.expanduser('~/tatooine-master'))
 HERE = os.path.dirname(os.path.abspath(__file__))

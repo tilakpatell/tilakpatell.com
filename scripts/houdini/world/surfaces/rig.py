@@ -2,7 +2,7 @@
 it goes on the land.
 
     hython rig.py SURFACE [--cam 03,17,12] [--sun 10,60] [--res 960x540]
-                  [--spp 64] [--engine xpu] [--out DIR] [--lock]
+                  [--spp 64] [--engine xpu] [--out DIR] [--lock] [--minutes 20]
 
 A 6 m square patch of the surface, truly displaced (Karma dices it to about
 a pixel), with a grey ball (18 %) and a chrome ball, a ColorChecker
@@ -15,26 +15,30 @@ The sun comes from the side of the view (90 degrees off it) at each
 altitude asked, with a clear sky dome; light only, no sky picture: the sky
 itself is tat-weather's.
 
-The exposure is a photographer's: the frame is scaled so an 18 % card lying
-flat reads middle grey, then ACES 2.0 (SDR) as the site's other renders.
-Writes SURFACE-<cam>-<sun>.exr and .jpg, and rig.json with the settings.
-A render of more than two minutes takes the shared GPU lock (--lock).
+Each frame is developed as one camera would take it (develop.py: the sky
+lane's camera, Daylight white balance, an incident meter on a level 18 %
+card, a photographic tone). Writes SURFACE-<cam>-<sun>.exr and .jpg, and
+rig.json with the settings. A render of more than two minutes takes one of
+the desktop's card places (--lock; QUEUE.md in the houdini-space folder), logs its start
+and end in queue.log, and lets the place go when it ends or fails.
 """
 import argparse
 import json
 import math
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import time
 
 import numpy as np
 
+import develop
+
 SHARED = os.environ.get('TAT_SHARED', os.path.expanduser('~/tatooine-master'))
 HFS = os.environ.get('HFS', r'C:\Program Files\Side Effects Software\Houdini 22.0.508')
-LOCK = r'C:\houdini-space\gpu.lock'
+SPACE = r'C:\houdini-space'
+PLACES = ['gpu.lock', 'gpu-2.lock', 'gpu-3.lock']        # the desktop's card places (QUEUE.md there): any free one
 
 # ColorChecker Classic, sRGB 8-bit (X-Rite, after 2009), row by row
 CHECKER = [(115, 82, 68), (194, 150, 130), (98, 122, 157), (87, 108, 67), (133, 128, 177), (103, 189, 170),
@@ -137,17 +141,13 @@ def build(path, surface, sun_alt, look_usd, bound, res, camname, sun_az=45.0, hi
     sun.CreateIntensityAttr(1.0)
     sun.CreateNormalizeAttr(True)
     # the sun's colour through the air, linear Rec.709, luminance 1: redder low down (longer air path)
-    sun_rgb = np.array((1.0, 0.82, 0.64) if sun_alt < 20 else (1.0, 0.96, 0.91), np.float64)
-    sun_rgb /= sun_rgb @ LUMA
+    sun_rgb, sky_rgb, sky_ratio, e_flat = develop.light(sun_alt)
     sun.CreateColorAttr(Gf.Vec3f(*sun_rgb))
     x = UsdGeom.Xformable(sun)
     x.AddRotateYOp().Set(-sun_az)                       # 0: from +z, straight across the views (they look along +x); 90: from behind the camera
     x.AddRotateXOp().Set(-sun_alt)
     dome = UsdLux.DomeLight.Define(stage, '/World/Lights/sky')
-    sky_ratio = 0.13 if sun_alt > 30 else 0.10        # horizontal sky irradiance over the sun's normal irradiance, clear desert air
     dome.CreateIntensityAttr(sky_ratio / math.pi)
-    sky_rgb = np.array((0.62, 0.78, 1.0))
-    sky_rgb /= sky_rgb @ LUMA
     dome.CreateColorAttr(Gf.Vec3f(*sky_rgb))
 
     c = CAMS[camname]
@@ -167,44 +167,49 @@ def build(path, surface, sun_alt, look_usd, bound, res, camname, sun_az=45.0, hi
     rs.CreateCameraRel().SetTargets([cam.GetPath()])
     stage.SetDefaultPrim(stage.GetPrimAtPath('/World'))
     stage.GetRootLayer().Save()
-    # what falls on a flat card: its brightness sets the exposure, its colour the white balance
-    e = math.sin(math.radians(sun_alt)) * sun_rgb + sky_ratio * sky_rgb
-    return float(e @ LUMA), e / (e @ LUMA)
+    return e_flat                                       # what falls on a level card: it sets the exposure
 
 
-def tonemap(exr, jpg, e_flat, illum, wb=0.85):
-    """Expose for an 18 % flat card, white-balance most of the way to the
-    light that falls on it (as a camera's daylight-auto balance does), then
-    ACES 2.0 SDR. Karma renders in the config's scene_linear (Linear
-    Rec.709 in Houdini 22), so that is the source space: reading it as
-    ACEScg pushes every colour wider and redder."""
-    import OpenImageIO as oiio
-    import PyOpenColorIO as ocio
-    px = oiio.ImageBuf(exr).get_pixels(oiio.FLOAT)[..., :3].copy()
-    px *= math.pi / e_flat                              # an 18 % flat card reads 0.18
-    px /= (1 - wb + wb * np.asarray(illum, np.float32))[None, None]
-    cfg = ocio.GetCurrentConfig()
-    src = cfg.getColorSpace('scene_linear').getName()
-    display = 'sRGB - Display'
-    view = next((v for v in cfg.getViews(display) if 'ACES 2.0' in v and 'SDR' in v), cfg.getViews(display)[0])
-    proc = cfg.getProcessor(ocio.DisplayViewTransform(src=src, display=display, view=view)).getDefaultCPUProcessor()
-    flat = np.ascontiguousarray(px.reshape(-1, 3), np.float32)
-    proc.applyRGB(flat)
-    from PIL import Image
-    Image.fromarray((np.clip(flat.reshape(px.shape), 0, 1) * 255 + 0.5).astype(np.uint8)).save(jpg, quality=95)
-    return view
+def card_free():
+    """QUEUE.md's test before a card job: 8 GB of the card free and its use under 85 %."""
+    try:
+        q = subprocess.run(['nvidia-smi', '--query-gpu=memory.total,memory.used,utilization.gpu', '--format=csv,noheader,nounits'],
+                           capture_output=True, text=True, timeout=60).stdout.split(',')
+        total, used, util = (float(v) for v in q[:3])
+        return total - used >= 8192 and util < 85
+    except Exception:
+        return True
 
 
-def take_lock(expect_min):
+def queue_log(job, what, minutes):
+    with open(os.path.join(SPACE, 'queue.log'), 'a', encoding='utf-8') as f:
+        f.write(f'{time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())} | tat-surfaces | {job} | {what} | {minutes}\n')
+
+
+def take_place(job, expect_min):
+    """Take any free card place (creating its folder takes it), with a job.txt
+    inside; wait while all are held or the card is busy. Returns the folder."""
     while True:
-        try:
-            os.mkdir(LOCK)
-            with open(os.path.join(LOCK, 'owner.txt'), 'w') as f:
-                f.write(f'lane tat-surfaces pid {os.getpid()} host {socket.gethostname()} at {time.strftime("%Y-%m-%dT%H:%M:%S")} expect {expect_min} min: rig render\n')
-            return
-        except FileExistsError:
-            print('gpu lock held, waiting', flush=True)
-            time.sleep(30)
+        if card_free():
+            for name in PLACES:
+                place = os.path.join(SPACE, name)
+                try:
+                    os.mkdir(place)
+                except FileExistsError:
+                    continue
+                with open(os.path.join(place, 'job.txt'), 'w') as f:
+                    f.write(f'lane: tat-surfaces\npid: {os.getpid()}\nstarted: {time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}\n'
+                            f'what: {job}\nminutes: {expect_min}\n')
+                queue_log(job, 'start', expect_min)
+                print('took', place, flush=True)
+                return place
+        print('every card place held or the card busy, waiting', flush=True)
+        time.sleep(60)
+
+
+def release_place(place, job, t0):
+    shutil.rmtree(place, ignore_errors=True)
+    queue_log(job, 'end', f'{(time.time() - t0) / 60:.1f}')
 
 
 def main():
@@ -217,7 +222,8 @@ def main():
     ap.add_argument('--sunaz', type=float, default=45.0, help='degrees from across the view (0) toward behind the camera (90)')
     ap.add_argument('--engine', default='xpu')
     ap.add_argument('--out', default=None)
-    ap.add_argument('--lock', action='store_true')
+    ap.add_argument('--lock', action='store_true', help='take a card place (C:\\houdini-space, QUEUE.md) for the run')
+    ap.add_argument('--minutes', type=int, default=20, help='the run\'s expected length, written in the place')
     a = ap.parse_args()
     from pxr import Usd
     look = os.path.join(SHARED, 'surfaces', 'surfaces.usda')
@@ -229,8 +235,9 @@ def main():
     out = a.out or os.path.join(SHARED, 'surfaces', a.surface, 'rig')
     os.makedirs(out, exist_ok=True)
     log = []
+    place, job, t_start = None, f'rig {a.surface} {a.res} {a.spp}spp (Karma XPU)', time.time()
     if a.lock:
-        take_lock(30)
+        place = take_place(job, a.minutes)
     try:
         for sun_alt in [float(s) for s in a.sun.split(',')]:
             for camname in a.cam.split(','):
@@ -238,23 +245,23 @@ def main():
                 usd = os.path.join(out, tag + '.usda')
                 if os.path.exists(usd):
                     os.remove(usd)
-                e_flat, illum = build(usd, a.surface, sun_alt, look, bound, res, camname, a.sunaz, high)
+                e_flat = build(usd, a.surface, sun_alt, look, bound, res, camname, a.sunaz, high)
                 exr = os.path.join(out, tag + '.exr')
                 t0 = time.time()
                 cmd = [os.path.join(HFS, 'bin', 'husk.exe'), '--engine', a.engine, '-p', str(a.spp), '-c', f'/World/Cameras/rig{camname}',
                        '-r', str(res[0]), str(res[1]), '-o', exr, '--no-mplay', '--make-output-path', usd]
-                r = subprocess.run(cmd, capture_output=True, text=True)
+                r = subprocess.run(cmd, capture_output=True, text=True, creationflags=getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0))
                 dt = time.time() - t0
                 if r.returncode != 0 or not os.path.exists(exr):
                     print(r.stdout[-3000:], r.stderr[-3000:])
                     raise SystemExit(f'husk failed on {tag}')
-                view = tonemap(exr, exr[:-4] + '.jpg', e_flat, illum)
+                view = develop.develop_exr(exr, exr[:-4] + '.jpg', e_flat)
                 print(f'{tag}: {dt:.0f}s -> {exr[:-4]}.jpg', flush=True)
                 log.append({'frame': tag + '.jpg', 'surface': a.surface, 'camera': CAMS[camname], 'sunAltDeg': sun_alt, 'sunAzFromSideDeg': a.sunaz,
                             'res': res, 'spp': a.spp, 'engine': a.engine, 'seconds': round(dt), 'view': view, 'boundM': bound})
     finally:
-        if a.lock and os.path.isdir(LOCK):
-            shutil.rmtree(LOCK, ignore_errors=True)
+        if place:
+            release_place(place, job, t_start)
     with open(os.path.join(out, 'rig.json'), 'w', encoding='utf-8') as f:
         json.dump(log, f, indent=1)
 

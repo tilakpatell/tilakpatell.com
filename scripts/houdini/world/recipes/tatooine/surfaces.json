@@ -30,7 +30,7 @@
    "swell": {"heightM": 0.06, "wavelengthM": [0.8, 3.5]},
    "granules": {"perM2": 110, "sizeM": [0.002, 0.008], "inTroughs": 0.85},
    "grainReliefM": 0.00015,
-   "albedo": {"sand": [0.42, 0.33, 0.235], "coarse": [0.36, 0.29, 0.215], "heavy": [0.12, 0.10, 0.085], "heavyCover": 0.45, "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
+   "albedo": {"sand": [0.43, 0.345, 0.26], "coarse": [0.37, 0.30, 0.225], "heavy": [0.12, 0.10, 0.085], "heavyCover": 0.45, "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
    "roughness": [0.88, 0.96],
    "albedoSource": "First targets: Saharan sand broadband albedo 0.35-0.40 (MODIS, Tsvetsinskaya et al. 2002, Geophys. Res. Lett. 29: 1353), hue from photographs at Tozeur and Nefta. To be replaced by USGS splib07 spectra of quartz and calcite sand convolved to linear sRGB."
   },
@@ -60,7 +60,7 @@
     "chert": [0.22, 0.17, 0.12],
     "greyDolomite": [0.21, 0.205, 0.19],
     "buffSandstone": [0.34, 0.26, 0.19],
-    "silt": [0.40, 0.335, 0.25]
+    "silt": [0.48, 0.39, 0.285]
    },
    "kinds": {"varnishOld": 0.32, "varnishYoung": 0.26, "freshLimestone": 0.08, "chert": 0.1, "greyDolomite": 0.14, "buffSandstone": 0.1},
    "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
@@ -83,7 +83,7 @@
     "reliefM": 0.035,
     "source": "Joint spacing in bedded limestone comparable to bed thickness, 0.5-3 m (Narr and Suppe 1991, J. Struct. Geol. 13: 1037); solution pits and karren of 1-5 cm on bare carbonate in arid lands (Ford and Williams 2007, Karst Hydrogeology and Geomorphology, ch. 9)."
    },
-   "albedo": {"fresh": [0.52, 0.47, 0.39], "weathered": [0.34, 0.305, 0.26], "sandInJoints": [0.42, 0.33, 0.235]},
+   "albedo": {"fresh": [0.52, 0.47, 0.39], "weathered": [0.34, 0.305, 0.26], "sandInJoints": [0.43, 0.345, 0.26]},
    "roughness": [0.72, 0.9],
    "albedoSource": "Limestone visible reflectance 0.4-0.6 fresh, 0.25-0.4 weathered (USGS splib07 calcite and limestone records; to be convolved). Cream-grey hue from photographs of the Tamerza and Chebika caps."
   }

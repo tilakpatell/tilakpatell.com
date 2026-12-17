@@ -93,7 +93,7 @@ def author(stage, name, d, meta, look):
             s.CreateInput('scalerange', Sdf.ValueTypeNames.Float2).Set(Gf.Vec2f(1, 1))
             s.CreateInput('offsetrange', Sdf.ValueTypeNames.Float2).Set(Gf.Vec2f(0, 1))
             s.CreateInput('falloff', Sdf.ValueTypeNames.Float).Set(look.get('falloff', 0.25))
-            s.CreateInput('falloffcontrast', Sdf.ValueTypeNames.Float).Set(0.5)
+            s.CreateInput('falloffcontrast', Sdf.ValueTypeNames.Float).Set(look.get('falloffContrast', 4.0))   # over 1 keeps relief from being averaged flat in the blends
             s.CreateInput('lumacoeffs', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0, 0, 0))
             s.CreateInput('texcoord', Sdf.ValueTypeNames.Float2).ConnectToSource(uv.ConnectableAPI(), 'out')
         else:
