@@ -165,5 +165,33 @@ class Ground(unittest.TestCase):
         self.assertIsNotNone(g.crop(10, 20, 2).fine)
         self.assertAlmostEqual(float(g.mask('flow', 12.0, 22.0)), float(land.mask('flow', 12.0, 22.0)), places=5)
 
+class Wash(unittest.TestCase):
+    def test_clusters_scour_and_fading_ends(self):
+        import json as _json
+        from types import SimpleNamespace
+        import wash
+        W = _json.load(open(wash.RECIPE))['wash']
+        step = 0.5
+        s = np.arange(0, 120, step)
+        ch = SimpleNamespace(s=s, k=np.zeros_like(s), step=step)
+        o = wash.place(ch, W, np.random.default_rng(3), 100.0)
+        kind = o[:, 3]
+        fine = np.isin(kind, [wash.KIND['bed']])
+        # the gravel thins out toward the ends rather than stopping on a line
+        first = np.sum(fine & (o[:, 0] < 2))
+        middle = np.sum(fine & (o[:, 0] > 49) & (o[:, 0] < 51))
+        self.assertLess(first, 0.2 * middle)
+        self.assertTrue(np.all(o[fine, 0] >= 0) and np.all(o[fine, 0] <= 100))
+        ks = o[kind == wash.KIND['keystone']]
+        lee = o[kind == wash.KIND['lee']]
+        self.assertGreater(len(ks), 5)
+        # every lee stone lies downstream of some keystone, within its tail
+        for x, n in lee[:, :2]:
+            d = x - ks[:, 0]
+            near = (d > 0) & (d < W['keystone']['tailHeights'] * 0.6 * ks[:, 2] + 0.5 * ks[:, 2] + 1e-6)
+            self.assertTrue(np.any(near))
+        # stoss stones: one to three a keystone, not a ring
+        self.assertLessEqual(np.sum(kind == wash.KIND['stoss']), 3 * len(ks))
+
 if __name__ == '__main__':
     unittest.main()

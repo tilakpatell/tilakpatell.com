@@ -81,15 +81,19 @@ python tonemap.py WORK/apron/clay/eye.exr WORK/apron/clay/top.exr
 
 **The stones, by cause, in the order they are laid:**
 
-1. *Keystones*: the biggest stones a flood barely moves, near the thalweg (`across`), spaced by a gamma renewal process (`spacingM`, `spacingShape`), sizes by a power law. Each has 2 to 5 smaller stones lodged against its upstream side, shingled, their tops leaning upstream by `dipDeg` (imbrication).
+1. *Keystones*: the biggest stones a flood barely moves, near the thalweg (`across`), spaced by a gamma renewal process (`spacingM`, `spacingShape`), sizes by a power law. Each is a cluster, as a flood leaves one (Brayshaw 1984, cluster bedforms): one to three smaller stones (`stoss`, `stossShare` of its size) lodged against its upstream side at angles scattered `stossSpreadDeg` either side of straight upstream, their tops leaning upstream by `dipDeg` (imbrication); a wedge of finer stones caught in its lee (`lee`: a few, `share` of its size), narrowing downstream over `tailHeights`; and in front the scour the flood dug, which `scourClear` of the gravel that falls there leaves empty.
 2. *Jams*: where the curvature passes `bendK`, boulders against the outer bank.
-3. *Bars*: on the inside of each bend (curvature over `bar.bendK`), cobbles packed to `cover`, log-normal sizes, imbricated, their long axes across the flow; thickest mid-bend, thinning to their edges.
+3. *Bars*: on the inside of each bend, cobbles packed to `cover`, log-normal sizes, imbricated, their long axes across the flow. A bar fades in from half of `bar.bendK` to twice it, so it has no first stone on a line; it thins to its edges; and it is coarse at its head and finer down it (`fining`: sizes times exp(-fining (u - 0.5)), u from 0 at the bend's start to 1 at its end).
 4. *The inner bend*: finer gravel at the bar's bank side.
-5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand; a few strays between.
+5. *The bed*: gravel sheets drawn out along the flow (`sheetLengthM`, `sheetAspect`), coarse at their heads and fining to their tails, over sand. A sheet's stones are spread as a gaussian (a third of its length and width), so it is thick in the middle and frays out at its edges. Lone stones lie out on the sand between the sheets, `strayCoarsen` times the sheets' size.
+
+Over the wash's first and last `endFadeM` the gravel thins to nothing (a smoothstep), and none lies past the banks.
 
 They are laid by `pack.py` biggest first; those of `simMinM` and over are settled by `settle.py`; the rest keep their imbrication. `marks.npz` keeps each keystone and the flow's direction there; `finish.py` turns them into the contact map's `scour` channel (the hollow the flood cut in front of each keystone, `scourHeights` of its height upstream) and adds the sand tail behind it (`tailHeights` downstream) to `lee`.
 
 **Cost:** 60 m of wash, 93,517 stones (52,402 of 2 to 5 cm), laid in 2 s; 152 settled by Bullet in 3 s.
+
+**What failed** (the manager's look at the second wash, 17 December): the gravel lay in carpets you could cut out with scissors, some ending on a straight line, and the slabs stood round the boulder like petals. Causes: a sheet's stones were spread evenly inside an ellipse, so its edge was a cut; everything stopped at the wash's first and last metre and bars began where the curvature crossed a threshold, so ends were lines; and two to five stoss slabs at 22 degrees in a row upstream of each keystone, with nothing behind it, made a flower, not a cluster. Fixed as above: gaussian sheets, faded ends and bars, one to three stoss stones at scattered angles and lower dip, a lee wedge downstream, a cleared scour upstream, coarser lone stones out on the sand.
 
 ## Desert pavement
 
@@ -100,6 +104,8 @@ They are laid by `pack.py` biggest first; those of `simMinM` and over are settle
 **The count it is fitted to.** `photocount.py` on the `ground` reference (`refs/ground/DesertPavementMojave2010.jpg`, public domain), scaled by the boot in it (about 11 cm across, so 0.0117 cm a pixel, good to some 15%): 1,383 stones a square metre with a b axis over 8 mm, 680 over 1 cm, 77 over 2 cm, 8 over 4 cm, the largest 6.4 cm; log-normal, d50 4.9 mm, sigma 0.63. The first patch (d50 3 cm) had five times the photograph's stones over 5 cm: the recipe now takes the photograph's d50 and sigma and its count over `dmin` (`perM2AboveMin`). Under `dmin` (8 mm) is half the photograph's cover: that gravel is the surface's own (the surfaces lane's displacement), not instances. The count's limits: the threshold misses grey stones as pale as the sand (the cover it gives, 35% over 2 mm, is low), and the watershed that parts touching stones cuts a few big ones in two.
 
 **Cost:** a 6 m square at 1 cm: 19,411 stones, 65% cover, laid in 6 s. A square metre of 3 cm pavement is about 540 stones: pavement is instanced only near the cameras (the ground and walk shots); farther out it is the surfaces lane's texture.
+
+**A floor, not rubble.** The first frames read as rubble at a slope's foot: sinking each stone by a share of its own height left the big ones standing proud. On a pavement the silt rises round the stones until their tops lie nearly level. So each stone is now sunk until its top stands `topAboveM` (6 mm, spread `topSdM`) above the ground, kept between `sinkMin` and `sinkMax` of its height, and tilted only `tiltSdDeg` (2.5 degrees). On a 4 m test patch on the drawn ground, tops stand 4.7 mm proud for stones of 15 to 20 mm and 9.2 mm for 50 to 80 mm; before, 4.6 and 16.1 mm.
 
 **What failed:** the first patch laid 5.5% cover. `pack.py` judged a stone perched by the ground at its centre, so on any slope the uphill side of its own footprint counted as a stone beneath it. It now compares with the highest ground under the footprint.
 
