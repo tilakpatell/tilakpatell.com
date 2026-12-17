@@ -67,6 +67,6 @@ describe('planned', () => {
     expect(planned('nope', 'open')).toBe(false);
   });
   it('gives every surface a sheet of its own, in order', () => {
-    expect(SURFACES.map((s) => s.sheet)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(SURFACES.map((s) => s.sheet)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });
