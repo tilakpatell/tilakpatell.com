@@ -202,6 +202,95 @@
       "lon": -20.08,
       "footprintKm": 150,
       "radius": 0.7
+    },
+    {
+      "id": "chott-el-djerid",
+      "kind": "salt-pan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 33.9,
+      "lon": 8.25,
+      "footprintKm": 50,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "lars-homestead",
+      "kind": "salt-pan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 33.995,
+      "lon": 7.831,
+      "footprintKm": 8,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "sidi-bouhlel",
+      "kind": "canyon",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 34.088,
+      "lon": 8.3,
+      "footprintKm": 12,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "matmata",
+      "kind": "badlands",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 33.543,
+      "lon": 9.968,
+      "footprintKm": 10,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "twenty-mule-team",
+      "kind": "badlands",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 36.4,
+      "lon": -116.83,
+      "footprintKm": 10,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "dantes-view",
+      "kind": "canyon",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 36.22,
+      "lon": -116.75,
+      "footprintKm": 16,
+      "N": 512,
+      "tatooine": true
+    },
+    {
+      "id": "mesquite-flat-dunes",
+      "kind": "dunes-star",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 36.621,
+      "lon": -117.115,
+      "footprintKm": 6,
+      "N": 512,
+      "radius": 0.6,
+      "tatooine": true
+    },
+    {
+      "id": "buttercup-valley",
+      "kind": "dunes-barchan",
+      "body": "earth",
+      "source": "copernicus-glo30",
+      "lat": 32.8,
+      "lon": -114.95,
+      "footprintKm": 12,
+      "N": 512,
+      "tatooine": true
     }
   ]
 }
