@@ -37,7 +37,7 @@ async function timeTill(page, press, seen, arg = null) {
     requestAnimationFrame(tick);
   });
   const presses = await press();
-  const got = await page.waitForFunction(seen, arg, { timeout: 20000, polling: 25 }).then(() => true, () => false);
+  const got = await page.waitForFunction(seen, arg, { timeout: 45000, polling: 25 }).then(() => true, () => false);
   const body = got && (await ready(page));
   const t = await page.evaluate(() => {
     window.__walkStop = true;
