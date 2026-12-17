@@ -1,4 +1,4 @@
-/* global window, requestAnimationFrame, performance */
+/* global window, requestAnimationFrame */
 // The parity check: the site's frame of a Houdini shot camera beside Houdini's frame of the same camera, measured.
 //
 //   node scripts/tatooine/port/parity.mjs [--shot walk,over,aerial_heartland,...] [--light morning] [--q ultra]
