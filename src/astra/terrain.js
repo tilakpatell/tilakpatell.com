@@ -1867,7 +1867,11 @@ ${elevated('drainage')?`      trChannel=channel;
 #ifndef ASTRA_ORBIT
   vec4 er=uEarth>.5?vec4(0.):erosionField(n,pixel);
   float ew=(1.-uEarth)*erosionWeight(h/H,dist)*(1.-water)*(1.-.65*ice)*(.99-.87*float(inland));
-  macro+=trBump(n,dx,dy,er.x)*ew;
+${elevated('landforms')&&elevated('relief')?`  // Elevation 'landforms': the erosion atlas paints drainage (dark channel lines, stains, silt) with no form
+  // under it. It is laid only as far as water ran on the world (landforms.js's rills: none on airless rock
+  // and ice, a dry world's by its floods, a wet world's whole), so paint follows a cause.
+  ew*=uLandform.w;
+`:``}  macro+=trBump(n,dx,dy,er.x)*ew;
   erosionMaterial(er,ew,albedo,rock);
 ${elevated('relief')?`  // Relief detail (relief.js): the slope of the world-anchored octaves at
   // the hit, from 6 km down to two pixels. Inside the near patch the

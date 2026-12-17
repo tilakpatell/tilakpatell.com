@@ -191,9 +191,11 @@ function rosterHash() {
   const text = JSON.stringify(WORLDS.map(({ id }) => {
     const s = planetSpecOf(id);
     const f = planetField(s);
-    // (a landmark part may name its ultra cut, the same model's file with its own maps at their own size, 2026-12-15:
-    // that name is left out here, so the lock still holds every authored world exactly as it was measured)
-    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
+    // (a landmark's part marked `added` is an addition among what stood there, 2026-12-15: the lock is taken without
+    // it, so it still holds every authored world exactly as it was measured; that the rest keeps its place is held
+    // in components/expanse/flight/module.test.js. A part may also name its ultra cut, the same model's file with its
+    // own maps at their own size, 2026-12-15: that name is left out here too)
+    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.filter((p) => !p.added).map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
     return [ROSTER_KEYS.map(held), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
   }));
   let h = 0x811c9dc5;

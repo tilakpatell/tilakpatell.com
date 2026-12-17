@@ -53,6 +53,8 @@ const scatter = (count, height, r = [150, 500], more = {}) => ({ count, height, 
 // `lift` metres it floats over the place's ground (Cloud City over Bespin's deck)
 const M = '/models/galaxy/surface/';
 const part = (file, metres, count = 1, more = {}) => ({ url: `${M}${file}.glb`, metres, along: 'x', count, ...more });
+// (a part marked `added` was put in after the world was made, an addition among what stood there: the lock on the
+// authored worlds, planetSpec.test.js, is taken without it, and what stood there keeps its place to the centimetre)
 const landmark = (id, at, parts) => ({ id, at, parts });
 
 const biome = (id, at, base, relief, more = {}) => ({ id, at, reach: 0.3, base, relief, ...more });
@@ -156,7 +158,7 @@ const GALAXY = [
     palette: { low: '#d9b47a', high: '#efd9a8', rock: '#8a5a3a', accent: '#b8864a', skyLow: '#f6dcb0', skyHigh: '#6fa6d8' },
     suns: [{ az: 0.5, el: 0.3, color: '#fff6e8', size: 0.017 }, { az: 0.66, el: 0.37, color: '#ffe4c4', size: 0.012 }],
     clutter: clutter(['rock', 40], ['debris', 10], ['spire', 4, { size: 0.4 }]),
-    landmarks: [landmark('mos-eisley', 'mos-eisley', [part('moscantina.lod1', 22, 1, { centre: true, tint: '#e2c497' }), part('mosblock', 14, 34, { along: 'max', tint: '#e2c497' }), part('moshut', 8, 46, { along: 'max', tint: '#e2c497', ultra: 'models/galaxy/surface/moshut.ultra.glb' }), part('mosspire', 20, 8, { along: 'y', tint: '#e2c497' }), part('mostower', 30, 5, { along: 'y', tint: '#e2c497', ultra: 'models/galaxy/surface/mostower.ultra.glb' }), part('mosarch', 10, 4, { tint: '#e2c497', ultra: 'models/galaxy/surface/mosarch.ultra.glb' })])],
+    landmarks: [landmark('mos-eisley', 'mos-eisley', [part('moscantina.lod1', 22, 1, { centre: true, tint: '#e2c497' }), part('mosblock', 14, 34, { along: 'max', tint: '#e2c497' }), part('moshut', 8, 46, { along: 'max', tint: '#e2c497', ultra: 'models/galaxy/surface/moshut.ultra.glb' }), part('mosspire', 20, 8, { along: 'y', tint: '#e2c497' }), part('mostower', 30, 5, { along: 'y', tint: '#e2c497', ultra: 'models/galaxy/surface/mostower.ultra.glb' }), part('mosarch', 10, 4, { tint: '#e2c497', ultra: 'models/galaxy/surface/mosarch.ultra.glb' }), part('moshouse', 8, 12, { along: 'max', tint: '#e2c497', added: '2026-12-15' }), part('dockingbay', 31, 2, { along: 'max', tint: '#e2c497', added: '2026-12-15' }), part('vaporator', 5, 10, { along: 'y', added: '2026-12-15' })])],
     ground: SITE_GROUND.tatooine,
     water: SITE_WATER.tatooine,
   },

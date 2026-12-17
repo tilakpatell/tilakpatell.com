@@ -71,6 +71,19 @@ describe('check', () => {
     ]);
   });
 
+  it('holds the first frame on foot to one prompt and the foot’s budgets (J8), and boarding to a place to stand (J13)', () => {
+    expect(kindOf({ state: 'home-arrived' })).toBe('arrived');
+    const prompt = (text) => ({ where: 'universe-prompt', text, runs: [{ kbd: true, text: 'E' }], box: [900, 920, 120, 30] });
+    const ok = pic('home-arrived', { cover: 0.02, words: 9 }, { said: [prompt('E Board')] });
+    expect(check({ pictures: [ok], journeys: [], absent: [] }, { pending: [] }).failures).toEqual([]);
+    const two = pic('experience-arrived', { cover: 0.028, words: 42 }, { said: [prompt('E Board'), prompt('R Open the page')] });
+    expect(check({ pictures: [two], journeys: [] }, { pending: [] }).failures.map((f) => f.rule)).toEqual(['arrived-prompts', 'arrived-words']);
+    const none = { surface: 'home-inside', state: 'projects-by-the-ship', size: '1920x1080', hands: 'keys', why: 'the dock says no place to board from' };
+    expect(check({ pictures: [], journeys: [], absent: [none] }, { pending: [] }).failures).toEqual([{ rule: 'foot-board', state: 'projects-by-the-ship', value: 0, most: 1, why: none.why }]);
+    // (absent at another size or by other hands is that run's, not the gate's)
+    expect(check({ pictures: [], journeys: [], absent: [{ ...none, size: '1180x820t' }] }, { pending: [] }).failures).toEqual([]);
+  });
+
   it('keeps today’s list of what is over, which only shrinks', () => {
     expect(PENDING.length).toBeLessThanOrEqual(12);
     for (const p of PENDING) expect(p).toMatch(/^(start|parked|foot|sheet|journey)-/);

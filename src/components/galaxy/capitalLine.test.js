@@ -10,7 +10,7 @@ const SIDES = Object.entries(TEMPLATES).flatMap(([war, table]) => [...Object.key
 // kinds the galaxy hands in that have no parts row yet, so no true beam: owed by the ships' detail and
 // destruction lane (lib/combat/shipParts.js; asked on #3001). Only ever shrinks: a kind that gains its
 // row fails here until it is taken off.
-const OWED = new Set(['moncal']);
+const OWED = new Set();
 const hasRow = (k) => Boolean(partsOf(k)?.parts?.some((p) => p.kind === 'body'));
 
 describe('the galaxy’s sides laid by layLine at their true sizes', () => {
