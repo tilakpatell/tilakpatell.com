@@ -317,6 +317,7 @@ import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { distText as tagDist } from './online/tagRules';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
+import { createSightLayer } from '../../runtime/hud/flight/sightLayer.js';
 import { clusterView } from './clusterView';
 import { createRiftFeed } from './riftFeed';
 import { createRounds } from './rounds';
@@ -326,7 +327,9 @@ import { PLANET_KEY } from './cataclysm/arms';
 import { createUniqueArms } from './uniqueArms';
 import { chargeFor, picksFor } from './shipPowers';
 import { canPower, mixPost } from './powerSeams';
-import { createBolts, createFlashes } from '../galaxy/shared/fx';
+import { LASER, createBolts, createFlashes } from '../galaxy/shared/fx';
+import { foeSide, loadFoe } from '../galaxy/shared/capital';
+import { createCapitalRoam } from './capitalRoam';
 import { coneFor } from '../../lib/combat/aim';
 import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
@@ -369,7 +372,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
-import { vPress } from './insideOf';
+import { insideOf, vPress } from './insideOf';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -580,7 +583,7 @@ export async function create(canvas, ctx) {
   // shaders linked first, a slice at a time (./prepFrame.js's pace), so its
   // first making doesn't hold the page on their links
   // (at the probe's own size, ./skyReflect.js's `pmrem`: Ultra's 512, the rest 256)
-  const envMaker = createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, star: LIT.star, size: reflectTier({ small, level: device().detail }).pmrem }); // (the sky alone: the key is the sun, and the picture has no fill)
+  const envMaker = createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem }); // (the sky alone: the key is the sun, and the picture has no fill)
   await envMaker.prime({ frame: () => prepFrame() });
   let env = envMaker.make();
   await breathe();
@@ -2498,7 +2501,7 @@ export async function create(canvas, ctx) {
       const { built } = cabin;
       cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
-      if (kind === 'falcon') falconWalk.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js)
+      if (insideOf(kind) === 'walk') falconWalk.want(kind); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js, by its kind: aboard/walks.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
@@ -3043,6 +3046,9 @@ export async function create(canvas, ctx) {
   // look, not the 2017 game's.
   const powerBolts = createBolts(map, { count: 48 });
   const powerFlashes = createFlashes(map, { count: 24, look: null });
+  // the other side's capital ships, while you fly one (capitalRoam.js): their own models, their bolts the galaxy's
+  const roamBolts = reduced ? null : createBolts(map, { count: 64 });
+  const capitalRoam = reduced ? null : createCapitalRoam({ parent: map, load: (kind) => loadFoe(kind), side: (side) => foeSide(undefined, { side }), bolts: roamBolts, colourOf: (fire) => LASER[fire] ?? LASER.rebel });
   // (Force Focus's look, mixed into the map's own as finish() writes it: powerSeams.js)
   const powerLook = { aberration: 0, exposure: 1 };
   const ownLook = { aberration: 0, exposure: 1 };
@@ -3499,7 +3505,17 @@ export async function create(canvas, ctx) {
     if (h.broke) state.note = { text: h.broke, until: wall() + 3 };
     return h;
   };
-  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
+  // the other side's capital ships after you (capitalRoam.js): a spark where it met the hull, a fireball as one goes
+  const roamHits = (from, to, shot) => {
+    const r = capitalRoam?.hit(from, to, shot.punch ?? 1);
+    if (!r) return null;
+    state.hitMark = 1;
+    if (r.down) state.killMark = 1;
+    hitFx.strike({ point: r.at, normal: shotNormal(shot), size: 0.6 });
+    if (round) boom(round, r.at, r.down);
+    return r;
+  };
+  const BOLT_HITS = [heardHits, hunterHits, farHits, pilotHits, citadelHits, capitalHits, roamHits, removerHits, trafficHits, leviathanHits, eventHits, rockHits, oreHits];
   const UNIQUE_HITS = BOLT_HITS.filter((s) => s !== heardHits && s !== pilotHits && s !== trafficHits); // (pilots: the arsenal spec; traffic: lane 4's)
   // a round's step (rounds.js flies it): true when it's spent
   const missileHit = (m, from, to) => {
@@ -3582,7 +3598,8 @@ export async function create(canvas, ctx) {
   // the two agree: nav.js)
   const frame = createFrame();
   const flightPath = createFlightPath();
-  const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
+  const sightLayer = createSightLayer({ parent: map, camera }); // (the pick's mark drawn in the picture, placed by the HUD's writer)
+  const flightHud = createFlightHud({ distText, layer: sightLayer }); // (the map's units, as the galaxy's: one unit for both)
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
@@ -4565,6 +4582,20 @@ export async function create(canvas, ctx) {
   let capFight = null; // { interdict, said, hurt } while one's here
   const capAt = new THREE.Vector3(); // (where it last blew)
   let capBlast = 1; // (and how big: the last of it is a few of those)
+  const roamEvent = (e) => {
+    if (e.type === 'hit') {
+      hurt(e.damage, null, false, e.from); // (a heavy bolt of theirs on your hull)
+      if (!reduced) state.shake = Math.max(state.shake, 0.35);
+    } else if (e.type === 'arrive') {
+      state.note = { text: 'Enemy capital ship closing to fire', until: wall() + 4 };
+    } else if (e.type === 'down') {
+      const at = new THREE.Vector3(e.at.x, e.at.y, e.at.z);
+      pops.hit({ point: at, normal: popDir.set(0, 1, 0), radius: e.size * 0.4 });
+      burn(at, e.size * 0.5);
+      state.heat += 2;
+      emit({ type: 'kill', kind: e.kind });
+    }
+  };
   const capitalEvent = (e, live) => {
     const side = sideHere();
     if (e.type === 'launch') {
@@ -4623,6 +4654,11 @@ export async function create(canvas, ctx) {
     // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
     fightSteps(dt, state.catchUp, fightStep);
     if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, flownFor(powers.shipFor(live)), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
+    // (the other side's capital ships while you fly one, and what they did: capitalRoam.js)
+    if (capitalRoam && !props.frozen) {
+      for (const e of capitalRoam.update(dt, { flying: Boolean(live) && outsized() && state.view !== 'map', kind: state.kind, ship: live, radius: flownR() })) roamEvent(e);
+      roamBolts.update(dt);
+    }
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
@@ -5199,7 +5235,7 @@ export async function create(canvas, ctx) {
   };
 
   const fly = (dt, t) => {
-    if (walkWanted && falconWalk.ready()) {
+    if (walkWanted && falconWalk.ready(state.kind)) {
       // (V asked to go inside before the inside was built: in now)
       walkWanted = false;
       walkIn();
@@ -5809,7 +5845,7 @@ export async function create(canvas, ctx) {
   // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
   // E stands you up to walk the ship (aboard/falconWalk.js). Chewie holds her where she is meanwhile: the ship stops.
   // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
-  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && insideOf(state.kind) === 'walk' && cab?.kind === state.kind && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   const starAboard = new THREE.Vector3();
   const standUp = () => {
     if (!standable()) return false;
@@ -5817,7 +5853,7 @@ export async function create(canvas, ctx) {
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray() })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
     }
@@ -5826,16 +5862,16 @@ export async function create(canvas, ctx) {
   };
   // V, flying the Falcon, behind it or in its seat: straight up on your feet inside her (insideOf.js), the seat
   // taken first, so E at it is back at the controls. An inside still building is waited for (walkWanted, frame).
-  const walkable = () => Boolean(flying() && !onFoot() && state.kind === 'falcon' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const walkable = () => Boolean(flying() && !onFoot() && insideOf(state.kind) === 'walk' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   let walkWanted = false;
   const walkIn = () => {
     if (!walkable()) return false;
-    falconWalk.want();
+    falconWalk.want(state.kind);
     if (state.seat !== 'cockpit') setSeat('cockpit');
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray() })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
       walkWanted = true;
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
@@ -6388,11 +6424,11 @@ export async function create(canvas, ctx) {
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
     } else if (standable()) {
       // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/falconWalk.js)
-      text = falconWalk.ready() ? 'Stand up and walk the ship' : WALK_WORDS.standing;
-      standOffered = falconWalk.ready();
+      text = falconWalk.ready(state.kind) ? 'Stand up and walk the ship' : WALK_WORDS.standing;
+      standOffered = falconWalk.ready(state.kind);
       cap = 'E';
       shown = keyCap() ?? 'E';
-      if (!falconWalk.ready()) plain = true;
+      if (!falconWalk.ready(state.kind)) plain = true;
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -7913,6 +7949,7 @@ export async function create(canvas, ctx) {
       hold();
       return b.key;
     } };
+    window.__universeDebug.capitalRoam = capitalRoam; // (the other side's capital ships while you fly one: capitalRoam.js; soon() brings them)
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
     window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
@@ -8589,6 +8626,8 @@ export async function create(canvas, ctx) {
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
+      roamBolts?.dispose();
+      capitalRoam?.dispose();
       shots.dispose();
       powerFlashes.dispose();
       stopVoiced(); // (anyone down on a planet, mid-line)
@@ -8687,6 +8726,7 @@ export async function create(canvas, ctx) {
       for (const f of flares) f.dispose();
       spaceLit.dispose();
       disposeTree(scene);
+      sightLayer.dispose();
       post.dispose();
       skyLight.dispose();
       setToonSky(null);

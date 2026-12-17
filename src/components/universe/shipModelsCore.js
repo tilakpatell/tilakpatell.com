@@ -325,7 +325,9 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
 // A fighter's cans are a few pixels across from the chase seat: at a bell's radiance its thrust did not read as it
 // flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 9 } };
+// (the Falcon's grille sits flush in its hull: the plating either side takes its light at a graze, and at the full
+// LIGHT_K it bloomed, so its light is 0.12 of it: engineBank.js; with the light as the thrust, at a third the plating beside it still bloomed)
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { gain: 9 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);

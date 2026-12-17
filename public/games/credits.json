@@ -9004,5 +9004,136 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "Gazorpazorp's boulder fields (atlas entry 20), round its gate and its pit"
+  },
+  "cockpit/switches": {
+    "source": "https://sketchfab.com/3d-models/industrial-switches-apollo-command-module-b01232380685412a8485c5dd3be4265a",
+    "id": "b01232380685412a8485c5dd3be4265a",
+    "files": [
+      "public/models/cockpit/parts/switcheshq.glb",
+      "public/models/cockpit/parts/switches.glb",
+      "public/models/cockpit/parts/switcheslo.glb"
+    ],
+    "name": "Industrial Switches Apollo Command Module, welded, simplified and meshopt-compressed by scripts/cockpit-parts.mjs",
+    "authors": [
+      "ntilted"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the side consoles’ switch panels (the Apollo command module’s)"
+  },
+  "cockpit/frame-paint": {
+    "source": "https://ambientcg.com/a/PaintedMetal004",
+    "id": "PaintedMetal004",
+    "name": "ambientCG's PaintedMetal004, its colour made grey (the normal and ARM maps as they are), at 2K and 512",
+    "authors": [
+      "ambientCG"
+    ],
+    "license": "CC0 1.0 (public domain), https://docs.ambientcg.com/license/",
+    "as": "the X-wing cockpit's struts, canopy ring and cowl: chipped, rubbed paint"
+  },
+  "gen3d/atlas-thalmere-sailhall": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-6de3-728c-9f64-8f86c6008d74",
+    "name": "a harbour hall under an upturned hull, with two rotor-sail towers, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27d79-8251-7263-9dfe-cc84965e78d2",
+    "name": "a tide beacon of stacked coral-stone drums under a copper cap, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/atlas-thalmere-stacks": {
+    "source": "https://sketchfab.com/3d-models/sea-stacks-in-altanwinny-bay-2ed0cf52a4f543b4b4f628da8e676650",
+    "id": "2ed0cf52a4f543b4b4f628da8e676650",
+    "name": "sea stacks, scanned in Altanwinny Bay, Donegal (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "Carraig Nua Geoscience (Gweedore)"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-fishhouse": {
+    "source": "https://sketchfab.com/3d-models/dock-pier-9528bbe1ecb04ea8bae283c773e1fcb5",
+    "id": "9528bbe1ecb04ea8bae283c773e1fcb5",
+    "name": "a fish-house on stilts with its jetty (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "pixol3d"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-lakehouse": {
+    "source": "https://sketchfab.com/3d-models/medieval-lake-village-house-4-with-interiors-e628862beddc4bb294d31e2515f1bf31",
+    "id": "e628862beddc4bb294d31e2515f1bf31",
+    "name": "a tall timber house on piles green with weed (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "aagames"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-skiff": {
+    "source": "https://sketchfab.com/3d-models/old-boat-a9ce4ca0cac14f448c72bb94ad193437",
+    "id": "a9ce4ca0cac14f448c72bb94ad193437",
+    "name": "an old green-painted clinker skiff (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "donnichols"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/atlas-thalmere-raft": {
+    "source": "https://sketchfab.com/3d-models/raft-48fb810caf0941328a6619a9a948b565",
+    "id": "48fb810caf0941328a6619a9a948b565",
+    "name": "a log raft with its gear (Sketchfab); cut for the site by scripts/gen3d",
+    "authors": [
+      "_SeF_"
+    ],
+    "license": "CC BY 4.0",
+    "derived": "Cut to the site’s detail levels by scripts/gen3d/web.mjs (simplified, textures to WebP): a changed copy"
+  },
+  "gen3d/tatooine-dewback": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-9dd1-7444-91ed-75a42da60576",
+    "name": "a dewback, a big desert lizard, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-carrion-bird": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-c4f2-7499-b8b4-9f21c1d370bf",
+    "name": "a carrion bird soaring, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-womp-rat": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-b297-7709-9bca-490853798a4c",
+    "name": "a womp rat, a big desert rodent, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/tatooine-bantha": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27f8f-89fc-73b6-a6ce-78220e094c0f",
+    "name": "a bantha, a great shaggy beast of burden, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

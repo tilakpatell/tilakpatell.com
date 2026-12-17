@@ -27,7 +27,7 @@
 import {elevated} from './elevate.js'
 import {coldAt,coldBound,coldGLSL} from './coldforms.js'
 import {mareAt,mareLevel,wrinkleAt,mareGLSL,MARE_DEPTH,MARE_FLOOD,MARE_YOUNG,WRINKLE_BOUND} from './maria.js'
-import {drylandsOf,drylandUniform,drylandGLSL} from './drylands.js'
+import {drylandsOf,drylandUniform,drylandGLSL,YARDANG} from './drylands.js'
 import {strataBound,strataGLSL} from './strata.js'
 const {floor,abs,min,max,sqrt,PI,cos,sin,atan2,hypot}=Math
 const TAU=2*PI
@@ -256,7 +256,7 @@ export function formBound(forms){
  // rims stacked at every octave, and both ridge trains
  let rims=0
  for(let k=CRATER_FIRST;k<=CRATER_LAST;k++)rims+=CRATER_RIM*2*(CRATER_SMALL+CRATER_SPAN)*TOP/2**k
- return (forms.craters>0?rims:0)+(forms.maria>0?WRINKLE_BOUND:0)+coldBound(forms)+(forms.strata>0?strataBound():0)+forms.ice*(ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)+chaosBound())
+ return (forms.craters>0?rims:0)+(forms.maria>0?WRINKLE_BOUND:0)+coldBound(forms)+(forms.strata>0?strataBound():0)+(forms.yardang>0?YARDANG[2]:0)+forms.ice*(ICE_TRAINS.reduce((n,[, ,h, ,p])=>n+(p===2?0:h),0)+chaosBound())
 }
 const corner={h:0}
 // The forms' height in metres at a point given as the relief's per-octave lattice positions
@@ -610,6 +610,6 @@ float trBasins(vec3 n,float radiusKm){
 }
 ${drylandGLSL}${strataGLSL}// The most the forms add to the relief's bound, metres.
 float trFormBound(){
-  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.)+(uMare.x<=1.?${f(WRINKLE_BOUND)}:0.)+trStrataBound();
+  return (uLandform.x>0.?${f(formBound({craters:1,ice:0}))}:0.)+uLandform.y*${f(formBound({craters:0,ice:1}))}+(uCold.x>0.?${f(coldBound({ice:1,wind:1}))}:0.)+(uMare.x<=1.?${f(WRINKLE_BOUND)}:0.)+trStrataBound()+trYardangBound();
 }
 `

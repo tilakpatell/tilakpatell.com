@@ -33,4 +33,12 @@ describe('Astra’s switches reach Astra', () => {
     for (const name of ELEVATE) expect(ELEVATIONS).toContain(name);
     expect(Object.isFrozen(ELEVATE)).toBe(true);
   });
+
+  it('turns every switch on: nothing is switched off (the owner, 2026-12-16)', async () => {
+    const { ELEVATE, STREAMS_AFTER } = await import('./astraSwitches.js');
+    const { ELEVATIONS } = await import('../../astra/elevate.js');
+    // (streams alone waits on #3157, its gate and its shader twin; its own change turns it on and empties this)
+    expect(STREAMS_AFTER).toEqual(['streams']);
+    expect([...ELEVATE, ...STREAMS_AFTER].sort()).toEqual([...ELEVATIONS].sort());
+  });
 });

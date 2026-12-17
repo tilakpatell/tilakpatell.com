@@ -112,6 +112,7 @@ const Front = lazy(loadFront);
 const Changes = lazy(() => import('./pages/Changes'));
 const Worlds = lazy(() => import('./pages/Worlds'));
 const Dickansh = lazy(() => import('./pages/Dickansh'));
+const Tatooine = lazy(() => import('./pages/Tatooine'));
 const StreamView = lazy(() => import('./components/stream/StreamView.jsx')); // lane R2's spike: a dev route, linked from nowhere
 const NotFound = lazy(() => import('./pages/NotFound'));
 const CommandPalette = lazy(() => import('./components/CommandPalette'));
@@ -615,6 +616,7 @@ function Shell() {
                 <Route path="/changes" element={<Changes />} />
                 <Route path="/worlds" element={<Worlds />} />
                 <Route path="/dickansh" element={<Dickansh />} />
+                <Route path="/tatooine" element={<Tatooine />} />
                 <Route path="/stream" element={<StreamView />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
@@ -624,7 +626,7 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
+      {pathname !== '/terminal' && pathname !== '/tatooine' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
       <ScrollSaber />
       <Guide />
       <TourHost />

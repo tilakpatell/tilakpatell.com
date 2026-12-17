@@ -137,3 +137,18 @@ class Make(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Edges(unittest.TestCase):
+    def test_a_take_keeps_a_breath_before_its_speech_and_after(self):
+        self.assertEqual(generate.span_samples((1.0, 2.0), 1000, 5000), (880, 2250))
+        self.assertEqual(generate.span_samples((0.05, 4.9), 1000, 5000), (0, 5000))
+        self.assertEqual(generate.span_samples(None, 1000, 5000), (0, 5000))
+
+    def test_both_ends_fade(self):
+        self.assertEqual(generate.edges(2.0), "afade=t=in:st=0:d=0.01,afade=t=out:st=1.960:d=0.04")
+        self.assertIn("st=0.000", generate.edges(0.01))
+
+    def test_a_line_made_again_leaves_the_remake_list(self):
+        self.assertEqual(generate.remade(["a", "b", "c"], ["b"]), ["a", "c"])
+        self.assertEqual(generate.remade(["a"], []), ["a"])
