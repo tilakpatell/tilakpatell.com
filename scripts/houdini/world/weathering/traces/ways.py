@@ -151,9 +151,9 @@ def _biped(line, w, kind, lane, age, seed, r):
     pts, head, s = resample(line, step)
     prints = []
     side = 1 if r[4] < 0.5 else -1
+    wander = 0.35 * noise(s, np.full(len(s), seed * 0.37), 6.0, seed)
     for i, ((x, z), hd) in enumerate(zip(pts, head)):
-        wander = 0.35 * noise(np.array(s[i]), np.array(seed * 0.37), 6.0, seed)
-        off = lane + float(wander) + side * 0.5 * w["step_width"]
+        off = lane + float(wander[i]) + side * 0.5 * w["step_width"]
         nx, nz = -math.sin(hd), math.cos(hd)  # left of travel
         j = rand(i, seed, 3)
         prints.append({
@@ -173,12 +173,12 @@ def _quadruped(line, w, kind, lane, age, seed, r):
     side = 1 if r[4] < 0.5 else -1
     gauge = w["gauge"]
     toe_in = math.radians(-8.0) if kind == "dewback" else 0.0
+    wander = 0.25 * noise(s, np.full(len(s), seed * 0.29), 8.0, seed)
     for i, ((x, z), hd) in enumerate(zip(pts, head)):
-        wander = 0.25 * noise(np.array(s[i]), np.array(seed * 0.29), 8.0, seed)
         nx, nz = -math.sin(hd), math.cos(hd)
         for hind, back in ((False, 0.0), (True, 0.12 * stride)):
             j = rand(i * 2 + hind, seed, 3)
-            off = lane + float(wander) + side * 0.5 * gauge * (0.9 if hind else 1.0)
+            off = lane + float(wander[i]) + side * 0.5 * gauge * (0.9 if hind else 1.0)
             prints.append({
                 "kind": kind,
                 "x": x + nx * off - math.cos(hd) * back + (j[0] - 0.5) * w["jitter"],

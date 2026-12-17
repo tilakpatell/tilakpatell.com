@@ -48,12 +48,35 @@ What the searches did not give, and is ours until a photograph says otherwise: h
 | `ways.py` (tested) | where traces go: least effort over the land with Tobler’s hiking function (Tobler 1993), dearer over scree and rock; every foot put down along a way at the walker’s step, stride, step width and toe-out |
 | `exr.py` (tested) | OpenEXR files written from numpy, a band of rows at a time (the PC’s Python has no EXR library); checked against Houdini’s own reader |
 | `look.py` | a quick lit look at a height map with cast shadows, for rounds between renders, never for judging |
+| `ground.py` | every trace that is not a single print, and the sum of all of them over a window of ground: worn paths and trodden streets (with churned bowls where a street is busy), the crawler’s, wheels’ and tails’ grooves with their berms, dried mud plates and cracks, salt, rills down the land’s fall, the landing ring with radial grooves and gear pads, the bays’ oil, soot and scorch. It reads the land’s 1 m masks only for the block it needs |
+| `layer.py` | the USD layer: overs on the surfaces’ clean material that add the traces’ height to its displacement, scale its roughness and darken or stain its colour; nothing of the clean ground is copied |
+| `traces.py` | the command: builds the causes (routes, walkers, machines, ship and bays), cuts the ground into bands for four processes, writes the maps and the layer, and publishes |
+| `frames.py` | the frames with and without the traces, in Houdini’s Python, on the weather lane’s sky, camera and air |
 
 Run its tests beside the files: `python -m unittest discover -s scripts/houdini/world/weathering/traces`.
 
+Run it (heavy: through the PC’s queue):
+
+```
+python traces.py canyon --shot walk --workers 4 [--land mouth-v2]
+python traces.py town --shot street --workers 4
+python traces.py canyon --shot walk --crop=5370,1560,10,7.5 --look look.png   # a look at 10 x 7.5 m, under a minute
+```
+
+It takes about 3 s for each million samples on four processes; the far map of one 40 m patch at 5 mm is 64 million samples, the near box at 2 mm 130 million.
+
 ## What comes out
 
-To be written with the first published layer: `tatooine-master/weathering/traces/<shot>/v001/`.
+`tatooine-master/weathering/traces/<shot>/v001/`, never overwritten; `<shot>/current.json` names the live version and `<shot>/traces.usda` points at it.
+
+| file | what is in it |
+| --- | --- |
+| `far_A.exr`, `far_C.exr` | over the whole clean patch, at its own grid (5 mm in the canyon, 1 cm in the street): A = height in metres (R), how much of the clean ground’s own relief is flattened (G), roughness factor (B), colour factor (A); C = a stain, premultiplied (oil, soot, scorch, salt) |
+| `near_A.exr`, `near_C.exr`, `cover.exr` | the same at 2 mm over the box the camera sees within 20 m, and where it applies |
+| `masks.exr` | path, prints, turned, mud, salt, rill, blast, oil, soot, scorch, 0 to 1, for whoever needs to know where a trace lies (placement, dust) |
+| `traces.usda` | the layer; put it above the clean ground of its shot in `stage/layers.json` |
+| `causes.json` | every route, walker and machine, so a trace can be traced back to why it is there |
+| `meta.json`, `preview.png` | frames, sizes, seed, land version, and a lit look of the far map |
 
 ## How it is checked
 
@@ -61,4 +84,8 @@ To be written with the first frames.
 
 ## What failed, and why
 
+- The first crop of 10 x 7.5 m took three minutes: every line was measured at every sample, and noise was made again for every step. Lines are now cut to 1 m pieces and kept only near the window, the noise is drawn once for a whole line, and the land is read at 10 cm instead of 2 mm. Now about 3 s a million samples.
+- The town first made 821,888 prints, for every street in the town; the streets are now cut to the patch and 30 m round it (14,282).
+- Karma reads the displacement bound as `primvars:karma:object:displacebound`; the first layer said `displacementbound`, which Karma ignores.
+- Land version 1’s canyon floor is a closed pit; the canyon’s routes wait for version 2 (`--land mouth-v2`).
 - The first sheet of prints had seams across the dewback’s and the ronto’s pits, from pressure that stepped instead of ramping; and the dewback’s toes fanned evenly like a starfish. Ramped, and the toes given a lizard’s lengths (the fourth longest).
