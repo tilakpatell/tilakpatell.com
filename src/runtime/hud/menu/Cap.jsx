@@ -1,16 +1,25 @@
-// The cap (the game UI's design, §4.4, A14): one SVG, the skin's cut under its legend. A key or a letter is its
-// legend; a shape is drawn; a place is a dot on a diamond of four. By touch none (capOf gives null). An outline cap is
-// a refused act's. Sized in the kit's unit: 20 tall, its legend the cap's 12.
-//   Cap({ cap, cut = 'square', outline })   cap: cap.js's capOf()
+// The cap (the game UI's design, §4.4, A14, A28): one SVG, the skin's cut under its legend. A key or a letter is its
+// legend; a shape is drawn; a place is the one in use filled, half again as large, the other three hairline rings. By
+// touch none (capOf gives null). An outline cap is a refused act's. The hold (§4.7, A28) is drawn on the cap's own
+// outline: its path again in the accent, closing round it from the top, clockwise; nothing grows past the cap. Sized
+// in the kit's unit: 20 tall, its legend the cap's 12.
+//   Cap({ cap, cut = 'square', outline, hold })   cap: cap.js's capOf();  hold: hold.js's share, 0 to 1, or null
 import { CAP_H, capWidth } from './cap.js';
 
 const H = CAP_H;
 
-const body = (w, cut) => {
-  if (cut === 'round') return <rect x="0.5" y="0.5" width={w - 1} height={H - 1} rx={H / 2 - 0.5} />;
-  if (cut === 'chamfer') return <path d={`M5 0.5H${w - 5}L${w - 0.5} 5V${H - 5}L${w - 5} ${H - 0.5}H5L0.5 ${H - 5}V5Z`} />;
-  if (cut === 'wedge') return <path d={`M0.5 0.5H${w - 6}L${w - 0.5} 6V${H - 0.5}H6L0.5 ${H - 6}Z`} />;
-  return <rect x="0.5" y="0.5" width={w - 1} height={H - 1} rx="3" />;
+// the cap's outline as one path from the top's middle, clockwise, so a share of its length is the hold's share
+export const outlineOf = (w, cut) => {
+  const m = w / 2;
+  const [x0, y0, x1, y1] = [0.5, 0.5, w - 0.5, H - 0.5];
+  if (cut === 'round') {
+    const r = H / 2 - 0.5;
+    return `M${m} ${y0}H${x1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}H${x0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
+  }
+  if (cut === 'chamfer') return `M${m} ${y0}H${w - 5}L${x1} 5V${H - 5}L${w - 5} ${y1}H5L${x0} ${H - 5}V5L5 ${y0}Z`;
+  if (cut === 'wedge') return `M${m} ${y0}H${w - 6}L${x1} 6V${y1}H6L${x0} ${H - 6}V${y0}Z`;
+  const r = 3;
+  return `M${m} ${y0}H${x1 - r}A${r} ${r} 0 0 1 ${x1} ${y0 + r}V${y1 - r}A${r} ${r} 0 0 1 ${x1 - r} ${y1}H${x0 + r}A${r} ${r} 0 0 1 ${x0} ${y1 - r}V${y0 + r}A${r} ${r} 0 0 1 ${x0 + r} ${y0}Z`;
 };
 
 const SHAPE = {
@@ -19,21 +28,24 @@ const SHAPE = {
   triangle: 'M10 5L15 14H5Z',
   square: 'M5.5 5.5H14.5V14.5H5.5Z',
 };
-const PLACE = { n: [10, 5], e: [15, 10], s: [10, 15], w: [5, 10] };
+const PLACE = { n: [10, 4.5], e: [15.5, 10], s: [10, 15.5], w: [4.5, 10] };
+export const DOT = Object.freeze({ on: 3, off: 2 }); // (the place in use half again as large: A28's fourth mend)
 
-export default function Cap({ cap, cut = 'square', outline = false }) {
+export default function Cap({ cap, cut = 'square', outline = false, hold = null }) {
   if (!cap) return null;
   const w = capWidth(cap);
+  const d = outlineOf(w, cut);
   return (
     <svg className="hm-cap" viewBox={`0 0 ${w} ${H}`} style={{ width: `calc(var(--hm-u) * ${w})` }} data-outline={outline || undefined} aria-label={cap.text ?? cap.shape ?? cap.place} role="img">
-      <g className="hm-c-body">{body(w, cut)}</g>
+      <path className="hm-c-body" d={d} />
+      {hold != null && <path className="hm-c-hold" d={d} pathLength="1" strokeDasharray={`${Math.max(0, Math.min(1, hold)).toFixed(3)} 1`} />}
       {cap.kind === 'text' && (
         <text className="hm-c-text" x={w / 2} y={H / 2} fontSize="12" textAnchor="middle" dominantBaseline="central">
           {cap.text}
         </text>
       )}
       {cap.kind === 'shape' && <path className="hm-c-mark" d={SHAPE[cap.shape]} />}
-      {cap.kind === 'place' && Object.entries(PLACE).map(([k, [x, y]]) => <circle key={k} className={k === cap.place ? 'hm-c-mark hm-c-on' : 'hm-c-mark'} cx={x} cy={y} r="2" />)}
+      {cap.kind === 'place' && Object.entries(PLACE).map(([k, [x, y]]) => (k === cap.place ? <circle key={k} className="hm-c-on" cx={x} cy={y} r={DOT.on} /> : <circle key={k} className="hm-c-ring" cx={x} cy={y} r={DOT.off} />))}
     </svg>
   );
 }

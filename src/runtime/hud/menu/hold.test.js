@@ -4,7 +4,7 @@ import { HOLD_MS, hold, press, release, step } from './hold.js';
 describe('the hold (§4.7)', () => {
   it('is 0.6 s', () => expect(HOLD_MS).toBe(600));
 
-  it('closes its ring as it is held and fires once at the end', () => {
+  it('closes the cap’s outline as it is held and fires once at the end', () => {
     let h = press(hold(), 1000);
     h = step(h, 1300);
     expect(h.share).toBeCloseTo(0.5);
@@ -18,7 +18,7 @@ describe('the hold (§4.7)', () => {
     expect(h.now).toBe(false); // (it fires once)
   });
 
-  it('does nothing if let go early, and the ring opens again', () => {
+  it('does nothing if let go early, and the outline opens again', () => {
     let h = step(press(hold(), 0), 599);
     h = release(h);
     expect(h).toEqual(hold());

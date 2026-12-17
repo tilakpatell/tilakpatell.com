@@ -1,5 +1,5 @@
 /* The sheet's kit (the game UI's design, §3.4 to §3.9, §5): the cover, the sheet at a side, the dialog, the tabs, the
-   rail, the row and its four fields, the legend, the cap, the hold's ring and a list longer than its window. One unit
+   rail, the row and its four fields, the legend, the cap, the hold on its outline and a list longer than its window. One unit
    (--hm-u: a pixel times the HUD's scale, scale.js), and every length a multiple of it. The fight's four colour roles
    and no others (fight/look.js): the ink, the accent (the place's), the warning with its lesser amber, the friend's
    green; the keel's dark under them. Three sizes on a sheet (24, 16, 13) and the cap's 12. One glass, the kit's
@@ -200,7 +200,7 @@
 .hm-row[data-focus] .hm-meter .hm-m-value { stroke: var(--hm-accent); }
 .hm-figure { min-width: calc(var(--hm-u) * 40); text-align: right; }
 .hm-act .hm-name { color: var(--hm-full); }
-.hm-act[data-primary] .hm-name { color: var(--hm-accent); font-weight: 600; }
+.hm-act[data-primary] .hm-name { color: var(--hm-accent); }
 .hm-act[data-warn] .hm-name { color: var(--hm-warn); }
 
 /* ── the cap (§4.4): one SVG of the skin's cut under its legend (A14: no clip-path); an outline cap is a refused act's ── */
@@ -209,14 +209,11 @@
 .hm-cap .hm-c-text { fill: var(--hm-full); font-family: var(--hm-face); font-weight: 600; } /* (its size is the cap's 12, in the cap's own viewBox: Cap.jsx) */
 .hm-cap .hm-c-mark { fill: none; stroke: var(--hm-full); stroke-width: 1.5; }
 .hm-cap .hm-c-on { fill: var(--hm-full); }
+.hm-cap .hm-c-ring { fill: none; stroke: var(--hm-full); stroke-width: 1; }
+/* the hold on the cap's own outline (§4.7, A28): the accent closing round it from the top, clockwise */
+.hm-cap .hm-c-hold { fill: none; stroke: var(--hm-accent); stroke-width: 2; stroke-linecap: round; }
 .hm-cap[data-outline] .hm-c-body { fill: none; stroke: var(--hm-ink); stroke-width: 1.5; }
 
-/* ── the hold's ring (§4.7): the accent closing clockwise about the cap ── */
-.hm-ring { position: relative; display: inline-flex; }
-.hm-ring > svg { position: absolute; left: 50%; top: 50%; translate: -50% -50%; overflow: visible; fill: none; stroke-linecap: round; }
-.hm-ring .hm-r-case { stroke: var(--hm-casing); stroke-width: 4; }
-.hm-ring .hm-r-track { stroke: var(--hm-hair); stroke-width: 2; }
-.hm-ring .hm-r-fill { stroke: var(--hm-accent); stroke-width: 2; }
 
 /* ── the rail (§5): a tab's sections, a list like any other, beside its rows ── */
 .hm-split { display: grid; grid-template-columns: calc(var(--hm-u) * 260) 1fr; gap: calc(var(--hm-u) * 40); min-height: 0; }

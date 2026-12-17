@@ -1,15 +1,14 @@
 // The four fields (the game UI's design, §5), each a row: a switch; a choice (its values side by side when four or
 // fewer, else the one chosen between two marks that step it); a slider (a meter in the fight's weights, with its
-// figure); an act (a row whose name is the act: one primary to a sheet at most, in the accent; one that cannot be
-// undone in the warning, confirmed by a hold, Ring.jsx). Each takes plain values and one callback.
+// figure); an act (a row like the others, its name at full ink in the row's weight, the one primary's in the accent;
+// at its end the confirm's cap while it is in focus, by touch none: the row is the button; one that cannot be undone
+// in the warning, confirmed by a hold drawn on that cap's outline, A28). Each takes plain values and one callback.
 //   Switch({ on, onChange, ...row })
 //   Choice({ values, at, onChange, ...row })            onChange(index)
 //   Slider({ value, figure, onChange, ...row })        value 0 to 1; onChange(share) from a click or a drag
-//   Act({ primary, warn, hold, cap, cut, ...row })     hold: the ring's share, with the confirm's cap
+//   Act({ primary, warn, hold, cap, cut, focus, ...row })   cap: the confirm's, shown in focus;  hold: its share
 import Row, { Chev } from './Row.jsx';
 import Cap from './Cap.jsx';
-import Ring from './Ring.jsx';
-import { capWidth } from './cap.js';
 
 export const CHOICE_SIDE = 4;
 
@@ -95,17 +94,10 @@ export function Slider({ value = 0, figure = null, onChange, ...row }) {
   );
 }
 
-export function Act({ primary = false, warn = false, hold = null, cap = null, cut = 'square', ...row }) {
-  const c = cap ? <Cap cap={cap} cut={cut} /> : null;
+export function Act({ primary = false, warn = false, hold = null, cap = null, cut = 'square', focus = false, ...row }) {
   return (
-    <Row {...row} className="hm-act" data-primary={primary || undefined} data-warn={warn || undefined}>
-      {hold != null && c ? (
-        <Ring share={hold} size={capWidth(cap) + 12}>
-          {c}
-        </Ring>
-      ) : (
-        c
-      )}
+    <Row {...row} focus={focus} className="hm-act" data-primary={primary || undefined} data-warn={warn || undefined}>
+      {focus && cap ? <Cap cap={cap} cut={cut} hold={hold} /> : null}
     </Row>
   );
 }

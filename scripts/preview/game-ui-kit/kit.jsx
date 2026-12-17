@@ -4,7 +4,7 @@
 // shown stand in for the hands' table, which is the menu's piece to read. Writes window.__kit: what was drawn, and the
 // count of §3.11 read off the page (panels, sizes, colours, tabs, the legend's acts, controls by touch, the least hit).
 import { createRoot } from 'react-dom/client';
-import { Act, Back, Bar, Cap, Choice, Cover, Dialog, Legend, List, Rail, Ring, Row, Rule, Sheet, Slider, Switch, Tabs, EDGES, capOf, legendFor, sheetLook, sheetWidth } from '../../../src/runtime/hud/menu/index.js';
+import { Act, Back, Bar, Cap, Choice, Cover, Dialog, Legend, List, Rail, Row, Rule, Sheet, Slider, Switch, Tabs, EDGES, capOf, legendFor, sheetLook, sheetWidth } from '../../../src/runtime/hud/menu/index.js';
 
 const q = new URLSearchParams(location.search);
 const view = q.get('view') ?? 'parts';
@@ -109,10 +109,11 @@ const Ask = () => (
     line="Your ship, its cargo and where you are go back to the start."
     held={window.__heldData ?? null}
     look={look}
-    focus={touch ? null : 0}
+    focus={touch ? null : Number(q.get('at') ?? 0)}
+    confirm={cap('confirm')}
     answers={[
       { words: 'Keep playing', cap: cap('back') },
-      { words: 'Start over', cap: cap('confirm') },
+      { words: 'Start over', warn: true, hold: Number(q.get('hold') ?? 0) },
     ]}
   />
 );
@@ -133,13 +134,13 @@ const Parts = () => {
             <Cap cap={capOf(PAD[h].other, h)} cut={cut} outline />
           </div>
         ))}
-        <Label>The hold’s ring: at rest, half held, closed</Label>
-        <div style={{ display: 'flex', gap: 'calc(var(--hm-u) * 40)', alignItems: 'center', minHeight: 'calc(var(--hm-u) * 40)', paddingLeft: 'calc(var(--hm-u) * 8)' }}>
+        <Label>The hold, on the cap’s own outline: at rest, half held, closed; a wide cap and a round one</Label>
+        <div style={{ display: 'flex', gap: 'calc(var(--hm-u) * 16)', alignItems: 'center', minHeight: 'calc(var(--hm-u) * 28)' }}>
           {[0, 0.5, 1].map((s) => (
-            <Ring key={s} share={s}>
-              <Cap cap={cap('confirm') ?? capOf('Enter', 'keys')} cut={cut} />
-            </Ring>
+            <Cap key={s} cap={cap('confirm') ?? capOf('Enter', 'keys')} cut={cut} hold={s} />
           ))}
+          <Cap cap={capOf('Enter', 'keys')} cut={cut} hold={0.5} />
+          <Cap cap={capOf('cross', 'shapes')} cut="round" hold={0.5} />
         </div>
         <Label>The five edges: the top rule, and the bar of the row in focus</Label>
         {EDGES.map((e) => (
@@ -169,8 +170,10 @@ const Parts = () => {
         </div>
         <Label>The four fields</Label>
         <div className="hm-list">{graphics(null).slice(0, 4)}</div>
-        <Act name="Go" primary edge={edge} />
-        <Act name="Reset every setting" warn hold={0.5} cap={cap('confirm')} cut={cut} edge={edge} />
+        <div className="hm-list">
+          <Act name="Go" primary cap={cap('confirm')} cut={cut} edge={edge} />
+          <Act name="Reset every setting" warn hold={0.5} cap={cap('confirm')} cut={cut} edge={edge} focus={!touch} />
+        </div>
         <Label>A list of sixty, its window of six from the tenth</Label>
         <List count={60} first={10} size={6} row={(i) => <Row key={i} name={`Place ${i + 1}`} end={`${(3.2 + i * 0.7).toFixed(1)} pc`} edge={edge} />} />
       </div>

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import Cap from './Cap.jsx';
-import Ring from './Ring.jsx';
+import Cap, { outlineOf } from './Cap.jsx';
 import { Bar, Rule } from './Edge.jsx';
 import Row from './Row.jsx';
 import { Act, Choice, Slider, Switch } from './fields.jsx';
@@ -33,15 +32,26 @@ describe('the cap', () => {
     const s = html(<Cap cap={capOf('s', 'diamond')} />);
     expect(count(s, /<circle/g)).toBe(4);
     expect(count(s, /hm-c-on/g)).toBe(1);
+    expect(count(s, /hm-c-ring/g)).toBe(3);
+    expect(s).toMatch(/class="hm-c-on" cx="10" cy="15.5" r="3"/);
     expect(html(<Cap cap={capOf('R', 'keys')} outline />)).toMatch(/data-outline/);
   });
 });
 
-describe('the hold’s ring', () => {
-  it('closes by the share given', () => {
-    expect(html(<Ring share={0}>x</Ring>)).toMatch(/stroke-dasharray="0.00 /);
-    expect(html(<Ring share={1}>x</Ring>)).toMatch(/stroke-dasharray="87.96 87.96"/);
-    expect(html(<Ring share={0} size={57}>x</Ring>)).toMatch(/viewBox="-28.5 -28.5 57 57"/);
+describe('the hold, on the cap’s own outline (A28)', () => {
+  it('draws the cap’s path again, closing by the share given, and grows nothing past the cap', () => {
+    const at = html(<Cap cap={capOf('Enter', 'keys')} />);
+    const half = html(<Cap cap={capOf('Enter', 'keys')} hold={0.5} />);
+    expect(at).not.toMatch(/hm-c-hold/);
+    expect(half).toMatch(/stroke-dasharray="0.500 1"/);
+    expect(html(<Cap cap={capOf('Enter', 'keys')} hold={2} />)).toMatch(/stroke-dasharray="1.000 1"/);
+    const body = half.match(/class="hm-c-body" d="([^"]+)"/)[1];
+    expect(half).toContain(`class="hm-c-hold" d="${body}"`);
+    expect(half.match(/viewBox="[^"]+"/)[0]).toBe(at.match(/viewBox="[^"]+"/)[0]);
+  });
+
+  it('starts at the top’s middle, for every cut', () => {
+    for (const cut of ['square', 'round', 'wedge', 'chamfer']) expect(outlineOf(40, cut)).toMatch(/^M20 0.5H/);
   });
 });
 
@@ -93,11 +103,15 @@ describe('the four fields', () => {
     expect(s).toMatch(/>40</);
   });
 
-  it('an act may be the primary, or a warning held to confirm', () => {
-    expect(html(<Act name="Go" primary />)).toMatch(/data-primary/);
-    const s = html(<Act name="Start over" warn hold={0.5} cap={capOf('Enter', 'keys')} />);
+  it('an act is a row: the confirm’s cap only in focus, none by touch, a warning held on that cap', () => {
+    const enter = capOf('Enter', 'keys');
+    expect(html(<Act name="Go" primary cap={enter} />)).toMatch(/data-primary/);
+    expect(html(<Act name="Go" primary cap={enter} />)).not.toMatch(/hm-cap/);
+    expect(html(<Act name="Go" primary cap={enter} focus />)).toMatch(/hm-cap/);
+    expect(html(<Act name="Go" primary cap={capOf('Enter', 'touch')} focus />)).not.toMatch(/hm-cap/);
+    const s = html(<Act name="Start over" warn hold={0.5} cap={enter} focus />);
     expect(s).toMatch(/data-warn/);
-    expect(s).toMatch(/hm-ring/);
+    expect(s).toMatch(/hm-c-hold/);
   });
 });
 
@@ -186,12 +200,20 @@ describe('the sheet, the cover and the dialog', () => {
   it('a dialog is one panel in the middle, two to four answers, the safe one in focus', () => {
     const answers = [
       { words: 'Keep playing', cap: capOf('Esc', 'keys') },
-      { words: 'Start over', cap: capOf('Enter', 'keys') },
+      { words: 'Start over', warn: true, hold: 0 },
     ];
-    const s = html(<Dialog title="Start over?" line="Your ship, cargo and place are lost." answers={answers} />);
+    const enter = capOf('Enter', 'keys');
+    const s = html(<Dialog title="Start over?" line="Your ship, cargo and place are lost." answers={answers} confirm={enter} />);
     expect(count(s, PANEL)).toBe(1);
     expect(count(s, /data-focus/g)).toBe(1);
     expect(s.indexOf('data-focus')).toBeLessThan(s.indexOf('Start over<'));
+    // a row wears only its own key (Esc on the safe one), never the confirm's
+    expect(s).toMatch(/aria-label="Esc"/);
+    expect(s).not.toMatch(/aria-label="Enter"/);
+    // what cannot be undone is a hold on its row: the confirm's cap, its outline closing, while in focus
+    const held = html(<Dialog title="Start over?" line="" answers={[answers[0], { ...answers[1], hold: 0.5 }]} focus={1} confirm={enter} />);
+    expect(held).toMatch(/aria-label="Enter"/);
+    expect(held).toMatch(/hm-c-hold/);
     expect(() => html(<Dialog title="?" line="" answers={answers.slice(0, 1)} />)).toThrow(/two to four/);
   });
 });
