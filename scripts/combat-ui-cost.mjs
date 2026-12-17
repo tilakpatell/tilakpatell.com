@@ -24,116 +24,73 @@
 // anything: the counts, and the HUD's style, layout and script time. The frame's time and the HUD's share of a
 // 16.7 ms and an 8.3 ms frame come from the owner's desktop (scripts/desktop/README.md):
 //   node scripts/desktop/proof.mjs script --ref claude/combat-ui-cost --script combat-ui-cost --args "--quality ultra --size 3840x2160 --timing"
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { chromium } from "playwright-core";
-import {
-  adapterFor,
-  angleFor,
-  findChromium,
-  launchArgs,
-} from "./lib/chromium.mjs";
-import { FILES, scan } from "./lib/hud-cost-scan.mjs";
-import { HUD, MARKS, instrument } from "./lib/hud-cost-page.mjs";
-import {
-  commitsBy,
-  forcedOf,
-  frameShare,
-  layersOf,
-  metricsDelta,
-  overBudget,
-  perFrame,
-  recalcElements,
-  shareOf,
-  sourceLine,
-  spread,
-  traceTotals,
-  writesByTarget,
-} from "./lib/hud-cost.mjs";
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright-core';
+import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+import { FILES, scan } from './lib/hud-cost-scan.mjs';
+import { HUD, MARKS } from './lib/hud-cost-page.mjs';
+import { SCENES, scenes as openers } from './lib/hud-cost-scenes.mjs';
+import { commitsBy, forcedOf, frameShare, layersOf, metricsDelta, overBudget, perFrame, recalcElements, shareOf, sourceLine, spread, traceTotals, writesByTarget } from './lib/hud-cost.mjs';
 
-const HERE = fileURLToPath(new URL("..", import.meta.url));
+const HERE = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
 const argv = process.argv.slice(2);
-for (let i = 0; i < argv.length; i++)
-  if (argv[i].startsWith("--"))
-    args[argv[i].slice(2)] =
-      argv[i + 1] === undefined || argv[i + 1].startsWith("--")
-        ? true
-        : argv[++i];
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 
 // ── the static scan: no browser ──
 if (args.scan) {
   const files = await Promise.all(
     FILES.map(async (f) => ({
       path: f.path,
-      text: await readFile(join(HERE, f.path), "utf8").catch(() => ""),
+      text: await readFile(join(HERE, f.path), 'utf8').catch(() => ''),
     })),
   );
   const r = scan(files);
-  console.log("kind                count");
-  for (const [k, n] of Object.entries(r.byKind).sort((a, b) => b[1] - a[1]))
-    console.log(`${k.padEnd(20)}${n}`);
-  console.log("");
-  for (const f of r.findings)
-    console.log(
-      `${f.file}:${f.line}  ${f.kind}  ${f.detail ?? ""}  ${f.selector ? `{ ${f.selector.slice(0, 70)} }` : ""}`,
-    );
-  if (args.out)
-    await writeFile(
-      resolve(HERE, String(args.out)),
-      JSON.stringify(r, null, 2),
-    );
+  console.log('kind                count');
+  for (const [k, n] of Object.entries(r.byKind).sort((a, b) => b[1] - a[1])) console.log(`${k.padEnd(20)}${n}`);
+  console.log('');
+  for (const f of r.findings) console.log(`${f.file}:${f.line}  ${f.kind}  ${f.detail ?? ''}  ${f.selector ? `{ ${f.selector.slice(0, 70)} }` : ''}`);
+  if (args.out) await writeFile(resolve(HERE, String(args.out)), JSON.stringify(r, null, 2));
   process.exit(0);
 }
 
-const ALL = ["rest", "dogfight-4", "dogfight-8", "shields-low", "missile"];
-const scenes = String(args.scenes ?? ALL.join(","))
-  .split(",")
+const ALL = SCENES;
+const scenes = String(args.scenes ?? ALL.join(','))
+  .split(',')
   .filter(Boolean);
-const quality = String(args.quality ?? "low");
-const [sw, sh] = String(args.size ?? "1920x1080")
-  .split("x")
+const quality = String(args.quality ?? 'low');
+const [sw, sh] = String(args.size ?? '1920x1080')
+  .split('x')
   .map(Number);
 const screen = { width: sw || 1920, height: sh || 1080 };
 const FRAMES = Number(args.frames ?? 300);
 const BLOCK = Math.min(FRAMES, Number(args.block ?? 30));
 const TRACE = Number(args.trace ?? 60);
 const timing = Boolean(args.timing);
-const out = resolve(
-  HERE,
-  String(process.env.OUT ?? args.out ?? "lab/combat-ui-cost"),
-);
+const out = resolve(HERE, String(process.env.OUT ?? args.out ?? 'lab/combat-ui-cost'));
 const port = Number(args.port ?? 5311);
-const VARIANTS = ["hud", "none", "marks", "sight"];
-const METRICS = [
-  "RecalcStyleCount",
-  "RecalcStyleDuration",
-  "LayoutCount",
-  "LayoutDuration",
-  "ScriptDuration",
-  "TaskDuration",
-];
+const VARIANTS = ['hud', 'none', 'marks', 'sight'];
+const METRICS = ['RecalcStyleCount', 'RecalcStyleDuration', 'LayoutCount', 'LayoutDuration', 'ScriptDuration', 'TaskDuration'];
 await mkdir(out, { recursive: true });
 
 // ── the site, served ──
 let server = null;
 let base = process.env.BASE;
 if (!base) {
-  const { createServer } = await import(
-    pathToFileURL(join(HERE, "node_modules/vite/dist/node/index.js")).href
-  );
+  const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
   process.chdir(HERE);
   server = await createServer({
     root: HERE,
     server: {
-      host: "127.0.0.1",
+      host: '127.0.0.1',
       port,
       strictPort: true,
       hmr: false,
       watch: null,
     },
-    logLevel: "error",
+    logLevel: 'error',
   });
   await server.listen();
   base = `http://127.0.0.1:${port}`;
@@ -148,199 +105,43 @@ const browser = await chromium.launch({
   }),
 });
 
-// ── a scene: the map opened, the fight set up ──
-const universe = async () => {
-  const ctx = await browser.newContext({ viewport: screen, screen });
-  ctx.setDefaultTimeout(600000);
-  await ctx.addInitScript(instrument);
-  await ctx.addInitScript((q) => {
-    const set = (k, v) => window.localStorage.setItem(k, v);
-    for (const [k, v] of Object.entries({
-      "tp-intro": "1",
-      "tp-start": '"universe"',
-      "tp-universe-ship": '"xwing"',
-      "tp-universe-online": '"off"',
-      "tp-tour": '"skipped"',
-      "tp-sound": "off",
-      "tp-quality": q,
-      "tp-software": '"on"',
-    }))
-      set(k, v);
-    window.__tpKeepFrames = true;
-  }, quality);
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on("pageerror", (e) =>
-    errors.push(String(e.message ?? e).slice(0, 200)),
-  );
-  await page.goto(`${base}/?quality=${quality}#/universe`, {
-    waitUntil: "domcontentloaded",
-    timeout: 300000,
-  });
-  await page.waitForFunction(
-    () =>
-      typeof window.__universe === "function" &&
-      window.__universe().ship &&
-      window.__universeDebug?.state?.model,
-    null,
-    { timeout: 600000, polling: 250 },
-  );
-  await page.waitForFunction(
-    () =>
-      window.__universeDebug.renderer.domElement.parentElement?.dataset.gl ===
-      "on",
-    null,
-    { timeout: 600000, polling: 500 },
-  );
-  await page.evaluate(async () => {
-    await window.__universe().pose("far-rim");
-    window.__universeDebug.hunters.clear();
-  });
-  await page.waitForTimeout(1500);
-  return {
-    ctx,
-    page,
-    errors,
-    renderer: "() => window.__universeDebug.renderer",
-    scene: "() => window.__universeDebug.scene",
-  };
-};
-
-// the fight held as it is flown: throttle open, trigger held, under way, never shot down (combat-shots.mjs's hands)
-const hold = (page, { fire = true, shieldFloor = 8, shield = null } = {}) =>
-  page.evaluate(
-    ({ fire, shieldFloor, shield }) => {
-      const tick = () => {
-        const d = window.__universeDebug;
-        const k = d?.state?.keys;
-        if (k && !window.__hudCostDone) {
-          k.up = true;
-          k.fire = fire;
-          if (d.state.ship && d.state.ship.speed < 2)
-            d.state.ship = { ...d.state.ship, speed: 2.6 };
-          if (shield != null) d.state.shield = shield;
-          else if (d.state.shield < shieldFloor) d.state.shield = shieldFloor;
-        }
-        if (!window.__hudCostDone) window.requestAnimationFrame(tick);
-      };
-      tick();
-    },
-    { fire, shieldFloor, shield },
-  );
-const pack = (page, size, kinds = null) =>
-  page.evaluate(
-    ({ size, kinds }) => {
-      const d = window.__universeDebug;
-      d.state.auto = d.state.pending = null;
-      if (d.throttleSet) d.throttleSet.set = 0.8;
-      d.hunters.pack("empire", d.state.ship, {
-        size,
-        ace: false,
-        kinds:
-          kinds ??
-          Array.from({ length: size }, (_, i) =>
-            i % 2 ? "interceptor" : "tie",
-          ),
-        skill: "regular",
-        more: 0,
-      });
-      return d.hunters.targets.length;
-    },
-    { size, kinds },
-  );
-
-const SETUP = {
-  rest: async () => {
-    const s = await universe();
-    return s;
-  },
-  "dogfight-4": async () => {
-    const s = await universe();
-    await pack(s.page, 4);
-    await hold(s.page);
-    await s.page.waitForTimeout(3000);
-    return s;
-  },
-  "dogfight-8": async () => {
-    const s = await universe();
-    await pack(s.page, 8);
-    await hold(s.page);
-    await s.page.waitForTimeout(3000);
-    return s;
-  },
-  "shields-low": async () => {
-    const s = await universe();
-    await pack(s.page, 4);
-    await hold(s.page, { shield: 18 });
-    await s.page.waitForTimeout(3000);
-    return s;
-  },
-  missile: async () => {
-    const s = await universe();
-    await pack(s.page, 1, ["missileboat"]);
-    await hold(s.page, { fire: false, shield: 100 });
-    const ok = await s.page
-      .waitForFunction(
-        () => window.__universeDebug.hunters.incoming?.length > 0,
-        null,
-        { timeout: 900000, polling: 500 },
-      )
-      .then(
-        () => true,
-        () => false,
-      );
-    if (!ok) s.skipped = "no missile came";
-    return s;
-  },
-};
+// ── the scenes: scripts/lib/hud-cost-scenes.mjs ──
+const SETUP = openers({ browser, screen, quality, base });
 
 // ── the measure ──
 const readTrace = async (cdp) => {
-  const done = new Promise((r) => cdp.once("Tracing.tracingComplete", r));
-  await cdp.send("Tracing.end");
+  const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end');
   const { stream } = await done;
-  let text = "";
+  let text = '';
   for (;;) {
-    const { data, eof, base64Encoded } = await cdp.send("IO.read", {
+    const { data, eof, base64Encoded } = await cdp.send('IO.read', {
       handle: stream,
       size: 1 << 22,
     });
-    text += base64Encoded ? Buffer.from(data, "base64").toString() : data;
+    text += base64Encoded ? Buffer.from(data, 'base64').toString() : data;
     if (eof) break;
   }
-  await cdp.send("IO.close", { handle: stream });
+  await cdp.send('IO.close', { handle: stream });
   const parsed = JSON.parse(text);
   return Array.isArray(parsed) ? parsed : parsed.traceEvents;
 };
 // the page's main thread: the renderer's CrRendererMain with the most events
 const mainThread = (events) => {
-  const mains = events
-    .filter(
-      (e) =>
-        e.ph === "M" &&
-        e.name === "thread_name" &&
-        e.args?.name === "CrRendererMain",
-    )
-    .map((e) => ({ pid: e.pid, tid: e.tid }));
-  const n = (t) =>
-    events.filter((e) => e.pid === t.pid && e.tid === t.tid).length;
+  const mains = events.filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain').map((e) => ({ pid: e.pid, tid: e.tid }));
+  const n = (t) => events.filter((e) => e.pid === t.pid && e.tid === t.tid).length;
   return mains.sort((a, b) => n(b) - n(a))[0] ?? { pid: 0, tid: 0 };
 };
 // split a trace by the markers the page stamps at each block's start (console.timeStamp → TimeStamp)
 const byVariant = (events) => {
-  const marks = events
-    .filter(
-      (e) =>
-        e.name === "TimeStamp" && /^hudcost:/.test(e.args?.data?.message ?? ""),
-    )
-    .sort((a, b) => a.ts - b.ts);
+  const marks = events.filter((e) => e.name === 'TimeStamp' && /^hudcost:/.test(e.args?.data?.message ?? '')).sort((a, b) => a.ts - b.ts);
   const out = Object.fromEntries(VARIANTS.map((v) => [v, []]));
   for (const e of events) {
-    if (e.ph !== "X") continue;
+    if (e.ph !== 'X') continue;
     let m = null;
     for (const k of marks) if (k.ts <= e.ts) m = k;
-    const v = m?.args.data.message.split(":")[1];
-    if (v && v !== "end" && out[v]) out[v].push(e);
+    const v = m?.args.data.message.split(':')[1];
+    if (v && v !== 'end' && out[v]) out[v].push(e);
   }
   return out;
 };
@@ -350,11 +151,7 @@ const toSource = async (at) => {
   const m = at.match(/^(src\/[^:]+):(\d+) (.*)$/);
   if (!m) return at;
   try {
-    if (!served.has(m[1]))
-      served.set(m[1], [
-        await (await fetch(`${base}/${m[1]}`)).text(),
-        await readFile(join(HERE, m[1]), "utf8"),
-      ]);
+    if (!served.has(m[1])) served.set(m[1], [await (await fetch(`${base}/${m[1]}`)).text(), await readFile(join(HERE, m[1]), 'utf8')]);
     const [s, src] = served.get(m[1]);
     return `${m[1]}:${sourceLine(s, src, Number(m[2]))} ${m[3]}`;
   } catch {
@@ -363,26 +160,22 @@ const toSource = async (at) => {
 };
 
 const layers = async (cdp, page) => {
-  await cdp.send("DOM.getDocument", { depth: -1 });
+  await cdp.send('DOM.getDocument', { depth: -1 });
   const got = new Promise((r) => {
-    const f = (e) =>
-      e.layers && (cdp.off("LayerTree.layerTreeDidChange", f), r(e.layers));
-    cdp.on("LayerTree.layerTreeDidChange", f);
+    const f = (e) => e.layers && (cdp.off('LayerTree.layerTreeDidChange', f), r(e.layers));
+    cdp.on('LayerTree.layerTreeDidChange', f);
   });
-  await cdp.send("LayerTree.enable");
-  const list = await Promise.race([
-    got,
-    page.waitForTimeout(8000).then(() => []),
-  ]);
+  await cdp.send('LayerTree.enable');
+  const list = await Promise.race([got, page.waitForTimeout(8000).then(() => [])]);
   const rows = [];
   for (const l of list) {
     let hud = false;
     if (l.backendNodeId) {
       try {
-        const { object } = await cdp.send("DOM.resolveNode", {
+        const { object } = await cdp.send('DOM.resolveNode', {
           backendNodeId: l.backendNodeId,
         });
-        const r = await cdp.send("Runtime.callFunctionOn", {
+        const r = await cdp.send('Runtime.callFunctionOn', {
           objectId: object.objectId,
           functionDeclaration: `function () { const e = this.nodeType === 1 ? this : this.parentElement; return Boolean(e && e.closest && e.closest(${JSON.stringify(HUD)})); }`,
           returnByValue: true,
@@ -393,13 +186,7 @@ const layers = async (cdp, page) => {
       }
     }
     let reasons = [];
-    if (hud)
-      reasons =
-        (
-          await cdp
-            .send("LayerTree.compositingReasons", { layerId: l.layerId })
-            .catch(() => ({}))
-        ).compositingReasonIds ?? [];
+    if (hud) reasons = (await cdp.send('LayerTree.compositingReasons', { layerId: l.layerId }).catch(() => ({}))).compositingReasonIds ?? [];
     rows.push({
       layerId: l.layerId,
       width: l.width,
@@ -409,7 +196,7 @@ const layers = async (cdp, page) => {
       reasons,
     });
   }
-  await cdp.send("LayerTree.disable");
+  await cdp.send('LayerTree.disable');
   return layersOf(rows);
 };
 
@@ -430,11 +217,9 @@ async function measure(name) {
   }
   await page.screenshot({ path: join(out, `hud-cost-${name}-${quality}.png`) });
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send("Performance.enable", { timeDomain: "timeTicks" });
+  await cdp.send('Performance.enable', { timeDomain: 'timeTicks' });
   await page.evaluate((sel) => window.__hudCost.watch(sel), HUD);
-  const sums = Object.fromEntries(
-    VARIANTS.map((v) => [v, Object.fromEntries(METRICS.map((m) => [m, 0]))]),
-  );
+  const sums = Object.fromEntries(VARIANTS.map((v) => [v, Object.fromEntries(METRICS.map((m) => [m, 0]))]));
   const frames = Object.fromEntries(VARIANTS.map((v) => [v, 0]));
   const start = Date.now();
   const block = async (v, n) => {
@@ -449,26 +234,22 @@ async function measure(name) {
     );
     await page.evaluate(() => window.__hudCost.frames(3));
     await page.evaluate((v) => console.timeStamp(`hudcost:${v}`), v);
-    const before = (await cdp.send("Performance.getMetrics")).metrics;
+    const before = (await cdp.send('Performance.getMetrics')).metrics;
     await page.evaluate(
       async ({ n, renderer }) => {
         window.__hudCost.on = true;
-        await window.__hudCost.frames(
-          n,
-          new Function(`return (${renderer})()`),
-        );
+        await window.__hudCost.frames(n, new Function(`return (${renderer})()`));
         window.__hudCost.on = false;
       },
       { n, renderer: s.renderer },
     );
-    const after = (await cdp.send("Performance.getMetrics")).metrics;
+    const after = (await cdp.send('Performance.getMetrics')).metrics;
     const d = metricsDelta(before, after, METRICS);
     for (const m of METRICS) sums[v][m] += d[m];
     frames[v] += n;
   };
   // the main pass: the variants in turn, a block each, till each has its frames
-  for (let done = 0; done < FRAMES; done += BLOCK)
-    for (const v of VARIANTS) await block(v, Math.min(BLOCK, FRAMES - done));
+  for (let done = 0; done < FRAMES; done += BLOCK) for (const v of VARIANTS) await block(v, Math.min(BLOCK, FRAMES - done));
   const ms = Date.now() - start;
   const C = await page.evaluate(() => {
     const c = window.__hudCost;
@@ -488,49 +269,35 @@ async function measure(name) {
   // the trace: a shorter pass, the variants in turn again
   let trace = null;
   if (TRACE > 0) {
-    await cdp.send("Tracing.start", {
-      transferMode: "ReturnAsStream",
+    await cdp.send('Tracing.start', {
+      transferMode: 'ReturnAsStream',
       traceConfig: {
-        includedCategories: [
-          "devtools.timeline",
-          "disabled-by-default-devtools.timeline",
-          "disabled-by-default-devtools.timeline.stack",
-          "v8.execute",
-        ],
+        includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'v8.execute'],
       },
     });
-    for (let done = 0; done < TRACE; done += Math.min(BLOCK, TRACE))
-      for (const v of VARIANTS) await block(v, Math.min(BLOCK, TRACE - done));
-    await page.evaluate(() => console.timeStamp("hudcost:end"));
+    for (let done = 0; done < TRACE; done += Math.min(BLOCK, TRACE)) for (const v of VARIANTS) await block(v, Math.min(BLOCK, TRACE - done));
+    await page.evaluate(() => console.timeStamp('hudcost:end'));
     const events = await readTrace(cdp);
     const thread = mainThread(events);
     const split = byVariant(events);
     trace = Object.fromEntries(
       VARIANTS.map((v) => {
-        const evs = [...split[v], ...events.filter((e) => e.ph === "M")];
-        const n = Math.max(
-          1,
-          Math.ceil(TRACE / Math.min(BLOCK, TRACE)) * Math.min(BLOCK, TRACE),
-        );
+        const evs = [...split[v], ...events.filter((e) => e.ph === 'M')];
+        const n = Math.max(1, Math.ceil(TRACE / Math.min(BLOCK, TRACE)) * Math.min(BLOCK, TRACE));
         return [
           v,
           {
             steps: perFrame(traceTotals(evs, thread), n),
             forced: forcedOf(evs, thread),
-            recalcElementsPerFrame: +(recalcElements(evs, thread) / n).toFixed(
-              2,
-            ),
+            recalcElementsPerFrame: +(recalcElements(evs, thread) / n).toFixed(2),
           },
         ];
       }),
     );
   }
   // the forced layouts' places, from the served module's lines back to the file's
-  for (const t of Object.values(trace ?? {}))
-    for (const w of t.forced.where) w.at = await toSource(w.at);
-  await page.evaluate(() =>
-    window.__hudCost.away("hud", { all: "", marks: "" }),
-  );
+  for (const t of Object.values(trace ?? {})) for (const w of t.forced.where) w.at = await toSource(w.at);
+  await page.evaluate(() => window.__hudCost.away('hud', { all: '', marks: '' }));
   const layerRow = await layers(cdp, page);
   await page.evaluate(() => (window.__hudCostDone = true));
   await ctx.close();
@@ -562,18 +329,14 @@ async function measure(name) {
   row.variants = v;
   row.layers = layerRow;
   row.radar = {
-    calls: +(
-      C.radar.calls / Math.max(1, frames.hud + frames.marks + frames.sight)
-    ).toFixed(1),
-    msPerFrame: +(
-      C.radar.ms / Math.max(1, frames.hud + frames.marks + frames.sight)
-    ).toFixed(3),
+    calls: +(C.radar.calls / Math.max(1, frames.hud + frames.marks + frames.sight)).toFixed(1),
+    msPerFrame: +(C.radar.ms / Math.max(1, frames.hud + frames.marks + frames.sight)).toFixed(3),
   };
   row.share = {
-    recalcStyleMs: hudMain("RecalcStyleDuration"),
-    layoutMs: hudMain("LayoutDuration"),
-    scriptMs: hudMain("ScriptDuration"),
-    taskMs: hudMain("TaskDuration"),
+    recalcStyleMs: hudMain('RecalcStyleDuration'),
+    layoutMs: hudMain('LayoutDuration'),
+    scriptMs: hudMain('ScriptDuration'),
+    taskMs: hudMain('TaskDuration'),
     frameMs: shareOf(v.hud.frame.p50, v.none.frame.p50),
     marksFrameMs: shareOf(v.hud.frame.p50, v.marks.frame.p50),
     sightFrameMs: shareOf(v.hud.frame.p50, v.sight.frame.p50),
@@ -586,9 +349,7 @@ async function measure(name) {
     name,
     commitsPerFrame: v.hud.commitsPerFrame,
     layoutsPerFrame: v.hud.perFrame.LayoutCount,
-    forcedLayouts: v.hud.trace
-      ? +(v.hud.trace.forced.count / TRACE).toFixed(3)
-      : null,
+    forcedLayouts: v.hud.trace ? +(v.hud.trace.forced.count / TRACE).toFixed(3) : null,
     writesPerFrame: v.hud.writes.perFrame,
     recalcElementsPerFrame: v.hud.trace?.recalcElementsPerFrame ?? null,
     ms: { hudOf60: row.frameShare.of60, hudOf120: row.frameShare.of120 },
@@ -611,7 +372,7 @@ const report = {
 let failed = 0;
 for (const name of scenes) {
   if (!SETUP[name]) {
-    console.log(`no scene ${name} (${ALL.join(", ")})`);
+    console.log(`no scene ${name} (${ALL.join(', ')})`);
     failed++;
     continue;
   }
@@ -634,21 +395,16 @@ for (const name of scenes) {
     });
     console.log(`FAIL ${name}: ${String(e?.message ?? e).slice(0, 400)}`);
   }
-  await writeFile(join(out, "hud-cost.json"), JSON.stringify(report, null, 2));
+  await writeFile(join(out, 'hud-cost.json'), JSON.stringify(report, null, 2));
 }
 await browser.close();
 await server?.close();
 
 if (args.check) {
-  const table = JSON.parse(
-    await readFile(join(HERE, "scripts/combat-ui-cost.budget.json"), "utf8"),
-  );
-  const over = report.scenes
-    .filter((r) => r.held)
-    .flatMap((r) => overBudget(r.held, table, { timing }));
-  for (const o of over)
-    console.log(`OVER ${o.scene}: ${o.what} ${o.is} (budget ${o.max})`);
+  const table = JSON.parse(await readFile(join(HERE, 'scripts/combat-ui-cost.budget.json'), 'utf8'));
+  const over = report.scenes.filter((r) => r.held).flatMap((r) => overBudget(r.held, table, { timing }));
+  for (const o of over) console.log(`OVER ${o.scene}: ${o.what} ${o.is} (budget ${o.max})`);
   if (over.length) failed++;
-  else console.log("within the budget");
+  else console.log('within the budget');
 }
 process.exit(failed ? 1 : 0);
