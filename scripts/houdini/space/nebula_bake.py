@@ -443,7 +443,10 @@ def main():
         "houdini": hou.applicationVersionString(), "cookSeconds": round(cooked, 1),
     }
     if moved is not None:
-        meta["rest"] = write_rest(folder, moved)
+        # (only where there is gas or dust: the open box's rest means nothing, and
+        # filtered across a column's edge it would bend the grain there)
+        held = (cubes["dust"] > 1e-3) | (cubes["gas"] > 1e-6)
+        meta["rest"] = write_rest(folder, moved * held[..., None])
     if args.tune:
         tune = [float(v) for v in args.tune.split(",")]
         if len(tune) != 4:
