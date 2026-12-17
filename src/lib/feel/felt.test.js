@@ -63,8 +63,13 @@ describe('the maps’ shakes on the table', () => {
 
   it('calls the table at every site with a kind it has and a weight in nought to one', () => {
     for (const [file, n] of [['src/components/universe/scene.js', 25], ['src/components/galaxy/scene.js', 10]]) {
-      const calls = [...readFileSync(file, 'utf8').matchAll(/felt\('(\w+)', ([^)]+?)(?:, [^)]+)?\)\)/g)];
-      expect(calls.length, file).toBe(n);
+      const src = readFileSync(file, 'utf8');
+      const calls = [...src.matchAll(/felt\('(\w+)', ([^)]+?)(?:, [^)]+)?\)\)/g)];
+      // (and the hit in `hurt`, its kind by whether the shields held it: a kind each side)
+      const chosen = [...src.matchAll(/felt\(state\.shield < THROUGH \? '(\w+)' : '(\w+)', ([\d.]+)\)\)/g)];
+      expect(chosen.length, file).toBe(1);
+      for (const [, a, b] of chosen) for (const k of [a, b]) expect(KINDS).toContain(k);
+      expect(calls.length + chosen.length, file).toBe(n);
       for (const [, kind, w] of calls) {
         expect(KINDS, `${file}: ${kind}`).toContain(kind);
         const literal = Number(w.split(' ? ')[0]);
@@ -142,5 +147,23 @@ describe('felt: the kick and the film', () => {
     const films = [];
     createFelt({ kick: (d) => kicks.push(d), film: { hit: (f) => films.push(f) } })('hullStruck', 1, false);
     expect([kicks, films]).toEqual([[], []]);
+  });
+});
+
+describe('felt: the pause and what a scene imports', () => {
+  it('gives a kind’s pause with the visitor’s settings, kept with motion reduced', async () => {
+    const felt = createFelt({ reduced: true });
+    expect(felt.pause('kill', 0)).toBe(60);
+    expect(felt.pause('kill', 1)).toBe(100);
+    expect(createFelt({ settings: () => ({ pause: 0 }) }).pause('kill', 1)).toBe(0);
+  });
+
+  it('hands a scene the kick, the film and the critical vignette from one file', async () => {
+    const m = await import('./felt.js');
+    expect(typeof m.createKick).toBe('function');
+    expect(typeof m.createFilm).toBe('function');
+    expect(typeof m.bySize).toBe('function');
+    expect(m.criticalVignette()).toBeCloseTo(feelOf('critical', 1).film.vignette);
+    expect(m.criticalVignette({ flash: 0 })).toBe(0);
   });
 });

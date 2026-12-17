@@ -152,7 +152,9 @@ import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
 import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { createFelt, padsInUse } from '../../lib/feel/felt';
+import { bySize, createFelt, createFilm, createKick, criticalVignette, padsInUse } from '../../lib/feel/felt';
+import { fightState } from '../../runtime/hud/fightState';
+import { THROUGH } from '../../lib/combat/flight/shipDamage';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
@@ -1300,7 +1302,8 @@ export async function create(canvas, ctx) {
   // far (0.09 at 1), position only; a crash and a kill stop the game a moment
   const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset }); // (every map's: flightRig.js)
   feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
-  const felt = createFelt({ reduced, pads: padsInUse }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
+  const kick = createKick({ calm: reduced }), film = createFilm(), kickWay = new THREE.Vector3(); // (a hit's push of the camera toward it, and the lens's answer: lib/feel)
+  const felt = createFelt({ reduced, pads: padsInUse, film, kick: (deg, at) => at === 'hit' && state.hitFromAt === state.clock && (map.localToWorld(kickWay.set(hitFrom.x, hitFrom.y, hitFrom.z)).applyMatrix4(camera.matrixWorldInverse), kick.add(kickWay.x, kickWay.y, deg)) }); // (what a fight feels like, from one table: lib/feel; the shake comes back for state.shake, a pad in use rumbles)
   // a bump (ship.js's force; a rock's below): on the hit law (lib/impact.js)
   // a puff where it touched and a nudge of the camera; its thud is Comms.jsx's
   const bumpLaw = createImpacts();
@@ -2354,7 +2357,7 @@ export async function create(canvas, ctx) {
       state.through = e.id;
     }
     first.heard(e);
-    if (e.type === 'kill') feel.hitstop(HITSTOP.kill); // (yours: a hunter, a pilot, a ship of the traffic)
+    if (e.type === 'kill') feel.hitstop(felt.pause('kill', bySize(e.size))); // (yours: a hunter, a pilot, a ship of the traffic; longer by its size: lib/feel)
     if (e.type === 'event') shockHere(e.id); // (a battle, an escort lost, a storm front, meteors: the nearest station's prices)
     props.onEvent?.(e);
   };
@@ -3324,7 +3327,7 @@ export async function create(canvas, ctx) {
     if (hh.down) {
       state.kills += 1;
       state.killMark = 1;
-      emit({ type: 'kill', kind: hh.kind, hunter: true, ...(ram ? { ram } : null) });
+      emit({ type: 'kill', kind: hh.kind, size: hh.size, hunter: true, ...(ram ? { ram } : null) });
       state.heat += 1;
       killed(hh);
       cargo.wreck(hh.at, `${hh.kind}:${state.kills}:${Math.round(state.clock * 10)}`); // (what it carried, now and then: cargo/work.js's DROP)
@@ -3341,7 +3344,7 @@ export async function create(canvas, ctx) {
       if (ph.down) {
         state.kills += 1;
         state.killMark = 1;
-        emit({ type: 'kill', kind: ph.kind, hunter: true, ...(ram ? { ram } : null) });
+        emit({ type: 'kill', kind: ph.kind, size: ph.size, hunter: true, ...(ram ? { ram } : null) });
         if (state.helped.once(`${ph.id}:${ph.hunter}`)) pay('hunterHelped'); // (one shot off someone else's tail)
         state.shake = Math.max(state.shake, felt('kill', 0));
       }
@@ -3352,7 +3355,7 @@ export async function create(canvas, ctx) {
     if (!h.glance) burn(h.at, h.size);
     if (!h.glance) {
       state.killMark = 1; // (the reticle's kill X: traffic too, lane 2's slice 7)
-      emit({ type: 'kill', kind: h.kind, ...(ram ? { ram } : null) });
+      emit({ type: 'kill', kind: h.kind, size: h.size, ...(ram ? { ram } : null) });
       state.heat += h.civil ? 1.5 : 1;
       deed(h.outlaw ? 'killPirate' : h.civil ? 'killCivil' : 'killPatrol'); // (an outlaw: a runner the law's after, events/playFights.js)
     }
@@ -3945,7 +3948,7 @@ export async function create(canvas, ctx) {
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
-    state.shake = Math.max(state.shake, felt('hullStruck', 0.43));
+    state.shake = Math.max(state.shake, felt(state.shield < THROUGH ? 'hullStruck' : 'shieldsStruck', 0.43)); // (the shields hold it till THROUGH, the rules' line)
     emit({ type: 'laser' });
     if (state.shield < 35 && !state.lowSaid) {
       state.lowSaid = true;
@@ -4792,7 +4795,7 @@ export async function create(canvas, ctx) {
       state.hurt = Math.max(0, state.hurt - dt * 2.2);
       busy = true;
     }
-    post.hit(state.hurt);
+    film.hold(fightState() === 'critical' ? criticalVignette() : 0), post.vignette(film.step(dt).vignette); // (a hit's answer is the lens's, no red: lib/feel/film.js)
     // the HUD scrambled a while (a flare's shockwave through the ship)
     if (state.static > 0) {
       state.static = Math.max(0, state.static - dt);
@@ -6581,7 +6584,7 @@ export async function create(canvas, ctx) {
     ownLook.exposure = onFoot() || dock.indoors() ? (dock.exposure() ?? 1) * CARD : exposure;
     post.place(dock.glare() ?? 1);
     post.occlusion?.(dock.occlusion?.() ?? null); // (a station's own rooms: their corners' contact shade)
-    post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
+    post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight * film.now().exposure); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 
   // The scene's lights from the stars (lighting.js), at where the camera is:
@@ -7020,6 +7023,8 @@ export async function create(canvas, ctx) {
       feel.update(dt, camera);
       camera.updateMatrixWorld();
     }
+    const kicked = kick.step(dt); // (a hit's kick, after the shake, in degrees: lib/feel/kick.js)
+    if (kicked.yaw || kicked.pitch) camera.rotateY(-kicked.yaw * THREE.MathUtils.DEG2RAD).rotateX(kicked.pitch * THREE.MathUtils.DEG2RAD).updateMatrixWorld();
     if (state.flare > 1) {
       state.flare = fadeFlare(state.flare, dt);
       post.flare(flareShown(state.flare, Boolean(hunters?.active))); // (held lower in a fight, as on every map)

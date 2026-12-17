@@ -3,10 +3,11 @@
 // critical the picture's own vignette draws in and holds. Nothing changes colour (the owner, 2026-12-17: the red wash
 // of a hit goes). Pure: the scene hands the chain `exposure` (times its own) and `vignette` (added to its own).
 //
-//   createFilm({ enterMs, leaveMs }) → { hit(film), hold(vignette), step(dt) → { exposure, vignette }, reset() }
+//   createFilm({ enterMs, leaveMs }) → { hit(film), hold(vignette), step(dt) → { exposure, vignette }, now(), reset() }
+//     now(): the last step's record, unstepped (a second reader in the same frame)
 //     hit: a row's film (or null: nothing); the deeper of two dips that overlap stands
-//     hold: the vignette to draw in to (0: let it go), eased in over enterMs and out over leaveMs (presence.js's
-//       ENTER_MS and LEAVE_MS, 150 and 400, which the scene passes)
+//     hold: the vignette to draw in to (0: let it go), eased in over enterMs and out over leaveMs (150 and 400 by
+//       default: runtime/hud/presence.js's ENTER_MS and LEAVE_MS, which runtime/hud/fightState.test.js holds them to)
 //   dipAt(ev, ms, t) → the EV a dip of `ev` lasting `ms` leaves `t` ms in: ev × (1 − t/ms)², nought past its end
 
 import { CAPS } from './events.js';
@@ -55,6 +56,7 @@ export function createFilm({ enterMs = 150, leaveMs = 400 } = {}) {
       out.vignette = vig;
       return out;
     },
+    now: () => out,
     reset() {
       ev = len = age = want = vig = span = 0;
       out.exposure = 1;

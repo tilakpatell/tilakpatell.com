@@ -9,15 +9,24 @@
 //     pads: the pads to rumble (padsInUse, from ./rumble.js, re-exported here so a scene imports one file);
 //     rumble: a player of its own instead (./rumble.js's); mine: false for what was not yours (a mate's kill): no rumble,
 //     no kick, no film
+//   felt.pause(kind, weight) → the kind's pause in ms (kept with motion reduced)
+//   criticalVignette(settings) → the vignette drawn in while critical; createKick, createFilm and bySize, re-exported
+//     so a scene imports one file
 
 import { feelOf } from './events.js';
 import { feelSettings } from './settings.js';
 import { createRumble } from './rumble.js';
 
 export { padsInUse } from './rumble.js';
+export { createKick } from './kick.js';
+export { createFilm } from './film.js';
+export { bySize } from './events.js';
+
+// the vignette the film draws in while the fight is critical, with the visitor's flash setting
+export const criticalVignette = (settings = feelSettings()) => feelOf('critical', 1, settings).film?.vignette ?? 0;
 
 export function createFelt({ reduced = false, pads = null, rumble = pads ? createRumble({ pads }) : null, kick = null, film = null, settings = feelSettings } = {}) {
-  return (kind, weight, mine = true) => {
+  const felt = (kind, weight, mine = true) => {
     const f = feelOf(kind, weight, { ...settings(), reduced });
     if (mine) {
       rumble?.play(f.rumble);
@@ -26,4 +35,7 @@ export function createFelt({ reduced = false, pads = null, rumble = pads ? creat
     }
     return f.shake;
   };
+  // (a kind's pause, for a map that holds it where it did: a kill of yours, a crash)
+  felt.pause = (kind, weight) => feelOf(kind, weight, { ...settings(), reduced }).pause;
+  return felt;
 }
