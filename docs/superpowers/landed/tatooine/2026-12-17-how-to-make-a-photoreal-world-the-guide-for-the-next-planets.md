@@ -1,6 +1,6 @@
 # How to make a photoreal world: the guide for the next planets
 
-**How to make a photoreal world: the guide for the next planets** (2026-12-17, `claude/world-guide`). Pages only, under `docs/worldmaking/`, written while Tatooine is made, so that another session or account can make a new planet with the same tools:
+**How to make a photoreal world: the guide for the next planets** (2026-12-17, `claude/world-guide`, #3429). Pages only, under `docs/worldmaking/`, written while Tatooine is made, so that another session or account can make a new planet with the same tools:
 
 - `make-another-world.md`: the way in. Fifteen steps from choosing the world to its last picture, each with what to do, its page, what to take from Tatooine with its mark, what comes out and how it is judged good enough; what to open, copy and start on the first day; how the guide stays true, with a keeper for every page.
 - `numbers-and-decisions.md` (54 KB): every number from q = d · p / f (p = 9.375 µm), the planet, the camera, twelve dated decisions, what fooled us, and the method again for another world.
