@@ -93,7 +93,7 @@ for (const level of levels) {
     page.evaluate(() => {
       const v = window.__trainingDuel.duel()?.view();
       const f = window.__trainingDuel.duel()?.run.duel.f ?? [];
-      return { frame: v?.frames, sources: v?.sources, offsets: v?.offsets, hp: f.map((x) => Math.ceil(x.hp)), pos: f.map((x) => x.pos.map((p) => +p.toFixed(2))) };
+      return { frame: v?.frames, camera: v?.shot ? { pos: v.shot.pos.map((p) => +p.toFixed(2)), look: v.shot.look.map((p) => +p.toFixed(2)) } : null, sources: v?.sources, offsets: v?.offsets, hp: f.map((x) => Math.ceil(x.hp)), pos: f.map((x) => x.pos.map((p) => +p.toFixed(2))) };
     });
 
   // 1. the fight learnt: which frame each blow comes at

@@ -15,20 +15,20 @@ const offAxis = (v, p) => {
 };
 
 describe('the duel’s camera', () => {
-  it('stands behind you on the line from your foe, to your right, and looks past you at them', () => {
+  it('stands behind you and round to your right, and looks past you at them', () => {
     const cam = createDuelCamera({ reduced: true });
     const v = settle(cam, [0, -1.5], [0, 1.5]);
-    // behind you (−z, away from the foe), over your right shoulder (−x, looking along +z)
-    expect(v.pos[2]).toBeLessThan(-1.5 - FRAME.back + 0.01);
-    expect(v.pos[0]).toBeCloseTo(-FRAME.side, 2);
+    // behind you (−z, away from the foe), round to your right (−x, looking along +z), at the turn it keeps
+    expect(v.pos[2]).toBeLessThan(-1.5 - FRAME.back * Math.cos(FRAME.angle) + 0.01);
+    expect(v.pos[0]).toBeLessThan(-FRAME.side);
+    expect(Math.atan2(-v.pos[0], -1.5 - v.pos[2])).toBeGreaterThan(FRAME.angle);
     expect(v.pos[1]).toBeCloseTo(FRAME.height, 2);
     // both fighters well inside the frame's half-width
     const half = FRAME.fov / 2;
     expect(offAxis(v, [0, -1.5])).toBeLessThan(half * 0.8);
     expect(offAxis(v, [0, 1.5])).toBeLessThan(half * 0.8);
-    // the walk's frame: forward is toward the foe
-    expect(v.yaw).toBeCloseTo(Math.atan2(v.look[0] - v.pos[0], v.look[2] - v.pos[2]), 9);
-    expect(Math.cos(v.yaw)).toBeGreaterThan(0.95);
+    // the walk's frame: forward is toward the foe (+z), whatever way the view is turned
+    expect(v.yaw).toBeCloseTo(0, 9);
   });
 
   it('has weight: a hard step is followed, lagging, with no swing past', () => {
@@ -36,7 +36,7 @@ describe('the duel’s camera', () => {
     settle(cam, [0, -1.5], [0, 1.5]);
     const xs = [];
     for (let i = 0; i < 120; i++) xs.push(cam.step([1, -1.5], [1, 1.5], 1 / 60).pos[0]);
-    const goal = 1 - FRAME.side;
+    const goal = settle(createDuelCamera({ reduced: true }), [1, -1.5], [1, 1.5]).pos[0];
     expect(xs[0]).toBeLessThan(goal - 0.5); // (it lags)
     for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeGreaterThanOrEqual(xs[i - 1] - 1e-9);
     expect(Math.max(...xs)).toBeLessThanOrEqual(goal + 1e-6);
@@ -58,7 +58,7 @@ describe('the duel’s camera', () => {
     expect(cam.state().turn).toBeCloseTo(1, 6);
     const home = settle(cam, [0, -1.5], [0, 1.5], 900);
     expect(Math.abs(cam.state().turn)).toBeLessThan(0.02);
-    expect(home.pos[0]).toBeCloseTo(-FRAME.side, 1);
+    expect(home.pos[0]).toBeCloseTo(settle(createDuelCamera({ reduced: true }), [0, -1.5], [0, 1.5]).pos[0], 1);
     expect(turned).toBeTruthy();
   });
 
@@ -91,5 +91,14 @@ describe('the duel’s camera', () => {
     const cos = (to[0] * ahead[0] + to[1] * ahead[1]) / Math.hypot(...to) / Math.hypot(...ahead);
     expect(cos).toBeGreaterThan(Math.cos((40 * Math.PI) / 180));
     expect(Math.abs(cam.state().swing)).toBeGreaterThan(0.3);
+  });
+  it('keeps the two apart in the picture, close or far: neither hides the other', () => {
+    for (const apart of [1.2, 1.8, 2.4, 3.5]) {
+      const v = settle(createDuelCamera({ reduced: true }), [0, 0], [0, apart]);
+      const to = (p) => [p[0] - v.pos[0], 1.3 - v.pos[1], p[1] - v.pos[2]];
+      const [a, b] = [to([0, 0]), to([0, apart])];
+      const deg = (Math.acos((a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b)) * 180) / Math.PI;
+      expect(deg, `${apart} m apart`).toBeGreaterThan(11);
+    }
   });
 });

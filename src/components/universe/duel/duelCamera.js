@@ -1,6 +1,7 @@
 // The duel's camera: over your shoulder, locked on the one you fight, with
-// weight. It stands behind you on the line from your foe, a little to your
-// right so you fill the left of the frame and they the right, further back
+// weight. It stands behind you and turned round to your right, off the line
+// from your foe (a three-quarter view), so you fill the left of the frame and
+// they the right and neither hides the other, further back
 // the further apart you are, and looks at a point between you nearer to
 // you; it follows that place on a critically damped spring (it lags a hard
 // step, then settles with no swing). A drag or the right stick turns it
@@ -10,17 +11,21 @@
 //
 // Pure maths on arrays: the training room puts it on its camera.
 //
-//   FRAME: { back, per, side, height, look, toward, fov, follow, aim, home } its numbers (m, s, °)
+//   FRAME: { back, per, side, angle, height, look, toward, fov, follow, aim, home, swing } its numbers (m, s, °)
 //   createDuelCamera({ reduced, wall }) → { step(me, foe, dt, { turn }) → { pos, look, fov, yaw }, state() }
 //     me, foe: [x, z] the two on the floor; turn: the drag's or stick's turn this frame (radians)
-//     yaw: the way it looks on the floor, the fight's (forward (sin yaw, cos yaw)): the walk's frame
+//     yaw: the walk's frame on the floor, the fight's (forward (sin yaw, cos yaw)): toward your foe, turned by a drag
 //     wall: the farthest from the room's middle it may stand (m)
 //   follow(x, v, target, halfLife, dt) → [x, v] one axis of the spring, exactly stepped
 
 export const FRAME = Object.freeze({
-  back: 2.7, // m behind you at the nearest
-  per: 0.36, // m further back for each metre between you
-  side: 1.2, // m to your right: you on the left third, never across your foe
+  back: 2.6, // m behind you at the nearest
+  per: 0.3, // m further back for each metre between you
+  side: 0.9, // m to your right
+  // rad it stands turned round you to your right, off the line from your foe: a three-quarter view, so
+  // the two stand 12° to 20° apart in the picture at any distance and neither hides the other (straight
+  // behind, close, you cover them)
+  angle: 0.45,
   height: 1.72, // m above the floor: a shoulder's height, so a face is seen level
   look: 1.32, // m up the point it looks at
   toward: 0.58, // how far toward your foe that point lies (0 you, 1 them)
@@ -85,11 +90,12 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
       // the wall: it swings round you, the least way that clears it, on its own spring (it never cuts
       // through the room); where no swing clears, it draws in toward you and up a little
       let clear = 0;
-      if (placeAt(me, ux, uz, turn, back, want) > wall) {
+      const round = turn + FRAME.angle;
+      if (placeAt(me, ux, uz, round, back, want) > wall) {
         clear = null;
         for (let k = 1; k <= STEPS && clear === null; k++) {
           for (const sign of swing >= 0 ? [1, -1] : [-1, 1]) {
-            if (placeAt(me, ux, uz, turn + sign * k * 0.15, back, want) <= wall) {
+            if (placeAt(me, ux, uz, round + sign * k * 0.15, back, want) <= wall) {
               clear = sign * k * 0.15;
               break;
             }
@@ -99,7 +105,7 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
       }
       if (!placed) swing = clear;
       [swing, sv] = follow(swing, sv, clear, FRAME.swing, dt);
-      const r = placeAt(me, ux, uz, turn + swing, back, want);
+      const r = placeAt(me, ux, uz, round + swing, back, want);
       if (r > wall) {
         const k = (r - wall) / Math.max(r - Math.hypot(me[0], me[1]), 1e-3);
         want[0] += (me[0] - want[0]) * Math.min(k, 0.9);
@@ -124,7 +130,8 @@ export function createDuelCamera({ reduced = false, wall = 8.1 } = {}) {
         out.look[1] += drift(t, 4.7) * 0.008;
         out.pos[1] += drift(t, 7.1) * 0.006;
       }
-      out.yaw = Math.atan2(out.look[0] - out.pos[0], out.look[2] - out.pos[2]);
+      // (the walk's frame is the lock's, not the view's: forward is toward your foe, turned by a drag)
+      out.yaw = Math.atan2(-(ux * Math.cos(turn) + uz * Math.sin(turn)), -(-ux * Math.sin(turn) + uz * Math.cos(turn)));
       return out;
     },
     state: () => ({ pos: [...pos], look: [...look], turn, swing }),
