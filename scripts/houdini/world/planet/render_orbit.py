@@ -312,9 +312,30 @@ def albedo_map(mapdir, recipe):
     rock_c = rock_c * (1 - A["varnish"] * hi)
     sea_c = c("seaFloor") * (1 + 0.12 * n1 + 0.1 * n3)[..., None]
     f_bas = ss(0.3, 0.8, L("basalt") + 0.5 * rag) * (1 - 0.8 * f_sand)
+    # the uplands: the old high ground, bare rock under desert varnish, dark. Its edge follows the
+    # relief's own contours, so it is crisp and intricate, as a plateau's rim is (the canon look from
+    # orbit: dark mauve highlands against pale sand basins)
+    U = A["uplandsShape"]
+    bare = sand < U["sandBelowM"]
+    lvl = float(np.quantile(h[bare], 1 - U["share"])) if bare.any() else float(h.max())
+    f_up = ss(-1.0, 1.0, (h - lvl) / U["edgeM"] + U["edgeNoise"] * rag) * (1 - f_sand)
+    up_c = c("uplands")[None, None, None, :] * (1 + U["bandContrast"] * (band - 0.5) + 0.15 * n1)[..., None]
     alb = reg_c
-    for f, col in ((f_bas, c("basalt") * (1 + 0.25 * n1)[..., None]), (f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
+    for f, col in ((f_bas, c("basalt") * (1 + 0.25 * n1)[..., None]), (f_sea, sea_c), (f_rock, rock_c), (f_mtn, c("mountains") * (1 + 0.2 * n1)[..., None]), (f_up, up_c), (f_sand, sand_c), (f_salt, c("salt") * (1 + 0.05 * n1)[..., None])):
         alb = alb * (1 - f[..., None]) + col * f[..., None]
+    # mottling: the pale basins are not one colour. Older, redder sand and lag gravel lie in drifts and
+    # streaks along the wind, at the scale of tens to hundreds of km (the canon's orange-brown streaks)
+    Mo = A["mottleShape"]
+    mf = ss(Mo["from"], Mo["to"], 0.6 * n1 + 0.4 * n3 + Mo["streak"] * stk)[..., None] * Mo["amount"] * (1 - f_up[..., None]) * (1 - f_salt[..., None])
+    alb = alb * (1 - mf) + c("mottle") * mf
+    # thin cloud: a few per cent of the sky in wisps drawn out along the wind, low enough over the
+    # ground at this scale to be laid on it (no shadow, no parallax from orbit)
+    C = A["clouds"]
+    # clustered: a broad field says where the weather is, fine detail breaks it into flecks and wisps
+    cl = (nz.fbm(d, C["clusterFreq"], 3, 622) + C["detail"] * nz.fbm(nz.warp(d, C["freq"] * 0.5, C["warp"], 623), C["freq"], C["octaves"], 621)).reshape(sand.shape) + C["streak"] * stk2
+    lvlc = float(np.quantile(cl, 1 - C["cover"]))
+    f_cl = (C["opacity"] * ss(lvlc - C["soft"], lvlc + C["soft"], cl))[..., None]
+    alb = alb * (1 - f_cl) + C["albedo"] * f_cl
     alb = np.clip(alb, 0.02, 0.9).astype(np.float32)
     thin = (1 - ss(10.0, 60.0, sand)).astype(np.float32)  # where streaks show: thin sand over other ground
     return np.ascontiguousarray(np.moveaxis(alb, -1, 0)), thin
@@ -387,6 +408,11 @@ def main():
     # exposure: a sunlit desert of albedo 0.4 at the subsolar point lands at the recipe's grey
     ref = (lux.sum() * 0.4 / math.pi)
     x = img / ref * O["exposureGrey"]
+    # the camera's white point: a fixed colour temperature (a camera balanced for daylight), not the
+    # suns', so a planet under red suns still looks red
+    wb = planck_rgb(O["whiteBalanceK"])
+    wb = wb / (0.2126 * wb[0] + 0.7152 * wb[1] + 0.0722 * wb[2])
+    x = x / wb  # img is (H, W, 3)
     # a filmic curve (Hable) and sRGB
     A_, B_, C_, D_, E_, F_ = 0.22, 0.30, 0.10, 0.20, 0.01, 0.30
 

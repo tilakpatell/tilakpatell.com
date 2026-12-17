@@ -86,6 +86,13 @@ Where each stands on the planet is in `planet/places.json`; the table says what 
 
 The other filming places, which are the best photographs of the same kind of land (real): the Jundland's bluff over Mos Eisley is the Maguer gorge in Jebel Sidi Bouhlel ("Star Wars Canyon") near Tozeur, used again for The Phantom Menace's Tusken snipers; Death Valley gave pickup shots for A New Hope and Return of the Jedi, among them Twenty Mule Team Canyon on the droids' way to Jabba's palace ([list of locations](https://en.wikipedia.org/wiki/List_of_Star_Wars_filming_locations)); Mos Espa's slave quarters are the ksour of Ksar Hadada and Ksar Ouled Soltane, south-east Tunisia.
 
+## How it looks from orbit
+
+- Film: The Phantom Menace shows the whole disc from orbit, the shot Wookieepedia heads both its Tatooine articles with ([the file](https://starwars.fandom.com/wiki/File:Tatooine_TPM.png)). Later canon art of the planet from orbit follows it closely, among them Topps' 2025 Hyperspace card ([the file](https://starwars.fandom.com/wiki/File:Tatooine-2025ToppsSWHyperspace.png)). A New Hope's opening shows only the limb, a pale peach horizon under a black sky ([the file](https://starwars.fandom.com/wiki/File:Tatooine.jpg)).
+- What it shows: pale, pinkish sand basins; large dark mauve-brown highlands with crisp, intricate edges, about a fifth to a third of the disc; white wisps of cloud or salt in clusters, over both; a pale blue limb; no seas.
+- Measured from a screenshot of The Phantom Menace's shot (kept on no shared drive), the lit disc's colours in five groups, display sRGB, darkest first: 83, 65, 67 (about 20%); 126, 104, 98 (25%); 156, 134, 122 (22%); 183, 164, 149 (19%); 209, 196, 183 (12%). The hue is about 15°: pinker than the Sahara from orbit, and less saturated.
+- **What we take** (ours): this is the bar from orbit, not a photograph of Earth's deserts. The dark highlands are the old high ground, bare rock under desert varnish, above the old seas; the pale basins are the old sea floors and the sand. The renderer's palette is fitted to these colours (`orbit.albedo` in the recipe).
+
 ## Climate, storms, water
 
 - Hot and arid, one climate over the whole world (legends, [The Weather Network](https://www.theweathernetwork.com/news/articles/for-science-the-monoclimate-planets-of-the-star-wars-galaxy/61248/)); 1% surface water (legends).

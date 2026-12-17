@@ -549,81 +549,111 @@
       "coneWidth": 0.22
     },
     "reliefKm": 150,
-    "dissect": {"freq": 50, "gain": 0.62, "ridgedShare": 0.6, "uplandM": 500, "lowlandM": 60, "highFrom": 0.6, "highTo": 0.95,
-      "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"}
+    "dissect": {
+      "freq": 50,
+      "gain": 0.62,
+      "ridgedShare": 0.6,
+      "uplandM": 500,
+      "lowlandM": 60,
+      "highFrom": 0.6,
+      "highTo": 0.95,
+      "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"
+    }
   },
   "refine": {
     "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",
-    "detailM": {"1": 6, "2": 3, "3": 30, "4": 60, "5": 0.5, "6": 40, "7": 2},
+    "detailM": {
+      "1": 6,
+      "2": 3,
+      "3": 30,
+      "4": 60,
+      "5": 0.5,
+      "6": 40,
+      "7": 2
+    },
     "detailFreq": 900,
-    "ringKm": [4, 20],
+    "ringKm": [
+      4,
+      20
+    ],
     "blendKm": 30,
     "blendRagged": 0.6,
     "blendRaggedFreq": 700,
-    "regionClassToProvince": {"1": 1, "2": 2, "3": 3, "4": 3, "5": 5, "6": 7, "7": 6, "8": 1, "9": 1, "10": 1},
+    "regionClassToProvince": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 3,
+      "5": 5,
+      "6": 7,
+      "7": 6,
+      "8": 1,
+      "9": 1,
+      "10": 1
+    },
     "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
   },
   "orbit": {
     "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
     "albedo": {
       "sand": [
-        0.6,
-        0.5,
-        0.37
+        0.7,
+        0.52,
+        0.47
       ],
       "oldSand": [
-        0.5,
-        0.33,
-        0.19
+        0.62,
+        0.43,
+        0.37
       ],
       "rock": [
-        0.45,
-        0.3,
-        0.2
-      ],
-      "mountains": [
-        0.18,
-        0.15,
-        0.13
-      ],
-      "salt": [
-        0.7,
-        0.68,
-        0.62
-      ],
-      "badlands": [
-        0.4,
-        0.3,
+        0.36,
+        0.25,
         0.22
       ],
+      "mountains": [
+        0.085,
+        0.036,
+        0.03
+      ],
+      "salt": [
+        0.75,
+        0.72,
+        0.68
+      ],
+      "badlands": [
+        0.34,
+        0.23,
+        0.21
+      ],
       "seaFloor": [
-        0.5,
-        0.46,
-        0.38
+        0.68,
+        0.53,
+        0.48
       ],
       "alluvium": [
-        0.48,
-        0.43,
-        0.35
+        0.6,
+        0.46,
+        0.41
       ],
       "bedContrast": 0.3,
       "wadiLog10": 9.5,
       "varnish": 0.35,
-      "source": "sand, hardpan and sandstone after src/tatooine/land/albedo.js (the films' deserts); serir, hammada, old red sand, basalt and salt ours, after the reflectances of the Sahara's provinces seen from orbit",
+      "source": "film: the colours of Tatooine from orbit in The Phantom Menace (pale pinkish sand basins, dark mauve uplands with crisp edges, white wisps, a pale blue limb), measured from a screenshot of the shot on Wookieepedia (File:Tatooine TPM.png) and fitted through this renderer; the screenshot is not kept in git or on the bucket",
       "basalt": [
-        0.11,
         0.1,
-        0.09
+        0.075,
+        0.075
       ],
       "serir": [
+        0.56,
         0.4,
-        0.34,
-        0.27
+        0.35
       ],
       "hammada": [
+        0.34,
         0.2,
-        0.16,
-        0.13
+        0.16
       ],
       "seaFloorFullM": 250,
       "regStreak": 0.35,
@@ -632,7 +662,42 @@
         "sizeKm": 40,
         "stepKm": 12
       },
-      "hammadaReliefM": 250
+      "hammadaReliefM": 120,
+      "uplands": [
+        0.09,
+        0.036,
+        0.028
+      ],
+      "uplandsShape": {
+        "share": 0.55,
+        "edgeM": 60,
+        "edgeNoise": 0.6,
+        "sandBelowM": 10,
+        "bandContrast": 0.3
+      },
+      "clouds": {
+        "cover": 0.035,
+        "clusterFreq": 3,
+        "freq": 22,
+        "octaves": 6,
+        "detail": 0.7,
+        "warp": 0.0,
+        "streak": 0.25,
+        "soft": 0.1,
+        "opacity": 0.95,
+        "albedo": 0.9
+      },
+      "mottle": [
+        0.46,
+        0.27,
+        0.19
+      ],
+      "mottleShape": {
+        "from": 0.0,
+        "to": 0.45,
+        "streak": 0.5,
+        "amount": 0.6
+      }
     },
     "air": {
       "topM": 100000,
@@ -647,7 +712,7 @@
     "detailAmp": 0.1,
     "reliefExag": 1.0,
     "ambient": 0.15,
-    "exposureGrey": 0.36,
+    "exposureGrey": 0.46,
     "shots": {
       "disc": {
         "what": "the whole disc, as Apollo 17 saw the Earth (29,000 km over a 6,371 km planet), scaled to this radius",
@@ -684,12 +749,31 @@
           -30
         ],
         "sunSeparationDeg": 2.6
+      },
+      "canon": {
+        "eye": [
+          24,
+          12,
+          23800
+        ],
+        "at": [
+          24,
+          12
+        ],
+        "hfovDeg": 40,
+        "subSolar": [
+          38,
+          -32
+        ],
+        "sunSeparationDeg": 2.6,
+        "why": "lit from one side as the canon shot of Tatooine from orbit is (The Phantom Menace): the suns about 45 degrees off the line of sight"
       }
     },
     "streaks": {
       "amp": 0.1,
       "sizeKm": 6,
       "stepKm": 4
-    }
+    },
+    "whiteBalanceK": 6300
   }
 }
