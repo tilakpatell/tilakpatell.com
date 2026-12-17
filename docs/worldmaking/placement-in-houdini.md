@@ -32,6 +32,8 @@ For each model: a `usdimport` SOP (purpose parms set to `default proxy render gu
 
 **Failed:** on the drawn ground sampled at 10 cm, the 88 m box became a floor of 1.5 million triangles; the settle had used 17 minutes of processor in 10 without ending. Stopped, and the ground is now sampled at 25 cm, still finer than any stone that is settled.
 
+**Failed, the next run** (17 December, 10:51 UTC): with the drawn ground attached, `apron.py` let the blocks fall and roll over it too. At a cliff the patch's 5 mm samples part from the 1 m land by up to 3.4 m, and the patches were being rewritten while the run read them. Blocks stopped above the apron's own top (shadow angles down to -75 degrees, where the floor is 22) and half as many were laid. Seen in the run's own `shadowFromApronTop` line. Now a block falls over the land alone and only rests and sinks on the drawn ground. Read a patch only when its lane says it is finished, and never while another job is writing it.
+
 ## 3. A wash (`wash.py`, then `settle.py`)
 
     python wash.py TILE WORK/protos WORK/wash --start 5384 1698 --length 140 --ground SURF/walk

@@ -68,6 +68,8 @@ def main():
     ap.add_argument('--max-over-b', type=float, default=1.5)
     ap.add_argument('--near', type=float, default=40.0)
     ap.add_argument('--seed', type=int, default=2)
+    ap.add_argument('--sink-extra', type=float, default=0.0,
+                    help='metres more to sink every scan, e.g. while a scan still has a flap of scanned ground at its foot')
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     old = json.load(open(os.path.join(a.protos, 'protos.json')))
@@ -100,7 +102,7 @@ def main():
             continue
         old_h = pc_c[S['proto'][sel]] * S['scale'][sel]
         share = np.clip(S['sink'][sel] / np.maximum(old_h, 1e-6), 0, 0.9)
-        new_sink = share * meta['c']
+        new_sink = share * meta['c'] + a.sink_extra
         dy = S['sink'][sel] - new_sink                 # the base stays; the stone rises or falls by the change in sink
         S['P'][sel, 1] += dy
         S['sink'][sel] = new_sink
