@@ -1,4 +1,4 @@
-/* global window, document, getComputedStyle */
+/* global window, document, getComputedStyle, innerWidth, innerHeight */
 // Every screen of the game that is not a fight, as it is on main, in every state it can be in, shot and counted: the
 // game UX and UI lane’s audit (the owner, 17 December 2026: “the current UX ui sucks sitewide anyways”; the
 // evidence: docs/superpowers/evidence/game-ui/README.md; the part of the map: docs/architecture/game-ui.md). A
@@ -180,8 +180,13 @@ async function shootSurface(surface, size, quality, hands) {
           return;
         }
         const rows = await page.evaluate(() => window.__cu.read());
-        // (the page’s own background, under every box: the body’s, else the root’s, else clear and so black)
-        const base = await page.evaluate(() => [document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find((c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) ?? 'rgb(0, 0, 0)');
+        // (the ground under every box: black where a scene’s canvas covers the screen, the dark of the picture; else the
+        // page’s own background, the body’s, else the root’s, else clear and so black)
+        const base = await page.evaluate(() =>
+          [...document.querySelectorAll('canvas')].some((c) => { const r = c.getBoundingClientRect(); return r.width * r.height >= innerWidth * innerHeight * 0.25 && getComputedStyle(c).visibility !== 'hidden'; })
+            ? 'rgb(0, 0, 0)'
+            : ([document.body, document.documentElement].map((e) => getComputedStyle(e).backgroundColor).find((c) => c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c)) ?? 'rgb(0, 0, 0)'),
+        );
         const says = await page.evaluate(said).catch((e) => ({ error: String(e?.message ?? e).slice(0, 120) }));
         await page.evaluate(() => window.__cu.plate());
         await page.screenshot({ path: join(opts.out, plateName), timeout: 180000 });
