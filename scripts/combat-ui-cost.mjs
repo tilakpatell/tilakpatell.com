@@ -444,6 +444,7 @@ for (const name of scenes) {
     if (row.commitsOnly) {
       const c = row.commitsOnly;
       console.log(`${name}: commits ${c.pagePerFrame}/frame, of them rendering the HUD ${c.hud.perFrame}/frame (${c.hud.by.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}); roots ${c.all.roots.map(([n, k]) => `${n} ${k}`).join(', ') || 'none'}`);
+      await writeFile(join(out, 'hud-cost.json'), JSON.stringify(report, null, 2));
       continue;
     }
     if (row.skipped) {
