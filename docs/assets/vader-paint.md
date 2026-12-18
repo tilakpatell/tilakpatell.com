@@ -1,6 +1,6 @@
 # Darth Vader’s painted maps
 
-Darth Vader in the Universe is the 2017 game’s model ([Battlefront II (2017)](battlefront-2017.md)); its shape, skin and clips are not touched. The model’s own maps are small for a figure seen this close: a 1,024 helmet, a 2,048 suit, a 512 cape. `public/models/galaxy/paint/vader/` holds larger maps baked from them, with smaller cuts of the same paint for the levels that cannot hold those, and `src/components/galaxy/surface/crewPaint.js` lays a cut over the model on every level ([the architecture entry](../architecture/galaxy.md)).
+Darth Vader in the Universe is the 2017 game’s model ([Battlefront II (2017)](battlefront-2017.md)); its shape, skin and clips are not touched. The model’s own maps are small for a figure seen this close: a 1,024 helmet, a 2,048 suit, a 512 cape. `public/models/galaxy/paint/vader/` holds larger maps baked from them, with smaller cuts of the same paint for the levels that cannot hold those, and `src/components/galaxy/surface/crewPaint.js` lays a cut over the model on every level ([the architecture entry](../architecture/galaxy-surface.md)).
 
 ## The files
 

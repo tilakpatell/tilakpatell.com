@@ -140,7 +140,7 @@ describe('the map’s flown Star Destroyer holds the one ship', () => {
     const a = run(quick, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 1 / 60).motion.yawRate;
     release('destroyer');
     const slow = createFlownHelm();
-    const b = run(slow, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, 0.8).motion.yawRate;
+    const b = run(slow, { turn: 1, climb: 0, throttle: 0 }, timeToTurn / 2, timeToTurn / 4).motion.yawRate;
     expect(b).toBeCloseTo(a, 3);
   });
 });

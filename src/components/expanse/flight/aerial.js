@@ -24,6 +24,11 @@
 //   closingOf(far, clear) → the haze (per metre) the weather adds when it
 //     closes the distance in from `clear` to `far` (Koschmieder's 2 % contrast)
 //   FADE → the last of the ground, melted into the sky before the leaves end
+//   volumeOf(astraAir, exposure) → the house look's `volume` (lib/three/house.js's air()) from a
+//     planet renderer's aerial-perspective volume (src/astra/airvolume.js: { glow, through, grid,
+//     range, exposure }), its glow scaled to three's film at `exposure`; null when there is none
+//   FILM_MATCH → three's ACES curve (Hill's fit, after exposure / 0.6) at FILM_MATCH x y is Astra's
+//     film (Narkowicz's fit) at y, for a grey: fitted in the test
 
 // the aerosol's scale height against the gas's (astraAir.js's asColumn: 6.25 times shallower)
 export const MIE_SHALLOW = 6.25;
@@ -73,4 +78,20 @@ export function closingOf(far, clear) {
 //   ray: [r, g, b, 1 / rayH], mie: [mie, 1 / mieH]
 export function aerialUniforms(air) {
   return { ray: [...air.ray, 1 / air.rayH], mie: [air.mie, 1 / air.mieH] };
+}
+
+// One air with the planet's renderer: where Astra draws the ground and gives
+// its aerial-perspective volume (a hosted planet), the site's things take the
+// same air as the hill beside them, cloud and fog included, read at their own
+// place in the frame and distance before the film, in place of the closed form
+// above. Astra's glow is light before Astra's film at Astra's exposure; three's
+// film is another fit of the same curve, so the glow is carried across by the
+// two exposures and FILM_MATCH: G x astra x FILM_MATCH x 0.6 / three reaches
+// the screen as G does in Astra's own frame.
+export const FILM_MATCH = 2.07;
+
+export function volumeOf(astraAir, exposure) {
+  if (!astraAir?.glow || !astraAir.through || !(exposure > 0)) return null;
+  const [near, span] = astraAir.range;
+  return { glow: astraAir.glow, through: astraAir.through, grid: [...astraAir.grid], range: [near, span, (astraAir.exposure * FILM_MATCH * 0.6) / exposure] };
 }

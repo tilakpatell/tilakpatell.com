@@ -167,7 +167,6 @@ export const PAGES = {
           [PAD_CAPS.seat, 'Cockpit or chase camera'],
           [PAD_CAPS.map, 'The nav map'],
           [PAD_CAPS.menu, 'The menu, open and shut'],
-          [PAD_CAPS.jettison, 'Jettison the cheapest lot (not contract cargo)'],
           [`${PAD_CAPS.cell} / ${PAD_CAPS.pack}`, 'A shield cell / an ammo pack from the hold, in a fight (press the left or the right stick)'],
           ['Either stick', 'Takes a trip off the autopilot'],
         ],

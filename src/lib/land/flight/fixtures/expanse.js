@@ -10,7 +10,7 @@ import { eventsFor as eventsWith } from '../eventTables.js';
 
 export { EXPANSE };
 export const PLANETS = planetsOf(EXPANSE);
-export const planetSpecOf = (id) => specWith(id, { expanse: EXPANSE });
+export const planetSpecOf = (id, { handMade = false } = {}) => specWith(id, { expanse: EXPANSE, handMade });
 export const lifeFor = (spec) => lifeWith(spec, { expanse: EXPANSE });
 export const occurrencesFor = (spec, life = null) => occurrencesWith(spec, life, { expanse: EXPANSE });
 export const eventsFor = (spec, life = null) => eventsWith(spec, life, { expanse: EXPANSE });
@@ -40,4 +40,4 @@ const rows = [
   { id: 'e:-12,-11:7:0', name: 'Nyannee', type: 'forest', seed: '16369443862454879726', radius: 30, moons: 0, rings: false, system: { faction: { id: 'independent' }, traffic: 0.06330559229472907, hazard: null } },
   { id: 'e:-12,-9:2:1', name: 'Yeaooei', type: 'forest', seed: '7980225917686351507', radius: 48, moons: 0, rings: false, system: { faction: { id: 'E:-12,-9:f0' }, traffic: 0.05, hazard: 'storm' } },
 ];
-export const rowSpecOf = (id) => rowWith(id, { expanse: rows });
+export const rowSpecOf = (id, { handMade = false } = {}) => rowWith(id, { expanse: rows, handMade });

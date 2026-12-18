@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RCAS_NEAR, RCAS_STOPS, SOFTEST, drawnRatio, edgesAt, rcasStops, samplesAt, upscaling } from './finish';
+import { RCAS_NEAR, RCAS_STOPS, SOFTEST, TEMPORAL, drawnRatio, edgesAt, rcasStops, samplesAt, temporalCheap, temporalJitter, temporalOn, upscaling } from './finish';
 
 describe('the finish’s numbers', () => {
   it('draws at a share of the most it may, never under the softest, never over the most', () => {
@@ -42,6 +42,36 @@ describe('the finish’s numbers', () => {
     expect(upscaling(0.9, 1)).toBe(true);
     expect(upscaling(1.5, 1)).toBe(false);
     expect(upscaling(1 - 1e-6, 1)).toBe(false);
+  });
+
+  it('resolves over time at every level, with the visitor’s anti-aliasing on, the full read on the high tier and a cheaper one below it or on a small screen', () => {
+    for (const tier of ['high', 'mid', 'low']) expect(temporalOn({ tier })).toBe(true);
+    expect(temporalOn({ tier: 'high', small: true })).toBe(true);
+    expect(temporalOn({ tier: 'high', cap: 8 })).toBe(true);
+    expect(temporalOn({ tier: 'low', cap: 0 })).toBe(false); // (anti-aliasing off, or the map at its floor)
+    expect(temporalCheap({ tier: 'high' })).toBe(false);
+    expect(temporalCheap({ tier: 'high', small: true })).toBe(true);
+    expect(temporalCheap({ tier: 'mid' })).toBe(true);
+    expect(temporalCheap({ tier: 'low' })).toBe(true);
+  });
+
+  it('jitters the scene by a different sub-pixel offset each frame, round a cycle of TEMPORAL.phases, centred on the pixel', () => {
+    const seen = new Set();
+    let sx = 0;
+    let sy = 0;
+    for (let f = 0; f < TEMPORAL.phases; f++) {
+      const [x, y] = temporalJitter(f);
+      expect(Math.abs(x)).toBeLessThan(0.5);
+      expect(Math.abs(y)).toBeLessThan(0.5);
+      seen.add(`${x},${y}`);
+      sx += x;
+      sy += y;
+    }
+    expect(seen.size).toBe(TEMPORAL.phases);
+    // (a cycle averages near the pixel's middle, so the resolved picture isn't shifted)
+    expect(Math.abs(sx / TEMPORAL.phases)).toBeLessThan(0.07);
+    expect(Math.abs(sy / TEMPORAL.phases)).toBeLessThan(0.07);
+    expect(temporalJitter(TEMPORAL.phases + 3)).toEqual(temporalJitter(3));
   });
 
   it('sharpens a scene brought up a long way as FidelityFX does, and one brought up a little more gently', () => {
