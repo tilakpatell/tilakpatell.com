@@ -3,6 +3,10 @@
 Tatooine, the example custom world: a standalone, photoreal world built from scratch, with its own page, scene, renderer setup, ground, light and air, reusing none of the site's code but Astra's world-generation functions (the owner's ruling, #3001 comment 7775362922). Three lanes build it: the land (the lead), the assets, and the light, air and life. Open work is on the coordination issue, #3001, until the world has a hand-off of its own.
 ## Where things live
 
+### Desktop orbital atmosphere
+
+- `scripts/houdini/world/sky/compose_orbit_air.py` — CPU development for a direct-only W001 Karma orbital plate. It takes the exact USD camera and suns, the matching raw linear Rec.709 beauty and depth, and Scene's pinned meter and camera response. It develops an untouched comparison and a spherical single-scatter comparison, with optional linear transmittance and in-scatter arrays. The test beside it checks radial and tangent transmittance, eclipse and the limited diffuse diagnostic. Run with `--help` for the input contract and diagnostics. The tool requires a camera above the shell. Local weather and descent follow their own source checks.
+
 ### The world
 
 - `scripts/houdini/world/landmarks/` — the desktop local USD for the Lars homestead and an alternate Jabba palace exterior. `farm_palace_build.py` owns source references, passage cuts, local architecture and the terrain contract. `farm_palace_verify.py` checks the composed passages, palace footings and approach. The land lane supplies terrain cuts and world seating. [Replay and measurements](../superpowers/evidence/houdini-space/2026-12-18-tatooine-farm-palace.md).
