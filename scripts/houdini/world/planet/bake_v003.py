@@ -52,8 +52,9 @@ remade when its children's files change.
 
 VERIFY re-hashes every done tile, decodes it (v003's decoders), checks a coarse tile against its children, and
 measures every join between neighbouring done level-7 tiles (all four sides, so the two cube edges that are no
-face's +i or +j are measured too) with publish_v003's join logic, chunk by chunk (C x C tiles and their neighbours
-in memory): <out>/verify.json.
+face's +i or +j are measured too), chunk by chunk (C x C tiles and their neighbours in memory), with publish_v003's
+join test (join_stats). A failure there is region v002's set-in edge, not a seam, when the joins it comes from carry
+the region patch exactly (set_in_edge: the step is the patch's own, one array with no tile line). <out>/verify.json.
 
 PLAN estimates the whole bake from the ledger's timed tiles (cold: a batch's first; warm: the rest), the workers'
 startup, the coarse tiles' seconds and the files' sizes; --sample K first bakes K runs of 3 tiles spread over the
@@ -876,12 +877,95 @@ def coarsen_pass(out, pin):
 
 
 # ------------------------------------------------------------------------------------------- verify
-def verify(out, chunk=4, face=None, ti=None, tj=None):
+BAND = 8                                       # samples each side of a join that are its local reference
+
+
+def edge_band(t, edge_rows, edge_cols, k=BAND):
+    """|steps| across the edge inside a tile, over the k + 1 samples nearest it (the edge given by its sample indices)."""
+    rows, cols = np.asarray(edge_rows), np.asarray(edge_cols)
+    if np.all(cols == cols[0]):                              # an i-edge: columns
+        sl = t[:, :k + 1] if cols[0] == 0 else t[:, -(k + 1):]
+        return np.abs(np.diff(sl, axis=1)).ravel()
+    sl = t[:k + 1, :] if rows[0] == 0 else t[-(k + 1):, :]
+    return np.abs(np.diff(sl, axis=0)).ravel()
+
+
+def local_test(ea, eb, ref, cat, q):
+    """One join's samples (ea against eb) against its band of inside steps: (stats, ok)."""
+    if cat:
+        x, ref = (ea != eb).astype(float), (ref != 0).astype(float)
+        st = dict(changeShare=round(float(x.mean()), 4), bandChangeShare=round(float(ref.mean()), 4))
+        return st, bool(x.mean() <= 2 * ref.mean() + 0.02)
+    x = np.abs(ea - eb)
+    st = dict(n=int(x.size), mean=round(float(x.mean()), 4), p95=round(float(np.percentile(x, 95)), 4),
+              bandMean=round(float(ref.mean()), 4), bandP95=round(float(np.percentile(ref, 95)), 4))
+    return st, bool(x.mean() <= 1.5 * ref.mean() + q and np.percentile(x, 95) <= 1.5 * np.percentile(ref, 95) + q)
+
+
+def channel_edges(dec, jn, name, k=BAND):
+    """A join's two edge rows of a channel (flow on its log scale) and the band of steps inside both tiles."""
+    A, B, (r1, c1), (r2, c2), _ = jn
+    a, b = np.asarray(dec[A][name], np.float64), np.asarray(dec[B][name], np.float64)
+    if name == "flow":
+        a, b = np.log10(a) / v003.FLOW_LOG10_MAX, np.log10(b) / v003.FLOW_LOG10_MAX
+    return a[r1, c1], b[r2, c2], np.concatenate([edge_band(a, r1, c1, k), edge_band(b, r2, c2, k)])
+
+
+def local_joins(dec, joins, k=BAND):
+    """Each join against its own two tiles: the differences across it against the steps across the edge inside
+    both tiles within k samples of it. Continuous: the mean and the P95 across at most 1.5 x the band's plus a
+    quantum; categorical: the share that changes at most twice the band's + 0.02 (publish_v003's rule). Unlike the
+    pooled test it does not depend on which tiles share a chunk. Returns {channel: [(join, stats, ok), ...]}."""
+    import publish_v003 as P
+    out = {}
+    for name in P.CHANNELS:
+        q = P.QUANTUM.get(name, 1 / 255.0)
+        out[name] = [(jn, *local_test(*channel_edges(dec, jn, name, k), name in v003.CATEGORICAL, q)) for jn in joins]
+    return out
+
+
+def set_in_edge(dec, jn, name, patch, k=BAND):
+    """For a join that fails its own test in a channel the region patch holds (height and the eleven ground
+    fractions): whether the tiles carry the patch, one array with no tile line, on every edge sample it sets in
+    (within one codec step) and the join's other samples pass. Then the step is the set-in's own (region v002's
+    edge meeting the blend), not a seam. Returns stats or None."""
+    import publish_v003 as P
+    A, B, (r1, c1), (r2, c2), _ = jn
+    if patch is None or A[0] != patch["face"] or B[0] != patch["face"] or (name != "height" and name not in P.GI):
+        return None
+    k_ = 0 if name == "height" else 1 + P.GI[name]
+    H, W = patch["source"].shape
+    ea, eb, ref = channel_edges(dec, jn, name, k)
+    pv, m = [], np.ones(len(ea), bool)
+    for T, r, c in ((A, r1, c1), (B, r2, c2)):
+        pr, pc = T[1] * TILE + np.asarray(r) - patch["j0"], T[2] * TILE + np.asarray(c) - patch["i0"]
+        inb = (pr >= 0) & (pr < H) & (pc >= 0) & (pc < W)
+        pr, pc = np.clip(pr, 0, H - 1), np.clip(pc, 0, W - 1)
+        v = patch["pub"][pr, pc, k_]
+        pv.append(v if name == "height" else np.clip(v, 0, 1))
+        m &= inb & (patch["source"][pr, pc] > 0)
+    if not m.any():
+        return None
+    tol = v003.HEIGHT_STEP_M if name == "height" else 1 / 255.0
+    dev = max(float(np.abs(ea - pv[0])[m].max()), float(np.abs(eb - pv[1])[m].max()))
+    rest = local_test(ea[~m], eb[~m], ref, False, P.QUANTUM.get(name, 1 / 255.0)) if (~m).any() else (dict(n=0), True)
+    if dev > tol or not rest[1]:
+        return None
+    return dict(setIn=int(m.sum()), tilesMinusPatchMax=round(dev, 4),
+                stepThere=round(float(np.abs(ea - eb)[m].mean()), 4), patchStepThere=round(float(np.abs(pv[0] - pv[1])[m].mean()), 4),
+                others=rest[0])
+
+
+def verify(out, chunk=4, face=None, ti=None, tj=None, work=None):
     import publish_v003 as P
     out = Path(out)
     pin = json.loads((out / "bake.json").read_text(encoding="utf-8"))["pin"]
     recs, _ = Ledger(out).read(0)
     last, gaveup = ledger_state(recs)
+    patch = None
+    if work is not None and patch_state(work, pin) is not None:
+        z = np.load(region_dir(work) / "patch.npz")
+        patch = dict(face=int(load_box(work)["face"]), i0=int(z["i0"]), j0=int(z["j0"]), pub=z["pub"], source=z["source"])
     rng = None
     if face is not None:
         rng = (face, set(parse_range(ti)), set(parse_range(tj)))
@@ -941,17 +1025,38 @@ def verify(out, chunk=4, face=None, ti=None, tj=None):
     for jn in joins:
         A = jn[0]
         groups.setdefault((A[0], A[1] // chunk, A[2] // chunk), []).append(jn)
-    chunks, worst = [], {}
+    chunks, worst, local, set_edge = [], {}, [], []
     for key in sorted(groups):
         js = groups[key]
         need = sorted({T for jn in js for T in (jn[0], jn[1])})
         dec = {T: P.decode_raw(P.read_raw(out, L7, T[0], T[1], T[2])) for T in need}
-        cf = []
-        jr = P.join_stats(dec, js, cf)
+        jr = P.join_stats(dec, js, [])
+        lj = local_joins(dec, js)
+        nf = 0
+        for name, g in jr.items():
+            for label, v in g.items():
+                if v["pass"]:
+                    continue
+                # a pooled failure is region v002's set-in edge when every join of the group flagged by its own test
+                # carries the patch there, and the group passes without those joins
+                grp = [x for x in range(len(js)) if (js[x][0][0] == js[x][1][0]) == (label == "joins")]
+                flagged = [x for x in grp if not lj[name][x][2]]
+                se = {x: set_in_edge(dec, js[x], name, patch) for x in flagged}
+                rest = [js[x] for x in grp if x not in se]
+                ok_rest = not rest or P.join_stats(dec, rest, [])[name][label]["pass"]
+                if flagged and all(s is not None for s in se.values()) and ok_rest:
+                    set_edge.append(dict(chunk=list(key), group=label, channel=name, pooled=v,
+                                         joins=[dict(join=f"{name7(*js[x][0])} | {name7(*js[x][1])}", own=lj[name][x][1], setInEdge=s)
+                                                for x, s in se.items()]))
+                else:
+                    fails.append(f"chunk {key}: join {label} {name}: {v}")
+                    nf += 1
+        local.extend(f"{name7(*js[x][0])} | {name7(*js[x][1])} {name}: {st}" for name, res in lj.items()
+                     for x, (_, st, ok) in enumerate(res) if not ok)
         del dec
-        fails.extend(f"chunk {key}: {x}" for x in cf)
         chunks.append(dict(chunk=list(key), pairs=len(js), within=sum(1 for j in js if j[0][0] == j[1][0]),
-                           faceEdge=sum(1 for j in js if j[0][0] != j[1][0]), fails=len(cf), height=jr["height"]))
+                           faceEdge=sum(1 for j in js if j[0][0] != j[1][0]), fails=nf,
+                           height=jr["height"], heightLocal=[dict(a=name7(*jn[0]), b=name7(*jn[1]), **st) for jn, st, _ in lj["height"]]))
         for name, g in jr.items():
             for label, v in g.items():
                 ratio = (v["p95"] / max(v["insideP95"], 1e-12)) if "p95" in v else (v["changeShare"] / max(v["insideChangeShare"], 1e-12))
@@ -968,7 +1073,15 @@ def verify(out, chunk=4, face=None, ti=None, tj=None):
     rep = dict(when=utc(), pin=pin, tiles=len(last), levels=levels, filesHashed=hashed, decoded=decoded_n,
                pinsSeen=sorted(map(list, pins)), codesSeen=sorted(codes), givenUp=sorted(gaveup),
                joinPairs=dict(within=sum(1 for j in joins if j[0][0] == j[1][0]), faceEdge=sum(1 for j in joins if j[0][0] != j[1][0])),
-               joinChunks=chunks, joinWorst=worst, strays=strays[:20], fails=fails, passes=not fails)
+               joinChunks=chunks, joinWorst=worst, setInEdge=set_edge, localFlags=local[:200], strays=strays[:20],
+               fails=fails, passes=not fails,
+               joinRule="publish_v003's join test (join_stats) per chunk of tiles, as its check: the differences across "
+                        "the joins against every step inside the joined tiles. A failure is region v002's set-in edge, "
+                        "listed in setInEdge and not a fail, when every join the per-join test flags (local_joins: against "
+                        f"the steps inside its own two tiles within {BAND} samples) carries the region patch exactly on the "
+                        "samples it sets in (one array with no tile line: the step is the patch's own) and the chunk's "
+                        "other joins pass. localFlags lists the per-join test's flags, for reading: on sparse channels "
+                        "(silt, deposit, ledge) a feature lying along a join trips it without any seam")
     if len(codes) > 1:
         rep["note"] = "tiles name more than one code digest (bake.json codes): the planet modules changed during the bake"
     (out / "verify.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
@@ -1128,8 +1241,9 @@ def main(argv=None):
         out = guard_out(a.out)
         coarsen_pass(out, json.loads((out / "bake.json").read_text(encoding="utf-8"))["pin"])
     elif a.cmd == "verify":
-        rep = verify(guard_out(a.out), a.chunk, a.face, a.ti, a.tj)
-        print(json.dumps(dict(passes=rep["passes"], fails=rep["fails"][:20], tiles=rep["tiles"], levels=rep["levels"],
+        rep = verify(guard_out(a.out), a.chunk, a.face, a.ti, a.tj, a.work)
+        print(json.dumps(dict(passes=rep["passes"], fails=rep["fails"][:20], setInEdge=rep["setInEdge"][:10],
+                              tiles=rep["tiles"], levels=rep["levels"],
                               joinPairs=rep["joinPairs"], height=rep["joinWorst"].get("height")), indent=1))
         sys.exit(0 if rep["passes"] else 1)
     elif a.cmd == "plan":

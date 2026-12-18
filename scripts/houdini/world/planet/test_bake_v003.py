@@ -160,3 +160,21 @@ def test_snapshot_names_its_commit(tmp_path):
     assert p.exists() and (p.parent / "landform.py").exists() and (p.parent.parent / "recipes" / "tatooine" / "planet.json").exists()
     commit = (p.parent / "COMMIT").read_text().strip()
     assert len(commit) == 40 and B.snapshot(tmp_path, "HEAD") == p                # a second call finds it
+
+
+def test_set_in_edge_tells_the_region_edge_from_a_seam():
+    # tiles (tj 1, ti 0) over (tj 0, ti 0) on face 0; region v002 sets in ledge 0.6 north of j = 256 in columns 0..99
+    A, Bt = (0, 1, 0), (0, 0, 0)
+    a = np.zeros((T, T))
+    a[:, :100] = 0.6
+    dec = {A: dict(ledge=a), Bt: dict(ledge=np.zeros((T, T)))}
+    jn = [j for j in P.find_joins({A, Bt}, sides=("+i", "-i", "+j", "-j")) if {j[0], j[1]} == {A, Bt}][0]
+    st, ok = B.local_test(*B.channel_edges(dec, jn, "ledge"), False, 1 / 255.0)
+    assert not ok                                                     # a sharp step: its own test fails
+    pub = np.zeros((13, 100, 12))
+    pub[6:, :, 1 + P.GI["ledge"]] = 0.6                               # rows j 250..262: 0.6 from j 256
+    patch = dict(face=0, i0=0, j0=250, pub=pub, source=np.where(np.arange(13)[:, None] >= 6, 2, 1) * np.ones((1, 100), int))
+    se = B.set_in_edge(dec, jn, "ledge", patch)
+    assert se is not None and se["setIn"] == 100 and se["patchStepThere"] == 0.6      # the patch's own step
+    dec[Bt]["ledge"][:, :100] = 0.3                                   # a tile that does not carry the patch: a seam
+    assert B.set_in_edge(dec, jn, "ledge", patch) is None
