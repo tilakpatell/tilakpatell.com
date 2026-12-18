@@ -53,7 +53,8 @@
   ],
   "cameras": [
     {"name": "street_back", "eye": [6.0, 1.7, 44.0], "look": [2.0, 2.0, -20.0], "mm": 28, "note": "down the main street from the cantina square, the other way: ours"},
-    {"name": "district_high", "eye": [-55.0, 40.0, -45.0], "look": [8.0, 0.0, 30.0], "mm": 28, "note": "40 m over the south-west of the first district, the street and the cantina in front: ours"}
+    {"name": "district_high", "eye": [-55.0, 40.0, -45.0], "look": [8.0, 0.0, 30.0], "mm": 28, "note": "40 m over the south-west of the first district, the street and the cantina in front: ours"},
+    {"name": "bays", "eye": [-95.0, 70.0, 3.0], "look": [-185.0, -6.0, 3.0], "mm": 20, "note": "70 m up, west into two bays: the Falcon's bay-17 on the right, the round pit bay-02 on the left: ours"}
   ],
   "bays": {
     "why": "the game's own docking bays at their true size: the Falcon's bay (dockingbay_01: 62 m across, its floor 8.56 m below the street, as placed in the level) for plan bays of 24 m radius and more, the round pit (moseisley_dockingbay_01a: 35 m across, 13.1 m deep, rim at street level) for the rest. Plan houses within the piece's radius and 1.5 m are not built",

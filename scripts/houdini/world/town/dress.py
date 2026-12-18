@@ -455,17 +455,31 @@ def cables(D, views, rng, most=16):
             break
 
 
+BAY_WHOLE = {'large': ('dockingbay_01', 'dockingbay_01_interior_a', 'dockingbay_01_floor', 'dockingbay_01_floor_landingpad'),
+             'small': ('moseisley_dockingbay_01a',)}
+
+
 def bays(D, specs):
-    """the game's own floor and landing pad (4K, stone and concrete) laid 5 cm over the plastered floor of each
-    large bay (the Falcon's, dockingbay_01), in the bay's own frame (make_houses.bay_specs: centre, yaw, y)"""
+    """Every bay but Docking Bay 94 (the hero model) as the game's own pieces with their maps rebuilt at 4K (plaster
+    atlas, the grime decals blended by their mask, the stone floor and concrete pad), in the bay's own frame
+    (make_houses.bay_specs: centre, yaw, y), and the plastered shell make_houses built from the same meshes switched
+    off: plaster all over hid the bay's own panels, decals and floor. Where the kit lacks a piece the shell stays, and
+    a large bay gets only the game's floor and pad, 5 cm over the shell's."""
     for sp in specs:
-        if 'dockingbay_01_floor_mesh' not in sp['pieces']:
+        if sp.get('hero'):
             continue
         cx, cz = sp['at']
-        y = float(D.g.base(cx, cz)) + sp['y'] + 0.05
-        for n in ('dockingbay_01_floor', 'dockingbay_01_floor_landingpad'):
-            if n in D.kit:
-                D.put("bay floors (the game's, 4K)", n, cx, y, cz, sp['yaw_deg'])
+        y = float(D.g.base(cx, cz)) + sp['y']
+        kind = 'large' if 'dockingbay_01_floor_mesh' in sp['pieces'] else 'small'
+        if all(n in D.kit for n in BAY_WHOLE[kind]):
+            for n in BAY_WHOLE[kind]:
+                D.put("bay pieces (the game's, 4K)", n, cx, y, cz, sp['yaw_deg'])
+            D.W.st.OverridePrim(f"/World/Town/Bays/{sp['id'].replace('-', '_')}").SetActive(False)
+            D.count('plastered bay shells switched off')
+        elif kind == 'large':
+            for n in ('dockingbay_01_floor', 'dockingbay_01_floor_landingpad'):
+                if n in D.kit:
+                    D.put("bay floors (the game's, 4K)", n, cx, y + 0.05, cz, sp['yaw_deg'])
 
 
 def place(W, g, kit, views, sites, places_, placed, polys, bay_specs=()):
