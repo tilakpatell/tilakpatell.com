@@ -78,7 +78,7 @@
 // why: 'lost' | 'broke' }, { type: 'cleared', faction, rescued }.
 
 import { intercept, nose, sweptHit } from './targeting';
-import { incomingOf, seekerStep } from '../../lib/combat/flight/incoming';
+import { createCountermeasures, deployCountermeasure, incomingOf, seekerStep, stepCountermeasures } from '../../lib/combat/flight/incoming';
 import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
 import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
@@ -94,7 +94,7 @@ import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
 import { limpOf } from '../../lib/combat/flight/shipDamage';
-import { CROSS, REAR, beforeRun, earnedHit, faced as isFaced, onRun } from '../../lib/combat/flight/pilot';
+import { BREAK, CROSS, EARNED, REAR, TAIL_PRESSURE, WEAVE, beforeRun, chooseBreak, faced as isFaced, mergeBlend, onRun, weaveSample } from '../../lib/combat/flight/pilot';
 
 // who hunts for whom (sides.js: each side's factions, which kinds come and
 // how often each, their ace, their lasers' colour), what each kind is
@@ -146,8 +146,9 @@ export const traitsOf = (type) => (type.traits ? (type.trait && !type.traits.inc
 export const hasTrait = (type, t) => type.trait === t || Boolean(type.traits?.includes(t));
 export const HOLDOFF = { near: 8.75, reach: 1.2 }; // map units it keeps off; of FIGHT.range it fires from
 export const SNIPER = { near: 15, reach: 1.6, life: 1.5, sights: 0.97, lead: 1, spread: 0.25, damage: 20 };
-// (a missile's speed at the ship's pace: a little over your boost, so it closes, slowly)
-export const MISSILE = { speed: 22 * PACE, life: 4.5 / PACE, seek: 3, sees: 0.26, damage: 24, burst: 0.5, range: 26, sights: 0.75, every: [4.5, 7.5] }; // sees: the cosine it still sees you inside (about 75°)
+// (a missile's speed at the ship's pace: a little over your boost, so it closes slowly; 52° off-boresight limit, 0.25 s arm telegraph, 2.15 rad/s turn so a hard 90° break genuinely shakes it)
+export const MISSILE = { speed: 22 * PACE, life: 4.5 / PACE, seek: 2.15, sees: 0.62, arm: 0.25, damage: 24, burst: 0.5, range: 26, sights: 0.75, every: [4.5, 7.5] }; // sees: cosine of ~51.7° seeker FOV half-angle
+export const RETALIATE_FOR = 2.5; // seconds a hunter hit by the player may snap-return fire even without an attack-run token
 export const ION = { damage: 5, slow: 2.5 };
 export const RAM = { damage: 28, reach: 0.6 };
 const MEDIC = { every: 2.5, reach: 20 };
@@ -167,7 +168,7 @@ export const FIGHT = {
   runFor: 7, // seconds on one run, at most
   pass: 1.6, // this close on a run: it breaks away
   past: 9, // inside this and going away again: it's past you
-  tailBack: 5, // how far behind you one on your tail sits
+  tailBack: 6.2, // how far behind your flight path one on your tail tries to lag-pursue
   tailFor: [3.5, 6], // seconds it stays there
   tailSpread: 2, // how much wider its shots scatter from there (it's close)
   tailAbove: 4 * PACE, // your speed, under which there's no tail to sit on
@@ -372,6 +373,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   let budget = pressure ? createPressure(pressure) : null;
   let tuned = pressure ? JSON.stringify(pressure) : null;
   const motion = createMotion(); // (what you're doing: straight, jinking, boosting, as the budget reads it)
+  const cm = createCountermeasures(); // (chaff/flare decoy pool against incoming seekers)
+  const weaveOut = [0, 0, 0]; // (scratch: smooth helical weave coordinates)
   let clock = 0;
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   // a hunter's hull for your shots (the galaxy's hulls design: galaxy/hulls.js's
@@ -399,7 +402,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   const live = []; // hunters in flight
   const packs = []; // { faction, members, lost, said, … }
   let nextId = firstId; // each hunter's own number, for the lock to follow (another hunt, a skirmish's, numbers its own from elsewhere)
-  const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, lost: 0, missile: false, ion: false }));
+  const lasers = Array.from({ length: laserCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, age: 0, arm: 0, at: null, faction: null, bomb: false, r: null, damage: null, by: null, seek: 0, lost: 0, spoofed: false, missile: false, ion: false }));
   const yourVelObj = { x: 0, y: 0, z: 0 }; // (for the senses)
   const youNow = { straightFor: 0, jinking: false, boosting: false, distance: Infinity }; // (you as the budget reads you, a shot)
   const estVel = [0, 0, 0];
@@ -433,16 +436,40 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
 
   // a new station for one swinging out: off along the way the target's
   // pointing now (`look`), to the hunter's side, a little above or below
-  const restation = (h, look, role = 'wait') => {
+  const restation = (h, look, role = 'wait', breakKind = null) => {
     h.mode = 'set';
     h.clock = 0;
     h.role = role;
-    // (one that holds off takes its station further out: its run is all
-    // range; a flanker's is behind you, to the side; a blocker's well ahead)
-    // (one that breaks across your nose, pilot.js's: close ahead and well out to its side)
-    const out = role === 'cross' ? 5 + rand() * 4 : role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
-    const wide = (role === 'cross' ? 9 + rand() * 4 : role === 'flank' ? 6 + rand() * 4 : role === 'block' ? 1 + rand() * 2 : 3 + rand() * 5) * h.side;
-    const high = (rand() - 0.5) * 3;
+    h.breakKind = role === 'break' ? breakKind : null;
+    // (forward-quarter extensions keep fights inside the forward 60° cone; a flanker stages behind the beam; a blocker well ahead)
+    const out =
+      role === 'break'
+        ? between(rand, BREAK.extendOut[0], BREAK.extendOut[1])
+        : role === 'cross'
+          ? between(rand, BREAK.crossOut[0], BREAK.crossOut[1])
+          : role === 'flank'
+            ? between(rand, BREAK.flankOut[0], BREAK.flankOut[1])
+            : role === 'block'
+              ? FIGHT.closeFrom
+              : between(rand, 10, 15) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
+    const wide =
+      (role === 'break'
+        ? between(rand, BREAK.extendWide[0], BREAK.extendWide[1])
+        : role === 'cross'
+          ? between(rand, BREAK.crossWide[0], BREAK.crossWide[1])
+          : role === 'flank'
+            ? between(rand, BREAK.flankWide[0], BREAK.flankWide[1])
+            : role === 'block'
+              ? 1 + rand() * 2
+              : between(rand, 3.2, 6.8)) * h.side;
+    const high =
+      role === 'break' && breakKind === 'splits'
+        ? -(2.4 + rand() * 1.8)
+        : role === 'break' && breakKind === 'corkscrew'
+          ? 2.0 + rand() * 1.8
+          : role === 'break'
+            ? 0.8 + (rand() - 0.3) * 1.8
+            : (rand() - 0.5) * 3;
     // level, across the way it's pointing (anything pointing straight up has no across: x will do)
     let sx = -look[2];
     let sz = look[0];
@@ -462,6 +489,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     h.pack.tokens.release('run', h.id);
     h.pack.tokens.release('tail', h.id);
     h.slot = false;
+    h.overshoot = false;
+    h.tailBaseSpd = undefined;
     h.pack.attacking = h.pack.tokens.count('run');
   };
   const remove = (h) => {
@@ -488,14 +517,20 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     h.type = { ...h.type, ...over, stages };
     release(h);
     h.side = -h.side;
-    restation(h, yourNose);
+    h.retaliate = RETALIATE_FOR;
+    h.cool = Math.min(h.cool, 0.25);
+    restation(h, yourNose, 'wait');
     later.push({ type: 'stage', id: h.id, kind: h.kind, faction: h.pack.faction, stage: h.stage, of: stages.length, below, summon });
   };
   // a hit on one of them, worth `n`: what became of it
-  const wound = (h, n) => {
+  const wound = (h, n, byPlayer = false) => {
     h.hp -= n;
     h.target.hp = Math.max(0, h.hp);
     h.pack.provoked = true; // (the quiet ones open up now)
+    if (byPlayer) {
+      h.retaliate = RETALIATE_FOR;
+      if (h.skill?.jink && rand() < h.skill.jink * 0.35) h.weaveOnHit = true;
+    }
     if (h.hp > 0) {
       stage(h);
       if (hasTrait(h.type, 'flicker')) h.hidden = FLICKER;
@@ -504,7 +539,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       if (h.mode !== 'set' && !hasTrait(h.type, 'rammer') && rand() < (h.skill?.flinch ?? FIGHT.flinch)) {
         release(h);
         h.side = -h.side;
-        restation(h, yourNose);
+        restation(h, yourNose, 'break', chooseBreak({ low: false }, h.skill, rand));
       }
       return result(h, false);
     }
@@ -656,11 +691,12 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     const budgeted = budget && !toPrey && !missile && !bomb;
     // (a better shot, and a sniper's, waits less: its `k`)
     const you = budgeted ? Object.assign(youNow, motion.state, { distance: Math.sqrt((target.x - pos.x) ** 2 + (target.y - pos.y) ** 2 + (target.z - pos.z) ** 2) }) : null;
-    // (and one that has held your tail inside its guns' reach has earned its hits: every EARNED.every-th shot from
-    // there lands by right, whatever the budget says, so a pilot left on your tail by one flying steadily shoots it down: pilot.js)
-    // (never against a pilot who is jinking or boosting: flying it off is the way out, as the budget has it)
-    const earned = budgeted && !you.jinking && !you.boosting && earnedHit(h.mode === 'tail' ? h.clock : 0, (h.tailShots = h.mode === 'tail' ? (h.tailShots || 0) + 1 : 0));
-    const lands = budgeted && (earned || (budget.want(h.id, clock) && budget.shot(h.id, clock, you, (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)) === 'hit'));
+    // All player-aimed laser shots (including tail shots) route through pressure.js; a hunter holding your tail
+    // past EARNED.after seconds applies tighter pressure (TAIL_PRESSURE.weight) instead of bypassing the budget.
+    const tailHeld = h.mode === 'tail' && h.clock >= EARNED.after && budgeted && !you.jinking && !you.boosting;
+    const skillFactor = (skill?.spread ?? 1) ** 1.5;
+    const shotK = skillFactor * (sniper ? SNIPER.spread * 2 : 1) * (tailHeld ? TAIL_PRESSURE.weight : 1);
+    const lands = budgeted && budget.want(h.id, clock) && budget.shot(h.id, clock, you, shotK) === 'hit';
     const lead = missile ? 0 : budgeted ? 1 : Math.min(1, (sniper ? SNIPER.lead : (type.lead ?? FIGHT.lead)) * (skill?.lead ?? 1));
     const t = (meet ? meet.t : 0) * lead;
     let ax = target.x + targetVel[0] * t - pos.x;
@@ -700,12 +736,15 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     m.vy = ay * speed;
     m.vz = az * speed;
     m.life = missile ? MISSILE.life : bomb ? BOMB.life : LASER.life * (sniper ? SNIPER.life : 1); // (a sniper's carries to its reach)
+    m.age = 0;
+    m.arm = missile ? MISSILE.arm : 0;
     m.at = toPrey ? 'prey' : 'you';
     m.faction = h.pack.faction;
     m.bomb = bomb;
     m.missile = missile;
     m.seek = missile ? MISSILE.seek : 0;
     m.lost = 0; // (its seeker's time blind to you: lib/combat/flight/incoming.js)
+    m.spoofed = false;
     m.ion = ion;
     m.r = missile ? MISSILE.burst : bomb ? BOMB.burst : null;
     m.damage = missile ? MISSILE.damage : bomb ? BOMB.damage : ion ? ION.damage : (type.damage ?? (sniper ? SNIPER.damage : null));
@@ -780,10 +819,20 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           tailFor: 0,
           cool: between(rand, 1.2, 2.4) * (hs?.react ?? 1), // a moment before the first shot
           skill: hs, // how good a pilot (SKILLS), or null
-          jink: 0, // seconds left breaking off its line (you lined up on it)
+          jink: 0, // seconds left in continuous corkscrew barrel-roll weave
           jinkCool: 0,
           jinkDir: [0, 0, 0],
-          jinks: 0, // how many times it has
+          jinks: 0, // how many times it has woven
+          weaveT: 0,
+          weaveDur: 0,
+          weavePhase: 0,
+          weaveSign: i % 2 ? 1 : -1,
+          weaveOnHit: false,
+          weaveU: [1, 0, 0],
+          weaveV: [0, 1, 0],
+          turnRate: 0, // current angular turn rate (rad/s) for bank-to-turn inertia
+          retaliate: 0, // seconds left allowed to return fire after being hit by the player
+          breakKind: null, // active post-pass break style ('corkscrew' | 'slice' | 'splits')
           missileCool: hasTrait(type, 'missile') ? between(rand, 1.5, 3) : 0,
           patchCool: MEDIC.every,
           bank: 0,
@@ -846,6 +895,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       }
       const yourSpeed = Math.sqrt(yourVel[0] * yourVel[0] + yourVel[1] * yourVel[1] + yourVel[2] * yourVel[2]);
       clock += dt;
+      stepCountermeasures(cm, dt);
       if (ship) motion.observe(dt, yourVel, yourSpeed > SHIP.cruise * 1.2); // (what you're doing: straight, jinking, boosting)
 
       for (let i = packs.length - 1; i >= 0; i--) {
@@ -892,9 +942,11 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           pack.fade = 0;
           for (const h of pack.members) {
             release(h);
-            // (home: the pack's `to`, else out from you the way it is from you)
+            // (home: the pack's `to`, else scattering obliquely away from you so broken squads fan out instead of fleeing single-file)
             const ax = h.pos.x - you.x, ay = h.pos.y - you.y, az = h.pos.z - you.z, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
-            h.home = pack.to ?? { x: you.x + (ax / al) * LEAVE.home, y: you.y + (ay / al) * LEAVE.home * 0.3, z: you.z + (az / al) * LEAVE.home };
+            const sx = (-az / al) * h.side * 90;
+            const sz = (ax / al) * h.side * 90;
+            h.home = pack.to ?? { x: you.x + (ax / al) * LEAVE.home + sx, y: you.y + (ay / al) * LEAVE.home * 0.3, z: you.z + (az / al) * LEAVE.home + sz };
           }
           pack.flees = Boolean(ship) && !pack.wasPrey; // (it broke, or lost you: fleeing you, and still to be had)
           if (pack.flees) events.push({ type: 'escaped', faction: pack.faction, why: broke ? 'broke' : 'lost' });
@@ -935,6 +987,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         }
         if (h.daze > 0) h.daze = Math.max(0, h.daze - dt);
         if (h.limp > 0) h.limp = Math.max(0, h.limp - dt);
+        if (h.retaliate > 0) h.retaliate = Math.max(0, h.retaliate - dt);
         const gone = pack.gone;
         const onPrey = !gone && pack.prey && !pack.angry;
         // what it knows of you this frame: the truth while it sees you (or
@@ -998,7 +1051,36 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
               // (across your nose and past: now round onto your tail, without waiting its turn out ahead)
               h.toTail = true;
               restation(h, L, 'flank');
-            } else if (d < FIGHT.station || h.clock > (h.toTail ? CROSS.round : FIGHT.setFor)) {
+            } else if (h.role === 'break') {
+              const aheadNow = gap > 1e-4 && -(L[0] * tx + L[1] * ty + L[2] * tz) > 0;
+              if (h.clock > BREAK.for * 2 || (h.clock >= BREAK.minFor && aheadNow && (d < FIGHT.station || gap >= BREAK.reengageGap))) {
+                // (finished cinematic break into forward quarter at gun range: re-engage cleanly)
+                h.role = 'wait';
+                h.breakKind = null;
+                view.front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : -1;
+                if (pack.tokens.claim('run', h.id)) {
+                  pack.attacking = pack.tokens.count('run');
+                  h.slot = true;
+                  h.mode = 'run';
+                  h.clock = 0;
+                  h.closed = false;
+                  h.lit = false;
+                  h.rounds = 0;
+                  h.asked = false;
+                  h.toTail = false;
+                  h.firedRun = false;
+                } else {
+                  h.side = -h.side;
+                  restation(h, L, 'wait');
+                }
+              } else if (h.clock < BREAK.minFor && aheadNow && gap < BREAK.reengageGap && gap > 1e-4) {
+                // Extend outward toward the forward quarter first so passes open cleanly without stalling on top of you
+                const inv = 1 / gap;
+                want[0] = -tx * inv * 10 + h.off[0] * 0.7;
+                want[1] = -ty * inv * 10 + h.off[1] * 0.7;
+                want[2] = -tz * inv * 10 + h.off[2] * 0.7;
+              }
+            } else if (h.role !== 'break' && (d < FIGHT.station || h.clock > (h.toTail ? CROSS.round : FIGHT.setFor))) {
               // (a pilot who knows better goes round behind your beam before its run: pilot.js)
               view.front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : -1;
               view.gap = gap;
@@ -1011,6 +1093,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
                 h.toTail = false;
                 h.mode = 'tail';
                 h.clock = 0;
+                h.tailBaseSpd = yourSpeed;
                 h.tailFor = between(rand, FIGHT.tailFor[0], FIGHT.tailFor[1]);
               } else if (beforeRun(view, h.skill, rand) === 'flank') {
                 h.rounds = view.rounds + 1;
@@ -1077,6 +1160,26 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             view.gap = gap;
             view.onNose = onNose;
             view.own = onPrey || ram || keepOff > 0 || has('bomber');
+            // Oblique offset lead-pursuit pass at merge range prevents nose-to-nose joust stalemates
+            if (!view.own && gap > FIGHT.pass && (yourSpeed > 0.5 || gap < 6.8)) {
+              const ob = mergeBlend(gap, view.front, onNose);
+              if (ob > 0) {
+                let bx = -tz;
+                let bz = tx;
+                const bl = Math.sqrt(bx * bx + bz * bz);
+                if (bl > 1e-3) {
+                  bx /= bl;
+                  bz /= bl;
+                } else {
+                  bx = 1;
+                  bz = 0;
+                }
+                const lat = h.side * BREAK.offset * ob;
+                want[0] += bx * lat;
+                want[1] += (h.side > 0 ? 0.9 : -0.7) * ob;
+                want[2] += bz * lat;
+              }
+            }
             let crossed = false;
             // (one that broke across last time is committed this time: it comes all the way in)
             if (!h.asked && !h.committed && !view.own && isFaced(view) && gap < CROSS.near) {
@@ -1106,31 +1209,53 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
                 // (this one stays on you: one at a time)
                 h.mode = 'tail';
                 h.clock = 0;
+                h.tailBaseSpd = yourSpeed;
                 h.tailFor = between(rand, FIGHT.tailFor[0], FIGHT.tailFor[1]);
               } else {
                 release(h);
                 h.side = -h.side;
-                restation(h, L);
+                if (!onPrey && !has('bomber') && keepOff <= 0) restation(h, L, 'break', chooseBreak({ low: false }, h.skill, rand));
+                else restation(h, L);
                 want[0] = c.x + h.off[0] - pos.x;
                 want[1] = c.y + h.off[1] - pos.y;
                 want[2] = c.z + h.off[2] - pos.z;
               }
             }
           } else if (h.mode === 'tail') {
-            // behind you, a little above, going your way at your speed
-            const bx = c.x - L[0] * FIGHT.tailBack - pos.x;
-            const by = c.y - L[1] * FIGHT.tailBack + 0.3 - pos.y;
-            const bz = c.z - L[2] * FIGHT.tailBack - pos.z;
-            want[0] = cVel[0] + bx * 2;
-            want[1] = cVel[1] + by * 2;
-            want[2] = cVel[2] + bz * 2;
-            speed = clamp(Math.sqrt(want[0] * want[0] + want[1] * want[1] + want[2] * want[2]), 2, type.speed);
-            // how far round in front of you it is (you've turned on it)
+            // Lag/lead pursuit along the target's velocity momentum (not glued to c - L * 5):
+            // hard braking or a high-G drift turn lets the chaser overshoot past the canopy into your sights
+            const cSpd = Math.sqrt(cVel[0] * cVel[0] + cVel[1] * cVel[1] + cVel[2] * cVel[2]);
+            const vdx = cSpd > 0.5 ? cVel[0] / cSpd : L[0];
+            const vdy = cSpd > 0.5 ? cVel[1] / cSpd : L[1];
+            const vdz = cSpd > 0.5 ? cVel[2] / cSpd : L[2];
+            const sideX = -vdz;
+            const sideZ = vdx;
+            const sl = Math.sqrt(sideX * sideX + sideZ * sideZ) || 1;
+            const sway = Math.sin(h.clock * 1.45) * 0.85 * h.side;
+            const relClose = gap > 1e-4 ? ((vel.x - cVel[0]) * tx + (vel.y - cVel[1]) * ty + (vel.z - cVel[2]) * tz) / gap : 0;
+            // Latch overshoot only when the player actually slams the brakes (speed drop >= 2.0 since tail began)
+            h.tailBaseSpd ??= cSpd;
+            const braked = h.tailBaseSpd - cSpd >= 2.0;
+            if (gap < FIGHT.tailBack + 0.5 && braked && relClose > 1.0) h.overshoot = true;
+            if (h.overshoot) {
+              want[0] = c.x + L[0] * 6 + (sideX / sl) * h.side * 1.4 - pos.x;
+              want[1] = c.y + L[1] * 6 + 0.35 - pos.y;
+              want[2] = c.z + L[2] * 6 + (sideZ / sl) * h.side * 1.4 - pos.z;
+            } else {
+              want[0] = c.x - vdx * FIGHT.tailBack + cVel[0] * 0.28 + (sideX / sl) * sway - pos.x;
+              want[1] = c.y - vdy * FIGHT.tailBack + cVel[1] * 0.28 + 0.35 - pos.y;
+              want[2] = c.z - vdz * FIGHT.tailBack + cVel[2] * 0.28 + (sideZ / sl) * sway - pos.z;
+            }
+            // Maintain realistic pursuit momentum (reaction-lagged braking) when player slams the brakes
+            const minTailSpeed = Math.max(type.speed * FIGHT.floor * 0.85, cSpd * 0.88);
+            const matchTail = cSpd * 1.04 + (gap - FIGHT.tailBack) * 0.85;
+            speed = clamp(h.overshoot || braked ? Math.max(matchTail, s0 - type.accel * 0.3 * dt) : matchTail, minTailSpeed, type.speed);
+            // how far round in front of you it is (you've turned on it, or it overshot past your beam)
             const front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : 0;
-            if (h.clock > h.tailFor || front > 0.35 || yourSpeed < FIGHT.tailAbove * 0.5 || gap > 30) {
+            if (h.clock > h.tailFor || front > 0.25 || yourSpeed < FIGHT.tailAbove * 0.5 || gap > 30) {
               release(h);
               h.side = -h.side;
-              restation(h, L);
+              restation(h, L, 'break', chooseBreak({ low: false }, h.skill, rand));
               want[0] = c.x + h.off[0] - pos.x;
               want[1] = c.y + h.off[1] - pos.y;
               want[2] = c.z + h.off[2] - pos.z;
@@ -1151,37 +1276,50 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             want[1] -= ty * p;
             want[2] -= tz * p;
           }
-          // a pilot you've lined up on breaks off its line a moment (the
-          // better it is, the sooner): across the way you're looking down
+          // Smooth, continuous corkscrew barrel-roll weave (under sustained lock or after taking fire)
+          // — visually dramatic in 3D and C¹-smooth so curvature lead stays trackable on mouse
           if (h.skill?.jink && !onPrey && !ram && ship) {
             const rx = pos.x - you.x;
             const ry = pos.y - you.y;
             const rz = pos.z - you.z;
             const rd = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            const linedUp = rd < JINK.range && rd > 1e-3 && (yourNose[0] * rx + yourNose[1] * ry + yourNose[2] * rz) / rd > JINK.cone;
             if (h.jink > 0) {
-              h.jink -= dt;
-              want[0] += h.jinkDir[0] * speed * JINK.push;
-              want[1] += h.jinkDir[1] * speed * JINK.push;
-              want[2] += h.jinkDir[2] * speed * JINK.push;
-            } else if ((h.jinkCool -= dt) <= 0 && rd < JINK.range && rd > 1e-3 && (yourNose[0] * rx + yourNose[1] * ry + yourNose[2] * rz) / rd > JINK.cone && rand() < h.skill.jink * JINK.rate * dt) {
-              h.jink = between(rand, JINK.for[0], JINK.for[1]);
-              h.jinkCool = h.jink + between(rand, JINK.cool[0], JINK.cool[1]);
+              h.jink = Math.max(0, h.jink - dt);
+              h.weaveT += dt;
+              weaveSample(h.weaveT, h.weaveDur, WEAVE.freq, h.weavePhase, weaveOut);
+              const amp = speed * WEAVE.offsetAmp * (0.65 + 0.45 * h.skill.jink);
+              want[0] += (h.weaveU[0] * weaveOut[0] + h.weaveV[0] * weaveOut[1]) * amp;
+              want[1] += (h.weaveU[1] * weaveOut[0] + h.weaveV[1] * weaveOut[1]) * amp;
+              want[2] += (h.weaveU[2] * weaveOut[0] + h.weaveV[2] * weaveOut[1]) * amp;
+            } else if ((h.jinkCool -= dt) <= 0 && (h.weaveOnHit || (linedUp && rand() < h.skill.jink * JINK.rate * dt))) {
+              h.weaveOnHit = false;
+              const dur = between(rand, WEAVE.dur[0], WEAVE.dur[1]);
+              h.jink = dur;
+              h.weaveDur = dur;
+              h.weaveT = 0;
+              h.weavePhase = rand() * Math.PI * 2;
+              h.weaveSign = rand() < 0.5 ? 1 : -1;
+              h.jinkCool = dur + between(rand, WEAVE.cool[0], WEAVE.cool[1]);
               h.jinks += 1;
-              // any way off the line you're looking down it, more across than up and down
-              const ux = rand() - 0.5;
-              const uy = (rand() - 0.5) * 0.6;
-              const uz = rand() - 0.5;
-              const along = (ux * rx + uy * ry + uz * rz) / (rd * rd);
-              let jx = ux - rx * along;
-              let jy = uy - ry * along;
-              let jz = uz - rz * along;
-              const jl = Math.sqrt(jx * jx + jy * jy + jz * jz) || 1;
-              jx /= jl;
-              jy /= jl;
-              jz /= jl;
-              h.jinkDir[0] = jx;
-              h.jinkDir[1] = jy;
-              h.jinkDir[2] = jz;
+              // Build stable orthonormal basis (weaveU, weaveV) perpendicular to current flight direction
+              const refX = Math.abs(dir[1]) < 0.9 ? 0 : 1;
+              const refY = Math.abs(dir[1]) < 0.9 ? 1 : 0;
+              let ux = dir[1] * 0 - dir[2] * refY;
+              let uy = dir[2] * refX - dir[0] * 0;
+              let uz = dir[0] * refY - dir[1] * refX;
+              const ul = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1;
+              ux /= ul;
+              uy /= ul;
+              uz /= ul;
+              h.weaveU[0] = ux;
+              h.weaveU[1] = uy;
+              h.weaveU[2] = uz;
+              h.weaveV[0] = dir[1] * uz - dir[2] * uy;
+              h.weaveV[1] = dir[2] * ux - dir[0] * uz;
+              h.weaveV[2] = dir[0] * uy - dir[1] * ux;
+            } else {
+              h.weaveOnHit = false;
             }
           }
         } else {
@@ -1206,10 +1344,30 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           wantDir[1] = dir[1];
           wantDir[2] = dir[2];
         }
-        const bx0 = dir[0];
-        const bz0 = dir[2];
+        // Attitude-coupled bank-to-turn inertia: roll leads into the turn plane before pulling peak Gs
         const off = Math.acos(clamp(dir[0] * wantDir[0] + dir[1] * wantDir[1] + dir[2] * wantDir[2], -1, 1));
-        turnToward(dir, wantDir, turnRateAt(type, s0) * dt, h.side);
+        const wantYawSign = dir[0] * wantDir[2] - dir[2] * wantDir[0];
+        let wantBank = clamp(wantYawSign * 2.1 * clamp(off / 0.35, 0.45, 1), -1.18, 1.18);
+        if (h.jink > 0) {
+          weaveSample(h.weaveT, h.weaveDur, WEAVE.freq, h.weavePhase, weaveOut);
+          wantBank = clamp(wantBank * 0.45 + weaveOut[2] * WEAVE.bankAmp * h.weaveSign, -1.55, 1.55);
+        } else if (h.role === 'break' && h.breakKind === 'corkscrew') {
+          wantBank = clamp(wantBank + Math.sin(h.clock * 4.6) * 0.95 * h.side, -1.55, 1.55);
+        } else if (h.role === 'break' && h.breakKind === 'splits') {
+          wantBank = clamp(wantBank + h.side * 1.1 * Math.max(0, 1 - h.clock / BREAK.for), -1.55, 1.55);
+        }
+        const rollAlpha = 1 - Math.exp(-13.5 * Math.max(0, dt));
+        h.bank += (wantBank - h.bank) * rollAlpha;
+        const sinOff = Math.sin(off);
+        const rollNeed = sinOff > 0.05 ? clamp(Math.abs(wantYawSign) / sinOff, 0, 1) : 0;
+        const bankErr = Math.abs(wantBank - h.bank);
+        const bankAlign = 1 - rollNeed * clamp(bankErr / 1.8, 0, 0.35);
+        const maxRate = turnRateAt(type, s0);
+        const targetRate = dt > 0 && off > 1e-4 ? Math.min(maxRate * (gone ? 1 : bankAlign), off / dt) : 0;
+        const rateAlpha = gone ? 1 : 1 - Math.exp(-13.5 * Math.max(0, dt));
+        h.turnRate = (h.turnRate ?? 0) + (targetRate - (h.turnRate ?? 0)) * rateAlpha;
+        const turnStep = Math.min(off, Math.max(0, h.turnRate) * dt);
+        turnToward(dir, wantDir, turnStep, h.side);
         // (its engine hit: it limps a while, and can be caught)
         // (and a ship that is hurt is a ship that is slowed: under half its hull it loses speed, shipDamage.js's limpOf)
         const top = speed * (1 - FIGHT.slow * (off / Math.PI)) * (h.limp > 0 ? h.limpBy : 1) * limpOf(h.hp / type.hp);
@@ -1223,9 +1381,6 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         keepApart(h);
         // and never inside anything solid
         clearOf(pos, cover, type.size * 0.5);
-        // banking into the turn
-        const yaw = dt > 0 ? (bx0 * dir[2] - bz0 * dir[0]) / dt : 0;
-        h.bank += (clamp(yaw * 0.45, -1.1, 1.1) - h.bank) * Math.min(1, dt * 4);
         h.grow = Math.min(1, h.grow + dt * 2.2);
         if (gone) {
           // they've flown off out of sight (or you've stopped flying)
@@ -1271,8 +1426,11 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         h.cool -= dt;
         const quiet = (has('quietUntilFired') && !pack.provoked) || h.hidden > 0 || h.daze > 0;
         const sniper = has('sniper');
+        // Strict attack-token firing: offensive player-aimed shots & missiles come only from hunters holding an
+        // active attack role ('run' or 'tail'), attacking prey, or inside a brief retaliation window after being hit.
+        const mayFire = onPrey || h.mode === 'run' || h.mode === 'tail' || h.retaliate > 0;
         // (a missile now and then as well, from further out and less dead ahead)
-        if (c && !onPrey && !quiet && has('missile') && (h.missileCool -= dt) <= 0) {
+        if (c && !onPrey && !quiet && mayFire && has('missile') && (h.missileCool -= dt) <= 0) {
           const ax = c.x - pos.x;
           const ay = c.y - pos.y;
           const az = c.z - pos.z;
@@ -1285,8 +1443,8 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             }
           }
         }
-        // (swinging out too: one that comes round with you in its sights opens fire as it comes; a bomber keeps its bomb for its run)
-        if (c && !ram && h.cool <= 0 && !quiet && (h.mode !== 'set' || !has('bomber'))) {
+        // Un-tokened 'set' hunters hold offensive player-aimed laser fire until holding a run/tail token or retaliating
+        if (c && !ram && h.cool <= 0 && !quiet && mayFire) {
           // (from where it is now, having moved: the same at any frame rate)
           const ax = c.x - pos.x;
           const ay = c.y - pos.y;
@@ -1318,25 +1476,28 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         aim.x = m.x;
         aim.y = m.y;
         aim.z = m.z;
-        // a missile comes round after you while it sees you; blind past its grace (incoming.js), it flies on straight
+        // a missile flies straight off the rail during its arming telegraph before full seeker tracking engages
         if (m.seek && ship && m.at === 'you') {
-          const sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy + m.vz * m.vz) || 1;
-          mDir[0] = m.vx / sp;
-          mDir[1] = m.vy / sp;
-          mDir[2] = m.vz / sp;
-          const tx = you.x - m.x;
-          const ty = you.y - m.y;
-          const tz = you.z - m.z;
-          const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
-          mTo[0] = tx / tl;
-          mTo[1] = ty / tl;
-          mTo[2] = tz / tl;
-          if (seekerStep(m, mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees, dt) === 'shaken') events.push({ type: 'shaken', by: m.by });
-          if (!m.lost) {
-            turnToward(mDir, mTo, m.seek * dt);
-            m.vx = mDir[0] * sp;
-            m.vy = mDir[1] * sp;
-            m.vz = mDir[2] * sp;
+          m.age = (m.age || 0) + dt;
+          if (m.age >= (m.arm ?? 0)) {
+            const sp = Math.sqrt(m.vx * m.vx + m.vy * m.vy + m.vz * m.vz) || 1;
+            mDir[0] = m.vx / sp;
+            mDir[1] = m.vy / sp;
+            mDir[2] = m.vz / sp;
+            const tx = you.x - m.x;
+            const ty = you.y - m.y;
+            const tz = you.z - m.z;
+            const tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
+            mTo[0] = tx / tl;
+            mTo[1] = ty / tl;
+            mTo[2] = tz / tl;
+            if (seekerStep(m, mDir[0] * mTo[0] + mDir[1] * mTo[1] + mDir[2] * mTo[2] > MISSILE.sees, dt) === 'shaken') events.push({ type: 'shaken', by: m.by });
+            if (!m.lost) {
+              turnToward(mDir, mTo, m.seek * dt);
+              m.vx = mDir[0] * sp;
+              m.vy = mDir[1] * sp;
+              m.vz = mDir[2] * sp;
+            }
           }
         }
         m.x += m.vx * dt;
@@ -1400,7 +1561,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
       // throws it off its line (the galaxy's fighters have no weak spot, as
       // the 2017 game's: lib/combat/damage.js, so it's off there)
       const w = zoneHit(on && zones ? hullOf(h) : null, zones ? on : null, damage);
-      const got = wound(h, w.damage);
+      const got = wound(h, w.damage, true);
       if (!on) return got;
       if (!got.down) {
         if (w.limp > 0) {
@@ -1533,6 +1694,17 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // ones flying off), where they are and the way they're going (the same
     // objects frame to frame, kept up to date, and one list); threat is 1
     // for one on a run at you, or on your tail
+    deployCountermeasure(shipPos = you, shipVel = yourVel) {
+      const res = deployCountermeasure(cm, shipPos, shipVel, lasers);
+      if (res.deployed) {
+        events.push({ type: 'countermeasure', charges: cm.charges, spoofed: res.spoofed.length });
+        for (const m of res.spoofed) events.push({ type: 'shaken', by: m.by, countermeasure: true });
+      }
+      return res;
+    },
+    get countermeasures() {
+      return cm;
+    },
     get incoming() {
       return incomingOf(lasers, incoming);
     },
@@ -1546,6 +1718,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;
         h.target.after = !h.target.prey && !h.target.held && !h.pack.gone; // (of a pack that hunts you, whatever it is doing this second: what the sight takes when nothing is ahead, targeting.js)
+        h.target.mode = h.mode;
+        h.target.role = h.role;
+        h.target.tailing = h.mode === 'tail';
         targets.push(h.target);
       }
       return targets;

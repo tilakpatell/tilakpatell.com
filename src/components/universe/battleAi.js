@@ -56,12 +56,16 @@ export function spawn(k, f, first) {
   f.cool = rand() * f.type.burst[1];
   f.shots = 0;
   f.bank = 0;
+  f.turnRate = 0;
+  f.weaveT = 0;
+  f.weaveDur = 0;
+  f.weaveSign = f.id % 2 ? 1 : -1;
 }
 
 function makeFighter(k, team, chosen = null) {
   const kind = chosen ?? pick(k.b.teams[team].side.fighters, k.rand);
   const type = FIGHTERS[kind.kind];
-  const f = { id: k.newId(), team, kind: kind.kind, role: kind.role, type, size: type.size, pos: v3(), prev: v3(), seen: v3(), vel: v3(), fwd: v3(0, 0, 1), speed: 0, hp: 0, alive: false, mode: 'engage', modeT: 0, target: null, retarget: 0, cool: 0, shots: 0, bank: 0, respawn: 0, chased: -1, away: v3(), aim: v3() };
+  const f = { id: k.newId(), team, kind: kind.kind, role: kind.role, type, size: type.size, pos: v3(), prev: v3(), seen: v3(), vel: v3(), fwd: v3(0, 0, 1), speed: 0, hp: 0, alive: false, mode: 'engage', modeT: 0, target: null, retarget: 0, cool: 0, shots: 0, bank: 0, turnRate: 0, weaveT: 0, weaveDur: 0, weaveSign: 1, respawn: 0, chased: -1, away: v3(), aim: v3() };
   // (locked on to where it's drawn: `seen`, on from its last step by the time owed)
   f.tgt = { id: f.id, at: f.seen, vel: f.vel, size: f.size, kind: f.kind, name: NAMES[f.kind] ?? f.kind, hp: 0, hpMax: type.hp, threat: 0 };
   spawn(k, f, true);
@@ -183,9 +187,10 @@ const targetAlive = (k, t) => t && (t === k.b.you ? k.youIn() : t.alive);
 // ── one fighter, one step ──
 const want = v3();
 const tmp = v3();
+const tmp2 = v3();
 const oldFwd = v3();
 export function flyFighter(k, f, dt) {
-  const { b, C, A, S, radius, avoid, rand } = k;
+  const { b, C, radius, avoid, rand } = k;
   // stopped dead (its control relay gone): drifting on, slowing, after nothing
   if (f.frozen > 0) {
     f.frozen = Math.max(0, f.frozen - dt);
@@ -228,8 +233,19 @@ export function flyFighter(k, f, dt) {
   if (f.modeT <= 0 && f.mode !== 'engage' && f.mode !== 'run' && f.mode !== 'rtb') f.mode = f.role === 'bomber' ? 'run' : 'engage';
   // (with tactics, somewhere else to be: home, its slot off its leader's wing, by its bombers, circling its cover)
   const st = k.tactics ? k.tactics.steer(f, dist) : null;
-  // what it wants: at its target, or away from it for a while
-  if (f.mode === 'break' || f.mode === 'jink' || f.mode === 'extend') copy(want, f.away);
+  // what it wants: at its target, or executing a structured break/jink/extend
+  if (f.mode === 'jink') {
+    f.weaveT += dt;
+    const u = Math.min(1, f.weaveT / Math.max(0.2, f.weaveDur));
+    const env = Math.sin(u * Math.PI);
+    const ph = f.weaveT * Math.PI * 3.4;
+    norm(cross(f.away, UP, tmp));
+    if (len(tmp) < 0.05) set(tmp, 1, 0, 0);
+    norm(cross(tmp, f.away, tmp2));
+    const side = Math.cos(ph) * 0.55 * env * f.weaveSign;
+    const vert = Math.sin(ph) * 0.45 * env;
+    set(want, f.away.x + tmp.x * side + tmp2.x * vert, f.away.y + tmp.y * side + tmp2.y * vert, f.away.z + tmp.z * side + tmp2.z * vert);
+  } else if (f.mode === 'break' || f.mode === 'extend') copy(want, f.away);
   else if (st?.at) set(want, st.at.x - f.pos.x, st.at.y - f.pos.y, st.at.z - f.pos.z);
   else if (tp) set(want, f.aim.x - f.pos.x, f.aim.y - f.pos.y, f.aim.z - f.pos.z);
   else set(want, C.x - f.pos.x, C.y - f.pos.y, C.z - f.pos.z);
@@ -237,21 +253,28 @@ export function flyFighter(k, f, dt) {
   if (tp && f.mode === 'engage') {
     set(tmp, tp.x - f.pos.x, tp.y - f.pos.y, tp.z - f.pos.z);
     const ahead = dot(f.fwd, tmp) / (dist || 1);
-    // head-on and about to meet: break off, to one side
-    if (dist < 3 && ahead > 0.5 && t !== b.you && t.fwd && dot(t.fwd, f.fwd) < -0.5) {
+    const facingMe = t === b.you ? (ahead > 0.55) : Boolean(t.fwd && dot(t.fwd, f.fwd) < -0.5);
+    // head-on at merge range (~5.5 u): break obliquely into a sweeping pass instead of colliding nose-to-nose
+    if (dist < 5.5 && ahead > 0.5 && facingMe) {
       f.mode = 'break';
-      f.modeT = 1.2 + rand();
-      norm(cross(f.fwd, rand() < 0.5 ? UP : f.away.y > 0 ? S : A, f.away));
-    } else if (dist < 6 && ahead < -0.2) {
-      // overshot: straight on a while, then round again
+      f.modeT = 1.25 + rand() * 0.6;
+      const sideSign = f.id % 2 ? 1 : -1;
+      norm(cross(f.fwd, UP, tmp2));
+      if (len(tmp2) < 0.05) set(tmp2, sideSign, 0, 0);
+      norm(set(f.away, f.fwd.x * 0.55 + tmp2.x * sideSign * 0.85, f.fwd.y * 0.5 + (sideSign > 0 ? 0.35 : -0.25), f.fwd.z * 0.55 + tmp2.z * sideSign * 0.85));
+    } else if (dist < 7 && ahead < -0.2) {
+      // overshot: extend into forward arc, then curve round again
       f.mode = 'extend';
-      f.modeT = 1.2 + rand() * 0.8;
-      norm(set(f.away, f.fwd.x, f.fwd.y + (rand() - 0.5) * 0.6, f.fwd.z));
+      f.modeT = 1.15 + rand() * 0.65;
+      norm(set(f.away, f.fwd.x, f.fwd.y + (rand() - 0.5) * 0.45, f.fwd.z));
     } else if (b.clock - f.chased < 0.6 && rand() < dt * 0.8) {
-      // someone on its tail: jink
+      // someone on its tail: smooth helical corkscrew weave
       f.mode = 'jink';
-      f.modeT = 0.8 + rand() * 0.6;
-      norm(set(f.away, f.fwd.x + (rand() - 0.5) * 1.6, f.fwd.y + (rand() - 0.5) * 1.6, f.fwd.z + (rand() - 0.5) * 1.6));
+      f.weaveDur = 1.15 + rand() * 0.4;
+      f.weaveT = 0;
+      f.weaveSign = rand() < 0.5 ? 1 : -1;
+      f.modeT = f.weaveDur;
+      copy(f.away, f.fwd);
     }
   }
   // round the capital ships' hulls, looking a second ahead
@@ -292,11 +315,23 @@ export function flyFighter(k, f, dt) {
     want.y += tmp.y * pull;
     want.z += tmp.z * pull;
   }
+  // Attitude-coupled bank-to-turn inertia: roll leads into the turn before pulling peak Gs
+  norm(want);
+  const offAng = Math.acos(Math.max(-1, Math.min(1, dot(f.fwd, want))));
+  const wantYaw = f.fwd.x * want.z - f.fwd.z * want.x;
+  let wantBank = Math.max(-1.2, Math.min(1.2, wantYaw * 2.1 * Math.max(0.45, Math.min(1, offAng / 0.35))));
+  if (f.mode === 'jink' && f.weaveDur > 0) {
+    const env = Math.sin(Math.min(1, f.weaveT / f.weaveDur) * Math.PI);
+    wantBank = Math.max(-1.55, Math.min(1.55, wantBank * 0.4 + Math.sin(f.weaveT * Math.PI * 3.4) * 1.3 * f.weaveSign * env));
+  }
+  f.bank += (wantBank - f.bank) * (1 - Math.exp(-13.5 * Math.max(0, dt)));
+  const sinOff = Math.sin(offAng);
+  const rollNeed = sinOff > 0.05 ? Math.max(0, Math.min(1, Math.abs(wantYaw) / sinOff)) : 0;
+  const bankAlign = 1 - rollNeed * Math.max(0, Math.min(0.35, Math.abs(wantBank - f.bank) / 1.8));
+  const targetRate = dt > 0 && offAng > 1e-4 ? Math.min(f.type.turn * bankAlign, offAng / dt) : 0;
+  f.turnRate = (f.turnRate ?? 0) + (targetRate - (f.turnRate ?? 0)) * (1 - Math.exp(-13.5 * Math.max(0, dt)));
   copy(oldFwd, f.fwd);
-  copy(f.fwd, turnToward(f.fwd, want, f.type.turn * dt));
-  // leaning into the turn (for the drawing)
-  const side = dot(cross(oldFwd, f.fwd, tmp), UP) / Math.max(dt, 1e-4);
-  f.bank += (Math.max(-1.2, Math.min(1.2, side * 0.45)) - f.bank) * Math.min(1, dt * 4);
+  copy(f.fwd, turnToward(f.fwd, want, Math.min(offAng, Math.max(0, f.turnRate) * dt)));
   const top = st?.speed ?? f.type.speed * (f.mode === 'break' ? 1.1 : 1);
   f.speed += Math.max(-f.type.accel * dt, Math.min(f.type.accel * dt, top - f.speed));
   set(f.vel, f.fwd.x * f.speed, f.fwd.y * f.speed, f.fwd.z * f.speed);
