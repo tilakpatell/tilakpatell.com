@@ -63,15 +63,24 @@ class RegionLand:
     west, samples over x0..x0+size and z0..z0+size, z true north). Bilinear; the first tile that holds a
     point wins."""
 
-    def __init__(self, folder=LAND):
-        with open(os.path.join(folder, 'heights.json'), encoding='utf-8') as f:
+    def __init__(self, folder=LAND, version=None):
+        """version: one version folder of land/region (v001, ...) in place of the pointer's (reland.py)."""
+        meta = os.path.join(folder, version, 'heights.json') if version else os.path.join(folder, 'heights.json')
+        with open(meta, encoding='utf-8') as f:
             self.meta = json.load(f)
-        try:
-            with open(os.path.join(folder, 'current.json'), encoding='utf-8') as f:
-                self.version = json.load(f)['version']
-        except OSError:
-            self.version = '?'
-        self.tiles = [(t, np.load(os.path.join(folder, t['file']), mmap_mode='r')) for t in self.meta['tiles']]
+        self.version = version or '?'
+        if not version:
+            try:
+                with open(os.path.join(folder, 'current.json'), encoding='utf-8') as f:
+                    self.version = json.load(f)['version']
+            except OSError:
+                pass
+
+        def tile_file(t):
+            # the pointer's heights.json names files from land/region, a version's own from its folder
+            p = os.path.join(folder, t['file'])
+            return p if os.path.exists(p) or not version else os.path.join(folder, version, t['file'])
+        self.tiles = [(t, np.load(tile_file(t), mmap_mode='r')) for t in self.meta['tiles']]
         self.x0 = min(t['x0'] for t, _ in self.tiles)
         self.z0 = min(t['z0'] for t, _ in self.tiles)
         self.x1 = max(t['x0'] + t['size'] for t, _ in self.tiles)
