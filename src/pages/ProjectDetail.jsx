@@ -1,9 +1,10 @@
-import { Suspense, useRef } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiExternalLinkLine, RiLockLine, RiTrophyLine } from 'react-icons/ri';
 import PageHeader from '../components/PageHeader';
 import RouteLine from '../components/RouteLine';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { StageSkeleton } from '../components/LoadingSkeleton';
 import { Breakable, Chips, Reveal, Waypoint } from '../components/ui';
 import { projects, projectById } from '../data/projects';
 import { PROJECT_STAGES } from '../stages';
@@ -11,8 +12,35 @@ import { ClaudeSpark } from '../stages/ClaudeSpark';
 import { useDocumentTitle } from '../lib/hooks';
 import NotFound from './NotFound';
 
-function StageFallback() {
-  return <div className="card grid min-h-[320px] place-items-center text-sm text-muted">Loading demo…</div>;
+function StageSlot({ stage }) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ErrorBoundary
+      key={attempt}
+      fallback={(error, retry) => (
+        <div className="card grid min-h-[220px] place-items-center p-6 text-center" role="alert">
+          <div className="max-w-sm space-y-3">
+            <p className="font-medium text-ink">This demo didn’t load.</p>
+            <p className="text-sm text-muted">Everything else on the page still works.</p>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setAttempt((a) => a + 1);
+                retry();
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+    >
+      <Suspense fallback={<StageSkeleton minHeight={320} label={`Loading ${stage.title}`} />}>
+        <stage.C />
+      </Suspense>
+    </ErrorBoundary>
+  );
 }
 
 export default function ProjectDetail() {
@@ -71,11 +99,7 @@ export default function ProjectDetail() {
             </h2>
             <p className="mt-1 text-body">{s.caption}</p>
           </div>
-          <ErrorBoundary fallback={null}>
-            <Suspense fallback={<StageFallback />}>
-              <s.C />
-            </Suspense>
-          </ErrorBoundary>
+          <StageSlot stage={s} />
         </section>
       ))}
 

@@ -59,14 +59,24 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
   const k = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const at = stageAt(stages, k);
   const fills = stageFills(stages, k);
+  const pct = Math.round(k * 100);
+  const waitingBar = !held && step === 'load' && k === 0;
   return (
-    <div className={`loading-veil ${shown ? '' : 'is-done'} ${backdrop ? 'has-backdrop' : ''} ${brief ? 'has-brief' : ''} ${className}`.replace(/\s+/g, ' ').trim()} role="status" aria-live="polite">
+    <div className={`loading-veil ${shown ? '' : 'is-done'} ${backdrop ? 'has-backdrop' : ''} ${brief ? 'has-brief' : ''} ${className}`.replace(/\s+/g, ' ').trim()}>
       {backdrop && <div className="loading-veil-backdrop">{backdrop}</div>}
       <div className={`loading-veil-card ${stages || pastime ? 'is-full' : ''}`.trim()}>
         {pastime && <div className="loading-veil-pastime">{pastime}</div>}
         {kicker && <p className="loading-veil-kicker">{kicker}</p>}
         {title && <p className="loading-veil-title">{title}</p>}
-        <div className={`loading-veil-bar ${!held && step === 'load' && k === 0 ? 'is-waiting' : ''}`.trim()} aria-hidden="true">
+        <div
+          className={`loading-veil-bar ${waitingBar ? 'is-waiting' : ''}`.trim()}
+          role={held ? undefined : 'progressbar'}
+          aria-hidden={held || undefined}
+          aria-label={held ? undefined : title ? `Loading ${title}` : 'Loading'}
+          aria-valuemin={held ? undefined : 0}
+          aria-valuemax={held ? undefined : 100}
+          aria-valuenow={held || waitingBar ? undefined : pct}
+        >
           <span style={{ transform: `scaleX(${k})` }} />
         </div>
         {at >= 0 && !held && (
@@ -88,18 +98,18 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
         {held ? (
           <>
             <p className="loading-veil-step">
-              <span className="loading-veil-words">{HELD_WORDS}</span>
+              <span className="loading-veil-words" role="status" aria-live="polite">{HELD_WORDS}</span>
             </p>
             <div className="loading-veil-ask">{gate.body}</div>
           </>
         ) : (
           <>
             <p className="loading-veil-step">
-              <span className="loading-veil-words">{STEP_WORDS[step] ?? STEP_WORDS.load}</span>
-              <span className="loading-veil-pct"> {Math.round(k * 100)}%</span>
+              <span className="loading-veil-words" role="status" aria-live="polite">{STEP_WORDS[step] ?? STEP_WORDS.load}</span>
+              <span className="loading-veil-pct"> {pct}%</span>
             </p>
             {line && <p className="loading-veil-line">{line}</p>}
-            {waiting && <p className="loading-veil-line loading-veil-wait">{waiting}</p>}
+            {waiting && <p className="loading-veil-line loading-veil-wait" role="status" aria-live="polite">{waiting}</p>}
             {onSkip && shown && (
               <button type="button" className="btn btn-ghost loading-veil-skip" onClick={onSkip}>
                 Go in anyway
