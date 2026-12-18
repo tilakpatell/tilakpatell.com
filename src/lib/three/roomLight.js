@@ -85,9 +85,20 @@ export function match(sheet, built, signOf) {
       refused.push(row);
       continue;
     }
-    if (signOf(j, row.hints) === row.signature) found.push({ at: j, row });
-    else refused.push(row);
-    i = j + 1;
+    if (signOf(j, row.hints) === row.signature) {
+      found.push({ at: j, row });
+      i = j + 1;
+      continue;
+    }
+    let k = j + 1;
+    while (k < built.length && !(same(built[k], row) && signOf(k, row.hints) === row.signature)) k++;
+    if (k < built.length) {
+      found.push({ at: k, row });
+      i = k + 1;
+    } else {
+      refused.push(row);
+      i = j + 1;
+    }
   }
   return { found, refused };
 }
