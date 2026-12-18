@@ -8,28 +8,49 @@
   "voxelM": 1.0,
   "heightfield": {
     "box": "tile",
-    "skip": [[3976, 776, 6024, 2824]],
+    "skip": [
+      [
+        3976,
+        776,
+        6024,
+        2824
+      ]
+    ],
     "note": "the canyon-mouth tile is dressed by its own layer (walls/mouth-v3), so the region leaves its window out"
   },
   "cameras": [],
   "seedsFrom": "places",
   "nearM": 0,
   "tiers": [
-    {"untilM": 1500, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02"]},
-    {"untilM": 1000000, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02", "coastal_cliff_02"]}
+    {
+      "untilM": 1500,
+      "drop": [
+        "rock_face_02",
+        "namaqualand_cliff_02"
+      ]
+    },
+    {
+      "untilM": 1000000,
+      "drop": [
+        "rock_face_01",
+        "rock_face_02",
+        "mountainside",
+        "namaqualand_cliff_02"
+      ]
+    }
   ],
   "tiersNote": "from the region's height map only the large scans: the small faces belong to the 1 m tiles round each place, laid with walls.json when tat-land publishes them",
   "nearLodM": 0,
   "farLodM": 1500,
   "fit": {
     "binM": 6.0,
-    "minCover": 0.5,
+    "minCover": 0.8,
     "spreadM": 4.0,
     "spreadShare": 0.1,
     "depthWindowM": 12.0,
     "normalAgree": 0.3,
     "frontPercentile": 85,
-    "proudM": 0.25,
+    "proudM": -0.3,
     "rowOverlap": 0.9,
     "footSinkM": 1.0,
     "topOverM": 2.0,
@@ -38,14 +59,38 @@
     "slideShare": 0.25,
     "behindM": 20.0,
     "coverShrinkM": 1.0,
-    "coverBehindM": 3.0
+    "coverBehindM": 3.0,
+    "maxAspect": 6.0,
+    "scaleRange": [
+      0.6,
+      1.6
+    ],
+    "rollDeg": 8.0,
+    "rowJitter": 0.35,
+    "bandM": 12.0,
+    "gapShare": 0.15,
+    "gapM": 8.0,
+    "edgeOnDeg": 35.0,
+    "offFaceM": 0.5,
+    "offFaceShare": 0.2,
+    "varyNote": "orchestrator 18 Dec, full v003: no splinters (scans over 6:1 never laid; none turned over 35 deg from the wall; none where the face falls 0.5 m behind it over a fifth of its length; 80% of it on rock; sunk 0.3 m into the face), no planks (scale 0.6-1.6, roll 8 deg about the face normal, rows jittered by a third of a piece, the leading scan changes every 12 m of height, 15% of seeds left bare so the land's own strata show)"
   },
   "beds": {
-    "hard": ["coastal_cliff_04", "coastal_cliff_01", "coastal_cliff_02"],
-    "soft": ["coastal_cliff_01", "coastal_cliff_04", "coastal_cliff_02"],
-    "tall": ["al_khubayb_cliff"],
+    "hard": [
+      "coastal_cliff_02",
+      "mountainside",
+      "rock_face_01"
+    ],
+    "soft": [
+      "coastal_cliff_02",
+      "rock_face_01",
+      "mountainside"
+    ],
+    "tall": [
+      "al_khubayb_cliff"
+    ],
     "tallMinM": 120,
-    "note": "the region land carries no bed index yet: every cliff takes the bedded limestone scans; the 296 m Al Khubayb scan where one face stands over 120 m"
+    "note": "the land carries no bed index: every face takes the scans that pass 6:1 (coastal_cliff_02, mountainside, rock_face_01 near a place), led by height band; Al Khubayb where one face stands over 120 m"
   },
   "seed": 1977
 }
