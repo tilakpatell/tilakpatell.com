@@ -590,6 +590,23 @@ def gen_path(work, face, ti, tj):
     return Path(work) / "gen" / f"{face}_{tj}_{ti}.npz"
 
 
+def gen_record(res, face):
+    """What a tile keeps of landform.face_tile's result (the dtypes the sample saves): height, ground, areas, bed,
+    area, la and the haloed grid's first index."""
+    return dict(height=res["height"].astype(np.float32), ground=res["ground"].astype(np.float32),
+                areas=res["areas"].astype(np.float32), bed=res["bed"].astype(np.uint8), area=res["area"].astype(np.uint8),
+                la=np.asarray(res["aux"]["la"], np.float32), i0=res["index"]["i0"], j0=res["index"]["j0"], face=face)
+
+
+def as_tile(z, face):
+    """A gen_record (or its .npz) as the tile derive() takes: the fields, the index and the grid's directions."""
+    t = {k: z[k] for k in ("height", "ground", "areas", "bed", "area", "la")}
+    t["i0"], t["j0"], t["face"] = int(z["i0"]), int(z["j0"]), int(z["face"])
+    n = t["height"].shape[0]
+    t["dirs"] = tile_dirs(face, t["i0"], t["j0"], n)
+    return t
+
+
 def stage_generate(work, recipe, only=None):
     """landform's face tiles, one at a time (halo HALO), each saved to work/gen/<face>_<tj>_<ti>.npz."""
     import landform
@@ -606,9 +623,7 @@ def stage_generate(work, recipe, only=None):
         p.parent.mkdir(parents=True, exist_ok=True)
         t = time.time()
         res = landform.face_tile(face, ti, tj, mp, recipe, halo=HALO)
-        np.savez(p, height=res["height"].astype(np.float32), ground=res["ground"].astype(np.float32),
-                 areas=res["areas"].astype(np.float32), bed=res["bed"].astype(np.uint8), area=res["area"].astype(np.uint8),
-                 la=np.asarray(res["aux"]["la"], np.float32), i0=res["index"]["i0"], j0=res["index"]["j0"], face=face)
+        np.savez(p, **gen_record(res, face))
         del res
         times[f"{face}/{tj}_{ti}"] = round(time.time() - t, 2)
         log(f"generated tile {face}/{tj}_{ti} in {times[f'{face}/{tj}_{ti}']} s")
@@ -639,22 +654,23 @@ def stage_region(work, recipe):
 
 
 def load_gen(work, face, ti, tj):
-    z = np.load(gen_path(work, face, ti, tj))
-    t = {k: z[k] for k in ("height", "ground", "areas", "bed", "area", "la")}
-    t["i0"], t["j0"], t["face"] = int(z["i0"]), int(z["j0"]), int(z["face"])
-    n = t["height"].shape[0]
-    t["dirs"] = tile_dirs(face, t["i0"], t["j0"], n)
-    return t
+    return as_tile(np.load(gen_path(work, face, ti, tj)), face)
 
 
-def region_patch(work, recipe):
-    """The set-in on the fixed box: the generated land there (the block tiles' cores), the region's values, the
-    carried difference; and the step at the region's edge before and after."""
+def box_tiles(i_lo, i_hi, j_lo, j_hi, face=0):
+    """The level-7 tiles (face, ti, tj) whose cores meet the sample box [i_lo, i_hi) x [j_lo, j_hi)."""
+    return [(face, ti, tj) for tj in range(j_lo // TILE, (j_hi - 1) // TILE + 1)
+            for ti in range(i_lo // TILE, (i_hi - 1) // TILE + 1)]
+
+
+def region_patch(work, recipe, tiles=None):
+    """The set-in on the fixed box: the generated land there (the cores of `tiles`, by default the block's), the
+    region's values, the carried difference; and the step at the region's edge before and after."""
     z = np.load(Path(work) / "region.npz")
     i0, j0, inside, reg, rbed, cellm = int(z["i0"]), int(z["j0"]), z["inside"], z["reg"], z["bed"], z["cell"]
     H, W = inside.shape
     gen = np.full((H, W, 1 + len(GROUND)), np.nan)
-    blk, _ = sample_tiles()
+    blk = tiles if tiles is not None else sample_tiles()[0]
     for face, ti, tj in blk:
         t = np.load(gen_path(work, face, ti, tj))
         core = np.concatenate([t["height"][..., None], t["ground"]], -1)[HALO:-HALO, HALO:-HALO]
@@ -715,6 +731,22 @@ def apply_patch(t, patch):
     return src
 
 
+def publish_tile(t, patch, I):
+    """One level-7 tile from its generated fields (as_tile): the set-in by position (patch may be None), every
+    channel derived on the haloed grid, cut to the core and encoded. Returns (kind -> encoded array, the tile's
+    source record, samples deeper than the codec's sand depth)."""
+    src = apply_patch(t, patch) if patch is not None else np.zeros(t["height"].shape, np.uint8)
+    ch = derive(t, I)
+    c = (slice(HALO, -HALO), slice(HALO, -HALO))
+    ch = {k: v[c] for k, v in ch.items()}
+    clipped = int((ch["sand_depth"] > 255.5 * v003.SAND_STEP_M).sum())
+    coded = encode_tile(ch)
+    s = src[c]
+    rec = dict(source=[k for k, v in (("generated", (s < 2).sum()), ("region v002", (s >= 1).sum())) if v > 0],
+               samples={"generated": int((s == 0).sum()), "region v002 blend": int((s == 1).sum()), "region v002": int((s == 2).sum())})
+    return coded, rec, clipped
+
+
 def git_info():
     def run(*a):
         try:
@@ -743,21 +775,14 @@ def stage_publish(out, work, recipe):
     for face, ti, tj in blk + pair:
         t0 = time.time()
         t = load_gen(work, face, ti, tj)
-        src = apply_patch(t, patch)
-        ch = derive(t, I)
-        c = (slice(HALO, -HALO), slice(HALO, -HALO))
-        ch = {k: v[c] for k, v in ch.items()}
-        clipped += int((ch["sand_depth"] > 255.5 * v003.SAND_STEP_M).sum())
-        sha = write_tile(tmp, L7, face, tj, ti, encode_tile(ch))
-        s = src[c]
+        coded, rec, n_clip = publish_tile(t, patch, I)
+        clipped += n_clip
+        sha = write_tile(tmp, L7, face, tj, ti, coded)
         name = f"{L7}/{face}/{tj}_{ti}"
-        tiles[name] = dict(level=L7, face=face, tj=tj, ti=ti,
-                           source=[k for k, v in (("generated", (s < 2).sum()), ("region v002", (s >= 1).sum())) if v > 0],
-                           samples={"generated": int((s == 0).sum()), "region v002 blend": int((s == 1).sum()), "region v002": int((s == 2).sum())},
-                           sha256=sha)
+        tiles[name] = dict(level=L7, face=face, tj=tj, ti=ti, **rec, sha256=sha)
         times[name] = dict(generateS=gtimes.get(f"{face}/{tj}_{ti}"), publishS=round(time.time() - t0, 2))
         log(f"tile {name}: {times[name]}")
-        del t, ch
+        del t, coded
     # coarser levels where every child exists
     levels = {L7: {}}
     for name, v in tiles.items():
@@ -866,6 +891,66 @@ def neighbours_across(face, tj, ti, side):
     return int(f2[0]), int(j2[0] // TILE), int(i2[0] // TILE), j2 % TILE, i2 % TILE, (j - tj * TILE, i - ti * TILE)
 
 
+def find_joins(tiles, sides=("+i", "+j")):
+    """The pairs of level-7 tiles in `tiles` (keys (face, tj, ti)) that meet across each tile's `sides`:
+    (A, B, (rows, cols) of A's edge, (rows, cols) of B's first samples across it, side). With all four sides a
+    pair is listed once (the cube edges 1-j / 3-i and 3-j / 5-j are no tile's +i or +j)."""
+    joins, seen = [], set()
+    for (f, tj, ti) in list(tiles):
+        for side in sides:
+            f2, tj2, ti2, r2, c2, (r1, c1) = neighbours_across(f, tj, ti, side)
+            if (f2, tj2, ti2) not in tiles:
+                continue
+            key = frozenset([(f, tj, ti), (f2, tj2, ti2)])
+            if key in seen:
+                continue
+            seen.add(key)
+            joins.append(((f, tj, ti), (f2, tj2, ti2), (r1, c1), (r2, c2), side))
+    return joins
+
+
+def join_stats(decoded, joins, fails):
+    """Per channel and group (within a face, across a face edge): the differences across the joins against the
+    differences of adjacent samples inside the joined tiles along the same axis (each tile's own axis across its
+    edge). Continuous: P95 at most 1.5 x the inside P95 and max at most the inside max, plus a quantum;
+    categorical: the share that changes at most twice the inside share + 0.02. A failure is appended to fails."""
+    jr = {}
+    groups = {"joins": [j for j in joins if j[0][0] == j[1][0]], "faceEdge": [j for j in joins if j[0][0] != j[1][0]]}
+    for name in CHANNELS:
+        cat = name in v003.CATEGORICAL
+        val = (lambda x: np.log10(x) / v003.FLOW_LOG10_MAX) if name == "flow" else (lambda x: x)
+        dif = (lambda x, y: (x != y).astype(float)) if cat else (lambda x, y: np.abs(x - y))
+        q = QUANTUM.get(name, 1 / 255.0)
+        res = {}
+        for label, js in groups.items():
+            if not js:
+                continue
+            across, ref, seen = [], [], set()
+            for A, B, (r1, c1), (r2, c2), side in js:
+                across.append(dif(val(np.asarray(decoded[A][name], np.float64))[r1, c1], val(np.asarray(decoded[B][name], np.float64))[r2, c2]))
+                axA = 1 if side in ("+i", "-i") else 0
+                axB = 1 if np.all(np.asarray(c2) == np.asarray(c2)[0]) else 0
+                for T, ax in ((A, axA), (B, axB)):     # the reference: adjacent samples along the axis across the edge
+                    if (T, ax) in seen:
+                        continue
+                    seen.add((T, ax))
+                    t = val(np.asarray(decoded[T][name], np.float64))
+                    ref.append((dif(t[:, 1:], t[:, :-1]) if ax == 1 else dif(t[1:, :], t[:-1, :])).ravel())
+            x, r = np.concatenate(across), np.concatenate(ref)
+            if cat:
+                ok = x.mean() <= 2 * r.mean() + 0.02
+                res[label] = dict(n=int(x.size), changeShare=round(float(x.mean()), 4), insideChangeShare=round(float(r.mean()), 4), pass_=bool(ok))
+            else:
+                p95, mx, rp95, rmx = (float(np.percentile(x, 95)), float(x.max()), float(np.percentile(r, 95)), float(r.max()))
+                ok = p95 <= 1.5 * rp95 + q and mx <= rmx + q
+                res[label] = dict(n=int(x.size), p95=round(p95, 4), max=round(mx, 4), insideP95=round(rp95, 4), insideMax=round(rmx, 4), pass_=bool(ok))
+            res[label]["pass"] = res[label].pop("pass_")
+            if not res[label]["pass"]:
+                fails.append(f"join {label} {name}: {res[label]}")
+        jr[name] = res
+    return jr
+
+
 def check(root):
     root = Path(root)
     cov = json.loads((root / "coverage.json").read_text())
@@ -909,46 +994,8 @@ def check(root):
         if (f, tj, ti) not in decoded:
             fails.append(f"hole: {L7}/{f}/{tj}_{ti}")
     # joins
-    joins = []
-    for (f, tj, ti) in list(decoded):
-        for side in ("+i", "+j"):
-            f2, tj2, ti2, r2, c2, (r1, c1) = neighbours_across(f, tj, ti, side)
-            if (f2, tj2, ti2) not in decoded:
-                continue
-            joins.append(((f, tj, ti), (f2, tj2, ti2), (r1, c1), (r2, c2), side))
-    jr = {}
-    groups = {"joins": [j for j in joins if j[0][0] == j[1][0]], "faceEdge": [j for j in joins if j[0][0] != j[1][0]]}
-    for name in CHANNELS:
-        cat = name in v003.CATEGORICAL
-        val = (lambda x: np.log10(x) / v003.FLOW_LOG10_MAX) if name == "flow" else (lambda x: x)
-        dif = (lambda x, y: (x != y).astype(float)) if cat else (lambda x, y: np.abs(x - y))
-        q = QUANTUM.get(name, 1 / 255.0)
-        res = {}
-        for label, js in groups.items():
-            if not js:
-                continue
-            across, ref, seen = [], [], set()
-            for A, B, (r1, c1), (r2, c2), side in js:
-                across.append(dif(val(np.asarray(decoded[A][name], np.float64))[r1, c1], val(np.asarray(decoded[B][name], np.float64))[r2, c2]))
-                ax = 1 if side == "+i" else 0
-                for T in (A, B):                       # the reference: adjacent samples along the same axis in the joined tiles
-                    if (T, ax) in seen:
-                        continue
-                    seen.add((T, ax))
-                    t = val(np.asarray(decoded[T][name], np.float64))
-                    ref.append((dif(t[:, 1:], t[:, :-1]) if ax == 1 else dif(t[1:, :], t[:-1, :])).ravel())
-            x, r = np.concatenate(across), np.concatenate(ref)
-            if cat:
-                ok = x.mean() <= 2 * r.mean() + 0.02
-                res[label] = dict(n=int(x.size), changeShare=round(float(x.mean()), 4), insideChangeShare=round(float(r.mean()), 4), pass_=bool(ok))
-            else:
-                p95, mx, rp95, rmx = (float(np.percentile(x, 95)), float(x.max()), float(np.percentile(r, 95)), float(r.max()))
-                ok = p95 <= 1.5 * rp95 + q and mx <= rmx + q
-                res[label] = dict(n=int(x.size), p95=round(p95, 4), max=round(mx, 4), insideP95=round(rp95, 4), insideMax=round(rmx, 4), pass_=bool(ok))
-            res[label]["pass"] = res[label].pop("pass_")
-            if not res[label]["pass"]:
-                fails.append(f"join {label} {name}: {res[label]}")
-        jr[name] = res
+    joins = find_joins(decoded)
+    jr = join_stats(decoded, joins, fails)
     # albedo per area
     alb = {}
     import colorsys
