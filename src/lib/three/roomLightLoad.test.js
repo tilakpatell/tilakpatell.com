@@ -133,4 +133,16 @@ describe('laying a room’s baked light on it', () => {
     expect(await bakeRoom({ ...at, fetchJson: async () => sheet, fetchBytes: async () => new ArrayBuffer(8), loadMap: map })).toBeNull();
     expect(deck.material).toBe(steel);
   });
+
+  it('skips meshes under outside or noLightmap groups when enumerating built room geometry', () => {
+    const { root, box, steel } = room();
+    const shaft = new T.Group();
+    shaft.userData.outside = true;
+    shaft.add(new T.Mesh(box, steel));
+    const holo = new T.Group();
+    holo.userData.noLightmap = true;
+    holo.add(new T.Mesh(box, steel));
+    root.add(shaft, holo);
+    expect(built(root).map((m) => m.name)).toEqual(['deck', 'crewman', 'rib', 'pipe']);
+  });
 });

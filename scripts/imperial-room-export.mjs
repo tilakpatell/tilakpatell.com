@@ -99,7 +99,11 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
     const room = window.__imperialTour.room();
     const scene = room.scene;
     scene.updateMatrixWorld(true);
-    const outside = new Set([room.bow?.root, room.bow?.space].filter(Boolean));
+    const leaves = Object.values(room.doors ?? {}).flatMap((d) => d.leaves?.map((l) => l.group) ?? []);
+    const outside = new Set([room.bow?.root, room.bow?.space, ...leaves].filter(Boolean));
+    scene.traverse((o) => {
+      if (o.name === 'force-props' || o.userData?.outside || o.userData?.noLightmap) outside.add(o);
+    });
     const under = (o, set) => { for (let p = o; p; p = p.parent) if (set.has(p)) return true; return false; };
     const skinned = new Set();
     scene.traverse((o) => o.isSkinnedMesh && skinned.add(o.parent ?? o));
@@ -108,7 +112,7 @@ const exportRoom = (maxTextureSize, rowsOnly) =>
       if (!o.geometry?.boundingSphere) o.geometry?.computeBoundingSphere?.();
       return (o.geometry?.boundingSphere?.radius ?? 0) * o.matrixWorld.getMaxScaleOnAxis() > 200;
     };
-    const keep = (o) => o.isMesh && !o.isSkinnedMesh && !under(o, outside) && !under(o, skinned) && !pane(o) && !big(o) && [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
+    const keep = (o) => o.isMesh && (!o.isInstancedMesh || o.count > 0) && !o.isSkinnedMesh && !under(o, outside) && !under(o, skinned) && !pane(o) && !big(o) && [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
     const hidden = [];
     const kept = [];
     const counts = { meshes: 0, instanced: 0, left: 0 };
