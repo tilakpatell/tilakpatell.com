@@ -22,6 +22,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { composeInto, readRecord } from './pack.js'
 import { fadeAt, keepFraction, lodRanges } from './lod.js'
+import { planesToWorld } from './collide.js'
 
 const R_PLANET = 5232500
 
@@ -75,7 +76,8 @@ export function createModels({ scene, renderer, base, quality = 'high', material
   scene.add(group)
 
   const ktx2 = new KTX2Loader()
-  const ktxReady = ktx2.detectSupportAsync ? ktx2.detectSupportAsync(renderer) : Promise.resolve(ktx2.detectSupport(renderer))
+  // (the renderer is initialised before the models are made)
+  const ktxReady = Promise.resolve(ktx2.detectSupport(renderer))
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2)
 
   const models = new Map() // key -> model
@@ -237,13 +239,15 @@ export function createModels({ scene, renderer, base, quality = 'high', material
   function update(camera, height = renderer.domElement?.height ?? 1080) {
     if (!index) return
     const fovY = THREE.MathUtils.degToRad(camera.fov)
-    const cam = camera.getWorldPosition(new THREE.Vector3())
+    // the camera in the stage frame (the scene is drawn about origin())
     const [ox, oy, oz] = origin()
+    const cam = camera.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(ox, oy, oz))
     const key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(1)},${camera.quaternion.toArray().map((v) => v.toFixed(4))},${height},${camera.fov},${ox},${oz}`
     if (key === viewKey) return
     viewKey = key
     camera.updateMatrixWorld()
-    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    // the frustum in the stage frame: the camera's view moved back by the origin
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(new THREE.Matrix4().makeTranslation(-ox, -oy, -oz))
     frustum.setFromProjectionMatrix(pv)
 
     // each model's ranges at scale 1 for this view; the furthest any model reaches sets which cells stream
@@ -367,6 +371,39 @@ export function createModels({ scene, renderer, base, quality = 'high', material
     lastStats = { instances, draws, triangles, cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
   }
 
+  // the walker's shapes within `r` of x, z, in the stage frame (collide.js pushOut takes them)
+  const hullCache = new Map() // section, instance -> world planes
+  function collidersNear(x, z, r = 6) {
+    const out = []
+    for (const cell of cells.values()) {
+      if (cell.state !== 'ready') continue
+      for (const s of cell.sections) {
+        const info = s.model.info
+        if (info.colliders) {
+          for (const planes of info.colliders) out.push(planes)
+          continue
+        }
+        if (!info.collider) continue
+        for (const b of s.blocks) {
+          if (Math.hypot(b.c[0] - x, b.c[2] - z) > b.r + r) continue
+          for (let j = b.start; j < b.end; j++) {
+            const reach = info.radius * s.scale[j] + r
+            if (Math.abs(s.pos[j * 3] - x) > reach || Math.abs(s.pos[j * 3 + 2] - z) > reach) continue
+            let hulls = hullCache.get(s)?.get(j)
+            if (!hulls) {
+              const e = s.mats.subarray(j * 16, j * 16 + 16)
+              hulls = info.collider.hulls.map((h) => planesToWorld(h, e))
+              if (!hullCache.has(s)) hullCache.set(s, new Map())
+              hullCache.get(s).set(j, hulls)
+            }
+            out.push(...hulls)
+          }
+        }
+      }
+    }
+    return out
+  }
+
   function pending() {
     let n = 0
     for (const c of cells.values()) if (c.state === 'loading') n++
@@ -386,6 +423,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
     group,
     update,
     pending,
+    collidersNear,
     stats: () => lastStats,
     get index() { return index },
     dispose,

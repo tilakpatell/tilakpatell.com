@@ -222,11 +222,12 @@ function materialSig(m) {
   return sha(JSON.stringify(rest))
 }
 
-function buildMaterial(doc, m, cap, tone) {
+function buildMaterial(doc, m, cap, tone, textures) {
   const mat = doc.createMaterial(m.name ?? 'm')
+  // one texture a map in a file: two with one URI would be renamed apart on write
   const ext = (uri, role) => {
-    const t = doc.createTexture(role).setURI(uri).setMimeType('image/ktx2').setImage(new Uint8Array(4))
-    return t
+    if (!textures.has(uri)) textures.set(uri, doc.createTexture(role).setURI(uri).setMimeType('image/ktx2').setImage(new Uint8Array(4)))
+    return textures.get(uri)
   }
   const T = m.textures ?? {}
   const bc = m.baseColorFactor ?? [1, 1, 1, 1]
@@ -291,10 +292,11 @@ async function writeCut(file, geo, parts, materials, cap, { color, tone } = {}) 
   const col = color ? doc.createAccessor().setType('VEC3').setArray(pick(color, 3)).setBuffer(buffer) : null
   const mesh = doc.createMesh('m')
   const mats = new Map()
+  const textures = new Map()
   parts.forEach((p, gi) => {
     if (!p.length) return
     const mi = geo.groupMaterial[gi]
-    if (!mats.has(mi)) mats.set(mi, buildMaterial(doc, materials[mi], cap, tone))
+    if (!mats.has(mi)) mats.set(mi, buildMaterial(doc, materials[mi], cap, tone, textures))
     const ix = new Uint32Array(p.length)
     for (let i = 0; i < p.length; i++) ix[i] = used[p[i]]
     const prim = doc.createPrimitive().setAttribute('POSITION', pos).setAttribute('NORMAL', nrm).setMaterial(mats.get(mi))
@@ -518,13 +520,24 @@ async function main() {
   let done = 0
   for (const [key, row] of instanced) {
     const t0 = Date.now()
+    const prev = index.models[key]
+    const geoFile = join(WORK, 'geo', safe(key), 'mesh.json')
+    if (!args.force && prev?.cuts && prev.maps && existsSync(geoFile) && prev.cuts.every((c) => existsSync(join(OUT, c.file)) && statSync(join(OUT, c.file)).mtimeMs > statSync(geoFile).mtimeMs)) {
+      for (const j of prev.maps) texJobs.set(j.hash, j)
+      Object.assign(prev, { count: row.count, from: row.from })
+      done++
+      continue
+    }
+    const before = new Set(texJobs.keys())
     try {
       const m = await buildModel(key, row)
+      if (m) m.maps = [...texJobs.values()].filter((j) => !before.has(j.hash))
       if (m) index.models[key] = { ...m, count: row.count, from: row.from }
       else console.log(`${key}: no geometry (meshes.py)`)
     } catch (e) {
       console.log(`${key}: FAILED ${e.stack ?? e}`)
     }
+    if (done % 10 === 9) writeFileSync(idxFile, JSON.stringify(index, null, 1))
     if (++done % 20 === 0 || Date.now() - t0 > 20000) console.log(`[${done}/${instanced.length}] ${key} ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   }
   if (batched.length) Object.assign(index.models, await buildBatches(batched))
@@ -532,6 +545,7 @@ async function main() {
   writeCells(index, Object.entries(src.models).filter(([k, r]) => !isBatched(k, r) && index.models[k]), batches)
   writeFileSync(idxFile, JSON.stringify(index, null, 1))
   console.log(`${Object.keys(index.models).length} models, ${Object.keys(index.cells).length} cells, ${texJobs.size} maps`)
+  writeFileSync(join(OUT, 'textures.json'), JSON.stringify([...texJobs.values()], null, 1))
   if (args.textures) {
     const jobs = [...texJobs.values()]
     let n = 0

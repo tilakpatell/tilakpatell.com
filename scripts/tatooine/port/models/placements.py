@@ -77,6 +77,9 @@ def sources():
     ctx = newest_stage_context()
     if ctx:
         out.append(("context", ctx, ["/World/Context"], None))
+        # the figure for scale before every shot camera (tat-scene's figures.usda): the person stands there
+        if (ctx.parent / "figures.usda").exists():
+            out.append(("figures", ctx.parent / "figures.usda", ["/World"], None))
     return out
 
 
@@ -250,6 +253,11 @@ def main():
         print(f"{name}: {after - before} instances, {time.time() - t0:.0f} s", flush=True)
 
     doc = {"made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sources": used, "models": {}}
+    if only and (out / "sources.json").exists():
+        # a partial run keeps every other source's models
+        old = json.loads((out / "sources.json").read_text())
+        doc["models"] = {k: v for k, v in old["models"].items() if not set(v["from"]) & only}
+        doc["sources"] = [s for s in old["sources"] if s["name"] not in only] + used
     for key, r in sorted(col.models.items()):
         mats = np.concatenate(r["mats"]) if r["mats"] else np.zeros((0, 4, 4))
         rows = mats[:, :, :3].reshape(-1, 12).astype(np.float32)

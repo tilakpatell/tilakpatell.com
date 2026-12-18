@@ -7,6 +7,7 @@
 //   ?w=1920&h=1080     the canvas size (a proof frame is drawn at this size)
 //   ?land=0            leave the stand-in land out
 //   ?port=<url>        the web folder (default VITE_TATOOINE_PORT or http://localhost:5178)
+//   ?models=<url>      a models export other than the manifest's (a version being built)
 //
 // The land here is a stand-in for site-terrain's: the exported height tiles
 // (web/land), plain sand colour, so contacts can be judged by eye.
@@ -125,7 +126,7 @@ async function land() {
   }))
 }
 
-const modelsBase = await url('models', '')
+const modelsBase = q.get('models') ?? (await url('models', ''))
 const models = createModels({ scene, renderer, base: modelsBase, quality, origin: () => origin })
 const hud = document.getElementById('hud')
 const ready = Promise.all([q.get('land') === '0' ? null : land(), models.ready])
