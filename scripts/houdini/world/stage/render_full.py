@@ -79,6 +79,30 @@ def person_fault(stage_path, name, cam):
     return scale_check.person(st, key, path)
 
 
+FLAT_STD = 0.02       # a developed frame whose luminance spread is under this is a plain picture, not a frame
+ONE_COLOUR = 0.80     # nor one whose single colour (quantised to 1/8 a channel) covers this share
+FLAT_DETAIL = 0.005   # nor one with no detail between neighbouring pixels (the 17 Dec aerial gate: 0.001; real frames 0.03)
+
+
+def flat_frame(png):
+    """None for a real frame, else why it is refused (a flat plane, a sky with one band: 17 Dec aerial gate)."""
+    from PIL import Image
+    a = np.asarray(Image.open(png).convert('RGB'), np.float64) / 255.0
+    lum = a @ np.array([0.2126, 0.7152, 0.0722])
+    if lum.std() < FLAT_STD:
+        return f'flat frame: luminance std {lum.std():.4f} < {FLAT_STD}'
+    # a band of sky over a plain plane has spread across the frame but none between neighbours
+    detail = np.abs(np.diff(lum, axis=1)).mean() + np.abs(np.diff(lum, axis=0)).mean()
+    if detail < FLAT_DETAIL:
+        return f'flat frame: neighbour detail {detail:.4f} < {FLAT_DETAIL} (real frames 0.03 to 0.04)'
+    q = (a * 7.999).astype(np.int32)                 # one colour: 1/8 a channel
+    keys = q[..., 0] * 64 + q[..., 1] * 8 + q[..., 2]
+    share = np.bincount(keys.ravel()).max() / keys.size
+    if share > ONE_COLOUR:
+        return f'flat frame: one colour covers {share:.0%} of it'
+    return None
+
+
 def husk_memory(log_path):
     text = open(log_path, errors='replace').read()
     hits = re.findall(r'(?i)peak[^\n]*?([\d.]+)\s*([GM])i?B', text) or re.findall(r'(?i)memory[^\n]*?([\d.]+)\s*([GM])i?B', text)
@@ -215,6 +239,16 @@ def main(argv=None):
         dev = render.develop(os.path.join(out, 'frame.exr'), os.path.join(out, 'frame.png'), m, light,
                              depth_npy=os.path.join(out, 'depth.npy'), view=view, sky=sky)
         mem = husk_memory(log_path)
+        flat = flat_frame(os.path.join(out, 'frame.png'))
+        if flat:
+            render.LOG(f'{name}: REFUSED, {flat}')
+            for ext in ('png', 'jpg'):
+                p = os.path.join(out, f'frame.{ext}')
+                if os.path.exists(p):
+                    os.replace(p, os.path.join(out, f'frame-refused.{ext}'))
+            summary[name] = dict(row, rendered=False, refused=flat, seconds=round(secs))
+            json.dump(summary, open(summary_path, 'w'), indent=1)
+            continue
         if name.startswith('lineup') and os.path.exists(os.path.join(vdir, 'lineup_labels.json')):
             draw_labels([os.path.join(out, 'frame.png'), os.path.join(out, 'frame.jpg')], json.load(open(os.path.join(vdir, 'lineup_labels.json'))), view, W, H)
         horizon = None
