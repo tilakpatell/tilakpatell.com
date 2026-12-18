@@ -1,0 +1,51 @@
+{
+  "world": "tatooine",
+  "note": "The whole 24.6 km region: every cliff of tat-land's region land dressed with the long cliff scans (FINISH.md, tat-walls). Same tool as the canyon mouth (walls_lay.py), other numbers. Ours unless a source is named.",
+  "land": "land/region",
+  "tile": "all",
+  "out": "walls/region",
+  "steepDeg": 50,
+  "voxelM": 1.0,
+  "heightfield": {
+    "box": "tile",
+    "skip": [[3976, 776, 6024, 2824]],
+    "note": "the canyon-mouth tile is dressed by its own layer (walls/mouth-v3), so the region leaves its window out"
+  },
+  "cameras": [],
+  "seedsFrom": "places",
+  "nearM": 0,
+  "tiers": [
+    {"untilM": 1500, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02"]},
+    {"untilM": 1000000, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02", "coastal_cliff_02"]}
+  ],
+  "tiersNote": "from the region's height map only the large scans: the small faces belong to the 1 m tiles round each place, laid with walls.json when tat-land publishes them",
+  "nearLodM": 0,
+  "farLodM": 1500,
+  "fit": {
+    "binM": 6.0,
+    "minCover": 0.5,
+    "spreadM": 4.0,
+    "spreadShare": 0.1,
+    "depthWindowM": 12.0,
+    "normalAgree": 0.3,
+    "frontPercentile": 85,
+    "proudM": 0.25,
+    "rowOverlap": 0.9,
+    "footSinkM": 1.0,
+    "topOverM": 2.0,
+    "yawJitterDeg": 6.0,
+    "mirrorShare": 0.5,
+    "slideShare": 0.25,
+    "behindM": 20.0,
+    "coverShrinkM": 1.0,
+    "coverBehindM": 3.0
+  },
+  "beds": {
+    "hard": ["coastal_cliff_04", "coastal_cliff_01", "coastal_cliff_02"],
+    "soft": ["coastal_cliff_01", "coastal_cliff_04", "coastal_cliff_02"],
+    "tall": ["al_khubayb_cliff"],
+    "tallMinM": 120,
+    "note": "the region land carries no bed index yet: every cliff takes the bedded limestone scans; the 296 m Al Khubayb scan where one face stands over 120 m"
+  },
+  "seed": 1977
+}

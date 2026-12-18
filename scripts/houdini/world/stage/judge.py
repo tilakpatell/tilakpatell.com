@@ -88,6 +88,28 @@ def summary(n):
             f"spacing (Clark-Evans) {n['spacing']['clarkEvans']:.2f} of {n['spacing']['count']}")
 
 
+CLAY_SHARE = 0.6     # ground and rock less saturated than this share of the photographs' reads as clay
+CLAY_FLOOR = 0.10    # and never under this median saturation, whatever the photographs
+
+
+def colour_gate(frame, photos, looks_json=None, depth=None):
+    """FAIL: CLAY when the land in the frame is grey beside the photographs (median HSV
+    saturation), or when render.py's look check found a thing with no real look."""
+    def sat(a):
+        hi, lo = a.max(-1), a.min(-1)
+        return (hi - lo) / np.maximum(hi, 1e-6)
+    s = sat(frame)
+    land = np.isfinite(depth) & (depth < 1e9) if depth is not None and depth.shape == s.shape else np.ones(s.shape, bool)
+    ours = float(np.median(s[land])) if land.any() else float(np.median(s))
+    theirs = [float(np.median(sat(p))) for p in photos]
+    need = max(CLAY_FLOOR, CLAY_SHARE * float(np.median(theirs))) if theirs else CLAY_FLOOR
+    faults = []
+    if looks_json and os.path.exists(looks_json):
+        faults = json.load(open(looks_json)).get('faults', [])
+    ok = ours >= need and not faults
+    return dict(verdict='pass' if ok else 'FAIL: CLAY', saturation=ours, needed=need, photographs=theirs, lookFaults=faults[:20])
+
+
 def judge(render_dir, refs_root, out=None, site=None):
     """site: the running site's frame from the same camera, shown beside ours."""
     st = json.load(open(os.path.join(render_dir, 'settings.json')))
@@ -145,6 +167,10 @@ def judge(render_dir, refs_root, out=None, site=None):
         gate = dict(verdict='no pair: render with --pair', ratio=float('nan'))
         flat = dict(verdict='no pair: render with --pair', share=float('nan'))
     flat['photographs'] = [metrics.flat_share(arr(im))['share'] for _, im in refs]
+    pushed_refs = {f for f, _ in refs if credits.get(f'{shot}/{f}', {}).get('pushedColour')}
+    colour = colour_gate(arr(frame), [arr(im) for f, im in refs if f not in pushed_refs],
+                         os.path.join(render_dir, 'looks.json'), np.load(os.path.join(render_dir, 'depth.npy'))
+                         if os.path.exists(os.path.join(render_dir, 'depth.npy')) else None)
     site_im = load(site, W) if site else None
     if site_im is not None:
         numbers['site'] = metrics.all_numbers(arr(site_im))
@@ -170,6 +196,9 @@ def judge(render_dir, refs_root, out=None, site=None):
     d.rectangle([0, top_h - 68, fr.width, top_h - 34], fill=(170, 20, 20) if flat_bad else (20, 110, 40))
     d.text((8, top_h - 60), f"{flat['verdict']}: {flat['share']:.0%} of the ground and rock flat (limit {metrics.FLAT_LIMIT:.0%}; photographs "
            + ', '.join(f'{v:.0%}' for v in flat['photographs']) + ')', fill=(255, 255, 255))
+    clay_bad = colour['verdict'] != 'pass'
+    d.rectangle([0, top_h - 102, fr.width, top_h - 68], fill=(170, 20, 20) if clay_bad else (20, 110, 40))
+    d.text((8, top_h - 94), f"{colour['verdict']}: land saturation {colour['saturation']:.2f} (needs {colour['needed']:.2f})" + (f"; {len(colour['lookFaults'])} look faults" if colour['lookFaults'] else ''), fill=(255, 255, 255))
     x = fr.width + 10
     if site_im is not None:
         sv = site_im.resize((round(site_im.width * top_h / site_im.height), top_h), Image.LANCZOS)
@@ -200,9 +229,10 @@ def judge(render_dir, refs_root, out=None, site=None):
     out = out or os.path.join(render_dir, 'judge.png')
     sheet.save(out)
     with open(os.path.join(render_dir, 'judge.json'), 'w') as f:
-        json.dump(dict(gate=gate, flat=flat, images={k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope'], 'fineShare': v['spectrum']['fineShare']} for k, v in numbers.items()}), f, indent=1)
+        json.dump(dict(gate=gate, flat=flat, colour=colour, images={k: {kk: vv for kk, vv in v.items() if kk != 'spectrum'} | {'spectrumSlope': v['spectrum']['slope'], 'fineShare': v['spectrum']['fineShare']} for k, v in numbers.items()}), f, indent=1)
     numbers['_gate'] = gate
     numbers['_flat'] = flat
+    numbers['_colour'] = colour
     return out, numbers
 
 
@@ -216,10 +246,12 @@ def main():
     out, numbers = judge(a.render_dir, a.refs, a.out, a.site)
     gate = numbers.pop('_gate')
     flat = numbers.pop('_flat')
+    colour = numbers.pop('_colour')
     for k, v in numbers.items():
         print(f'{k[:44]:44s} {summary(v)}  fine share {v["spectrum"]["fineShare"]:.2e}')
     print(f"gate: {gate['verdict']} ({gate['ratio']:.2f} of the photographs' fine detail)")
     print(f"flat: {flat['verdict']} ({flat['share']:.0%} of the ground and rock; photographs {[round(v, 2) for v in flat['photographs']]})")
+    print(f"colour: {colour['verdict']} (land saturation {colour['saturation']:.2f}, needs {colour['needed']:.2f}; look faults {len(colour['lookFaults'])})")
     print(out)
 
 

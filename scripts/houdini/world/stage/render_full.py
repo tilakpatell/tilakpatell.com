@@ -1,0 +1,237 @@
+"""Every shot from the whole stage (stage/full, full.py), one command.
+
+    hython render_full.py --shots all --size 960x540 [--spp 64] [--version current] [--off town,...] [--gate]
+
+Each frame goes to renders/<date>-full-<shot>/ (frame.exr raw, frame.png and frame.jpg developed through
+tat-weather's camera and air of the sky's own version, stage.usda, render.usda, looks.json, settings.json,
+husk.log); the run's summary, seconds and memory a shot, and a contact sheet go to
+renders/<date>-full-<version>/. Run it inside one place of the queue (take_place.py ... -- hython
+render_full.py ...): it calls husk directly, one shot after another, below normal priority, 4 threads.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import render  # noqa: E402
+
+CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 'mouth_east', 'wash_up', 'fan_back',
+          'aerial_heartland', 'figure_front', 'figure_close', 'lineup', 'lineup_front', 'pit', 'mos_espa', 'palace', 'palace_inside', 'homestead']
+EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
+         'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
+WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
+AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0}
+
+
+def shot_list(names):
+    if names == 'all':
+        names = ','.join(CANYON + list(EXTRA))
+    out = []
+    for s in names.split(','):
+        if s in EXTRA:
+            cam, light = EXTRA[s]
+            out.append((s, cam if cam.startswith('/') else f'/World/Cameras/{cam}', light))
+        else:
+            out.append((s, f'/World/Cameras/{s}', 'morning'))
+    return out
+
+
+def view_from_camera(stage_path, cam_path, width, height, air_height):
+    """Each pixel's ray, from the composed camera itself (any camera, the town's too)."""
+    from pxr import Sdf, Usd, UsdGeom
+    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(cam_path)]))
+    cam = UsdGeom.Camera(st.GetPrimAtPath(cam_path))
+    m = cam.ComputeLocalToWorldTransform(0)
+    r = np.array(m.GetRow3(0), float)
+    u = np.array(m.GetRow3(1), float)
+    f = -np.array(m.GetRow3(2), float)
+    eye = np.array(m.ExtractTranslation(), float)
+    r, u, f = r / np.linalg.norm(r), u / np.linalg.norm(u), f / np.linalg.norm(f)
+    focal = cam.GetFocalLengthAttr().Get()
+    tx = cam.GetHorizontalApertureAttr().Get() / 2 / focal
+    ty = tx * height / width
+    xs = ((np.arange(width) + 0.5) / width) * 2 - 1
+    ys = 1 - ((np.arange(height) + 0.5) / height) * 2
+    X, Y = np.meshgrid(xs * tx, ys * ty)
+    d = f[None, None] + X[..., None] * r + Y[..., None] * u
+    d /= np.linalg.norm(d, axis=-1, keepdims=True)
+    return dict(dirs=d, cos=d @ f, height=air_height, eye=eye, r=r, u=u, f=f, tx=tx, ty=ty)
+
+
+FIGURE_OF = {'walk_noon': 'walk', 'walk_sunset': 'walk', 'figure_front': 'walk', 'figure_close': 'walk'}
+
+
+def person_fault(stage_path, name, cam):
+    """The 1.8 m person for this shot (scale_check.person), from a stage opened on it alone."""
+    from pxr import Sdf, Usd
+    import scale_check
+    key = FIGURE_OF.get(name, name)
+    path = '/World/Lineup/person' if name.startswith('lineup') else f'/World/Scale/{key}'
+    st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(path)]))
+    return scale_check.person(st, key, path)
+
+
+def husk_memory(log_path):
+    text = open(log_path, errors='replace').read()
+    hits = re.findall(r'(?i)peak[^\n]*?([\d.]+)\s*([GM])i?B', text) or re.findall(r'(?i)memory[^\n]*?([\d.]+)\s*([GM])i?B', text)
+    if not hits:
+        return None
+    v, unit = hits[-1]
+    return round(float(v) / (1024 if unit.upper() == 'M' else 1), 2)
+
+
+def draw_labels(png_paths, labels, view, W, H):
+    """Each model's name and height written over it in the frame (lineup shots)."""
+    from PIL import Image, ImageDraw
+    for p in png_paths:
+        im = Image.open(p).convert('RGB')
+        d = ImageDraw.Draw(im)
+        for lb in labels:
+            v = np.array(lb['anchor'], float) - view['eye']
+            z = v @ view['f']
+            if z <= 0:
+                continue
+            x = (v @ view['r']) / z / view['tx']
+            y = (v @ view['u']) / z / view['ty']
+            if abs(x) > 1 or abs(y) > 1:
+                continue
+            px, py = (x + 1) / 2 * W, (1 - y) / 2 * H
+            tw = 6 * len(lb['text'])
+            d.rectangle([px - tw / 2 - 2, py - 12, px + tw / 2 + 2, py], fill=(0, 0, 0))
+            d.text((px - tw / 2, py - 11), lb['text'], fill=(255, 230, 120))
+            d.line([px, py, px, py + 6], fill=(255, 230, 120))
+        im.save(p, quality=92) if p.endswith('.jpg') else im.save(p)
+
+
+def sheet(frames, out, cols=4, w=480):
+    from PIL import Image, ImageDraw
+    ims = [(n, Image.open(p).convert('RGB')) for n, p in frames if os.path.exists(p)]
+    if not ims:
+        return
+    h = round(w * ims[0][1].height / ims[0][1].width)
+    rows = (len(ims) + cols - 1) // cols
+    S = Image.new('RGB', (cols * w, rows * (h + 18)), (12, 12, 12))
+    d = ImageDraw.Draw(S)
+    for k, (n, im) in enumerate(ims):
+        x, y = (k % cols) * w, (k // cols) * (h + 18)
+        S.paste(im.resize((w, h)), (x, y + 18))
+        d.text((x + 4, y + 3), n, fill=(255, 220, 90))
+    S.save(out, quality=92)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--shots', default='all')
+    ap.add_argument('--size', default='960x540')
+    ap.add_argument('--spp', type=int, default=64)
+    ap.add_argument('--master', default=r'C:\Users\tilak\tatooine-master')
+    ap.add_argument('--version', default='current')
+    ap.add_argument('--off', default='')
+    ap.add_argument('--label', default='')
+    ap.add_argument('--timeout', type=float, default=14)
+    a = ap.parse_args(argv)
+    m = a.master
+    W, H = [int(v) for v in a.size.lower().split('x')]
+    full = os.path.join(m, 'stage', 'full')
+    version = json.load(open(os.path.join(full, 'current.json')))['version'] if a.version == 'current' else a.version
+    vdir = os.path.join(full, version)
+    man = json.load(open(os.path.join(vdir, 'manifest.json')))
+    off = {p for p in a.off.split(',') if p}
+    sky = os.path.join(m, man['skyDir'])
+    day = datetime.date.today().isoformat()
+    run_dir = os.path.join(m, 'renders', f'{day}-full-{version}')
+    os.makedirs(run_dir, exist_ok=True)
+    summary_path = os.path.join(run_dir, 'summary.json')
+    summary = json.load(open(summary_path)) if os.path.exists(summary_path) else {}
+    shots_json = json.load(open(os.path.join(vdir, 'shots.json')))
+    env = dict(os.environ, HOUDINI_MAXTHREADS='4', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
+    checked = None
+    for name, cam, light in shot_list(a.shots):
+        out = os.path.join(m, 'renders', f'{day}-full-{name}' + (f'-{a.label}' if a.label else ''))
+        os.makedirs(out, exist_ok=True)
+        spec = shots_json.get(cam.rsplit('/', 1)[-1])
+        wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
+        # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
+        used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
+        subs = ',\n        '.join('@' + os.path.relpath(os.path.join(m, p['path']), out).replace('\\', '/') + '@' for p in used)
+        with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
+            f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        {subs}\n    ]\n)\n')
+        top = render.top_layer('stage.usda', 'X', light, W, H).replace('</World/Cameras/X>', f'<{cam}>')
+        with open(os.path.join(out, 'render.usda'), 'w', newline='\n') as f:
+            f.write(top)
+        import looks
+        if checked is None:        # the same stage for every shot: checked once a run
+            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m)
+        faults, removed = checked
+        faults = list(faults)
+        pf = person_fault(os.path.join(out, 'render.usda'), name, cam)
+        cf = None if cam.startswith('/World/MosEisley') else looks.camera_fault(os.path.join(out, 'render.usda'), cam, m, man['land'], flat=not wide)
+        if cf:
+            faults.append(cf)
+        if pf:
+            faults.append(pf)
+        json.dump(dict(faults=faults, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
+        row = dict(camera=cam, light=light, lookFaults=faults[:20])
+        if faults:
+            render.LOG(f'{name}: not rendered, {len(faults)} look faults: {faults[:5]}')
+            summary[name] = dict(row, rendered=False)
+            json.dump(summary, open(summary_path, 'w'), indent=1)
+            continue
+        log_path = os.path.join(out, 'husk.log')
+        cmd = [os.path.join(render.HOUDINI_BIN, 'husk.exe'), '--renderer', 'BRAY_HdKarmaXPU', '--settings', '/Render/frame',
+               '--pixel-samples', str(a.spp), '--frame', '1', '--frame-count', '1', '--output', os.path.join(out, 'frame.exr'),
+               '--verbose', '2', '--make-output-path', 'render.usda']
+        t0 = time.time()
+        with open(log_path, 'w') as lg:
+            p = subprocess.Popen(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
+            try:
+                code = p.wait(timeout=a.timeout * 60)
+            except subprocess.TimeoutExpired:
+                subprocess.call(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                code = 124
+        secs = time.time() - t0
+        text = open(log_path, errors='replace').read()
+        if code != 0 or not os.path.exists(os.path.join(out, 'frame.exr')) or 'registered a critical error' in text:
+            render.LOG(f'{name}: husk failed ({code}) after {secs:.0f}s')
+            summary[name] = dict(row, rendered=False, seconds=round(secs), husk=code, tail=text[-600:])
+            json.dump(summary, open(summary_path, 'w'), indent=1)
+            continue
+        air_h = AIR_HEIGHT.get(name, float(spec['eye'][2]) if spec else 2.0)
+        view = view_from_camera(os.path.join(out, 'render.usda'), cam, W, H, air_h)
+        dev = render.develop(os.path.join(out, 'frame.exr'), os.path.join(out, 'frame.png'), m, light,
+                             depth_npy=os.path.join(out, 'depth.npy'), view=view, sky=sky)
+        mem = husk_memory(log_path)
+        if name.startswith('lineup') and os.path.exists(os.path.join(vdir, 'lineup_labels.json')):
+            draw_labels([os.path.join(out, 'frame.png'), os.path.join(out, 'frame.jpg')], json.load(open(os.path.join(vdir, 'lineup_labels.json'))), view, W, H)
+        horizon = None
+        if wide and spec:
+            import sphere
+            eye_h = float(np.linalg.norm(view['eye'] - np.array([0.0, -sphere.R, 0.0]))) - sphere.R    # the bent eye over the datum
+            dep = np.load(os.path.join(out, 'depth.npy')) if os.path.exists(os.path.join(out, 'depth.npy')) else None
+            far = float(np.nanmax(np.where(np.isfinite(dep) & (dep < 1e9), dep / np.maximum(view['cos'], 1e-6), np.nan))) if dep is not None else None
+            want, arc = sphere.horizon_m(eye_h)
+            horizon = dict(eyeHeightM=round(eye_h, 1), expectedSqrt2RhM=round(want), exactArcM=round(arc), farthestLandM=round(far) if far else None,
+                           note='the farthest land is the edge of the land when that is nearer than the horizon')
+        settings = dict(shot=name, camera=cam, light=light, bentOntoSphere=wide, horizon=horizon, width=W, height=H, spp=a.spp, seconds=round(secs, 1), peakMemoryGB=mem,
+                        stageVersion=version, land=man['land'], parts=used, off=sorted(off), develop=dev, commit=render.git_commit(),
+                        husk=cmd, env={'KARMA_XPU_DISABLE_EMBREE_DEVICE': '1', 'HOUDINI_MAXTHREADS': '4'},
+                        made=datetime.datetime.now().isoformat(timespec='seconds'))
+        json.dump(settings, open(os.path.join(out, 'settings.json'), 'w'), indent=1)
+        summary[name] = dict(row, rendered=True, seconds=round(secs), peakMemoryGB=mem, frame=os.path.join(out, 'frame.jpg'))
+        json.dump(summary, open(summary_path, 'w'), indent=1)
+        render.LOG(f'{name}: {secs:.0f}s, peak {mem} GB -> {out}\\frame.jpg')
+    frames = [(n, s['frame']) for n, s in summary.items() if s.get('rendered')]
+    sheet(frames, os.path.join(run_dir, 'sheet.jpg'))
+    print('summary', summary_path)
+
+
+if __name__ == '__main__':
+    main()
