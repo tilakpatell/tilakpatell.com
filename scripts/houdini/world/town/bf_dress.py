@@ -71,7 +71,10 @@ KIT = {
                'miscpropmachine_m_01', 'beastmooring_01', 'beastmooring_02', 'moseisley_ropes_generic_01',
                'moseisley_ropes_generic_02', 'cableground_01', 'cableground_02', 'tat_carpetlarge_01', 'tat_carpetmedium_01',
                'tat_carpetsmall_01'],
-    'bay': ['dockingbay_01_floor', 'dockingbay_01_floor_landingpad'],
+    # the bays whole: the Falcon's (dockingbay_01: walls, inside, floor, pad; 62 m) and the round pit (35 m), in
+    # place of the plastered shells make_houses builds from the same meshes (dress.bays switches those off)
+    'bay': ['dockingbay_01_floor', 'dockingbay_01_floor_landingpad', 'dockingbay_01', 'dockingbay_01_interior_a',
+            'moseisley_dockingbay_01a'],
     'cable': ['cablessullustelectric_256_01', 'cablessullustelectric_512_01', 'cablessullustelectric_512_02',
               'cablessullustelectric_1024_01', 'cablessullustelectric_1024_02'],
 }
@@ -140,7 +143,14 @@ def manifests(fix=True):
 FORCE = [('bbq_01_canopy', 'cloth'), ('bbq_0', 'metal_painted'), ('copper', 'metal'), ('wok', 'metal'), ('windchime', 'metal'),
          ('waterpurifier', 'metal_painted'), ('wallgreeble', 'metal_painted'), ('nab_frui', 'cloth'), ('paddyfrog', 'cloth'),
          ('wallposters', 'cloth'), ('stalltable_01', 'cloth'), ('cup_01', 'metal'), ('dockingbay_01_floor_c', 'rock'),
-         ('dockingbay_01_landingpad', 'stucco')]
+         ('dockingbay_01_landingpad', 'stucco'),
+         # the bays' plaster atlases ('dock' reads as metal to the tools) and the grime the game lays over them
+         ('t_dockingbay_01_cs', 'plaster'), ('dockingbay_01_interior', 'plaster'), ('moseisley_dockingbay_01a', 'plaster'),
+         ('dockingbay_decals', 'plaster')]
+
+# sets the game draws as decals (its decal shader, the mask in the colour's alpha) though their files say opaque:
+# kept as cut-outs blended over the surface they lie on, or they would be solid sheets of grime
+DECALS = ('decal',)
 
 
 def forced(key):
@@ -149,6 +159,10 @@ def forced(key):
         if part in first:
             return cls
     return None
+
+
+def decal(key):
+    return any(d in key.split('|')[0].lower() for d in DECALS)
 
 
 def do_fix():
@@ -165,7 +179,9 @@ def do_fix():
     tex = f'{OUT}/{next_version()}/textures'
     for key, r in man.items():
         cls = forced(key)
-        if not cls or r['cls'] == cls or fix.get(key, {}).get('cls') == cls:
+        cut = decal(key)
+        done = fix.get(key, {})
+        if not cls or (done.get('cls') == cls and (done.get('alpha') or not cut)) or (r['cls'] == cls and not cut):
             continue
         s = S[key]
         g = Glb(s['glb'])
@@ -179,8 +195,9 @@ def do_fix():
         mpu = (s['a3'] / s['au']) ** 0.5 if s['au'] > 0 else 1.0
         names = key.split('|')
         nm = prep.safe(names[0] if names[0] != '-' else names[2]) + '_' + hashlib.md5(key.encode()).hexdigest()[:5]
-        rr = remat.rebuild(base, norm, orm, nm, tex, mpu, alpha=alpha, force_class=cls)
+        rr = remat.rebuild(base, norm, orm, nm, tex, mpu, alpha=alpha or cut, force_class=cls)
         rr['key'] = key
+        rr['alpha'] = bool(alpha or cut)
         fix[key] = rr
         json.dump(fix, open(fixf, 'w'), indent=1)
         print('fixed', names[0], r['cls'], '->', cls, rr['T'], flush=True)
@@ -192,7 +209,14 @@ def next_version():
     vs = sorted(d for d in os.listdir(OUT) if d.startswith('v') and d[1:].isdigit())
     if vs and not os.path.exists(f'{OUT}/{vs[-1]}/meta.json'):
         return vs[-1]
-    return 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    v = 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    if vs:      # a new version starts with the last one's maps, hard-linked (no copy): only added sets are made
+        src, dst = f'{OUT}/{vs[-1]}/textures', f'{OUT}/{v}/textures'
+        os.makedirs(dst, exist_ok=True)
+        for f in os.listdir(src) if os.path.isdir(src) else ():
+            if not os.path.exists(f'{dst}/{f}'):
+                os.link(f'{src}/{f}', f'{dst}/{f}')
+    return v
 
 
 def do_usd():
@@ -211,6 +235,10 @@ def do_usd():
             print('skip (not decoded):', n)
             continue
         g = Glb(glb)
+        for mi, m in enumerate(g.j.get('materials', [])):     # the game's decals blended by their mask (DECALS)
+            b = g.material(mi)['base']
+            if b and decal(g.image_name(b['image'])):
+                m['alphaMode'] = 'BLEND'
         usd = f'{out}/{n}.usd'
         if os.path.exists(usd):
             os.remove(usd)
