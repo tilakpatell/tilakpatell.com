@@ -313,3 +313,22 @@ def test_areas_do_not_depend_on_the_window_face():
     d = np.abs(wa[:, 24:].astype(np.float64) - wb[:, :13])
     print(f"\nareas across the cube edge: max |dw| {d.max():.3g}")
     assert d.max() < 1e-6
+
+
+@needs_map
+def test_area_borders_do_not_follow_the_map_grid():
+    """Face 2, L1 tile 64_101's east edge (face i 26112, a 2 km map cell line): read in place, map v002's province
+    put a straight 12.75 km jundland|mesa border on that column (rows 200-250 all changed area across it; the v003
+    bake's verify flagged it as a seam). Read at province_warp's places the border wanders: no run of more than
+    20 rows (5 km) changes area across that one column."""
+    mp = L.Map(MAP)
+    N, T = RECIPE["areas"]["levels"]["tiles"]["L1"]["faceN"], 256
+    idx, jdx = np.arange(102 * T - 24, 102 * T + 24), np.arange(64 * T, 65 * T)
+    S, Tt = np.meshgrid(-1.0 + (2.0 * idx + 1.0) / N, -1.0 + (2.0 * jdx + 1.0) / N)
+    wd = L.warp_dirs(cube.dirs_of(2, S, Tt), L.level_cell(RECIPE, "L1"), RECIPE, RECIPE["map"]["seed"])
+    a = L.areas_at(wd, mp, RECIPE).argmax(-1)
+    c = np.concatenate([[0], (a[:, 23] != a[:, 24]).astype(np.int8), [0]])
+    starts, ends = np.where(np.diff(c) == 1)[0], np.where(np.diff(c) == -1)[0]
+    run = int((ends - starts).max()) if starts.size else 0
+    print(f"\nlongest run of rows changing area across face 2 i 26112: {run} (was 51)")
+    assert run <= 20

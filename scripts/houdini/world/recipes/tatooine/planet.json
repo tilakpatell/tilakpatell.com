@@ -1441,6 +1441,13 @@
     },
     "fromProvince": {
       "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
+      "warp": {
+        "why": "onehot_at reads the province, the flow and the named areas at places pushed by octaves of noise (share x wavelength, fromM down to toM, each ratio shorter; median push 1.2 km, P95 2.4 km): map v002's province is 2 km cells in 2 x 2 blocks read nearest, and read in place its borders ran straight for tens of km along the map's grid (a 12.75 km N-S jundland|mesa line on face 2 lay on a tile edge; the erg's 45-degree shore)",
+        "fromM": 16000,
+        "toM": 3000,
+        "ratio": 2.0,
+        "share": 0.2
+      },
       "canyonFlowShare": 0.15,
       "canyonWidenKm": 2,
       "mesraRim": [

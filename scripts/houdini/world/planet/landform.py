@@ -480,11 +480,37 @@ def ellipse_q(d, place, R):
     return np.sqrt((u / r0) ** 2 + (v / r1) ** 2)
 
 
+def province_warp(dirs, recipe):
+    """The places onehot_at reads the map and the named areas at: dirs pushed along the ground by octaves of noise
+    (areas.fromProvince.warp: share x wavelength, from fromM down to toM), a function of position only. Map v002's
+    province is 2 km cells in 2 x 2 blocks, read nearest, so read in place its borders ran straight along the map's
+    grid for tens of kilometres, and a tile edge (a multiple of the map's cell) could lie on one."""
+    Wp = recipe["areas"]["fromProvince"].get("warp")
+    if not Wp:
+        return dirs
+    R = recipe["body"]["radiusKm"] * 1000.0
+    seed = recipe["map"]["seed"]
+    shape = dirs.shape
+    d = dirs.reshape(-1, 3).astype(np.float64)
+    v = np.zeros_like(d)
+    lam, k = float(Wp["fromM"]), 0
+    while lam >= Wp["toM"]:
+        for c in range(3):
+            v[:, c] += Wp["share"] * lam * noise.fbm(d, R / lam, 1, seed + 901 + 7 * k + c)
+        lam /= Wp["ratio"]
+        k += 1
+    v -= np.sum(v * d, -1, keepdims=True) * d
+    out = d + v / R
+    return (out / np.linalg.norm(out, axis=-1, keepdims=True)).reshape(shape)
+
+
 def onehot_at(dirs, mp, recipe, cell):
-    """Each sample's area (0..6) on a regular grid of `cell` metres, before blurring."""
+    """Each sample's area (0..6) on a regular grid of `cell` metres, before blurring, read at province_warp's
+    places."""
     F = recipe["areas"]["fromProvince"]
     R = recipe["body"]["radiusKm"] * 1000.0
     pl = {p["id"]: p for p in places.build(recipe)["places"] if "area" in p}
+    dirs = province_warp(dirs, recipe)
     prov = mp.nearest(mp.M, dirs, 7)
     ids = np.full(prov.shape, FLATS, np.int8)
     ids[prov == 2] = ERG
