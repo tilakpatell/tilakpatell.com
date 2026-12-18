@@ -7,5 +7,5 @@
 - **The blocks.** The near patch's stones (`trBlock`) are heights in the ground with an ice layer on them: rounded, low, the same on every kind. Real blocks, seated and shadowed, are the ground and cover lane's (`rocks.js`), which should take its stone from the kind's rock layer (`COVER_KINDS[kind].layers`, the layer `as: 'rock'`).
 - **Sastrugi follow no wind.** Their direction is the world's seed, not Astra's wind at the spot (`climateAt`); the snow and weather lane's blowing snow should run along them.
 - **Dry and airless worlds** have their layers and rules but no relief of their own in the near patch (mud curls, desert pavement's lag, regolith's craterlets), and their fields read height and drift alone: a basin floor wants the far ground's own playa.
-- **Self-shadow in the parallax.** The displaced surface is found (one to three steps by level) but casts no shadow on itself; only the patch's relief does.
+- **The parallax's reach.** The displaced surface and its own shade stop where a pixel covers 16 mm of ground (4 to 15 m at 4K); from standing height the middle distance has the scans' normals and no displacement.
 - **4K layers**: the left entry on compressed tiers.

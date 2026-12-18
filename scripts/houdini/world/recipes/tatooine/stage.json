@@ -1,0 +1,96 @@
+{
+  "world": "tatooine",
+  "note": "The stage's numbers for Tatooine: the place of step 1, the cameras and the three lights. Positions are metres in the region's frame (x east, z north); 'up' is metres above the land at that point, read from the land when the cameras are written, so a camera stays on the ground as the land improves. Lens lengths are for a 36 mm sensor. Sun azimuth is degrees clockwise from north. Moved on 17 December 2026 into the land lane's rebuilt canyon mouth (land/mouth v0: the window centred on (5000, 1800), the mouth at about (5280, 1540)); kept the same from then on, so the guide can show what each change did.",
+  "place": {
+    "name": "mouth",
+    "centre": [5000, 1800],
+    "size": 2048,
+    "mouth": [5280, 1540]
+  },
+  "shots": {
+    "walk": {
+      "what": "1.7 m over the wash floor in the mouth, looking north-east up the canyon: everything at once",
+      "eye": [5380, 1560, 1.7],
+      "look": [5500, 1950, 10.0],
+      "focal": 28
+    },
+    "ground": {
+      "what": "0.3 m over the fan in front of the mouth, open to the morning and the evening sun, which come from the side: depth of the surfaces",
+      "eye": [5200, 1420, 0.3],
+      "look": [5201, 1426, 0.0],
+      "focal": 50
+    },
+    "wall": {
+      "what": "about 20 m from the foot of the escarpment north-west of the mouth, which faces south-east: joints, beds, ledges, rubble",
+      "eye": [5218, 1706, 1.7],
+      "look": [5170, 1745, -60.0],
+      "focal": 35
+    },
+    "over": {
+      "what": "120 m over the fan, looking into the mouth: the shape of the land, the size of things",
+      "eye": [5150, 1300, 120.0],
+      "look": [5400, 1700, 0.0],
+      "focal": 28
+    },
+    "far": {
+      "what": "2,000 m over the plain south-west of the escarpment: pattern, repeats, haze",
+      "eye": [3800, 300, 2000.0],
+      "look": [5600, 2400, 0.0],
+      "focal": 35
+    },
+    "people": {
+      "what": "1.7 m, two or three people crossing the wash floor 5 to 12 m away: feet on the ground, weight, cloth, prints, skin in this light (camera only: its session has not started)",
+      "eye": [5330, 1480, 1.7],
+      "look": [5360, 1540, 1.0],
+      "focal": 50
+    },
+    "ship": {
+      "what": "1.7 m, a ship standing on the gravel at the mouth, framed whole, its crew beside it: weight, marks in the ground, true size (camera only: its session has not started)",
+      "eye": [5130, 1380, 1.7],
+      "look": [5220, 1480, 6.0],
+      "focal": 28
+    },
+    "horizon": {
+      "what": "step 2: 2,000 m up, 4.3 km south-west of the mouth, looking at it with the region and the horizon beyond (145 km away from this height); pitch -13 degrees",
+      "eye": [2490, -1720, 2000.0],
+      "look": [5280, 1540, 943.6],
+      "focal": 35
+    }
+  },
+  "farJudgedInside": "far is judged only inside the 2,048 m square (PLAN.md, 17 December); the rest of its frame is the region's, judged at step 2",
+  "lights": {
+    "morning": {"suns": [{"azimuth": 105.4, "elevation": 18.0}, {"azimuth": 105.4, "elevation": 20.6}]},
+    "noon": {"suns": [{"azimuth": 180.0, "elevation": 60.0}, {"azimuth": 184.8, "elevation": 61.1}]},
+    "sunset": {"suns": [{"azimuth": 261.6, "elevation": 4.0}, {"azimuth": 263.7, "elevation": 2.4}]}
+  },
+  "lightsNote": "Sun angles as the weather lane's first build (sky/build-quick/<light>/suns.json, 17 December); the weather lane owns them and its sky.usd replaces the stand-in's.",
+  "fullShots": {
+    "note": "The full stage's extra cameras (stage/full, full.py), ours. 'wall' is placed again by full.py on the land in use: 20 m out from a lit cliff face near wallSearch.centre, square to it.",
+    "mouth_east": {"what": "1.7 m on the floor east of the mouth, looking west across it with the morning sun behind", "eye": [5420, 1500, 1.7], "look": [5250, 1560, 8.0], "focal": 28},
+    "wash_up": {"what": "1.7 m in the wash 250 m inside the mouth, looking on up the canyon", "eye": [5450, 1750, 1.7], "look": [5560, 2000, 15.0], "focal": 28},
+    "fan_back": {"what": "6 m up on the mouth's lip, looking back out over the fan and the plain", "eye": [5330, 1600, 6.0], "look": [5150, 1300, 0.0], "focal": 35},
+    "aerial_heartland": {"what": "38 km up south of the heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md 18:40), 35 mm, looking north over all of it", "eye": [-14000, -48000, 38000.0], "look": [-14000, 14500, 0.0], "focal": 35},
+    "wallSearch": {"centre": [5218, 1706], "radiusM": 450, "distanceM": 20, "minFaceDeg": 60, "maxGroundDeg": 20, "focal": 35},
+    "figureFront": {"distanceM": 3.0, "eyeUpM": 1.5, "lookUpM": 1.0, "focal": 50},
+    "figureClose": {"distanceM": 1.6, "eyeUpM": 1.6, "lookUpM": 1.45, "focal": 85}
+  },
+  "lineup": {"note": "every model in a row on the fan before the mouth (lineup.py), ours", "centreEast": 5120, "northFront": 1330, "northBack": 1385, "gapM": 4, "focal": 28},
+  "tourPlaces": {
+    "note": "the tour's places (planet/places.json, sizes.json, the briefs' placed_at): 'at' is region east, north; offsets east, north metres; a camera's eye and look are (east, up over the ground at 'at', north) offsets; yawDeg is USD rotateY (180 - compass facing)",
+    "canyon_walk": {"at": [5392, 1580], "models": [{"model": "tusken_raider", "yawDeg": 200}]},
+    "pit": {"at": [10090, 28682], "models": [{"model": "sarlacc", "sinkM": -2.0}, {"model": "bantha_ii_skiff", "offset": [4, 2], "floatM": 1.2, "yawDeg": 65}, {"model": "khetanna", "offset": [-22, 10], "floatM": 2.0, "yawDeg": 65}], "camera": {"eye": [-70, 30, -60], "look": [-8, 2, 4], "focal": 28}},
+    "mos_espa": {"at": [3090, 8590], "models": [{"model": "anakin_home", "yawDeg": 90}], "camera": {"eye": [26, 1.7, 9], "look": [3, 3, -2], "focal": 28}},
+    "palace": {"at": [4090, 18290], "models": [{"model": "bf_jabba_palace"}], "camera": {"eye": [-130, 15, -160], "look": [0, 15, 0], "focal": 35}},
+    "palace_inside": {"at": [4090, 18290], "models": [{"model": "bf_jabba_palace_inside"}], "camera": {"eye": [0, 2.0, -6], "look": [0, 2.0, 14], "focal": 24}},
+    "homestead": {"at": [2998, -3601], "camera": {"eye": [-40, 1.7, -30], "look": [0, 0, 0], "focal": 28}}
+  },  "town": {
+    "note": "Mos Eisley's plan origin in the region (town/town.usd's own doc string); its cameras in the plan frame",
+    "origin": [-1370.0, 2340.0],
+    "town_40m": {"what": "40 m over the first district, looking along the street", "eye": [3.2, 40.0, 30.0], "look": [8.0, 0.0, -60.0], "focal": 28}
+  },
+  "judged": ["walk", "ground", "wall", "over", "far"],
+  "sizes": {
+    "quick": [960, 540],
+    "judge": [3840, 2160]
+  }
+}

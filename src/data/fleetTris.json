@@ -1,0 +1,325 @@
+{
+  "acclamator": {
+    "ultra": {
+      "url": "/models/galaxy/acclamator.pbr.glb",
+      "triangles": 29628,
+      "draws": 7
+    },
+    "high": {
+      "url": "/models/galaxy/acclamator.pbr.glb",
+      "triangles": 29628,
+      "draws": 7
+    },
+    "mid": {
+      "url": "/models/galaxy/acclamator.glb",
+      "triangles": 29628,
+      "draws": 7
+    },
+    "low": {
+      "url": "/models/galaxy/acclamator.glb",
+      "triangles": 29628,
+      "draws": 7
+    },
+    "far": {
+      "url": "/models/galaxy/lod/acclamator.glb",
+      "triangles": 3955,
+      "draws": 1
+    }
+  },
+  "corvette": {
+    "ultra": {
+      "url": "/models/galaxy/corvette.ultra.glb",
+      "absent": true
+    },
+    "high": {
+      "url": "/models/galaxy/corvette.ultra.glb",
+      "absent": true
+    },
+    "mid": {
+      "url": "/models/galaxy/corvette.glb",
+      "triangles": 11937,
+      "draws": 2
+    },
+    "low": {
+      "url": "/models/galaxy/corvette.glb",
+      "triangles": 11937,
+      "draws": 2
+    },
+    "far": {
+      "url": "/models/galaxy/lod/corvette.glb",
+      "triangles": 3993,
+      "draws": 1
+    }
+  },
+  "councildread": null,
+  "destroyer": {
+    "ultra": {
+      "url": "/models/imperial/star-destroyer.glb",
+      "triangles": 770887,
+      "draws": 11
+    },
+    "high": {
+      "url": "/models/imperial/star-destroyer.glb",
+      "triangles": 770887,
+      "draws": 11
+    },
+    "mid": {
+      "url": "/models/imperial/star-destroyer.glb",
+      "triangles": 770887,
+      "draws": 11
+    },
+    "low": {
+      "url": "/models/imperial/star-destroyer.glb",
+      "triangles": 770887,
+      "draws": 11
+    },
+    "far": {
+      "url": "/models/imperial/star-destroyer.far.glb",
+      "triangles": 8742,
+      "draws": 1
+    }
+  },
+  "fedbattleship": null,
+  "fedcruiser": null,
+  "federation": null,
+  "hacienda": null,
+  "hammerhead": {
+    "ultra": {
+      "url": "/models/galaxy/hammerhead.glb",
+      "triangles": 16000,
+      "draws": 1
+    },
+    "high": {
+      "url": "/models/galaxy/hammerhead.glb",
+      "triangles": 16000,
+      "draws": 1
+    },
+    "mid": {
+      "url": "/models/galaxy/hammerhead.glb",
+      "triangles": 16000,
+      "draws": 1
+    },
+    "low": {
+      "url": "/models/galaxy/hammerhead.glb",
+      "triangles": 16000,
+      "draws": 1
+    },
+    "far": {
+      "url": "/models/galaxy/lod/hammerhead.glb",
+      "triangles": 3975,
+      "draws": 1
+    }
+  },
+  "interdictor": {
+    "ultra": {
+      "url": "/models/galaxy/interdictor.glb",
+      "triangles": 19999,
+      "draws": 1
+    },
+    "high": {
+      "url": "/models/galaxy/interdictor.glb",
+      "triangles": 19999,
+      "draws": 1
+    },
+    "mid": {
+      "url": "/models/galaxy/interdictor.glb",
+      "triangles": 19999,
+      "draws": 1
+    },
+    "low": {
+      "url": "/models/galaxy/interdictor.glb",
+      "triangles": 19999,
+      "draws": 1
+    },
+    "far": {
+      "url": "/models/galaxy/lod/interdictor.glb",
+      "triangles": 3968,
+      "draws": 1
+    }
+  },
+  "lightcruiser": {
+    "ultra": {
+      "url": "/models/gen3d/ship-lightcruiser.ultra.glb",
+      "triangles": 119992,
+      "draws": 1
+    },
+    "high": {
+      "url": "/models/gen3d/ship-lightcruiser.hq.glb",
+      "triangles": 48000,
+      "draws": 1
+    },
+    "mid": {
+      "url": "/models/gen3d/ship-lightcruiser.glb",
+      "triangles": 23996,
+      "draws": 1
+    },
+    "low": {
+      "url": "/models/gen3d/ship-lightcruiser.lo.glb",
+      "triangles": 7800,
+      "draws": 1
+    },
+    "far": {
+      "url": "/models/galaxy/lod/lightcruiser.glb",
+      "triangles": 3997,
+      "draws": 1
+    }
+  },
+  "lucrehulk": {
+    "ultra": {
+      "url": "/models/galaxy/lucrehulk.glb",
+      "triangles": 22385,
+      "draws": 22
+    },
+    "high": {
+      "url": "/models/galaxy/lucrehulk.glb",
+      "triangles": 22385,
+      "draws": 22
+    },
+    "mid": {
+      "url": "/models/galaxy/lucrehulk.glb",
+      "triangles": 22385,
+      "draws": 22
+    },
+    "low": {
+      "url": "/models/galaxy/lucrehulk.glb",
+      "triangles": 22385,
+      "draws": 22
+    },
+    "far": {
+      "url": "/models/galaxy/lod/lucrehulk.glb",
+      "triangles": 3979,
+      "draws": 1
+    }
+  },
+  "madrigal": null,
+  "moncal": {
+    "ultra": {
+      "url": "/models/galaxy/moncal.ultra.glb",
+      "absent": true
+    },
+    "high": {
+      "url": "/models/galaxy/moncal.ultra.glb",
+      "absent": true
+    },
+    "mid": {
+      "url": "/models/galaxy/moncal.glb",
+      "triangles": 19892,
+      "draws": 11
+    },
+    "low": {
+      "url": "/models/galaxy/moncal.glb",
+      "triangles": 19892,
+      "draws": 11
+    },
+    "far": {
+      "url": "/models/galaxy/lod/moncal.glb",
+      "triangles": 3932,
+      "draws": 1
+    }
+  },
+  "munificent": {
+    "ultra": {
+      "url": "/models/galaxy/munificent.glb",
+      "triangles": 15999,
+      "draws": 1
+    },
+    "high": {
+      "url": "/models/galaxy/munificent.glb",
+      "triangles": 15999,
+      "draws": 1
+    },
+    "mid": {
+      "url": "/models/galaxy/munificent.glb",
+      "triangles": 15999,
+      "draws": 1
+    },
+    "low": {
+      "url": "/models/galaxy/munificent.glb",
+      "triangles": 15999,
+      "draws": 1
+    },
+    "far": {
+      "url": "/models/galaxy/lod/munificent.glb",
+      "triangles": 3951,
+      "draws": 1
+    }
+  },
+  "nebulon": {
+    "ultra": {
+      "url": "/models/galaxy/hq/nebulon.glb",
+      "triangles": 16515,
+      "draws": 3
+    },
+    "high": {
+      "url": "/models/galaxy/hq/nebulon.glb",
+      "triangles": 16515,
+      "draws": 3
+    },
+    "mid": {
+      "url": "/models/galaxy/nebulon.glb",
+      "triangles": 3942,
+      "draws": 2
+    },
+    "low": {
+      "url": "/models/galaxy/nebulon.glb",
+      "triangles": 3942,
+      "draws": 2
+    },
+    "far": {
+      "url": "/models/galaxy/lod/hq/nebulon.glb",
+      "triangles": 3999,
+      "draws": 1
+    }
+  },
+  "providence": {
+    "ultra": {
+      "url": "/models/galaxy/providence.ultra.glb",
+      "absent": true
+    },
+    "high": {
+      "url": "/models/galaxy/providence.ultra.glb",
+      "absent": true
+    },
+    "mid": {
+      "url": "/models/galaxy/providence.glb",
+      "triangles": 22690,
+      "draws": 1
+    },
+    "low": {
+      "url": "/models/galaxy/providence.glb",
+      "triangles": 22690,
+      "draws": 1
+    },
+    "far": {
+      "url": "/models/galaxy/lod/providence.glb",
+      "triangles": 3975,
+      "draws": 1
+    }
+  },
+  "superlab": null,
+  "venator": {
+    "ultra": {
+      "url": "/models/galaxy/venator.ultra.glb",
+      "absent": true
+    },
+    "high": {
+      "url": "/models/galaxy/venator.ultra.glb",
+      "absent": true
+    },
+    "mid": {
+      "url": "/models/galaxy/venator.glb",
+      "triangles": 24038,
+      "draws": 14
+    },
+    "low": {
+      "url": "/models/galaxy/venator.glb",
+      "triangles": 24038,
+      "draws": 14
+    },
+    "far": {
+      "url": "/models/galaxy/lod/venator.glb",
+      "triangles": 3926,
+      "draws": 1
+    }
+  }
+}

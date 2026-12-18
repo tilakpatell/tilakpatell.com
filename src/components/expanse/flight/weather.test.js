@@ -40,7 +40,7 @@ describe('a planet’s weather and its sky', () => {
   it('keeps authored weather and applies generated skies on the Expanse roster', () => {
     expect(PLANETS.length).toBe(50);
     for (const p of PLANETS) {
-      const spec = planetSpecOf(p.id);
+      const spec = planetSpecOf(p.id, { handMade: true });
       if (p.id.startsWith('e:')) {
         expect(skyOf(spec).clouds.cover).toBe(spec.sky.clouds);
         expect(spec.weather).toBeTruthy();

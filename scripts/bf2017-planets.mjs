@@ -23,14 +23,14 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
-import { localPath, objectUrl } from './lib/bf2017-paths.mjs';
+import { localPath } from './lib/bf2017-paths.mjs';
+import { assetUrl } from './lib/assets-bucket.mjs';
 import { NO_KEYS, bucketEnv } from './lib/bucket.mjs';
 import { PICTURES, SKINS, TIERS, UNPLACED, convertSkin, isPlanetTexture, nameOf, planFor, planetNames, sequelWorld, skinsJson } from './lib/bf2017-planets.mjs';
 import { unpackKtx2 } from './lib/bf2017-textures.mjs';
 import { encodeImage } from './ktx2.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BUCKET = 'bf2017-assets';
 const LIST = 'web/textures.jsonl';
 const WAITS = [1000, 2000, 4000];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,7 +50,7 @@ async function getObject(env, root, path) {
   if (existsSync(file)) return true;
   for (let i = 0; ; i++) {
     try {
-      const res = await env.fetch(objectUrl(env.base, BUCKET, path));
+      const res = await env.fetch(assetUrl(env.base, path));
       if (res.status < 500) {
         if (!res.ok) return false;
         await mkdir(dirname(file), { recursive: true });

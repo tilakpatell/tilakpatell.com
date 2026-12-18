@@ -1,0 +1,145 @@
+{
+  "about": "Tatooine's ground materials: how the ground carries load, sinks, shears and throws grains. One table for Houdini (stamps, MPM, particles, RBD) and for Astra in real time. SI units unless a key says otherwise. Bekker pressure-sinkage p = (kc/b + kphi) * z^n (Bekker 1956/1969; Wong 2008): p in kPa, b = the smaller side of the contact patch in m, z = sinkage in m, so kc is in kN/m^(n+1) and kphi in kN/m^(n+2). Shear by Mohr-Coulomb tau_max = c + p*tan(phi) with Janosi-Hanamoto shear displacement modulus K. Where a value is a judgement and not read from a source, it says 'estimate' and why.",
+  "version": "v001",
+  "frame": "stage: x east, y up, z = -north, metres",
+  "sources": {
+    "wong2008": "J.Y. Wong, Theory of Ground Vehicles, 4th ed., Wiley 2008, ch. 2, Table 2.3 'Values of terrain values' (Bekker n, kc, kphi, c, phi by soil and moisture; from the Land Locomotion Laboratory (LLL), Michigan, WES and Wong's own bevameter tests) and section 2.4 (shear modulus K: about 1 cm for firm sandy terrain, 2.5 cm for loose sand, 0.6 cm for clay at maximum compaction)",
+    "bekker1969": "M.G. Bekker, Introduction to Terrain-Vehicle Systems, University of Michigan Press 1969",
+    "bagnold1941": "R.A. Bagnold, The Physics of Blown Sand and Desert Dunes, Methuen 1941: dune sand median grain 0.15-0.30 mm, bulk density about 1.6 t/m3 for quartz at 2.65 t/m3, angle of repose 32-34 deg on slip faces",
+    "das2010": "B.M. Das, Principles of Geotechnical Engineering, 7th ed., Cengage 2010: drained friction angle of loose round sand 27-30 deg, dense angular sand 35-45 deg, gravel with some sand 34-48 deg; typical dry unit weights; Young's modulus loose sand 10-25 MPa, dense sand 50-80 MPa, soft clay 2-15 MPa, sand and gravel 100-170 MPa; Poisson's ratio 0.2-0.45",
+    "wentworth1922": "C.K. Wentworth, A scale of grade and class terms for clastic sediments, J. Geology 30, 1922: silt 4-63 um, sand 63 um-2 mm, granule 2-4 mm, pebble 4-64 mm",
+    "mcfadden1987": "L.D. McFadden, S.G. Wells, M.J. Jercinovich, Influences of eolian and pedogenic processes on the origin and evolution of desert pavements, Geology 15, 1987: a one-stone-thick pavement over a vesicular silt (Av) horizon",
+    "chott": "Chott el Jerid (Tunisia, the Lars homestead's salt flat): halite and gypsum crust a few cm to tens of cm thick over wet clayey-silty sediment (e.g. Swezey 1996, Sedimentary Geology 106; Coque 1962)",
+    "gillette1980": "D.A. Gillette et al., Threshold velocities for input of soil particles into the air by desert soils, JGR 85, 1980: disturbed desert soils emit far more dust than crusted or armoured ones",
+    "hydrostatic_foot": "Human walking ground reaction: vertical peak about 1.1-1.3 x body weight at heel strike and push-off (Winter, Biomechanics and Motor Control of Human Movement, 4th ed. 2009)",
+    "engineering_toolbox": "Coefficients of friction and densities of rock (sandstone 2.2-2.5 t/m3, limestone 2.5-2.7 t/m3, rock salt 2.1-2.2 t/m3): engineeringtoolbox.com tables"
+  },
+  "materials": {
+    "sand": {
+      "what": "loose dry wash and plain sand, the floor of washes and flats",
+      "density": 1600, "grainDensity": 2650, "d50mm": 0.3,
+      "bekker": { "n": 1.1, "kc": 0.99, "kphi": 1528.43, "c": 1.04, "phiDeg": 28.0, "K": 0.025, "src": "wong2008 Table 2.3: dry sand (LLL); K for loose sand" },
+      "reposeDeg": 32, "reposeSrc": "bagnold1941",
+      "displace": 0.8, "displaceWhy": "estimate: dry loose sand compacts little; most of the volume pressed down rises as a rim (0.2 is taken by compaction, bulk 1.6 -> about 1.75 t/m3 under a foot)",
+      "rimWidthOverSink": 2.0, "slump": true, "holdsWall": false,
+      "mpm": { "E": 15e6, "nu": 0.3, "frictionDeg": 30, "cohesion": 0.0, "src": "das2010 loose sand; MPM is free to scale E down 10-100x for stability, keep nu and friction" },
+      "rigid": { "friction": 0.53, "restitution": 0.05, "rolling": 0.30, "why": "friction = tan(28 deg); rolling resistance coefficient of a wheel in loose sand 0.15-0.30 (wong2008 ch.4)" },
+      "emit": { "dust": 0.3, "scatter": 1.0, "splash": 0.0, "dustThresholdMs": 0.25, "src": "gillette1980 (disturbed loose sand: moderate dust, the fines have blown out)" }
+    },
+    "dune_sand": {
+      "what": "aeolian dune sand, the Dune Sea and the dune fields: well sorted, no fines, slip faces at repose",
+      "density": 1600, "grainDensity": 2650, "d50mm": 0.25,
+      "bekker": { "n": 1.1, "kc": 0.99, "kphi": 1528.43, "c": 0.0, "phiDeg": 31.0, "K": 0.025, "src": "wong2008 dry sand (LLL) for n, kc, kphi; c = 0 for clean aeolian sand; phi from das2010 (well sorted fine sand) and the repose of bagnold1941" },
+      "reposeDeg": 33, "reposeSrc": "bagnold1941",
+      "displace": 0.9, "displaceWhy": "estimate: clean sorted sand barely compacts, nearly all of it rises and then slides back to 33 deg",
+      "rimWidthOverSink": 2.5, "slump": true, "holdsWall": false,
+      "mpm": { "E": 10e6, "nu": 0.3, "frictionDeg": 31, "cohesion": 0.0, "src": "das2010 loose sand" },
+      "rigid": { "friction": 0.60, "restitution": 0.03, "rolling": 0.30, "why": "friction = tan(31 deg)" },
+      "emit": { "dust": 0.1, "scatter": 1.0, "splash": 0.0, "dustThresholdMs": 0.25, "src": "gillette1980: sorted dune sand has few fines, it saltates more than it dusts" }
+    },
+    "gravel": {
+      "what": "loose gravel and granule lag of wash bars, fans and fresh debris",
+      "density": 1850, "grainDensity": 2650, "d50mm": 12,
+      "bekker": { "n": 0.8, "kc": 102.0, "kphi": 5301.0, "c": 0.0, "phiDeg": 38.0, "K": 0.01, "src": "estimate: Table 2.3 of wong2008 has no gravel; kc, kphi taken from its stiffest sand (LETE sand: n 0.79, kc 102, kphi 5301), c 0 for clean gravel, phi from das2010 (gravel with some sand 34-48 deg)" },
+      "reposeDeg": 38, "reposeSrc": "das2010 (angular gravel)",
+      "displace": 0.6, "displaceWhy": "estimate: stones roll aside and some settle; low and lumpy rims",
+      "rimWidthOverSink": 1.5, "slump": true, "holdsWall": false,
+      "mpm": { "E": 120e6, "nu": 0.25, "frictionDeg": 40, "cohesion": 0.0, "src": "das2010 sand and gravel" },
+      "rigid": { "friction": 0.78, "restitution": 0.15, "rolling": 0.06, "why": "friction = tan(38 deg); rolling 0.02-0.08 for a wheel on loose gravel (wong2008 ch.4)" },
+      "emit": { "dust": 0.2, "scatter": 1.0, "splash": 0.0, "scatterSizeMm": [4, 32], "src": "wentworth1922 pebble sizes; dust estimate" }
+    },
+    "hardpan": {
+      "what": "desert pavement and hardpan: stones one thick over a vesicular silt crust (Av), and bare dry clay flats",
+      "density": 1800, "grainDensity": 2650, "d50mm": 0.02,
+      "bekker": { "n": 0.2, "kc": 16.43, "kphi": 1724.69, "c": 68.95, "phiDeg": 20.0, "K": 0.006, "src": "wong2008 Table 2.3: lean clay at 22% moisture (WES), the firmest clay; dry Av silt is firmer still, so this errs toward a print; K for clay at maximum compaction" },
+      "reposeDeg": 40, "reposeSrc": "estimate: dry cohesive silt holds steep cut faces",
+      "displace": 0.1, "displaceWhy": "estimate: a crust breaks and compacts, it does not flow; only a scuff and loose stones move",
+      "rimWidthOverSink": 0.5, "slump": false, "holdsWall": true,
+      "mpm": { "E": 80e6, "nu": 0.3, "frictionDeg": 25, "cohesion": 50e3, "src": "das2010 stiff clay; cohesion from wong2008's c" },
+      "rigid": { "friction": 0.70, "restitution": 0.25, "rolling": 0.02, "why": "estimate: firm ground; rolling 0.01-0.02 on hard dry soil (wong2008 ch.4)" },
+      "emit": { "dust": 1.0, "scatter": 0.3, "splash": 0.0, "dustThresholdMs": 0.6, "src": "gillette1980: once the crust is broken, the silt under a pavement is the strongest dust source; intact it emits little (high threshold)" },
+      "crust": { "thicknessM": 0.01, "breakKPa": 150, "why": "estimate from mcfadden1987: a thin Av crust; a foot (40-60 kPa) scuffs it, a tracked vehicle breaks it" }
+    },
+    "salt_crust": {
+      "what": "salt flat (the Chott): halite and gypsum crust over wet clayey silt",
+      "density": 1950, "grainDensity": 2170, "d50mm": 0.05,
+      "bekker": { "n": 0.5, "kc": 13.19, "kphi": 692.15, "c": 4.14, "phiDeg": 13.0, "K": 0.006, "src": "the mud under the crust: wong2008 Table 2.3, clayey soil (Thailand) at 38% moisture; the crust above it is the 'crust' block" },
+      "reposeDeg": 35, "reposeSrc": "estimate",
+      "displace": 0.3, "displaceWhy": "estimate: the crust cracks into plates that tilt up at the edge of the print; the mud under it squeezes",
+      "rimWidthOverSink": 0.8, "slump": false, "holdsWall": true,
+      "mpm": { "E": 300e6, "nu": 0.25, "frictionDeg": 35, "cohesion": 200e3, "src": "estimate for the crust as brittle; use the mud below as a second MPM material (E 5e6, nu 0.4, friction 13, cohesion 4e3)" },
+      "rigid": { "friction": 0.65, "restitution": 0.2, "rolling": 0.02, "why": "estimate: hard dry crust" },
+      "emit": { "dust": 0.4, "scatter": 0.5, "splash": 0.0, "scatterSizeMm": [5, 60], "src": "estimate: broken crust throws white plates and salt dust" },
+      "crust": { "thicknessM": 0.05, "breakKPa": 120, "why": "chott: a few cm of halite; estimate a walker (40-60 kPa) does not break it, a tracked vehicle or a bantha's foot does" }
+    },
+    "mud": {
+      "what": "wet sandy mud: the drip ring under a vaporator, town water, wet wash floors after rare rain",
+      "density": 1950, "grainDensity": 2650, "d50mm": 0.06,
+      "bekker": { "n": 0.2, "kc": 2.56, "kphi": 43.12, "c": 1.38, "phiDeg": 38.0, "K": 0.01, "src": "wong2008 Table 2.3: sandy loam at 22% moisture (LLL)" },
+      "reposeDeg": 20, "reposeSrc": "estimate: wet mud flows back slowly",
+      "displace": 0.95, "displaceWhy": "estimate: saturated soil is near incompressible, everything pressed down goes up and out",
+      "rimWidthOverSink": 1.2, "slump": true, "slumpSeconds": 3.0, "layerDepthM": 0.10, "layerWhy": "estimate: the mud is a wet layer over firm dry ground (a vaporator's drip or a spill does not soak deep in a desert), so nothing sinks more than the layer; under it the print stops", "holdsWall": true, "wetPrint": true,
+      "mpm": { "E": 5e6, "nu": 0.45, "frictionDeg": 20, "cohesion": 2e3, "src": "das2010 soft clay to loose silt, near incompressible" },
+      "rigid": { "friction": 0.35, "restitution": 0.0, "rolling": 0.25, "why": "estimate: slick wet surface, energy taken by the mud" },
+      "emit": { "dust": 0.0, "scatter": 0.0, "splash": 1.0, "splashDropMm": [2, 15], "src": "estimate" }
+    },
+    "rock": {
+      "what": "bedrock: sandstone and limestone ledges, cliffs, boulders, talus blocks",
+      "density": 2400, "grainDensity": 2650, "d50mm": null,
+      "bekker": null, "bekkerWhy": "rigid: no sinkage",
+      "reposeDeg": 90, "displace": 0.0, "slump": false, "holdsWall": true,
+      "mpm": null,
+      "rigid": { "friction": 0.70, "restitution": 0.35, "rolling": 0.01, "why": "engineering_toolbox: dry rubber or leather on rough rock 0.6-0.8; sandstone 2.2-2.5 t/m3, limestone 2.5-2.7" },
+      "emit": { "dust": 0.05, "scatter": 0.1, "splash": 0.0, "src": "only loose grit on the rock" }
+    }
+  },
+  "surfaceMap": {
+    "about": "Which physics material each look and land mask is. Looks are tat-surfaces' /World/Looks/<name> (surfaces/surfaces.usda, binding.py on claude/tatooine-surfaces-2). Masks are land/<tile>/tiles/*/<mask>.npy and the planet's masks. Where several masks overlap at a point, take the material of the largest mask weight; ties go to the higher 'priority'.",
+    "looks": {
+      "wash_sand_rippled": "sand",
+      "desert_pavement": "hardpan",
+      "desert_pavement_fine": "gravel",
+      "limestone_cap": "rock",
+      "rock_column": "rock",
+      "walls_scans": "rock"
+    },
+    "masks": {
+      "sand":      { "material": "sand",       "priority": 2 },
+      "silt":      { "material": "hardpan",    "priority": 2 },
+      "pavement":  { "material": "hardpan",    "priority": 3 },
+      "gravel":    { "material": "gravel",     "priority": 4 },
+      "deposit":   { "material": "gravel",     "priority": 3 },
+      "fresh":     { "material": "gravel",     "priority": 3 },
+      "rock":      { "material": "rock",       "priority": 6 },
+      "ledge":     { "material": "rock",       "priority": 6 },
+      "talus":     { "material": "gravel",     "priority": 5 },
+      "salt":      { "material": "salt_crust", "priority": 5 },
+      "dunes":     { "material": "dune_sand",  "priority": 4 },
+      "sand_cover":{ "material": "sand",       "priority": 1 },
+      "wet":       { "material": "mud",        "priority": 9 }
+    },
+    "mudSites": {
+      "about": "There is no mud look or wet mask yet. Mud is laid by physics as a mask and decal: a ring round every vaporator in placement/*.usd (radius 1.2 m, the drip falls from the collar) and round town water (cisterns, troughs) in town/fittings. tat-surfaces is asked for a wet-sand look to bind there.",
+      "vaporatorRingM": 1.2,
+      "townWaterRingM": 2.0
+    },
+    "default": "sand"
+  },
+  "loads": {
+    "about": "Reference loads for stamps. Pressure p = weight share / contact area; b = contact width. Animal masses are estimates: the films give sizes, not masses, so masses come from the size of the nearest real animal.",
+    "person":      { "massKg": 80,   "contacts": 1, "contactAreaM2": 0.020, "bM": 0.09, "peakFactor": 1.2, "src": "a 1.8 m adult; one foot loaded in the stride, peak 1.2 x body weight (hydrostatic_foot); heel-and-ball area of a boot" },
+    "tusken":      { "massKg": 90,   "contacts": 1, "contactAreaM2": 0.022, "bM": 0.10, "peakFactor": 1.2, "src": "a 1.9 m Tusken with robes and gaffi; wrapped feet" },
+    "jawa":        { "massKg": 35,   "contacts": 1, "contactAreaM2": 0.012, "bM": 0.07, "peakFactor": 1.2, "src": "estimate: about 1 m tall" },
+    "bantha":      { "massKg": 3500, "contacts": 2, "contactAreaM2": 0.13,  "bM": 0.38, "peakFactor": 1.1, "src": "estimate: shoulder about 2.5-3 m, built like an elephant (an Asian elephant of that height weighs 3-4 t on feet of about 0.13 m2); two feet carry the load in a walk" },
+    "dewback":     { "massKg": 900,  "contacts": 2, "contactAreaM2": 0.05,  "bM": 0.20, "peakFactor": 1.1, "src": "estimate: a 1.5 m high, 3.5 m long lizard, saltwater crocodile mass scaling" },
+    "sandcrawler": { "massKg": 1.5e6,"contacts": 4, "contactAreaM2": 30.0,  "bM": 3.0,  "peakFactor": 1.0, "src": "estimate: 36.8 m long; four tread units; ground pressure about 120 kPa like a mining crawler (e.g. Bagger 288's tracks at 170 kPa)" },
+    "landspeeder": { "massKg": 1200, "hover": true, "hoverHeightM": 0.6, "footprintM": [4.0, 2.0], "src": "estimate: X-34 4.0 m long; repulsor lift spread over its plan gives about 1.5 kPa: no print, only flattened ripples and blown dust" },
+    "skiff":       { "massKg": 8000, "hover": true, "hoverHeightM": 1.5, "footprintM": [15.0, 3.5], "src": "estimate: Bantha-II skiff 15 m; the 'shadow dust' of the brief: blown dust under the hull, no print" },
+    "khetanna":    { "massKg": 6e5,  "hover": true, "hoverHeightM": 3.0, "footprintM": [30.0, 9.7], "src": "estimate: 30 m sail barge; blown dust" }
+  },
+  "realtime": {
+    "about": "For Astra: everything above evaluates in closed form per contact, per frame. sinkage z = (p / (kc/b + kphi))^(1/n), clamped to maxSinkM; a crust holds (z = 0, scuff only) while p < crust.breakKPa. Rim height = displace * printVolume / (perimeter * rimWidth) with rimWidth = rimWidthOverSink * z; where the inner wall is steeper than reposeDeg and slump is true, lay it back to reposeDeg. physics/stamps/ holds the stamps (height deltas) to blit into a ground displacement texture; physics/particles/ the emitter presets; rigid.friction and rigid.restitution go to the engine's physics material for the surface under the body.",
+    "maxSinkM": 0.5,
+    "sinkageTable": "physics/sinkage.json (made by scripts/houdini/world/physics/sinkage.py from this file: z for every load on every material)"
+  }
+}

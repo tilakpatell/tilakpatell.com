@@ -39,3 +39,17 @@ Six models from [Poly Haven](https://polyhaven.com), all CC0 1.0, credited in `p
 | `binoculars` | `vintage_binocular` | on the observation deck’s rail |
 
 `NODE_USE_ENV_PROXY=1 node scripts/home-contact-models.mjs [name …] [--again]` fetches and makes them as `scripts/home-home-models.mjs` does Home’s, into `public/models/universe/home/contact/` (3.9 MB the lot; `index.json` has each cut’s triangles and bytes); a visit at mid fetches 1.38 MB of them.
+
+## Taken out: shipped and never drawn (2026-12-17)
+
+Twenty files no station’s loader named, found by the space stations’ measure (#3326; its list, #3001 comment 7800102446), were taken out of the repository. Nothing on the bucket was touched.
+- **Experience’s `engine`, `spectrometer`, `headphones` and `desk`** without `m-`, three cuts each: 2,740,772 bytes. Experience draws `experience/m-<piece>` alone (`places/home/experience/dioramas.js`), on `main` and on the branches its own station is ported from. The 6,476 m engine and the 45 m spectrometer of the scale gate’s first table were these.
+- **The eight `folk/<id>-idle.glb`:** 442,980 bytes. Meshy’s own idle is never played (`places/homeCast.js`), and the crowd (#3342) plays the clip library’s idle, not these (its builder, #3001 comment 7800704489).
+
+Any of them comes back from history: `git log --diff-filter=D --name-only -- public/models/universe/home/`.
+
+**What stays, though no loader on `main` names it, because a station being ported from its own branch does:**
+- Home’s furniture in `home/` (all but the bronze): the Home station on `claude/hangar-source` loads `home/home/${piece}` and places each.
+- `handheld`: Projects on the same branch loads it.
+
+`scripts/lib/station-files.mjs`’s `KEPT` lists them; it only shrinks. `scripts/lib/station-files.test.mjs` fails on any model under `public/models/universe/home/` that no station names.

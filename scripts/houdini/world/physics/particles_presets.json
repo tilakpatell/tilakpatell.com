@@ -1,0 +1,97 @@
+{
+  "about": "Particle presets: what each contact or hover pass throws into the air, by load and ground material. Engine-agnostic: every preset is an emitter (count, speed, angle, size by event) plus a motion model (ballistic with drag, Stokes settling, wind advection, ground contact) that a Houdini POP/python pass and Astra's GPU particles both evaluate the same way. Counts scale with materials.<m>.emit.<kind> (0..1) and with the event's displaced volume or hover speed. SI units.",
+  "version": "v001",
+  "materialsVersion": "v001",
+  "air": { "density": 1.2, "viscosity": 1.8e-5, "g": 9.81, "windFrom": "land/wind.json or the shot's wind; default 2 m/s toward 70 deg", "src": "standard air at 30 C" },
+  "kinds": {
+    "dust": {
+      "what": "fines (silt, 4-63 um) lifted as a puff that hangs and drifts",
+      "grainUm": [5, 40], "grainDensity": 2650,
+      "settlingMs": 0.03, "settlingSrc": "Stokes: v = (rho_p - rho_a) g d^2 / (18 mu) = 0.032 m/s at 20 um",
+      "motion": "drag-dominated: velocity relaxes to the wind with time constant tau = v_settle / g = 3 ms, so model the puff as a blob that rises with its initial momentum (decaying with 0.4 s), drifts with the wind, falls at settlingMs and grows by turbulent diffusion (radius r(t) = r0 + 0.15 * t^0.75 m)",
+      "render": { "houdini": "rasterise the points to a VDB density (voxel 1 cm near, 5 cm far), density per particle 0.02, albedo of the ground's own colour lightened 15%, forward scattering g 0.6", "realtime": "soft camera-facing sprites, 1 per 20 particles, alpha 0.15 fading with r, lit by the sun with a Henyey-Greenstein 0.6 term" },
+      "lifeS": [2.0, 6.0]
+    },
+    "scatter": {
+      "what": "sand grains kicked ballistic (saltation-size, 0.1-0.5 mm)",
+      "grainUm": [100, 500], "grainDensity": 2650,
+      "settlingMs": 2.0, "settlingSrc": "terminal velocity of 0.25 mm quartz in air about 2 m/s (Bagnold 1941)",
+      "motion": "ballistic with quadratic drag k = 3 * Cd * rho_a / (4 * rho_p * d), Cd 0.5; on landing they stop (sand into sand: restitution 0, no bounce) and add to the ground's disturbed mask",
+      "render": { "houdini": "points, pscale = grain size x 1 (true size; motion blur on), or for far shots a thin sheet", "realtime": "streak sprites; skip beyond 30 m" },
+      "lifeS": [0.1, 0.6]
+    },
+    "pebble": {
+      "what": "gravel stones flicked by a foot, hoof or tread",
+      "sizeMm": [4, 32], "grainDensity": 2650,
+      "motion": "rigid body: ballistic, no drag; bounce with materials.gravel.rigid.restitution 0.15 and friction 0.78, roll to rest; for real time a sphere collider with the ground physics material",
+      "render": { "houdini": "instance models/sandstone-01, shale-01 pieces scaled to size (RBD for the hero shot)", "realtime": "instanced mesh, same pieces" },
+      "lifeS": [0.3, 2.0]
+    },
+    "splash": {
+      "what": "mud drops thrown from a wet print",
+      "dropMm": [2, 15], "density": 1950,
+      "motion": "ballistic with quadratic drag (Cd 0.47); on landing they stick: each drop leaves a wet decal of 2.5x its diameter (wet mask, physics/stamps conventions) and a tiny height bump of its volume",
+      "render": { "houdini": "particle fluid points meshed (VDB from particles, voxel 1 mm) with the mud look", "realtime": "drop sprites, landing spawns a decal" },
+      "lifeS": [0.2, 0.8]
+    },
+    "flake": {
+      "what": "salt crust plates broken by a heavy foot or tread",
+      "sizeMm": [5, 60], "thicknessMm": [3, 15], "density": 2170,
+      "motion": "rigid plates: short ballistic hop, restitution 0.2, friction 0.65",
+      "render": { "houdini": "instanced plates cut from the crack Voronoi of the stamp", "realtime": "instanced plates" },
+      "lifeS": [0.2, 1.0]
+    }
+  },
+  "events": {
+    "about": "Per contact event (one footfall, one tread tile pass, one hover frame). count = base * emit[kind] of the material under it * scale. Directions in the contact frame: +Z forward. Speeds in m/s, angles in deg above the ground. 'phase' says when in the step it fires: strike (heel lands) or pushoff (toe leaves).",
+    "walker": {
+      "loads": ["person", "tusken", "jawa"],
+      "dust":    { "base": 400, "phase": "pushoff", "speed": [0.3, 1.0], "angleDeg": [30, 80], "dirSpreadDeg": 120, "dirBiasZ": 1.0, "r0M": 0.05 },
+      "scatter": { "base": 300, "phase": "pushoff", "speed": [0.5, 1.8], "angleDeg": [20, 55], "dirSpreadDeg": 60, "dirBiasZ": 1.0 },
+      "pebble":  { "base": 2, "phase": "pushoff", "speed": [0.2, 0.9], "angleDeg": [5, 30], "dirSpreadDeg": 70, "dirBiasZ": -1.0 },
+      "splash":  { "base": 60, "phase": "strike", "speed": [0.8, 2.2], "angleDeg": [25, 60], "dirSpreadDeg": 360, "dirBiasZ": 0.0 },
+      "flake":   { "base": 0 },
+      "why": "estimate from slow-motion footage norms: the toe flicks sand forward and up at push-off; a heel strike in mud throws a ring of drops; gravel stones get pushed back"
+    },
+    "quadruped": {
+      "loads": ["bantha", "dewback"],
+      "dust":    { "base": 1500, "phase": "strike", "speed": [0.3, 1.2], "angleDeg": [20, 70], "dirSpreadDeg": 360, "dirBiasZ": 0.3, "r0M": 0.15 },
+      "scatter": { "base": 1200, "phase": "pushoff", "speed": [0.5, 2.0], "angleDeg": [20, 50], "dirSpreadDeg": 90, "dirBiasZ": -0.5 },
+      "pebble":  { "base": 8, "phase": "strike", "speed": [0.3, 1.2], "angleDeg": [5, 30], "dirSpreadDeg": 360, "dirBiasZ": 0.0 },
+      "splash":  { "base": 250, "phase": "strike", "speed": [1.0, 3.0], "angleDeg": [20, 60], "dirSpreadDeg": 360, "dirBiasZ": 0.0 },
+      "flake":   { "base": 12, "phase": "strike", "speed": [0.2, 0.8], "angleDeg": [10, 45], "dirSpreadDeg": 360, "dirBiasZ": 0.0, "onlyIfCrustBreaks": true },
+      "why": "estimate: scaled from the walker by foot area and load"
+    },
+    "tread": {
+      "loads": ["sandcrawler"],
+      "perMetre": true,
+      "dust":    { "base": 3000, "speed": [0.5, 2.0], "angleDeg": [40, 85], "dirSpreadDeg": 60, "dirBiasZ": -1.0, "r0M": 0.6, "from": "the top of each tread run where it lifts off the ground" },
+      "scatter": { "base": 4000, "speed": [1.0, 3.0], "angleDeg": [30, 70], "dirSpreadDeg": 40, "dirBiasZ": -1.0, "from": "falling off the tread top: grains carried round" },
+      "pebble":  { "base": 20, "speed": [0.5, 2.0], "angleDeg": [10, 40], "dirSpreadDeg": 60, "dirBiasZ": -1.0 },
+      "splash":  { "base": 400, "speed": [1.0, 3.0], "angleDeg": [20, 60], "dirSpreadDeg": 90, "dirBiasZ": -1.0 },
+      "flake":   { "base": 30, "speed": [0.3, 1.0], "angleDeg": [10, 45], "dirSpreadDeg": 90, "dirBiasZ": -1.0, "onlyIfCrustBreaks": true },
+      "why": "estimate: tracked vehicles shed a curtain off the sprocket and a dust plume behind"
+    },
+    "hover": {
+      "loads": ["landspeeder", "skiff", "khetanna"],
+      "perSecond": true,
+      "dust":    { "base": 6000, "speedScale": 0.35, "angleDeg": [5, 35], "dirSpreadDeg": 360, "r0M": 0.3, "from": "the footprint ellipse on the ground, pushed outward radially plus 0.35 x craft velocity backward" },
+      "scatter": { "base": 3000, "speedScale": 0.25, "angleDeg": [5, 25], "dirSpreadDeg": 360, "from": "same, saltating sand" },
+      "heightFalloff": "emission x exp(-(hoverHeightM - 0.3) / 1.0); none above 4 m",
+      "speedGain": "emission x (0.3 + 0.7 * min(1, speed / 20 m/s)); a craft at rest still stirs a little",
+      "radialSpeedMs": [1.5, 4.0],
+      "why": "estimate. Upper bound: if repulsor lift were an air jet, actuator-disk downwash v = sqrt(m g / (2 rho A)) = 25 m/s for the X-34 over 8 m2 (a helicopter brown-out); the films show only a light trail, so repulsors are taken to move a little air: radial 1.5-4 m/s and a wake that follows the craft",
+      "flatten": "the hover stamp's flatten mask, laid each frame along the path: ripples smoothed by 50% where it passes"
+    }
+  },
+  "materialGates": {
+    "about": "Which kinds a material can throw at all (materials.<m>.emit gives the strength).",
+    "sand": ["dust", "scatter"],
+    "dune_sand": ["dust", "scatter"],
+    "gravel": ["dust", "scatter", "pebble"],
+    "hardpan": ["dust"],
+    "salt_crust": ["dust", "flake"],
+    "mud": ["splash"],
+    "rock": ["dust"]
+  }
+}
