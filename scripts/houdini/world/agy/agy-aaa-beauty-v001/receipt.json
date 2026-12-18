@@ -8,24 +8,25 @@
   },
   "stats": {
     "dressing_unique_assets": 44,
-    "dressing_total_instances": 50,
-    "rigged_cast_instances": 39,
+    "dressing_total_instances": 55,
+    "rigged_cast_instances": 46,
     "rigged_cast_catalog_used": 19,
-    "w001_aaa_beauty_v001_prims": 26922,
-    "w001_aaa_beauty_v001_layers": 314,
-    "districts_flat_prims": 32703,
-    "districts_flat_layers": 283,
-    "ne_cap_overlap_cells_patched": 6400
+    "w001_aaa_beauty_v001_prims": 26840,
+    "w001_aaa_beauty_v001_layers": 321,
+    "districts_flat_prims": 32738,
+    "districts_flat_layers": 288,
+    "ne_cap_overlap_cells_patched": 6400,
+    "bucket_restored_icons_wired": 8
   },
   "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 10 --alone --memory 16 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001 --samples 8",
   "files": {
     "build_aaa_beauty_stage.py": {
-      "bytes": 28048,
-      "sha256": "f8586fa9f6632ed35088816c8c06733fb9504f3dfc583ddef3d53a32ea10afd3"
+      "bytes": 29905,
+      "sha256": "99f054b68dcc346a07f94c4f76d328657a1044250bf5d4a763b78904d8c3d996"
     },
     "mos_eisley_dressing_instances.usda": {
-      "bytes": 27364,
-      "sha256": "d5e2b7db13f753b371e8a7ed786061b898131ba5ffe298582c1ae964c5a0c129"
+      "bytes": 30462,
+      "sha256": "0d1b89a8efa94d0bbb3a32091c7c26b63bd293848197c939bdbca06325e08a55"
     },
     "README.md": {
       "bytes": 3534,
@@ -36,12 +37,12 @@
       "sha256": "496a0b5b89328e1341d21d957137600abcad0a1618fb49714ba3a8e6c2de31ba"
     },
     "rigged_cast_overrides.usda": {
-      "bytes": 21484,
-      "sha256": "666c2b2d68ad7f4122e69395f7d99abcda6cc240a63718af21ed7b44b77ba957"
+      "bytes": 25632,
+      "sha256": "07f0c32763b5bea8807267f16e7d54bf24f087fca61b0d1a9daf3601a8739daa"
     },
     "stage_manifest.json": {
       "bytes": 2193,
-      "sha256": "ec6576f54f4968696071f159e7a5d99a30d12e09e2bbf0ff8112cd208a50a61d"
+      "sha256": "38d83b033cb8ee178f0a1d93e779d89dbf77f2e40a5bdd2f12f32f20476ad4c6"
     },
     "w001_aaa_beauty_districts_flat_v001.usda": {
       "bytes": 4871,

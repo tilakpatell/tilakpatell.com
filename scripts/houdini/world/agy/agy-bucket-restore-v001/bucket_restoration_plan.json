@@ -1,0 +1,215 @@
+{
+  "schema": "tatooine.bucket-restoration-plan.v1",
+  "audit_date": "2026-12-18",
+  "mandate": "Owner 18 Dec 18:55:00 UTC: There are models in the bucket that just need work and source images if they look off — remember they should be accurate.",
+  "buckets_audited": {
+    "tilak-assets": {
+      "source": "notes/assets-r2-2026-12-18/r2-01..05.tsv",
+      "total_objects": 88129,
+      "total_3d_models": 35616,
+      "tatooine_mos_eisley_4k": 236,
+      "bf2017_crew_files": 155,
+      "bf2017_level_tatooine_objects": 10245,
+      "tatooine_ultra_glb": 23
+    },
+    "bf2017-assets": {
+      "source": "live R2 ListObjectsV2 + full data.tsv (83,983 records, 15.1 MB)",
+      "root_folders": ["characters", "cooked", "data", "extract", "library", "reports", "site", "sites", "test", "web"],
+      "key_missing_confirmed_absent": [
+        "t16_skyhopper (0 hits in bf2017-assets & tilak-assets)",
+        "sarlacc_carkoon (only Felucia sarlacc_01_mesh & feluciabase_toothsarlacc_01)",
+        "khetanna_sail_barge (in tilak-assets via Sketchfab only, 0 in bf2017-assets)",
+        "desert_skiff (0 in bf2017-assets; tilak-assets surface/skiff.glb is Meshy)",
+        "lars_shmi_graves (0 hits)",
+        "mos_espa_grand_arena_bridge (0 hits)",
+        "ben_kenobi_home_amghar (0 in bf2017-assets; surface/benhut.glb is generic uncredited hut)",
+        "greater_krayt_skeleton (0 in bf2017-assets; surface/krayt.glb is NHM blue whale proxy)"
+      ]
+    }
+  },
+  "downloaded_source_images_dir": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify",
+  "downloaded_source_images": {
+    "tunisia_real_locations_wikimedia": [
+      "kenobi_hut_amghar_djerba_real.jpg",
+      "lars_homestead_chott_djerid_2010.jpg",
+      "lars_homestead_chott_djerid_2022.jpg",
+      "lars_courtyard_sidi_driss_matmata.jpg",
+      "tosche_station_sidi_jemour_djerba.jpg",
+      "mos_espa_ong_jemel_set_2022.jpg",
+      "slave_quarters_ksar_hadada.jpg",
+      "slave_quarters_medenine_ghorfas.jpg",
+      "slave_quarters_ksar_hadada_aerial.jpg",
+      "canyon_dune_turn_ong_jemel.jpg"
+    ],
+    "excluded_non_arch_photo": ["mos_espa_street_set_2022.jpg (tourist bamboo sign, do NOT use for architecture)"],
+    "official_databank_film_stills": [
+      "databank_escape_pod.jpg",
+      "databank_t16_skyhopper.jpg",
+      "databank_sarlacc.jpg",
+      "databank_x34_landspeeder.jpg",
+      "databank_r5d4.jpg",
+      "databank_r2d2.jpg",
+      "databank_sandcrawler.jpg",
+      "databank_mos_espa_arena.jpg",
+      "databank_sail_barge.jpg (post-ROTJ wreckage from The Mandalorian — great crater ref)",
+      "databank_desert_skiff.jpg",
+      "databank_moisture_vaporator.jpg",
+      "databank_tosche_station.jpg (BOBF Ch.2 interior bar frame; pair w/ Sidi Jemour for exterior)"
+    ]
+  },
+  "category_1_high_accuracy_bucket_restore": [
+    {
+      "id": "r5d4",
+      "replaces": "hero_models/r5d4.usd (WRONG Sketchfab model: r5-j2 black Imperial dome rendered mirror-chrome!)",
+      "bucket_source": "bf2017-assets: extract/models/characters/npc/droids/astromech/r5d4/r5d4_01_mesh.glb (964,956 B)",
+      "native_masters": "bf2017-assets: library/masters/characters/npc/droids/astromech/r5d4/",
+      "ref_image": "refs/canon-verify/databank_r5d4.jpg",
+      "canon_size_m": {"height": 0.97},
+      "restoration_steps": ["Convert GLB->USD Y-up ground minY=0", "Pull native sRGB/normal/ORM masters from library/", "Verify matte off-white/cream body + red vertical stripes + dark navy vents (NOT black R5-J2 or mirror chrome)"]
+    },
+    {
+      "id": "r2d2",
+      "replaces": "hero_models/r2d2.usd (faceted Sketchfab dome normals)",
+      "bucket_source": "bf2017-assets: extract/models/characters/npc/droids/astromech/r2d2/r2d2_01_mesh.glb (914,856 B)",
+      "ref_image": "refs/canon-verify/databank_r2d2.jpg",
+      "canon_size_m": {"height": 1.09},
+      "restoration_steps": ["Extract LOD0 + native library maps", "Smooth dome normals", "Scale exact 1.09 m", "Match brushed silver dome + cobalt blue panels"]
+    },
+    {
+      "id": "landspeeder_x34",
+      "replaces": "hero_models/landspeeder_x34.usd (Blender salmon-plastic fallback; failed KHR_texture_basisu)",
+      "bucket_source": "tilak-assets: models/galaxy/surface/landspeeder.ultra.glb (12.2 MB) OR bf2017-assets: extract/models/gameplay/vehicles/ground/x34/vehicle_ground_x34_mesh.glb (1.51 MB) + extract/models/characters/npc/vehicles/landspeeder/landspeeder_01/landspeeder_01_mesh.glb (1.36 MB)",
+      "ref_image": "refs/canon-verify/databank_x34_landspeeder.jpg",
+      "canon_size_m": {"length": 3.4, "width": 1.9, "height": 1.0},
+      "restoration_steps": ["Transcode KTX2/BasisU textures to PNG (or pull library/masters/ directly)", "Build clear curved bubble windscreen material", "Scale to 3.4 m L x 1.9 m W", "Match weathered dusty coral-rust paint, exposed grey chipped metal, louvered grille band"]
+    },
+    {
+      "id": "escape_pod",
+      "replaces": "hero_models/escape_pod.usd (flawed orange-stripe Meshy pod)",
+      "bucket_source": "tilak-assets / tatooine-assets: public/models/galaxy/surface/escapepod.glb (253,676 B, Sketchfab LarsH. CC-BY-4.0)",
+      "ref_image": "refs/canon-verify/databank_escape_pod.jpg",
+      "canon_size_m": {"length": 4.0, "aft_diameter": 2.6},
+      "restoration_steps": ["Inspect silhouette/UVs vs databank_escape_pod.jpg (4 large circular aft bells, NO orange belly stripe)", "Scale to 4.0 m L x 2.6 m aft dia", "Upgrade 1K/low textures to 4K weathered off-white/light-grey + charcoal re-entry scorch streaks & rust grime", "Optional tilt 15 deg, sink 0.6 m into dune sand"]
+    },
+    {
+      "id": "lars_garage_hatch",
+      "replaces": "LarsMoistureFarm/garage_standin (town/kit/anchor_garage/anchor_garage.usd 20x5x15 m town building!)",
+      "bucket_source": "bf2017-assets: extract/models/objects/architecture/tatooine/moseisley/garagehatch/garagehatch_01_mesh.glb (276,720 B) + extract/models/tobedeleted_tempintransition/objects/architecture/rebel/desert/larshomestead_01/{rollerdoor_01_door,rollerdoor_01_frame,hangarpipe_01}_mesh.glb + larshomesteaddoor* kit",
+      "ref_image": "refs/canon-verify/lars_homestead_chott_djerid_2010.jpg",
+      "canon_size_m": {"diameter": 6.0, "lip_height_max": 1.5},
+      "restoration_steps": ["Pull garagehatch_01 LOD0 + native maps", "Place flush/low at (8, -10) relative to entrance dome", "Remove anchor_garage.usd from LarsMoistureFarm"]
+    },
+    {
+      "id": "creatures_bf2017_pack",
+      "replaces": "static models/dewback (1.36 m, -32%!) & mismatched Sketchfab/Meshy proxies",
+      "bucket_source": "bf2017-assets: extract/models/characters/npc/creatures/{bantha/bantha_01/bantha_01_mesh.glb (4.01 MB), dewback/dewback_01/dewback_01_mesh.glb + saddle, eopie/eopie_01/eopie_01_mesh.glb + saddle, jawa/jawa_01/jawa_01_mesh.glb (1.01 MB), ronto/ronto_01/ronto_01_saddle_mesh.glb (1.55 MB)} + tilak-assets crew/*.glb & clips-{bantha,dewback,jawa,gonk,scurrier}.glb",
+      "canon_size_m": {"bantha_h": 2.5, "dewback_h": 2.0, "dewback_l": 5.8, "ronto_h": 4.5, "eopie_h": 2.0, "jawa_h": 1.0},
+      "restoration_steps": ["Use native BF2017 rigged crew GLBs + clips + library masters", "Normalize exact canon heights (±5%)"]
+    },
+    {
+      "id": "mos_eisley_cantina_dockingbay_town",
+      "replaces": "Meshy synthetic town proxies (eisleydome/arch/tower/dockingbay)",
+      "bucket_source": "tilak-assets: models/galaxy/bf2017/mos-eisley/ (59 buildings, 4K re-baked adobe sheets) + bf2017-assets: extract/models/objects/architecture/tatooine/moseisley/{cantina_01/, dockingbay_01/, ...} + dowagerqueen_01_mesh.glb (2.23 MB)",
+      "restoration_steps": ["Bind missing layer-2 sand maps (t_cantinasand_01_cs/nm check in bf2017-assets library/masters/objects/architecture/tatooine/moseisley/cantina_01/)", "Keep Docking Bay 94 >=50 m dia for 34.75 m Falcon"]
+    },
+    {
+      "id": "tatooine_cast_bf2017",
+      "replaces": "generic/unrigged proxies",
+      "bucket_source": "tilak-assets: models/galaxy/bf2017/crew/{anakin,anakin2,anakin3,bobafett,bossk,c3po,chewie,gamorreanguard,gonk,han,lando,landoskiff,leia,leiaboushh,luke,lukefarmboy,obiwan,obiwan2,obiwan3,probe,r5,sandtrooper,scurrier,treadwell}.ultra.glb + bf2017-assets: extract/models/characters/dark/d_heavy_orig/ (Sandtrooper skin)",
+      "canon_size_m": {"gamorreanguard_h": 1.8, "obiwan_h": 1.78, "anakin_h": 1.88, "gonk_h": 1.1, "treadwell_h": 1.0},
+      "restoration_steps": ["Pull native 2K/4K masters", "Verify gamorreanguard upright height=1.8 m (rigged manifest was 1.554 m)", "Fix gonk 1.73->1.1 m & treadwell 1.78->1.0 m"]
+    },
+    {
+      "id": "tusken_camp_bf2017_props",
+      "replaces": "generic rock/crate dressing",
+      "bucket_source": "bf2017-assets: extract/models/objects/props/objectsets/endor/tuskencamp_* (17 props incl. skullbantha, campfire, bone ornaments, hanging ropes, urns) + extract/models/gameplay/equipment/longrange/tuskencyclerrifle/",
+      "restoration_steps": ["Convert LOD0s to USD, pull native maps, dress Shmi & Needles Tusken camps"]
+    },
+    {
+      "id": "real_tunisia_photogrammetry_and_sketchfab_heroes",
+      "replaces": "synthetic buildings/rocks",
+      "bucket_source": "tilak-assets: models/tatooine/{espahouse.ultra.glb (REAL Mos Espa Tunisia scan!), boulder1/2, talus1/2, honeycomb, vaporator.ultra.glb (tegnemaskin CC-BY), sandcrawler.ultra.glb (tegnemaskin CC-BY)} + surface/{lambda.glb (LarsH.), sailbarge.glb (diecast scan), podracer.glb (tutan09), mos{arch,house,hut,tower}.ultra.glb (chuckcg), jabba.glb (Stym), salacious.glb, mousedroid.glb}",
+      "ref_image": "refs/canon-verify/mos_espa_ong_jemel_set_2022.jpg",
+      "restoration_steps": ["Rescale sandcrawler to 40x20x18 m (Databank), vaporator to 2.7 m at Lars (3.5 m max), khetanna to 30 m, podracer engines to 7.0 m"]
+    }
+  ],
+  "category_2_bucket_models_looking_off_needing_source_paired_repair": [
+    {
+      "id": "ben_kenobi_home",
+      "bucket_asset": "tatooine-assets: public/models/galaxy/surface/benhut.glb (406 KB, uncredited generic Tunisian hut)",
+      "issues": "Generic dome hut, NOT Amghar Mosque twin parallel barrel vaults; lacks lower west wing & rounded buttress.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\kenobi_hut_amghar_djerba_real.jpg",
+      "repair_plan": "Rebuild/img-to-3D strictly from kenobi_hut_amghar_djerba_real.jpg: 7.7x2.8x8 m main block, TWO smooth parallel barrel vaults to 3.7 m, 5x2.3x6 m west wing, rounded corner buttress, plain 1.0x1.9 m dark plank door, flaking whitewash w/ grey-brown splash."
+    },
+    {
+      "id": "lars_homestead_and_courtyard",
+      "bucket_asset": "tilak-assets: models/tatooine/{homestead.ultra.glb (9.0 m vs 5.5 m dome), courtyard.ultra.glb (22 m vs 16.5 m rim, 6 m vs 7.5 m deep)}",
+      "issues": "Meshy overscaled: dome +64% over 5.5 m; pit rim +33% over 16.5 m & too shallow.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\lars_homestead_chott_djerid_2010.jpg + lars_courtyard_sidi_driss_matmata.jpg",
+      "repair_plan": "Scale homestead dome to 5.5 m dia / 3.4-3.6 m H (7.0 m w/ arched porch); rescale courtyard rim to 16.5 m (floor 13.5 m, depth 7.5 m), add Sidi Driss 3.3 m whitewash lower band + yellow-ochre rock above + unrailed steps."
+    },
+    {
+      "id": "slave_quarters_ghorfas",
+      "bucket_asset": "town/kit/espa_cell_dome/espa_cell_dome.usd (single 6x4.5x6 m dome)",
+      "issues": "Missing stacked 2-3 storey barrel-vaulted ghorfa rhythm & narrow protruding exterior stone steps.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\slave_quarters_medenine_ghorfas.jpg + slave_quarters_ksar_hadada.jpg",
+      "repair_plan": "Build modular 30x7.5x10 m 3-storey barrel-vault row (3.0 m pitch, 2.6 m storey height, arched plank doors, unrailed stone steps, warm sand-ochre clay plaster flaking to rubble)."
+    },
+    {
+      "id": "mos_espa_grand_arena_bridge",
+      "bucket_asset": "NONE in bucket (arena.glb is Geonosis arena, NOT Mos Espa!)",
+      "issues": "Existing Meshy gantry (27.6 m outer) is way too narrow (~12-15 m clear) & uses steel truss + hanging banners instead of TPM smooth domed concrete twin towers + massive solid concrete span + domed Starters' Box.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_mos_espa_arena.jpg",
+      "repair_plan": "Remodel/re-generate directly from databank_mos_espa_arena.jpg: 70 m clear track span (82 m outer), 12 m clear height, smooth domed sandstone-concrete end towers w/ rounded buttresses, central bronze/tent-domed Starters' Box."
+    },
+    {
+      "id": "tosche_station_exterior",
+      "bucket_asset": "NONE for exterior in bucket (tosche_main/tosche_reactor are Meshy v001; pylon was Earth utility tower)",
+      "issues": "Flawed pylon looked like Earth high-voltage electric utility tower; exterior must match whitewashed battered Sidi Jemour coastal masonry + GX-8 cooling masts.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\tosche_station_sidi_jemour_djerba.jpg + databank_moisture_vaporator.jpg",
+      "repair_plan": "Style tosche_main after Sidi Jemour battered whitewashed cubic masonry; replace 4 Earth power pylons with 12 m GX-8 stacked-flange cooling condenser masts + underground conduit hatches."
+    },
+    {
+      "id": "desert_skiff",
+      "bucket_asset": "tatooine-assets: public/models/galaxy/surface/skiff.glb (Meshy) vs models/bantha_ii_skiff (9.5 m)",
+      "issues": "Check hull olive-bronze matte weathering, tubular guardrails, starboard plank & stern rudder vanes.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_desert_skiff.jpg",
+      "repair_plan": "Upgrade textures/materials on bantha_ii_skiff (9.5x3.3 m) to matte weathered olive-bronze hull w/ blast scorch & crisp side rails matching ROTJ still."
+    },
+    {
+      "id": "sail_barge_khetanna",
+      "bucket_asset": "tatooine-assets: public/models/galaxy/surface/sailbarge.glb (diecast scan, CC-BY-NC-4.0)",
+      "issues": "Diecast scan needs full PBR roughness/rust breakup, tattered crimson-ochre sails, window shutters & 30 m scale check.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_sail_barge.jpg",
+      "repair_plan": "Keep khetanna at 30.0 m L; re-bake weathered bronze/brown hull panels & tattered sail cloth PBR maps (note databank image shows wreckage — reference frame ribs/sail color only)."
+    },
+    {
+      "id": "sarlacc_carkoon",
+      "bucket_asset": "bf2017-assets has Felucia sarlacc only (wrong planet species)",
+      "issues": "Carkoon sand pit needs deep natural depression, wet purplish-pink maw, asymmetric spear teeth, SE beak & longer 3-5 m ridged tan-brown tentacles sprawling up slope.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_sarlacc.jpg",
+      "repair_plan": "Sink carkoon_rib_beak seamlessly into 22 m x 6 m DEM pit (eliminate cake-disc edge); extend 8 ridged tentacles up 32 deg slope."
+    },
+    {
+      "id": "sandcrawler",
+      "bucket_asset": "tilak-assets: models/tatooine/sandcrawler.ultra.glb (tegnemaskin CC-BY-4.0, 36 m) + models/bf_sandcrawler (40x20x18 m)",
+      "issues": "tegnemaskin 877K multi-part mesh stalled decimation; verify oxidized dark rust-brown plating & twin dual-track bogies.",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_sandcrawler.jpg",
+      "repair_plan": "Bake 4K iron-oxide rust/dust maps matching Mandalorian/ANH still; lock bounds to 40x20x18 m (Databank)."
+    },
+    {
+      "id": "t16_skyhopper",
+      "bucket_asset": "NONE in either bucket",
+      "issues": "Must rebuild from Colin Cantwell model (NOT jet-canopy/twin-cannon plate).",
+      "paired_source_image": "C:\\Users\\tilak\\tatooine-master\\refs\\canon-verify\\databank_t16_skyhopper.jpg",
+      "repair_plan": "Image-to-3D / hard-surface rebuild strictly matching databank_t16_skyhopper.jpg: 10.4 m H x 5.2 m L, razor-thin 120 deg inverted-Y tri-wings, narrow pyramidal slit cockpit, single ventral pneumatic cannon, red-orange dorsal tip."
+    },
+    {
+      "id": "krayt_skeleton",
+      "bucket_asset": "surface/krayt.glb (NHM blue whale proxy) + tatooine/krayt.ultra.glb (46 m Meshy)",
+      "issues": "Blue whale lacks reptilian krayt skull/curved jaws/horns; Meshy cut is 46 m (+53% vs 30 m ANH frame).",
+      "paired_source_image": "refs/ground/ (Tunisia Gour Beni Mzab) — fetch ANH skeleton still separately if needed",
+      "repair_plan": "Keep krayt at 30 m length, swap/sculpt bleached reptilian ribs & long vertebrae curve partially buried 1.2 m in sand."
+    }
+  ]
+}

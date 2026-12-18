@@ -396,24 +396,24 @@ def "World"
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
                 }
 
-                def Xform "old_military_crate_02" (
+                def Xform "impcrate_restored_02" (
                     "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
-                    prepend references = @C:/Users/tilak/tatooine-master/town/props/old_military_crate/old_military_crate.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@
                 )
                 {
                     float xformOp:rotateY = -25
-                    double3 xformOp:translate = (143.6, -0.015, 95.7)
-                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                    double3 xformOp:translate = (143.6, -0.014999999999999944, 95.7)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
 
-                def Xform "ammo_box_03" (
+                def Xform "rustycrate_restored_03" (
                     "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
-                    prepend references = @C:/Users/tilak/tatooine-master/town/props/ammo_box/ammo_box.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@
                 )
                 {
                     float xformOp:rotateY = 12
-                    double3 xformOp:translate = (144.3, -0.015, 96)
-                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                    double3 xformOp:translate = (144.3, -0.014999999999999972, 96)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
 
                 def Xform "metal_jerrycan_04" (
@@ -526,13 +526,58 @@ def "World"
                     uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
                 }
 
-                def Xform "mid_crate_dark_01" (
-                    prepend references = @C:/Users/tilak/tatooine-master/town/props/old_military_crate/old_military_crate.usd@
+                def Xform "curb_courier_speeder" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/moseisley_courier_speeder.usd@
+                )
+                {
+                    float xformOp:rotateY = 84
+                    double3 xformOp:translate = (137.4, 0.22, 95.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "curb_landspeeder_x34" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/landspeeder_x34_bf2017.usd@
+                )
+                {
+                    float xformOp:rotateY = 96
+                    double3 xformOp:translate = (142.8, 0.22, 87.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "restored_rustycrate_01" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@
                 )
                 {
                     float xformOp:rotateY = 14
-                    double3 xformOp:translate = (141.2, -0.015, 95.3)
-                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                    double3 xformOp:translate = (141.2, -0.014999999999999972, 95.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "restored_impcrate_01" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@
+                )
+                {
+                    float xformOp:rotateY = -18
+                    double3 xformOp:translate = (143.8, -0.014999999999999944, 95.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "restored_impcrate_02" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@
+                )
+                {
+                    float xformOp:rotateY = 28
+                    double3 xformOp:translate = (133.7, -0.014999999999999944, 86.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "restored_rustycrate_02" (
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@
+                )
+                {
+                    float xformOp:rotateY = -32
+                    double3 xformOp:translate = (134.5, -0.014999999999999972, 87.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
 
                 def Xform "mid_barrel_cluster_01" (

@@ -131,27 +131,47 @@ def "World"
                     uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
 
-                def Xform "c3po_street" (
-                    "C-3PO walking with R2-D2"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
+                def Xform "r5d4_sale" (
+                    "BF2017 R5-D4 droid"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/r5d4.usd@
+                )
+                {
+                    float xformOp:rotateY = 110
+                    double3 xformOp:translate = (136.4, 0, 88.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "gonk_street" (
+                    "BF2017 15j Gonk power droid"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/gonk_bf2017.usd@
+                )
+                {
+                    float xformOp:rotateY = 42
+                    double3 xformOp:translate = (133.2, 0, 87.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "protocoldroid_street" (
+                    "BF2017 248j protocol droid"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/protocoldroid_bf2017.usd@
                 )
                 {
                     float xformOp:rotateY = 115
                     double3 xformOp:translate = (133.4, 0, 89.7)
-                    uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
             }
 
             def Scope "imperial_patrol_midground"
             {
-                def Xform "sandtrooper_lead" (
-                    "3/4 facing townsfolk"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/stormtrooper_patrol.usd@
+                def Xform "sandtrooper_squadleader" (
+                    "ANH orange pauldron squad leader"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/sandtrooper_squadleader_rigged.usd@
                 )
                 {
                     float xformOp:rotateY = 115
                     double3 xformOp:translate = (140.5, 0, 92.8)
-                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
                 }
 
                 def Xform "sandtrooper_wing" (
@@ -255,13 +275,23 @@ def "World"
             }
 
             def Xform "c3po_courtyard" (
-                "C-3PO scaled to 1.75 m"
+                "C-3PO"
                 prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
             )
             {
                 float xformOp:rotateY = -45
                 double3 xformOp:translate = (-107537.9, -97.66, -75856.6)
                 uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "protocoldroid_espa" (
+                "BF2017 protocol droid"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/protocoldroid_bf2017.usd@
+            )
+            {
+                float xformOp:rotateY = -35
+                double3 xformOp:translate = (-107536.6, -97.66, -75857.4)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "r2d2_courtyard" (
@@ -274,6 +304,26 @@ def "World"
                 uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
+            def Xform "gonk_espa" (
+                "BF2017 Gonk droid"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/gonk_bf2017.usd@
+            )
+            {
+                float xformOp:rotateY = 18
+                double3 xformOp:translate = (-107542, -97.66, -75855.2)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "r5d4_espa" (
+                "BF2017 R5-D4 droid"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/r5d4.usd@
+            )
+            {
+                float xformOp:rotateY = 50
+                double3 xformOp:translate = (-107541.5, -97.66, -75856.7)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
             def Xform "eopie_market" (
                 "tethered Eopie"
                 prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/eopie.usd@
@@ -281,7 +331,7 @@ def "World"
             {
                 float xformOp:rotateY = -110
                 double3 xformOp:translate = (-107532.5, -97.66, -75853.5)
-                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "townsfolk_neighbor_b" (
@@ -314,7 +364,7 @@ def "World"
             {
                 float xformOp:rotateY = 165
                 double3 xformOp:translate = (-34586.5, 73.324, -51500.5)
-                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "gamorrean_gate_e" (
@@ -324,7 +374,7 @@ def "World"
             {
                 float xformOp:rotateY = -165
                 double3 xformOp:translate = (-34578, 73.324, -51500.5)
-                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "jabba_dais_preview" (
@@ -419,8 +469,28 @@ def "World"
                 uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
+            def Xform "r5d4_lineup" (
+                "BF2017 R5-D4 bad motivator lineup"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/r5d4.usd@
+            )
+            {
+                float xformOp:rotateY = 28
+                double3 xformOp:translate = (-17363.2, 123.4535, 47354.8)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "gonk_lineup" (
+                "BF2017 Gonk droid"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-bucket-restore-v001/restored_usds/gonk_bf2017.usd@
+            )
+            {
+                float xformOp:rotateY = -65
+                double3 xformOp:translate = (-17360.4, 123.4535, 47353.3)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
             def Xform "c3po_lineup" (
-                "C-3PO scaled 1.75 m"
+                "C-3PO"
                 prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
             )
             {
@@ -436,7 +506,7 @@ def "World"
             {
                 float xformOp:rotateY = -80
                 double3 xformOp:translate = (-17356, 123.4535, 47345)
-                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
         }
 
@@ -459,7 +529,7 @@ def "World"
             {
                 float xformOp:rotateY = 95
                 double3 xformOp:translate = (-115401.2, 65.92, -30432.5)
-                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "r2d2_visitor" (
