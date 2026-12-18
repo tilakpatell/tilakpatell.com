@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { houseShader } from '../house';
-import { BURLEY_FROM, ENV_DIFFUSE_FROM, FILL, FINISH, SHADE_FROM, SPECULAR_FROM, discRough, finishShader, shadeLight, teachFinish } from './finish';
+import { BURLEY_FROM, ENV_DIFFUSE_FROM, FILL, FINISH, SHADE_FROM, SPEC_AA, SPECULAR_FROM, discRough, finishShader, shadeLight, teachFinish } from './finish';
+import { specularAAValue } from '../surface/compose.js';
 import { keyRoughness } from '../../light/realStar.js';
 
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -12,7 +13,7 @@ describe('finishShader', () => {
     const housed = houseShader(physical(), { fog: false });
     expect(housed.fragmentShader).toContain(SHADE_FROM);
     const out = finishShader(housed);
-    expect(out.swapped).toEqual({ burley: true, glint: true, f90: true, ao: true, shade: true, traced: true, reflected: true, envDiffuse: true });
+    expect(out.swapped).toEqual({ burley: true, glint: true, f90: true, aa: true, ao: true, shade: true, traced: true, reflected: true, envDiffuse: true });
     expect(THREE.ShaderChunk.lights_fragment_maps).toContain(ENV_DIFFUSE_FROM);
     expect(out.fragmentShader).toContain('getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse');
     expect(out.fragmentShader).toContain('slEclipse( geometryPosition )');
@@ -53,6 +54,34 @@ describe('finishShader', () => {
     expect(discRough(0.1, 0)).toBeCloseTo(0.1, 12);
     expect(discRough(0.05, 0.25)).toBeGreaterThan(0.3);
   });
+  it('widens the roughness by the shaded normal’s turn and the normal map’s mip, after three’s own, under a switch', () => {
+    const { fragmentShader: fs } = finishShader(physical());
+    const at = fs.indexOf('vec3 slDu = dFdx( normal );');
+    // (after three's roughness, its floor and its geometry's term, before any light reads it)
+    expect(at).toBeGreaterThan(fs.indexOf('material.roughness += geometryRoughness;'));
+    expect(at).toBeLessThan(fs.indexOf('#include <lights_fragment_begin>') === -1 ? fs.indexOf('getIBLRadiance( geometryViewDir') : fs.indexOf('#include <lights_fragment_begin>'));
+    expect(fs).toContain(`min( ${(2 * SPEC_AA.sigma2).toFixed(8)} * ( dot( slDu, slDu ) + dot( slDv, slDv ) ), ${SPEC_AA.kappa.toFixed(4)} )`);
+    expect(fs).toContain('textureLod( normalMap, vNormalMapUv, 0.0 )');
+    expect(fs).toContain('mix( material.roughness, sqrt( sqrt( saturate( slA2 * slA2 + slKernel ) ) ), uSlSpecAA )');
+    expect(fs).toContain('uniform float uSlSpecAA;');
+    expect(FINISH.uSlSpecAA.value).toBe(1);
+    // (a Phong or Lambert material has no roughness to widen)
+    expect(finishShader({ vertexShader: THREE.ShaderLib.phong.vertexShader, fragmentShader: THREE.ShaderLib.phong.fragmentShader }).swapped.aa).toBe(false);
+  });
+  it('is Tokuyoshi and Kaplanyan’s kernel, the sum compose.js’s specularAAValue does as numbers', () => {
+    expect(SPEC_AA.sigma2).toBeCloseTo(0.15915494, 8);
+    expect(SPEC_AA.kappa).toBe(0.18);
+    const aa = (r, g2) => specularAAValue(r, g2, { variance: SPEC_AA.sigma2, threshold: SPEC_AA.kappa, floor: 0 });
+    // (a flat face keeps its roughness; a polished one turning by a tenth of a radian a pixel goes satin; the clamp
+    // holds a silhouette's turn under κ, so a polished edge is never matt)
+    expect(aa(0.3, 0)).toBeCloseTo(0.3, 12);
+    expect(aa(0.1, 0.02)).toBeGreaterThan(0.25);
+    expect(aa(0.1, 0.02)).toBeLessThan(0.3);
+    expect(aa(0.1, 100)).toBeCloseTo(SPEC_AA.kappa ** 0.25, 3);
+    expect(aa(0.1, 100)).toBeLessThan(0.66);
+    // (a rough face hardly moves)
+    expect(aa(0.8, 0.02) - 0.8).toBeLessThan(0.01);
+  });
   it('leaves a shader without the material lines as it was', () => {
     const plain = { vertexShader: 'void main() {}', fragmentShader: 'void main() {}' };
     const out = finishShader(plain);
@@ -60,7 +89,7 @@ describe('finishShader', () => {
     expect(Object.values(out.swapped).some(Boolean)).toBe(false);
   });
   it('without the house look, keeps all but the shade', () => {
-    expect(finishShader(physical()).swapped).toEqual({ burley: true, glint: true, f90: true, ao: true, shade: false, traced: true, reflected: true, envDiffuse: true });
+    expect(finishShader(physical()).swapped).toEqual({ burley: true, glint: true, f90: true, aa: true, ao: true, shade: false, traced: true, reflected: true, envDiffuse: true });
   });
 });
 
@@ -201,13 +230,13 @@ describe('parts of the finish, for a material that wants only some (the galaxy�
   it('makes only the swaps asked for: the traced eclipse alone, nothing of the look', () => {
     const all = finishShader(physical());
     const traced = finishShader(physical(), THREE.ShaderChunk, { parts: ['traced'] });
-    expect(traced.swapped).toEqual({ burley: false, glint: false, f90: false, ao: false, shade: false, traced: true, reflected: false, envDiffuse: false });
+    expect(traced.swapped).toEqual({ burley: false, glint: false, f90: false, aa: false, ao: false, shade: false, traced: true, reflected: false, envDiffuse: false });
     expect(traced.fragmentShader).toContain('slEclipse( geometryPosition )');
     expect(traced.fragmentShader).not.toContain('slBurley( slNV');
     // (nor the glint's disc: a part of its own, `glint`, asked for or not)
     expect(traced.fragmentShader).not.toContain('slDiscRough( material.roughness, slDisc )');
     const glint = finishShader(physical(), THREE.ShaderChunk, { parts: ['glint'] });
-    expect(glint.swapped).toEqual({ burley: false, glint: true, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false });
+    expect(glint.swapped).toEqual({ burley: false, glint: true, f90: false, aa: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false });
     expect(glint.fragmentShader).toContain('slDisc = ( uSlTrace.x > 0.0');
     expect(glint.fragmentShader).not.toContain('slEclipse( geometryPosition )');
     // (no parts given: every swap, the shader as it was)
