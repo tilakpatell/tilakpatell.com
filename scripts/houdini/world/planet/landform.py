@@ -37,7 +37,7 @@ COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 
               L2  faceN 262144  (about 31.35 m)   tile 128 cells, apron 48, blend 8
             (recipe areas.levels.tiles). A window below fineBelowM (100 m) reads L2, any other reads L1.
   tiles     tile (ti, tj) of a face owns the core i in [ti*T, (ti+1)*T), j in [tj*T, (tj+1)*T) and is made on the
-            core plus its apron (P cells each side): its fill, D8, drained area, channels, floors and least runs
+            core plus its apron (P cells each side): its fill, routing, drained area, channels, floors and least runs
             (jump flooding) see that padded grid and nothing else. L1 tiles stand on the 2 km map (map v002, read
             by sample_map and grid_field, every face near a cube edge blended over MAP_EDGE_CELLS, since the map's
             faces disagree at their borders) and the area weights; an L2 tile on L1 read by this same rule at
@@ -47,14 +47,15 @@ COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 
             tent_x * tent_y: tent_x rises linearly from 0 at ti*T - 0.5 - B to 1 at ti*T - 0.5 + B and falls back
             to 0 over the same band about (ti+1)*T - 0.5 (likewise in y); the values are divided by the weights'
             sum. Inside a tile the sample is read at row fy - (tj*T - P), column fx - (ti*T - P): hs, top, E, U, Ug,
-            off, offg and h as cubic B-splines (stored prefiltered: scipy.ndimage.spline_filter, order 3, mode
-            nearest; read by map_coordinates order 3, prefilter off), every other field bilinear; off and offg are
-            clipped at 0 after blending. A point is read on every face whose chart, run past the face's edge
-            (s = atan(d.u / d.n) 4/pi, beyond 1 off the face), puts it within B of that face: a face-edge tile's
-            tent falls to 0 a band B past the edge, over the next face, whose ground its apron already holds, so
+            off, offg, offm, offgm and h as cubic B-splines (stored prefiltered: scipy.ndimage.spline_filter, order
+            3, mode nearest; read by map_coordinates order 3, prefilter off), every other field bilinear; off, offg,
+            offm and offgm are clipped at 0 after blending. A point is read on every face whose chart, run past the
+            face's edge (s = atan(d.u / d.n) 4/pi, beyond 1 off the face), puts it within B of that face: a face-edge
+            tile's tent falls to 0 a band B past the edge, over the next face, whose ground its apron already holds, so
             a level blends across a cube edge (and corner) as across any tile edge and never steps there.
   fields    hs soft ground (m), top the plateau, tilt the beds' tilt, relief, cfloor the chott's floor, E the
             ranges' envelope, U / Ug the runs (m of the column's W), off / offg the run above the wall's foot,
+            offm / offgm the least run above any channel's floor (continuous, where off jumps between sources),
             fx..fz / gx..gz the way to the source and wx..wz to the nearest wadi line (m, 3D on the tangent
             plane), wla / la log10 of drained area (m2), fan the fans' fill, interdune, h the level's own picture.
   warp      a window reads every field at warp_dirs(dirs, cell): octaves of noise from areas.warp.fromM down to
@@ -66,19 +67,24 @@ COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 
 The recipes:
   bedded rock (jundland, mesas, canyons): the land lane's method (scripts/houdini/tatooine/layout.py): a column
       of beds, hard cliff formers over soft slope formers, the run W(z) a wall needs to climb to height z.
-      Channels by D8 from a head area; floors the filled ground less a depth growing with the drained area, never
-      rising downstream and never below the plain the channel leaves by; the plain beside the rock is a floor
+      Channels from a head area by least-cost routing (r.watershed's A*: a priority flood keyed by the unfilled
+      ground, so water leaves a hollow over its spill and no channel ends in a pit), each going on downstream while
+      in rock; floors the filled ground less a depth growing with the drained area, never rising downstream, never
+      below the plain the channel leaves by and never above the ground; the plain beside the rock is a floor
       too. Every point stands where the column lets a wall climb from the floor of least run:
           U = W(floor + pediment) + stretch * max(d - half - retreat, 0)
-      d the distance from the channel's smoothed and swung line, half its floor's half width and retreat how far
+      d the distance from the channel's smoothed and swung line (measured partly along and across the rock's two
+      joint sets, so walls run straight and rims turn square corners), half its floor's half width and retreat how far
       its walls have gone back, both growing downstream with the drained area (canyons widen downstream; a
       mesa country's valleys open into wide floors and leave mesas and buttes between them), the retreat ragged
       along the wall. The plateau is stripped to the upper caprock (flat caprock tops), the surface is
-      min(Winv(U - bite), plateau), hard beds stand as cliffs over soft slopes and talus. The rock's edge is a
-      smooth front (the distance into the rock from where its ragged weight passes one half), not the staircase
-      of the plain's samples. L2 draws L1's channels again at its own cell (their lines, as deep as L1 had them)
-      with the channels below L1's head (tributaries, alcoves, the badlands' gullies), none deeper than the L1
-      floor beside it: a canyon narrower than an L1 cell is never read between L1's samples, which made blocks.
+      min(Winv(U - bite - gullies), plateau), the bite and the gullies (run taken out of U, read at the rim
+      up-slope) gated by and never more than offm, so never below a floor and continuous; hard beds stand as
+      cliffs over soft slopes and talus. The rock's edge is a smooth front (the distance into the rock from where
+      its ragged weight passes one half), not the staircase of the plain's samples. L2 draws L1's channels again
+      at its own cell (their lines, as deep as L1 had them) with the channels below L1's head (tributaries,
+      alcoves, the badlands' gullies), none deeper than the L1 floor beside it: a canyon narrower than an L1 cell
+      is never read between L1's samples, which made blocks.
   ranges: the same carving with a column of hard and soft bands at 30 to 60 degrees under an envelope that
       raises the 2 km map's swells by the Panamint's 1 to 3 km: dendritic V valleys, sharp ridges, triangular
       facets at the front, valley floors coming out at the plain.
@@ -755,6 +761,75 @@ def drain(h, cell):
 
 
 @njit(cache=True)
+def _least_cost(h, nbr, outlet):
+    """Least-cost routing (the A* search of r.watershed, Metz et al. 2011): a priority flood from the outlets keyed
+    by each cell's own height, unfilled, every cell draining to the cell the flood reached it from. A hollow is
+    left by the way the flood came in (its floor's network converges on its bottom, then leaves over its spill)
+    with no filled flat, so no straight radial lines and no channel broken at a hollow. Returns the receivers and
+    the order from upstream (the reverse of the flood's)."""
+    n = h.shape[0]
+    rec = np.full(n, -1, np.int64)
+    seen = np.zeros(n, dtype=np.bool_)
+    pops = np.empty(n, np.int64)
+    heap = [(h[0], np.int64(0), np.int64(0))]
+    heap.pop()
+    cnt = np.int64(0)
+    for c in range(n):
+        if outlet[c]:
+            heapq.heappush(heap, (h[c], cnt, np.int64(c)))
+            cnt += 1
+            seen[c] = True
+    k = 0
+    while len(heap) > 0:
+        _, _, c = heapq.heappop(heap)
+        pops[k] = c
+        k += 1
+        for j in range(8):
+            m = nbr[c, j]
+            if m < 0 or seen[m]:
+                continue
+            seen[m] = True
+            rec[m] = c
+            heapq.heappush(heap, (h[m], cnt, m))
+            cnt += 1
+    return rec, pops[:k][::-1].copy()
+
+
+@njit(cache=True)
+def _accumulate(rec, order, a):
+    A = np.full(rec.shape[0], a)
+    for q in order:
+        r = rec[q]
+        if r >= 0:
+            A[r] += A[q]
+    return A
+
+
+@njit(cache=True)
+def _onward(chan, rec, order, keep):
+    """Channels carried on downstream: a channel's receiver is a channel while it lies where `keep`."""
+    out = chan.copy()
+    for q in order:
+        r = rec[q]
+        if out[q] and r >= 0 and keep[r]:
+            out[r] = True
+    return out
+
+
+def route(h, cell):
+    """drain's fields for the carvings: the filled heights (the floors' datum, as drain), and the drained area,
+    receivers and order by least-cost routing on the unfilled ground (_least_cost): every channel goes on
+    downstream to the grid's edge or out of the rock, so none ends in a pit."""
+    H, W = h.shape
+    nbr, _, edge, _ = graph(H, W, cell)
+    hv = h.ravel().astype(np.float64)
+    hf = _fill_jitter(hv.astype(np.float32), nbr, np.float32(1e-3), edge, W)
+    rec, order = _least_cost(hv, nbr, edge)
+    A = _accumulate(rec, order, float(cell) * float(cell))
+    return hf.reshape(H, W).astype(np.float64), A.reshape(H, W), rec, order
+
+
+@njit(cache=True)
 def _down(floor, rec, order, chan):
     for q in order:
         if not chan[q]:
@@ -861,7 +936,7 @@ def _wz(z, Wt, ctop, Wtot):
 
 
 @njit(parallel=True, cache=True)
-def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, cell, step, Wt, ctop, Wtot):
+def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, jy, jx, jk, cell, step, Wt, ctop, Wtot):
     H, W = U.shape
     for j in prange(H):
         for i in range(W):
@@ -869,6 +944,9 @@ def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, ce
             bo = O[j, i]
             by = sy[j, i]
             bx = sx[j, i]
+            cy = jy[j, i]
+            cx = jx[j, i]
+            k = jk[j, i]
             for dj in (-step, 0, step):
                 jj = j + dj
                 if jj < 0 or jj >= H:
@@ -883,7 +961,13 @@ def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, ce
                     x = sx[jj, ii]
                     if y == by and x == bx:
                         continue
-                    dd = cell * math.hypot(j - py[y, x], i - px[y, x]) - half[y, x]
+                    ey = j - py[y, x]
+                    ex = i - px[y, x]
+                    de = math.hypot(ey, ex)
+                    a = abs(ey * cy + ex * cx)
+                    b = abs(ex * cy - ey * cx)
+                    dq = a if a > b else b
+                    dd = cell * (de + k * (dq - de)) - half[y, x]
                     if dd < 0.0:
                         dd = 0.0
                     ret = rs[y, x] * rag[j, i]
@@ -917,19 +1001,23 @@ def _steps(H, W):
     return out + [2, 1]
 
 
-def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm):
+def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm, joint=None):
     """For each sample the least, over the sources, of W(floor + pediment) + stretch * max(d - half - retreat, 0)
     (jump flooding): the land lane's 'runs'. Returns U, the run above the foot (off) and the source's row and
-    column."""
+    column. colm None: a flat column (W = 0), so U is the least run above any source's floor (offm)."""
     H, W = src.shape
     sy = np.where(src, np.arange(H)[:, None], -1).astype(np.int64)
     sx = np.where(src, np.arange(W)[None, :], -1).astype(np.int64)
-    U = np.where(src, colm.W(np.where(src, zt, 0.0)), 1e12)
+    flat = colm is None
+    Wt, ctop, Wtot = (np.zeros(2), 1e9, 0.0) if flat else (colm.Wt, colm.top, colm.Wtot)
+    U = np.where(src, 0.0 if flat else colm.W(np.where(src, zt, 0.0)), 1e12)
     O = np.zeros((H, W))
     sy2, sx2, U2, O2 = sy.copy(), sx.copy(), U.copy(), O.copy()
-    args = [np.ascontiguousarray(a, np.float64) for a in (zt, half, rs, rag, erod, np.broadcast_to(tp, (H, W)), py, px)]
+    jy, jx, jk = joint if joint is not None else (np.ones((H, W)), np.zeros((H, W)), np.zeros((H, W)))
+    args = [np.ascontiguousarray(a, np.float64) for a in (zt, half, rs, rag, erod, np.broadcast_to(tp, (H, W)), py, px,
+                                                          jy, jx, jk)]
     for st in _steps(H, W):
-        _jfa(sy, sx, U, O, sy2, sx2, U2, O2, *args, float(cell), st, colm.Wt, colm.top, colm.Wtot)
+        _jfa(sy, sx, U, O, sy2, sx2, U2, O2, *args, float(cell), st, Wt, ctop, Wtot)
         sy, sy2, sx, sx2, U, U2, O, O2 = sy2, sy, sx2, sx, U2, U, O2, O
     return U, O, sy, sx
 
@@ -1073,16 +1161,22 @@ def front_of(q, cell, ax3):
 
 
 def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, exitmask, pfloor, a0lev, seed, R, rc,
-          floor_min=None, swing=1.0, front=None, A_depth=None, lines=False):
+          floor_min=None, swing=1.0, front=None, A_depth=None, lines=False, jointed=False, ground=None):
     """Channels, their floors and the least run to them, with the plain samples (plain_src) as floors too, or the
     plain beside a smooth front (front: front_of's distance and way): U there is W(plain + tilt) + stretch * the
     distance into the rock. A floor is the filled ground less depth(A), never rising downstream, never below the
     plain its water leaves by (exitmask, pfloor) nor below floor_min. Returns U, off and the way to the source
     (foot). A_depth: the drained area the depth and widths grow by (default A; L2 passes L1's beside its lines).
-    lines: also the way to the nearest channel line and its drained area (line, lla), which L2 draws again."""
+    lines: also the way to the nearest channel line and its drained area (line, lla), which L2 draws again.
+    Also offm: the least run above any source's floor (no column), continuous where off jumps between sources.
+    ground: the unfilled ground (L2 passes L1's); a floor is cut from it where the fill stands higher, since a
+    fill's level is set by a spill that may lie past one tile's apron and not its neighbour's (their floors
+    parted by up to 10 m and drew the tile's edge across a mesa)."""
     H, W = A.shape
     Ar = np.maximum(A if A_depth is None else A_depth, 1.0) / P["a0"]
     depth = np.minimum(P["d0"] * Ar ** P["dexp"], P["cap"]) * ss(rc["headTaper"][0], rc["headTaper"][1], A / a0lev)
+    if ground is not None:
+        hf = np.minimum(hf, ground)
     floor = np.where(chan, hf - depth, np.inf)
     fmin = _exit_level(order, rec, exitmask.ravel(), pfloor.ravel().astype(np.float64)).reshape(H, W)
     floor = np.where(chan, np.maximum(floor, fmin), floor)
@@ -1091,6 +1185,8 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
     floor = fl.reshape(H, W)
     if floor_min is not None:
         floor = np.where(chan, np.maximum(floor, floor_min), floor)
+    # a channel's floor never stands above the ground it runs on (no raised lines)
+    floor = np.where(chan, np.minimum(floor, hf), floor)
     src = chan | plain_src
     zt = np.where(chan, floor, pfloor) + tilt
     Arc = np.maximum(Ar, 1.0)
@@ -1106,7 +1202,9 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
     erod = stretch_of(dd, P, rc, seed, R, (H, W))
     tp = np.tan(np.radians(P["ped"]))
     py, px = line_pos(chan, A, rec, dirs, cell, rc, seed + 7, R, swing)
-    U, O, sy, sx = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, colm)
+    jt = joints(dirs, ax3, rc, seed, R) if jointed else None
+    U, O, sy, sx = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, colm, jt)
+    offm = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, None, jt)[0]
     foot = foot_vector(py, px, sy, sx, cell, ax3)
     out = dict(chan=chan, floor=floor)
     if lines:
@@ -1123,37 +1221,73 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
         better = Uf < U
         U, O = np.where(better, Uf, U), np.where(better, run, O)
         foot = np.where(better[..., None], -np.maximum(sd, 0.0)[..., None] * g3, foot)
-    out.update(U=U, off=O, foot=foot)
+        offm = np.minimum(offm, run)
+    out.update(U=U, off=O, foot=foot, offm=offm)
     return out
 
 
-def surface(U, off, top, tilt, colm, bite):
-    """The ground the column stands at for runs U: the rim bitten back (never below the wall's foot), capped by the
-    plateau."""
-    on = ss(0, 60, off)
-    U2 = U - np.minimum(on * bite, off)
-    return np.minimum(colm.Winv(U2) - tilt, top)
+def joints(dirs, ax3, rc, seed, R):
+    """The rock's two joint sets, at right angles, as the way a wall's distance is measured: d = de + share (dq - de),
+    de the straight distance and dq the larger of its parts along and across the joints, so a wall runs along a joint
+    and a rim turns its corners square (Canyonlands' Needles and grabens, the joint-bounded fins of Arches). The way
+    is a slowly turning field of position (a 3D noise vector laid in the ground's plane), read in the grid's own
+    axes; the share fades where that vector is short. Returns (j, i components, share) or None."""
+    J = rc.get("joints")
+    if not J or J["share"] <= 0:
+        return None
+    d = dirs.reshape(-1, 3)
+    v = np.stack([noise.fbm(d, R / J["wavelengthM"], 2, seed + 171 + 13 * k) for k in range(3)], -1).reshape(dirs.shape)
+    v = v - (v * dirs).sum(-1, keepdims=True) * dirs
+    cx, cy = (v * ax3[0]).sum(-1), (v * ax3[1]).sum(-1)
+    n = np.hypot(cx, cy)
+    share = J["share"] * ss(J["fade"][0], J["fade"][1], n)
+    n = np.maximum(n, 1e-9)
+    return cy / n, cx / n, share
 
 
-def gullies(h, soft, off, U, top, tilt, colm, dirs, ax3, stretch, cell, spacings, rc, seed, R):
-    """V gullies straight down the walls: the noise is read at the wall's foot, found by going down the runs'
-    gradient by the horizontal run (off / stretch), so a gully holds the whole way up and its place along the wall
-    is continuous. spacings: (index in the recipe's ladder, metres), so a gully has the same noise at every
-    level."""
+def surface(U, top, tilt, colm):
+    """The ground the column stands at for runs U, capped by the plateau."""
+    return np.minimum(colm.Winv(U) - tilt, top)
+
+
+def bite_cut(bite, offm):
+    """The run the rim's bite takes off (or, negative, puts on), gated by offm (the least run above any floor, which
+    is continuous) and never more than it, so never below a floor. Gated by off (the run above the chosen source's
+    foot), which jumps wherever the least run changes to a source of another floor, the bite and the gullies stepped
+    along those edges: straight-sided steps and octagons drawn through a level's cells."""
+    return np.minimum(ss(0, 60, offm) * bite, offm)
+
+
+def gully_cut(U, soft, top, tilt, colm, dirs, ax3, stretch, cell, spacings, rc, seed, R):
+    """V gullies down the walls, as run taken out of U: a gully is a notch in plan, which takes a soft rim back as an
+    alcove and runs down the wall. The noise is read at the rim up-slope, found from U itself ((W(rim) - U) / stretch
+    up the runs' gradient), so a gully holds the whole way down a wall and is continuous wherever U is; cut where the
+    bed is soft. spacings: (index in the recipe's ladder, metres), so a gully has the same noise at every level.
+    The caller keeps the cut above the floor (offm)."""
+    cut = np.zeros(U.shape)
     if not spacings:
-        return h
-    floor_h = colm.Winv(U - off) - tilt
-    wall = (h < top - 1).astype(np.float64)
+        return cut
     gy, gx = np.gradient(U, cell)
     g3 = gx[..., None] * ax3[0] + gy[..., None] * ax3[1]
     g3 /= np.maximum(np.linalg.norm(g3, axis=-1, keepdims=True), 1e-12)
-    f = dirs - ((off / stretch) / R)[..., None] * g3
+    upw = np.clip(colm.W(top + tilt) - U, 0, None) / stretch
+    f = dirs + (upw / R)[..., None] * g3
     f = (f / np.linalg.norm(f, axis=-1, keepdims=True)).reshape(-1, 3)
     for k, sp in spacings:
-        g = noise.ridged(f, R / (2 * sp), 1, seed + 31 * k).reshape(h.shape)
-        depth = rc["gullyDepthShare"] * sp * soft * wall * ss(0, sp, off)
-        h = h - np.minimum(depth * g * g, 0.5 * np.maximum(h - floor_h, 0))
-    return h
+        g = noise.ridged(f, R / (2 * sp), 1, seed + 31 * k).reshape(U.shape)
+        cut += rc["gullyDepthShare"] * sp * g * g
+    return cut * soft
+
+
+def carved(U, offm, bite, top, tilt, colm, dirs, ax3, stretch, cell, spacings, rc, seed, R, all_beds=False):
+    """The ground from runs U with the rim's bite and the gullies taken out, never below a floor (offm). all_beds:
+    gullies on every bed (the ranges), not the soft ones only."""
+    U1 = U - bite_cut(bite, offm)
+    softr = 1.0 if all_beds else 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05,
+                                         colm.hard(surface(U1, top, tilt, colm) + tilt))
+    U2 = U1 - np.minimum(gully_cut(U1, softr, top, tilt, colm, dirs, ax3, stretch, cell, spacings, rc, seed, R),
+                         np.maximum(offm - (U - U1), 0.0))
+    return surface(U2, top, tilt, colm)
 
 
 def stretch_of(d, P, rc, seed, R, shape):
@@ -1489,10 +1623,10 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
     roughG = 0.0
     if fine:
         if rock_live:
-            h_rock = surface(up["U"], up["off"], top, tilt, col, bite)
+            h_rock = surface(up["U"], top, tilt, col)
         if rng_live:
             E = up["E"]
-            h_rng = surface(up["Ug"], up["offg"], E, tiltg, colg, bite * PG["biteShare"])
+            h_rng = surface(up["Ug"], E, tiltg, colg)
             _, roughG, _ = _range_envelope(d, base, relief, fam, PG, seed, R, (H, W))
         comp = fam["rn"] * h_rock + fam["gn"] * (h_rng + roughG) + fam["soft"] * h_soft
     else:
@@ -1503,74 +1637,80 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
     zero3 = np.zeros((H, W, 3))
 
     if rock_live or rng_live:
-        hfr, Aa, rec, order = drain(comp + rough, cell)
-        lake = hfr - (comp + rough)
+        hfr, Aa, rec, order = route(comp + rough, cell)
         hf = hfr - rough
     # bedded rock ---------------------------------------------------------------------------------------
     if rock_live:
         P = rock_params(w, A_)
         a0l = np.maximum(P["a0"], rc["headCells"] * cell * cell)
         rockish = fam["rq"] >= 0.5
-        chan = (Aa >= a0l) & rockish & (lake < rc["lakeM"])
+        chan = (Aa >= a0l) & rockish
         if fine:
             # L1's channels drawn again at this cell: its lines are channels here too, as deep as L1 had them (its
             # drained area beside them, its floor below), with this level's own channels and its own front; L1's
             # runs stand only where their source lies beyond this tile's apron
-            floor_min = col.Winv(up["U"] - up["off"]) - tilt
+            # L1's floor here, never above L1's ground (off read between L1's samples, where it jumps from one source
+            # to another, can fall short and put that floor on the plateau: raised channels, closed hollows)
+            floor_min = np.minimum(col.Winv(up["U"] - up["off"]) - tilt, surface(up["U"], top, tilt, col))
             foot_up = np.stack([up["fx"], up["fy"], up["fz"]], -1)
             dl = np.linalg.norm(np.stack([up["lx"], up["ly"], up["lz"]], -1), axis=-1)
             on_line = (dl < rc["lineCells"] * cell) & (up["lla"] > 0) & rockish
-            A_depth = np.where(dl < up_cell, np.maximum(Aa, 10 ** up["lla"]), Aa)
-            r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan | on_line, np.zeros_like(chan), ~rockish,
-                      h_soft, a0l, seed + 40, R, rc, floor_min, A_depth=A_depth, front=front_of(fam["rq"], cell, ax3))
+            # the drained area a channel's depth, width and retreat grow by is L1's beside its lines and never more
+            # than L1's head elsewhere: this level's own area stops at its tile's apron, so two tiles gave one channel
+            # retreats 126 m apart and stood a butte on one side of their blend band only (north seam 25 m P95)
+            a0_up = np.maximum(P["a0"], rc["headCells"] * up_cell ** 2)
+            A_depth = np.where(dl < up_cell, 10 ** up["lla"], np.minimum(Aa, a0_up))
+            # a line drawn from L1 goes on down this level's own routing to an outlet: no chain of it ends in a pit
+            chan = _onward((chan | on_line).ravel(), rec, order, rockish.ravel()).reshape(H, W)
+            r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan, np.zeros_like(chan), ~rockish,
+                      h_soft, a0l, seed + 40, R, rc, floor_min, A_depth=A_depth, front=front_of(fam["rq"], cell, ax3),
+                      jointed=True, ground=comp)
             reach = lv["tiles"]["L2"]["apron"] * cell
             far = up["U"] + col.Wtot * (1 - ss(0.5 * reach, 0.9 * reach, np.linalg.norm(foot_up, axis=-1)))
             better = r["U"] <= far
             U = np.where(better, r["U"], far)
             off = np.where(better, r["off"], up["off"])
+            offm = np.minimum(r["offm"], up["offm"])
             foot = np.where(better[..., None], r["foot"], foot_up)
         else:
             r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan, np.zeros_like(chan), ~rockish, h_soft, a0l,
-                      seed + 40, R, rc, front=front_of(fam["rq"], cell, ax3), lines=True)
-            U, off, foot = r["U"], r["off"], r["foot"]
+                      seed + 40, R, rc, front=front_of(fam["rq"], cell, ax3), lines=True, jointed=True)
+            U, off, foot, offm = r["U"], r["off"], r["foot"], r["offm"]
             out.update(lx=r["line"][..., 0], ly=r["line"][..., 1], lz=r["line"][..., 2], lla=r["lla"])
-        h_rock = surface(U, off, top, tilt, col, bite)
-        nm = A_["mesas"]["numbers"]
-        softr = 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05, col.hard(h_rock + tilt))
-        h_rock = gullies(h_rock, softr, off, U, top, tilt, col, dirs, ax3, stretch_of(d, P, rc, seed + 40, R, (H, W)), cell,
-                         gully_spacings(cell, rc, nm), rc, seed + 60, R)
+        h_rock = carved(U, offm, bite, top, tilt, col, dirs, ax3, stretch_of(d, P, rc, seed + 40, R, (H, W)), cell,
+                        gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
     else:
-        U, off, foot = col.W(h_soft + tilt), np.zeros((H, W)), zero3
+        U, off, foot, offm = col.W(h_soft + tilt), np.zeros((H, W)), zero3, np.zeros((H, W))
     for k in ("lx", "ly", "lz"):
         out.setdefault(k, np.full((H, W), 1e6 if k == "ly" else 0.0))
     out.setdefault("lla", np.zeros((H, W)))
-    out.update(U=U, off=off, fx=foot[..., 0], fy=foot[..., 1], fz=foot[..., 2])
+    out.update(U=U, off=off, offm=offm, fx=foot[..., 0], fy=foot[..., 1], fz=foot[..., 2])
     # ranges --------------------------------------------------------------------------------------------
     if rng_live:
         Pg = range_params((H, W), A_)
         a0g = np.maximum(Pg["a0"], rc["headCells"] * cell * cell)
         rangy = fam["gq"] >= 0.5
-        chan = (Aa >= a0g) & rangy & (lake < rc["lakeM"])
+        chan = (Aa >= a0g) & rangy
         if fine:
-            floor_min = colg.Winv(up["Ug"] - up["offg"]) - tiltg
+            floor_min = np.minimum(colg.Winv(up["Ug"] - up["offg"]) - tiltg, surface(up["Ug"], E, tiltg, colg))
             r = carve(hf, Aa, rec, order, cell, dirs, ax3, colg, tiltg, Pg, chan, np.zeros_like(chan), ~rangy, h_soft, a0g,
-                      seed + 45, R, rc, floor_min, PG["swing"])
+                      seed + 45, R, rc, floor_min, PG["swing"], ground=comp)
             foot_up = np.stack([up["gx"], up["gy"], up["gz"]], -1)
             better = r["U"] < up["Ug"]
             Ug = np.where(better, r["U"], up["Ug"])
             offg = np.where(better, r["off"], up["offg"])
+            offgm = np.minimum(r["offm"], up["offgm"])
             footg = np.where(better[..., None], r["foot"], foot_up)
         else:
             _, _, fmin = _range_envelope(d, base, relief, fam, PG, seed, R, (H, W))
             r = carve(hf, Aa, rec, order, cell, dirs, ax3, colg, tiltg, Pg, chan, np.zeros_like(chan), ~rangy, h_soft, a0g,
                       seed + 45, R, rc, fmin, PG["swing"], front=front_of(fam["gq"], cell, ax3))
-            Ug, offg, footg = r["U"], r["off"], r["foot"]
-        h_rng = surface(Ug, offg, E, tiltg, colg, bite * PG["biteShare"])
-        h_rng = gullies(h_rng, np.ones((H, W)), offg, Ug, E, tiltg, colg, dirs, ax3, stretch_of(d, Pg, rc, seed + 45, R, (H, W)), cell,
-                        gully_spacings(cell, rc, PG), rc, seed + 65, R)
+            Ug, offg, footg, offgm = r["U"], r["off"], r["foot"], r["offm"]
+        h_rng = carved(Ug, offgm, bite * PG["biteShare"], E, tiltg, colg, dirs, ax3, stretch_of(d, Pg, rc, seed + 45, R, (H, W)),
+                       cell, gully_spacings(cell, rc, PG), rc, seed + 65, R, all_beds=True)
     else:
-        Ug, offg, footg = colg.W(h_soft + tiltg), np.zeros((H, W)), zero3
-    out.update(Ug=Ug, offg=offg, gx=footg[..., 0], gy=footg[..., 1], gz=footg[..., 2])
+        Ug, offg, footg, offgm = colg.W(h_soft + tiltg), np.zeros((H, W)), zero3, np.zeros((H, W))
+    out.update(Ug=Ug, offg=offg, offgm=offgm, gx=footg[..., 0], gy=footg[..., 1], gz=footg[..., 2])
 
     # compose, fans, wadis ------------------------------------------------------------------------------
     rn, gn, soft = fam["rn"], fam["gn"], fam["soft"]
@@ -1603,9 +1743,10 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
 
 
 # ------------------------------------------------------------------------------------- the tiles
-TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "lx", "ly", "lz", "lla", "fx", "fy", "fz", "Ug", "offg", "gx", "gy", "gz",
+TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "offm", "lx", "ly", "lz", "lla", "fx", "fy", "fz", "Ug", "offg", "offgm",
+               "gx", "gy", "gz",
                "wx", "wy", "wz", "wla", "la", "fan", "interdune", "h"]
-CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg"}
+CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg", "offm", "offgm"}
 _TILES = OrderedDict()
 # tiles kept in memory per level (about 21 MB an L1 tile, 7 MB an L2): LANDFORM_TILE_CACHE="L1,L2" overrides, for
 # a process under a tight memory cap (CHAIN §7)
@@ -1712,7 +1853,7 @@ def sample_level(dirs, name, mp, recipe, seed, fields=None):
     ws = np.maximum(wsum, 1e-12)
     for key in keys:
         out[key] /= ws
-        if key in ("off", "offg"):
+        if key in ("off", "offg", "offm", "offgm"):
             out[key] = np.maximum(out[key], 0.0)
     return out, level_cell(recipe, name)
 
@@ -1745,21 +1886,20 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     rn, gn, soft = fam["rn"], fam["gn"], fam["soft"]
     h_rock = h_rng = h_soft
     hard = np.zeros((H, W))
+    offc, offgc = lev["offm"], lev["offgm"]
     if float(fam["rw"].max()) > 1e-3:
-        h_rock = surface(lev["U"], lev["off"], top, tilt, col, bite)
-        softr = 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05, col.hard(h_rock + tilt))
-        h_rock = gullies(h_rock, softr, lev["off"], lev["U"], top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
-                         cell, gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
+        h_rock = carved(lev["U"], offc, bite, top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
+                        cell, gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
         hard = hard + rn * col.hard(h_rock + tilt)
     if float(fam["gw"].max()) > 1e-3:
-        h_rng = surface(lev["Ug"], lev["offg"], lev["E"], tiltg, colg, bite * PG["biteShare"])
-        h_rng = gullies(h_rng, np.ones((H, W)), lev["offg"], lev["Ug"], lev["E"], tiltg, colg, dirs, ax3,
-                        stretch_of(d, range_params((H, W), A_), rc, seed + 45, R, (H, W)), cell, gully_spacings(cell, rc, PG), rc, seed + 65, R)
+        h_rng = carved(lev["Ug"], offgc, bite * PG["biteShare"], lev["E"], tiltg, colg, dirs, ax3,
+                       stretch_of(d, range_params((H, W), A_), rc, seed + 45, R, (H, W)), cell, gully_spacings(cell, rc, PG), rc,
+                       seed + 65, R, all_beds=True)
         hard = hard + gn * colg.hard(h_rng + tiltg)
     h = rn * h_rock + gn * h_rng + soft * h_soft
     # wadis
     Wd = A_["flats"]["numbers"]["wadi"]
-    floorish = (np.clip(soft + rn * (1 - ss(0.5, 5, lev["off"])) + gn * (1 - ss(0.5, 5, lev["offg"])), 0, 1) * (1 - sinfo["pan"])
+    floorish = (np.clip(soft + rn * (1 - ss(0.5, 5, offc)) + gn * (1 - ss(0.5, 5, offgc)), 0, 1) * (1 - sinfo["pan"])
                 * (1 - buried(w, masks, Wd)))
     dist = np.linalg.norm(np.stack([lev["wx"], lev["wy"], lev["wz"]], -1), axis=-1)
     Aline = 10 ** lev["wla"]
@@ -1776,8 +1916,8 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     h = thermal(h.astype(np.float64), hard, cell, math.tan(math.radians(T["reposeDeg"])), T["standsHardness"], T["iterations"])
     info = dict(pan=sinfo["pan"], margin=sinfo["margin"], interdune=sinfo["interdune"], fan=fanshare,
                 wadi=prof * floorish * np.minimum(1, width / np.maximum(width, 1.5 * cell)), thread=thread, hard=hard,
-                wall=((lev["off"] > 0.5) & (h < top - 2)).astype(np.float64) * rn,
-                floorzone=rn * (lev["off"] <= 0.5) + gn * (lev["offg"] <= 0.5), la=lev["la"])
+                wall=((offc > 0.5) & (h < top - 2)).astype(np.float64) * rn,
+                floorzone=rn * (offc <= 0.5) + gn * (offgc <= 0.5), la=lev["la"])
     ground, slope = ground_masks(h, cell, w, fam, masks, info, A_, d, seed, R, cell < lv["fineBelowM"], wind_fn)
     rg = region_ground(recipe)
     if rg is not None:

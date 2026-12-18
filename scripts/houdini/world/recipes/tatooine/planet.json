@@ -1664,7 +1664,7 @@
       }
     },
     "rock": {
-      "why": "channels by D8 on the plateau (L1) or on L1's ground (L2), from a head area a0 (at least headCells cells); floors the filled ground less d0 (A/a0)^depthExp (capped), never rising downstream, never below the plain the water leaves by, at L2 never below L1's floor; the plain beside the rock is a floor too. Every point stands where the column lets a wall climb from the floor of least run: U = W(floor + tan(pediment) min(d - half, retreat)) + stretch max(d - half - retreat, 0), d the distance from the channel's smoothed and swung line, half = widthM/2 (A/a0)^widthExp and retreat = retreatM (A/a0)^retreatExp (to retreatMaxM), ragged by 10^(retreatSpread fbm + retreatSpreadBig fbm); stretch = runStretch 10^(erodSpread fbm) (rock that is not even). Bite takes the rim back in plan at every band the grid holds; gullies are read at each wall's foot",
+      "why": "channels by least-cost routing (routingWhy) on the plateau (L1) or on L1's ground (L2), from a head area a0 (at least headCells cells); floors the filled ground less d0 (A/a0)^depthExp (capped), never rising downstream, never below the plain the water leaves by, at L2 never below L1's floor; the plain beside the rock is a floor too. Every point stands where the column lets a wall climb from the floor of least run: U = W(floor + tan(pediment) min(d - half, retreat)) + stretch max(d - half - retreat, 0), d the distance from the channel's smoothed and swung line, half = widthM/2 (A/a0)^widthExp and retreat = retreatM (A/a0)^retreatExp (to retreatMaxM), ragged by 10^(retreatSpread fbm + retreatSpreadBig fbm); stretch = runStretch 10^(erodSpread fbm) (rock that is not even). Bite takes the rim back in plan at every band the grid holds; gullies are read at the rim up-slope (gateWhy)",
       "headCells": 16,
       "erodWavelengthM": 2400,
       "bite": [
@@ -1701,7 +1701,6 @@
       "routeHurst": 0.6,
       "routeWhy": "drainage is found on the ground plus this roughness (heights are not changed): the 2 km map read bilinear is planar between its samples, and water on a plane runs in parallel lines",
       "sandOnRock": 0.08,
-      "lakeM": 0.5,
       "retreatSpread": 0.3,
       "retreatWavelengthM": 900,
       "gullyMaxSpacingM": 200,
@@ -1726,7 +1725,17 @@
       "sandOnFloor": 0.45,
       "sandWhy": "rock is rock: the 2 km map's sand cover reaches a rock area's walls and tops at sandOnRock and its floors at sandOnFloor",
       "retreatEase": 0.35,
-      "lakeWhy": "no channel in a filled hollow deeper than lakeM: water across a filled flat runs in parallel grid lines, which would each cut a trench; the channel takes up again at the hollow's spill",
+      "joints": {
+        "share": 0.7,
+        "wavelengthM": 40000,
+        "fade": [
+          0.03,
+          0.12
+        ],
+        "why": "canyon country's walls follow its joints: two sets at right angles, turning slowly over tens of kilometres (the Needles and grabens of Canyonlands, the fins of Arches); a wall's distance is measured share of the way toward the larger of its parts along and across them, so rims run straight and turn their corners square. Measured straight (share 0), every rim was an offset of a channel's line: round heads, sausage canyons, mesas as blobs"
+      },
+      "routingWhy": "channels are found by least-cost routing (the A* search of r.watershed): a priority flood from the grid's edge keyed by each cell's own height, every cell draining to the cell the flood reached it from, so water leaves a hollow over its spill along a natural network with no filled flat; a channel whose receiver is no channel goes on down that routing while in rock. Filled hollows broke channels at every one (lakeM), each fragment a pit with its retreat round it: the Jundland was a field of blobs, rings and pits",
+      "gateWhy": "the bite and the gullies are gated by, and never take more run than, offm: the least run above any channel's floor (the same jump flooding with no column), which is continuous. Gated by off (the run above the chosen source's foot, which jumps wherever the least run changes to a source of another floor) they stepped along straight edges and drew octagons through a level's cells. Gullies are run taken out of U, read at the rim up-slope: a notch in plan, an alcove at a soft rim",
       "lineCells": 0.75,
       "lineWhy": "L2 draws L1 channels again at its own cell: its samples within lineCells of its cells of an L1 channel line are channels, as deep as L1 had them; L1 runs stand only where their source lies beyond the L2 tile apron",
       "retreatRange": [
