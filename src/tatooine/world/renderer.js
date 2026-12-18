@@ -87,5 +87,19 @@ export function createMeter(renderer, webgpu) {
     get gpuMs() {
       return median(gpu)
     },
+    /** For a proof: the last read frame's passes in the order drawn, 'r' render or 'c' compute, with their milliseconds. */
+    get passes() {
+      const out = []
+      for (const type of ['render', 'compute']) {
+        const pool = renderer.backend?.timestampQueryPool?.[type]
+        if (!pool?.timestamps) continue
+        const last = Math.max(...(pool.frames ?? [0]))
+        for (const [uid, ms] of pool.timestamps) {
+          const m = uid.match(/^(r|c):(\d+):(.*):f(\d+)$/)
+          if (m && Number(m[4]) === last) out.push({ kind: m[1], call: Number(m[2]), context: m[3], ms: Math.round(ms * 1000) / 1000 })
+        }
+      }
+      return out.sort((a, b) => (a.kind === b.kind ? a.call - b.call : a.kind === 'r' ? -1 : 1))
+    },
   }
 }

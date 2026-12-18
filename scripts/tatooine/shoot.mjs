@@ -41,7 +41,7 @@ try {
     await page.waitForTimeout(settle)
     const shotData = await page.evaluate(() => {
       const t = globalThis.__tatooine__
-      return { png: t.snap('image/png'), webgpu: t.webgpu, temporal: t.temporal, dome: t.dome, air: t.air, daylight: t.daylight, gpuMs: t.gpuMs, fps: t.fps, frames: t.frames, shotsFrom: t.shotsFrom, surfaces: t.surfaces }
+      return { png: t.snap('image/png'), webgpu: t.webgpu, temporal: t.temporal, dome: t.dome, air: t.air, daylight: t.daylight, gpuMs: t.gpuMs, frameMs: t.frameMs, passes: t.passes, fps: t.fps, frames: t.frames, shotsFrom: t.shotsFrom, surfaces: t.surfaces }
     })
     await writeFile(join(out, `${shot}.png`), Buffer.from(shotData.png.split(',')[1], 'base64'))
     delete shotData.png

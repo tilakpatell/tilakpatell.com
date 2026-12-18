@@ -198,6 +198,9 @@ export async function createTatooineWorld({ canvas, view }) {
     get frameMs() {
       return meter.frameMs
     },
+    get passes() {
+      return meter.passes
+    },
     get gpuMs() {
       return meter.gpuMs
     },
