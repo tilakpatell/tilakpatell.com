@@ -1,0 +1,127 @@
+{
+ "about": "Tatooine's surfaces: what the ground and the rock are made of. Every number here is the planet's, not the code's; a second planet copies this file and changes it. Sizes in metres unless a key says otherwise. Albedo is linear sRGB reflectance, no light in it.",
+ "texelsPerM": 2048,
+ "tileM": 4.0,
+ "scanSource": "polyhaven",
+ "refs": {
+  "wash_sand_rippled": ["File:Asymmetrically rippled sand (Great Sand Dunes).jpg", "File:Asymmetrically rippled sand between Medano Creek & Great Sand Dunes, southern Colorado, USA 1.jpg", "File:Asymmetrically rippled sand between Medano Creek & Great Sand Dunes, southern Colorado, USA 3.jpg"],
+  "limestone_cap": ["File:Karren Monte Rai.jpg"],
+  "desert_pavement": ["File:Desert pavement with varnish.jpg", "File:Desert Pavement Mojave 2000.jpg", "File:Desert pavement 2.jpg"]
+ },
+ "surfaces": {
+  "wash_sand_rippled": {
+   "what": "Medium quartz-carbonate sand on a wash floor, wind-rippled, a few granules in the troughs.",
+   "generator": "ripples",
+   "look": {"tiling": "hex", "rotationDeg": [-8, 8], "falloff": 0.2, "why": "ripples keep the wind's direction: a hexagon may turn only a few degrees"},
+   "scans": ["sand_02", "sand_03", "dense_sand"],
+   "ripples": {
+    "cellM": 0.002,
+    "wavelengthM": 0.085,
+    "heightM": 0.005,
+    "windDeg": 0,
+    "windWanderDeg": 1.5,
+    "steps": 8000,
+    "lift": 0.10,
+    "hopCells": 22,
+    "hopPerHeight": 0.9,
+    "creep": 0.18,
+    "source": "Wind ripples in sand of 0.2-0.3 mm: 5-15 cm apart, ripple index (spacing over height) 15-20, stoss 8-12 degrees, lee 20-30 degrees (Bagnold 1941, The Physics of Blown Sand, ch. 10; Sharp 1963, J. Geol. 71: 617-636). Model: Nishimori and Ouchi 1993, Phys. Rev. Lett. 71: 197."
+   },
+   "swell": {"heightM": 0.06, "wavelengthM": [0.8, 3.5]},
+   "granules": {"perM2": 40, "sizeM": [0.002, 0.008], "inTroughs": 0.85},
+   "grainReliefM": 0.00005,
+   "grainSpeckle": {"sigma": 0.16, "dark": 0.03, "darkTone": 0.45, "bright": 0.02, "brightTone": 1.35, "source": "Close photographs of wash and dune sand (the references): a few dark lithic and heavy-mineral grains in every square millimetre, and clear quartz"},
+   "albedo": {"sand": [0.43, 0.345, 0.26], "coarse": [0.37, 0.30, 0.225], "heavy": [0.12, 0.10, 0.085], "heavyCover": 0.45, "granule": [[0.30, 0.25, 0.20], [0.50, 0.46, 0.40], [0.16, 0.12, 0.09]]},
+   "roughness": [0.88, 0.96],
+   "albedoSource": "First targets: Saharan sand broadband albedo 0.35-0.40 (MODIS, Tsvetsinskaya et al. 2002, Geophys. Res. Lett. 29: 1353), hue from photographs at Tozeur and Nefta. To be replaced by USGS splib07 spectra of quartz and calcite sand convolved to linear sRGB."
+  },
+  "desert_pavement": {
+   "what": "A mosaic of varnished clasts set in a silt skin: the old surface of a fan or terrace.",
+   "generator": "pavement",
+   "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
+   "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
+   "silt": "sand_01",
+   "pavement": {
+    "cover": 0.56,
+    "sizeM": [0.006, 0.07],
+    "sizeLogMeanM": 0.018,
+    "sizeLogSigma": 0.6,
+    "exposed": [0.08, 0.2],
+    "aboveM": [0.001, 0.008],
+    "roundness": [1.5, 2.6],
+    "skinContrast": 0.4,
+    "collarM": 0.002,
+    "fines": {"perM2": 1800, "sizeM": [0.002, 0.008]},
+    "source": "Clasts mostly 1-8 cm, cover 60-90 %, tops 0.5-2 cm above the vesicular silt they sit on (McFadden, Wells and Jercinovich 1987, Geology 15: 504; Wells et al. 1995, Geology 23: 613)."
+   },
+   "albedo": {
+    "varnishOld": [0.062, 0.050, 0.041],
+    "varnishYoung": [0.15, 0.124, 0.10],
+    "freshLimestone": [0.48, 0.44, 0.37],
+    "chert": [0.22, 0.17, 0.12],
+    "greyDolomite": [0.21, 0.205, 0.19],
+    "buffSandstone": [0.34, 0.26, 0.19],
+    "silt": [0.48, 0.39, 0.285]
+   },
+   "kinds": {"varnishOld": 0.32, "varnishYoung": 0.26, "freshLimestone": 0.08, "chert": 0.1, "greyDolomite": 0.14, "buffSandstone": 0.1},
+   "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
+   "albedoSource": "Rock varnish reflectance 0.05-0.12 in the visible (Potter and Rossman 1977, Science 196: 1446); pale limestone of the Tozeur area; silt as the sand, a little greyer."
+  },
+  "desert_pavement_fine": {
+   "what": "Close-packed small clasts in a silt skin, under the placement lane's larger stones near the cameras: dense fine pavement, coarser pavement and bare silt in patches.",
+   "generator": "pavement_dense",
+   "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
+   "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
+   "silt": "sand_01",
+   "pavement": {
+    "classes": [
+     {"name": "dense fine", "sizeM": 0.009, "cover": 0.95, "share": 0.45},
+     {"name": "coarser", "sizeM": 0.014, "cover": 0.88, "share": 0.35},
+     {"name": "open silt", "sizeM": 0.008, "cover": 0.3, "share": 0.2}
+    ],
+    "exposed": [0.06, 0.16],
+    "aboveM": [0.0005, 0.003],
+    "roundness": [1.5, 2.6],
+    "skinContrast": 0.4,
+    "collarM": 0.0005,
+    "sizeSigma": 0.4,
+    "largestM": 0.015,
+    "source": "Stones of 15 mm and more near the cameras are the placement lane's (216 a square metre, counted on a Mojave photograph). Under them, patches with edges under 10 cm: 12 mm stones at 95 % cover, 22 mm at 87 %, 45 mm at 69 % (the plan's check, from pavement counts); here only the part under 15 mm."
+   },
+   "albedo": {
+    "varnishOld": [0.062, 0.050, 0.041],
+    "varnishYoung": [0.15, 0.124, 0.10],
+    "freshLimestone": [0.48, 0.44, 0.37],
+    "chert": [0.22, 0.17, 0.12],
+    "greyDolomite": [0.21, 0.205, 0.19],
+    "buffSandstone": [0.34, 0.26, 0.19],
+    "silt": [0.48, 0.39, 0.285]
+   },
+   "kinds": {"varnishOld": 0.32, "varnishYoung": 0.26, "freshLimestone": 0.08, "chert": 0.1, "greyDolomite": 0.14, "buffSandstone": 0.1},
+   "roughness": {"varnish": 0.42, "stone": 0.7, "silt": 0.93},
+   "albedoSource": "As desert_pavement."
+  },
+  "limestone_cap": {
+   "what": "The hard limestone bed that caps the canyon walls, its top surface: jointed into slabs, pitted by solution, its old faces greyed, chips broken from the slab edges, sand in the joints.",
+   "generator": "rock_top",
+   "look": {"tiling": "plain", "why": "a joint cut at a hexagon's edge would show; on the land the joints follow tat-land's masks"},
+   "scans": ["rock_boulder_dry", "worn_rock_natural_01", "rock_surface"],
+   "rock": {
+    "jointSpacingM": [0.6, 2.2],
+    "jointSets": [12, 98],
+    "jointWidthM": [0.006, 0.03], "jointWanderM": 0.12, "crossSlantDeg": 20, "jointShowM": [0.004, 0.02],
+    "jointDepthM": [0.06, 0.22],
+    "slabStepM": 0.025,
+    "edgeRoundM": 0.03,
+    "chipsPerM": 6,
+    "pits": {"perM2": 30, "radiusM": [0.004, 0.035], "depthM": [0.002, 0.02]},
+    "reliefM": 0.035,
+    "source": "Joint spacing in bedded limestone comparable to bed thickness, 0.5-3 m (Narr and Suppe 1991, J. Struct. Geol. 13: 1037); solution pits and karren of 1-5 cm on bare carbonate in arid lands (Ford and Williams 2007, Karst Hydrogeology and Geomorphology, ch. 9)."
+   },
+   "albedo": {"fresh": [0.43, 0.38, 0.31], "weathered": [0.31, 0.262, 0.205], "sandInJoints": [0.43, 0.345, 0.26], "varnish": [0.12, 0.092, 0.07], "varnishCover": 0.0, "varnishWhy": "varnish, streaks, dust and wear are the weathering lane's layers over this clean rock",
+              "why": "Arid limestone caprock weathers buff to tan with a reddish-brown rind and patches of thin dark varnish on old exposed faces, not the blue-grey of wet karst (Dorn 1998, Rock Coatings; Tunisian caprock photographs)"},
+   "roughness": [0.72, 0.9],
+   "albedoSource": "Limestone visible reflectance 0.4-0.6 fresh, 0.25-0.4 weathered (USGS splib07 calcite and limestone records; to be convolved). Cream-grey hue from photographs of the Tamerza and Chebika caps."
+  }
+ }
+}

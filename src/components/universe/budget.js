@@ -48,11 +48,14 @@
 //   of them. No step raises anything.
 // nebulaBudget(tier) → the nebula renderer's row for a device tier (one it
 //   doesn't know, mid's), the same frozen object each time
+// nebulaTier({ tier, detail }) → the tier a page's nebulae are made at:
+//   'ultra' when its detail is Ultra, else its tier, unchanged
 // nebulaAtStep(row, step) → that row at lib/three/pace's quality step (the
 //   scene's paceTo, through the renderer's setLevel): each step down takes an
 //   eighth of the near steps off, so the softest (4) marches half as many,
 //   never fewer than the far; the rest of the row stays, made once at the
-//   tier's
+//   tier's. A slotted cloud keeps the row's near steps and sheds the same
+//   work from its slot's pixels (nebula/rules.js's slotFit)
 
 // (2026-12-14, the owner's order: Astra is the baseline, exactly. The near
 // steps were 12, 20 and 32, Ultra reading High's, and Low marched a plainer
@@ -104,6 +107,11 @@ export function universeBudget(dev = {}, step = 0, floor = false) {
 }
 
 export const nebulaBudget = (tier) => (typeof tier === 'string' && Object.hasOwn(BUDGET, tier) ? BUDGET[tier].nebula : NEBULA.mid);
+
+// (2026-12-17: a page's device tier is only ever low, mid or high, and Ultra
+// is its detail (lib/detail). The nebulae were made at the tier alone, so an
+// Ultra page drew High's row: a near cloud at 0.37 of the frame, not 0.6.)
+export const nebulaTier = ({ tier, detail } = {}) => (detail === 'ultra' ? 'ultra' : tier);
 
 const STEP_CUT = 1 / 8;
 export function nebulaAtStep(row, step) {

@@ -31,7 +31,7 @@
     { "id": "ringed-giant", "type": "gas giant", "at": "u1:mw:0:3" },
     { "id": "ice-giant", "type": "gas giant", "at": "u1:mw:0:4" },
     { "id": "hot-jupiter", "type": "gas giant", "at": "u1:mw:101:0" },
-    { "id": "gazorpazorp", "type": "desert", "named": "gazorpazorp", "at": "u1:mw:4091:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "gazorpazorp", "type": "desert", "named": "gazorpazorp", "at": "u1:mw:4772:4:0", "site": [25, 12], "style": "rick-and-morty" },
     { "id": "birdworld", "type": "ocean", "named": "birdworld", "at": "u1:mw:7195:1", "site": [170, 12], "style": "rick-and-morty" },
     { "id": "cronenberg", "type": "temperate", "named": "cronenberg", "at": "u1:mw:16470:3", "site": [170, 12], "style": "rick-and-morty" },
     { "id": "squanch", "type": "ocean", "named": "squanch", "at": "u1:mw:13483:3", "site": [147, 12], "style": "rick-and-morty" },

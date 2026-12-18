@@ -1,56 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { homeInteriorOf, homeThingsOf } from '../../homePlan';
-import experience, { MUSEUM, ROLES, museumOf } from '../experience';
+import experience, { ROLES, museum } from '../experience';
+import { MU, NB, ROOMS, toDock } from '../station/experience/plan';
 import { DOCENT, WATCH, shownTo, startTour, stepTour, tourOf, yawTo } from './tour';
 
-const plan = homeInteriorOf('experience');
-const boxOf = (id) => {
-  const r = plan.rooms.find((x) => x.id === id);
-  return { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2, h: r.h };
-};
-const M = museumOf({ hall: boxOf('hall'), rotunda: boxOf('rotunda'), instruments: boxOf('instruments') });
+// (the nave in the dock’s frame: his box turned half round)
+const [hx0, , hz0] = toDock([NB.x1, 0, NB.z1]);
+const [hx1, , hz1] = toDock([NB.x0, 0, NB.z0]);
+const H = { x0: hx0, x1: hx1, z0: hz0, z1: hz1 };
+const M = museum();
 const DT = 1 / 30;
 
 describe('the hall of roles’ plan', () => {
-  it('is a hall at least twice the old floor (14 by 32 m), no longer than it was, with two wings', () => {
-    const { w, d } = experience.hall;
-    expect(w * d).toBeGreaterThanOrEqual(2 * 14 * 32);
-    expect(d).toBeLessThanOrEqual(32);
-    expect(plan.rooms.map((r) => r.id)).toEqual(['bay', 'lobby', 'hall', 'screen', 'rotunda', 'instruments']);
+  it('is his nave, 32 by 32 m under 10, with the rotunda and the instrument room off its crossing', () => {
+    expect(experience.hall).toMatchObject({ kind: 'gallery', w: 32, d: 32, h: 10 });
+    expect(ROOMS.map((r) => r.id)).toEqual(['bay', 'lobby', 'hall', 'rotunda', 'instruments', 'screen']);
   });
 
-  it('gives each role an alcove, left and right in turn, the oldest by the lobby', () => {
+  it('gives each role an alcove, his west and east in turn, the oldest by the lobby', () => {
     expect(M.alcoves).toHaveLength(ROLES);
-    const H = boxOf('hall');
     M.alcoves.forEach((a, i) => {
-      expect(a.slot).toBe(`role${i}`);
-      expect(a.sx).toBe(i % 2 ? 1 : -1);
+      // (his west is the dock’s +x: the station is turned half round)
+      expect(a.sx).toBe(i % 2 ? -1 : 1);
       if (i >= 2) expect(a.zc).toBeLessThan(M.alcoves[i - 2].zc);
-      // (its dais in the aisle, clear of the colonnade, the wall and the partitions either side)
-      expect(Math.abs(a.x) - a.r).toBeGreaterThan(MUSEUM.aisle + MUSEUM.column);
-      expect(Math.abs(a.x) + a.r).toBeLessThan(H.x1 - 1.3);
-      expect(a.r).toBeLessThan(MUSEUM.bay / 2 - MUSEUM.wall);
+      // (its dais in the aisle, clear of the colonnade and the wall)
+      expect(Math.abs(a.x) - MU.daisR).toBeGreaterThan(MU.col + MU.colR);
+      expect(Math.abs(a.x) + MU.daisR).toBeLessThan(H.x1 - 1.3);
     });
-  });
-
-  it('keeps the way from the lobby’s door to the screen’s straight and clear', () => {
-    const { solids, props } = homeThingsOf('experience', plan);
-    for (const s of solids.filter((x) => x.room === 'hall')) {
-      const near = s.box ? Math.min(Math.abs(s.box.x0), Math.abs(s.box.x1)) * (s.box.x0 < 0 && s.box.x1 > 0 ? 0 : 1) : Math.abs(s.circle.x) - s.circle.r;
-      expect(near).toBeGreaterThan(4);
-    }
-    for (const p of props.filter((x) => x.room === 'hall')) expect(Math.abs(p.x)).toBeGreaterThan(5);
-  });
-
-  it('stands the rotunda’s columns clear of its doorway', () => {
-    const R = boxOf('rotunda');
-    for (const c of M.rotunda.columns) if (c.x < R.x0 + 3) expect(Math.abs(c.z - M.rotunda.z)).toBeGreaterThan(2);
+    expect(M.crossing.z0).toBeCloseTo(H.z0, 6);
+    expect(M.crossing.z1 - M.crossing.z0).toBeCloseTo(8, 6);
   });
 });
 
 describe('the docent’s round', () => {
   const stops = tourOf(M);
-  const H = boxOf('hall');
 
   it('stops before each alcove in turn, oldest first, facing its diorama, then the crossing', () => {
     expect(stops).toHaveLength(ROLES + 1);
@@ -68,7 +50,7 @@ describe('the docent’s round', () => {
       const before = { x: s.x, z: s.z, i: s.i };
       stepTour(s, DT, stops);
       expect(Math.hypot(s.x - before.x, s.z - before.z)).toBeLessThanOrEqual(DOCENT.speed * DT + 1e-9);
-      expect(Math.abs(s.x)).toBeLessThan(MUSEUM.aisle - MUSEUM.column - 0.5);
+      expect(Math.abs(s.x)).toBeLessThan(MU.col - MU.colR - 0.5);
       expect(s.z).toBeGreaterThan(H.z0 + 1);
       expect(s.z).toBeLessThan(H.z1 - 1);
       if (s.phase === 'wait') seen.add(s.i);

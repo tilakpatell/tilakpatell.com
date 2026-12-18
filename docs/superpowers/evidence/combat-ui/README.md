@@ -6,6 +6,8 @@ The combat UX and UI lane’s evidence: what each fight screen on the site shows
 
 `scripts/combat-ui-shots.mjs` opens each fight and walks a fixed, named list of states, shooting each twice without a frame drawn between: once as a player sees it, and once with every part of the HUD’s page hidden (the plate, for the design’s mock-ups to be laid over). With each picture it writes what the page said and the count. Its header says how to run it here and on the owner’s desktop.
 
+The flight screen’s give-way in motion is the surface `flight-giveway` (`scripts/lib/combat-ui/surfaces/flight-giveway.mjs`): on the runner’s stepped clock (`ctx.strip`), six frames at 0, 50, 100, 150, 250 and 400 ms and the frame after, of a fight beginning, a crew’s line said in it and a fight ending; then the same with the page preferring reduced motion, where every frame must be the same: a cut.
+
 The count is `scripts/lib/hud-census.mjs` (pure, tested in `scripts/lib/hud-census.test.mjs`), fed by one reader in the page that writes a row for every element a player can see over the canvas. From those rows it works out:
 
 | column | what it is |

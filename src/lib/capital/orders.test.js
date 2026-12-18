@@ -2,11 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { ATTACKS } from './attacks';
 import { KINDS } from './batteries';
 import { BAY } from './hangar';
+import { helmFor } from './helm';
 import { STATION_OF, createShip, damage, order, stepShip } from './orders';
 
 const MOUTH = { at: [0, -40, 0], axis: [0, -1, 0], width: 80, height: 30 };
 const IN = { at: [0, -240, 0], velocity: [0, 30, 0] };
 const heavyStarboard = (ship) => Object.values(ship.batteries).find((b) => b.kind === 'heavy' && b.at[0] > 0).id;
+
+describe('a ship made flown', () => {
+  it('has the flown helm, and a ship not flown has the true one', () => {
+    expect(createShip({ length: 1600 }).helm).toEqual(helmFor({ length: 1600 }));
+    expect(createShip({ length: 1600, flown: true }).helm).toEqual(helmFor({ length: 1600, flown: true }));
+  });
+});
 
 describe('orders to a capital ship', () => {
   it('take the same effect whether the player or the officer gives them', () => {
@@ -122,6 +130,14 @@ describe('orders to a capital ship', () => {
     expect(ship.targetPart).toBeNull();
     ship = order(order(ship, { type: 'target', by: 'officer', id: 'cruiser', part: 'bridge' }, 2).ship, { type: 'target', by: 'officer', id: null, part: 'bridge' }, 3).ship;
     expect([ship.target, ship.targetPart]).toEqual([null, null]);
+  });
+});
+
+describe('the last order’s time', () => {
+  it('is kept beside the last order, when it was given', () => {
+    const ship = order(createShip({ length: 1600 }), { type: 'course', by: 'officer', yaw: 1 }, 12).ship;
+    expect(ship.lastAt).toBe(12);
+    expect(createShip({ length: 1600 }).lastAt).toBe(null);
   });
 });
 

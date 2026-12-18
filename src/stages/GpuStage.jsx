@@ -93,6 +93,8 @@ export default function GpuStage() {
                       strokeDasharray: '4 6',
                       opacity: lineOn ? 0.9 : 0,
                       animationDirection: id === 'restore' ? 'reverse' : 'normal',
+                      // (the march repaints on the main thread: held while the link is hidden or the stage is off)
+                      animationPlayState: running && lineOn ? 'running' : 'paused',
                     }}
                   />
                   <rect

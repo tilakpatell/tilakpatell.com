@@ -11,6 +11,8 @@
 //   public/tatooine/land/instances.bin (from a patch with an instance list) Houdini's records, unchanged (instances.js)
 //   public/tatooine/land/land.json    n, m, size, lo, hi, the classes' names, the seed, how it was grown
 //
+// The light maps follow the height the game draws only once light.mjs has run after this.
+//
 //   node scripts/tatooine/bake.mjs [--n 2049] [--m 1025] [--tile 256] [--sweeps 1500] [--preview <dir>] [--houdini <patch dir> [--stride 2]]
 //
 // --preview writes each dune tile's hillshade as a PNG, to judge the dunes by eye.
@@ -23,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { REGIMES } from '../../src/tatooine/land/bake/dunes.js'
 import { seaTile } from '../../src/tatooine/land/bake/seas.js'
 import { crestMask } from '../../src/tatooine/land/bake/crests.js'
-import { horizonByte } from '../../src/tatooine/land/horizon.js'
+import { packLight } from '../../src/tatooine/land/bake/lightMaps.js'
 import { INSTANCE_FLOATS, readInstances } from '../../src/tatooine/land/instances.js'
 import { despike, tent } from '../../src/tatooine/land/bake/despike.js'
 import { CLASSES, landAt } from '../../src/tatooine/land/bake/regions.js'
@@ -116,8 +118,6 @@ if (PATCH && ((PATCH.n - 1) % (2 * STRIDE) || STRIDE < 1)) throw new Error(`--st
 const GRID = PATCH ? (PATCH.n - 1) / STRIDE + 1 : N
 const SIZE = PATCH ? (PATCH.n - 1) * PATCH.metres : REGION
 const CLASS_GRID = PATCH ? (PATCH.n - 1) / (2 * STRIDE) + 1 : M
-// the patch's sample under a class texel (i east, j south from the north-west corner)
-const patchK = (i, j) => (PATCH.n - 1 - 2 * STRIDE * j) * PATCH.n + 2 * STRIDE * i
 // the land at a sample of the height grid, or of the class grid (i east, j south from the north-west corner)
 const sampleLand = (i, j, classGrid, o) => {
   const step = (classGrid ? 2 : 1) * STRIDE
@@ -153,33 +153,11 @@ for (let j = 0; j < CLASS_GRID; j++) {
 }
 writeFileSync(join(out, 'classes.bin'), Buffer.from(classes.buffer))
 
-// Houdini's light maps, on the class grid, when the patch has them
-const lightMaps = PATCH && ['skyVisibility', 'ao2', 'ao50'].some((k) => PATCH.masks[k])
-if (lightMaps) {
-  const light = new Uint8Array(CLASS_GRID * CLASS_GRID * 4)
-  for (let j = 0; j < CLASS_GRID; j++) {
-    for (let i = 0; i < CLASS_GRID; i++) {
-      const k = patchK(i, j)
-      const at = ((j * CLASS_GRID + i) * 4)
-      light[at] = Math.round(255 * (PATCH.masks.skyVisibility?.[k] ?? 1))
-      light[at + 1] = Math.round(255 * (PATCH.masks.ao2?.[k] ?? 1))
-      light[at + 2] = Math.round(255 * (PATCH.masks.ao50?.[k] ?? 1))
-      light[at + 3] = 255
-    }
-  }
-  writeFileSync(join(out, 'light.bin'), Buffer.from(light.buffer))
-}
-const horizonMap = PATCH?.masks.horizon
-if (horizonMap) {
-  const hz = new Uint8Array(CLASS_GRID * CLASS_GRID * 8)
-  for (let j = 0; j < CLASS_GRID; j++) {
-    for (let i = 0; i < CLASS_GRID; i++) {
-      const k = patchK(i, j)
-      for (let d = 0; d < 8; d++) hz[(j * CLASS_GRID + i) * 8 + d] = horizonByte(horizonMap[d][k])
-    }
-  }
-  writeFileSync(join(out, 'horizon.bin'), Buffer.from(hz.buffer))
-}
+// Houdini's light maps, on the class grid, when the patch has them (bake/lightMaps.js). They were baked on the
+// patch's own height; scripts/tatooine/light.mjs bakes them again from height.bin as written above, dunes and all.
+const { light: lightMaps, horizon: horizonMap } = PATCH ? packLight(PATCH, CLASS_GRID, 2 * STRIDE) : {}
+if (lightMaps) writeFileSync(join(out, 'light.bin'), Buffer.from(lightMaps.buffer))
+if (horizonMap) writeFileSync(join(out, 'horizon.bin'), Buffer.from(horizonMap.buffer))
 
 // what Houdini placed on its land, copied through (src/tatooine/land/instances.js); the scene reads it in
 let instanceMeta = null
