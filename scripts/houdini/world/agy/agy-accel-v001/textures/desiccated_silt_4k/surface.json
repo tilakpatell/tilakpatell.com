@@ -1,0 +1,51 @@
+{
+  "name": "desiccated_silt_4k",
+  "what": "Playa/wash curled desiccated mud-crack silt skin with fine sand-filled fissures.",
+  "generator": "procedural_periodic_voronoi_4k",
+  "tileM": 4.0,
+  "texelsPerM": 1024.0,
+  "px": 4096,
+  "height": {
+    "file": "height.png",
+    "minM": -0.022666,
+    "maxM": 0.010184,
+    "edgeStepMm": 0.5751,
+    "innerStepMm": 0.5652
+  },
+  "albedo": {
+    "file": "albedo.png",
+    "colourspace": "sRGB",
+    "meanLinear": [
+      0.4594,
+      0.3726,
+      0.2738
+    ]
+  },
+  "rough": {
+    "file": "rough.png",
+    "colourspace": "raw",
+    "mean": 0.8377,
+    "range": [
+      0.7496,
+      0.97
+    ]
+  },
+  "normal": {
+    "file": "normal.png",
+    "colourspace": "raw",
+    "convention": "tangent_opengl_y_up"
+  },
+  "arm": {
+    "file": "arm.png",
+    "colourspace": "raw",
+    "packing": "R=height_norm,G=roughness,B=ao,A=1"
+  },
+  "sha256": {
+    "albedo.png": "89c19fad46fc74992b13ba67c731cf55928a2f3012939614316bb73bc44818d9",
+    "rough.png": "b3c1836ee68370bb11b6eee91c125e41ba67fdefb8ae56321595340ed7cdd975",
+    "normal.png": "7ce4770bc96a7b273b8241fa203347594e314acc6e6402a9e0923fe5813b89ff",
+    "height.png": "6d2223e2692a62c5f4b11703c6003d23d2a054678ac9648bfacb67193beccb92",
+    "arm.png": "8204fbbc9c86edc8b46df98e1bb4f83fbeb440beb7900e13661f2373ab194fdf"
+  },
+  "writeSeconds": 6.52
+}

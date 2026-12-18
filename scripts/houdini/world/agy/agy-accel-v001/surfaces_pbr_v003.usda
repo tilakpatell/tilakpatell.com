@@ -1,0 +1,3078 @@
+#usda 1.0
+(
+    doc = "Drop-in AAA Triplanar + Multi-Scale Hex-Tiled 11-Channel Tatooine PBR Material Layer (W001 v003)."
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Scope "World"
+{
+    def Scope "Looks"
+    {
+        def Material "ground_v003_pbr" (
+            customData = {
+                dictionary tat = {
+                    string version = "surfaces_pbr_v003"
+                    string uvMode = "triplanar_strata_hextile"
+                    bool overlapNormalized = true
+                    bool desertPavementPinkFixed = true
+                    bool includesLedge = true
+                    double microFadeStartM = 80.0
+                    double microFadeEndM = 260.0
+                    double displacementBoundM = 0.20
+                }
+            }
+        )
+        {
+            token outputs:mtlx:surface.connect = </World/Looks/ground_v003_pbr/surface.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Looks/ground_v003_pbr/displacement.outputs:out>
+
+        def NodeGraph "ng_rock"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_rock/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.0, 1.0, 1.0)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_y.outputs:out>
+                float inputs:in2 = 0.0
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/hgt_y.outputs:out>
+                float inputs:in2 = 0.15
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_talus"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_talus/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_mix.outputs:out>
+                color3f inputs:in2 = (0.88, 0.94, 1.02)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_y.outputs:out>
+                float inputs:in2 = 0.04
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/hgt_y.outputs:out>
+                float inputs:in2 = 0.09
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_gravel"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_gravel/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.0, 1.0, 1.0)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_y.outputs:out>
+                float inputs:in2 = 0.0
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/hgt_y.outputs:out>
+                float inputs:in2 = 0.06
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_pavement"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_pavement/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.0, 1.38, 1.1)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_y.outputs:out>
+                float inputs:in2 = 0.0
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/hgt_y.outputs:out>
+                float inputs:in2 = 0.049
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_sand"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_sand/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-8.0, 8.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-8.0, 8.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.02, 1.01, 0.96)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-8.0, 8.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_y.outputs:out>
+                float inputs:in2 = 0.04
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-8.0, 8.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/hgt_y.outputs:out>
+                float inputs:in2 = 0.085
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_silt"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_silt/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.0, 1.0, 1.0)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_y.outputs:out>
+                float inputs:in2 = 0.0
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/hgt_y.outputs:out>
+                float inputs:in2 = 0.024
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_deposit"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_deposit/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-15.0, 15.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-15.0, 15.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/alb_mix.outputs:out>
+                color3f inputs:in2 = (0.94, 0.93, 0.9)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-15.0, 15.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_y.outputs:out>
+                float inputs:in2 = 0.02
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (-15.0, 15.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/hgt_y.outputs:out>
+                float inputs:in2 = 0.05
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_salt"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_salt/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.125, 0.125)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_x.outputs:out>
+                float2 inputs:tiling = (0.125, 0.125)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_z.outputs:out>
+                float2 inputs:tiling = (0.125, 0.125)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.017857, 0.017857)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.0, 1.0, 1.0)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.125, 0.125)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_y.outputs:out>
+                float inputs:in2 = 0.0
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 360.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
+                float2 inputs:tiling = (0.125, 0.125)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/hgt_y.outputs:out>
+                float inputs:in2 = 0.03
+                float outputs:out
+            }
+        }
+
+
+        def NodeGraph "ng_ledge"
+        {
+            color3f outputs:albedo.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_macro.outputs:out>
+            float outputs:roughness.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_clamp.outputs:out>
+            float outputs:height.connect = </World/Looks/ground_v003_pbr/ng_ledge/hgt_scale.outputs:out>
+
+            def Shader "P"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "N"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+            def Shader "Nabs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/N.outputs:out>
+                vector3f outputs:out
+            }
+            def Shader "Npow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nabs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+            def Shader "Nsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/Npow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            def Shader "Nsum1"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outy>
+                float outputs:out
+            }
+            def Shader "Nsum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsum1.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outz>
+                float outputs:out
+            }
+            def Shader "wx"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wy"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "wz"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Nsum.outputs:out>
+                float outputs:out
+            }
+            def Shader "Psep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/P.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+            # Triplanar UVs: Y-plane (top), X-plane (east/west strata), Z-plane (north/south strata)
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outz>
+                float2 outputs:out
+            }
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/Psep.outputs:outy>
+                float2 outputs:out
+            }
+            # Anti-tile hex bombing (micro scale)
+            def Shader "alb_y"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 0.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_x"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_x.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_z"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0, 0)
+                float2 inputs:scalerange = (1.0, 1.0)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_z.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "alb_tx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/wx.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_ty"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/wy.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/wz.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_sum1"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_tx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_ty.outputs:out>
+                color3f outputs:out
+            }
+            def Shader "alb_tri"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_sum1.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_tz.outputs:out>
+                color3f outputs:out
+            }
+            # Meso-scale breakup (7x tileM) to kill periodic repetition at 100 m / 1 km
+            def Shader "alb_meso"
+            {
+                uniform token info:id = "ND_hextiledimage_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/albedo.png@ ( colorSpace = "srgb_texture" )
+                float inputs:falloff = 0.25
+                float inputs:falloffcontrast = 3.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 0.0)
+                float2 inputs:scalerange = (0.85, 1.15)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
+                float2 inputs:tiling = (0.035714, 0.035714)
+                color3f outputs:out
+            }
+            def Shader "alb_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_tri.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_meso.outputs:out>
+                float inputs:mix = 0.28
+                color3f outputs:out
+            }
+            def Shader "alb_macro"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/alb_mix.outputs:out>
+                color3f inputs:in2 = (1.08, 1.06, 1.02)
+                color3f outputs:out
+            }
+            def Shader "rgh_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/rough.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 0.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "rgh_bias"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_y.outputs:out>
+                float inputs:in2 = -0.02
+                float outputs:out
+            }
+            def Shader "rgh_clamp"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_bias.outputs:out>
+                float inputs:low = 0.42
+                float inputs:high = 0.98
+                float outputs:out
+            }
+            def Shader "hgt_y"
+            {
+                uniform token info:id = "ND_hextiledimage_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/height.png@ ( colorSpace = "raw" )
+                float inputs:falloff = 0.2
+                float inputs:falloffcontrast = 4.0
+                float2 inputs:offsetrange = (0, 1)
+                float2 inputs:rotationrange = (0.0, 0.0)
+                float2 inputs:scalerange = (0.95, 1.05)
+                float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
+                float2 inputs:tiling = (0.25, 0.25)
+                float outputs:out
+            }
+            def Shader "hgt_scale"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/hgt_y.outputs:out>
+                float inputs:in2 = 0.15
+                float outputs:out
+            }
+        }
+
+
+        def Shader "gp_rock"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "rock"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_talus"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "talus"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_gravel"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "gravel"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_pavement"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "pavement"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_varnish"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "varnish"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_sand"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "sand"
+            float inputs:default = 1.0
+            float outputs:out
+        }
+
+        def Shader "gp_silt"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "silt"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_deposit"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "deposit"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_fresh"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "fresh"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_salt"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "salt"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "gp_ledge"
+        {
+            uniform token info:id = "ND_geompropvalue_float"
+            string inputs:geomprop = "ledge"
+            float inputs:default = 0.0
+            float outputs:out
+        }
+
+        def Shader "wsum_1"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_rock.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_talus.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_2"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_1.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_gravel.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_3"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_2.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_pavement.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_4"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_3.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_sand.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_5"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_4.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_silt.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_6"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_5.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_deposit.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_7"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_6.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_salt.outputs:out>
+            float outputs:out
+        }
+        def Shader "wsum_8"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_7.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_ledge.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "wsum_safe"
+        {
+            uniform token info:id = "ND_max_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/wsum_8.outputs:out>
+            float inputs:in2 = 0.000001
+            float outputs:out
+        }
+
+        def Shader "nw_rock"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_rock.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_rock"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_rock.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_rock"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_rock.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_rock"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_rock.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_talus"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_talus.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_talus"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_talus.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_talus"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_talus.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_talus"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_talus.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_gravel"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_gravel.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_gravel"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_gravel.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_gravel"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_gravel.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_gravel"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_gravel.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_pavement"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_pavement.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_pavement"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_pavement.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_pavement"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_pavement.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_pavement"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_pavement.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_sand"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_sand.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_sand"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_sand.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_sand"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_sand.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_sand"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_sand.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_silt"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_silt.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_silt"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_silt.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_silt"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_silt.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_silt"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_silt.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_deposit"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_deposit.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_deposit"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_deposit.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_deposit"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_deposit.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_deposit"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_deposit.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_salt"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_salt.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_salt"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_salt.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_salt"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_salt.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_salt"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_salt.outputs:out>
+            float outputs:out
+        }
+        def Shader "nw_ledge"
+        {
+            uniform token info:id = "ND_divide_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_ledge.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/wsum_safe.outputs:out>
+            float outputs:out
+        }
+        def Shader "a_ledge"
+        {
+            uniform token info:id = "ND_multiply_color3FA"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge.outputs:albedo>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_ledge.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "r_ledge"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge.outputs:roughness>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_ledge.outputs:out>
+            float outputs:out
+        }
+        def Shader "h_ledge"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge.outputs:height>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/nw_ledge.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "alb_acc_1"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/a_rock.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_talus.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_2"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_1.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_gravel.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_3"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_2.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_pavement.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_4"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_3.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_sand.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_5"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_4.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_silt.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_6"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_5.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_deposit.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_7"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_6.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_salt.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "alb_acc_8"
+        {
+            uniform token info:id = "ND_add_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_acc_7.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/a_ledge.outputs:out>
+            color3f outputs:out
+        }
+
+        def Shader "rgh_acc_1"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/r_rock.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_talus.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_2"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_1.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_gravel.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_3"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_2.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_pavement.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_4"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_3.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_sand.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_5"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_4.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_silt.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_6"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_5.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_deposit.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_7"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_6.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_salt.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "rgh_acc_8"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_acc_7.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/r_ledge.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_1"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/h_rock.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_talus.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_2"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_1.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_gravel.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_3"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_2.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_pavement.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_4"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_3.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_sand.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_5"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_4.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_silt.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_6"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_5.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_deposit.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_7"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_6.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_salt.outputs:out>
+            float outputs:out
+        }
+
+        def Shader "hgt_acc_8"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_7.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/h_ledge.outputs:out>
+            float outputs:out
+        }
+
+        # Varnish host mask = clamp(rock + ledge + pavement, 0, 1) * (1 - 0.85 * fresh)
+        def Shader "vh_rl"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_rock.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_ledge.outputs:out>
+            float outputs:out
+        }
+        def Shader "vh_rlp"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/vh_rl.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/gp_pavement.outputs:out>
+            float outputs:out
+        }
+        def Shader "vh_clamp"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </World/Looks/ground_v003_pbr/vh_rlp.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+        def Shader "fresh_scale"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_fresh.outputs:out>
+            float inputs:in2 = 0.85
+            float outputs:out
+        }
+        def Shader "fresh_keep"
+        {
+            uniform token info:id = "ND_subtract_float"
+            float inputs:in1 = 1.0
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/fresh_scale.outputs:out>
+            float outputs:out
+        }
+        def Shader "varnish_host"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/vh_clamp.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/fresh_keep.outputs:out>
+            float outputs:out
+        }
+        def Shader "varnish_eff"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_varnish.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/varnish_host.outputs:out>
+            float outputs:out
+        }
+        def Shader "alb_varnished"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/alb_acc_8.outputs:out>
+            color3f inputs:fg = (0.062, 0.050, 0.041)
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/varnish_eff.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "alb_final"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg.connect = </World/Looks/ground_v003_pbr/alb_varnished.outputs:out>
+            color3f inputs:fg = (0.43, 0.38, 0.31)
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/gp_fresh.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "rgh_varnished"
+        {
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg.connect = </World/Looks/ground_v003_pbr/rgh_acc_8.outputs:out>
+            float inputs:fg = 0.42
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/varnish_eff.outputs:out>
+            float outputs:out
+        }
+        def Shader "rgh_fresh_add"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/gp_fresh.outputs:out>
+            float inputs:in2 = 0.08
+            float outputs:out
+        }
+        def Shader "rgh_fresh"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_varnished.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/rgh_fresh_add.outputs:out>
+            float outputs:out
+        }
+        def Shader "rgh_final"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </World/Looks/ground_v003_pbr/rgh_fresh.outputs:out>
+            float inputs:low = 0.42
+            float inputs:high = 0.98
+            float outputs:out
+        }
+        def Shader "surface"
+        {
+            uniform token info:id = "ND_standard_surface_surfaceshader"
+            float inputs:base = 1.0
+            color3f inputs:base_color.connect = </World/Looks/ground_v003_pbr/alb_final.outputs:out>
+            float inputs:diffuse_roughness = 0.85
+            float inputs:specular = 1.0
+            float inputs:specular_IOR = 1.52
+            float inputs:specular_roughness.connect = </World/Looks/ground_v003_pbr/rgh_final.outputs:out>
+            token outputs:out
+        }
+        def Shader "displacement"
+        {
+            uniform token info:id = "ND_displacement_float"
+            float inputs:displacement.connect = </World/Looks/ground_v003_pbr/hgt_acc_8.outputs:out>
+            float inputs:scale = 1.0
+            token outputs:out
+        }
+
+        }
+    }
+}

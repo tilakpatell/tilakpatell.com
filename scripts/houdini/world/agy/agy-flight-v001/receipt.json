@@ -1,0 +1,136 @@
+{
+  "schema": "agy-flight-v001-receipt",
+  "passed": true,
+  "tests_run": 7,
+  "failures": 0,
+  "errors": 0,
+  "elapsed_s": 3.037,
+  "sha256": {
+    "planet_spec.py": "80289c283a368dc0459b766c454d1297c102f914641e84f8a75139e3727882af",
+    "surface_oracle.py": "1c1b68c83f0a04ea7d6a99a9279f0b7b71f3583063605cf33a23364aeb117590",
+    "orbit_to_foot.py": "d4008727cab6e4aefb0a2fa89c9a72a6880a535d10dfdce721366590917bc351",
+    "lambda_craft_profile.json": "426ae4484c7c0359cf1453d4f5c530f5bccb320d63fdea1339c84bddcc329ffa",
+    "test_orbit_to_foot.py": "c3f03e2dfef7fbb2fb401990421443fd028f11d575261fef16a7c5149e64264a"
+  },
+  "metrics": {
+    "cube_topology": {
+      "edge_crossings": 120,
+      "corners": 8,
+      "max_edge_err_rad": 2.2597310088739595e-05,
+      "max_pole_nose_delta": 0.0,
+      "dateline_err": 0.0
+    },
+    "real_v002_probes": {
+      "eisley": {
+        "face": 0,
+        "h_m": 58.47,
+        "surface": "rock",
+        "edge_crossed": false
+      },
+      "north_pole": {
+        "face": 2,
+        "h_m": 608.65,
+        "surface": "rock",
+        "edge_crossed": false
+      },
+      "south_pole": {
+        "face": 3,
+        "h_m": 307.35,
+        "surface": "gravel",
+        "edge_crossed": false
+      },
+      "dateline_e": {
+        "face": 1,
+        "h_m": 145.4,
+        "surface": "sand",
+        "edge_crossed": false
+      },
+      "dateline_w": {
+        "face": 1,
+        "h_m": 145.4,
+        "surface": "sand",
+        "edge_crossed": false
+      },
+      "antipode": {
+        "face": 1,
+        "h_m": 158.92,
+        "surface": "sand",
+        "edge_crossed": false
+      },
+      "f0_f4_edge": {
+        "face": 0,
+        "h_m": 474.08,
+        "surface": "rock",
+        "edge_crossed": true
+      }
+    },
+    "real_v003_sample": {
+      "eisley_h_m": 62.572,
+      "eisley_surface": "gravel",
+      "f4_f0_edge_crossed": true,
+      "f4_f0_edge_h_m": 290.925,
+      "antipode_authority": "UNCOVERED"
+    },
+    "t35_and_t6u": {
+      "w1_authority": "COLLISION_MESH",
+      "w1_provider": "town-t35-west_1:f1160",
+      "east_gap_authority": "UNCOVERED",
+      "east_t6u_overlap_authority": "REGIONAL_LAND",
+      "east_t6u_overlap_provider": "land-t6u-t30:f2729174"
+    },
+    "lambda_live_t6u": {
+      "two_pad_rejected": true,
+      "comp1_h_m": 63.387392,
+      "tripod_pivot_h_m": 63.393762,
+      "strut_compress_mm": {
+        "lowest_component_1": 6.369,
+        "lowest_component_2": 14.692,
+        "nose_skid_physics": 0.0
+      },
+      "com_margin_m": 0.248,
+      "raw_ramp_gap_at_t11i_mm": -41.496,
+      "retract_at_t11i_m": 0.1751,
+      "retract_at_tripod_m": 0.1482,
+      "hinge_clamp_at_t11i_deg": 13.435,
+      "residual_penetration_mm": 0.0
+    },
+    "multi_planet_runs": {
+      "tatooine": {
+        "landed_tick": 24496,
+        "ramp_state": "STOWED",
+        "walk_surface": "sand",
+        "walk_sinkage_mm": 37.65,
+        "final_alt_m": 5001.8,
+        "events_emitted": 124
+      },
+      "moon_class": {
+        "landed_tick": 39621,
+        "ramp_state": "STOWED",
+        "walk_surface": "salt_crust",
+        "walk_sinkage_mm": 0.0,
+        "final_alt_m": 5001.5,
+        "events_emitted": 124
+      },
+      "kryos_ice": {
+        "landed_tick": 26487,
+        "ramp_state": "STOWED",
+        "walk_surface": "salt_crust",
+        "walk_sinkage_mm": 0.0,
+        "final_alt_m": 5003.0,
+        "events_emitted": 124
+      }
+    },
+    "negative_and_materials": {
+      "sand_sink_mm": 42.0,
+      "rock_sink_mm": 0.0,
+      "hardpan_crust_held": true,
+      "mud_layer_mm": 100.0,
+      "crash_latched": true,
+      "t35_gap_held": true,
+      "polar_faces_seen": [
+        2
+      ],
+      "polar_max_lat_deg": 89.825
+    }
+  }
+}

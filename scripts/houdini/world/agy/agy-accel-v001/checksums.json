@@ -1,0 +1,78 @@
+{
+  "landform_fast.py": {
+    "bytes": 30428,
+    "sha256": "dc7bde7e98f92d6bed2c6b169ea26abde77e2ae5da8d8b852a7884bc6bf42c5b"
+  },
+  "bake_v003_fast.py": {
+    "bytes": 8893,
+    "sha256": "58331a9e9ce07d3f420693c46ac4b389986d523202269212e48c77fd5481b2fe"
+  },
+  "run_benchmark.py": {
+    "bytes": 14464,
+    "sha256": "421857e2f47d02450ac15b23fee583ba3e20fa6597c471fbdf0dedd6d8d4040b"
+  },
+  "benchmark-receipt.json": {
+    "bytes": 3347,
+    "sha256": "a2663a6943c8140fe1326649b1bb61b46e5a4b7521d821197c70267a4b88fae3"
+  },
+  "region_ctx.npz": {
+    "bytes": 15894798,
+    "sha256": "188121c2331325e4d272321859aa8a0c783fd0dfd95ff563ef7dbf68b209192e"
+  },
+  "surfaces_pbr_v003.usda": {
+    "bytes": 148656,
+    "sha256": "2d2aae52480a94cfd5188588a36a1ee81a03624d6dffb6341621b7445faa6a69"
+  },
+  "pbr_channel_audit.json": {
+    "bytes": 10109,
+    "sha256": "1c7a0d284ae1e6084f1e2a7666df9ff1231ff3ea850dbb77232bb332ea5d7933"
+  },
+  "build_surfaces_pbr_usd.py": {
+    "bytes": 32277,
+    "sha256": "472a896953fc20c68e8262e1853bf0cf75df68eb808166546823e64796e0753d"
+  },
+  "generate_missing_textures.py": {
+    "bytes": 14824,
+    "sha256": "5647965ef39563678ac11e8cb36dd71da8e56201a96387423fed94b95e521ca5"
+  },
+  "houdini_opencl_erode.py": {
+    "bytes": 19286,
+    "sha256": "1383b256a3caadc07b1aaff40350feaa094f1be277aea587839ebbdc392ee2a1"
+  },
+  "erode_dryrun/erode-plan.json": {
+    "bytes": 2481,
+    "sha256": "f5ab18db8f65ab920fe2c0c076d76c3535ddd878dc59e4b1ff0f47db47789591"
+  },
+  "planet-spec.schema.json": {
+    "bytes": 7463,
+    "sha256": "cdea0b1874aafaec0362db27d756d597e20c49a7597155065a6c8edaa876135e"
+  },
+  "tatooine.planet.json": {
+    "bytes": 3438,
+    "sha256": "2f4b5b18f8bc86c59c1f4073d267f5f0fd621e654cce9cbca22c073a411ccb02"
+  },
+  "kryos.planet.json": {
+    "bytes": 3320,
+    "sha256": "5b8f92c88eb0020c5236c3d0995a9cca9811f604ef19f80d3849babbe04a610a"
+  },
+  "validate_specs.py": {
+    "bytes": 1983,
+    "sha256": "e07359f57174345c2b2669042625b391c817ff9f50364d44139516260c83ebb7"
+  },
+  "textures/saltcrust_4k/albedo.png": {
+    "bytes": 3651840,
+    "sha256": "f68a365f2f30386324aeda26865bbb83cd1a191f820752a1b65b888cdd4d76c7"
+  },
+  "textures/saltcrust_4k/surface.json": {
+    "bytes": 1385,
+    "sha256": "fc139485fbb5ff727f55b0ae43f9064bbcabcd9f3847d79e08e8ec120c02987a"
+  },
+  "textures/desiccated_silt_4k/albedo.png": {
+    "bytes": 5477531,
+    "sha256": "89c19fad46fc74992b13ba67c731cf55928a2f3012939614316bb73bc44818d9"
+  },
+  "textures/desiccated_silt_4k/surface.json": {
+    "bytes": 1393,
+    "sha256": "097259e0a6d1af4650e44b1b53e96b6f025d69f3805209d9ae1a269f68885d03"
+  }
+}

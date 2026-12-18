@@ -1,0 +1,82 @@
+{
+  "schema": "world.houdini-opencl-erode.plan.v1",
+  "status": "DRY_RUN",
+  "preset": "tatooine_desert",
+  "preset_params": {
+    "description": "Arid canyon/mesa hydraulic flash-flood incision + thermal talus slump + wind saltation softening.",
+    "erode_node_type": "heightfield_erode::3.0",
+    "fallback_node_type": "heightfield_erode",
+    "use_opencl": 1,
+    "frames": 24,
+    "substeps": 1,
+    "hydro_enabled": true,
+    "hydro_precip_rate": 0.35,
+    "hydro_erodability": 0.55,
+    "hydro_bank_angle_deg": 42.0,
+    "hydro_deposit_rate": 0.45,
+    "hydro_sediment_cap": 1.25,
+    "hydro_evaporation": 0.08,
+    "thermal_enabled": true,
+    "thermal_erodability": 0.65,
+    "thermal_talus_deg": 34.0,
+    "slump_enabled": true,
+    "slump_repose_deg": 34.0,
+    "slump_iterations": 12,
+    "freeze_mask_channel": "salt",
+    "hard_mask_channel": "ledge",
+    "soft_mask_channel": "sand",
+    "max_dh_abs_m": 180.0
+  },
+  "input_npz": "C:\\Users\\tilak\\tatooine-master\\planet\\work\\join-1\\after5-200\\window.npz",
+  "input_sha256": "f7df4014b32adf56dee6bb7aa0c945e8d587df7dbe74085e2975a4bc91179fd6",
+  "cell_m": 200.0,
+  "grid_full": [
+    701,
+    701
+  ],
+  "apron_cells": 64,
+  "grid_core": [
+    573,
+    573
+  ],
+  "opencl_requested": true,
+  "resources": {
+    "grid_samples": [
+      701,
+      701
+    ],
+    "cells": 491401,
+    "estimated_vram_gib": 0.037,
+    "estimated_host_gib": 0.581,
+    "recommended_queue_memory_gb": 8,
+    "fits_rtx5090_32gb": true
+  },
+  "queue_guard_pin": "b6a7117cb788486190a687afa17122694bd14b1a82b14b98c4a53b4f5cc51ccb",
+  "chain_md_cmd": [
+    "python",
+    "-I",
+    "C:/houdini-space/tools/take_place.py",
+    "mgr-erosion",
+    "hf-ocl-tatooine_desert",
+    "30",
+    "solve",
+    "--host-guard",
+    "<fresh-local-guard.jsonl>",
+    "--memory",
+    "8",
+    "--",
+    "C:/Program Files/Side Effects Software/Houdini 22.0.508/bin/hython.exe",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\houdini_opencl_erode.py",
+    "--input-npz",
+    "C:\\Users\\tilak\\tatooine-master\\planet\\work\\join-1\\after5-200\\window.npz",
+    "--out-dir",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\erode_dryrun",
+    "--preset",
+    "tatooine_desert",
+    "--apron",
+    "64",
+    "--seed",
+    "1977"
+  ],
+  "replaces": "tools/tatooine-erosion/hydraulic_step.vfl (4-cell O(N^2) integer proof retained as unit test only)"
+}

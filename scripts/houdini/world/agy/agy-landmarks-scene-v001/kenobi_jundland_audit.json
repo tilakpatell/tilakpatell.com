@@ -1,0 +1,955 @@
+{
+  "schema": "tatooine.kenobi-jundland-audit.v1",
+  "source": "planet/map/v002/near/{height,masks}.npy (125.41 m native)",
+  "inputsSha256": {
+    "planet/places.json": "0a1b64663ffb497e5d111e1dcb8ccf3920b59a3efe51c96db3d87f80b5546b56",
+    "landmarks/work/mgr-landmarks/geography-v005/lock-v001/lock.json": "0325ab4d2c24300ed64a30b97bcb8f261c549299364a10fd077b05fe2cd6c5a4",
+    "landmarks/work/mgr-landmarks/geography-v005/kenobi-v001/intent.json": "d3e41687c89e2f7a3a1b77d713369fdd7d44789f4d463bdca2144e017d7ee2b6"
+  },
+  "reference_loci": {
+    "nominal_131km_306deg": {
+      "label": "nominal_131km_306deg",
+      "inside_near": true,
+      "lat_deg": 33.91684891,
+      "lon_deg": 6.37494781,
+      "usd_xz_m": [
+        -123150.68,
+        -29905.23
+      ],
+      "near_global_ij": [
+        37410,
+        57585
+      ],
+      "dist_from_lars_m": 131000.0,
+      "bearing_from_lars_deg": 306.0,
+      "height_m": -11.765,
+      "relief_1km_m": 53.663,
+      "slope_pct": 5.716,
+      "slope_deg": 3.272,
+      "max_slope_1km_pct": 23.189,
+      "rock": 0.0,
+      "sand_cover": 1.0,
+      "salt": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0039,
+      "province": 2,
+      "province_name": "sand_sea",
+      "patch_9x9_mean_rock": 0.0,
+      "patch_9x9_mean_sand": 0.8491,
+      "patch_9x9_max_rock": 0.0
+    },
+    "v4_136km_306deg": {
+      "label": "v4_136km_306deg",
+      "inside_near": true,
+      "lat_deg": 33.94841,
+      "lon_deg": 6.32103,
+      "usd_xz_m": [
+        -127189.34,
+        -32852.81
+      ],
+      "near_global_ij": [
+        37370,
+        57606
+      ],
+      "dist_from_lars_m": 135999.83,
+      "bearing_from_lars_deg": 306.0,
+      "height_m": -5.415,
+      "relief_1km_m": 28.022,
+      "slope_pct": 6.317,
+      "slope_deg": 3.614,
+      "max_slope_1km_pct": 12.389,
+      "rock": 0.0,
+      "sand_cover": 1.0,
+      "salt": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.3412,
+      "province": 2,
+      "province_name": "sand_sea",
+      "patch_9x9_mean_rock": 0.0,
+      "patch_9x9_mean_sand": 0.7605,
+      "patch_9x9_max_rock": 0.0
+    },
+    "scarp_control_118p75km": {
+      "label": "scarp_control_118p75km",
+      "inside_near": true,
+      "lat_deg": 33.83940372,
+      "lon_deg": 6.50686618,
+      "usd_xz_m": [
+        -113256.79,
+        -22681.81
+      ],
+      "near_global_ij": [
+        37506,
+        57533
+      ],
+      "dist_from_lars_m": 118750.0,
+      "bearing_from_lars_deg": 306.0,
+      "height_m": 46.707,
+      "relief_1km_m": 50.024,
+      "slope_pct": 2.227,
+      "slope_deg": 1.276,
+      "max_slope_1km_pct": 12.991,
+      "rock": 0.0,
+      "sand_cover": 1.0,
+      "salt": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.098,
+      "province": 7,
+      "province_name": "old_sea_floor",
+      "patch_9x9_mean_rock": 0.0,
+      "patch_9x9_mean_sand": 0.7971,
+      "patch_9x9_max_rock": 0.0
+    },
+    "highest_relief_bench_in_8km": {
+      "label": "highest_relief_bench_in_8km",
+      "inside_near": true,
+      "lat_deg": 33.93219186,
+      "lon_deg": 6.47575378,
+      "usd_xz_m": [
+        -115491.17,
+        -31189.86
+      ],
+      "near_global_ij": [
+        37483,
+        57600
+      ],
+      "dist_from_lars_m": 125693.75,
+      "bearing_from_lars_deg": 308.533,
+      "height_m": 116.775,
+      "relief_1km_m": 118.221,
+      "slope_pct": 4.6,
+      "slope_deg": 2.634,
+      "max_slope_1km_pct": 35.965,
+      "rock": 0.0,
+      "sand_cover": 1.0,
+      "salt": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.9451,
+      "province": 2,
+      "province_name": "sand_sea",
+      "patch_9x9_mean_rock": 0.1394,
+      "patch_9x9_mean_sand": 0.8571,
+      "patch_9x9_max_rock": 1.0
+    }
+  },
+  "summaries": {
+    "disk_8km_around_131km": {
+      "region": "disk_8km_around_131km",
+      "cells": 15440,
+      "area_km2": 242.85,
+      "height_m_minmax_med": [
+        -40.18,
+        116.78,
+        -11.99
+      ],
+      "slope_pct_med_p95_max": [
+        3.91,
+        11.98,
+        39.75
+      ],
+      "relief_1km_med_p95_max": [
+        37.46,
+        67.0,
+        118.22
+      ],
+      "rock_mean": 0.0061,
+      "rock_max": 1.0,
+      "rock_ge_0p5_share": 0.00551,
+      "rock_ge_0p25_share": 0.00887,
+      "rock_ge_0p10_share": 0.01308,
+      "sand_mean": 0.7543,
+      "sand_ge_0p5_share": 0.75525,
+      "gravel_mean": 0.0,
+      "salt_mean": 0.0,
+      "dunes_mean": 0.0982,
+      "province_shares": {
+        "sand_sea": 1.0
+      }
+    },
+    "annulus_123_to_139km_sector": {
+      "region": "annulus_123_to_139km_sector",
+      "cells": 57933,
+      "area_km2": 911.22,
+      "height_m_minmax_med": [
+        -45.63,
+        297.14,
+        -10.05
+      ],
+      "slope_pct_med_p95_max": [
+        4.14,
+        13.29,
+        40.98
+      ],
+      "relief_1km_med_p95_max": [
+        40.53,
+        80.22,
+        140.19
+      ],
+      "rock_mean": 0.0519,
+      "rock_max": 1.0,
+      "rock_ge_0p5_share": 0.05156,
+      "rock_ge_0p25_share": 0.06464,
+      "rock_ge_0p10_share": 0.0749,
+      "sand_mean": 0.7426,
+      "sand_ge_0p5_share": 0.74424,
+      "gravel_mean": 0.0136,
+      "salt_mean": 0.0,
+      "dunes_mean": 0.0963,
+      "province_shares": {
+        "sand_sea": 0.82735,
+        "bedded_rock": 0.00145,
+        "escarpment_badlands": 0.12678,
+        "old_sea_floor": 0.04441
+      }
+    },
+    "disk_16km_around_131km": {
+      "region": "disk_16km_around_131km",
+      "cells": 61772,
+      "area_km2": 971.61,
+      "height_m_minmax_med": [
+        -61.73,
+        331.88,
+        -10.28
+      ],
+      "slope_pct_med_p95_max": [
+        4.04,
+        12.93,
+        40.98
+      ],
+      "relief_1km_med_p95_max": [
+        39.05,
+        78.7,
+        148.92
+      ],
+      "rock_mean": 0.0455,
+      "rock_max": 1.0,
+      "rock_ge_0p5_share": 0.04491,
+      "rock_ge_0p25_share": 0.05729,
+      "rock_ge_0p10_share": 0.06743,
+      "sand_mean": 0.7413,
+      "sand_ge_0p5_share": 0.74263,
+      "gravel_mean": 0.0054,
+      "salt_mean": 0.0,
+      "dunes_mean": 0.0946,
+      "province_shares": {
+        "sand_sea": 0.86536,
+        "bedded_rock": 0.027,
+        "escarpment_badlands": 0.0926,
+        "old_sea_floor": 0.01504
+      }
+    },
+    "disk_24km_around_131km": {
+      "region": "disk_24km_around_131km",
+      "cells": 131266,
+      "area_km2": 2064.67,
+      "height_m_minmax_med": [
+        -81.66,
+        341.38,
+        -12.02
+      ],
+      "slope_pct_med_p95_max": [
+        4.0,
+        12.93,
+        51.02
+      ],
+      "relief_1km_med_p95_max": [
+        38.99,
+        77.8,
+        148.92
+      ],
+      "rock_mean": 0.0497,
+      "rock_max": 1.0,
+      "rock_ge_0p5_share": 0.04914,
+      "rock_ge_0p25_share": 0.06191,
+      "rock_ge_0p10_share": 0.07238,
+      "sand_mean": 0.7362,
+      "sand_ge_0p5_share": 0.73793,
+      "gravel_mean": 0.0124,
+      "salt_mean": 0.0,
+      "dunes_mean": 0.0942,
+      "province_shares": {
+        "sand_sea": 0.80228,
+        "bedded_rock": 0.03389,
+        "escarpment_badlands": 0.12935,
+        "old_sea_floor": 0.03449
+      }
+    }
+  },
+  "nearest_rock_to_131km": {
+    "rock_ge_0p50": {
+      "threshold": 0.5,
+      "lat_deg": 33.9190688,
+      "lon_deg": 6.4647675,
+      "usd_xz_m": [
+        -116341.4,
+        -30003.8
+      ],
+      "dist_from_131km_nom_m": 6809.9,
+      "bearing_from_131km_nom_deg": 88.27,
+      "dist_from_lars_km": 125.625,
+      "bearing_from_lars_deg": 307.87,
+      "height_m": 31.58,
+      "rock": 0.5098,
+      "sand_cover": 0.0,
+      "slope_pct": 4.07,
+      "relief_1km_m": 48.54,
+      "province_name": "sand_sea"
+    },
+    "rock_ge_0p25": {
+      "threshold": 0.25,
+      "lat_deg": 33.9151028,
+      "lon_deg": 6.4620209,
+      "usd_xz_m": [
+        -116554.9,
+        -29644.7
+      ],
+      "dist_from_131km_nom_m": 6600.9,
+      "bearing_from_131km_nom_deg": 91.36,
+      "dist_from_lars_km": 125.573,
+      "bearing_from_lars_deg": 307.68,
+      "height_m": 29.64,
+      "rock": 0.3216,
+      "sand_cover": 0.0,
+      "slope_pct": 2.27,
+      "relief_1km_m": 32.92,
+      "province_name": "sand_sea"
+    },
+    "rock_ge_0p10": {
+      "threshold": 0.1,
+      "lat_deg": 33.9138048,
+      "lon_deg": 6.4606476,
+      "usd_xz_m": [
+        -116660.8,
+        -29527.7
+      ],
+      "dist_from_131km_nom_m": 6500.9,
+      "bearing_from_131km_nom_deg": 92.43,
+      "dist_from_lars_km": 125.585,
+      "bearing_from_lars_deg": 307.61,
+      "height_m": 27.56,
+      "rock": 0.2392,
+      "sand_cover": 0.0,
+      "slope_pct": 2.41,
+      "relief_1km_m": 33.28,
+      "province_name": "sand_sea"
+    }
+  },
+  "candidates_rock_ge_0p25_in_8km": [
+    {
+      "score": 6.718,
+      "lat_deg": 33.9238996,
+      "lon_deg": 6.4771271,
+      "usd_xz_m": [
+        -115398.3,
+        -30431.1
+      ],
+      "near_global_ij": [
+        37484,
+        57594
+      ],
+      "dist_from_lars_km": 125.148,
+      "bearing_from_lars_deg": 308.29,
+      "offset_from_131km_nom_km": 7.77,
+      "height_m": 65.92,
+      "relief_1km_m": 107.83,
+      "prominence_1km_m": 28.32,
+      "slope_pct": 4.14,
+      "slope_deg": 2.37,
+      "nearby_max_slope_pct": 30.67,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 5.623,
+      "lat_deg": 33.9418541,
+      "lon_deg": 6.4743805,
+      "usd_xz_m": [
+        -115582.1,
+        -32073.8
+      ],
+      "near_global_ij": [
+        37482,
+        57607
+      ],
+      "dist_from_lars_km": 126.319,
+      "bearing_from_lars_deg": 308.82,
+      "offset_from_131km_nom_km": 7.873,
+      "height_m": 30.33,
+      "relief_1km_m": 67.72,
+      "prominence_1km_m": 3.76,
+      "slope_pct": 8.03,
+      "slope_deg": 4.59,
+      "nearby_max_slope_pct": 14.15,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 177.4
+    },
+    {
+      "score": 5.278,
+      "lat_deg": 33.9587272,
+      "lon_deg": 6.4661407,
+      "usd_xz_m": [
+        -116183.4,
+        -33623.9
+      ],
+      "near_global_ij": [
+        37476,
+        57619
+      ],
+      "dist_from_lars_km": 127.763,
+      "bearing_from_lars_deg": 309.19,
+      "offset_from_131km_nom_km": 7.897,
+      "height_m": 28.32,
+      "relief_1km_m": 52.94,
+      "prominence_1km_m": 20.87,
+      "slope_pct": 1.74,
+      "slope_deg": 1.0,
+      "nearby_max_slope_pct": 16.21,
+      "rock": 0.749,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 4.539,
+      "lat_deg": 33.9076761,
+      "lon_deg": 6.4730072,
+      "usd_xz_m": [
+        -115732.5,
+        -28954.1
+      ],
+      "near_global_ij": [
+        37481,
+        57582
+      ],
+      "dist_from_lars_km": 124.5,
+      "bearing_from_lars_deg": 307.66,
+      "offset_from_131km_nom_km": 7.479,
+      "height_m": 35.52,
+      "relief_1km_m": 67.45,
+      "prominence_1km_m": 2.7,
+      "slope_pct": 7.56,
+      "slope_deg": 4.32,
+      "nearby_max_slope_pct": 25.84,
+      "rock": 0.6314,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    }
+  ],
+  "candidates_rock_ge_0p25_in_16km": [
+    {
+      "score": 6.785,
+      "lat_deg": 33.9141602,
+      "lon_deg": 6.5059662,
+      "usd_xz_m": [
+        -113226.1,
+        -29509.7
+      ],
+      "near_global_ij": [
+        37505,
+        57588
+      ],
+      "dist_from_lars_km": 122.875,
+      "bearing_from_lars_deg": 308.58,
+      "offset_from_131km_nom_km": 9.932,
+      "height_m": 147.49,
+      "relief_1km_m": 107.37,
+      "prominence_1km_m": 40.12,
+      "slope_pct": 2.58,
+      "slope_deg": 1.48,
+      "nearby_max_slope_pct": 19.6,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9639047,
+      "lon_deg": 6.523819,
+      "usd_xz_m": [
+        -111808.0,
+        -34033.0
+      ],
+      "near_global_ij": [
+        37518,
+        57625
+      ],
+      "dist_from_lars_km": 124.676,
+      "bearing_from_lars_deg": 310.61,
+      "offset_from_131km_nom_km": 12.07,
+      "height_m": 226.03,
+      "relief_1km_m": 78.57,
+      "prominence_1km_m": 37.4,
+      "slope_pct": 3.16,
+      "slope_deg": 1.81,
+      "nearby_max_slope_pct": 16.76,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9486272,
+      "lon_deg": 6.5018463,
+      "usd_xz_m": [
+        -113492.4,
+        -32661.8
+      ],
+      "near_global_ij": [
+        37502,
+        57613
+      ],
+      "dist_from_lars_km": 125.076,
+      "bearing_from_lars_deg": 309.63,
+      "offset_from_131km_nom_km": 10.044,
+      "height_m": 147.32,
+      "relief_1km_m": 88.07,
+      "prominence_1km_m": 40.02,
+      "slope_pct": 3.82,
+      "slope_deg": 2.19,
+      "nearby_max_slope_pct": 17.19,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 34.0125678,
+      "lon_deg": 6.5361786,
+      "usd_xz_m": [
+        -110808.7,
+        -38463.7
+      ],
+      "near_global_ij": [
+        37527,
+        57661
+      ],
+      "dist_from_lars_km": 126.874,
+      "bearing_from_lars_deg": 312.42,
+      "offset_from_131km_nom_km": 15.018,
+      "height_m": 147.51,
+      "relief_1km_m": 80.47,
+      "prominence_1km_m": 38.02,
+      "slope_pct": 1.71,
+      "slope_deg": 0.98,
+      "nearby_max_slope_pct": 9.4,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.8960605,
+      "lon_deg": 6.5114594,
+      "usd_xz_m": [
+        -112833.7,
+        -27850.8
+      ],
+      "near_global_ij": [
+        37509,
+        57575
+      ],
+      "dist_from_lars_km": 121.536,
+      "bearing_from_lars_deg": 308.09,
+      "offset_from_131km_nom_km": 10.52,
+      "height_m": 148.66,
+      "relief_1km_m": 78.57,
+      "prominence_1km_m": 38.76,
+      "slope_pct": 1.23,
+      "slope_deg": 0.7,
+      "nearby_max_slope_pct": 18.8,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9303096,
+      "lon_deg": 6.5114594,
+      "usd_xz_m": [
+        -112788.5,
+        -30978.5
+      ],
+      "near_global_ij": [
+        37509,
+        57600
+      ],
+      "dist_from_lars_km": 123.461,
+      "bearing_from_lars_deg": 309.24,
+      "offset_from_131km_nom_km": 10.418,
+      "height_m": 187.39,
+      "relief_1km_m": 97.04,
+      "prominence_1km_m": 38.62,
+      "slope_pct": 1.26,
+      "slope_deg": 0.72,
+      "nearby_max_slope_pct": 25.33,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9783386,
+      "lon_deg": 6.4839935,
+      "usd_xz_m": [
+        -114804.8,
+        -35394.9
+      ],
+      "near_global_ij": [
+        37489,
+        57634
+      ],
+      "dist_from_lars_km": 127.839,
+      "bearing_from_lars_deg": 310.2,
+      "offset_from_131km_nom_km": 9.989,
+      "height_m": 65.5,
+      "relief_1km_m": 75.9,
+      "prominence_1km_m": 32.6,
+      "slope_pct": 1.43,
+      "slope_deg": 0.82,
+      "nearby_max_slope_pct": 8.72,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.908288,
+      "lon_deg": 6.5650177,
+      "usd_xz_m": [
+        -108758.6,
+        -28910.0
+      ],
+      "near_global_ij": [
+        37548,
+        57586
+      ],
+      "dist_from_lars_km": 119.037,
+      "bearing_from_lars_deg": 309.7,
+      "offset_from_131km_nom_km": 14.426,
+      "height_m": 267.15,
+      "relief_1km_m": 69.0,
+      "prominence_1km_m": 38.54,
+      "slope_pct": 3.85,
+      "slope_deg": 2.2,
+      "nearby_max_slope_pct": 14.46,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 3,
+      "province_name": "bedded_rock",
+      "dist_to_sand_m": 125.4
+    }
+  ],
+  "candidates_rock_ge_0p25_in_24km": [
+    {
+      "score": 6.785,
+      "lat_deg": 34.0204917,
+      "lon_deg": 6.618576,
+      "usd_xz_m": [
+        -104562.0,
+        -39101.3
+      ],
+      "near_global_ij": [
+        37587,
+        57670
+      ],
+      "dist_from_lars_km": 122.793,
+      "bearing_from_lars_deg": 314.61,
+      "offset_from_131km_nom_km": 20.738,
+      "height_m": 265.09,
+      "relief_1km_m": 78.12,
+      "prominence_1km_m": 39.33,
+      "slope_pct": 2.28,
+      "slope_deg": 1.3,
+      "nearby_max_slope_pct": 17.35,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.8718997,
+      "lon_deg": 6.5279388,
+      "usd_xz_m": [
+        -111616.1,
+        -25626.5
+      ],
+      "near_global_ij": [
+        37521,
+        57558
+      ],
+      "dist_from_lars_km": 119.208,
+      "bearing_from_lars_deg": 307.61,
+      "offset_from_131km_nom_km": 12.303,
+      "height_m": 108.45,
+      "relief_1km_m": 88.39,
+      "prominence_1km_m": 36.38,
+      "slope_pct": 1.83,
+      "slope_deg": 1.05,
+      "nearby_max_slope_pct": 16.76,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 34.0099314,
+      "lon_deg": 6.5856171,
+      "usd_xz_m": [
+        -107069.8,
+        -38170.7
+      ],
+      "near_global_ij": [
+        37563,
+        57661
+      ],
+      "dist_from_lars_km": 123.943,
+      "bearing_from_lars_deg": 313.49,
+      "offset_from_131km_nom_km": 18.08,
+      "height_m": 226.97,
+      "relief_1km_m": 73.59,
+      "prominence_1km_m": 40.56,
+      "slope_pct": 1.46,
+      "slope_deg": 0.83,
+      "nearby_max_slope_pct": 18.63,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9986474,
+      "lon_deg": 6.6172028,
+      "usd_xz_m": [
+        -104692.8,
+        -37107.8
+      ],
+      "near_global_ij": [
+        37586,
+        57654
+      ],
+      "dist_from_lars_km": 121.492,
+      "bearing_from_lars_deg": 313.9,
+      "offset_from_131km_nom_km": 19.813,
+      "height_m": 261.69,
+      "relief_1km_m": 69.03,
+      "prominence_1km_m": 37.35,
+      "slope_pct": 1.82,
+      "slope_deg": 1.04,
+      "nearby_max_slope_pct": 11.03,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 3,
+      "province_name": "bedded_rock",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9362973,
+      "lon_deg": 6.5018463,
+      "usd_xz_m": [
+        -113508.8,
+        -31535.8
+      ],
+      "near_global_ij": [
+        37502,
+        57604
+      ],
+      "dist_from_lars_km": 124.371,
+      "bearing_from_lars_deg": 309.23,
+      "offset_from_131km_nom_km": 9.779,
+      "height_m": 146.83,
+      "relief_1km_m": 97.17,
+      "prominence_1km_m": 38.62,
+      "slope_pct": 1.68,
+      "slope_deg": 0.96,
+      "nearby_max_slope_pct": 18.79,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9293412,
+      "lon_deg": 6.632309,
+      "usd_xz_m": [
+        -103633.3,
+        -30763.4
+      ],
+      "near_global_ij": [
+        37597,
+        57604
+      ],
+      "dist_from_lars_km": 116.383,
+      "bearing_from_lars_deg": 312.02,
+      "offset_from_131km_nom_km": 19.536,
+      "height_m": 255.34,
+      "relief_1km_m": 80.75,
+      "prominence_1km_m": 31.17,
+      "slope_pct": 3.11,
+      "slope_deg": 1.78,
+      "nearby_max_slope_pct": 17.12,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 3,
+      "province_name": "bedded_rock",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 33.9022652,
+      "lon_deg": 6.4977264,
+      "usd_xz_m": [
+        -113866.3,
+        -28432.5
+      ],
+      "near_global_ij": [
+        37499,
+        57579
+      ],
+      "dist_from_lars_km": 122.708,
+      "bearing_from_lars_deg": 308.0,
+      "offset_from_131km_nom_km": 9.4,
+      "height_m": 108.06,
+      "relief_1km_m": 93.6,
+      "prominence_1km_m": 39.21,
+      "slope_pct": 1.55,
+      "slope_deg": 0.89,
+      "nearby_max_slope_pct": 15.58,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    },
+    {
+      "score": 6.785,
+      "lat_deg": 34.0340648,
+      "lon_deg": 6.5183258,
+      "usd_xz_m": [
+        -112131.7,
+        -40446.1
+      ],
+      "near_global_ij": [
+        37514,
+        57676
+      ],
+      "dist_from_lars_km": 129.19,
+      "bearing_from_lars_deg": 312.67,
+      "offset_from_131km_nom_km": 15.248,
+      "height_m": 106.93,
+      "relief_1km_m": 72.81,
+      "prominence_1km_m": 39.43,
+      "slope_pct": 3.04,
+      "slope_deg": 1.74,
+      "nearby_max_slope_pct": 12.57,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 6,
+      "province_name": "escarpment_badlands",
+      "dist_to_sand_m": 125.4
+    }
+  ],
+  "recommendation": {
+    "tier": "WITHIN_8KM_OF_131KM",
+    "best": {
+      "score": 6.718,
+      "lat_deg": 33.9238996,
+      "lon_deg": 6.4771271,
+      "usd_xz_m": [
+        -115398.3,
+        -30431.1
+      ],
+      "near_global_ij": [
+        37484,
+        57594
+      ],
+      "dist_from_lars_km": 125.148,
+      "bearing_from_lars_deg": 308.29,
+      "offset_from_131km_nom_km": 7.77,
+      "height_m": 65.92,
+      "relief_1km_m": 107.83,
+      "prominence_1km_m": 28.32,
+      "slope_pct": 4.14,
+      "slope_deg": 2.37,
+      "nearby_max_slope_pct": 30.67,
+      "rock": 1.0,
+      "sand_cover": 0.0,
+      "gravel": 0.0,
+      "dunes": 0.0,
+      "province": 2,
+      "province_name": "sand_sea",
+      "dist_to_sand_m": 125.4
+    }
+  }
+}

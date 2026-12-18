@@ -1,0 +1,123 @@
+{
+  "schema": "world.planet-spec.v1",
+  "id": "tatooine",
+  "displayName": "Tatooine",
+  "seed": 1977,
+  "paths": {
+    "masterDir": "C:/Users/tilak/tatooine-master",
+    "recipeFile": "C:/Users/tilak/src/wt-agy-planet-v003/scripts/houdini/world/recipes/tatooine/planet.json",
+    "surfacesDir": "C:/Users/tilak/tatooine-master/surfaces",
+    "paletteSource": "C:/Users/tilak/tatooine-master/surfaces/surfaces.usda",
+    "workDir": "C:/Users/tilak/tatooine-master/work/agy-accel-v001"
+  },
+  "body": {
+    "radiusKm": 5232.5,
+    "gravityG": 1.0,
+    "dayHours": 23.0,
+    "yearDays": 304.0,
+    "axialTiltDeg": 12.0,
+    "pressureBar": 0.97,
+    "seaLevelM": null
+  },
+  "frame": {
+    "projection": "eac_cube",
+    "anchorLatDeg": 33.6,
+    "anchorLonDeg": 8.0,
+    "usdUp": "+Y",
+    "usdNorth": "-Z",
+    "heightEncoding": {
+      "mode": "fixed_u16",
+      "minM": -1000.0,
+      "stepM": 0.1
+    }
+  },
+  "atmosphere": {
+    "suns": [
+      {
+        "name": "Tatoo I",
+        "spectralClass": "G2V",
+        "kelvin": 5770,
+        "angularDeg": 0.53,
+        "relativeFlux": 0.56
+      },
+      {
+        "name": "Tatoo II",
+        "spectralClass": "G5V",
+        "kelvin": 5560,
+        "angularDeg": 0.51,
+        "relativeFlux": 0.44
+      }
+    ],
+    "rayleighScale": 1.0,
+    "mieAerosol": "desert_dust_warm_ochre",
+    "targetAlbedoRBRatio": 1.9,
+    "cloudCover": 0.05
+  },
+  "biomeFamilies": [
+    {
+      "id": "bedded_rock",
+      "solver": "strata_retreat",
+      "areas": ["jundland", "mesas", "canyons"],
+      "primaryTextures": ["limestone_cap", "wash_gravel", "walls_sandstone"]
+    },
+    {
+      "id": "ranges",
+      "solver": "ridged_incise",
+      "areas": ["ranges"],
+      "primaryTextures": ["limestone_cap", "walls_sandstone"]
+    },
+    {
+      "id": "erg",
+      "solver": "werner_phasor",
+      "areas": ["erg"],
+      "primaryTextures": ["wash_sand_rippled"]
+    },
+    {
+      "id": "evaporite",
+      "solver": "basin_crust",
+      "areas": ["chott"],
+      "primaryTextures": ["saltcrust_4k", "desiccated_silt_4k"]
+    },
+    {
+      "id": "flats",
+      "solver": "fan_wadi",
+      "areas": ["flats"],
+      "primaryTextures": ["wash_gravel", "desert_pavement", "desiccated_silt_4k"]
+    }
+  ],
+  "erosion": {
+    "engine": "houdini_opencl_hf",
+    "preset": "tatooine_desert",
+    "blockSize": 4096,
+    "apronCells": 256,
+    "hydraulicPasses": 24,
+    "thermalIters": 40,
+    "aeolianPass": true,
+    "glacialPass": false,
+    "keepDeltas": true
+  },
+  "materials": {
+    "packUsd": "C:/Users/tilak/tatooine-master/work/agy-accel-v001/surfaces_pbr_v003.usda",
+    "channels": ["rock", "talus", "gravel", "pavement", "varnish", "sand", "silt", "deposit", "fresh", "salt", "ledge"],
+    "physicsClasses": ["sand", "dune_sand", "gravel", "hardpan", "salt_crust", "mud", "rock"],
+    "physicsTable": "C:/Users/tilak/tatooine-master/physics/sinkage.json",
+    "uvMode": "triplanar_strata_hextile",
+    "normalizeOverlap": true,
+    "microFadeStartM": 80.0,
+    "microFadeEndM": 260.0
+  },
+  "places": {
+    "manifest": "C:/Users/tilak/tatooine-master/planet/places.json",
+    "canonNotes": "C:/Users/tilak/tatooine-master/planet/canon.md",
+    "window4mKm": 24.0,
+    "window1mKm": 2.0
+  },
+  "tiers": {
+    "globalBaked": "L0-L7",
+    "heroMode": "full_L7_plus_4m_1m",
+    "exportFormat": "v003_loose_png",
+    "bakeMode": "exact-2d",
+    "shardTiles": 64,
+    "maxGlobalHoursTarget": 3.0
+  }
+}

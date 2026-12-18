@@ -1,0 +1,186 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "Standalone grounding & camera overrides for Tatooine landmarks (chart metres, +X east +Y up +Z south). Do NOT compose legacy /World/Context or /World/Placed duplicates alongside v4 canonical seats; compose over stage/full/v004 (legacy cam fix) or W001 regional payload (v4 seats) — apply sphere bend ONCE."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def "World"
+{
+    over "Placed"
+    {
+        over "homestead" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "jabba_palace" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "mos_espa" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "anchorhead" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "tosche_station" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "PalaceExteriorV4" (
+            customData = {
+                double groundingPlinthMarginM = 0.035
+            }
+        )
+        {
+            double3 xformOp:translate = (-34582.4, 70.4662956733332, -51519.9)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            over "Model"
+            {
+                over "Instances"
+                {
+                    over "palace_01_tower_mesh" (
+                        "Applies +4.555993319 m low-tower lift once (eliminates T5j burial)."
+                    )
+                    {
+                        custom point3f[] positions = [(3.4835, 7.2349114, -45.5612)]
+                    }
+                }
+            }
+        }
+    }
+
+    over "Context"
+    {
+        over "homestead" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "palace_bf_jabba_palace" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "palace_inside_bf_jabba_palace_inside" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+
+        over "mos_espa_anakin_home" (
+            "Suppressed stale legacy stand-in in favor of v4 canonical seat."
+            active = false
+        )
+        {
+        }
+    }
+
+    over "Landmarks"
+    {
+        over "LarsHomestead" (
+            customData = {
+                double groundingPlinthMarginM = 0.035
+            }
+        )
+        {
+            double3 xformOp:translate = (-17341.6, 123.45346046811447, 47334.1)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    over "EspaDiagnostic"
+    {
+        over "EspaQuarters" (
+            customData = {
+                double groundingPlinthMarginM = 0.08
+                double heroChartThresholdFloorY = -97.57524152221684
+            }
+        )
+        {
+        }
+    }
+
+    def "Cameras"
+    {
+        over "homestead" (
+            "Lifted legacy homestead camera out of terrain: Y 2.656 -> 9.575 (ground=7.824 m)."
+        )
+        {
+            matrix4d xformOp:transform = ( (0.9891844806913253, -0, 0.14667673012251548, 0), (-0.003682432244280636, 0.9996848004821027, 0.02483423801578583, 0), (-0.1466304976878941, -0.02510576995549867, 0.9888726902198998, 0), (2958, 9.5745, 3631, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "lars_homestead_v4" (
+            "Above-ground v4 Lars homestead camera (chart Y)."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 28
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.9738830422267959, 0, -0.22705025889234454, 0), (-0.014011063835702593, 0.99809417830605, -0.060097431906552895, 0), (0.22661754158333058, 0.0617090854864249, 0.9720269947975502, 0), (-17358.008, 125.653, 47364.872, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "jabba_palace_v4" (
+            "Above-ground v4 Jabba palace exterior establishing camera (chart Y)."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 35
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.765704864789611, -0, 0.6431920864232732, 0), (-0.015755121123576122, 0.9996999474840564, 0.01875609657568586, 0), (-0.6429990950195069, -0.02449520361979074, 0.7654751131184606, 0), (-34677.4, 87.324, -51404.9, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "mos_espa_anakin_v4" (
+            "Above-ground v4 Mos Espa Anakin quarters camera (chart Y)."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 28
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.7432941462471664, 0, -0.6689647316224497, 0), (0.00745809999437785, 0.9999378510980768, 0.008286777771530945, 0), (0.6689231561989538, -0.011148719269982458, 0.7432479513321709, 0), (-107521.8, -95.455, -75844.7, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+
+    over "Scale"
+    {
+        over "homestead" (
+            "Seated scale figure flush onto 1 m terrain (8.363 -> 8.363 m)."
+        )
+        {
+            double3 xformOp:translate = (2966, 8.3633, 3625)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+

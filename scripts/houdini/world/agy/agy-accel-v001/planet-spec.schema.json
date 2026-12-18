@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tilakpatell.com/schemas/world.planet-spec.v1.json",
+  "title": "Reusable AAA Multi-Planet Specification",
+  "description": "Data-only contract replacing hardcoded Tatooine couplings in landform.py, tile.py, tile_usd.py, and albedo.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "displayName",
+    "seed",
+    "paths",
+    "body",
+    "frame",
+    "atmosphere",
+    "biomeFamilies",
+    "erosion",
+    "materials",
+    "places",
+    "tiers"
+  ],
+  "properties": {
+    "schema": { "const": "world.planet-spec.v1" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,31}$" },
+    "displayName": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer", "minimum": 0 },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["masterDir", "recipeFile", "surfacesDir", "paletteSource", "workDir"],
+      "properties": {
+        "masterDir": { "type": "string", "minLength": 1 },
+        "recipeFile": { "type": "string", "minLength": 1 },
+        "surfacesDir": { "type": "string", "minLength": 1 },
+        "paletteSource": { "type": "string", "minLength": 1 },
+        "workDir": { "type": "string", "minLength": 1 }
+      }
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["radiusKm", "gravityG", "dayHours", "yearDays", "axialTiltDeg", "pressureBar"],
+      "properties": {
+        "radiusKm": { "type": "number", "exclusiveMinimum": 100, "maximum": 100000 },
+        "gravityG": { "type": "number", "exclusiveMinimum": 0.01, "maximum": 20.0 },
+        "dayHours": { "type": "number", "exclusiveMinimum": 0.5, "maximum": 10000.0 },
+        "yearDays": { "type": "number", "exclusiveMinimum": 1.0 },
+        "axialTiltDeg": { "type": "number", "minimum": 0.0, "maximum": 180.0 },
+        "pressureBar": { "type": "number", "minimum": 0.0, "maximum": 200.0 },
+        "seaLevelM": { "type": ["number", "null"] }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["projection", "anchorLatDeg", "anchorLonDeg", "usdUp", "usdNorth", "heightEncoding"],
+      "properties": {
+        "projection": { "enum": ["eac_cube"] },
+        "anchorLatDeg": { "type": "number", "minimum": -90.0, "maximum": 90.0 },
+        "anchorLonDeg": { "type": "number", "minimum": -180.0, "maximum": 180.0 },
+        "usdUp": { "const": "+Y" },
+        "usdNorth": { "const": "-Z" },
+        "heightEncoding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": { "enum": ["fixed_u16", "tile_scale_offset_f32"] },
+            "minM": { "type": "number" },
+            "stepM": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "atmosphere": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suns", "rayleighScale", "mieAerosol", "targetAlbedoRBRatio", "cloudCover"],
+      "properties": {
+        "suns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "spectralClass", "kelvin", "angularDeg", "relativeFlux"],
+            "properties": {
+              "name": { "type": "string" },
+              "spectralClass": { "type": "string" },
+              "kelvin": { "type": "number", "minimum": 1500, "maximum": 40000 },
+              "angularDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+              "relativeFlux": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        },
+        "rayleighScale": { "type": "number", "minimum": 0 },
+        "mieAerosol": { "type": "string" },
+        "targetAlbedoRBRatio": { "type": "number", "exclusiveMinimum": 0 },
+        "cloudCover": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "biomeFamilies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "solver", "areas", "primaryTextures"],
+        "properties": {
+          "id": { "type": "string" },
+          "solver": {
+            "enum": [
+              "strata_retreat",
+              "ridged_incise",
+              "werner_phasor",
+              "basin_crust",
+              "fan_wadi",
+              "glacial_sheet",
+              "ice_crevasse",
+              "wind_sastrugi",
+              "basalt_shield",
+              "lava_channel",
+              "ecumenopolis_grid"
+            ]
+          },
+          "areas": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "primaryTextures": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        }
+      }
+    },
+    "erosion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "preset", "blockSize", "apronCells", "keepDeltas"],
+      "properties": {
+        "engine": { "enum": ["houdini_opencl_hf", "cupy_hybrid", "none"] },
+        "preset": { "type": "string" },
+        "blockSize": { "type": "integer", "enum": [1024, 2048, 4096] },
+        "apronCells": { "type": "integer", "minimum": 32, "maximum": 512 },
+        "hydraulicPasses": { "type": "integer", "minimum": 0 },
+        "thermalIters": { "type": "integer", "minimum": 0 },
+        "aeolianPass": { "type": "boolean" },
+        "glacialPass": { "type": "boolean" },
+        "keepDeltas": { "type": "boolean" }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packUsd", "channels", "physicsClasses", "physicsTable", "uvMode", "normalizeOverlap"],
+      "properties": {
+        "packUsd": { "type": "string" },
+        "channels": { "type": "array", "minItems": 4, "maxItems": 16, "items": { "type": "string" } },
+        "physicsClasses": { "type": "array", "minItems": 2, "maxItems": 7, "items": { "type": "string" } },
+        "physicsTable": { "type": "string" },
+        "uvMode": { "enum": ["triplanar_strata_hextile", "triplanar_glacial_hextile", "triplanar_hextile"] },
+        "normalizeOverlap": { "type": "boolean" },
+        "microFadeStartM": { "type": "number", "minimum": 10 },
+        "microFadeEndM": { "type": "number", "minimum": 20 }
+      }
+    },
+    "places": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest", "window4mKm", "window1mKm"],
+      "properties": {
+        "manifest": { "type": "string" },
+        "canonNotes": { "type": "string" },
+        "window4mKm": { "type": "number", "exclusiveMinimum": 0 },
+        "window1mKm": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["globalBaked", "heroMode", "exportFormat", "bakeMode"],
+      "properties": {
+        "globalBaked": { "enum": ["L0-L2", "L0-L3", "L0-L4", "L0-L7"] },
+        "heroMode": { "enum": ["full_L7_plus_4m_1m", "sparse_L7_plus_4m_1m", "procedural_on_demand"] },
+        "exportFormat": { "enum": ["v003_loose_png", "v004_wpack_ktx2"] },
+        "bakeMode": { "enum": ["exact-2d", "fused-4x4", "gpu-hybrid"] },
+        "shardTiles": { "type": "integer", "minimum": 16, "maximum": 256 },
+        "maxGlobalHoursTarget": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

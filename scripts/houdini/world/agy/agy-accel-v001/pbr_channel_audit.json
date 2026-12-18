@@ -1,0 +1,311 @@
+{
+  "schema": "world.pbr-channel-audit.v1",
+  "usdaPath": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\surfaces_pbr_v003.usda",
+  "usdaBytes": 148656,
+  "usdStageValid": true,
+  "usdPrimCount": 377,
+  "usdError": null,
+  "channelCount": 11,
+  "missingFiles": [],
+  "fixesApplied": [
+    "Triplanar X/Y/Z projection (power=6) replacing planar (x,-z) world UVs",
+    "Multi-scale hex bombing (micro 4m + meso 28m, +/-8 deg on wind-rippled sand)",
+    "Overlap-normalized base weights (w_i / max(sum(w_cover), 1e-6)) across 9 cover layers",
+    "Host-gated linear varnish (rock+ledge+pavement only, never sand) attenuated by fresh scour",
+    "desert_pavement pink-cast correction gain (1.00, 1.38, 1.10): [0.25,0.131,0.125] -> [0.25,0.181,0.138]",
+    "Bound NEW 4K seamless saltcrust_4k & desiccated_silt_4k PBR sets",
+    "Bound ledge (limestone_cap) explicitly (was omitted in backdrop.py SWATCH)"
+  ],
+  "channels": [
+    {
+      "idx": 0,
+      "name": "rock",
+      "role": "base",
+      "physicsId": 6,
+      "physicsName": "rock",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_strata",
+      "colorGain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughBias": 0.0,
+      "ior": 1.52,
+      "dispScaleM": 0.15,
+      "after5Mean": 0.0449,
+      "notes": "Weathered limestone/sandstone rock; strata-aligned on slopes >= 35 deg."
+    },
+    {
+      "idx": 1,
+      "name": "talus",
+      "role": "base",
+      "physicsId": 2,
+      "physicsName": "gravel",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_hex",
+      "colorGain": [
+        0.88,
+        0.94,
+        1.02
+      ],
+      "roughBias": 0.04,
+      "ior": 1.5,
+      "dispScaleM": 0.09,
+      "after5Mean": 0.0372,
+      "notes": "Angular scree/talus composite from wash_gravel tinted slightly darker."
+    },
+    {
+      "idx": 2,
+      "name": "gravel",
+      "role": "base",
+      "physicsId": 2,
+      "physicsName": "gravel",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_hex",
+      "colorGain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughBias": 0.0,
+      "ior": 1.5,
+      "dispScaleM": 0.06,
+      "after5Mean": 0.3255,
+      "notes": "Poly Haven dry_river_pebbles 4K scan, macro breakup 28m/192m."
+    },
+    {
+      "idx": 3,
+      "name": "pavement",
+      "role": "base",
+      "physicsId": 3,
+      "physicsName": "hardpan",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\desert_pavement\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\desert_pavement\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\desert_pavement\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_hex",
+      "colorGain": [
+        1.0,
+        1.38,
+        1.1
+      ],
+      "roughBias": 0.0,
+      "ior": 1.52,
+      "dispScaleM": 0.049,
+      "after5Mean": 0.1984,
+      "notes": "8K varnished clast mosaic; colorGain removes pink cast [0.25,0.131,0.125] -> warm ochre."
+    },
+    {
+      "idx": 4,
+      "name": "varnish",
+      "role": "modifier_patina",
+      "physicsId": -1,
+      "physicsName": "inherits_host",
+      "albedoFile": null,
+      "roughFile": null,
+      "heightFile": null,
+      "tileM": 128.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "world_noise",
+      "colorGain": [
+        0.062,
+        0.05,
+        0.041
+      ],
+      "roughTarget": 0.42,
+      "ior": 1.55,
+      "dispScaleM": 0.0,
+      "after5Mean": 0.1363,
+      "notes": "Rock varnish patina applied ONLY on rock/ledge/pavement clasts in LINEAR space, never sand."
+    },
+    {
+      "idx": 5,
+      "name": "sand",
+      "role": "overlay",
+      "physicsId": 0,
+      "physicsName": "sand",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_sand_rippled\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_sand_rippled\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_sand_rippled\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        -8.0,
+        8.0
+      ],
+      "uvMode": "triplanar_wind_hex",
+      "colorGain": [
+        1.02,
+        1.01,
+        0.96
+      ],
+      "roughBias": 0.04,
+      "ior": 1.48,
+      "dispScaleM": 0.085,
+      "after5Mean": 0.5129,
+      "notes": "8K wind-rippled sand (7.69cm ripples), hex +/-8 deg wind-aligned, physics=dune_sand(1) in erg."
+    },
+    {
+      "idx": 6,
+      "name": "silt",
+      "role": "overlay",
+      "physicsId": 5,
+      "physicsName": "mud",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\desiccated_silt_4k\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\desiccated_silt_4k\\rough.png",
+      "normalFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\desiccated_silt_4k\\normal.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\desiccated_silt_4k\\height.png",
+      "armFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\desiccated_silt_4k\\arm.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_hex",
+      "colorGain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughBias": 0.0,
+      "ior": 1.46,
+      "dispScaleM": 0.024,
+      "after5Mean": 0.0054,
+      "notes": "NEW 4K seamless curled mud-crack silt; damp Chott margin multiplies albedo x0.55 & rough 0.45."
+    },
+    {
+      "idx": 7,
+      "name": "deposit",
+      "role": "overlay",
+      "physicsId": 0,
+      "physicsName": "sand",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_sand_rippled\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\wash_gravel\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        -15.0,
+        15.0
+      ],
+      "uvMode": "triplanar_flow_hex",
+      "colorGain": [
+        0.94,
+        0.93,
+        0.9
+      ],
+      "roughBias": 0.02,
+      "ior": 1.48,
+      "dispScaleM": 0.05,
+      "after5Mean": 0.0207,
+      "notes": "Alluvial fan/wadi deposit blending rippled sand + wash gravel roughness."
+    },
+    {
+      "idx": 8,
+      "name": "fresh",
+      "role": "modifier_scour",
+      "physicsId": -1,
+      "physicsName": "inherits_host",
+      "albedoFile": null,
+      "roughFile": null,
+      "heightFile": null,
+      "tileM": 64.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "world_noise",
+      "colorGain": [
+        0.43,
+        0.38,
+        0.31
+      ],
+      "roughBias": 0.08,
+      "ior": 1.5,
+      "dispScaleM": 0.0,
+      "after5Mean": 0.0259,
+      "notes": "Fresh scour attenuates varnish x(1 - 0.85*fresh) and lifts albedo toward unweathered rock/sand."
+    },
+    {
+      "idx": 9,
+      "name": "salt",
+      "role": "overlay",
+      "physicsId": 4,
+      "physicsName": "salt_crust",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\saltcrust_4k\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\saltcrust_4k\\rough.png",
+      "normalFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\saltcrust_4k\\normal.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\saltcrust_4k\\height.png",
+      "armFile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-accel-v001\\textures\\saltcrust_4k\\arm.png",
+      "tileM": 8.0,
+      "rotRange": [
+        0.0,
+        360.0
+      ],
+      "uvMode": "triplanar_hex",
+      "colorGain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughBias": 0.0,
+      "ior": 1.54,
+      "dispScaleM": 0.03,
+      "after5Mean": 0.0117,
+      "notes": "NEW 4K seamless Chott el Djerid polygonal evaporite crust (NOT clipped white 1.0!)."
+    },
+    {
+      "idx": 10,
+      "name": "ledge",
+      "role": "base",
+      "physicsId": 6,
+      "physicsName": "rock",
+      "albedoFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\albedo.png",
+      "roughFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\rough.png",
+      "heightFile": "C:\\Users\\tilak\\tatooine-master\\surfaces\\limestone_cap\\height.png",
+      "tileM": 4.0,
+      "rotRange": [
+        0.0,
+        0.0
+      ],
+      "uvMode": "triplanar_strata",
+      "colorGain": [
+        1.08,
+        1.06,
+        1.02
+      ],
+      "roughBias": -0.02,
+      "ior": 1.52,
+      "dispScaleM": 0.15,
+      "after5Mean": 0.0173,
+      "notes": "Hard-bed caprock benches (WAS OMITTED in backdrop.py SWATCH!)."
+    }
+  ]
+}

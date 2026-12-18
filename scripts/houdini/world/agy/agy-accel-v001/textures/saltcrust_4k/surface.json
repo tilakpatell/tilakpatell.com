@@ -1,0 +1,51 @@
+{
+  "name": "saltcrust_4k",
+  "what": "Chott el Djerid polygonal evaporite halite/gypsum crust with silt-dusted flats.",
+  "generator": "procedural_periodic_voronoi_4k",
+  "tileM": 8.0,
+  "texelsPerM": 512.0,
+  "px": 4096,
+  "height": {
+    "file": "height.png",
+    "minM": -0.008199,
+    "maxM": 0.030059,
+    "edgeStepMm": 0.8213,
+    "innerStepMm": 0.8133
+  },
+  "albedo": {
+    "file": "albedo.png",
+    "colourspace": "sRGB",
+    "meanLinear": [
+      0.4585,
+      0.3918,
+      0.3051
+    ]
+  },
+  "rough": {
+    "file": "rough.png",
+    "colourspace": "raw",
+    "mean": 0.8424,
+    "range": [
+      0.4619,
+      0.96
+    ]
+  },
+  "normal": {
+    "file": "normal.png",
+    "colourspace": "raw",
+    "convention": "tangent_opengl_y_up"
+  },
+  "arm": {
+    "file": "arm.png",
+    "colourspace": "raw",
+    "packing": "R=height_norm,G=roughness,B=ao,A=1"
+  },
+  "sha256": {
+    "albedo.png": "f68a365f2f30386324aeda26865bbb83cd1a191f820752a1b65b888cdd4d76c7",
+    "rough.png": "eed661ff43c90d7052da2d84b152d7ea0f297173df4af8d1eb48d599a24a1682",
+    "normal.png": "0fd7a91a03c81d21f0d1798f8eb318d515ad43ee2fef54af0266f5bd52951912",
+    "height.png": "2ec80af2db265d23fd872eecd0ad8e1702172363cdbffae2b087c90212789bde",
+    "arm.png": "cec834a4b790d0dafc35cca824b7294ae7bf8a806679da4becd7fcba279adc3f"
+  },
+  "writeSeconds": 6.03
+}

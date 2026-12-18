@@ -1,0 +1,116 @@
+{
+  "schema": "world.planet-spec.v1",
+  "id": "kryos",
+  "displayName": "Kryos (Glacial Template World)",
+  "seed": 1980,
+  "paths": {
+    "masterDir": "C:/Users/tilak/worlds/kryos",
+    "recipeFile": "C:/Users/tilak/worlds/kryos/recipes/kryos/planet.json",
+    "surfacesDir": "C:/Users/tilak/worlds/kryos/surfaces",
+    "paletteSource": "C:/Users/tilak/worlds/kryos/surfaces/surfaces_pbr_v001.usda",
+    "workDir": "C:/Users/tilak/worlds/kryos/work"
+  },
+  "body": {
+    "radiusKm": 3600.0,
+    "gravityG": 0.92,
+    "dayHours": 23.0,
+    "yearDays": 549.0,
+    "axialTiltDeg": 19.5,
+    "pressureBar": 0.88,
+    "seaLevelM": null
+  },
+  "frame": {
+    "projection": "eac_cube",
+    "anchorLatDeg": 58.0,
+    "anchorLonDeg": -14.0,
+    "usdUp": "+Y",
+    "usdNorth": "-Z",
+    "heightEncoding": {
+      "mode": "tile_scale_offset_f32",
+      "minM": -2500.0,
+      "stepM": 0.01
+    }
+  },
+  "atmosphere": {
+    "suns": [
+      {
+        "name": "Kryos Primary",
+        "spectralClass": "F8V",
+        "kelvin": 6200,
+        "angularDeg": 0.42,
+        "relativeFlux": 1.0
+      }
+    ],
+    "rayleighScale": 1.15,
+    "mieAerosol": "ice_diamond_dust",
+    "targetAlbedoRBRatio": 0.92,
+    "cloudCover": 0.35
+  },
+  "biomeFamilies": [
+    {
+      "id": "glacial_plains",
+      "solver": "glacial_sheet",
+      "areas": ["ice_plain", "packed_snow"],
+      "primaryTextures": ["snow_windpack_4k", "blue_glacial_ice_4k"]
+    },
+    {
+      "id": "crevasse_belts",
+      "solver": "ice_crevasse",
+      "areas": ["crevasse_field", "serac_zone"],
+      "primaryTextures": ["blue_glacial_ice_4k", "fractured_firn_4k"]
+    },
+    {
+      "id": "nunatak_ranges",
+      "solver": "ridged_incise",
+      "areas": ["ridge_nunatak", "frost_cliff"],
+      "primaryTextures": ["slate_frost_rock_4k", "scree_ice_4k"]
+    },
+    {
+      "id": "sastrugi_drift",
+      "solver": "wind_sastrugi",
+      "areas": ["sastrugi_plain"],
+      "primaryTextures": ["sastrugi_snow_4k"]
+    },
+    {
+      "id": "frozen_basin",
+      "solver": "basin_crust",
+      "areas": ["frozen_lake"],
+      "primaryTextures": ["clear_lake_ice_4k"]
+    }
+  ],
+  "erosion": {
+    "engine": "houdini_opencl_hf",
+    "preset": "kryos_glacial",
+    "blockSize": 4096,
+    "apronCells": 256,
+    "hydraulicPasses": 16,
+    "thermalIters": 48,
+    "aeolianPass": true,
+    "glacialPass": true,
+    "keepDeltas": true
+  },
+  "materials": {
+    "packUsd": "C:/Users/tilak/worlds/kryos/surfaces/surfaces_pbr_v001.usda",
+    "channels": ["nunatak", "scree", "snow", "firn", "glaze", "sastrugi", "ice_cap", "crevasse", "fresh_drift", "ash", "ledge"],
+    "physicsClasses": ["powder_snow", "packed_snow", "firn", "ice_crust", "blue_ice", "slush", "rock"],
+    "physicsTable": "C:/Users/tilak/worlds/kryos/physics/sinkage.json",
+    "uvMode": "triplanar_glacial_hextile",
+    "normalizeOverlap": true,
+    "microFadeStartM": 80.0,
+    "microFadeEndM": 260.0
+  },
+  "places": {
+    "manifest": "C:/Users/tilak/worlds/kryos/planet/places.json",
+    "canonNotes": "C:/Users/tilak/worlds/kryos/planet/canon.md",
+    "window4mKm": 24.0,
+    "window1mKm": 2.0
+  },
+  "tiers": {
+    "globalBaked": "L0-L4",
+    "heroMode": "sparse_L7_plus_4m_1m",
+    "exportFormat": "v004_wpack_ktx2",
+    "bakeMode": "gpu-hybrid",
+    "shardTiles": 64,
+    "maxGlobalHoursTarget": 2.0
+  }
+}

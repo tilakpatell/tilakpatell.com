@@ -1,0 +1,414 @@
+{
+  "schema": "tatooine.landmark-grounding-patch.v1",
+  "datum": {
+    "radiusM": 5232500.0,
+    "anchorLatLonDeg": [
+      33.6,
+      8.0
+    ],
+    "usdAxes": "+X east, +Y radial up, +Z south (USD Z = -north)",
+    "larsRegionTileNorthUpVerified": true,
+    "larsPitCenterReadbackM": 2.4368,
+    "larsPitLipMedianReadbackM": 8.4596,
+    "larsPitMetaFloorLipM": [
+      2.437,
+      8.457
+    ]
+  },
+  "sourceSha256": {
+    "stage/full/v004/context.usda": "3a11fdcfc92a9d0bed3f6528469382f429d0c5c21e8363bf112ee65ae3926f29",
+    "placement/homestead.usd": "808707b2f5d6b104c75af9e984d5dd4377c7e398232918b1db0e8ebbf93f7522",
+    "placement/jabba_palace.usd": "a435ce0a4207209abe2ce2d4706fb749225533de43decf457d2522c80cc53155",
+    "placement/mos_espa.usd": "d34f2ac8754a940a290ba1c4bdbbdb723e7d4383451a42c6f8dd6345666ae212",
+    "placement/anchorhead.usd": "b4743cd91657aebcf08ab443d84f72c91b84de824ce6698da0e4b57c4f22c95d",
+    "placement/tosche_station.usd": "935c315ce59f60f555ad9cca7442e28a64c5fa0c3e06015aa22d8512c4de7c03",
+    "land/work/mgr-land-lars/v002/seat.usda": "6f039cb1eeb5ebd4eeb5660fbc585a3d3f5159a0f1f18f8dcb42ed8fa99918b0",
+    "placement/work/mgr-land-palace/v002/low-tower-seat.usda": "9af79ae2a768595693260188b30b1c1e817be0329159c054871806ea2b389aba",
+    "landmarks/work/mgr-landmarks/espa/v002/seats-readback.json": "1e5fb3f0ad90f5587b75ca88e49416d6df9d4984d809faf3229c36eb5a7e20a5",
+    "planet/places.json": "0a1b64663ffb497e5d111e1dcb8ccf3920b59a3efe51c96db3d87f80b5546b56"
+  },
+  "landmarks": {
+    "lars_homestead": {
+      "legacy_v004": {
+        "camera_prim": "/World/Cameras/homestead",
+        "camera_eye_before": [
+          2958.0,
+          2.655815,
+          3631.0
+        ],
+        "terrain_y_at_camera_1m": 7.8245,
+        "camera_clearance_before_m": -5.1687,
+        "status": "UNDERGROUND_CAMERA_CONFIRMED",
+        "camera_eye_fixed": [
+          2958.0,
+          9.5745,
+          3631.0
+        ],
+        "camera_aim_fixed": [
+          2961.592497632524,
+          10.1896,
+          3606.77227892901
+        ],
+        "camera_clearance_after_m": 1.75,
+        "scale_figure_pos_before": [
+          2966.0,
+          8.363,
+          3625.0
+        ],
+        "terrain_y_at_scale_1m": 8.3633,
+        "scale_clearance_before_m": -0.0003,
+        "dome_pos": [
+          2977.3494,
+          9.1396,
+          3603.9939
+        ],
+        "terrain_y_at_dome_1m": 9.1896,
+        "dome_minus_terrain_m": -0.05,
+        "courtyard_pos": [
+          2961.5925,
+          9.437,
+          3606.7723
+        ],
+        "terrain_y_at_courtyard_1m": 2.4368
+      },
+      "v4_canonical": {
+        "prim": "/World/Landmarks/LarsHomestead",
+        "seat_layer": "land/work/mgr-land-lars/v002/seat.usda",
+        "pivot_xyz_m": [
+          -17341.6,
+          123.45346046811447,
+          47334.1
+        ],
+        "near_125m_y_m": 118.3889,
+        "court_floor_y_m": [
+          117.485322,
+          117.572302
+        ],
+        "parent_cut_faces": [
+          902956,
+          902957,
+          902958,
+          904732,
+          904733,
+          904734,
+          906508,
+          906509,
+          906510
+        ],
+        "dome_skirt_minus_terrain_m": [
+          -0.010637210546875053,
+          -0.003906601481020289
+        ],
+        "recommended_camera_prim": "/World/Cameras/lars_homestead_v4",
+        "recommended_camera_eye": [
+          -17358.008,
+          125.653,
+          47364.872
+        ],
+        "recommended_camera_aim": [
+          -17364.251,
+          123.953,
+          47338.094
+        ],
+        "suppress_legacy": [
+          "/World/Placed/homestead",
+          "/World/Context/homestead"
+        ],
+        "notes": "Compose seat.usda + insert.usdc + lars-holes.usda together in regional payload; never double-bend."
+      }
+    },
+    "jabba_palace": {
+      "legacy_v004": {
+        "placement_instancer_pos": [
+          4090.0,
+          418.307648,
+          -18290.0
+        ],
+        "context_prim": "/World/Context/palace_bf_jabba_palace",
+        "context_pos_before": [
+          4090.0,
+          418.608,
+          -18290.0
+        ],
+        "terrain_y_at_ctx_1m": 418.6076,
+        "terrain_ring_20_70m_minmax": [
+          418.4242,
+          418.7895
+        ],
+        "ctx_minus_center_terrain_m": 0.0004,
+        "ctx_minus_placement_pi_m": 0.3004,
+        "ctx_minus_ring_min_m": 0.1838,
+        "camera_eye_before": [
+          3960.0,
+          433.607635,
+          -18130.0
+        ],
+        "terrain_y_at_camera_1m": 418.0911,
+        "camera_clearance_before_m": 15.5165,
+        "scale_figure_pos_before": [
+          3966.306,
+          418.116,
+          -18137.761
+        ],
+        "terrain_y_at_scale_1m": 418.1158,
+        "scale_clearance_before_m": 0.0002,
+        "legacy_instancer_summary": {
+          "count": 2,
+          "delta_min_m": -0.3,
+          "delta_median_m": -0.1397,
+          "delta_max_m": 0.0206,
+          "worst_float": [
+            "disc",
+            4074.609130859375,
+            418.53204345703125,
+            -18247.712890625,
+            418.5114495828748,
+            0.020593874156475067
+          ],
+          "worst_sink": [
+            "palace_bf_jabba_palace",
+            4090.0,
+            418.3076477050781,
+            -18290.0,
+            418.6076354980469,
+            -0.29998779296875
+          ]
+        },
+        "status": "STALE_DUPLICATE_MISMATCH_AND_FLOATING_SKIRT",
+        "skirt_embed_margin_m": 0.035
+      },
+      "v4_canonical": {
+        "prim": "/World/Placed/PalaceExteriorV4",
+        "pivot_xyz_m": [
+          -34582.4,
+          70.4662956733332,
+          -51519.9
+        ],
+        "near_125m_y_m": -61.3139,
+        "t5j_anchor_terrain_m": [
+          73.323778,
+          73.324622
+        ],
+        "low_tower_prim": "/World/Placed/PalaceExteriorV4/Model/Instances/palace_01_tower_mesh",
+        "low_tower_local_y_before_m": 2.678918,
+        "low_tower_local_y_after_m": 7.2349114,
+        "low_tower_lift_m": 4.555993319,
+        "low_tower_seat_layer": "placement/work/mgr-land-palace/v002/low-tower-seat.usda",
+        "cap_support_loaded": true,
+        "recommended_camera_prim": "/World/Cameras/jabba_palace_v4",
+        "recommended_camera_eye": [
+          -34677.4,
+          87.324,
+          -51404.9
+        ],
+        "recommended_camera_aim": [
+          -34572.4,
+          91.324,
+          -51529.9
+        ],
+        "suppress_legacy": [
+          "/World/Placed/jabba_palace",
+          "/World/Context/palace_bf_jabba_palace",
+          "/World/Context/palace_inside_bf_jabba_palace_inside"
+        ],
+        "notes": "Keep low-tower-seat.usda (+4.556 m lift) applied once; Keep/HighTower/Lookout footings embed 35 mm per farm-palace/v001/verification.json."
+      }
+    },
+    "mos_espa_anakin_home": {
+      "legacy_v004": {
+        "context_prim": "/World/Context/mos_espa_anakin_home",
+        "context_pos_before": [
+          3090.0,
+          250.039,
+          -8590.0
+        ],
+        "terrain_y_at_anakin_1m": 250.0394,
+        "anakin_minus_terrain_m": -0.0004,
+        "camera_eye_before": [
+          3116.0,
+          251.739352,
+          -8599.0
+        ],
+        "terrain_y_at_camera_1m": 229.3023,
+        "camera_clearance_before_m": 22.4371,
+        "scale_figure_pos_before": [
+          3106.979,
+          247.909,
+          -8594.685
+        ],
+        "terrain_y_at_scale_1m": 247.9089,
+        "legacy_instancer_summary": {
+          "count": 1672,
+          "delta_min_m": -42.1595,
+          "delta_median_m": -0.0426,
+          "delta_max_m": 42.612,
+          "worst_float": [
+            "vaporator",
+            3964.67333984375,
+            295.77264404296875,
+            -8774.9951171875,
+            253.16067517559713,
+            42.611968867371615
+          ],
+          "worst_sink": [
+            "footings",
+            4389.05078125,
+            308.9853210449219,
+            -8182.15625,
+            351.1448317691684,
+            -42.1595107242465
+          ]
+        },
+        "status": "STALE_LEGACY_PROXY"
+      },
+      "v4_canonical": {
+        "prim_root": "/World/EspaDiagnostic",
+        "city_origin_xyz_m": [
+          -107255.7,
+          0,
+          -76612.6
+        ],
+        "arena_origin_xyz_m": [
+          -104787.8,
+          0,
+          -77012.6
+        ],
+        "quarters_origin_xyz_m": [
+          -107539.8,
+          0,
+          -75864.7
+        ],
+        "anakin_home_native_y_A_m": -97.65524152221684,
+        "anakin_home_threshold_floor_y_m": -97.57524152221684,
+        "near_125m_y_at_quarters_m": -99.5946,
+        "delta_anakin_y_vs_near_m": 1.9394,
+        "recommended_camera_prim": "/World/Cameras/mos_espa_anakin_v4",
+        "recommended_camera_eye": [
+          -107521.8,
+          -95.455,
+          -75844.7
+        ],
+        "recommended_camera_aim": [
+          -107539.8,
+          -95.155,
+          -75864.7
+        ],
+        "suppress_legacy": [
+          "/World/Placed/mos_espa",
+          "/World/Context/mos_espa_anakin_home"
+        ],
+        "notes": "Seats via espa-seats.usda (split A over W001Outliers/inner). Threshold sits +0.080 m above terrain with 0.026-0.134 m clearance."
+      }
+    },
+    "anchorhead": {
+      "legacy_v004": {
+        "legacy_instancer_summary": {
+          "count": 135,
+          "delta_min_m": -0.3436,
+          "delta_median_m": -0.0921,
+          "delta_max_m": 0.0241,
+          "worst_float": [
+            "disc",
+            -2120.0,
+            30.710708618164062,
+            19910.0,
+            30.68659782409668,
+            0.024110794067382812
+          ],
+          "worst_sink": [
+            "footings",
+            -1600.0,
+            29.772817611694336,
+            19480.0,
+            30.116432189941406,
+            -0.3436145782470703
+          ]
+        },
+        "status": "STANDIN_PROXY_CHECK_REQUIRED"
+      },
+      "v4_canonical": {
+        "lat_lon_deg": [
+          33.13602,
+          7.99949
+        ],
+        "usd_xz_m": [
+          -39.002,
+          42372.673
+        ],
+        "near_125m_sample": {
+          "h_m": 101.03358526736669,
+          "near_ij": [
+            38593,
+            57084
+          ],
+          "rock": 0.0,
+          "sand_cover": 0.6627450980392157,
+          "salt": 0.0,
+          "gravel": 0.33725490196078434,
+          "dunes": 0.027450980392156862,
+          "province": 7
+        },
+        "recommended_skirt_embed_m": 0.05,
+        "suppress_legacy": [
+          "/World/Placed/anchorhead"
+        ]
+      }
+    },
+    "tosche_station": {
+      "legacy_v004": {
+        "legacy_instancer_summary": {
+          "count": 30,
+          "delta_min_m": -0.3174,
+          "delta_median_m": -0.0991,
+          "delta_max_m": -0.0827,
+          "worst_float": [
+            "house_080",
+            500.0,
+            27.362239837646484,
+            20500.0,
+            27.444965362548828,
+            -0.08272552490234375
+          ],
+          "worst_sink": [
+            "footings",
+            500.0,
+            27.127607345581055,
+            20500.0,
+            27.444965362548828,
+            -0.31735801696777344
+          ]
+        },
+        "status": "STANDIN_PROXY_CHECK_REQUIRED"
+      },
+      "v4_canonical": {
+        "lat_lon_deg": [
+          33.11415,
+          7.99813
+        ],
+        "usd_xz_m": [
+          -143.041,
+          44369.936
+        ],
+        "near_125m_sample": {
+          "h_m": 117.04411908774148,
+          "near_ij": [
+            38592,
+            57067
+          ],
+          "rock": 0.0,
+          "sand_cover": 1.0,
+          "salt": 0.0,
+          "gravel": 0.0,
+          "dunes": 0.07058823529411765,
+          "province": 7
+        },
+        "distance_from_anchorhead_m": 1999.97,
+        "bearing_from_anchorhead_deg": 182.98,
+        "recommended_skirt_embed_m": 0.05,
+        "suppress_legacy": [
+          "/World/Placed/tosche_station"
+        ]
+      }
+    }
+  }
+}

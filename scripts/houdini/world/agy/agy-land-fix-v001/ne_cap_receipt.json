@@ -1,0 +1,73 @@
+{
+  "schema": "agy-ne-cap-repair-v1",
+  "elapsed_s": 3.612,
+  "mosaic_grid_m": 16.0,
+  "mosaic_shape": [
+    1001,
+    1001
+  ],
+  "domain_EN_m": [
+    [
+      -2000.0,
+      14000.0
+    ],
+    [
+      41000.0,
+      57000.0
+    ]
+  ],
+  "dtype": "float32",
+  "ceiling_clamp_present": false,
+  "height_before_minmax_m": [
+    437.256,
+    466.169
+  ],
+  "height_after_minmax_m": [
+    390.092,
+    491.93
+  ],
+  "flat_cap_fraction_before": 0.7886,
+  "flat_cap_fraction_after": 0.0402,
+  "grade_p50_before_after_pct": [
+    0.211,
+    2.757
+  ],
+  "grade_p95_before_after_pct": [
+    0.366,
+    8.394
+  ],
+  "grade_max_before_after_pct": [
+    3.11,
+    44.045
+  ],
+  "max_single_value_share_before_after": [
+    0.001216,
+    0.000519
+  ],
+  "interior_seam_max_residual_m": {
+    "west_t_4_8": 0.0,
+    "west_t_4_9": 0.0,
+    "south_t_5_7": 0.0,
+    "south_t_6_7": 0.0
+  },
+  "internal_tile_seam_max_m": 0.0,
+  "seam_kink_p95_pct": {
+    "south": 0.0277,
+    "west": 0.0109
+  },
+  "macro_slope_from_border": {
+    "east": 0.000631,
+    "north": 0.000692
+  },
+  "input_sha256": {
+    "t_5_9/height.npy": "f5c4c7fd6d13fd7f0a94d333433aa9e43616d9cca5f6795066c3b389266cb306",
+    "t_6_9/height.npy": "b597889a07c66add76fc42513ed3651b7906445ba70465412453f9d21febd94a",
+    "t_5_8/height.npy": "b81b87be232d568281d1e588ed393081fb3939b1169dd00f7c6bd3fb11a8d6c9",
+    "t_6_8/height.npy": "428aa7fdbff92fdfb8d5e5af3240d7bdf4d8471b84522884baa1635982afd797"
+  },
+  "output_sha256": {
+    "ne_cap_repair.py": "ad26a3ef1afa66e10cdfc15d6a5af8e8204b1c9bdd4b92dee9db70eeb197ca0b",
+    "ne_cap_repaired_f32.npz": "3eeadab22d6f649bd314298e5cb00c0bb996be77aa41b19212ddfe578f4a3348",
+    "ne_cap_repaired_preview.png": "ba9d6e79513c59000adec5d2e1797137dff45fa81ec22e8e6d6e9e785cca1b7b"
+  }
+}

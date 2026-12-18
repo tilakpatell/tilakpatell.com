@@ -1,0 +1,78 @@
+{
+  "package": "work/agy-landmarks-scene-v001",
+  "status": "PASS_CPU_ONLY_READONLY_ON_ACTIVE_WORKTREES",
+  "constraints": {
+    "houdini_launches": 0,
+    "gpu_used": false,
+    "active_worktrees_modified": false
+  },
+  "verification": {
+    "grounding_overrides_compose_over_v004_context": {
+      "homestead_cam_eye_after": [
+        2958.0,
+        9.5745,
+        3631.0
+      ],
+      "homestead_scale_pos_after": [
+        2966.0,
+        8.3633,
+        3625.0
+      ],
+      "palace_v4_pos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "palace_low_tower_local_pos": [
+        3.4835,
+        7.23491,
+        -45.5612
+      ],
+      "legacy_palace_suppressed": true
+    },
+    "f481_fixes_compose_over_morning_and_townsfolk_a": {
+      "tatooI_rotated_az_deg": 300.3653,
+      "dome_exposure": -13.0,
+      "principled_diffuse_conn_cleared": true,
+      "open_pbr_base_color_conn_cleared": true,
+      "open_pbr_metalness_conn_cleared": true,
+      "open_pbr_roughness_conn_cleared": true,
+      "open_pbr_orm_colorspace": "raw",
+      "basicrobe_top_double_sided": true
+    }
+  },
+  "files": {
+    "audit_and_ground_landmarks.py": {
+      "bytes": 31722,
+      "sha256": "41118f86058227af7564bd87fd0b929f08acdaed0d1304d45092ff0a163c13fb"
+    },
+    "audit_kenobi_jundland.py": {
+      "bytes": 17775,
+      "sha256": "cc42d16083562d55298b2b1d3f7159b16020bdea3e8ef022aa87d356c0c1df78"
+    },
+    "f481_fixes.usda": {
+      "bytes": 6902,
+      "sha256": "5d135a891342b9d5d858d616f8ff93ac8415c87b659081f8f58eef0da17a54fe"
+    },
+    "f481_shader_sky_fixes.md": {
+      "bytes": 7243,
+      "sha256": "b271684e6388006674138fb5b3ef11e6ce903975fe335916213ca9fbae89bd52"
+    },
+    "grounding_overrides.usda": {
+      "bytes": 6045,
+      "sha256": "3a81d49c7414aa36d5e6bd92f30b97a34f891aeb3cddbb767d75ae12d0799056"
+    },
+    "kenobi_jundland_audit.json": {
+      "bytes": 24116,
+      "sha256": "6519892b73ceae354bbe3bacbd4e7e34a4ff738e3e9bcca361e5b803f17945c9"
+    },
+    "landmark_grounding_patch.json": {
+      "bytes": 12384,
+      "sha256": "e2ed8b66a1a1db30b1a74ccb43025c7e4c0040dafce51c500bb8f0710c6d03f3"
+    },
+    "README.md": {
+      "bytes": 3025,
+      "sha256": "bda9d3c953ad95ddde8ae2804a537ef4eb4b5e82264bcc6588a515b6e4ca77d9"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+#usda 1.0
+(
+    doc = "Drop-in USD override fixes for F481 (#13, d6277e36e4d3): (1) Locks /World/Sky rotateY=+165 deg so TatooI/II cross-light dark walls and camera sees blue anti-solar morning sky (RGB8 ~[124,149,190] vs blown-out white [255,254,248]), preserving exact v004 irradiance (-13 stops, 31,258.55 lux). (2) Overrides corrupted BasicRobe_01 diffuse/ORM maps on prop_01_person_townsfolk_a (5.45% black blotches + 20.32% metallic cloth verts + missing colorspace on MaterialX normal/ORM) to clean matte ochre-linen cloth while v002 asset repair completes. Compose ABOVE diagnostic-terrain-v002/f481.usda or f481-v001/render.usda."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+over "World"
+{
+    # FIX 1: Rotate entire /World/Sky rig (Dome + TatooI + TatooII rigidly locked together)
+    # Option A (default below): +165 deg puts TatooI at az 300.37 deg (150.2 deg from camera axis),
+    # cross-lighting backlit street walls (Y=0.014/0.024 -> lit ochre) and placing blue morning sky
+    # (raw [0.336,0.438,0.623] -> RGB8 [124,149,190], matching ANH overlook [131,150,194]) in frame.
+    # Option B (alternative for strict world-north sun ephemeris): remove rotateY below and instead
+    # rotate /World/W001Cameras/inhabited_street yaw by +165 deg or switch sky setting variant to "noon".
+    over "Sky"
+    {
+        double xformOp:rotateY:f481_crosslight = 165
+        uniform token[] xformOpOrder = ["xformOp:rotateY:f481_crosslight"]
+    }
+
+    # FIX 2: Neutralize corrupted BasicRobe_01 textures on /World/MosEisley/prop_01_person_townsfolk_a
+    # (models/person_townsfolk_a/v001/person_townsfolk_a.usd).
+    # Note: for permanent fix across all T25/life.usda instanced copies, publish v002 source asset
+    # with inpainted BasicRobe_01_color.jpg, ORM B-channel zeroed, explicit raw colorspace, and
+    # 32+13 inverted faces re-oriented (see f481_shader_sky_fixes.md).
+    over "MosEisley"
+    {
+        over "prop_01_person_townsfolk_a"
+        {
+            over "civ_takodana_male_basicrobe_top_01"
+            {
+                over "civ_takodana_male_basicrobe_top_01_mesh"
+                {
+                    bool doubleSided = 1
+                }
+            }
+
+            over "civ_takodana_male_genshirt_02"
+            {
+                over "civ_takodana_male_genshirt_02_mesh"
+                {
+                    bool doubleSided = 1
+                }
+            }
+
+            over "_materials"
+            {
+                over "Civ_Takodana_BasicRobe_01_Civ_Takodana_BasicRobe_01_mat"
+                {
+                    over "Principled_BSDF"
+                    {
+                        color3f inputs:diffuseColor = (0.26, 0.17, 0.09)
+                        color3f inputs:diffuseColor.connect = None
+                        float inputs:metallic = 0
+                        float inputs:metallic.connect = None
+                        float inputs:roughness = 0.88
+                        float inputs:roughness.connect = None
+                    }
+
+                    over "bnode__Principled_BSDF"
+                    {
+                        color3f inputs:base_color = (0.26, 0.17, 0.09)
+                        color3f inputs:base_color.connect = None
+                        float inputs:base_diffuse_roughness = 0.45
+                        float inputs:base_metalness = 0
+                        float inputs:base_metalness.connect = None
+                        float inputs:fuzz_weight = 0.15
+                        color3f inputs:fuzz_color = (0.55, 0.42, 0.28)
+                        float inputs:specular_roughness = 0.88
+                        float inputs:specular_roughness.connect = None
+                        float inputs:specular_weight = 0.25
+                    }
+
+                    over "NodeGraphs"
+                    {
+                        over "bnode__Image_Texture_001_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+
+                        over "bnode__Image_Texture_002_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+                    }
+                }
+
+                over "Civ_Takodana_BasicRobe_01_Civ_Takodana_BasicRobe_01_mat_001"
+                {
+                    over "Principled_BSDF"
+                    {
+                        color3f inputs:diffuseColor = (0.22, 0.14, 0.075)
+                        color3f inputs:diffuseColor.connect = None
+                        float inputs:metallic = 0
+                        float inputs:metallic.connect = None
+                        float inputs:roughness = 0.90
+                        float inputs:roughness.connect = None
+                    }
+
+                    over "bnode__Principled_BSDF"
+                    {
+                        color3f inputs:base_color = (0.22, 0.14, 0.075)
+                        color3f inputs:base_color.connect = None
+                        float inputs:base_diffuse_roughness = 0.48
+                        float inputs:base_metalness = 0
+                        float inputs:base_metalness.connect = None
+                        float inputs:fuzz_weight = 0.15
+                        color3f inputs:fuzz_color = (0.48, 0.35, 0.22)
+                        float inputs:specular_roughness = 0.90
+                        float inputs:specular_roughness.connect = None
+                        float inputs:specular_weight = 0.22
+                    }
+
+                    over "NodeGraphs"
+                    {
+                        over "bnode__Image_Texture_001_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+
+                        over "bnode__Image_Texture_002_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+                    }
+                }
+
+                over "Civ_Takodana_GenShirt_02_mat"
+                {
+                    over "NodeGraphs"
+                    {
+                        over "bnode__Image_Texture_001_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+
+                        over "bnode__Image_Texture_002_Color"
+                        {
+                            asset inputs:file (
+                                colorSpace = "raw"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

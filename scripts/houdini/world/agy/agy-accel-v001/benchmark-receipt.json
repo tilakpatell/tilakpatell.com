@@ -1,0 +1,121 @@
+{
+  "schema": "world.v003-benchmark-receipt.v1",
+  "hardware": {
+    "cpu": "Ryzen 9 9950X3D (16c/32t)",
+    "ram_gib": 189.6,
+    "gpu": "RTX 5090 (32 GB, idle in CPU bench)"
+  },
+  "baseline_commit": "01c54fc48f",
+  "peak_rss_mb": 2703.6,
+  "region_cache": {
+    "build": {
+      "hit": false,
+      "seconds": 10.393,
+      "bytes": 15894798,
+      "rkey": "eab0c86e3ec27fe7",
+      "sha256": "188121c2331325e4d272321859aa8a0c783fd0dfd95ff563ef7dbf68b209192e"
+    },
+    "reload": {
+      "hit": true,
+      "seconds": 0.0298,
+      "loaded": [
+        "h",
+        "a",
+        "g"
+      ],
+      "rkey": "eab0c86e3ec27fe7",
+      "sha256": "188121c2331325e4d272321859aa8a0c783fd0dfd95ff563ef7dbf68b209192e"
+    }
+  },
+  "measured": {
+    "A_baseline_6tiles": {
+      "wall_s": 65.688,
+      "ms_per_tile": 10948.0,
+      "cold_ctx_s": 20.327
+    },
+    "B_exact_2d_16tiles": {
+      "wall_s": 57.411,
+      "ms_per_tile": 3588.2,
+      "speedup_vs_A": 3.05,
+      "max_abs_dh_m": 0.0,
+      "max_abs_dg": 0.0,
+      "stats": {
+        "region_read_calls": 104,
+        "region_read_skipped": 2,
+        "region_read_hit": 102,
+        "l1_builds": 0,
+        "jfa_fused_calls": 0
+      }
+    },
+    "C_exact_2d_fused_jfa_16tiles": {
+      "wall_s": 56.498,
+      "ms_per_tile": 3531.2,
+      "speedup_vs_A": 3.1,
+      "max_abs_dh_m": 49.372974,
+      "stats": {
+        "region_read_calls": 104,
+        "region_read_skipped": 2,
+        "region_read_hit": 102,
+        "l1_builds": 0,
+        "jfa_fused_calls": 16
+      }
+    },
+    "D_fused_4x4_macro_16tiles": {
+      "wall_s": 24.53,
+      "ms_per_tile": 1533.1,
+      "speedup_vs_A": 7.14,
+      "parity_dh_p50_m": 0.0,
+      "parity_dh_p95_m": 0.074,
+      "parity_dh_max_m": 60.8797,
+      "stats": {
+        "region_read_calls": 4,
+        "region_read_skipped": 0,
+        "region_read_hit": 4,
+        "l1_builds": 1,
+        "jfa_fused_calls": 1
+      }
+    },
+    "E_remote_face4_4tiles": {
+      "wall_s": 17.771,
+      "ms_per_tile": 4442.8,
+      "region_read_skip_pct": 100.0,
+      "stats": {
+        "region_read_calls": 40,
+        "region_read_skipped": 40,
+        "region_read_hit": 0,
+        "l1_builds": 0,
+        "jfa_fused_calls": 0
+      }
+    }
+  },
+  "quality_fixes": {
+    "c1_hermite_skirt": {
+      "edge_step_m": 246.0,
+      "linear_slope_kink_m_per_norm": 246.0,
+      "hermite_slope_kink_m_per_norm": 1.474
+    },
+    "curl_warped_drift_scale": {
+      "crosswind_comb_fft_orig": 0.75419,
+      "crosswind_comb_fft_curl": 1.10888,
+      "comb_energy_ratio": 1.47
+    },
+    "s2_cube_edge_wind": {
+      "edges_checked": 12,
+      "samples_per_edge": 64,
+      "worst_edge": "f0-f4(s=-1)",
+      "worst_angle_deg": 0.82812,
+      "pass_lt_0_1deg": false
+    }
+  },
+  "projected_full_planet_98304_L7_hours": {
+    "historical_bake_574f_2w4t": {
+      "optimistic_b32_h": 50.2,
+      "observed_rate_h": 112.1
+    },
+    "exact_2d_1w4t_h": 97.98,
+    "exact_2d_6w4t_est_h": 22.68,
+    "fused_jfa_6w4t_est_h": 22.32,
+    "fused_4x4_6w4t_est_h": 9.69,
+    "note": "6w4t uses conservative 0.72 parallel efficiency (4.32x over 1w4t); coarse L6->L0 parallel pack adds ~0.15 h. RTX 5090 hybrid (noise+JFA+masks) projects another ~3-5x."
+  }
+}

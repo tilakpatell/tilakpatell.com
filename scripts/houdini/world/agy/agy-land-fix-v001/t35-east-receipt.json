@@ -1,0 +1,39 @@
+{
+  "schema": "agy-t35-east-receipt-v1",
+  "elapsed_s": 1.335,
+  "east_box_area_m2": 323.0,
+  "east_authored_area_m2": 323.0,
+  "east_uncovered_area_m2": 0.0,
+  "east_face_count": 360,
+  "east_hole_count": 0,
+  "east_y_minmax_m": [
+    60.647282,
+    60.703888
+  ],
+  "east_dual_split_rays": "9/9",
+  "east_max_split_delta_mm": 0.205971,
+  "east_topology": {
+    "unique_vertices": 399,
+    "total_edges": 758,
+    "shared_interior_edges": 682,
+    "perimeter_clip_edges": 76,
+    "internal_open_edges": 0,
+    "watertight_inside_box": true
+  },
+  "t30_overlap_area_m2": 32.56,
+  "t30_overlap_faces": 48,
+  "t30_subset_of_east": true,
+  "previously_missing_closed_m2": 290.44,
+  "surface_oracle_live_check": {
+    "before_gap_authority": "UNCOVERED",
+    "after_grid_total": 323,
+    "after_grid_covered": 323,
+    "after_grid_uncovered": 0,
+    "max_split_gap_mm": 0.215082
+  },
+  "sha256": {
+    "t35_east_provider.py": "62047982d6a9e4951bf4e1c0cf7d0d18321798809cfca2405ef4d5d457abaee1",
+    "t35-east-land-f481.json": "b1175b96f6f33f9aa6e021590dae9f20ccc7cf65828646d976a18857f4d17789",
+    "t35-east-land-f481.usdc": "4b8273f6978e3c1c28b6be39164d9dea7d45bbd98dfe9abe542a0ab4aa225eb8"
+  }
+}
