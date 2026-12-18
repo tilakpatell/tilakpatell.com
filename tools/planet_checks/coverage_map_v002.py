@@ -239,7 +239,7 @@ def native_fields(version, meta):
     return arrays, report
 
 
-def readback(root):
+def readback(root, local_only=False):
     version = root / "planet/map/v002"
     meta_path = version / "meta.json"
     baseline_hashes = {
@@ -248,13 +248,17 @@ def readback(root):
     }
     meta = read_json(meta_path)
     desktop_current = read_json(root / "planet/map/current.json")
-    web_part = read_json(root / "web/manifest.json")["parts"]["planet"]
     if (desktop_current["version"], desktop_current["path"], desktop_current["meta"],
-            meta["version"], web_part["version"], web_part["path"], web_part["coverage"]) != (
-            "v002", "v002/", "v002/meta.json", "v002", "v002", "planet/v002", "coverage.json"):
-        raise ValueError("This replay requires current v002 desktop and web pointers")
-    web = root / "web" / web_part["path"]
-    for package in (version, web):
+            meta["version"]) != ("v002", "v002/", "v002/meta.json", "v002"):
+        raise ValueError("This replay requires the current v002 desktop pointer")
+    packages = {"desktop": version}
+    if not local_only:
+        web_part = read_json(root / "web/manifest.json")["parts"]["planet"]
+        if (web_part["version"], web_part["path"], web_part["coverage"]) != (
+                "v002", "planet/v002", "coverage.json"):
+            raise ValueError("This replay requires the current v002 web pointer")
+        packages["web"] = root / "web" / web_part["path"]
+    for package in packages.values():
         for filename, digest in baseline_hashes.items():
             path = package / filename
             if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
@@ -263,7 +267,8 @@ def readback(root):
     radius_km_sq = (meta["radiusM"] / 1000) ** 2
     expected, windows, global_level = coverage_geometry(meta)
     expected_keys = {tile_key(tile) for tile in expected}
-    manifest_index = read_json(web / web_part["coverage"])
+    if not local_only:
+        manifest_index = read_json(packages["web"] / web_part["coverage"])
     arrays, field_report = native_fields(version, meta)
     groups = defaultdict(Counter)
     errors = []
@@ -309,7 +314,9 @@ def readback(root):
                 healthy = False
                 errors.append({**result, "reason": str(exc)})
                 continue
-            mirror = web / "tiles" / (key + layer)
+            if local_only:
+                continue
+            mirror = packages["web"] / "tiles" / (key + layer)
             try:
                 if mirror.read_bytes() != data:
                     errors.append({**result, "reason": "web bytes differ"})
@@ -321,7 +328,7 @@ def readback(root):
             group.update(verified_triples=1, verified_native_km2=native_area * radius_km_sq)
     actual_files = {}
     unexpected = {}
-    for label, package in (("desktop", version), ("web", web)):
+    for label, package in packages.items():
         files = [(p.relative_to(package / "tiles").as_posix(), p.stat().st_size)
                  for p in (package / "tiles").rglob("*") if p.is_file()]
         actual_files[label] = {"files": len(files), "bytes": sum(size for _, size in files)}
@@ -331,13 +338,11 @@ def readback(root):
     result = {
         "producer_meta_sha256": hashlib.sha256(meta_path.read_bytes()).hexdigest(),
         "desktop_current": desktop_current,
-        "web_part": web_part, "declared_tiles": meta["tiles"]["count"], "expected_tiles": len(expected_keys),
+        "declared_tiles": meta["tiles"]["count"], "expected_tiles": len(expected_keys),
         "declared_bytes": meta["tiles"]["bytes"], "declared_orbit_bytes": meta["tiles"]["orbitBytes"],
         "decoded_bytes": sum(bytes_by_level.values()),
         "decoded_orbit_bytes": bytes_by_level[0] + bytes_by_level[1],
-        "scope": "Local shared desktop package and local web mirror",
-        "web_index": {"length": len(manifest_index), "missing": sorted(expected_keys - set(manifest_index)),
-                      "extra": sorted(set(manifest_index) - expected_keys)},
+        "scope": "Local shared desktop package" if local_only else "Local shared desktop package and local web mirror",
         "files": actual_files, "unexpected_files": unexpected,
         "area_oracle": {"sphere_km2": 4 * math.pi * radius_km_sq,
                         "max_abs_difference_triangle_solid_angle_sr": max_oracle_difference},
@@ -345,6 +350,11 @@ def readback(root):
         "native_fields": field_report, "greatest_height_roundtrip_delta": max_height,
         "errors": errors, "controls": negative_controls(),
     }
+    if not local_only:
+        indexed_keys = set(manifest_index)
+        result["web_part"] = web_part
+        result["web_index"] = {"length": len(manifest_index), "missing": sorted(expected_keys - indexed_keys),
+                               "extra": sorted(indexed_keys - expected_keys)}
     return result
 
 
@@ -352,22 +362,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="Shared tatooine-master directory")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--local-only", action="store_true", help="Verify only the desktop publication")
     args = parser.parse_args()
-    proof = readback(args.root)
+    proof = readback(args.root, local_only=args.local_only)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
     print(f"{proof['expected_tiles']} expected, {len(proof['errors'])} readback errors")
     has_failures = (
         proof["errors"] or any(proof["unexpected_files"].values())
-        or proof["web_index"]["missing"] or proof["web_index"]["extra"]
-        or proof["web_index"]["length"] != proof["declared_tiles"]
         or proof["expected_tiles"] != proof["declared_tiles"]
-        or proof["web_part"]["tiles"] != proof["declared_tiles"]
         or proof["decoded_bytes"] != proof["declared_bytes"]
         or proof["decoded_orbit_bytes"] != proof["declared_orbit_bytes"]
         or any(row["nonfinite"] or row["invalid_province"]
                for group in proof["native_fields"].values() for row in group)
     )
+    if not args.local_only:
+        index = proof["web_index"]
+        has_failures = (has_failures or index["missing"] or index["extra"]
+                        or index["length"] != proof["declared_tiles"]
+                        or proof["web_part"]["tiles"] != proof["declared_tiles"])
     raise SystemExit(1 if has_failures else 0)
 
 

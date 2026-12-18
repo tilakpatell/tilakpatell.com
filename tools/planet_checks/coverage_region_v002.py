@@ -218,7 +218,7 @@ def r2_inventory(root):
             "matching_versioned_planet_prefix_examples": map_candidates[:10]}
 
 
-def run(root):
+def run(root, local_only=False):
     land = root / "land/region/v002"
     morph = root / "land/mouth-v3"
     planet = root / "planet/map/v002"
@@ -227,8 +227,6 @@ def run(root):
     radius = map_meta["radiusM"]
     land_grid = read_json(land / "heights.json")
     mouth_grid = read_json(morph / "heights.json")
-    web_parts = read_json(root / "web/manifest.json")["parts"]
-    web = verify_web_land(root, web_parts["land"])
     region_fields = scan_land(land, land_grid, land_meta["masks"])
     mouth_fields = scan_land(morph, mouth_grid, land_meta["masks"])
     region_rect = window_rect(land_meta["window"])
@@ -253,7 +251,8 @@ def run(root):
     near_rect = (near["i0"], near["j0"], near["i0"] + near["size"], near["j0"] + near["size"])
     near_area = solid_angle(near_rect, near["faceSamples"]) * (radius / 1000) ** 2
     stage = (morph / "land.usd").read_text(encoding="utf-8-sig")
-    return {
+    report = {
+        "scope": "Local desktop land and provenance" if local_only else "Local desktop land and staged web land",
         "versions": {
             "region": read_json(root / "land/region/current.json"),
             "mouth": {"pointer": read_json(morph / "current.json"), "usd_payloads": re.findall(r"@(.*?)@", stage),
@@ -283,32 +282,39 @@ def run(root):
                      "material_masks": backdrop["ground"], "source_map": backdrop["map"],
                      "source_region": backdrop["region"], "note": "Envelope areas overlap and do not subtract mesh cutouts."},
         "catalog_and_remote_cases": sample_cases(root, read_json(root / "planet/places.json"), near, region_rect, fine_windows),
-        "web_land": web | {"legacy_region_window_km2": rectangle_area(window_rect(web["region_window"]), radius)},
         "r2_inventory": r2_inventory(root),
     }
+    if not local_only:
+        web_parts = read_json(root / "web/manifest.json")["parts"]
+        web = verify_web_land(root, web_parts["land"])
+        report["web_land"] = web | {"legacy_region_window_km2": rectangle_area(window_rect(web["region_window"]), radius)}
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--local-only", action="store_true", help="Verify only local desktop land and provenance")
     args = parser.parse_args()
-    report = run(args.root)
-    web = report["web_land"]
+    report = run(args.root, local_only=args.local_only)
     region = report["region"]
     integrity_ok = (
-        not (web["readback_failures"] or web["missing_manifest_height_or_normal_entries"]
-             or web["missing_files"] or web["extra_files"])
-        and web["levels"] == web["declared_levels"]
-        and len(region["fields"]) == region["declared_core_count"] + region["declared_place_count"]
+        len(region["fields"]) == region["declared_core_count"] + region["declared_place_count"]
         and all(not (row["absent"] or row["invalid"]) for row in region["fields"] + report["mouth"])
         and all(row["matches"] for row in report["provenance_v002"]["input_fingerprints"])
     )
+    summary = f"{len(region['fields'])} region grids, {len(report['mouth'])} mouth grids"
+    if not args.local_only:
+        web = report["web_land"]
+        integrity_ok = (integrity_ok and web["levels"] == web["declared_levels"]
+                        and not (web["readback_failures"] or web["missing_manifest_height_or_normal_entries"]
+                                 or web["missing_files"] or web["extra_files"]))
+        summary += f", {web['distinct_indexed_tiles']} web grids"
     report["raw_data_integrity_ok"] = integrity_ok
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    print(f"{len(report['region']['fields'])} region grids, {len(report['mouth'])} mouth grids, "
-          f"{report['web_land']['distinct_indexed_tiles']} web grids, raw integrity {'ok' if integrity_ok else 'failed'}")
+    print(f"{summary}, raw integrity {'ok' if integrity_ok else 'failed'}")
     raise SystemExit(0 if integrity_ok else 1)
 
 
