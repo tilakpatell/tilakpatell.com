@@ -397,5 +397,11 @@
     "ergToM": 50,
     "thresholdMS": 5,
     "why": "Fryberger and Dean (1979): RDP/DP over 0.8 one wind (barchans where sand is short, transverse where it is plentiful), 0.3 to 0.8 linear, under 0.3 star; draa of the same regime where the sand is deeper than about 8 m, full at 50 m (the map's Dune Sea holds 40 to 60 m)"
+  },
+  "dunefield": {
+    "landKm": 2000,
+    "bandKm": 6,
+    "inputBandTexels": 1.0,
+    "why": "dunefield.py: within landKm of the region's centre the dunes are dunes v001's on the heartland's chart; elsewhere each cube face's own azimuthal equidistant chart, read so the dunes stand unstretched and turned to the true wind. Charts cross over bandKm (about three draa spacings, so a seam is dunes crossing, not a line); the map's inputs cross between faces over inputBandTexels of the 4096 grid each side of a cube edge (2 km), so the wind's bearing never steps there"
   }
 }
