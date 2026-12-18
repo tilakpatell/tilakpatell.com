@@ -99,6 +99,10 @@ async function main() {
   } else if (view === 'flat') {
     material = new MeshBasicNodeMaterial()
     material.colorNode = vec4(normalWorld.mul(0.5).add(0.5), 1)
+  } else if (view.startsWith('mask:')) {
+    const [a, b, c] = view.slice(5).split(',').map((k) => masks[k] ?? vec4(0).x)
+    material = new MeshBasicNodeMaterial()
+    material.colorNode = vec4(a, b ?? a, c ?? a, 1)
   } else if (view === 'rock') {
     material = new MeshBasicNodeMaterial()
     material.colorNode = vec4(ground.userData.rockNode, ground.userData.rockNode, ground.userData.rockNode, 1)

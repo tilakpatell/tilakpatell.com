@@ -23,7 +23,7 @@ export function ktx2For(renderer) {
 
 const MAPS = ['colorh', 'normal', 'arm']
 
-function setup(t, map) {
+export function setupTexture(t, map) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.magFilter = THREE.LinearFilter
   t.minFilter = THREE.LinearMipmapLinearFilter
@@ -50,7 +50,7 @@ export async function loadLandArrays({ renderer, base, index, layers, quality = 
     const mipmaps = arrayMipmaps(parts.map((p) => p.mipmaps))
     const t = new THREE.CompressedArrayTexture(mipmaps, first.image.width, first.image.height, layers.length, first.format, first.type)
     for (const p of parts) p.dispose()
-    textures[map] = setup(t, map)
+    textures[map] = setupTexture(t, map)
   }
   return { textures, layers, size, stats: layerStats(index, layers) }
 }
@@ -60,7 +60,7 @@ export async function loadSet({ renderer, base, set, quality = 'high' }) {
   const ktx2 = ktx2For(renderer)
   const size = qualitySize(quality)
   const out = {}
-  await Promise.all(MAPS.map(async (map) => (out[map] = setup(await ktx2.loadAsync(`${base}/${set}/${map}.${size}.ktx2`), map))))
+  await Promise.all(MAPS.map(async (map) => (out[map] = setupTexture(await ktx2.loadAsync(`${base}/${set}/${map}.${size}.ktx2`), map))))
   return out
 }
 

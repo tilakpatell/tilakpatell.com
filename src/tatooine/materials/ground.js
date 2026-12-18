@@ -45,6 +45,7 @@ import {
   dFdy,
   clamp,
   dot,
+  exp,
   float,
   floor,
   int,
@@ -66,7 +67,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { hexNormal, hexSample, hexTaps } from './hex.js'
+import { hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
 import { COLUMN_ROW } from './textures.js'
 
@@ -85,12 +86,8 @@ export const QUALITY = Object.freeze({
 // The weathering lane's suggested colours (weathering/out meta.json's suggest), linear.
 export const WEAR = Object.freeze({ dustColour: [0.47, 0.4, 0.31], varnishMultiply: [0.46, 0.39, 0.33], streakMultiply: [0.6, 0.55, 0.5], dustNy: [0.82, 0.97] })
 
-// Two sets read wide stand in for the binding's aerial scans (Poly Haven's
-// aerial_*, not in the bucket): their luminance over its mean, multiplied.
-const MACRO = Object.freeze([
-  { set: 'hardpan', widthM: 37, turnDeg: 31 },
-  { set: 'outcrop', widthM: 61, turnDeg: -53 },
-])
+// Each look's aerial scan at tens of metres (macro.mjs's channels: rock, ground, sand, second).
+const MACRO_OF = Object.freeze({ limestone_cap: 'rock', desert_pavement: 'ground', wash_sand_rippled: 'sand' })
 
 let current = null
 /** The last assets loaded (loadGroundAssets in ground-assets.js), the default for groundMaterial. */
@@ -195,8 +192,15 @@ export function groundMaterial(ctx = {}, assets = current) {
   const read = slots.map((slot, k) => {
     const idx = int(slot.i.add(0.5))
     const uv = top.div(U.metres.element(idx))
-    const taps = hexTaps(uv, { seed: slot.i })
-    const ch = hexSample(taps, textures.colorh, idx)
+    const hexed = hexTaps(uv, { seed: slot.i, contrast: 8 })
+    // the hexagons blended by their own heights too (the higher grain wins), so the blend keeps the scan's contrast
+    const reads = hexed.map((t) => vec4(hexRead(textures.colorh, t, idx)))
+    const hm = U.hMean.element(idx)
+    const hs = U.hSd.element(idx)
+    const lifts = hexed.map((t, i) => t.w.mul(exp(clamp(reads[i].w.sub(hm).div(hs), -3, 3).mul(1.2))))
+    const lsum = lifts.reduce((a, b) => a.add(b)).max(1e-6)
+    const taps = hexed.map((t, i) => ({ ...t, w: lifts[i].div(lsum) }))
+    const ch = reads.map((r, i) => r.mul(taps[i].w)).reduce((a, b) => a.add(b))
     const arm = hexSample(taps, textures.arm, idx)
     const nt = hexNormal(taps, textures.normal, idx)
     const mean = U.mean.element(idx)
@@ -226,14 +230,27 @@ export function groundMaterial(ctx = {}, assets = current) {
   }
 
   // -- 2. colour at tens of metres
+  // the binding's aerial scans, hex-tiled, each look its own, times a second and a third read wide and turned
   let mac = float(1)
-  for (const mc of MACRO) {
-    if (L(mc.set) < 0) continue
-    const uv = turn(top.div(mc.widthM), mc.turnDeg)
-    mac = mac.mul(lum(texture(textures.colorh, uv).depth(int(L(mc.set))).rgb).div(st(mc.set).meanLum))
+  const M = assets.macro
+  if (M) {
+    const s = M.strength ?? recipe.macro?.strength ?? 0.55
+    const comp = 'xyzw'
+    const aerial = (ch, widthM, turnDeg = 0, seed = 0) => {
+      const uv = turn(top.div(widthM), turnDeg)
+      const v = q.slots > 1 ? hexSample(hexTaps(uv, { seed }), M.texture) : texture(M.texture, uv)
+      return v[comp[ch.index]].div(ch.meanLum).sub(1).mul(s).add(1)
+    }
+    const byKind = Object.fromEntries(M.channels.map((c, index) => [c.kind, { ...c, index }]))
+    const t = M.third ?? { channel: 0, widthM: 50, turnDeg: -53 }
+    const extra = aerial(byKind.second, byKind.second.widthM, byKind.second.turnDeg, 211).mul(aerial(M.channels[t.channel] && { ...M.channels[t.channel], index: t.channel }, t.widthM, t.turnDeg, 307))
+    mac = LOOKS.map((look) => {
+      const ch = byKind[MACRO_OF[look.name]]
+      return aerial(ch, ch.widthM, 0, 17 + ch.index).mul(share[look.name])
+    }).reduce((a, b) => a.add(b))
+    mac = mac.mul(salt.oneMinus()).add(salt).mul(extra)
   }
-  mac = mac.sub(1).mul(recipe.macro?.strength ?? 0.55).add(1)
-  gcol = gcol.mul(clamp(mac, 0.6, 1.5))
+  gcol = gcol.mul(clamp(mac, 0.5, 1.6))
   // the land's causes: old surfaces darkened by varnish (half as much on loose ground as on rock), fresh breaks paler
   const varn = m('varnish')
   const fresh = mix(float(1), recipe.freshGain, m('fresh'))
