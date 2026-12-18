@@ -1739,6 +1739,16 @@
       "sandOnFloor": 0.45,
       "sandWhy": "rock is rock: the 2 km map's sand cover reaches a rock area's walls and tops at sandOnRock and its floors at sandOnFloor",
       "retreatEase": 0.35,
+      "frontFloorM": 150,
+      "frontFloorWhy": "the rock's front rises from the plain smoothed over this (Gaussian sigma): the wall's foot, not the plain's own detail under each sample, which dashed the mesas' rims two L2 cells apart",
+      "kink": {
+        "floorCells": 3,
+        "trustM": [
+          6,
+          15
+        ],
+        "why": "a level keeps each sample's least run in two smooth parts, W(floor + pediment) and the signed run (kept to floorCells cells below zero), and a window puts the wall's foot back with max(signed run, 0); where their sum is more than trustM (run metres, eased) from U as read, the parts are mixed between two sources and U as read stands"
+      },
       "joints": {
         "share": 0.7,
         "wavelengthM": 40000,

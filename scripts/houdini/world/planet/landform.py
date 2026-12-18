@@ -972,8 +972,56 @@ def _wz(z, Wt, ctop, Wtot):
     return k * Wtot + Wt[i0] * (1.0 - f) + Wt[i0 + 1] * f
 
 
+@njit(cache=True, inline="always")
+def _cost(j, i, y, x, zt, half, rs, rag, erod, tp, py, px, ry, rx, cy, cx, k, cell, Wt, ctop, Wtot):
+    """Sample (j, i)'s run from source (y, x): (U, run, W(floor + pediment), signed run). The source is the segment
+    from its line position to its receiver's, its floor, half width and retreat taken along it: walls are offsets
+    of the line, not discs (or squares) strung on its samples."""
+    ay = py[y, x]
+    ax = px[y, x]
+    zs = zt[y, x]
+    hs = half[y, x]
+    rr = rs[y, x]
+    yr = ry[y, x]
+    if yr >= 0:
+        xr = rx[y, x]
+        vy = py[yr, xr] - ay
+        vx = px[yr, xr] - ax
+        vv = vy * vy + vx * vx
+        if vv > 1e-12:
+            t = ((j - ay) * vy + (i - ax) * vx) / vv
+            if t < 0.0:
+                t = 0.0
+            elif t > 1.0:
+                t = 1.0
+            ay += t * vy
+            ax += t * vx
+            zs += t * (zt[yr, xr] - zs)
+            hs += t * (half[yr, xr] - hs)
+            rr += t * (rs[yr, xr] - rr)
+    ey = j - ay
+    ex = i - ax
+    de = math.hypot(ey, ex)
+    a = abs(ey * cy + ex * cx)
+    b = abs(ex * cy - ey * cx)
+    dq = a if a > b else b
+    dd = cell * (de + k * (dq - de)) - hs
+    if dd < 0.0:
+        dd = 0.0
+    ret = rr * rag[j, i]
+    sg = (dd - ret) * erod[j, i]
+    if dd < ret:
+        zf = zs + tp[j, i] * dd
+    else:
+        zf = zs + tp[j, i] * ret
+    wf = _wz(zf, Wt, ctop, Wtot)
+    run = sg if sg > 0.0 else 0.0
+    return wf + run, run, wf, sg
+
+
 @njit(parallel=True, cache=True)
-def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, jy, jx, jk, cell, step, Wt, ctop, Wtot):
+def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, ry, rx, jy, jx, jk, cell, step, Wt, ctop,
+         Wtot):
     H, W = U.shape
     for j in prange(H):
         for i in range(W):
@@ -998,24 +1046,8 @@ def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, jy
                     x = sx[jj, ii]
                     if y == by and x == bx:
                         continue
-                    ey = j - py[y, x]
-                    ex = i - px[y, x]
-                    de = math.hypot(ey, ex)
-                    a = abs(ey * cy + ex * cx)
-                    b = abs(ex * cy - ey * cx)
-                    dq = a if a > b else b
-                    dd = cell * (de + k * (dq - de)) - half[y, x]
-                    if dd < 0.0:
-                        dd = 0.0
-                    ret = rs[y, x] * rag[j, i]
-                    run = dd - ret
-                    if run < 0.0:
-                        zf = zt[y, x] + tp[j, i] * dd
-                        run = 0.0
-                    else:
-                        zf = zt[y, x] + tp[j, i] * ret
-                    run *= erod[j, i]
-                    u = _wz(zf, Wt, ctop, Wtot) + run
+                    u, run, _, _ = _cost(j, i, y, x, zt, half, rs, rag, erod, tp, py, px, ry, rx, cy, cx, k, cell, Wt,
+                                         ctop, Wtot)
                     if u < bu:
                         bu = u
                         bo = run
@@ -1025,6 +1057,22 @@ def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, jy
             O2[j, i] = bo
             sy2[j, i] = by
             sx2[j, i] = bx
+
+
+@njit(parallel=True, cache=True)
+def _parts(sy, sx, zt, half, rs, rag, erod, tp, py, px, ry, rx, jy, jx, jk, cell, Wt, ctop, Wtot, WF, SG):
+    """Each sample's least run from its chosen source in two parts, W(floor + pediment) and the signed run (negative
+    inside the retreat), so U = WF + max(SG, 0) can be read between samples with its kink where it is."""
+    H, W = sy.shape
+    for j in prange(H):
+        for i in range(W):
+            y = sy[j, i]
+            if y < 0:
+                continue
+            _, _, wf, sg = _cost(j, i, y, sx[j, i], zt, half, rs, rag, erod, tp, py, px, ry, rx, jy[j, i], jx[j, i],
+                                 jk[j, i], cell, Wt, ctop, Wtot)
+            WF[j, i] = wf
+            SG[j, i] = sg
 
 
 def _steps(H, W):
@@ -1038,10 +1086,12 @@ def _steps(H, W):
     return out + [2, 1]
 
 
-def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm, joint=None):
+def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm, joint=None, seg=None, parts=False):
     """For each sample the least, over the sources, of W(floor + pediment) + stretch * max(d - half - retreat, 0)
     (jump flooding): the land lane's 'runs'. Returns U, the run above the foot (off) and the source's row and
-    column. colm None: a flat column (W = 0), so U is the least run above any source's floor (offm)."""
+    column. colm None: a flat column (W = 0), so U is the least run above any source's floor (offm). seg: each
+    source's receiver (row, column; -1 for none), so a source is the segment to it. parts: also W(floor + pediment)
+    and the signed run of each sample's source (_parts)."""
     H, W = src.shape
     sy = np.where(src, np.arange(H)[:, None], -1).astype(np.int64)
     sx = np.where(src, np.arange(W)[None, :], -1).astype(np.int64)
@@ -1051,12 +1101,18 @@ def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm, joint=None):
     O = np.zeros((H, W))
     sy2, sx2, U2, O2 = sy.copy(), sx.copy(), U.copy(), O.copy()
     jy, jx, jk = joint if joint is not None else (np.ones((H, W)), np.zeros((H, W)), np.zeros((H, W)))
-    args = [np.ascontiguousarray(a, np.float64) for a in (zt, half, rs, rag, erod, np.broadcast_to(tp, (H, W)), py, px,
-                                                          jy, jx, jk)]
+    ry, rx = seg if seg is not None else (np.full((H, W), -1, np.int64), np.zeros((H, W), np.int64))
+    f8 = [np.ascontiguousarray(a, np.float64) for a in (zt, half, rs, rag, erod, np.broadcast_to(tp, (H, W)), py, px)]
+    i8 = [np.ascontiguousarray(a, np.int64) for a in (ry, rx)]
+    jt = [np.ascontiguousarray(a, np.float64) for a in (jy, jx, jk)]
     for st in _steps(H, W):
-        _jfa(sy, sx, U, O, sy2, sx2, U2, O2, *args, float(cell), st, Wt, ctop, Wtot)
+        _jfa(sy, sx, U, O, sy2, sx2, U2, O2, *f8, *i8, *jt, float(cell), st, Wt, ctop, Wtot)
         sy, sy2, sx, sx2, U, U2, O, O2 = sy2, sy, sx2, sx, U2, U, O2, O
-    return U, O, sy, sx
+    if not parts:
+        return U, O, sy, sx
+    WF, SG = U.copy(), np.full((H, W), -1e6)
+    _parts(sy, sx, *f8, *i8, *jt, float(cell), Wt, ctop, Wtot, WF, SG)
+    return U, O, sy, sx, WF, SG
 
 
 @njit(parallel=True, cache=True)
@@ -1217,13 +1273,15 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
     floor = np.where(chan, hf - depth, np.inf)
     fmin = _exit_level(order, rec, exitmask.ravel(), pfloor.ravel().astype(np.float64)).reshape(H, W)
     floor = np.where(chan, np.maximum(floor, fmin), floor)
+    if floor_min is not None:
+        floor = np.where(chan, np.maximum(floor, floor_min), floor)
+    # a channel's floor never stands above the ground it runs on (no raised lines), and never rises downstream:
+    # last, or a floor raised to floor_min or lowered to the ground stood as a hump in its channel (716 of 5,522
+    # links rose at Xelric Draw), and the canyon beaded about each, a rim pushed out wherever its floor sank
+    floor = np.where(chan, np.minimum(floor, hf), floor)
     fl = floor.ravel().copy()
     _down(fl, rec, order, chan.ravel())
     floor = fl.reshape(H, W)
-    if floor_min is not None:
-        floor = np.where(chan, np.maximum(floor, floor_min), floor)
-    # a channel's floor never stands above the ground it runs on (no raised lines)
-    floor = np.where(chan, np.minimum(floor, hf), floor)
     src = chan | plain_src
     zt = np.where(chan, floor, pfloor) + tilt
     Arc = np.maximum(Ar, 1.0)
@@ -1240,8 +1298,11 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
     tp = np.tan(np.radians(P["ped"]))
     py, px = line_pos(chan, A, rec, dirs, cell, rc, seed + 7, R, swing)
     jt = joints(dirs, ax3, rc, seed, R) if jointed else None
-    U, O, sy, sx = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, colm, jt)
-    offm = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, None, jt)[0]
+    rr = rec.reshape(H, W)
+    cr = chan & (rr >= 0) & chan.ravel()[np.maximum(rr, 0)].reshape(H, W)
+    seg = (np.where(cr, rr // W, -1), np.where(cr, rr % W, 0))
+    U, O, sy, sx, wf, sg = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, colm, jt, seg, True)
+    offm = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, None, jt, seg)[0]
     foot = foot_vector(py, px, sy, sx, cell, ax3)
     out = dict(chan=chan, floor=floor)
     if lines:
@@ -1254,12 +1315,16 @@ def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, ex
     if front is not None:
         sd, g3 = front
         run = erod * np.maximum(sd, 0.0)
-        Uf = colm.W(pfloor + tilt) + run
+        # the wall rises from the plain at its foot, a smooth floor: read at each sample, the plain's finest octaves
+        # moved the rim tens of metres (a soft bed needs a long run for each metre) and dashed it two cells apart
+        pf = ndimage.gaussian_filter(pfloor.astype(np.float64), rc["frontFloorM"] / cell, mode="nearest")
+        Uf = colm.W(pf + tilt) + run
         better = Uf < U
         U, O = np.where(better, Uf, U), np.where(better, run, O)
+        wf, sg = np.where(better, colm.W(pf + tilt), wf), np.where(better, erod * sd, sg)
         foot = np.where(better[..., None], -np.maximum(sd, 0.0)[..., None] * g3, foot)
         offm = np.minimum(offm, run)
-    out.update(U=U, off=O, foot=foot, offm=offm)
+    out.update(U=U, off=O, foot=foot, offm=offm, wf=wf, sg=sg)
     return out
 
 
@@ -1709,19 +1774,23 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
             off = np.where(better, r["off"], up["off"])
             offm = np.minimum(r["offm"], up["offm"])
             foot = np.where(better[..., None], r["foot"], foot_up)
+            wf, sg = np.where(better, r["wf"], far), np.where(better, r["sg"], 0.0)
         else:
             r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan, np.zeros_like(chan), ~rockish, h_soft, a0l,
                       seed + 40, R, rc, front=front_of(fam["rq"], cell, ax3), lines=True, jointed=True)
-            U, off, foot, offm = r["U"], r["off"], r["foot"], r["offm"]
+            U, off, foot, offm, wf, sg = r["U"], r["off"], r["foot"], r["offm"], r["wf"], r["sg"]
             out.update(lx=r["line"][..., 0], ly=r["line"][..., 1], lz=r["line"][..., 2], lla=r["lla"])
         h_rock = carved(U, offm, bite, top, tilt, col, dirs, ax3, stretch_of(d, P, rc, seed + 40, R, (H, W)), cell,
                         gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
     else:
         U, off, foot, offm = col.W(h_soft + tilt), np.zeros((H, W)), zero3, np.zeros((H, W))
+        wf, sg = U, np.zeros((H, W))
     for k in ("lx", "ly", "lz"):
         out.setdefault(k, np.full((H, W), 1e6 if k == "ly" else 0.0))
     out.setdefault("lla", np.zeros((H, W)))
-    out.update(U=U, off=off, offm=offm, fx=foot[..., 0], fy=foot[..., 1], fz=foot[..., 2])
+    # the signed run is kept only a few cells below zero: its kink at zero is what a window draws again
+    sg = np.maximum(sg, -rc["kink"]["floorCells"] * cell)
+    out.update(U=U, off=off, offm=offm, wf=wf, sg=sg, fx=foot[..., 0], fy=foot[..., 1], fz=foot[..., 2])
     # ranges --------------------------------------------------------------------------------------------
     if rng_live:
         Pg = range_params((H, W), A_)
@@ -1780,10 +1849,10 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
 
 
 # ------------------------------------------------------------------------------------- the tiles
-TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "offm", "lx", "ly", "lz", "lla", "fx", "fy", "fz", "Ug", "offg", "offgm",
-               "gx", "gy", "gz",
+TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "offm", "wf", "sg", "lx", "ly", "lz", "lla",
+               "fx", "fy", "fz", "Ug", "offg", "offgm", "gx", "gy", "gz",
                "wx", "wy", "wz", "wla", "la", "fan", "interdune", "h"]
-CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg", "offm", "offgm"}
+CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg", "offm", "offgm", "wf", "sg"}
 _TILES = OrderedDict()
 # tiles kept in memory per level (about 21 MB an L1 tile, 7 MB an L2): LANDFORM_TILE_CACHE="L1,L2" overrides, for
 # a process under a tight memory cap (CHAIN §7)
@@ -1896,6 +1965,20 @@ def sample_level(dirs, name, mp, recipe, seed, fields=None):
 
 
 # ------------------------------------------------------------------------------------- a window
+def kinked(lev, rc):
+    """The runs U at a window's own cell with each wall's foot where it is: the level's U is a least run, a kink at
+    every wall's foot (where the retreat ends) narrower than its cell, and read between samples that kink moved with
+    the samples' phase: narrow canyons beaded and rims dashed one or two level cells apart. Its parts, W(floor +
+    pediment) and the signed run, are each smooth, and max(signed run, 0) puts the kink back. Where the parts are
+    mixed between two sources (their sum far from U, at the line where the least run changes source), U as read."""
+    if "wf" not in lev:
+        return lev["U"]
+    Ur = lev["wf"] + np.maximum(lev["sg"], 0.0)
+    t = rc["kink"]["trustM"]
+    k = 1.0 - ss(t[0], t[1], np.abs(Ur - lev["U"]))
+    return k * Ur + (1.0 - k) * lev["U"]
+
+
 def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
     redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
@@ -1925,7 +2008,7 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     hard = np.zeros((H, W))
     offc, offgc = lev["offm"], lev["offgm"]
     if float(fam["rw"].max()) > 1e-3:
-        h_rock = carved(lev["U"], offc, bite, top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
+        h_rock = carved(kinked(lev, rc), offc, bite, top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
                         cell, gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
         hard = hard + rn * col.hard(h_rock + tilt)
     if float(fam["gw"].max()) > 1e-3:
