@@ -26,6 +26,8 @@ import argparse
 import json
 import math
 import sys
+from contextlib import nullcontext
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -177,13 +179,26 @@ def write_png(path, rgba):
 
 def read_png(path):
     from PIL import Image
-    im = Image.open(path)
-    if im.mode != "RGBA":
-        raise Invalid(f"{path}: mode {im.mode}, want RGBA")
-    for k in ("gamma", "srgb", "icc_profile", "chromaticity"):
-        if k in im.info:
-            raise Invalid(f"{path}: colour chunk {k}")
-    return np.asarray(im, np.uint8)
+
+    with (nullcontext(path) if hasattr(path, "read") else open(path, "rb")) as stream:
+        try:
+            stream.seek(0)
+        except (AttributeError, OSError):
+            stream = BytesIO(stream.read())
+        # Pillow's RGBA mode also represents RGBA16 PNGs after dropping the low bytes.
+        # Check the original IHDR using the same stream that Pillow will decode.
+        header = stream.read(33)
+        if (len(header) != 33 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+                or header[24:26] != b"\x08\x06"):
+            raise Invalid(f"{path}: want PNG with an RGBA8 IHDR")
+        stream.seek(0)
+        with Image.open(stream, formats=("PNG",)) as im:
+            if im.mode != "RGBA":
+                raise Invalid(f"{path}: mode {im.mode}, want RGBA")
+            for k in ("gamma", "srgb", "icc_profile", "chromaticity"):
+                if k in im.info:
+                    raise Invalid(f"{path}: colour chunk {k}")
+            return np.asarray(im, np.uint8)
 
 
 def tile_name(L, face, tj, ti, kind):
