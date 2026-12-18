@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
+import { CORE_CAP, EDGE, GOALS, LEVEL_HOLD, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, PLANETS, SHIP, SOLIDS, SPACE, STARTS, TURN_CURVE, autopilot, bandAt, boostAt, brakeAt, ceilingAt, clearPark, crashLoud, driveAt, forward, holdReach, hullFlight, inTrench, isGoal, noseOf, orbiting, parkAt, spawn, startAt, step, turnAt } from './ship';
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
@@ -108,14 +108,31 @@ describe('flying the ship', () => {
     expect(Math.abs(h.lean)).toBeCloseTo(rest, 2);
   });
 
-  it('turns wider the faster it goes', () => {
-    expect(turnAt(0)).toBe(1);
-    expect(turnAt(SHIP.cruise)).toBe(1);
-    expect(turnAt(SHIP.boost)).toBeCloseTo(SHIP.turnFast, 6);
-    expect(turnAt(SHIP.pulse)).toBeLessThan(SHIP.turnFast);
+  it('peaks turn rate around 50% hull cruise and widens past cruise into boost and pulse', () => {
+    expect(turnAt(0)).toBeCloseTo(TURN_CURVE.stall, 6);
+    expect(turnAt(SHIP.cruise * TURN_CURVE.peakAt)).toBeCloseTo(TURN_CURVE.peak, 6);
+    expect(turnAt(SHIP.cruise * 0.5)).toBeGreaterThan(1.15);
+    expect(turnAt(SHIP.cruise)).toBeCloseTo(1, 6);
+    expect(turnAt(SHIP.boost)).toBeCloseTo(TURN_CURVE.boost, 6);
+    expect(turnAt(SHIP.pulse)).toBeLessThan(TURN_CURVE.boost);
+    // Hull-normalized envelope: an X-wing cruising faster than SHIP.cruise still peaks at half its own cruise
+    const xw = hullFlight('xwing');
+    expect(turnAt(xw.cruise * 0.52, xw.cruise, xw.boost)).toBeCloseTo(TURN_CURVE.peak, 6);
+    expect(turnAt(xw.cruise, xw.cruise, xw.boost)).toBeCloseTo(1, 6);
     const slow = fly({ ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.cruise }, { throttle: 1, turn: 1 }, 1, []).ship;
     const fast = fly({ ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.boost }, { throttle: 1, boost: true, turn: 1 }, 1, []).ship;
     expect(Math.abs(fast.heading)).toBeLessThan(Math.abs(slow.heading) * 0.75);
+  });
+
+  it('triggers a boost-cancel micro-drift power slide when dropping boost during a hard turn', () => {
+    let s = { ...spawn(null), x: CLEAR, z: 0, heading: 0, speed: SHIP.boost, boosting: true };
+    s = step(s, { throttle: 1, boost: false, turn: 1 }, 1 / 60, []).ship;
+    expect(s.drift).toBeGreaterThan(0.5);
+    for (let i = 0; i < 15; i++) s = step(s, { throttle: 1, boost: false, turn: 1 }, 1 / 60, []).ship;
+    expect(Math.hypot(...s.slip)).toBeGreaterThan(0.5);
+    // Decays smoothly back to zero grip drop after the window
+    for (let i = 0; i < 60; i++) s = step(s, { throttle: 1, boost: false, turn: 0 }, 1 / 60, []).ship;
+    expect(s.drift).toBe(0);
   });
 
   it('never goes through a planet, and says when it hits one', () => {
@@ -258,10 +275,11 @@ describe('up and down, and all the way round', () => {
     expect(Math.abs(on.y - over.y)).toBeLessThan(0.3);
   });
 
-  it('rolls itself back upright when let go, quicker the higher the setting, the shorter way round', () => {
+  it('gently rights itself upright after release, quicker the higher the setting, the shorter way round', () => {
     const inverted = { ...level, bank: Math.PI - 0.3 };
-    const upright = fly(inverted, { throttle: 1 }, 3, []).ship;
-    expect(Math.abs(upright.bank)).toBeLessThan(0.05);
+    const after = fly(inverted, { throttle: 1 }, 3, []).ship;
+    expect(Math.abs(after.bank)).toBeLessThan(Math.PI - 0.3);
+    expect(Math.abs(after.bank)).toBeGreaterThan(1.5); // gentle 0.28 rad/s, not a 103°/s snap
     const banked = { ...level, bank: 0.8 };
     const slow = fly(banked, { throttle: 1, level: 0.5 }, 0.4, []).ship.bank;
     const quick = fly(banked, { throttle: 1, level: 1.5 }, 0.4, []).ship.bank;
@@ -270,13 +288,17 @@ describe('up and down, and all the way round', () => {
     expect(Math.min(...path(banked, { throttle: 1 }, 2).map((f) => f.bank))).toBeGreaterThan(-0.05); // never past it
   });
 
-  it('holds a roll while the stick pulls (bank and pull to turn hard), and comes upright after', () => {
+  it('holds a bank steady during active turns and through LEVEL_HOLD, then rights gently after', () => {
     const banked = fly(level, { throttle: 1, roll: 1 }, 0.5, []).ship;
     expect(banked.bank).toBeGreaterThan(1.0);
     const pulling = fly(banked, { throttle: 1, climb: 1 }, 0.5, []).ship;
     expect(pulling.bank).toBeGreaterThan(1.0);
     expect(way(pulling, NOSE)[0]).toBeGreaterThan(0.3); // pulled round to the right
-    expect(Math.abs(fly(pulling, { throttle: 1 }, 3, []).ship.bank)).toBeLessThan(0.05);
+    // Held flat through LEVEL_HOLD without snapping upright
+    const held = fly(pulling, { throttle: 1 }, LEVEL_HOLD * 0.8, []).ship;
+    expect(Math.abs(held.bank - pulling.bank)).toBeLessThan(0.1);
+    const settled = fly(pulling, { throttle: 1 }, LEVEL_HOLD + 3, []).ship;
+    expect(Math.abs(settled.bank)).toBeLessThan(Math.abs(pulling.bank) - 0.4);
   });
 
   it('steers the way the pilot sees it, upside down too', () => {

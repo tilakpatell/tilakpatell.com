@@ -71,7 +71,7 @@ import { planetHeight } from '../../lib/flight/planetArrival';
 import { eclipticToMap, orbitOf } from '../../lib/space/milkyway';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
-import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
+import { GLANCE, STEP, STRAFE, assistOf, coastOf, driftAssist, driftStep, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 import { capitalHelm, stepTurns } from './ships/capitalHelm';
 import { holdsOne } from './ships/holdsOne';
 
@@ -97,7 +97,7 @@ export const SHIP = {
   pitchEase: 8,
   roll: 3.4, // radians a second it rolls over
   rollEase: 10,
-  level: 1.8, // radians a second, at most, it rolls itself back upright, let go
+  level: 0.28, // radians a second, at most, gentle cruise righting after LEVEL_HOLD expires
   round: 2.2, // radians a second it rounds out at, coming up on the ceiling or the floor
   radius: 0.15,
   height: 0.3, // above a planet's middle, where it parks
@@ -108,6 +108,7 @@ export const SHIP = {
   mass: 50, // a bump's force is its speed times this: full on the hit law (lib/impact.js) just under a crash
   approach: 9, // its cruise coming in to a world to land, throttle all the way (approachAt): under what a landing allows, entry.js's ENTRY.fast
 };
+export const LEVEL_HOLD = 1.5; // seconds auto-levelling stays suppressed after active roll or hard pitch/turn input
 // How fast everything else flies for the ship's speeds: the hunters, the
 // wingmen, the crews' NPCs and the battles' fighters were all tuned against
 // a boost of 20, and each is that many times as quick (sides.js, wars.js,
@@ -362,13 +363,29 @@ const topAt = (home) => SHIP.pulse - (SHIP.pulse - HOME_PULSE) * home;
 export const boostAt = (x, y, z, boost = SHIP.boost, open = driveAt(x, y, z), home = 0) => boost + Math.max(0, topAt(home) - boost) * open;
 export const brakeAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.brake * (1 + 14.5 * open);
 const coastAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.coast * (1 + 18.5 * open);
-// how much of the full turn it has at a speed: all of it up to cruise,
-// SHIP.turnFast of it at boost, a little less again at pulse
-export const turnAt = (speed) => {
+// How much of the full turn rate the ship has at a speed, normalized to the
+// hull's own cruise/boost/pulse envelope (Squadrons-style 50% throttle sweet
+// spot): 0.78× at stall, peaking at 1.18× around 52% cruise, 1.00× at cruise,
+// 0.60× at full boost (SHIP.turnFast), and 0.45× at pulse.
+export const TURN_CURVE = { stall: 0.78, peak: 1.18, peakAt: 0.52, boost: SHIP.turnFast, pulseDrop: 0.15 };
+export const turnAt = (speed, cruise = SHIP.cruise, boost = SHIP.boost, pulse = SHIP.pulse) => {
+  const opt = cruise && typeof cruise === 'object' ? cruise : null;
+  const c = Math.max(1e-6, opt ? opt.cruise : cruise);
+  const b = Math.max(c + 1e-6, opt ? opt.boost : boost);
+  const p = Math.max(b + 1e-6, opt ? (opt.pulse ?? SHIP.pulse) : pulse);
   const v = Math.abs(speed);
-  const fast = clamp((v - SHIP.cruise) / (SHIP.boost - SHIP.cruise), 0, 1);
-  const pulse = clamp((v - SHIP.boost) / (SHIP.pulse - SHIP.boost), 0, 1);
-  return 1 - (1 - SHIP.turnFast) * fast - 0.15 * pulse;
+  if (v < c) {
+    const r = v / c;
+    if (r <= TURN_CURVE.peakAt) {
+      const t = r / TURN_CURVE.peakAt;
+      return TURN_CURVE.stall + (TURN_CURVE.peak - TURN_CURVE.stall) * t * t * (3 - 2 * t);
+    }
+    const t = (r - TURN_CURVE.peakAt) / (1 - TURN_CURVE.peakAt);
+    return TURN_CURVE.peak - (TURN_CURVE.peak - 1) * t * t * (3 - 2 * t);
+  }
+  const fast = clamp((v - c) / (b - c), 0, 1);
+  const over = clamp((v - b) / (p - b), 0, 1);
+  return 1 - (1 - TURN_CURVE.boost) * fast - TURN_CURVE.pulseDrop * over;
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -719,7 +736,7 @@ function stepOnce(s, input, dt, solids, space) {
   // way. Let go of the roll and the nose and it rolls back upright, by the
   // shorter way round (less the nearer straight up or down the nose is,
   // where upright means nothing)
-  const agile = turnAt(speed);
+  const agile = turnAt(speed, cruise, boost, pulse);
   const ease = (from, to, k) => easeRate(from, to, k, stop, dt); // (braked coming to rest, with the assist)
   const pitch0 = s.pitch || 0;
   const bank0 = s.bank || 0;
@@ -731,8 +748,14 @@ function stepOnce(s, input, dt, solids, space) {
   const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: helmAgility(input, helm), motion: input.helmMotion });
   const rate = turned ? turned.yawRate : ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
   const tipRate = turned ? turned.pitchRate : ease(s.tipRate || 0, climb * SHIP.pitch * pitchK * agile, SHIP.pitchEase * Math.sqrt(pitchK));
-  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2;
-  const upright = -clamp(bank0 * 2, -1, 1) * SHIP.level * levelK * free * Math.cos(pitch0) ** 2;
+  const bankIntent = Math.abs(roll) > 0.05 || ((s.levelHold || 0) > 0 && Math.abs(climb) > 0.2);
+  const levelHold = input.autopilot ? 0 : bankIntent ? LEVEL_HOLD : Math.max(0, (s.levelHold || 0) - dt);
+  // Intentional banks hold steady through LEVEL_HOLD, then right gently at SHIP.level (0.28 rad/s).
+  // Pure yaw+pitch turns near level damp unintended SO(3) holonomy roll as before so level-frame aim stays true.
+  const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2 * (levelHold > 0 ? 0 : 1);
+  const holonomy = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && Math.abs(bank0) < 0.9;
+  const uprightRate = holonomy ? Math.max(SHIP.level, 1.8) : SHIP.level;
+  const upright = -clamp(bank0 * 2, -1, 1) * uprightRate * levelK * free * Math.cos(pitch0) ** 2;
   const rollRate = ease(s.rollRate || 0, roll * SHIP.roll * rollK * agile + upright, SHIP.rollEase);
   let q = fromAngles(s.heading, pitch0, bank0);
   const spin = Math.sqrt(tipRate * tipRate + rate * rate + rollRate * rollRate);
@@ -812,9 +835,12 @@ function stepOnce(s, input, dt, solids, space) {
   const right0 = rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), RIGHT);
   const side0 = s.side || 0;
   const drift = side0 ? [(s.slip?.[0] || 0) - right0[0] * side0, (s.slip?.[1] || 0) - right0[1] * side0, (s.slip?.[2] || 0) - right0[2] * side0] : s.slip;
+  const boosting = Boolean(input.boost && throttle > 0);
+  const powerSlide = capital || input.autopilot ? 0 : driftStep(s.drift || 0, { wasBoosting: Boolean(s.boosting), boosting, braking: throttle < -0.2, speed: s.speed, cruise, stickMag: Math.hypot(turn, climb), dt });
   const slip = [0, 0, 0];
-  const along = slide(drift, f0, f, speed, assist, dt, slip);
-  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * agile, stop, dt);
+  const along = slide(drift, f0, f, speed, driftAssist(assist, powerSlide), dt, slip);
+  const strafeAgile = Math.abs(speed) <= cruise ? 1 : agile;
+  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * strafeAgile, stop, dt);
   if (capital) {
     const change = SHIP.accel * accelK * dt;
     strafeV = side0 + clamp(strafeV - side0, -change, change);
@@ -928,7 +954,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, drift: powerSlide, boosting }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
