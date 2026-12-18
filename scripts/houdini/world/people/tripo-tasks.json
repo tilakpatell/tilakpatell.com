@@ -1,0 +1,42 @@
+{
+  "tusken": {
+    "picture": "lab/people/pictures/tusken.png",
+    "task": "01a28362-1d75-7c64-8b17-7f2b60e493fa",
+    "started": "2026-12-17T09:42:55Z",
+    "settings": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "face_limit": 300000,
+      "texture_quality": "extreme",
+      "pbr": true,
+      "delight": true
+    },
+    "model": "01a28364-3744-7ad7-96c2-8a9d0442450d",
+    "export": {
+      "id": "01a28366-67de-75bb-b609-01407f789a45",
+      "format": "glb",
+      "texture_size": 8192
+    }
+  },
+  "bantha": {
+    "picture": "lab/people/pictures/bantha.png",
+    "task": "01a28362-2166-7a41-a954-bcd0677063cd",
+    "started": "2026-12-17T09:42:56Z",
+    "settings": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "detailed",
+      "face_limit": 300000,
+      "texture_quality": "extreme",
+      "pbr": true,
+      "delight": true
+    },
+    "model": "01a28364-860e-7245-acbd-f3d39e1ccfb2",
+    "export": {
+      "id": "01a28366-6e44-773a-9a9a-c94839f694e2",
+      "format": "glb",
+      "texture_size": 8192
+    }
+  }
+}

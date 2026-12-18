@@ -1,0 +1,74 @@
+{
+  "mat_head": {
+    "tint": null,
+    "dust": 0.15,
+    "size": 8192,
+    "pores": true,
+    "roughness": [
+      0.48,
+      0.72
+    ]
+  },
+  "m_hands_01": {
+    "tint": null,
+    "dust": 0.25,
+    "size": 4096,
+    "pores": true,
+    "poreTiling": 16,
+    "roughness": [
+      0.5,
+      0.75
+    ]
+  },
+  "Civ_Takodana_GenShirt_01_Mat": {
+    "tint": [
+      0.74,
+      0.68,
+      0.57
+    ],
+    "amount": 0.9,
+    "dust": 0.5,
+    "size": 4096
+  },
+  "Civ_Takodana_LeatherVest_01_mat": {
+    "tint": [
+      0.5,
+      0.4,
+      0.29
+    ],
+    "amount": 0.85,
+    "dust": 0.6,
+    "size": 4096
+  },
+  "Civ_Takodana_GenVest_01_mat": {
+    "tint": [
+      0.56,
+      0.46,
+      0.33
+    ],
+    "amount": 0.85,
+    "dust": 0.6,
+    "size": 4096
+  },
+  "Pants1_Civ_Vardos": {
+    "tint": [
+      0.36,
+      0.31,
+      0.26
+    ],
+    "amount": 0.85,
+    "dust": 0.7,
+    "size": 4096,
+    "detail": "t_cloth_03_ns",
+    "tiling": 14,
+    "normal": 0.5
+  },
+  "Boots_Mat": {
+    "tint": null,
+    "dust": 0.8,
+    "size": 4096,
+    "detail": "t_leather_04_ns",
+    "tiling": 10,
+    "normal": 0.4
+  }
+}
