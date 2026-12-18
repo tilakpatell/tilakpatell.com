@@ -1,0 +1,138 @@
+{
+  "schema": "agy-seam-4m-v001-receipt-v1",
+  "total_elapsed_s": 34.943,
+  "peak_rss_mib": 636.25,
+  "ne_block_4m": {
+    "tiles_promoted": 20,
+    "tile_grid": "t_3..6, k=5..9",
+    "domain_EN_m": [
+      [
+        -18000.0,
+        14000.0
+      ],
+      [
+        17000.0,
+        57000.0
+      ]
+    ],
+    "cell_m": 4.0,
+    "rows_order": "row 0 = north",
+    "elapsed_s": 29.061,
+    "peak_rss_mib": 494.16,
+    "height_before_minmax_m": [
+      29.743,
+      466.169
+    ],
+    "height_after_minmax_m": [
+      29.743,
+      471.459
+    ],
+    "flat_cap_fraction_before_16m": 0.7684,
+    "flat_cap_fraction_after_16m": 0.0172,
+    "flat_cap_fraction_before_4m_est": 0.7709,
+    "flat_cap_fraction_after_4m_est": 0.0022,
+    "highpass_std_250m_before_after_m": [
+      3.189,
+      3.919
+    ],
+    "slope_deg_before_p50_p95": [
+      0.11,
+      0.98
+    ],
+    "slope_deg_after_4m_p50_p95_max": [
+      2.87,
+      8.58,
+      88.23
+    ],
+    "west_interior_seam_max_m": {
+      "t_2_5|t_3_5": 0.0,
+      "t_2_6|t_3_6": 0.0,
+      "t_2_7|t_3_7": 0.0,
+      "t_2_8|t_3_8": 0.0,
+      "t_2_9|t_3_9": 0.0
+    },
+    "south_interior_seam_max_m": {
+      "t_3_4|t_3_5": 0.0,
+      "t_4_4|t_4_5": 0.0,
+      "t_5_4|t_5_5": 0.0,
+      "t_6_4|t_6_5": 0.0
+    },
+    "internal_tile_seam_max_m": 0.0,
+    "place_window_edge_max_m": {
+      "jabba_palace": 0.003052,
+      "pit_of_carkoon": 0.004425
+    },
+    "substrate_means_before": {
+      "rock": 0.0076,
+      "talus": 0.0032,
+      "gravel": 0.9752,
+      "pavement": 0.9675,
+      "varnish": 0.5395,
+      "sand": 0.0135,
+      "silt": 0.0015,
+      "deposit": 0.0011,
+      "fresh": 0.0016,
+      "salt": 0.0,
+      "ledge": 0.0049
+    },
+    "substrate_means_after": {
+      "rock": 0.0199,
+      "talus": 0.0299,
+      "gravel": 0.3724,
+      "pavement": 0.294,
+      "varnish": 0.1392,
+      "sand": 0.4154,
+      "silt": 0.0084,
+      "deposit": 0.0342,
+      "fresh": 0.0277,
+      "salt": 0.0,
+      "ledge": 0.0127
+    }
+  },
+  "regional_feather_400km": {
+    "feather_width_m": 24000.0,
+    "warp_scales_m": [
+      28000.0,
+      9500.0,
+      14000.0
+    ],
+    "wind_streak_along_across_m": [
+      22000.0,
+      2400.0
+    ],
+    "elapsed_s": 4.578,
+    "peak_rss_mib": 636.25,
+    "before_400km_border": {
+      "ne_straight_edge_dh_p95_m": 1.65,
+      "ne_straight_edge_dh_max_m": 3.15,
+      "ne_3km_stamp_albedo_step_N": 0.2163,
+      "ne_3km_stamp_albedo_step_E": 0.2189,
+      "ne_3km_stamp_dh_N_m": 33.13,
+      "ne_3km_stamp_dh_E_m": 24.12,
+      "ne_straight_edge_albedo_grad_p95": 0.00514,
+      "all4_edges_albedo_grad_p95": 0.02317,
+      "bg_isotropic_albedo_grad_p95": 0.03884,
+      "ne_rect_to_bg_signature_ratio": 0.132
+    },
+    "after_400km_border": {
+      "ne_straight_edge_dh_p95_m": 6.275,
+      "ne_straight_edge_dh_max_m": 12.579,
+      "ne_3km_stamp_albedo_step_N": 0.0058,
+      "ne_3km_stamp_albedo_step_E": 0.0115,
+      "ne_3km_stamp_dh_N_m": 9.22,
+      "ne_3km_stamp_dh_E_m": 7.31,
+      "ne_straight_edge_albedo_grad_p95": 0.0308,
+      "all4_edges_albedo_grad_p95": 0.04175,
+      "bg_isotropic_albedo_grad_p95": 0.03865,
+      "ne_rect_to_bg_signature_ratio": 0.797
+    }
+  },
+  "output_sha256": {
+    "promote_ne_4m_and_feather_400km.py": "b063009c6b492beb5e4f94a8f118c3f8b83f17c12f59c85869372b5c131637cc",
+    "ne_block_16m_bundle.npz": "d7164f2d71f2a41d36513de721381bba4b87a861191e9d1aa967da1feadf229f",
+    "orbital_400km_proof_arrays.npz": "ca6d2f982d9916449a214b81df0d8e55c2eea1485fe905b4d63dda7adca14fc3",
+    "gal_41_400km_stamp_feather_and_ne_block.png": "84cc557ce9140f0870993890c0c7ac3a14634aea38eca56d0db042948a64fa51",
+    "gallery_copy_png": "84cc557ce9140f0870993890c0c7ac3a14634aea38eca56d0db042948a64fa51"
+  },
+  "gallery_png_path": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_41_400km_stamp_feather_and_ne_block.png"
+}
