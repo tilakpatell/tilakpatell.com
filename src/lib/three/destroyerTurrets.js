@@ -120,10 +120,12 @@ export function muzzleOf(mount, barrel = 0, out = new THREE.Vector3()) {
   // the mouth in the file's frame → the pitch group's (which sits at the pivot) → up through the yaw and the mount
   spot.copy(gun.mouth[((Math.trunc(barrel) % gun.mouth.length) + gun.mouth.length) % gun.mouth.length]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
   gun.pitch.updateMatrix();
-  gun.seat.updateMatrix();
+  if (gun.seat) gun.seat.updateMatrix();
   gun.yaw.updateMatrix();
   mount.updateMatrix();
-  return out.copy(spot).applyMatrix4(gun.pitch.matrix).applyMatrix4(gun.seat.matrix).applyMatrix4(gun.yaw.matrix).applyMatrix4(mount.matrix);
+  out.copy(spot).applyMatrix4(gun.pitch.matrix);
+  if (gun.seat) out.applyMatrix4(gun.seat.matrix);
+  return out.applyMatrix4(gun.yaw.matrix).applyMatrix4(mount.matrix);
 }
 
 export async function loadTurrets(root, level = detailLevel(), load = loadGLTF) {
