@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COVER, carriesOn, coverWay, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
+import { COVER, DRAWING, carriesOn, coverWay, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
 
 describe('the colour a page leaves in, held over the change', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -128,5 +128,11 @@ describe('a cover gone for a slow world', () => {
     expect(carriesOn({ now: 1000 + COVER.wait, arrived: 1000, drawing: false })).toBe(false);
     expect(carriesOn({ now: 1000 + COVER.wait - 1, arrived: 1000, drawing: true })).toBe(false);
     expect(carriesOn({ now: 900 + COVER.most, arrived: null, drawing: true })).toBe(false);
+  });
+
+  it('counts Suspense loading fallbacks as still drawing so the cover waits for the page', () => {
+    expect(DRAWING).toContain('main [data-fallback]');
+    expect(DRAWING).toContain('main .feed-loading');
+    expect(DRAWING).toContain('main [data-loading-fallback]');
   });
 });

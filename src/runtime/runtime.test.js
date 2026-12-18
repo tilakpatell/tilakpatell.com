@@ -1157,6 +1157,43 @@ describe('createRuntime', () => {
     expect(input.bind).toHaveBeenLastCalledWith({ old: ['KeyO'] }, { axes: {} });
   });
 
+  it('a handover that fails after the old world has already died reports failed instead of resurrecting it', async () => {
+    const { rt, loop, input } = make();
+    input.bind = vi.fn();
+    input.bindings = vi.fn(() => ({ actions: { old: ['KeyO'] }, axes: {} }));
+    let die = false;
+    const old = fakeWorld({
+      wants: () => true,
+      draw() {
+        if (die) throw new Error('dead');
+      },
+    });
+    await rt.mount({ id: 'old', create: () => old }, {}, fakeHost());
+    input.bind.mockClear();
+    let rejectNext;
+    const p = rt.handover(
+      {
+        id: 'next',
+        create: () =>
+          new Promise((_, rej) => {
+            rejectNext = rej;
+          }),
+      },
+      {},
+      fakeHost(),
+    );
+    await settled();
+    die = true;
+    loop.tick(16);
+    loop.tick(32);
+    loop.tick(48); // three consecutive frame throws dispose old and clear current
+    expect(rt.current).toBeNull();
+    rejectNext(new Error('load failed'));
+    expect(await p).toBe(false);
+    expect(rt.status).toBe('failed');
+    expect(input.bind).not.toHaveBeenCalled();
+  });
+
   it('a held cover waits for the page to adopt the world, then fades in its box', async () => {
     const { rt, loop, input } = make();
     const old = fakeWorld({ wants: () => true });

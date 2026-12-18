@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_SHARES, flightStages, shareSteps, stageAt } from './loadingSteps';
+import { FLIGHT_SHARES, flightStages, shareSteps, stageAt, throttled } from './loadingSteps';
 
 describe('a flying map’s wait', () => {
   it('runs the parts end to end along the bar, the ship between the map and the graphics chip', () => {
@@ -47,5 +47,20 @@ describe('a flying map’s wait', () => {
     step('ship', NaN, 'ship');
     step('ship', 9, 'ship');
     expect(heard).toEqual([0.45, 0.45, 0.55]);
+  });
+
+  it('resets a throttled progress reporter when a fresh load starts at 0', () => {
+    const heard = [];
+    const emit = throttled((p) => heard.push([p.value, p.step]));
+    emit(0.4, 'shaders');
+    emit(1, 'draw');
+    emit(0, 'load');
+    emit(0.2, 'load');
+    expect(heard).toEqual([
+      [0.4, 'shaders'],
+      [1, 'draw'],
+      [0, 'load'],
+      [0.2, 'load'],
+    ]);
   });
 });
