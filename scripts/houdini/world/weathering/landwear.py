@@ -47,6 +47,41 @@ def log(*a):
     print(f"[{time.strftime('%H:%M:%S')}] landwear:", *a, flush=True)
 
 
+def wear_tile(height, masks, x0, z0, cell, toward=None, seed=None, recipe=None):
+    """THE ENTRY POINT for any tile on the planet (tat-planet's tile tool calls it).
+
+    height  (rows, cols) float, metres; row 0 is the NORTH edge, column 0 the WEST
+            edge, corner-aligned samples `cell` metres apart
+    masks   dict of the land's 0..1 masks on the same grid, any missing is taken as
+            0: rock, fresh, shelter, flow, varnish (age), pavement, sand, deposit, silt
+    x0, z0  metres of the tile's south-west sample in the tile's own chart (east,
+            north). The noise is taken from these, so neighbouring tiles of one chart
+            agree at their seam; use the same chart for neighbours
+    toward  bearing the sand-moving wind goes TO, degrees clockwise from north
+            (default: planet/wind.json's region wind, toward 70); pass the planet
+            map's local wind for tiles far from the heartland
+    seed    the recipe's seed (default recipes/tatooine/weathering.json seed)
+    recipe  the "land" section of the recipe (default: read from the file)
+
+    Returns dict(dust, varnish, streak, drift): float32 (rows, cols) 0..1 on the same
+    grid. Pure numpy, no Houdini, no files written. The same look as the heartland:
+    landwear.py's own runs go through this function."""
+    if recipe is None or seed is None or toward is None:
+        R = json.load(open(K.RECIPE))
+        recipe = recipe or R["land"]
+        seed = int(R["seed"]) if seed is None else seed
+        if toward is None:
+            toward = float(json.load(open(R["wind"]["file"]))["region"]["toward"])
+    h = np.asarray(height, np.float32)
+    rows, cols = h.shape
+    size_z = (rows - 1) * cell
+
+    def get(name, default=0.0):
+        a = masks.get(name)
+        return np.full(h.shape, default, np.float32) if a is None else np.asarray(a, np.float32)
+    return _wear(h, get, x0, z0, size_z, cell, recipe, toward, seed)
+
+
 def wear(folder, rl, toward, seed):
     meta = json.load(open(os.path.join(folder, "meta.json")))
     n, cell = meta["samples"], float(meta["cell"]) if "cell" in meta else meta["window"]["size"] / (meta["samples"] - 1)
@@ -55,13 +90,19 @@ def wear(folder, rl, toward, seed):
     def get(name, default=0.0):
         p = os.path.join(folder, f"{name}.npy")
         return np.load(p).astype(np.float32) if os.path.exists(p) else np.full((n, n), default, np.float32)
-    h = get("height")
+    out = _wear(get("height"), get, x0, z0, size, cell, rl, toward, seed)
+    stats = {k: dict(mean=round(float(v.mean()), 4), share50=round(float((v > 0.5).mean()), 4)) for k, v in out.items()}
+    return out, meta, stats
+
+
+def _wear(h, get, x0, z0, size, cell, rl, toward, seed):
+    n = h.shape[0]
     # rows north first: flip to south first for the shared drift tools, back at the end
     hs = h[::-1].copy()
     gz, gx = np.gradient(hs, cell)
     ny = 1.0 / np.sqrt(1 + gx * gx + gz * gz)
     ny = ny[::-1]
-    xs = x0 + np.arange(n) * cell
+    xs = x0 + np.arange(h.shape[1]) * cell
     zs = z0 + size - np.arange(n) * cell
     X, Z = np.meshgrid(xs, zs)
     rock, fresh, shelter, flow = get("rock"), get("fresh"), get("shelter"), get("flow")
@@ -85,9 +126,7 @@ def wear(folder, rl, toward, seed):
     supply = np.clip(sand + 0.15 * dep + 0.3 * silt, rl["supplyFloor"], 1)
     D = np.maximum(D - rl["minObstacleM"], 0) * supply * (1 - 0.8 * flood) * flat
     drift = np.clip(D / rl["fullCoverM"], 0, 1) * C.smoothstep(0.2, 0.6, big)
-    out = dict(dust=dust, varnish=varnish, streak=streak, drift=drift)
-    stats = {k: dict(mean=round(float(v.mean()), 4), share50=round(float((v > 0.5).mean()), 4)) for k, v in out.items()}
-    return out, meta, stats
+    return {k: np.asarray(v, np.float32) for k, v in dict(dust=dust, varnish=varnish, streak=streak, drift=drift).items()}
 
 
 def write_exr(path, a):
