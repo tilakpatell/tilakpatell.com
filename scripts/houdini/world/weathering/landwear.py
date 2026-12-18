@@ -91,7 +91,10 @@ def wear(folder, rl, toward, seed):
 
 
 def write_exr(path, a):
-    import OpenImageIO as oiio
+    try:
+        import OpenImageIO as oiio
+    except ImportError:          # plain Python without Houdini: the .npy is the mask, the exr waits for a hython pass
+        return
     spec = oiio.ImageSpec(a.shape[1], a.shape[0], 1, oiio.FLOAT)
     spec.attribute("compression", "zip")
     o = oiio.ImageOutput.create(path)
