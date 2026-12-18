@@ -103,6 +103,18 @@ for f in range(f0, f1 + 1):
     body.keyframe_insert('scale', frame=f)
 
 
+# whatever travel is left (the clip may move a root bone or the object): measure the hips per frame and cancel
+# their mean horizontal line, so the body walks on the spot; Blender's world is the site's frame now (y up)
+for f in range(f0, f1 + 1):
+    sc.frame_set(f)
+    h = body.matrix_world @ body.pose.bones['Hips'].head
+    body.location.x -= h.x
+    body.location.z -= h.z
+    body.keyframe_insert('location', frame=f)
+sc.frame_set(f0)
+log('hips kept over the origin each frame')
+
+
 def blender_bounds(f):
     sc.frame_set(f)
     dg = bpy.context.evaluated_depsgraph_get()

@@ -15,6 +15,10 @@ Lane: tat-people (FINISH.md row). Branch claude/tatooine-people, worktree .claud
 - models/person_farmer/v001 PUBLISHED (pointer + current.json): 1.80 m, feet 0, +Z front, 32k tris, 9 materials, 4K/8K maps. Fault: hair cards render bald (HairPlanes_M mask); sleeves look stripy.
 - life/scale/figure_neutral.usd + .json -> v002, which sublayers models/person_farmer/person_farmer.usd (v001 = grey mannequin kept).
 - lookdev renders/2026-12-17-people-farmer-lookdev (first good frame 4.6 min at 64 spp; grey figure lay flat: fixed by child reference).
+- Lookdev through life/scale pointer OK (renders/2026-12-17-people-farmer-lookdev). NEWS line posted. Pushed 072d566767.
+- Walk: publish_walk.py on game clip anims/walrus_humanmale/loco_unarmed_walkfwd_v2.glb (74 frames @24, 1.72 m/s). First try had bad bounds (armature parent/root). Rerun detached: %TEMP%/opencode/walk.ps1 -> walk.log, walk-run.out.
+- Townsfolk: lab/people/game/townsfolk/{a,b,c}.glb dressed (heads genmale_01..03; robe+basicrobe / vardos robe / coat+gloves). Recipe recipes/tatooine/townsfolk.json. bake + publish running detached: %TEMP%/opencode/bake3.ps1 -> bake3.out; publishes models/person_townsfolk_{a,b,c}/v001.
+- Detached jobs: use Start-Process (shell bg jobs die on server restart).
 - PTY tip: long commands time out in the shell tool; run via a .ps1 in background.
 
 ## Next
@@ -23,3 +27,5 @@ Lane: tat-people (FINISH.md row). Branch claude/tatooine-people, worktree .claud
 3. publish models/person_farmer/v001, then figure_neutral v002 -> it
 4. lookdev frame 960x540, sky/v003 morning, camera.develop_frame (weather-2)
 5. NEWS line; then walk cycle, 3 townsfolk variants
+- After reboot (18 Dec): townsfolk a, b published (models/person_townsfolk_{a,b}/v001, 1.80 m). c bake + publish and the walk (fix: hips held over origin per frame; first walk file still slid 5 m along Z) rerun via %TEMP%/opencode/resume.ps1 -> resume.out.
+- Next: check resume.out; lookdev of a/b/c and walk mid-frame (look.ps1 -Person ...); NEWS line; then DONE.
