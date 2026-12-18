@@ -141,7 +141,7 @@ export const FALCON = Object.freeze({
   doors: DOORS,
   lifts: [{ id: 'ladder', stops: ['ventral', 'core', 'dorsal'] }],
   starts: { rebel: SEAT, imperial: SEAT },
-  spots: { seat: SEAT, core: { room: 'core', x: 0, z: 0.4, yaw: 0 }, dorsal: { room: 'dorsal', x: 0, z: 0.5, yaw: 0 }, ventral: { room: 'ventral', x: 0, z: 0.5, yaw: 0 } },
+  spots: { seat: SEAT, hold: { room: 'hold', x: 2.35, z: -7.9, yaw: -0.6 }, core: { room: 'core', x: 0, z: 0.4, yaw: 0 }, dorsal: { room: 'dorsal', x: 0, z: 0.5, yaw: 0 }, ventral: { room: 'ventral', x: 0, z: 0.5, yaw: 0 } },
   uses: USES,
   solids: SOLIDS,
 });
