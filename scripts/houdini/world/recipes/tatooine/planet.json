@@ -1420,7 +1420,7 @@
     "windStepMS": 0.25
   },
   "areas": {
-    "what": "landform.py: the ground at any cell (250 m for map v003, 125 m for the horizon, 4 m and 1 m for place windows) from a coarser parent and an area map, by a recipe per area. Numbers ours (tat-planet, 17 December 2026) unless a source is given",
+    "what": "landform.py: the ground at any cell (250 m for map v003, 125 m for the horizon, 4 m and 1 m for place windows) from the 2 km map and an area map, by a recipe per area, on levels made in tiles fixed to the cube's grid so windows agree. Numbers ours (tat-planet, 18 December 2026) unless a source is given",
     "order": [
       "erg",
       "jundland",
@@ -1440,15 +1440,34 @@
       ],
       "chottInner": 0.9,
       "blurKm": 6,
-      "helperFaceN": 8192
+      "helperFaceN": 8192,
+      "rockProvinces": [
+        3,
+        6
+      ],
+      "rockProvincesWhy": "the provinces whose heights the beds are laid to (bedded rock, escarpment and badlands): a plateau keeps its height to its edge"
     },
     "levels": {
-      "why": "a level adds only the wavelengths its parent could not hold: from 8 parent cells (the 2 km map: 16 km) down to 2 of its own cells. A finer level stands on the 250 m level (coarseCellM) made over contextKm round it, and adds below 2 coarse cells, so the levels sum to one ground",
+      "why": "a level adds only the wavelengths its parent could not hold. Everything that drains is made on tiles fixed to the cube's grid (faceN cells a face, tile cells a side, apron cells round it, blended across blend cells about each edge), so a point's value never depends on the window that asks: L1 (about 250 m) stands on the 2 km map, L2 (about 31 m) on L1. A window reads the finest level coarser than it (L2 below fineBelowM) and adds only local work, on a grid marginCells wider (the talus's reach) cut back after",
       "mapCellM": 2000,
       "coarseCellM": 250,
       "fineBelowM": 100,
-      "contextKm": 64,
-      "hurst": 0.85
+      "hurst": 0.85,
+      "tiles": {
+        "L1": {
+          "faceN": 32768,
+          "tile": 256,
+          "apron": 64,
+          "blend": 16
+        },
+        "L2": {
+          "faceN": 262144,
+          "tile": 128,
+          "apron": 48,
+          "blend": 8
+        }
+      },
+      "marginCells": 48
     },
     "column": {
       "why": "the land lane's column of beds (scripts/houdini/tatooine/layout.py COLUMN), from the bottom up: thickness m, the slope the bed stands at, hardness, name. A wall needs the run W(z) to climb from a floor to height z; hard beds stand as cliffs, soft ones as slopes. The column repeats down, and is laid so a plateau's top is the upper caprock",
@@ -1549,7 +1568,10 @@
       "tiltM": 40,
       "tiltWavelengthM": 40000,
       "layKm": 10,
-      "source": "the land lane, C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-land-0467a7/scripts/houdini/tatooine/layout.py and README.md"
+      "source": "the land lane, C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-land-0467a7/scripts/houdini/tatooine/layout.py and README.md",
+      "stripM": 4,
+      "stripWavelengthM": 3000,
+      "stripWhy": "where an area strips its plateau (strip 1), the top is the upper caprock's own top plus this much noise: flat caprock tops on every mesa"
     },
     "talus": {
       "reposeDeg": 34,
@@ -1587,13 +1609,14 @@
       ]
     },
     "rock": {
-      "why": "channels by D8 on the parent and the detail, from a head area A0 = max(a0Km2, 40 cells); floors are the filled ground less d0 (A/A0)^0.3, capped, never rising downstream; every point stands where the column lets a wall climb in its run from the floor of least run (the land lane's 'runs'), the run stretched by rock that is not even (10^(erodSpread fbm)), less half the channel's width 15 m (A/A0)^0.4 and less the distance the walls have retreated (retreatOfHead times the square root of A0, at the top level only). A finer level carves its own heads into the coarser ground with no retreat, never below the coarser floor. runStretch multiplies every run (walls stand steeper than the column's beds alone). Ours: a channel deepens from nothing at its head to the full depth at headTaper[1] times A0, so heads close as V notches and not as round pits",
-      "headCells": 40,
-      "depthExp": 0.3,
-      "widthM": 15,
-      "widthExp": 0.4,
+      "why": "channels by D8 on the plateau (L1) or on L1's ground (L2), from a head area a0 (at least headCells cells); floors the filled ground less d0 (A/a0)^depthExp (capped), never rising downstream, never below the plain the water leaves by, at L2 never below L1's floor; the plain beside the rock is a floor too. Every point stands where the column lets a wall climb from the floor of least run: U = W(floor + tan(pediment) min(d - half, retreat)) + stretch max(d - half - retreat, 0), d the distance from the channel's smoothed and swung line, half = widthM/2 (A/a0)^widthExp and retreat = retreatM (A/a0)^retreatExp (to retreatMaxM), ragged by 10^(retreatSpread fbm + retreatSpreadBig fbm); stretch = runStretch 10^(erodSpread fbm) (rock that is not even). Bite takes the rim back in plan at every band the grid holds; gullies are read at each wall's foot",
+      "headCells": 16,
       "erodWavelengthM": 2400,
       "bite": [
+        [
+          3200,
+          260
+        ],
         [
           1600,
           150
@@ -1616,31 +1639,48 @@
         ]
       ],
       "biteSource": "the land lane's rim in plan (layout.py rock(): 420, 130, 48 and 15 m); 1600 m ours",
-      "gullyDepthShare": 0.25,
+      "gullyDepthShare": 0.15,
       "gullySoftBelow": 0.3,
       "routeM": 40,
       "routeWavelengthM": 4000,
       "routeHurst": 0.6,
       "routeWhy": "drainage is found on the ground plus this roughness (heights are not changed): the 2 km map read bilinear is planar between its samples, and water on a plane runs in parallel lines",
-      "sandOnRock": 0.15,
-      "lakeM": 5,
-      "smoothCells": 0.75,
+      "sandOnRock": 0.08,
+      "lakeM": 0.5,
       "retreatSpread": 0.3,
       "retreatWavelengthM": 900,
       "gullyMaxSpacingM": 200,
       "swingCells": 8,
       "swingAmp": 0.8,
-      "linePasses": 4,
+      "linePasses": 16,
       "linesWhy": "a channel found on a grid runs in eight directions only: its samples are pulled toward a smooth line through their neighbours along it and swung by swingAmp cells over swingCells, as the land lane smoothed and swung its rivers; the swing's wavelength is at least swingMinM and its amplitude at least swingShare of it, so a fine grid's channels bend as much as a coarse grid's",
       "headTaper": [
         1,
         4
       ],
       "swingMinM": 150,
-      "swingShare": 0.12
+      "swingShare": 0.12,
+      "gullySpacingsM": [
+        20,
+        45,
+        100,
+        200
+      ],
+      "retreatSpreadBig": 0.25,
+      "retreatBigWavelengthM": 12000,
+      "sandOnFloor": 0.45,
+      "sandWhy": "rock is rock: the 2 km map's sand cover reaches a rock area's walls and tops at sandOnRock and its floors at sandOnFloor",
+      "retreatEase": 0.35,
+      "lakeWhy": "no channel in a filled hollow deeper than lakeM: water across a filled flat runs in parallel grid lines, which would each cut a trench; the channel takes up again at the hollow's spill",
+      "lineCells": 0.75,
+      "lineWhy": "L2 draws L1 channels again at its own cell: its samples within lineCells of its cells of an L1 channel line are channels, as deep as L1 had them; L1 runs stand only where their source lies beyond the L2 tile apron",
+      "retreatRange": [
+        0.5,
+        1.8
+      ]
     },
     "erg": {
-      "what": "the sand seas: draa a low orbit sees, with dunes on them close up",
+      "what": "the sand seas: linear draa a low orbit sees, transverse dunes with slip faces on them close up, read by position on the land's chart (dunes.py's published tori, Werner's model, will take their place)",
       "sources": [
         "Grand Erg Oriental, Tunisia and Algeria: linear and star draa 1 to 3 km apart, 50 to 150 m high",
         "Algodones (Imperial) dunes, near Yuma: crests 0.1 to 0.5 km apart, 30 to 90 m high",
@@ -1649,40 +1689,25 @@
       "numbers": {
         "detailM": 20,
         "draa": {
-          "fromCellM": 100,
-          "sandM": 60,
-          "slabM": 5,
-          "hopCells": 6,
-          "eventsPerCell": 500,
+          "spacingM": 1800,
           "crestM": [
             40,
             150
           ],
-          "meanM": 6000
+          "why": "Grand Erg Oriental: linear draa 1 to 3 km apart, 50 to 150 m high"
         },
         "dunes": {
-          "minCellM": 8,
-          "slabM": 0.5,
-          "hopCells": 12,
-          "eventsPerCell": 500,
+          "spacingM": 150,
           "crestM": [
             5,
-            25
+            22
           ],
           "reposeDeg": 32,
-          "meanM": 400,
-          "spacingM": [
-            60,
-            200
-          ]
+          "cellsAtLeast": 6,
+          "why": "Algodones: crests 0.1 to 0.5 km apart; slip faces at the repose; drawn only where a window has cellsAtLeast cells a crest"
         },
         "towardDeg": 70,
         "towardSource": "near.dunes: planet/wind.json region, from 250 toward 70",
-        "shadowDeg": 15,
-        "reposeDeg": 33,
-        "shadowReachCells": 12,
-        "ps": 0.6,
-        "pns": 0.4,
         "interdune": {
           "gravel": 0.5,
           "pavement": 0.3,
@@ -1696,22 +1721,29 @@
       ]
     },
     "jundland": {
-      "what": "the Jundland Wastes and the badlands: branching canyons with stepped walls, mesas and buttes where walls meet",
+      "what": "the Jundland Wastes: canyonlands and badlands in bedded rock, a dense branching net of canyons with stepped walls and V gullies on the soft beds, rock not sand",
       "sources": [
         "Sidi Bouhlel canyon ('Star Wars canyon') near Tozeur, Tunisia: canyons 50 to 120 m deep, 50 to 300 m wide",
-        "Death Valley badlands, Zabriskie Point: gullies 20 to 60 m apart, slopes 30 to 45 degrees, drainage density 30 to 200 km/km2 at metre scale"
+        "Death Valley badlands, Zabriskie Point: gullies 20 to 60 m apart, slopes 30 to 45 degrees, drainage density 30 to 200 km/km2 at metre scale",
+        "the land lane's heartland (land/region v002): its canyon country and its badlands patch, 4 m"
       ],
       "numbers": {
-        "detailM": 60,
-        "a0Km2": 0.3,
-        "d0M": 60,
-        "capM": 250,
-        "retreatOfHead": 0.25,
+        "detailM": 40,
+        "a0Km2": 0.04,
+        "d0M": 35,
+        "capM": 220,
+        "depthExp": 0.32,
+        "widthM": 8,
+        "widthExp": 0.45,
+        "retreatM": 14,
+        "retreatExp": 0.5,
+        "retreatMaxM": 700,
+        "runStretch": 1.0,
         "erodSpread": 0.25,
+        "pedimentDeg": 1.0,
+        "strip": 0.5,
         "gullyCells": 3,
-        "gullyMinM": 20,
-        "retreatOurs": true,
-        "runStretch": 1.0
+        "gullyMinM": 20
       },
       "textures": [
         "sandstone",
@@ -1723,22 +1755,30 @@
       ]
     },
     "mesas": {
-      "what": "bedded rock broken back into separate mesas and buttes over wide gravel floors",
+      "what": "bedded rock broken back into separate mesas and buttes over wide gravel floors: valleys that open downstream into floors kilometres wide, the caprock standing as flat-topped mesas and buttes between them",
       "sources": [
+        "Monument Valley: buttes and mesas 0.3 to 3 km across, 100 to 300 m high, a caprock cliff over a talus apron, wide floors between",
+        "Matmata and Tataouine, Tunisia: flat-topped hills of bedded limestone over marl, cliffs and slopes",
         "Ong Jemel ('camel neck') near Nefta, Tunisia, beside the Mos Espa set: buttes 30 to 60 m high",
-        "Great Mesra Plateau (Legends, Wookieepedia: Mos Eisley/Legends)",
-        "caprock 5 to 20 m over talus slopes of 30 to 35 degrees (the Colorado Plateau's mesas)"
+        "Great Mesra Plateau (Legends, Wookieepedia: Mos Eisley/Legends)"
       ],
       "numbers": {
-        "detailM": 40,
-        "a0Km2": 3.0,
-        "d0M": 60,
-        "capM": 250,
-        "retreatOfHead": 0.75,
-        "erodSpread": 0.35,
+        "detailM": 30,
+        "a0Km2": 0.25,
+        "d0M": 80,
+        "capM": 280,
+        "depthExp": 0.3,
+        "widthM": 25,
+        "widthExp": 0.4,
+        "retreatM": 140,
+        "retreatExp": 0.55,
+        "retreatMaxM": 4500,
+        "runStretch": 1.3,
+        "erodSpread": 0.3,
+        "pedimentDeg": 1.2,
+        "strip": 1.0,
         "gullyCells": 3,
-        "gullyMinM": 20,
-        "runStretch": 1.0
+        "gullyMinM": 20
       },
       "textures": [
         "sandstone",
@@ -1759,20 +1799,48 @@
         "floorPercentile": 10,
         "shoreM": 1.5,
         "floorNoiseM": 0.02,
-        "crust": {
-          "belowCellM": 4,
-          "cellM": [
-            1,
-            3
+        "crust": [
+          [
+            4,
+            14,
+            0.06,
+            0.18
           ],
-          "ridgeM": [
+          [
+            1,
+            2,
             0.03,
             0.08
           ]
-        },
+        ],
         "floorKm": 60,
         "floorSmoothKm": 20,
-        "floorWhy": "the floor is the floorPercentile of the map's salt-pan heights within floorKm, smoothed over floorSmoothKm, on the map's own grid: every window finds the same floor"
+        "floorWhy": "the floor is the floorPercentile of the map's salt-pan heights within floorKm, smoothed over floorSmoothKm, on the map's own grid: every window finds the same floor",
+        "rag": [
+          [
+            6000,
+            1.2
+          ],
+          [
+            1500,
+            0.6
+          ],
+          [
+            400,
+            0.3
+          ],
+          [
+            100,
+            0.15
+          ],
+          [
+            25,
+            0.07
+          ]
+        ],
+        "ragWhy": "the shore level wanders by this much (metres, by wavelength) over the basin's gentle floor, so the pan's edge takes bays and spits at every scale",
+        "marginM": 2.0,
+        "crustWhy": "salt crust polygons: at cells of 4 m or less the thrust polygons some 14 m across, ridges 6 to 18 cm; at 1 m the 1 to 3 m polygons, ridges 3 to 8 cm (Chott el Djerid; Badwater)"
       },
       "textures": [
         "saltcrust",
@@ -1790,29 +1858,48 @@
       "numbers": {
         "detailM": 5,
         "fan": {
-          "slopeDeg": 2.8,
-          "steepDeg": 4,
-          "headKm2": 5,
-          "lengthM": 1500,
-          "lengthExp": 0.4,
-          "maxLengthM": 15000,
-          "maxFillM": 60,
-          "most": 300
+          "L1": {
+            "slopeDeg": 2.8,
+            "headKm2": 3,
+            "lengthM": 1500,
+            "lengthExp": 0.4,
+            "maxLengthM": 15000,
+            "maxFillM": 80,
+            "apexShare": 0.8,
+            "most": 300
+          },
+          "L2": {
+            "slopeDeg": 4.0,
+            "headKm2": 0.05,
+            "lengthM": 500,
+            "lengthExp": 0.4,
+            "maxLengthM": 1500,
+            "maxFillM": 15,
+            "apexShare": 0.7,
+            "most": 400
+          },
+          "why": "a cone from each channel's mouth where it leaves rock or range, its apex apexShare of length x tan(slope) above the mouth (capped by maxFillM), on soft ground only; fans at 2.8 degrees: the land lane (alluvium.py)"
         },
         "wadi": {
           "headKm2": {
-            "coarse": 1.0,
-            "fine": 0.05
+            "L1": 1.0,
+            "L2": 0.03
           },
-          "depthM": [
-            2,
-            8
-          ],
           "widthM": [
-            20,
-            200
+            12,
+            0.4,
+            3,
+            250
           ],
-          "braidM": 0.6,
+          "depthM": [
+            0.9,
+            0.25,
+            0.3,
+            6
+          ],
+          "shapeWhy": "width = a A^b clipped (A in km2), depth likewise: 3 m wide and 0.3 m deep at the heads, 50 m and 2.5 m at 100 km2; a flat bed between banks that take the outer (1 - bankShare) of each half",
+          "bankShare": 0.7,
+          "braidM": 0.4,
           "braidWavelengthM": 40
         }
       },
@@ -1824,29 +1911,86 @@
       ]
     },
     "ranges": {
-      "what": "the old ranges: ridged crests over V valleys cut by streams, fans at their fronts",
+      "what": "the old ranges: an envelope raised over the 2 km map's swells, carved by the same runs with a column of hard and soft bands: dendritic V valleys, sharp ridges, triangular facets at the front, fans where the valleys come out",
       "sources": [
         "the Mospic High Range (Legends)",
         "Panamint Range, Death Valley, as the analog: relief 1 to 3 km, slopes 25 to 35 degrees, V valleys, fans at the fronts"
       ],
       "numbers": {
-        "detailM": 80,
-        "ridgeShare": 0.9,
-        "ridgeWavelengthM": 8000,
+        "detailM": 60,
         "reliefKm": 20,
         "reliefM": [
           1000,
           3000
         ],
-        "incise": {
-          "passes": 8,
-          "K": 0.02,
-          "m": 0.5,
-          "n": 1.0,
-          "dt": 1.0,
-          "maxCutM": 600
-        },
-        "reliefWhy": "the parent's relief over reliefKm, held to the Panamint's 1 to 3 km: the 2 km map's ranges are broad swells a few hundred metres high, too low to hold the crests the analog has"
+        "reliefWhy": "the parent's relief over reliefKm, held to the Panamint's 1 to 3 km: the 2 km map's ranges are broad swells a few hundred metres high, too low to hold the crests the analog has",
+        "raise": 0.7,
+        "drop": 0.3,
+        "crestShare": 0.5,
+        "crestWavelengthM": 14000,
+        "roughShare": 0.12,
+        "roughWavelengthM": 5000,
+        "a0Km2": 0.08,
+        "d0M": 90,
+        "capM": 3000,
+        "depthExp": 0.5,
+        "widthM": 6,
+        "widthExp": 0.4,
+        "retreatM": 0,
+        "retreatExp": 0.5,
+        "retreatMaxM": 0,
+        "runStretch": 1.0,
+        "erodSpread": 0.2,
+        "pedimentDeg": 0,
+        "swing": 0.6,
+        "biteShare": 0.6,
+        "tiltM": 300,
+        "tiltWavelengthM": 25000,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "column": {
+          "why": "ours: the range's rock as bands of harder and softer metamorphic rock, standing at 30 to 60 degrees",
+          "beds": [
+            [
+              90,
+              32,
+              0.55,
+              "schist"
+            ],
+            [
+              12,
+              55,
+              0.8,
+              "quartzite"
+            ],
+            [
+              60,
+              30,
+              0.5,
+              "phyllite"
+            ],
+            [
+              20,
+              48,
+              0.75,
+              "marble"
+            ],
+            [
+              70,
+              34,
+              0.6,
+              "gneiss"
+            ],
+            [
+              8,
+              62,
+              0.85,
+              "dike"
+            ]
+          ],
+          "esplanadeM": 0,
+          "esplanadeAfterBed": 1
+        }
       },
       "textures": [
         "outcrop",
@@ -1855,22 +1999,30 @@
       ]
     },
     "canyons": {
-      "what": "narrow deep canyons through hard beds: Xelric Draw and the trunks the 2 km map drains along",
+      "what": "narrow deep canyons through hard beds, branching up and widening down: Xelric Draw and the trunks the 2 km map drains along",
       "sources": [
-        "Beggar's Canyon as filmed, Sidi Bouhlel, Tunisia",
+        "Beggar's Canyon as filmed, Sidi Bouhlel, Tunisia: 50 to 300 m wide",
+        "the Grand Staircase and the Colorado Plateau's canyons: dendritic, widening downstream, incised meanders",
         "slot canyons 5 to 50 m wide, 30 to 150 m deep (Colorado Plateau)"
       ],
       "numbers": {
-        "detailM": 50,
-        "a0Km2": 0.15,
-        "d0M": 100,
+        "detailM": 30,
+        "a0Km2": 0.04,
+        "d0M": 55,
         "capM": 300,
-        "retreatOfHead": 0.0875,
-        "erodSpread": 0.25,
+        "depthExp": 0.32,
+        "widthM": 6,
+        "widthExp": 0.5,
+        "retreatM": 5,
+        "retreatExp": 0.55,
+        "retreatMaxM": 450,
+        "runStretch": 2.2,
+        "erodSpread": 0.2,
+        "pedimentDeg": 0.5,
+        "strip": 1.0,
         "gullyCells": 3,
         "gullyMinM": 20,
-        "runStretch": 3.0,
-        "runWhy": "ours: the run to each wall is stretched three times, so walls through the column stand as near-vertical slots, as in hard sandstone; with the land lane's column alone a 300 m cut is some 3 km wide"
+        "runWhy": "ours: the run to each wall is stretched, so walls through the column stand steep, as in hard sandstone; with the land lane's column alone a 300 m cut is some 3 km wide"
       },
       "textures": [
         "sandstone",
@@ -1880,6 +2032,73 @@
         "gravel",
         "sand"
       ]
+    },
+    "front": {
+      "why": "a family's edge (bedded rock, ranges) is where its blurred weight plus this noise passes one half, eased over +-band: a ragged front, and the plain beside it is the floor the rock and the range rise from",
+      "amp": 0.2,
+      "wavelengthM": 7000,
+      "octaves": 5,
+      "band": 0.04
+    },
+    "reference": {
+      "why": "what the 4 m windows are held to: the land lane's heartland at 4 m, measured on a 4 km box per landform it has (chart metres, south-west corner); it has no range, so the ranges are held to the analog's numbers alone",
+      "region": "land/region/v002",
+      "sizeM": 4000,
+      "boxes": {
+        "canyons": [
+          5000,
+          3000
+        ],
+        "badlands": [
+          -7200,
+          4400
+        ],
+        "front": [
+          9696,
+          -5352
+        ],
+        "chott": [
+          -1000,
+          -8500
+        ],
+        "flats": [
+          -5152,
+          -1256
+        ],
+        "erg": [
+          -32288,
+          37656
+        ]
+      },
+      "forArea": {
+        "erg": [
+          "erg"
+        ],
+        "jundland": [
+          "canyons",
+          "badlands"
+        ],
+        "mesas": [
+          "front"
+        ],
+        "chott": [
+          "chott"
+        ],
+        "flats": [
+          "flats"
+        ],
+        "ranges": [],
+        "canyons": [
+          "canyons"
+        ]
+      }
+    },
+    "warp": {
+      "why": "every field a window reads is read at a place pushed by octaves of noise, each share times its wavelength, from fromM down to cellsAtLeast window cells, each ratio shorter: outlines drawn from distances get spurs and alcoves at every scale, not arcs",
+      "fromM": 3000,
+      "share": 0.035,
+      "ratio": 2.1,
+      "cellsAtLeast": 4
     }
   }
 }

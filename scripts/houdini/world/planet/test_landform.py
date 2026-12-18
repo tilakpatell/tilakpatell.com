@@ -1,12 +1,19 @@
-"""Checks of landform.py on small grids: the detail agrees where windows overlap, the ground is sane, a
-chott's floor is flat and the column's inverse run only climbs.
+"""Checks of landform.py: the detail agrees where windows overlap, the ground is sane, a chott's floor is flat, the
+column's inverse run only climbs, and the windows are position-stable: per area, two overlapping windows of one
+chart agree sample for sample (heights and every mask) at 250 m and at 4 m; a tile is the same whichever window
+asked for it first; two 1 m windows of 2 km, 1 km apart, at the Lars homestead agree in their shared kilometre
+(height within 0.01 m, masks within 1/255); and so do two 4 m windows across the front where jundland meets the
+flats.
 
-    python -m pytest scripts/houdini/world/planet/test_landform.py -q
+    python -m pytest scripts/houdini/world/planet/test_landform.py -q        (-s prints the differences)
+
+The window tests read map v002 (C:/Users/tilak/tatooine-master/planet/map/v002) and are skipped without it.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -16,6 +23,10 @@ import landform as L  # noqa: E402
 RECIPE = L.load_recipe()
 R = RECIPE["body"]["radiusKm"] * 1000.0
 SEED = 1977
+MAP = L.MASTER / "planet" / "map" / "v002"
+# a point well inside each area (the sheet's 4 m centres): its landform is in every window about it
+AT = dict(erg=(33.877, 8.130), jundland=(33.585, 7.639), mesas=(37.295, -11.301), chott=(33.441, 8.306),
+          flats=(32.947, 8.300), ranges=(12.940, 57.437), canyons=(39.528, -17.271))
 
 
 def face_window(i0, j0, n, N):
@@ -93,3 +104,129 @@ def test_column_inverse_climbs():
     np.testing.assert_allclose(col.W(z), w, atol=0.5)
     zz = np.linspace(-500, 1500, 4001)
     assert (np.diff(col.W(zz)) > 0).all()
+
+
+# ------------------------------------------------------------------------------------------- seams
+needs_map = pytest.mark.skipif(not (MAP / "planet" / "height.npy").exists(), reason="map v002 not on this machine")
+
+
+HEIGHT_TOL = 0.01         # metres
+MASK_TOL = 1.0 / 255.0    # a mask's quantum as written (uint8)
+# the Lars homestead: places' lars_homestead, x 3000 m east, z -3600 m north on the land chart about 33.6 N 8.0 E
+LAND = (33.6, 8.0)
+LARS = (3000.0, -3600.0)
+# a sample on the front where jundland (0.48) meets the flats (0.52)
+FRONT = (33.2777, 7.5889)
+
+
+def windows(chart, size_km, cell, at_a, at_b, cold=False):
+    """Two make_window calls on one chart, centred at at_a and at_b (metres east, north); cold: every tile made
+    again for the second."""
+    mp = L.Map(MAP)
+    L.QUIET["on"] = True
+    try:
+        L.clear_tiles()
+        ra = L.make_window(0.0, 0.0, size_km, cell, mp, RECIPE, SEED, chart=chart, at=at_a)
+        if cold:
+            L.clear_tiles()
+        rb = L.make_window(0.0, 0.0, size_km, cell, mp, RECIPE, SEED, chart=chart, at=at_b)
+    finally:
+        L.QUIET["on"] = False
+    return ra, rb
+
+
+def differences(ra, rb):
+    """Every field of two windows of one chart and cell at the samples they share: per field the max and the 99th
+    percentile of |a - b| (the masks by name), the shared samples' count and the heights' range there."""
+    cell = ra["cell"]
+    i = int(round((rb["x0"] - ra["x0"]) / cell))
+    j = int(round((rb["z0"] - ra["z0"]) / cell))
+    n = ra["height"].shape[0]
+    assert 0 <= i < n and 0 <= j < n
+
+    def pair(a, b):
+        return a[j:, i:].astype(np.float64), b[:n - j, :n - i].astype(np.float64)
+
+    fields = dict(height=(ra["height"], rb["height"]), slope=(ra["slope"], rb["slope"]), bed=(ra["bed"], rb["bed"]),
+                  area=(ra["area"], rb["area"]))
+    for k, g in enumerate(L.GROUND):
+        fields[g] = (ra["ground"][..., k], rb["ground"][..., k])
+    out = {}
+    for name, (a, b) in fields.items():
+        a, b = pair(a, b)
+        d = np.abs(a - b)
+        out[name] = dict(max=float(d.max()), p99=float(np.percentile(d, 99)))
+    out["shared"] = int((n - j) * (n - i))
+    out["heightPtp"] = float(np.ptp(pair(ra["height"], rb["height"])[0]))
+    return out
+
+
+def report(name, d):
+    print(f"\n{name}: shared {d['shared']} samples, height range {d['heightPtp']:.2f} m")
+    for k, v in d.items():
+        if isinstance(v, dict):
+            print(f"  {k:9s} max {v['max']:.3g}  p99 {v['p99']:.3g}")
+
+
+def agree(d, height_tol=HEIGHT_TOL, mask_tol=MASK_TOL):
+    assert d["height"]["max"] <= height_tol, d["height"]
+    for g in L.GROUND:
+        assert d[g]["max"] <= mask_tol, (g, d[g])
+    assert d["bed"]["max"] == 0 and d["area"]["max"] == 0
+
+
+def seam(area, cell, n, shift, cold=False):
+    """Two windows of n cells on one chart about an area's point, the second `shift` cells (east, north) on."""
+    chart = L.Chart(*AT[area], R)
+    size_km = (n - 1) * cell / 1000.0
+    return differences(*windows(chart, size_km, cell, (0.0, 0.0), (shift[0] * cell, shift[1] * cell), cold))
+
+
+@needs_map
+@pytest.mark.parametrize("area", L.AREAS)
+def test_windows_agree_at_250m(area):
+    d = seam(area, 250.0, 41, (17, 11))
+    report(f"{area} 250 m", d)
+    assert d["heightPtp"] > 0.5
+    agree(d)
+
+
+@needs_map
+@pytest.mark.parametrize("area", L.AREAS)
+def test_windows_agree_at_4m(area):
+    d = seam(area, 4.0, 161, (70, 45))
+    report(f"{area} 4 m", d)
+    assert d["heightPtp"] > 0.05
+    agree(d)
+
+
+@needs_map
+def test_tiles_do_not_depend_on_the_window_that_asked():
+    d = seam("jundland", 4.0, 121, (90, 60), cold=True)
+    report("jundland 4 m, tiles made again", d)
+    agree(d)
+
+
+@needs_map
+def test_lars_1m_windows_agree():
+    """Two 1 m windows of 2 km on the land chart, centred 500 m west and east of the Lars homestead: every field
+    in their shared 1 x 2 km."""
+    chart = L.Chart(*LAND, R)
+    ra, rb = windows(chart, 2.0, 1.0, (LARS[0] - 500.0, LARS[1]), (LARS[0] + 500.0, LARS[1]))
+    d = differences(ra, rb)
+    report("Lars homestead 1 m", d)
+    assert d["shared"] == 1001 * 2001
+    agree(d)
+
+
+@needs_map
+def test_windows_agree_across_jundland_to_flats():
+    """Two 4 m windows of 2 km over the front where jundland's rock meets the flats: both areas in the overlap,
+    and the overlap the same in both."""
+    chart = L.Chart(*FRONT, R)
+    ra, rb = windows(chart, 2.0, 4.0, (0.0, 0.0), (480.0, 320.0))
+    d = differences(ra, rb)
+    report("jundland to flats 4 m", d)
+    area = ra["area"][80:, 120:]
+    assert (area == L.JUND).mean() > 0.1 and (area == L.FLATS).mean() > 0.1
+    agree(d)

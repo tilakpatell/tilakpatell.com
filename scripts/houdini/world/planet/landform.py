@@ -1,53 +1,104 @@
-"""Tatooine's ground at any cell size, from a coarser parent and a map of areas, by a recipe per area.
+"""Tatooine's ground at any cell size, from the 2 km map and a map of areas, by a recipe per area.
 
     python landform.py window --lat LAT --lon LON --size-km S --cell M --out DIR [--map planet/map/v002]
                               [--tile-folder DIR]
+    python landform.py facetile --face F --ti I --tj J --out DIR      one tile of the 250 m planet, the cube's own grid
     python landform.py sheet --out DIR [--map planet/map/v002]
 
 One engine makes the whole planet at 250 m (map v003), the horizon at 125 m and a place at 4 m or 1 m. Every
 number is the recipe's (recipes/tatooine/planet.json, "areas"); this file holds none of its own.
 
-The areas. Map v002's provinces and the named areas in the recipe's places give each sample one of seven
-areas: erg, jundland, mesas, chott, flats, ranges and canyons. The choice is made on a grid of about 1 km
-fixed to the cube's face, blurred by about 6 km, and read where it is wanted, so neighbouring windows agree
-and one recipe fades into the next.
+The areas. Map v002's provinces and the named areas in the recipe's places give each sample one of seven areas:
+erg, jundland, mesas, chott, flats, ranges and canyons, chosen on a grid of about 1 km fixed to the cube's face,
+blurred by about 6 km and read where wanted. They fall in three families: bedded rock (jundland, mesas, canyons:
+one carving whose numbers are the areas' weighted mean, so one area fades into the next with no ghost), the
+ranges, and the soft ground (erg, chott, flats). A family's edge is where its weight, plus a ragged noise, passes
+one half: there the rock or the range rises from the plain beside it.
 
-The levels. A level stands on its parent: the 2 km map for a coarse level, the 250 m level made over a wider
-square round the window for a fine one. Each adds detail only at the wavelengths its parent could not hold,
-from eight parent cells (16 km over the 2 km map, or two coarse cells over the 250 m level) down to two of
-its own cells. The detail is noise read at the sample's place on the sphere, octave by octave, so windows
-that overlap give the same detail where they overlap, and a finer level adds to a coarser one.
+The levels, and why windows agree. Drainage is not local, so everything that drains is made on tiles fixed to the
+cube's own grid, each with an apron, and read by blending the tiles round a point under linear tents: a sample's
+value depends on where it is, never on the window that asks. Two levels:
+  L1  about 250 m (a face of 32768 cells), tiles of 64 km with 16 km aprons, standing on the 2 km map;
+  L2  about 31 m (262144 cells), tiles of 4 km with 1.5 km aprons, standing on L1 read at its samples.
+A window (any cell, on any chart) reads the finest level coarser than it and adds only what needs no drainage:
+the detail octaves the level could not hold, the walls redrawn from the level's runs at the window's own cell
+(cliffs stay cliffs), gullies, salt crust, wadis drawn from the level's lines, then talus and the ground masks,
+every field read at a place pushed by octaves of noise (warp_dirs: outlines get spurs and alcoves, not arcs),
+every one on the window widened by a margin and cut back, so overlapping windows of one chart agree sample for
+sample. The dunes too are a function of position (erg_relief, till dunes.py's published tori are read).
 
-The recipes, one per area:
-  rock (jundland, mesas, canyons)  the land lane's method (scripts/houdini/tatooine/layout.py): a column of
-      beds, hard cliff formers over soft slope formers; channels from drainage (D8) with a head area; floors
-      the filled ground less a depth growing with the drained area, never rising downstream; and every point
-      as high as the column lets a wall climb in its run from the floor of least run. The run is stretched
-      by uneven rock, less half the channel's width and less the distance the walls have retreated. Hard
-      beds stand as cliffs, soft ones as slopes, so walls step bed by bed and mesas and buttes stand where
-      the runs from several channels meet. Mesas retreat far (wide floors), canyons hardly at all (narrow
-      deep slots). Soft beds carry V gullies. A fine level reads the coarse level's least run, sharpens the
-      walls at its own cell and cuts its own small heads, never below the coarse floor.
-  erg      Werner's slab model (1995) on a grid turned to the sand-moving wind: draa at coarse cells,
-           and dunes on the draa at fine cells, their slip faces downwind.
-  chott    the basin's floor at a low percentile of the parent's height: everything within a metre and a
-           half of it becomes the pan, flat to centimetres, so the shore is the ground's contour; a damp
-           margin round it; salt crust polygons at a few metres.
-  flats    gentle relief, fans as cones where channels leave steep ground, shallow wadis, braided close up.
-  ranges   ridged noise scaled by the parent's relief, cut by stream-power incision.
+COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 can publish one):
+  grid      per cube face (cube.py: six faces, equi-angular s, t in -1..1), a level of faceN cells a side is
+            cell-centred: sample (j, i) sits at s = -1 + (2i + 1)/faceN, t = -1 + (2j + 1)/faceN. A direction's
+            continuous index on its own face is fx = (s + 1)/2 * faceN - 0.5, fy = (t + 1)/2 * faceN - 0.5, so
+            sample centres fall on integers. The level's nominal cell is R * (pi/2) / faceN (R = 5232.5 km).
+              L1  faceN 32768   (about 250.8 m)   tile 256 cells, apron 64, blend 16
+              L2  faceN 262144  (about 31.35 m)   tile 128 cells, apron 48, blend 8
+            (recipe areas.levels.tiles). A window below fineBelowM (100 m) reads L2, any other reads L1.
+  tiles     tile (ti, tj) of a face owns the core i in [ti*T, (ti+1)*T), j in [tj*T, (tj+1)*T) and is made on the
+            core plus its apron (P cells each side): its fill, D8, drained area, channels, floors and least runs
+            (jump flooding) see that padded grid and nothing else. L1 tiles stand on the 2 km map (map v002, read
+            bilinearly by backdrop.sample_planet) and the area weights; an L2 tile on L1 read by this same rule at
+            its samples. So a tile is a function of (face, ti, tj), the recipe's "areas" and "body", the seed and
+            the map, never of who asks; it is cached by those (TILE_CACHE tiles a level, in memory).
+  reading   at (fx, fy), every tile whose core widened by B cells contains the point contributes with weight
+            tent_x * tent_y: tent_x rises linearly from 0 at ti*T - 0.5 - B to 1 at ti*T - 0.5 + B and falls back
+            to 0 over the same band about (ti+1)*T - 0.5 (likewise in y); the values are divided by the weights'
+            sum. Inside a tile the sample is read at row fy - (tj*T - P), column fx - (ti*T - P): hs, top, E, U, Ug,
+            off, offg and h as cubic B-splines (stored prefiltered: scipy.ndimage.spline_filter, order 3, mode
+            nearest; read by map_coordinates order 3, prefilter off), every other field bilinear; off and offg are
+            clipped at 0 after blending. A point is read on its own face only (cube.face_of: the largest axis);
+            tiles do not cross a face's edge, so a face's edge is the one line where a level may step.
+  fields    hs soft ground (m), top the plateau, tilt the beds' tilt, relief, cfloor the chott's floor, E the
+            ranges' envelope, U / Ug the runs (m of the column's W), off / offg the run above the wall's foot,
+            fx..fz / gx..gz the way to the source and wx..wz to the nearest wadi line (m, 3D on the tangent
+            plane), wla / la log10 of drained area (m2), fan the fans' fill, interdune, h the level's own picture.
+  warp      a window reads every field at warp_dirs(dirs, cell): octaves of noise from areas.warp.fromM down to
+            cellsAtLeast of its cells, a function of position and cell only.
+  windows   finish() is local: every operator in it (detail, gullies' gradient, talus over its iterations, the
+            masks' filters) reaches fewer cells than levels.marginCells (48), and a window is made on its grid
+            widened by that margin and cut back, so windows on one chart and lattice agree sample for sample.
+
+The recipes:
+  bedded rock (jundland, mesas, canyons): the land lane's method (scripts/houdini/tatooine/layout.py): a column
+      of beds, hard cliff formers over soft slope formers, the run W(z) a wall needs to climb to height z.
+      Channels by D8 from a head area; floors the filled ground less a depth growing with the drained area, never
+      rising downstream and never below the plain the channel leaves by; the plain beside the rock is a floor
+      too. Every point stands where the column lets a wall climb from the floor of least run:
+          U = W(floor + pediment) + stretch * max(d - half - retreat, 0)
+      d the distance from the channel's smoothed and swung line, half its floor's half width and retreat how far
+      its walls have gone back, both growing downstream with the drained area (canyons widen downstream; a
+      mesa country's valleys open into wide floors and leave mesas and buttes between them), the retreat ragged
+      along the wall. The plateau is stripped to the upper caprock (flat caprock tops), the surface is
+      min(Winv(U - bite), plateau), hard beds stand as cliffs over soft slopes and talus. The rock's edge is a
+      smooth front (the distance into the rock from where its ragged weight passes one half), not the staircase
+      of the plain's samples. L2 draws L1's channels again at its own cell (their lines, as deep as L1 had them)
+      with the channels below L1's head (tributaries, alcoves, the badlands' gullies), none deeper than the L1
+      floor beside it: a canyon narrower than an L1 cell is never read between L1's samples, which made blocks.
+  ranges: the same carving with a column of hard and soft bands at 30 to 60 degrees under an envelope that
+      raises the 2 km map's swells by the Panamint's 1 to 3 km: dendritic V valleys, sharp ridges, triangular
+      facets at the front, valley floors coming out at the plain.
+  erg: linear draa along the sand-moving wind at L1, transverse dunes with slip faces on them at fine windows,
+      both read by position on the land's chart (dunes.py's tori, Werner's model, will take their place).
+  chott: the basin's floor (a low percentile of the map's salt-pan heights); everything within a ragged shore
+      level of it becomes the pan, flat to centimetres; a damp margin above; salt-crust polygons close up.
+  flats: the plain, fans (cones from where channels leave rock or range, at 2.8 degrees) and wadis: lines of
+      the drainage, incised a metre or a few below the plain, widening downstream, braided close up.
 Then loose material steeper than the repose slides (thermal talus) except on hard beds, and the ground is
 written as the land lane's eleven masks (rock, talus, gravel, pavement, varnish, sand, silt, deposit, fresh,
-salt, ledge), from slope, beds, drainage and the area.
+salt, ledge).
 
 A window is a square on the land lane's chart about its centre (azimuthal equidistant, x east, y north),
-corner-aligned: n = size / cell + 1 samples, row 0 its south edge. --tile-folder writes it as the land
-lane's tile folder (row 0 north, one .npy a field, meta.json), which the wear and placement lanes read.
+corner-aligned: n = size / cell + 1 samples, row 0 its south edge. --tile-folder writes it as the land lane's tile
+folder (row 0 north, one .npy a field, meta.json), which the wear and placement lanes read.
 """
 import argparse
+import hashlib
 import json
 import math
 import sys
 import time
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -60,7 +111,6 @@ import cube  # noqa: E402
 import noise  # noqa: E402
 import places  # noqa: E402
 from backdrop import GROUND, SWATCH, Chart, bilinear, sample_planet  # noqa: E402
-from near import werner  # noqa: E402
 
 T0 = time.time()
 HERE = Path(__file__).resolve().parent
@@ -69,10 +119,12 @@ MASTER = Path("C:/Users/tilak/tatooine-master")
 AREAS = ["erg", "jundland", "mesas", "chott", "flats", "ranges", "canyons"]
 ERG, JUND, MESA, CHOTT, FLATS, RANGES, CANY = range(7)
 ROCK = (JUND, MESA, CANY)
+QUIET = {"on": False}
 
 
 def log(*a):
-    print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
+    if not QUIET["on"]:
+        print(f"[{time.time() - T0:7.1f}s]", *a, flush=True)
 
 
 def ss(e0, e1, x):
@@ -115,64 +167,101 @@ class Map:
         return self._cut[share]
 
 
-def cubic_face(F, d):
-    """A field of the cube (6, N, N) at directions d, by cubic splines on a crop round them: bilinear
-    leaves facets whose creases the drainage would follow."""
-    f, s, t = cube.face_of(d)
-    N = F.shape[1]
-    fx = (s + 1) * 0.5 * N - 0.5
-    fy = (t + 1) * 0.5 * N - 0.5
-    out = np.zeros(f.shape, np.float64)
-    for face in np.unique(f):
-        k = f == face
-        x0, x1 = max(int(fx[k].min()) - 4, 0), min(int(fx[k].max()) + 6, N)
-        y0, y1 = max(int(fy[k].min()) - 4, 0), min(int(fy[k].max()) + 6, N)
-        crop = np.asarray(F[face, y0:y1, x0:x1], np.float64)
-        out[k] = ndimage.map_coordinates(crop, [fy[k] - y0, fx[k] - x0], order=3, mode="nearest")
-    return out
-
-
-def chott_floor_at(dirs, mp, recipe):
-    """The salt pans' floor: the floorPercentile of the map's salt-pan heights within floorKm, on the map's
-    own grid (so every window agrees), smoothed over floorSmoothKm and read at dirs."""
-    P = recipe["areas"]["chott"]["numbers"]
+def grid_field(dirs, N, pad, fn, order=1):
+    """A field made on a cube grid of N a face by fn(face, y0, y1, x0, x1) on a crop round dirs, read at dirs. The
+    crop is `pad` cells wider than fn's filters reach, so a point's value does not depend on which window asks."""
     f, s, t = cube.face_of(dirs)
-    N = mp.H.shape[1]
-    cellm = recipe["body"]["radiusKm"] * 1000.0 * (np.pi / 2) / N
-    r = int(round(P["floorKm"] * 1000.0 / cellm / 2))
-    sig = P["floorSmoothKm"] * 1000.0 / cellm
-    pad = r + int(3 * sig) + 2
-    out = np.zeros(f.shape)
+    out = np.zeros(f.shape, np.float64)
     for face in np.unique(f):
         k = f == face
         fx = (s[k] + 1) * 0.5 * N - 0.5
         fy = (t[k] + 1) * 0.5 * N - 0.5
-        x0, x1 = max(int(fx.min()) - pad, 0), min(int(fx.max()) + pad + 2, N)
-        y0, y1 = max(int(fy.min()) - pad, 0), min(int(fy.max()) + pad + 2, N)
+        x0, x1 = max(int(np.floor(fx.min())) - pad, 0), min(int(np.ceil(fx.max())) + pad + 2, N)
+        y0, y1 = max(int(np.floor(fy.min())) - pad, 0), min(int(np.ceil(fy.max())) + pad + 2, N)
+        v = fn(int(face), y0, y1, x0, x1)
+        out[k] = ndimage.map_coordinates(v, [fy - y0, fx - x0], order=order, mode="nearest")
+    return out
+
+
+def cubic_face(F, d):
+    """A field of the cube (6, N, N) at directions d, by cubic splines (bilinear leaves facets whose creases the
+    drainage would follow). 12 cells of pad: the spline's prefilter forgets the crop's edge by 0.27 a cell."""
+    return grid_field(d, F.shape[1], 12, lambda f, y0, y1, x0, x1: np.asarray(F[f, y0:y1, x0:x1], np.float64), order=3)
+
+
+def map_cell(mp, recipe):
+    return recipe["body"]["radiusKm"] * 1000.0 * (np.pi / 2) / mp.H.shape[1]
+
+
+def rock_smooth_at(dirs, mp, recipe):
+    """The map's heights smoothed over layKm, over the bedded provinces only where there are any: the level the
+    beds are laid to, so a plateau keeps its height up to its edge and the plain below it stays below."""
+    cl = recipe["areas"]["column"]
+    provs = recipe["areas"]["fromProvince"]["rockProvinces"]
+    sig = cl["layKm"] * 1000.0 / map_cell(mp, recipe)
+    pad = int(4 * sig + 0.5) + 3
+
+    def fn(face, y0, y1, x0, x1):
+        h = np.asarray(mp.H[face, y0:y1, x0:x1], np.float64)
+        p = np.isin(np.asarray(mp.M[face, y0:y1, x0:x1, 7]), provs).astype(np.float64)
+        g = ndimage.gaussian_filter(h, sig, mode="nearest")
+        num = ndimage.gaussian_filter(h * p, sig, mode="nearest")
+        den = ndimage.gaussian_filter(p, sig, mode="nearest")
+        a = ss(0.02, 0.1, den)
+        return a * num / np.maximum(den, 1e-6) + (1 - a) * g
+
+    return grid_field(dirs, mp.H.shape[1], pad, fn)
+
+
+def relief_at(dirs, mp, recipe):
+    """The map's relief over reliefKm (max less min, eased), held to the ranges' reliefM."""
+    rn = recipe["areas"]["ranges"]["numbers"]
+    size = max(3, int(round(rn["reliefKm"] * 1000.0 / map_cell(mp, recipe))))
+    sig = 2.0
+    pad = size // 2 + int(4 * sig + 0.5) + 3
+
+    def fn(face, y0, y1, x0, x1):
+        h = np.asarray(mp.H[face, y0:y1, x0:x1], np.float64)
+        r = ndimage.maximum_filter(h, size, mode="nearest") - ndimage.minimum_filter(h, size, mode="nearest")
+        return ndimage.gaussian_filter(r, sig, mode="nearest")
+
+    return np.clip(grid_field(dirs, mp.H.shape[1], pad, fn), *rn["reliefM"])
+
+
+def chott_floor_at(dirs, mp, recipe):
+    """The salt pans' floor: the floorPercentile of the map's salt-pan heights within floorKm, spread over
+    floorSmoothKm by a normalised blur, on the map's own grid; -1e4 far from any pan."""
+    P = recipe["areas"]["chott"]["numbers"]
+    cellm = map_cell(mp, recipe)
+    r = int(round(P["floorKm"] * 1000.0 / cellm / 2))
+    sig = P["floorSmoothKm"] * 1000.0 / cellm
+    pad = r + int(4 * sig + 0.5) + 3
+
+    def fn(face, y0, y1, x0, x1):
         hh = np.asarray(mp.H[face, y0:y1, x0:x1], np.float64)
         pan = np.asarray(mp.M[face, y0:y1, x0:x1, 7]) == 5
         if not pan.any():
-            out[k] = -1e4
-            continue
+            return np.full(hh.shape, -1e4)
         v = ndimage.percentile_filter(np.where(pan, hh, 1e5), P["floorPercentile"], size=2 * r + 1, mode="nearest")
-        ok = v < 1e4
-        if not ok.any():
-            v = np.where(pan, hh, 1e5)
-            ok = pan
-        _, (iy, ix) = ndimage.distance_transform_edt(~ok, return_indices=True)
-        v = ndimage.gaussian_filter(v[iy, ix], sig, mode="nearest")
-        out[k] = ndimage.map_coordinates(v, [fy - y0, fx - x0], order=1, mode="nearest")
-    return out
+        ok = (v < 1e4).astype(np.float64)
+        num = ndimage.gaussian_filter(np.where(ok > 0, v, 0.0), sig, mode="nearest")
+        den = ndimage.gaussian_filter(ok, sig, mode="nearest")
+        return np.where(den > 1e-3, num / np.maximum(den, 1e-9), -1e4)
+
+    return grid_field(dirs, mp.H.shape[1], pad, fn)
 
 
-def parent_at(dirs, mp, recipe=None):
+def parent_at(dirs, mp, recipe, areas=None):
+    """The 2 km map at dirs: heights (cubic), masks, the beds' level, the relief (ranges) and the pans' floor."""
     _, m = sample_planet(mp.H, mp.M, dirs)
-    out = dict(height=cubic_face(mp.H, dirs).astype(np.float32), masks=m, wind_step=mp.wind_step)
-    if recipe is not None:
-        out["chott_floor"] = chott_floor_at(dirs, mp, recipe)
-    return out
+    shape = dirs.shape[:-1]
+    live = lambda k: areas is None or float(areas[..., k].max()) > 1e-3  # noqa: E731
+    return dict(height=cubic_face(mp.H, dirs), masks=m, wind_step=mp.wind_step, smooth=rock_smooth_at(dirs, mp, recipe),
+                relief=relief_at(dirs, mp, recipe) if live(RANGES) else np.full(shape, 1000.0),
+                chott_floor=chott_floor_at(dirs, mp, recipe) if live(CHOTT) else np.full(shape, -1e4))
 
 
+# ------------------------------------------------------------------------------------------- the areas
 def ellipse_q(d, place, R):
     """How far out of a named area each direction lies: 1 on its edge (geo.in_ellipse, for arrays)."""
     c = cube.dir_of_latlon(place["lat"], place["lon"])
@@ -219,8 +308,9 @@ def onehot_at(dirs, mp, recipe, cell):
 
 
 def areas_at(dirs, map_dir, recipe):
-    """(H, W, 7) soft weights of the areas, summing to 1: the one-hot choice on a grid of about 1 km fixed
-    to the cube face under the window's centre, blurred, and read bilinear at dirs."""
+    """(H, W, 7) soft weights of the areas, summing to 1: the one-hot choice on a grid of about 1 km fixed to the
+    cube face under the window's centre, blurred, and read bilinear at dirs. The helper crop reaches four sigmas
+    past the window (the blur's own reach), so a point's weights do not depend on the window."""
     mp = map_dir if isinstance(map_dir, Map) else Map(map_dir)
     F = recipe["areas"]["fromProvince"]
     R = recipe["body"]["radiusKm"] * 1000.0
@@ -233,7 +323,7 @@ def areas_at(dirs, map_dir, recipe):
     t = np.arctan((dirs @ v_) / dn) * 4 / np.pi
     cellh = R * (np.pi / 2) / N
     sigma = F["blurKm"] * 500.0 / cellh
-    pad = int(math.ceil(3 * sigma)) + 3
+    pad = int(math.ceil(4 * sigma)) + 3
     fx = (s + 1) * 0.5 * N - 0.5
     fy = (t + 1) * 0.5 * N - 0.5
     i0, i1 = int(np.floor(fx.min())) - pad, int(np.ceil(fx.max())) + pad
@@ -273,6 +363,21 @@ def frame(dirs):
     return ai / np.linalg.norm(ai), aj / np.linalg.norm(aj), e[0], n[0]
 
 
+def axes(dirs):
+    """Per sample, unit 3D vectors along the grid's +i and +j."""
+    ai = np.gradient(dirs, axis=1)
+    aj = np.gradient(dirs, axis=0)
+    return ai / np.linalg.norm(ai, axis=-1, keepdims=True), aj / np.linalg.norm(aj, axis=-1, keepdims=True)
+
+
+def cell_of(dirs, R):
+    H, W = dirs.shape[:2]
+    j, i = H // 2, W // 2
+    a = np.linalg.norm(dirs[j, i + 1] - dirs[j, i - 1]) * 0.5
+    b = np.linalg.norm(dirs[j + 1, i] - dirs[j - 1, i]) * 0.5
+    return float(R * 0.5 * (a + b))
+
+
 # ------------------------------------------------------------------------------------- the detail
 def band_list(d, kind, items, lam_lo, lam_hi, seed, R):
     """Sum of single octaves (wavelength m, amplitude) whose wavelength lies in [lam_lo, lam_hi)."""
@@ -297,6 +402,22 @@ def ladder(lam_top, hurst, lam_min=0.5):
         items.append((lam, (lam / lam_top) ** hurst))
         lam /= 2.0
     return items
+
+
+def _detail(dirs, cell, w, recipe, seed, lam_hi):
+    A_ = recipe["areas"]
+    lv = A_["levels"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    H, W = dirs.shape[:2]
+    amp = sum(w[..., k] * A_[AREAS[k]]["numbers"]["detailM"] for k in range(len(AREAS)))
+    d = dirs.reshape(-1, 3).astype(np.float64)
+    return band_list(d, "fbm", ladder(8.0 * lv["mapCellM"], lv["hurst"]), 2.0 * cell, lam_hi, seed + 11, R).reshape(H, W) * amp
+
+
+def detail_of(dirs, cell, w, recipe, seed, fine):
+    """The level's band of detail: octaves from 8 map cells (or 2 coarse cells, for a fine level) down to 2 of its
+    own cells, each scaled by the areas' detail."""
+    return _detail(dirs, cell, w, recipe, seed, 2.0 * recipe["areas"]["levels"]["coarseCellM"] if fine else 1e12)
 
 
 # ------------------------------------------------------------------------------------- the column
@@ -324,9 +445,10 @@ class Column:
             tops.append(z)
         cot[-1], hard[-1], idx[-1] = cot[0], hard[0], idx[0]
         W = np.concatenate([[0.0], np.cumsum(cot[:-1] * 0.25)])
-        cap1 = tops[rc["esplanadeAfterBed"] - 1]
-        at = np.searchsorted(e, cap1)
-        W[at:] += rc["esplanadeM"] * np.clip((e[at:] - cap1) / 2.0, 0, 1)
+        if rc.get("esplanadeM", 0) > 0:
+            cap1 = tops[rc["esplanadeAfterBed"] - 1]
+            at = np.searchsorted(e, cap1)
+            W[at:] += rc["esplanadeM"] * np.clip((e[at:] - cap1) / 2.0, 0, 1)
         self.e, self.Wt, self.hard_t, self.idx_t = e, W, hard, idx
         self.Wtot = float(W[-1])
         self.beds = beds
@@ -354,8 +476,10 @@ _GRAPH = {}
 
 
 def graph(H, W, cell):
-    key = (H, W, cell)
+    key = (H, W, round(float(cell), 6))
     if key not in _GRAPH:
+        if len(_GRAPH) > 6:
+            _GRAPH.clear()
         j, i = np.divmod(np.arange(H * W), W)
         nbr = np.empty((H * W, 8), np.int64)
         dist = np.empty((H * W, 8), np.float32)
@@ -365,20 +489,19 @@ def graph(H, W, cell):
             nbr[:, k] = np.where(ok, jj * W + ii, -1)
             dist[:, k] = np.where(ok, cell * math.hypot(di, dj), 1e30)
         edge = (i == 0) | (j == 0) | (i == W - 1) | (j == H - 1)
-        _GRAPH.clear()
         _GRAPH[key] = (nbr, dist, edge, np.full(H * W, cell * cell, np.float64))
     return _GRAPH[key]
 
 
 def drain(h, cell):
     """Depressions filled, drained area (m2) by steepest descent, receivers and the order from the top;
-    water leaves at the window's edge."""
+    water leaves at the grid's edge."""
     H, W = h.shape
     nbr, dist, edge, area = graph(H, W, cell)
     hf = causes.fill(h.ravel().astype(np.float32), nbr, np.float32(1e-3), edge)
     A, rec, _ = causes.flow(hf, nbr, dist, area, edge)
     order = np.argsort(-hf, kind="stable")
-    return hf.reshape(H, W), A.reshape(H, W), rec, order
+    return hf.reshape(H, W).astype(np.float64), A.reshape(H, W), rec, order
 
 
 @njit(cache=True)
@@ -391,37 +514,37 @@ def _down(floor, rec, order, chan):
             floor[r] = floor[q]
 
 
-@njit(parallel=True, cache=True)
-def _jfa(sy, sx, U, sy2, sx2, U2, Wb, half, erod, retreat, py, px, cell, step):
-    H, W = U.shape
-    for j in prange(H):
-        for i in range(W):
-            bu = U[j, i]
-            by = sy[j, i]
-            bx = sx[j, i]
-            for dj in (-step, 0, step):
-                jj = j + dj
-                if jj < 0 or jj >= H:
-                    continue
-                for di in (-step, 0, step):
-                    ii = i + di
-                    if ii < 0 or ii >= W:
-                        continue
-                    y = sy[jj, ii]
-                    if y < 0:
-                        continue
-                    x = sx[jj, ii]
-                    run = erod[j, i] * cell * math.hypot(j - py[y, x], i - px[y, x]) - half[y, x] - retreat[j, i]
-                    if run < 0.0:
-                        run = 0.0
-                    u = Wb[y, x] + run
-                    if u < bu:
-                        bu = u
-                        by = y
-                        bx = x
-            U2[j, i] = bu
-            sy2[j, i] = by
-            sx2[j, i] = bx
+@njit(cache=True)
+def _ease(rs, rec, order, chan, step):
+    """A channel's retreat grows downstream by at most `step` a sample, so no sample's disc swallows its donors'
+    (walls run along the channel, widening, not in arcs about its junctions)."""
+    lim = np.full(rs.size, -1.0)
+    for q in order:
+        if not chan[q]:
+            continue
+        if lim[q] >= 0.0 and rs[q] > lim[q]:
+            rs[q] = lim[q]
+        r = rec[q]
+        if r >= 0 and chan[r]:
+            v = rs[q] + step
+            if v > lim[r]:
+                lim[r] = v
+
+
+@njit(cache=True)
+def _exit_level(order, rec, plain, pfloor):
+    """For each sample, the plain's height where its water leaves the rock (-1e9 if it leaves by the edge)."""
+    n = order.shape[0]
+    out = np.full(n, -1e9)
+    for k in range(n - 1, -1, -1):
+        q = order[k]
+        if plain[q]:
+            out[q] = pfloor[q]
+        else:
+            r = rec[q]
+            if r >= 0:
+                out[q] = out[r]
+    return out
 
 
 @njit(cache=True)
@@ -429,7 +552,6 @@ def _lines(chan, A, rec, py, px, wy, wx, passes):
     """Channel samples moved off the D8 grid: each pulled toward the mean of its receiver and its main
     donor (a smooth line, not a staircase), then swung by (wy, wx)."""
     n = chan.size
-    W = chan.shape[1]
     donor = np.full(n, -1, np.int64)
     best = np.zeros(n)
     cf = chan.ravel()
@@ -461,130 +583,380 @@ def _lines(chan, A, rec, py, px, wy, wx, passes):
     return y.reshape(chan.shape), x.reshape(chan.shape)
 
 
-def line_pos(chan, A, rec, dirs, cell, rc, seed, R):
+def line_pos(chan, A, rec, dirs, cell, rc, seed, R, swing=1.0):
     H, W = chan.shape
     py, px = np.mgrid[0:H, 0:W].astype(np.float64)
+    if not chan.any():
+        return py, px
     d = dirs.reshape(-1, 3)
     lam = max(rc["swingCells"] * cell, rc["swingMinM"])
-    amp = max(rc["swingAmp"], rc["swingShare"] * lam / cell)
+    amp = swing * max(rc["swingAmp"], rc["swingShare"] * lam / cell)
     wy = (amp * noise.fbm(d, R / lam, 2, seed)).reshape(H, W).astype(np.float64)
     wx = (amp * noise.fbm(d, R / lam, 2, seed + 1)).reshape(H, W).astype(np.float64)
     return _lines(chan, A, rec, py, px, wy, wx, rc["linePasses"])
 
 
-def least_run(Wb, chan, half, erod, retreat, cell, pos=None):
-    """For each sample the least of W(floor) + run over the channel samples (jump flooding): the land lane's
-    'runs'. pos: the channel samples' own places (rows, columns), off the grid. Returns U and the source's
-    row and column."""
-    H, W = Wb.shape
-    if pos is None:
-        pos = np.mgrid[0:H, 0:W].astype(np.float64)
-    sy = np.where(chan, np.arange(H)[:, None], -1).astype(np.int64)
-    sx = np.where(chan, np.arange(W)[None, :], -1).astype(np.int64)
-    U = np.where(chan, Wb, 1e12)
-    sy2, sx2, U2 = sy.copy(), sx.copy(), U.copy()
+# ------------------------------------------------------------------------------------- least runs
+@njit(cache=True, inline="always")
+def _wz(z, Wt, ctop, Wtot):
+    k = math.floor(z / ctop)
+    zz = (z - k * ctop) / 0.25
+    i0 = int(zz)
+    if i0 < 0:
+        i0 = 0
+    if i0 > Wt.shape[0] - 2:
+        i0 = Wt.shape[0] - 2
+    f = zz - i0
+    return k * Wtot + Wt[i0] * (1.0 - f) + Wt[i0 + 1] * f
+
+
+@njit(parallel=True, cache=True)
+def _jfa(sy, sx, U, O, sy2, sx2, U2, O2, zt, half, rs, rag, erod, tp, py, px, cell, step, Wt, ctop, Wtot):
+    H, W = U.shape
+    for j in prange(H):
+        for i in range(W):
+            bu = U[j, i]
+            bo = O[j, i]
+            by = sy[j, i]
+            bx = sx[j, i]
+            for dj in (-step, 0, step):
+                jj = j + dj
+                if jj < 0 or jj >= H:
+                    continue
+                for di in (-step, 0, step):
+                    ii = i + di
+                    if ii < 0 or ii >= W:
+                        continue
+                    y = sy[jj, ii]
+                    if y < 0:
+                        continue
+                    x = sx[jj, ii]
+                    if y == by and x == bx:
+                        continue
+                    dd = cell * math.hypot(j - py[y, x], i - px[y, x]) - half[y, x]
+                    if dd < 0.0:
+                        dd = 0.0
+                    ret = rs[y, x] * rag[j, i]
+                    run = dd - ret
+                    if run < 0.0:
+                        zf = zt[y, x] + tp[j, i] * dd
+                        run = 0.0
+                    else:
+                        zf = zt[y, x] + tp[j, i] * ret
+                    run *= erod[j, i]
+                    u = _wz(zf, Wt, ctop, Wtot) + run
+                    if u < bu:
+                        bu = u
+                        bo = run
+                        by = y
+                        bx = x
+            U2[j, i] = bu
+            O2[j, i] = bo
+            sy2[j, i] = by
+            sx2[j, i] = bx
+
+
+def _steps(H, W):
     step = 1
     while step * 2 < max(H, W):
         step *= 2
-    steps = []
+    out = []
     while step >= 1:
-        steps.append(step)
+        out.append(step)
         step //= 2
-    for st in steps + [2, 1]:
-        _jfa(sy, sx, U, sy2, sx2, U2, Wb, half, erod, retreat, pos[0], pos[1], float(cell), st)
-        sy, sy2, sx, sx2, U, U2 = sy2, sy, sx2, sx, U2, U
-    return U, sy, sx
+    return out + [2, 1]
 
 
-def carve(hf, A, rec, order, cell, dirs, col, tilt, rc, nums, seed, R, top_level, floor_min=None, lake=None):
-    """Channels, their floors and the least run to them (rock areas). None when no channel heads here.
-    No channel is cut where the ground was filled more than lakeM: a closed basin fills, it is not cut."""
-    a0 = max(nums["a0Km2"] * 1e6, rc["headCells"] * cell * cell)
-    chan = A >= a0
-    if lake is not None:
-        chan &= lake < rc["lakeM"]
-    if chan.sum() < 2:
-        return None
-    depth = np.minimum(nums["d0M"] * (A / a0) ** rc["depthExp"], nums["capM"]) * ss(rc["headTaper"][0], rc["headTaper"][1], A / a0)
+def least_run(src, zt, half, rs, rag, erod, tp, py, px, cell, colm):
+    """For each sample the least, over the sources, of W(floor + pediment) + stretch * max(d - half - retreat, 0)
+    (jump flooding): the land lane's 'runs'. Returns U, the run above the foot (off) and the source's row and
+    column."""
+    H, W = src.shape
+    sy = np.where(src, np.arange(H)[:, None], -1).astype(np.int64)
+    sx = np.where(src, np.arange(W)[None, :], -1).astype(np.int64)
+    U = np.where(src, colm.W(np.where(src, zt, 0.0)), 1e12)
+    O = np.zeros((H, W))
+    sy2, sx2, U2, O2 = sy.copy(), sx.copy(), U.copy(), O.copy()
+    args = [np.ascontiguousarray(a, np.float64) for a in (zt, half, rs, rag, erod, np.broadcast_to(tp, (H, W)), py, px)]
+    for st in _steps(H, W):
+        _jfa(sy, sx, U, O, sy2, sx2, U2, O2, *args, float(cell), st, colm.Wt, colm.top, colm.Wtot)
+        sy, sy2, sx, sx2, U, U2, O, O2 = sy2, sy, sx2, sx, U2, U, O2, O
+    return U, O, sy, sx
+
+
+@njit(parallel=True, cache=True)
+def _jfa_seg(sy, sx, D, sy2, sx2, D2, py, px, ry, rx, step):
+    H, W = D.shape
+    for j in prange(H):
+        for i in range(W):
+            bd = D[j, i]
+            by = sy[j, i]
+            bx = sx[j, i]
+            for dj in (-step, 0, step):
+                jj = j + dj
+                if jj < 0 or jj >= H:
+                    continue
+                for di in (-step, 0, step):
+                    ii = i + di
+                    if ii < 0 or ii >= W:
+                        continue
+                    y = sy[jj, ii]
+                    if y < 0:
+                        continue
+                    x = sx[jj, ii]
+                    ay, ax = py[y, x], px[y, x]
+                    vy, vx = ry[y, x] - ay, rx[y, x] - ax
+                    L2 = vy * vy + vx * vx
+                    t = 0.0
+                    if L2 > 1e-12:
+                        t = ((j - ay) * vy + (i - ax) * vx) / L2
+                        t = min(max(t, 0.0), 1.0)
+                    dd = (j - ay - t * vy) ** 2 + (i - ax - t * vx) ** 2
+                    if dd < bd:
+                        bd = dd
+                        by = y
+                        bx = x
+            D2[j, i] = bd
+            sy2[j, i] = by
+            sx2[j, i] = bx
+
+
+def segment_vector(chan, py, px, rec, cell, ax3):
+    """For each sample the way (m, 3D on the tangent plane) to the nearest point of the channel's line, the
+    segments from each channel sample's moved place to its receiver's (not to the nearest sample, whose way jumps
+    along the line), and that segment's upper sample (rows, columns)."""
+    H, W = chan.shape
+    r = rec.reshape(H, W)
+    ok = chan & (r >= 0)
+    ok &= chan.ravel()[np.maximum(r, 0)].reshape(H, W)
+    ry = np.where(ok, py.ravel()[np.maximum(r, 0)].reshape(H, W), py)
+    rx = np.where(ok, px.ravel()[np.maximum(r, 0)].reshape(H, W), px)
+    sy = np.where(chan, np.arange(H)[:, None], -1).astype(np.int64)
+    sx = np.where(chan, np.arange(W)[None, :], -1).astype(np.int64)
+    jj, ii = np.mgrid[0:H, 0:W]
+    D = np.where(chan, (jj - py) ** 2 + (ii - px) ** 2, 1e18)
+    sy2, sx2, D2 = sy.copy(), sx.copy(), D.copy()
+    args = [np.ascontiguousarray(a, np.float64) for a in (py, px, ry, rx)]
+    for st in _steps(H, W):
+        _jfa_seg(sy, sx, D, sy2, sx2, D2, *args, st)
+        sy, sy2, sx, sx2, D, D2 = sy2, sy, sx2, sx, D2, D
+    has = sy >= 0
+    y, x = np.maximum(sy, 0), np.maximum(sx, 0)
+    ay, ax_ = py[y, x], px[y, x]
+    vy, vx = ry[y, x] - ay, rx[y, x] - ax_
+    L2 = vy * vy + vx * vx
+    t = np.clip(np.where(L2 > 1e-12, ((jj - ay) * vy + (ii - ax_) * vx) / np.maximum(L2, 1e-12), 0.0), 0, 1)
+    fy = np.where(has, (ay + t * vy - jj) * cell, 1e6)
+    fx = np.where(has, (ax_ + t * vx - ii) * cell, 0.0)
+    return fx[..., None] * ax3[0] + fy[..., None] * ax3[1], sy, sx
+
+
+def foot_vector(py, px, sy, sx, cell, ax3):
+    """The way from each sample to its source's place, in metres, as a 3D vector on the tangent plane."""
+    H, W = sy.shape
+    jj, ii = np.mgrid[0:H, 0:W]
+    ok = sy >= 0
+    fy = np.where(ok, (py[np.maximum(sy, 0), np.maximum(sx, 0)] - jj) * cell, 1e6)
+    fx = np.where(ok, (px[np.maximum(sy, 0), np.maximum(sx, 0)] - ii) * cell, 0.0)
+    return fx[..., None] * ax3[0] + fy[..., None] * ax3[1]
+
+
+# ------------------------------------------------------------------------------------- families and numbers
+ROCK_KEYS = dict(a0="a0Km2", d0="d0M", cap="capM", dexp="depthExp", w0="widthM", wexp="widthExp", r0="retreatM",
+                 rexp="retreatExp", rmax="retreatMaxM", run="runStretch", espread="erodSpread", ped="pedimentDeg")
+
+
+def families(d, w, A_, seed, R, shape):
+    """The three families' shares: rock and range weights, each made ragged by a noise and stepped at one half
+    (rn, gn), the rest soft; the soft areas' own shares; and the rock's strip (how far its top is stripped to the
+    caprock)."""
+    F = A_["front"]
+    rw = w[..., JUND] + w[..., MESA] + w[..., CANY]
+    gw = w[..., RANGES]
+    n1 = F["amp"] * noise.fbm(d, R / F["wavelengthM"], F["octaves"], seed + 301).reshape(shape)
+    n2 = F["amp"] * noise.fbm(d, R / F["wavelengthM"], F["octaves"], seed + 303).reshape(shape)
+    rq, gq = rw + n1, gw + n2
+    b = F["band"]
+    rn, gn = ss(0.5 - b, 0.5 + b, rq), ss(0.5 - b, 0.5 + b, gq)
+    t = rn + gn
+    k = np.where(t > 1, 1 / np.maximum(t, 1e-9), 1.0)
+    rn, gn = rn * k, gn * k
+    sw = np.stack([w[..., ERG], w[..., CHOTT], w[..., FLATS]], -1).astype(np.float64)
+    s = sw.sum(-1, keepdims=True)
+    sw = np.where(s > 1e-6, sw / np.maximum(s, 1e-9), np.array([0.0, 0.0, 1.0]))
+    strip = sum(w[..., k] * A_[AREAS[k]]["numbers"]["strip"] for k in ROCK)
+    strip = np.where(rw > 1e-6, strip / np.maximum(rw, 1e-9), 1.0)
+    return dict(rw=rw, gw=gw, rq=rq, gq=gq, rn=rn, gn=gn, soft=1 - rn - gn, sw=sw, strip=strip)
+
+
+GEOMETRIC = ("a0", "w0", "r0", "rmax")
+
+
+def rock_params(w, A_):
+    """The bedded rock's numbers at each sample: the rock areas' numbers weighted, the sizes (head area, widths,
+    retreats) geometrically, so a mesa country's kilometres of retreat do not swamp a canyon land beside it."""
+    rw = sum(w[..., k] for k in ROCK)
+    ok = rw > 1e-6
+    out = {}
+    for key, name in ROCK_KEYS.items():
+        vals = [A_[AREAS[k]]["numbers"][name] * (1e6 if key == "a0" else 1.0) for k in ROCK]
+        if key in GEOMETRIC:
+            v = np.exp(sum(w[..., k] * math.log(x) for k, x in zip(ROCK, vals)) / np.maximum(rw, 1e-9))
+        else:
+            v = sum(w[..., k] * x for k, x in zip(ROCK, vals)) / np.maximum(rw, 1e-9)
+        out[key] = np.where(ok, v, vals[-1])
+    return out
+
+
+def range_params(shape, A_):
+    P = A_["ranges"]["numbers"]
+    return {key: np.full(shape, P[name] * (1e6 if key == "a0" else 1.0)) for key, name in ROCK_KEYS.items()}
+
+
+def front_of(q, cell, ax3):
+    """The signed distance (m) into a family from where its ragged weight q passes one half, (q - 1/2) / |grad q|,
+    and the unit way up q: a smooth front, not the staircase of the samples on either side of it."""
+    gy, gx = np.gradient(q, cell)
+    gm = np.maximum(np.hypot(gx, gy), 1e-9)
+    sd = np.clip((q - 0.5) / gm, -1e6, 1e6)
+    return sd, (gx / gm)[..., None] * ax3[0] + (gy / gm)[..., None] * ax3[1]
+
+
+def carve(hf, A, rec, order, cell, dirs, ax3, colm, tilt, P, chan, plain_src, exitmask, pfloor, a0lev, seed, R, rc,
+          floor_min=None, swing=1.0, front=None, A_depth=None, lines=False):
+    """Channels, their floors and the least run to them, with the plain samples (plain_src) as floors too, or the
+    plain beside a smooth front (front: front_of's distance and way): U there is W(plain + tilt) + stretch * the
+    distance into the rock. A floor is the filled ground less depth(A), never rising downstream, never below the
+    plain its water leaves by (exitmask, pfloor) nor below floor_min. Returns U, off and the way to the source
+    (foot). A_depth: the drained area the depth and widths grow by (default A; L2 passes L1's beside its lines).
+    lines: also the way to the nearest channel line and its drained area (line, lla), which L2 draws again."""
+    H, W = A.shape
+    Ar = np.maximum(A if A_depth is None else A_depth, 1.0) / P["a0"]
+    depth = np.minimum(P["d0"] * Ar ** P["dexp"], P["cap"]) * ss(rc["headTaper"][0], rc["headTaper"][1], A / a0lev)
     floor = np.where(chan, hf - depth, np.inf)
-    if floor_min is not None:
-        floor = np.where(chan, np.maximum(floor, floor_min), floor)
+    fmin = _exit_level(order, rec, exitmask.ravel(), pfloor.ravel().astype(np.float64)).reshape(H, W)
+    floor = np.where(chan, np.maximum(floor, fmin), floor)
     fl = floor.ravel().copy()
     _down(fl, rec, order, chan.ravel())
-    floor = fl.reshape(A.shape)
-    half = (0.5 * rc["widthM"] * (np.maximum(A, a0) / a0) ** rc["widthExp"]).astype(np.float64)
-    erod = nums["runStretch"] * (10 ** (nums["erodSpread"] * noise.fbm(dirs.reshape(-1, 3), R / rc["erodWavelengthM"], 3, seed))).reshape(A.shape).astype(np.float64)
-    retreat = np.zeros(A.shape)
-    if top_level:
-        rag = 10 ** (rc["retreatSpread"] * noise.fbm(dirs.reshape(-1, 3), R / rc["retreatWavelengthM"], 4, seed + 3, 0.6))
-        retreat = nums["retreatOfHead"] * math.sqrt(a0) * rag.reshape(A.shape).astype(np.float64)
-    Wb = np.where(chan, col.W(np.where(chan, floor, 0) + tilt), 1e12)
-    py, px = line_pos(chan, A, rec, dirs, cell, rc, seed + 7, R)
-    U, sy, sx = least_run(Wb, chan, half, erod, retreat, cell, (py, px))
-    if top_level:
-        U = ndimage.gaussian_filter(U, rc["smoothCells"], mode="nearest")
-    return dict(U=U, W=Wb[sy, sx], d=cell * np.hypot(np.arange(A.shape[0])[:, None] - py[sy, sx], np.arange(A.shape[1])[None, :] - px[sy, sx]),
-                foot=dirs[sy, sx], chan=chan)
+    floor = fl.reshape(H, W)
+    if floor_min is not None:
+        floor = np.where(chan, np.maximum(floor, floor_min), floor)
+    src = chan | plain_src
+    zt = np.where(chan, floor, pfloor) + tilt
+    Arc = np.maximum(Ar, 1.0)
+    half = np.where(chan, 0.5 * P["w0"] * Arc ** P["wexp"], 0.0)
+    rs = np.where(chan, np.minimum(P["r0"] * Arc ** P["rexp"], P["rmax"]), 0.0).ravel()
+    _ease(rs, rec, order, chan.ravel(), rc["retreatEase"] * cell)
+    rs = rs.reshape(H, W)
+    dd = dirs.reshape(-1, 3)
+    # creased (billowed) noise: the walls hold back along its creases as sharp spurs, not round lobes
+    rag = 10 ** (rc["retreatSpread"] * (2.5 * np.abs(noise.fbm(dd, R / rc["retreatWavelengthM"], 4, seed + 3, 0.6)) - 0.6)
+                 + rc["retreatSpreadBig"] * noise.fbm(dd, R / rc["retreatBigWavelengthM"], 3, seed + 4))
+    rag = np.clip(rag, *rc["retreatRange"])
+    erod = stretch_of(dd, P, rc, seed, R, (H, W))
+    tp = np.tan(np.radians(P["ped"]))
+    py, px = line_pos(chan, A, rec, dirs, cell, rc, seed + 7, R, swing)
+    U, O, sy, sx = least_run(src, zt, half, rs, rag.reshape(H, W), erod, tp, py, px, cell, colm)
+    foot = foot_vector(py, px, sy, sx, cell, ax3)
+    out = dict(chan=chan, floor=floor)
+    if lines:
+        if chan.any():
+            lv, ly, lx = segment_vector(chan, py, px, rec, cell, ax3)
+            Ad = Ar * P["a0"]
+            out.update(line=lv, lla=np.where(ly >= 0, np.log10(np.maximum(Ad[np.maximum(ly, 0), np.maximum(lx, 0)], 1.0)), 0.0))
+        else:
+            out.update(line=np.full((H, W, 3), 1e6), lla=np.zeros((H, W)))
+    if front is not None:
+        sd, g3 = front
+        run = erod * np.maximum(sd, 0.0)
+        Uf = colm.W(pfloor + tilt) + run
+        better = Uf < U
+        U, O = np.where(better, Uf, U), np.where(better, run, O)
+        foot = np.where(better[..., None], -np.maximum(sd, 0.0)[..., None] * g3, foot)
+    out.update(U=U, off=O, foot=foot)
+    return out
 
 
-def surface(U, Wsrc, top, tilt, col, bite):
-    off = U - Wsrc
-    U2 = np.maximum(U - ss(0, 60, off) * bite, Wsrc)
-    return np.minimum(col.Winv(U2) - tilt, top), off
+def surface(U, off, top, tilt, colm, bite):
+    """The ground the column stands at for runs U: the rim bitten back (never below the wall's foot), capped by the
+    plateau."""
+    on = ss(0, 60, off)
+    U2 = U - np.minimum(on * bite, off)
+    return np.minimum(colm.Winv(U2) - tilt, top)
 
 
-def gullies(h, hard, off, Wsrc, top, tilt, col, foot, spacings, rc, seed, R):
-    """V gullies straight down the soft beds' walls: the noise is read at each wall's foot, so a gully holds
-    the whole way up."""
-    floor_h = col.Winv(Wsrc) - tilt
-    soft = 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05, hard)
-    wall = (h < top - 1).astype(np.float32)
-    f = foot.reshape(-1, 3)
-    for k, sp in enumerate(spacings):
+def gullies(h, soft, off, U, top, tilt, colm, dirs, ax3, stretch, cell, spacings, rc, seed, R):
+    """V gullies straight down the walls: the noise is read at the wall's foot, found by going down the runs'
+    gradient by the horizontal run (off / stretch), so a gully holds the whole way up and its place along the wall
+    is continuous. spacings: (index in the recipe's ladder, metres), so a gully has the same noise at every
+    level."""
+    if not spacings:
+        return h
+    floor_h = colm.Winv(U - off) - tilt
+    wall = (h < top - 1).astype(np.float64)
+    gy, gx = np.gradient(U, cell)
+    g3 = gx[..., None] * ax3[0] + gy[..., None] * ax3[1]
+    g3 /= np.maximum(np.linalg.norm(g3, axis=-1, keepdims=True), 1e-12)
+    f = dirs - ((off / stretch) / R)[..., None] * g3
+    f = (f / np.linalg.norm(f, axis=-1, keepdims=True)).reshape(-1, 3)
+    for k, sp in spacings:
         g = noise.ridged(f, R / (2 * sp), 1, seed + 31 * k).reshape(h.shape)
         depth = rc["gullyDepthShare"] * sp * soft * wall * ss(0, sp, off)
         h = h - np.minimum(depth * g * g, 0.5 * np.maximum(h - floor_h, 0))
     return h
 
 
+def stretch_of(d, P, rc, seed, R, shape):
+    """The run's stretch at each sample (rock that is not even), as carve makes it: a function of position."""
+    return P["run"] * 10 ** (P["espread"] * noise.fbm(d, R / rc["erodWavelengthM"], 3, seed).reshape(shape))
+
+
+def gully_spacings(cell, rc, nums):
+    lo = max(nums["gullyCells"] * cell, nums["gullyMinM"])
+    return [(k, sp) for k, sp in enumerate(rc["gullySpacingsM"]) if sp >= lo]
+
+
 # ------------------------------------------------------------------------------------- the sand
-def dunes(cover, cell, cw, D, P, wind, seed, sandM):
-    """Werner's slab model on a periodic grid of cw metres turned to the wind (columns downwind), started
-    from the cover, read back onto the window: the relief over its local mean, about +-1 at its 99th
-    percentile."""
-    H, W = cover.shape
-    wx, wy = wind
-    m = int(math.ceil(max(H, W) * cell * math.sqrt(2) / cw / 16) * 16)
-    gr, gc = np.meshgrid(np.arange(m), np.arange(m), indexing="ij")
-    u = (gc - m / 2 + 0.5) * cw
-    v = (gr - m / 2 + 0.5) * cw
-    pi_ = np.round((u * wx - v * wy) / cell + (W - 1) / 2).astype(np.int64)
-    pj_ = np.round((u * wy + v * wx) / cell + (H - 1) / 2).astype(np.int64)
-    inwin = (pi_ >= 0) & (pi_ < W) & (pj_ >= 0) & (pj_ < H)
-    sand = np.where(inwin, cover[np.clip(pj_, 0, H - 1), np.clip(pi_, 0, W - 1)], 0.0)
-    rng = np.random.default_rng(seed)
-    slabs = np.floor(sandM * sand / D["slabM"] + rng.random(sand.shape)).astype(np.int32)
-    slope = cw * math.tan(math.radians(P["shadowDeg"])) / D["slabM"]
-    repose = max(1, int(cw * math.tan(math.radians(D.get("reposeDeg", P["reposeDeg"]))) / D["slabM"]))
-    kmax = int(min(m, P["shadowReachCells"]))
-    werner(slabs, int(D["eventsPerCell"] * m * m), D["hopCells"], P["ps"], P["pns"], slope, repose, kmax, seed)
-    thick = slabs.astype(np.float32) * D["slabM"]
-    jj, ii = np.mgrid[0:H, 0:W]
-    X = (ii - (W - 1) / 2) * cell
-    Y = (jj - (H - 1) / 2) * cell
-    fu = (X * wx + Y * wy) / cw + m / 2 - 0.5
-    fv = (-X * wy + Y * wx) / cw + m / 2 - 0.5
-    u0 = np.floor(fu).astype(np.int64)
-    v0 = np.floor(fv).astype(np.int64)
-    au = (fu - u0).astype(np.float32)
-    av = (fv - v0).astype(np.float32)
-    at = lambda r, c: thick[np.mod(r, m), np.mod(c, m)]
-    t = (at(v0, u0) * (1 - au) * (1 - av) + at(v0, u0 + 1) * au * (1 - av) + at(v0 + 1, u0) * (1 - au) * av + at(v0 + 1, u0 + 1) * au * av)
-    size = max(3, int(round(D["meanM"] / cell)) | 1)
-    rel = t - ndimage.uniform_filter(ndimage.uniform_filter(t, size, mode="reflect"), size, mode="reflect")
-    sel = np.abs(rel[cover > 0.3])
-    p = np.percentile(sel, 99) if sel.size > 100 else np.abs(rel).max()
-    return (rel / max(p, 1e-6)).astype(np.float32)
+def land_xz(d, recipe):
+    """Chart metres (x east, z north) of directions on the land lane's chart about the region's centre: the frame
+    the dunes are laid in, the same for every window."""
+    rg = recipe["region"]
+    ch = Chart(rg["centreLatDeg"], rg["centreLonDeg"], recipe["body"]["radiusKm"] * 1000.0)
+    return chart_xy(ch, d)
+
+
+def erg_relief(d, cell, cover, recipe, seed, kind):
+    """The erg's relief at directions d (M, 3), a function of position alone (until dunes.py's published tori are
+    read here): 'draa', linear megadunes along the sand-moving wind, crests sharp, flanks concave, their spacing
+    and height from the recipe; 'dunes', transverse dunes across it, a long stoss slope and a slip face at the
+    repose downwind, riding full on the draa's flanks and a quarter in its troughs. Returns metres and the share
+    of each sample low between dunes (interdune)."""
+    P = recipe["areas"]["erg"]["numbers"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    x, z = land_xz(d, recipe)
+    b = math.radians(P["towardDeg"])
+    u = x * math.sin(b) + z * math.cos(b)
+    v = x * math.cos(b) - z * math.sin(b)
+    fill = ss(0.05, 0.3, cover)
+    D = P["draa"]
+    lam = D["spacingM"]
+    vw = v + 0.35 * lam * noise.fbm(d, R / (3 * lam), 3, seed + 701) + 0.12 * lam * noise.fbm(d, R / (0.7 * lam), 2, seed + 703)
+    t = vw / lam - np.floor(vw / lam)
+    ridge = (1 - np.abs(2 * t - 1)) ** 1.6
+    draa = ridge * (0.65 + 0.35 * noise.fbm(d, R / (4 * lam), 2, seed + 705))
+    if kind == "draa":
+        crest = D["crestM"][0] + (D["crestM"][1] - D["crestM"][0]) * ss(0.3, 1.0, cover)
+        return (draa - 0.33) * crest * fill, ss(0.3, 1, cover) * (ridge < P["interdune"]["belowCrestShare"])
+    S = P["dunes"]
+    lam = S["spacingM"]
+    crest = (S["crestM"][0] + (S["crestM"][1] - S["crestM"][0]) * ss(0.3, 1.0, cover)) * (0.55 + 0.45 * noise.fbm(d, R / (5 * lam), 2, seed + 711))
+    crest = crest * (0.25 + 0.75 * ss(0.15, 0.6, draa))
+    uw = u + 0.45 * lam * noise.fbm(d, R / (2.5 * lam), 3, seed + 713) + 0.1 * lam * noise.fbm(d, R / (0.6 * lam), 2, seed + 715)
+    t = uw / lam - np.floor(uw / lam)
+    lee = np.clip(crest / math.tan(math.radians(S["reposeDeg"])) / lam, 0.06, 0.35)
+    y = np.where(t < 1 - lee, t / (1 - lee), (1 - t) / lee)
+    y = ss(0.0, 1.0, y) * 0.3 + 0.7 * y
+    return (y - 0.45) * crest * fill, ss(0.3, 1, cover) * (y < P["interdune"]["belowCrestShare"])
 
 
 # ------------------------------------------------------------------------------------- small kernels
@@ -689,294 +1061,538 @@ def shelter_of(h, cell, ui, uj, reach, full_deg):
     return out
 
 
-# ------------------------------------------------------------------------------------- the engine
-def resample(coarse, dirs):
-    x, n = chart_xy(coarse["chart"], dirs)
-    fx = (x - coarse["x0"]) / coarse["cell"]
-    fy = (n - coarse["x0"]) / coarse["cell"]
-    out = {}
-    for k, v in coarse["aux"].items():
-        if isinstance(v, np.ndarray) and v.ndim == 2 and v.shape == coarse["aux"]["height"].shape:
-            out[k] = ndimage.map_coordinates(v.astype(np.float64), [fy, fx], order=3, mode="nearest")
-        else:
-            out[k] = v
-    return out
-
-
-def detail_of(dirs, cell, w, recipe, seed, fine):
-    """The level's band of detail: octaves from 8 map cells (or 2 coarse cells, for a fine level) down to
-    2 of its own cells, each scaled by the areas' detail."""
+# ------------------------------------------------------------------------------------- the soft ground
+def soft_heights(dirs, cell, lam_lo, base, w, cfloor, masks, recipe, seed, mode):
+    """The soft areas' grounds at this grid (chott, erg, flats) blended by their own shares. mode: 'L1' (draa),
+    'L2' (nothing new on the sand) or 'win' (dunes at fine cells, crust)."""
     A_ = recipe["areas"]
-    lv = A_["levels"]
     R = recipe["body"]["radiusKm"] * 1000.0
-    H, W = dirs.shape[:2]
-    amp = sum(w[..., k] * A_[AREAS[k]]["numbers"]["detailM"] for k in range(len(AREAS)))
-    lam_hi = 2.0 * lv["coarseCellM"] if fine else 1e12
+    lv = A_["levels"]
+    H, W = base.shape
     d = dirs.reshape(-1, 3).astype(np.float64)
-    return band_list(d, "fbm", ladder(8.0 * lv["mapCellM"], lv["hurst"]), 2.0 * cell, lam_hi, seed + 11, R).reshape(H, W) * amp
+    hk = {}
+    info = dict(pan=np.zeros((H, W)), margin=np.zeros((H, W)), interdune=np.zeros((H, W)))
+    sw = np.stack([w[..., ERG], w[..., CHOTT], w[..., FLATS]], -1).astype(np.float64)
+    s = sw.sum(-1, keepdims=True)
+    sw = np.where(s > 1e-6, sw / np.maximum(s, 1e-9), np.array([0.0, 0.0, 1.0]))
+    cover = np.clip(np.maximum(masks[..., 1], masks[..., 4]), 0, 1).astype(np.float64)
+
+    ok = cfloor > -1e3
+    if float(w[..., CHOTT].max()) > 1e-3 and ok.any():
+        P = A_["chott"]["numbers"]
+        fl = np.where(ok, cfloor, base)
+        g = base - fl
+        rag = band_list(d, "fbm", P["rag"], lam_lo, 1e12, seed + 87, R).reshape(H, W)
+        L = np.maximum(P["shoreM"] - rag, 0.1)
+        e = np.maximum(g - L, 0)
+        hc = fl + P["floorNoiseM"] * noise.fbm(d, R / 200.0, 3, seed + 81).reshape(H, W) + e + L * ss(0, 3 * P["shoreM"], e)
+        pan = ((g < L) & ok).astype(np.float64)
+        if mode == "win":
+            for k, (below, size, r0, r1) in enumerate(P["crust"]):
+                if cell <= below:
+                    f21 = crust(d, R, float(size), seed + 83 + k).reshape(H, W)
+                    rh = r0 + (r1 - r0) * (0.5 + 0.5 * noise.fbm(d, R / (8.0 * size), 2, seed + 85 + k).reshape(H, W))
+                    hc = hc + rh * (1 - ss(0.0, 0.12, f21)) * pan
+        hk[CHOTT] = np.where(ok, hc, base)
+        wc = ss(0.25, 0.5, w[..., CHOTT])
+        info["pan"] = pan * wc
+        info["margin"] = (1 - ss(0, P["marginM"], e)) * (1 - pan) * ss(0.05, 0.3, w[..., CHOTT]) * ok
+
+    if float(w[..., ERG].max()) > 1e-3 and mode != "L2":
+        P = A_["erg"]["numbers"]
+        kind = "draa" if mode == "L1" else "dunes"
+        if kind == "draa" or cell <= P["dunes"]["spacingM"] / P["dunes"]["cellsAtLeast"]:
+            rel, inter = erg_relief(d, cell, cover.ravel(), recipe, seed, kind)
+            hk[ERG] = base + rel.reshape(H, W)
+            info["interdune"] = inter.reshape(H, W) * ss(0.05, 0.3, w[..., ERG])
+    h = sw[..., 0] * hk.get(ERG, base) + sw[..., 1] * hk.get(CHOTT, base) + sw[..., 2] * base
+    return h, info
 
 
-def generate(dirs, cell_m, parent, areas, recipe, seed, coarse=None):
-    """The ground at dirs (H, W, 3), a regular grid of cell_m metres. parent: dict(height, masks) at dirs
-    (masks as backdrop.sample_planet: rock, sand cover, salt, gravel, dunes, wind e, wind n, province;
-    0..1). areas: (H, W, 7) weights. coarse: for a fine level, the 250 m level as returned by generate,
-    with its grid ('chart', 'x0', 'cell'). Returns height, ground (H, W, 11), bed, area and aux."""
+def wadi_shape(A, Wd):
+    a = np.maximum(A, 1.0) / 1e6
+    wk, we, wlo, whi = Wd["widthM"]
+    dk, de, dlo, dhi = Wd["depthM"]
+    return np.clip(wk * a ** we, wlo, whi), np.clip(dk * a ** de, dlo, dhi)
+
+
+def wadi_cut(dist, A, cell, Wd):
+    """A wadi's cut at distance dist (m) from its line: a flat bed with short steep banks, a metre or a few below
+    the plain; narrower than 1.5 cells it is spread over 1.5 cells and made shallower to keep its section."""
+    width, depth = wadi_shape(A, Wd)
+    hw = 0.5 * np.maximum(width, 1.5 * cell)
+    depth = depth * np.minimum(1.0, width / (1.5 * cell))
+    prof = 1 - ss(Wd["bankShare"], 1.0, dist / hw)
+    return depth * prof, prof, width
+
+
+def fan_fill(h, hard, soft, cell, A, rec, hf, Fp):
+    """Fans: a cone from each channel's mouth where it leaves rock or range for the plain, at Fp's slope, its apex
+    standing above the mouth so the cone reaches out to its length; only on soft ground."""
+    H, W = h.shape
+    rf = rec.copy()
+    rf[rf < 0] = np.arange(rf.size)[rf < 0]
+    hv = hard.ravel()
+    apex = (A.ravel() >= Fp["headKm2"] * 1e6) & (hv >= 0.5) & (hv[rf] < 0.5)
+    q = np.nonzero(apex)[0]
+    if not q.size:
+        return np.zeros((H, W))
+    q = q[np.argsort(-A.ravel()[q], kind="stable")][: Fp["most"]]
+    ay, ax = np.divmod(q, W)
+    tanf = math.tan(math.radians(Fp["slopeDeg"]))
+    al = np.minimum(Fp["lengthM"] * (A.ravel()[q] / 1e6) ** Fp["lengthExp"], Fp["maxLengthM"])
+    ah = h.ravel()[rf[q]] + np.minimum(al * tanf * Fp["apexShare"], Fp["maxFillM"])
+    fh = cones(H, W, cell, ay.astype(np.int64), ax.astype(np.int64), ah.astype(np.float64), al.astype(np.float64), tanf)
+    return np.clip(fh - h, 0, Fp["maxFillM"]) * soft
+
+
+# ------------------------------------------------------------------------------------- one level
+def _range_envelope(d, base, relief, fam, P, seed, R, shape):
+    mg = ss(0.5, 0.95, fam["gq"])
+    crest = (1 - P["crestShare"]) + P["crestShare"] * noise.ridged(d, R / P["crestWavelengthM"], 3, seed + 93).reshape(shape)
+    E = base + relief * P["raise"] * mg * crest
+    rough = relief * P["roughShare"] * mg * noise.fbm(d, R / P["roughWavelengthM"], 4, seed + 95).reshape(shape)
+    return E, rough, base - relief * P["drop"] * mg
+
+
+def range_tilt(d, A_, seed, R, shape):
+    P = A_["ranges"]["numbers"]
+    return P["tiltM"] * noise.fbm(d, R / P["tiltWavelengthM"], 2, seed + 97).reshape(shape)
+
+
+def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_cell=None):
+    """One level on one grid (an L1 or L2 tile, or a synthetic window): the drainage, the carvings, fans and wadis.
+    parent: the 2 km map at dirs (L1: height, masks, smooth, relief, chott_floor); up: the coarser level's fields at
+    dirs (L2). band_cell: the level's nominal cell, which splits the detail octaves between levels (a tile's
+    own cell, which varies over the face, would let an octave fall in two levels or none). Returns the level's
+    fields (see TILE_FIELDS) and its own picture 'h'."""
     A_ = recipe["areas"]
     R = recipe["body"]["radiusKm"] * 1000.0
     lv, rc = A_["levels"], A_["rock"]
-    col = Column(A_["column"])
+    col, colg = Column(A_["column"]), Column(A_["ranges"]["numbers"]["column"])
     H, W = dirs.shape[:2]
     d = dirs.reshape(-1, 3).astype(np.float64)
-    cell = float(cell_m)
     w = areas.astype(np.float64)
-    live = [k for k in range(len(AREAS)) if w[..., k].max() > 1e-3]
-    m = parent["masks"]
-    cover = np.clip(np.maximum(m[..., 1], m[..., 4]), 0, 1).astype(np.float64)
-    fine = coarse is not None
-    lam_hi = 2.0 * lv["coarseCellM"] if fine else 1e12
-    lam_lo = 2.0 * cell
-    detail = detail_of(dirs, cell, w, recipe, seed, fine)
-    bite = band_list(d, "billow", rc["bite"], lam_lo, lam_hi, seed + 21, R).reshape(H, W).astype(np.float64)
+    fine = up is not None
+    bc = cell if band_cell is None else band_cell
+    lam_lo, lam_hi = 2.0 * bc, (2.0 * up_cell if fine else 1e12)
+    fam = families(d, w, A_, seed, R, (H, W))
+    detail = _detail(dirs, bc, w, recipe, seed, lam_hi)
     rough = band_list(d, "fbm", [(lam, rc["routeM"] * a) for lam, a in ladder(rc["routeWavelengthM"], rc["routeHurst"])],
                       lam_lo, 1e12, seed + 5, R).reshape(H, W).astype(np.float64)
-    ai, aj, east, north = frame(dirs)
-    if fine:
-        C = resample(coarse, dirs)
-        base = C["height"] + detail
-        top = C["top"] + detail
-        tilt, relief = C["tilt"], C["relief"]
-    else:
-        base = parent["height"].astype(np.float64) + detail
-        top = base.copy()
-        cl = A_["column"]
-        tilt = (col.top - ndimage.gaussian_filter(top, cl["layKm"] * 1000.0 / cell, mode="nearest")
-                + cl["tiltM"] * noise.fbm(d, R / cl["tiltWavelengthM"], 2, seed + 17).reshape(H, W))
-        rn = A_["ranges"]["numbers"]
-        size = max(3, int(rn["reliefKm"] * 1000.0 / cell))
-        ph = parent["height"].astype(np.float64)
-        relief = np.clip(ndimage.maximum_filter(ph, size, mode="nearest") - ndimage.minimum_filter(ph, size, mode="nearest"), *rn["reliefM"])
-    hk = {}
-    hardk = {}
-    offk = {}
-    aux = dict(top=top, tilt=tilt, relief=relief)
-    info = dict(pan=np.zeros((H, W)), margin=np.zeros((H, W)), interdune=np.zeros((H, W)), fan=np.zeros((H, W)),
-                wadi=np.zeros((H, W)), thread=np.zeros((H, W)))
-
-    # rock: jundland, mesas, canyons --------------------------------------------------------------------
-    rock_live = [k for k in ROCK if k in live]
-    if rock_live:
-        runs = {}
-        if not fine:
-            hf, Aa, rec, order = drain(top + rough, cell)
-            hf = hf - rough
-            for k in rock_live:
-                runs[k] = carve(hf, Aa, rec, order, cell, dirs, col, tilt, rc, A_[AREAS[k]]["numbers"], seed + 40 + k, R, True, lake=hf - top)
-        else:
-            for k in rock_live:
-                if f"U{k}" in C:
-                    U = C[f"U{k}"]
-                    gy, gx = np.gradient(U, cell)
-                    g3 = gx[..., None] * ai + gy[..., None] * aj
-                    g3 /= np.maximum(np.linalg.norm(g3, axis=-1, keepdims=True), 1e-12)
-                    foot = dirs - (C[f"D{k}"] / R)[..., None] * g3
-                    foot /= np.linalg.norm(foot, axis=-1, keepdims=True)
-                    runs[k] = dict(U=U, W=C[f"W{k}"], d=C[f"D{k}"], foot=foot)
-                else:
-                    runs[k] = None
-        for k in rock_live:
-            r = runs[k]
-            if r is None:
-                hk[k], offk[k] = top.copy(), np.zeros((H, W))
-                continue
-            hk[k], offk[k] = surface(r["U"], r["W"], top, tilt, col, bite)
-            if not fine:
-                aux[f"U{k}"], aux[f"W{k}"], aux[f"D{k}"] = r["U"], r["W"], r["d"]
-        if fine:
-            pre = sum(w[..., k] * (hk[k] if k in hk else base) for k in range(len(AREAS)))
-            hf, Aa, rec, order = drain(pre + rough, cell)
-            hf = hf - rough
-            for k in rock_live:
-                if runs[k] is None:
-                    continue
-                floor_c = col.Winv(runs[k]["W"]) - tilt
-                r2 = carve(hf, Aa, rec, order, cell, dirs, col, tilt, rc, A_[AREAS[k]]["numbers"], seed + 50 + k, R, False, floor_min=floor_c, lake=hf - pre)
-                if r2 is not None:
-                    h2, _ = surface(r2["U"], r2["W"], hk[k], tilt, col, 0.0)
-                    hk[k] = np.minimum(hk[k], h2)
-        for k in rock_live:
-            r = runs[k]
-            hardk[k] = col.hard(hk[k] + tilt)
-            if r is None:
-                continue
-            nm = A_[AREAS[k]]["numbers"]
-            sp = [x for x in [max(cell * nm["gullyCells"], nm["gullyMinM"])] if x <= rc["gullyMaxSpacingM"]]
-            hk[k] = gullies(hk[k], hardk[k], offk[k], r["W"], top, tilt, col, r["foot"], sp, rc, seed + 60 + k, R)
-        log(f"rock: {', '.join(AREAS[k] for k in rock_live)}")
-
-    # erg ------------------------------------------------------------------------------------------
-    if ERG in live and (w[..., ERG] > 0.05).mean() > 0.01:
-        P = A_["erg"]["numbers"]
-        b = math.radians(P["towardDeg"])
-        w3 = math.sin(b) * east + math.cos(b) * north
-        wind = np.array([w3 @ ai, w3 @ aj])
-        wind /= np.linalg.norm(wind)
-        if fine:
-            D = P["dunes"]
-            rel = dunes(cover, cell, max(2 * cell, D["minCellM"]), D, P, wind, seed + 71, P["draa"]["sandM"] * D["slabM"] / P["draa"]["slabM"])
-            hk[ERG] = base + 0.5 * rel * (D["crestM"][0] + (D["crestM"][1] - D["crestM"][0]) * ss(0.3, 1.0, cover)) * ss(0.05, 0.3, cover)
-            info["interdune"] = ss(0.3, 1, cover) * (rel < -0.5 + P["interdune"]["belowCrestShare"])
-        elif cell >= P["draa"]["fromCellM"]:
-            D = P["draa"]
-            rel = dunes(cover, cell, cell, D, P, wind, seed + 73, D["sandM"])
-            crest = D["crestM"][0] + (D["crestM"][1] - D["crestM"][0]) * ss(0.3, 1.0, cover)
-            hk[ERG] = top + 0.5 * rel * crest * ss(0.05, 0.3, cover)
-            info["interdune"] = ss(0.3, 1, cover) * (rel < -0.5 + P["interdune"]["belowCrestShare"])
-        log("erg: Werner done")
-
-    # chott ----------------------------------------------------------------------------------------
-    if CHOTT in live:
-        P = A_["chott"]["numbers"]
-        if "chott_floor" in parent and (parent["chott_floor"] > -1e3).all():
-            floor = parent["chott_floor"].astype(np.float64)
-        else:
-            inside = w[..., CHOTT] > 0.5
-            if not inside.any():
-                inside = w[..., CHOTT] > 0.1
-            floor = float(np.percentile(parent["height"][inside], P["floorPercentile"])) if inside.any() else float(top.min())
-        aux["chott_floor"] = floor
-        g = base - floor
-        e = np.maximum(g - P["shoreM"], 0)
-        hc = floor + P["floorNoiseM"] * noise.fbm(d, R / 200.0, 3, seed + 81).reshape(H, W) + e + P["shoreM"] * ss(0, 3 * P["shoreM"], e)
-        if cell <= P["crust"]["belowCellM"]:
-            cr = P["crust"]
-            f21 = crust(d, R, 0.5 * (cr["cellM"][0] + cr["cellM"][1]), seed + 83).reshape(H, W)
-            rh = cr["ridgeM"][0] + (cr["ridgeM"][1] - cr["ridgeM"][0]) * (0.5 + 0.5 * noise.fbm(d, R / 30.0, 2, seed + 85).reshape(H, W))
-            hc = hc + rh * (1 - ss(0.0, 0.12, f21)) * (g < P["shoreM"])
-        hk[CHOTT] = hc
-        pan = (g < P["shoreM"]).astype(np.float64)
-        info["pan"] = pan * ss(0.3, 0.6, w[..., CHOTT])
-        mk = A_["ground"]["chottMarginKm"]
-        if pan.any():
-            dist = ndimage.distance_transform_edt(pan < 0.5) * cell
-            info["margin"] = (1 - ss(mk[0] * 1000, mk[1] * 1000, dist)) * (pan < 0.5) * ss(0.05, 0.3, w[..., CHOTT])
-
-    # ranges ---------------------------------------------------------------------------------------
-    if RANGES in live:
-        P = A_["ranges"]["numbers"]
-        lad = ladder(P["ridgeWavelengthM"], lv["hurst"])
-        norm = sum(a for lam, a in lad if lam >= 2.0 * lv["coarseCellM"])
-        ridge = band_list(d, "ridged", lad, lam_lo, lam_hi, seed + 91, R).reshape(H, W) / norm
-        hr = (base if fine else top) + P["ridgeShare"] * relief * ridge
-        if not fine:
-            I = P["incise"]
-            nbr, dist, edge, area = graph(H, W, cell)
-            hflat = hr.ravel().astype(np.float32)
-            floor_rock = (hflat - I["maxCutM"]).astype(np.float32)
-            for _ in range(I["passes"]):
-                hfi = causes.fill(hflat, nbr, np.float32(1e-3), edge)
-                Ai, reci, _ = causes.flow(hfi, nbr, dist, area, edge)
-                drec = np.where(reci >= 0, np.take_along_axis(dist, np.argmax(nbr == reci[:, None], axis=1)[:, None], 1)[:, 0], 1.0)
-                hflat = causes.incise_step(hflat, hfi, Ai, reci, drec.astype(np.float32), I["K"], I["m"], I["n"], I["dt"], floor_rock)
-            hr = hflat.reshape(H, W).astype(np.float64)
-        hk[RANGES] = hr
-        hardk[RANGES] = np.full((H, W), 0.3)
-
-    # blend, then fans and wadis -------------------------------------------------------------------
-    h = sum(w[..., k] * (hk[k] if k in hk else base) for k in range(len(AREAS)))
-    P = A_["flats"]["numbers"]
-    hf, Aa, rec, order = drain(h + rough, cell)
-    hf = hf - rough
+    ax3 = axes(dirs)
+    m = parent["masks"]
+    cl = A_["column"]
     if not fine:
-        F = P["fan"]
-        G = np.hypot(*np.gradient(ndimage.gaussian_filter(h, max(1.0, 1000.0 / cell / 2)), cell))
-        ts = math.tan(math.radians(F["steepDeg"]))
-        rf = rec.copy()
-        rf[rf < 0] = np.arange(rf.size)[rf < 0]
-        apex = (Aa.ravel() >= F["headKm2"] * 1e6) & (G.ravel() > ts) & (G.ravel()[rf] <= ts)
-        q = np.nonzero(apex)[0]
-        q = q[np.argsort(-Aa.ravel()[q])][: F["most"]]
-        if q.size:
-            ay, ax = np.divmod(q, W)
-            al = np.minimum(F["lengthM"] * (Aa.ravel()[q] / 1e6) ** F["lengthExp"], F["maxLengthM"])
-            fh = cones(H, W, cell, ay.astype(np.int64), ax.astype(np.int64), hf.ravel()[q].astype(np.float64), al.astype(np.float64), math.tan(math.radians(F["slopeDeg"])))
-            fill = np.clip(fh - h, 0, F["maxFillM"]) * (w[..., FLATS] + w[..., RANGES] + 0.5 * w[..., MESA])
-            h = h + fill
-            info["fan"] = ss(0.5, 3.0, fill)
-            hf, Aa, rec, order = drain(h + rough, cell)
-    Wd = P["wadi"]
-    head = Wd["headKm2"]["fine" if cell < lv["fineBelowM"] else "coarse"] * 1e6
-    chan = Aa >= head
-    if chan.any() and FLATS in live:
-        py, px = line_pos(chan, Aa, rec, dirs, cell, rc, seed + 97, R)
-        zero = np.zeros((H, W))
-        _, iy, ix = least_run(zero, chan, zero, np.ones((H, W)), zero, cell, (py, px))
-        dist = np.hypot(np.arange(H)[:, None] - py[iy, ix], np.arange(W)[None, :] - px[iy, ix])
-        Aat = Aa[iy, ix]
-        depth = np.clip(Wd["depthM"][0] * (Aat / head) ** 0.25, *Wd["depthM"])
-        width = np.clip(Wd["widthM"][0] * (Aat / head) ** 0.4, *Wd["widthM"])
-        prof = 1 - ss(0.5, 1.0, dist * cell / (0.5 * np.maximum(width, 1.5 * cell)))
-        cut = depth * prof
-        if cell < lv["fineBelowM"]:
-            th = noise.ridged(d, R / Wd["braidWavelengthM"], 2, seed + 95).reshape(H, W) ** 3
-            cut = cut + Wd["braidM"] * th * prof
-            info["thread"] = th * prof * w[..., FLATS]
-        h = h - cut * w[..., FLATS]
-        info["wadi"] = prof * w[..., FLATS] * np.minimum(1, width / np.maximum(width, 1.5 * cell))
+        base = parent["height"].astype(np.float64) + detail
+        tilt = col.top - parent["smooth"] + cl["tiltM"] * noise.fbm(d, R / cl["tiltWavelengthM"], 2, seed + 17).reshape(H, W)
+        cap = col.top - tilt + cl["stripM"] * noise.fbm(d, R / cl["stripWavelengthM"], 3, seed + 19).reshape(H, W)
+        top = fam["strip"] * cap + (1 - fam["strip"]) * base
+        relief, cfloor = parent["relief"], parent["chott_floor"]
+    else:
+        base = up["hs"] + detail
+        top = up["top"] + (1 - fam["strip"]) * detail
+        tilt, relief, cfloor = up["tilt"], up["relief"], up["cfloor"]
+    tiltg = range_tilt(d, A_, seed, R, (H, W))
+    h_soft, sinfo = soft_heights(dirs, cell, lam_lo, base, w, cfloor, m, recipe, seed, "L2" if fine else "L1")
+    rock_live = float(fam["rw"].max()) > 1e-3
+    rng_live = float(fam["gw"].max()) > 1e-3
+    bite = band_list(d, "billow", rc["bite"], lam_lo, 1e12, seed + 21, R).reshape(H, W).astype(np.float64)
+    PG = A_["ranges"]["numbers"]
+    h_rock = h_rng = h_soft
+    E = base
+    roughG = 0.0
+    if fine:
+        if rock_live:
+            h_rock = surface(up["U"], up["off"], top, tilt, col, bite)
+        if rng_live:
+            E = up["E"]
+            h_rng = surface(up["Ug"], up["offg"], E, tiltg, colg, bite * PG["biteShare"])
+            _, roughG, _ = _range_envelope(d, base, relief, fam, PG, seed, R, (H, W))
+        comp = fam["rn"] * h_rock + fam["gn"] * (h_rng + roughG) + fam["soft"] * h_soft
+    else:
+        if rng_live:
+            E, roughG, _ = _range_envelope(d, base, relief, fam, PG, seed, R, (H, W))
+        comp = fam["rn"] * top + fam["gn"] * (E + roughG) + fam["soft"] * h_soft
+    out = dict(top=top, tilt=tilt, relief=relief, cfloor=cfloor, E=E)
+    zero3 = np.zeros((H, W, 3))
 
-    # talus ----------------------------------------------------------------------------------------
-    hard = sum(w[..., k] * hardk.get(k, np.zeros((H, W))) for k in range(len(AREAS)))
+    if rock_live or rng_live:
+        hfr, Aa, rec, order = drain(comp + rough, cell)
+        lake = hfr - (comp + rough)
+        hf = hfr - rough
+    # bedded rock ---------------------------------------------------------------------------------------
+    if rock_live:
+        P = rock_params(w, A_)
+        a0l = np.maximum(P["a0"], rc["headCells"] * cell * cell)
+        rockish = fam["rq"] >= 0.5
+        chan = (Aa >= a0l) & rockish & (lake < rc["lakeM"])
+        if fine:
+            # L1's channels drawn again at this cell: its lines are channels here too, as deep as L1 had them (its
+            # drained area beside them, its floor below), with this level's own channels and its own front; L1's
+            # runs stand only where their source lies beyond this tile's apron
+            floor_min = col.Winv(up["U"] - up["off"]) - tilt
+            foot_up = np.stack([up["fx"], up["fy"], up["fz"]], -1)
+            dl = np.linalg.norm(np.stack([up["lx"], up["ly"], up["lz"]], -1), axis=-1)
+            on_line = (dl < rc["lineCells"] * cell) & (up["lla"] > 0) & rockish
+            A_depth = np.where(dl < up_cell, np.maximum(Aa, 10 ** up["lla"]), Aa)
+            r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan | on_line, np.zeros_like(chan), ~rockish,
+                      h_soft, a0l, seed + 40, R, rc, floor_min, A_depth=A_depth, front=front_of(fam["rq"], cell, ax3))
+            reach = lv["tiles"]["L2"]["apron"] * cell
+            far = up["U"] + col.Wtot * (1 - ss(0.5 * reach, 0.9 * reach, np.linalg.norm(foot_up, axis=-1)))
+            better = r["U"] <= far
+            U = np.where(better, r["U"], far)
+            off = np.where(better, r["off"], up["off"])
+            foot = np.where(better[..., None], r["foot"], foot_up)
+        else:
+            r = carve(hf, Aa, rec, order, cell, dirs, ax3, col, tilt, P, chan, np.zeros_like(chan), ~rockish, h_soft, a0l,
+                      seed + 40, R, rc, front=front_of(fam["rq"], cell, ax3), lines=True)
+            U, off, foot = r["U"], r["off"], r["foot"]
+            out.update(lx=r["line"][..., 0], ly=r["line"][..., 1], lz=r["line"][..., 2], lla=r["lla"])
+        h_rock = surface(U, off, top, tilt, col, bite)
+        nm = A_["mesas"]["numbers"]
+        softr = 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05, col.hard(h_rock + tilt))
+        h_rock = gullies(h_rock, softr, off, U, top, tilt, col, dirs, ax3, stretch_of(d, P, rc, seed + 40, R, (H, W)), cell,
+                         gully_spacings(cell, rc, nm), rc, seed + 60, R)
+    else:
+        U, off, foot = col.W(h_soft + tilt), np.zeros((H, W)), zero3
+    for k in ("lx", "ly", "lz"):
+        out.setdefault(k, np.full((H, W), 1e6 if k == "ly" else 0.0))
+    out.setdefault("lla", np.zeros((H, W)))
+    out.update(U=U, off=off, fx=foot[..., 0], fy=foot[..., 1], fz=foot[..., 2])
+    # ranges --------------------------------------------------------------------------------------------
+    if rng_live:
+        Pg = range_params((H, W), A_)
+        a0g = np.maximum(Pg["a0"], rc["headCells"] * cell * cell)
+        rangy = fam["gq"] >= 0.5
+        chan = (Aa >= a0g) & rangy & (lake < rc["lakeM"])
+        if fine:
+            floor_min = colg.Winv(up["Ug"] - up["offg"]) - tiltg
+            r = carve(hf, Aa, rec, order, cell, dirs, ax3, colg, tiltg, Pg, chan, np.zeros_like(chan), ~rangy, h_soft, a0g,
+                      seed + 45, R, rc, floor_min, PG["swing"])
+            foot_up = np.stack([up["gx"], up["gy"], up["gz"]], -1)
+            better = r["U"] < up["Ug"]
+            Ug = np.where(better, r["U"], up["Ug"])
+            offg = np.where(better, r["off"], up["offg"])
+            footg = np.where(better[..., None], r["foot"], foot_up)
+        else:
+            _, _, fmin = _range_envelope(d, base, relief, fam, PG, seed, R, (H, W))
+            r = carve(hf, Aa, rec, order, cell, dirs, ax3, colg, tiltg, Pg, chan, np.zeros_like(chan), ~rangy, h_soft, a0g,
+                      seed + 45, R, rc, fmin, PG["swing"], front=front_of(fam["gq"], cell, ax3))
+            Ug, offg, footg = r["U"], r["off"], r["foot"]
+        h_rng = surface(Ug, offg, E, tiltg, colg, bite * PG["biteShare"])
+        h_rng = gullies(h_rng, np.ones((H, W)), offg, Ug, E, tiltg, colg, dirs, ax3, stretch_of(d, Pg, rc, seed + 45, R, (H, W)), cell,
+                        gully_spacings(cell, rc, PG), rc, seed + 65, R)
+    else:
+        Ug, offg, footg = colg.W(h_soft + tiltg), np.zeros((H, W)), zero3
+    out.update(Ug=Ug, offg=offg, gx=footg[..., 0], gy=footg[..., 1], gz=footg[..., 2])
+
+    # compose, fans, wadis ------------------------------------------------------------------------------
+    rn, gn, soft = fam["rn"], fam["gn"], fam["soft"]
+    h = rn * h_rock + gn * h_rng + soft * h_soft
+    hfr, A2, rec2, _ = drain(h + rough, cell)
+    FL = A_["flats"]["numbers"]
+    fill = fan_fill(h, rn + gn, soft, cell, A2, rec2, hfr - rough, FL["fan"]["L2" if fine else "L1"])
+    if fill.max() > 0:
+        h = h + fill
+        hfr, A2, rec2, _ = drain(h + rough, cell)
+    hs = h_soft + fill
+    Wd = FL["wadi"]
+    floorish = soft + rn * (1 - ss(0.5, 5, off)) + gn * (1 - ss(0.5, 5, offg))
+    chan = (A2 >= Wd["headKm2"]["L2" if fine else "L1"] * 1e6) & (floorish > 0.5) & (sinfo["pan"] < 0.5)
+    if chan.any():
+        py, px = line_pos(chan, A2, rec2, dirs, cell, rc, seed + 97, R)
+        wdisp, sy, sx = segment_vector(chan, py, px, rec2, cell, ax3)
+        Aline = A2[np.maximum(sy, 0), np.maximum(sx, 0)]
+        if fine:
+            near = np.linalg.norm(np.stack([up["wx"], up["wy"], up["wz"]], -1), axis=-1) < up_cell
+            Aline = np.where(near, np.maximum(Aline, 10 ** up["wla"]), Aline)
+    else:
+        wdisp = np.full((H, W, 3), 1e6)
+        Aline = np.ones((H, W))
+    cut, prof, _ = wadi_cut(np.linalg.norm(wdisp, axis=-1), Aline, cell, Wd)
+    hpic = h - cut * np.clip(floorish, 0, 1) * (1 - sinfo["pan"])
+    out.update(hs=hs, wx=wdisp[..., 0], wy=wdisp[..., 1], wz=wdisp[..., 2], wla=np.log10(np.maximum(Aline, 1.0)),
+               la=np.log10(np.maximum(A2, 1.0)), fan=fill, interdune=sinfo["interdune"], h=hpic)
+    return out
+
+
+# ------------------------------------------------------------------------------------- the tiles
+TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "lx", "ly", "lz", "lla", "fx", "fy", "fz", "Ug", "offg", "gx", "gy", "gz",
+               "wx", "wy", "wz", "wla", "la", "fan", "interdune", "h"]
+CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg"}
+_TILES = OrderedDict()
+TILE_CACHE = {"L1": 24, "L2": 96}
+
+
+def clear_tiles():
+    _TILES.clear()
+
+
+def _rkey(recipe, seed, mp):
+    return hashlib.sha1((json.dumps(recipe["areas"], sort_keys=True) + json.dumps(recipe["body"]) + str(seed) + str(mp.dir)).encode()).hexdigest()[:12]
+
+
+def level_cell(recipe, name):
+    """A level's nominal cell: the face's quarter circle over its cells (its true cell varies over the face)."""
+    return recipe["body"]["radiusKm"] * 1000.0 * (np.pi / 2) / recipe["areas"]["levels"]["tiles"][name]["faceN"]
+
+
+def make_tile(name, face, ti, tj, mp, recipe, seed):
+    """One tile of a level on the cube's own grid: its core and apron, made from the 2 km map (L1) or from L1 read
+    at its samples (L2)."""
+    sp = recipe["areas"]["levels"]["tiles"][name]
+    N, T, P = sp["faceN"], sp["tile"], sp["apron"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    idx = np.arange(ti * T - P, (ti + 1) * T + P)
+    jdx = np.arange(tj * T - P, (tj + 1) * T + P)
+    S, Tt = np.meshgrid(-1.0 + (2.0 * idx + 1.0) / N, -1.0 + (2.0 * jdx + 1.0) / N)
+    dirs = cube.dirs_of(face, S, Tt)
+    cell = cell_of(dirs, R)
+    nominal = level_cell(recipe, name)
+    areas = areas_at(dirs, mp, recipe)
+    if name == "L1":
+        F = level(dirs, cell, parent_at(dirs, mp, recipe, areas), areas, recipe, seed, band_cell=nominal)
+    else:
+        up, upcell = sample_level(dirs, "L1", mp, recipe, seed)
+        _, m = sample_planet(mp.H, mp.M, dirs)
+        F = level(dirs, cell, dict(masks=m, wind_step=mp.wind_step), areas, recipe, seed, up=up, up_cell=upcell,
+                  band_cell=nominal)
+    out = dict(cell=cell)
+    for k in TILE_FIELDS:
+        a = np.asarray(F[k], np.float64)
+        out[k] = ndimage.spline_filter(a, 3, mode="nearest") if k in CUBIC else a.astype(np.float32)
+    return out
+
+
+def get_tile(name, face, ti, tj, mp, recipe, seed, rkey):
+    key = (name, int(face), int(ti), int(tj), rkey)
+    if key in _TILES:
+        _TILES.move_to_end(key)
+        return _TILES[key]
+    t = time.time()
+    tile = make_tile(name, face, ti, tj, mp, recipe, seed)
+    log(f"tile {name} face {face} ({ti}, {tj}) in {time.time() - t:.1f} s")
+    _TILES[key] = tile
+    while sum(1 for k in _TILES if k[0] == name) > TILE_CACHE[name]:
+        _TILES.pop(next(k for k in _TILES if k[0] == name))
+    return tile
+
+
+def sample_level(dirs, name, mp, recipe, seed, fields=None):
+    """A level's fields at any directions: the tiles round each point blended under linear tents (each tile weighs
+    1 over its core and falls to 0 across a band about its edge, the weights summing to 1). Returns the fields and
+    the level's nominal cell (see COARSE CONTEXT)."""
+    sp = recipe["areas"]["levels"]["tiles"][name]
+    N, T, P, B = sp["faceN"], sp["tile"], sp["apron"], sp["blend"]
+    keys = fields or TILE_FIELDS
+    rkey = _rkey(recipe, seed, mp)
+    f, s, t = cube.face_of(dirs)
+    fx = (s + 1) * 0.5 * N - 0.5
+    fy = (t + 1) * 0.5 * N - 0.5
+    shape = dirs.shape[:-1]
+    out = {k: np.zeros(shape) for k in keys}
+    wsum = np.zeros(shape)
+    nt = N // T
+    for face in np.unique(f):
+        k = f == face
+        ti0, ti1 = max(int(np.floor((fx[k].min() - B + 0.5) / T)), 0), min(int(np.floor((fx[k].max() + B + 0.5) / T)), nt - 1)
+        tj0, tj1 = max(int(np.floor((fy[k].min() - B + 0.5) / T)), 0), min(int(np.floor((fy[k].max() + B + 0.5) / T)), nt - 1)
+        for ti in range(ti0, ti1 + 1):
+            for tj in range(tj0, tj1 + 1):
+                lo_x, hi_x = ti * T - 0.5, (ti + 1) * T - 0.5
+                lo_y, hi_y = tj * T - 0.5, (tj + 1) * T - 0.5
+                sel = k & (fx > lo_x - B) & (fx < hi_x + B) & (fy > lo_y - B) & (fy < hi_y + B)
+                if not sel.any():
+                    continue
+                tile = get_tile(name, face, ti, tj, mp, recipe, seed, rkey)
+                x, y = fx[sel], fy[sel]
+                wt = (np.clip((x - lo_x + B) / (2 * B), 0, 1) * np.clip((hi_x + B - x) / (2 * B), 0, 1)
+                      * np.clip((y - lo_y + B) / (2 * B), 0, 1) * np.clip((hi_y + B - y) / (2 * B), 0, 1))
+                c = [y - (tj * T - P), x - (ti * T - P)]
+                for key in keys:
+                    v = ndimage.map_coordinates(tile[key], c, order=3 if key in CUBIC else 1, mode="nearest", prefilter=False)
+                    out[key][sel] += wt * v
+                wsum[sel] += wt
+    ws = np.maximum(wsum, 1e-12)
+    for key in keys:
+        out[key] /= ws
+        if key in ("off", "offg"):
+            out[key] = np.maximum(out[key], 0.0)
+    return out, level_cell(recipe, name)
+
+
+# ------------------------------------------------------------------------------------- a window
+def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed):
+    """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
+    redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
+    masks. No drainage: every step is local, so a window widened by a margin and cut back agrees with its
+    neighbours."""
+    A_ = recipe["areas"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    lv, rc = A_["levels"], A_["rock"]
+    col, colg = Column(A_["column"]), Column(A_["ranges"]["numbers"]["column"])
+    PG = A_["ranges"]["numbers"]
+    H, W = dirs.shape[:2]
+    d = dirs.reshape(-1, 3).astype(np.float64)
+    w = areas.astype(np.float64)
+    fam = families(d, w, A_, seed, R, (H, W))
+    lam_lo = 2.0 * cell
+    lam_hi = 2.0 * lev_cell if lev_cell > 1.01 * cell else lam_lo
+    detail = _detail(dirs, cell, w, recipe, seed, lam_hi)
+    base = lev["hs"] + detail
+    top = lev["top"] + (1 - fam["strip"]) * detail
+    tilt = lev["tilt"]
+    tiltg = range_tilt(d, A_, seed, R, (H, W))
+    ax3 = axes(dirs)
+    h_soft, sinfo = soft_heights(dirs, cell, lam_lo, base, w, lev["cfloor"], masks, recipe, seed, "win")
+    bite = band_list(d, "billow", rc["bite"], lam_lo, 1e12, seed + 21, R).reshape(H, W).astype(np.float64)
+    rn, gn, soft = fam["rn"], fam["gn"], fam["soft"]
+    h_rock = h_rng = h_soft
+    hard = np.zeros((H, W))
+    if float(fam["rw"].max()) > 1e-3:
+        h_rock = surface(lev["U"], lev["off"], top, tilt, col, bite)
+        softr = 1 - ss(rc["gullySoftBelow"] - 0.05, rc["gullySoftBelow"] + 0.05, col.hard(h_rock + tilt))
+        h_rock = gullies(h_rock, softr, lev["off"], lev["U"], top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
+                         cell, gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
+        hard = hard + rn * col.hard(h_rock + tilt)
+    if float(fam["gw"].max()) > 1e-3:
+        h_rng = surface(lev["Ug"], lev["offg"], lev["E"], tiltg, colg, bite * PG["biteShare"])
+        h_rng = gullies(h_rng, np.ones((H, W)), lev["offg"], lev["Ug"], lev["E"], tiltg, colg, dirs, ax3,
+                        stretch_of(d, range_params((H, W), A_), rc, seed + 45, R, (H, W)), cell, gully_spacings(cell, rc, PG), rc, seed + 65, R)
+        hard = hard + gn * colg.hard(h_rng + tiltg)
+    h = rn * h_rock + gn * h_rng + soft * h_soft
+    # wadis
+    Wd = A_["flats"]["numbers"]["wadi"]
+    floorish = np.clip(soft + rn * (1 - ss(0.5, 5, lev["off"])) + gn * (1 - ss(0.5, 5, lev["offg"])), 0, 1) * (1 - sinfo["pan"])
+    dist = np.linalg.norm(np.stack([lev["wx"], lev["wy"], lev["wz"]], -1), axis=-1)
+    Aline = 10 ** lev["wla"]
+    cut, prof, width = wadi_cut(dist, Aline, cell, Wd)
+    thread = np.zeros((H, W))
+    if cell < lv["fineBelowM"]:
+        th = noise.ridged(d, R / Wd["braidWavelengthM"], 2, seed + 95).reshape(H, W) ** 3
+        cut = cut + Wd["braidM"] * th * prof
+        thread = th * prof * floorish
+    fanshare = ss(0.5, 3.0, lev["fan"])
+    h = h - cut * floorish * (1 - 0.6 * fanshare)
+    # talus
     T = A_["talus"]
     h = thermal(h.astype(np.float64), hard, cell, math.tan(math.radians(T["reposeDeg"])), T["standsHardness"], T["iterations"])
-    hf, Aa, rec, order = drain(h + rough, cell)
-
-    # ground ---------------------------------------------------------------------------------------
-    rockw = sum(w[..., k] for k in ROCK)
-    off = sum(w[..., k] * offk.get(k, np.zeros((H, W))) for k in ROCK) / np.maximum(rockw, 1e-6)
-    info["wall"] = ((off > 0.5) & (h < top - 2)).astype(np.float64) * rockw
-    info["floorzone"] = (off <= 0.5) * rockw
-    info["hard"] = hard
-    info["rockw"] = rockw
-    ground, slope = ground_masks(h, cell, w, m, info, Aa, A_, d, seed, R, fine)
-    bed = np.where(rockw > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
-    aux["height"] = h
-    return dict(height=h.astype(np.float32), ground=ground, bed=bed, area=np.argmax(w, -1).astype(np.uint8),
-                aux=aux, slope=slope, drained=Aa, cell=cell)
+    info = dict(pan=sinfo["pan"], margin=sinfo["margin"], interdune=sinfo["interdune"], fan=fanshare,
+                wadi=prof * floorish * np.minimum(1, width / np.maximum(width, 1.5 * cell)), thread=thread, hard=hard,
+                wall=((lev["off"] > 0.5) & (h < top - 2)).astype(np.float64) * rn,
+                floorzone=rn * (lev["off"] <= 0.5) + gn * (lev["offg"] <= 0.5), la=lev["la"])
+    ground, slope = ground_masks(h, cell, w, fam, masks, info, A_, d, seed, R, cell < lv["fineBelowM"])
+    bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
+    aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
+    return dict(height=h.astype(np.float32), ground=ground, bed=bed, area=np.argmax(w, -1).astype(np.uint8), aux=aux,
+                slope=slope, cell=float(cell))
 
 
-def ground_masks(h, cell, w, m, info, Aa, A_, d, seed, R, fine):
+def generate(dirs, cell_m, parent, areas, recipe, seed, coarse=None):
+    """One grid on its own, no tiles: level() then finish() on the same grid, for synthetic tests and quick looks
+    (its edges see only the grid). parent: dict(height, masks[, smooth, relief, chott_floor]) at dirs; missing
+    fields are made from the grid. coarse: a level's fields at dirs (then only finish runs)."""
+    A_ = recipe["areas"]
+    cell = float(cell_m)
+    w = areas.astype(np.float64)
+    if coarse is not None:
+        return finish(dirs, cell, coarse, A_["levels"]["coarseCellM"], areas, parent["masks"], recipe, seed)
+    p = dict(parent)
+    h = np.asarray(p["height"], np.float64)
+    if "smooth" not in p:
+        p["smooth"] = ndimage.gaussian_filter(h, A_["column"]["layKm"] * 1000.0 / cell, mode="nearest")
+    if "relief" not in p:
+        rn = A_["ranges"]["numbers"]
+        size = max(3, int(rn["reliefKm"] * 1000.0 / cell))
+        p["relief"] = np.clip(ndimage.maximum_filter(h, size, mode="nearest") - ndimage.minimum_filter(h, size, mode="nearest"), *rn["reliefM"])
+    if "chott_floor" not in p:
+        P = A_["chott"]["numbers"]
+        inside = w[..., CHOTT] > 0.5
+        if not inside.any():
+            inside = w[..., CHOTT] > 0.1
+        p["chott_floor"] = np.full(h.shape, float(np.percentile(h[inside], P["floorPercentile"])) if inside.any() else -1e4)
+    F = level(dirs, cell, p, areas, recipe, seed)
+    res = finish(dirs, cell, F, cell, areas, p["masks"], recipe, seed)
+    res["drained"] = drain(res["height"].astype(np.float64), cell)[1]
+    return res
+
+
+def warp_dirs(dirs, cell, recipe, seed):
+    """Directions pushed along the ground by octaves of noise, each a fixed share of its wavelength (from the
+    recipe's longest down to a few of the window's cells): every field a window reads is read at the pushed place,
+    so an outline drawn from distances (a wall, a shore, a front) is wiggled at every scale into spurs and alcoves
+    instead of arcs. A function of position and of the window's cell only."""
+    Wp = recipe["areas"]["warp"]
+    R = recipe["body"]["radiusKm"] * 1000.0
+    shape = dirs.shape
+    d = dirs.reshape(-1, 3).astype(np.float64)
+    v = np.zeros_like(d)
+    lam, k = float(Wp["fromM"]), 0
+    while lam >= Wp["cellsAtLeast"] * cell:
+        a = Wp["share"] * lam
+        for c in range(3):
+            v[:, c] += a * noise.fbm(d, R / lam, 1, seed + 401 + 7 * k + c)
+        lam /= Wp["ratio"]
+        k += 1
+    v -= np.sum(v * d, -1, keepdims=True) * d
+    out = d + v / R
+    return (out / np.linalg.norm(out, axis=-1, keepdims=True)).reshape(shape)
+
+
+def window_at(dirs, cell, mp, recipe, seed):
+    """The ground at any grid of directions at `cell` metres: the level coarser than it, then finish, every field
+    read at the warped place (warp_dirs)."""
+    lv = recipe["areas"]["levels"]
+    name = "L2" if cell < lv["fineBelowM"] else "L1"
+    wd = warp_dirs(dirs, cell, recipe, seed)
+    lev, lev_cell = sample_level(wd, name, mp, recipe, seed)
+    areas = areas_at(wd, mp, recipe)
+    _, masks = sample_planet(mp.H, mp.M, dirs)
+    res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed)
+    res.update(areas=areas, masks=masks, level=name, level_cell=lev_cell)
+    return res
+
+
+def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine):
     G = A_["ground"]
+    rcn = A_["rock"]
     gy, gx = np.gradient(h, cell)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
     lc = np.array(G["rockDegAt"], np.float64)
     thr = float(np.interp(math.log(cell), np.log(lc[:, 0]), lc[:, 1]))
-    hard, rockw = info["hard"], info["rockw"]
-    ishard = ss(0.45, 0.6, hard) * ss(0.3, 0.6, rockw)
+    hard, rn, gn, soft = info["hard"], fam["rn"], fam["gn"], fam["soft"]
+    ishard = ss(0.45, 0.6, hard / np.maximum(rn + gn, 1e-6)) * ss(0.3, 0.6, rn + gn)
     salt = np.clip(info["pan"], 0, 1)
     cover, dn = np.clip(m[..., 1], 0, 1), np.clip(m[..., 4], 0, 1)
-    sand = np.clip(np.maximum(np.maximum(cover, 0.9 * dn), w[..., ERG] * ss(0.2, 0.6, cover)), 0, 1) * (1 - salt)
-    sand = sand * (1 - 0.6 * info["interdune"]) * (1 - (1 - A_["rock"]["sandOnRock"]) * np.clip(rockw - info["floorzone"], 0, 1))
-    sand = sand * (1 - 0.8 * w[..., RANGES] * ss(5, 15, slope))
+    fz = np.clip(info["floorzone"] / np.maximum(rn + gn, 1e-6), 0, 1)
+    sand_soft = np.clip(np.maximum(np.maximum(cover, 0.9 * dn), w[..., ERG] * ss(0.2, 0.6, cover)), 0, 1)
+    sand_rock = cover * (rcn["sandOnRock"] + (rcn["sandOnFloor"] - rcn["sandOnRock"]) * fz)
+    sand_rng = cover * rcn["sandOnRock"] * (1 - ss(5, 15, slope))
+    sand = (soft * sand_soft + rn * sand_rock + gn * sand_rng) * (1 - salt) * (1 - 0.6 * info["interdune"])
     hl = G["hardRockLessDeg"]
     rock = np.maximum(ss(thr - 4, thr + 4, slope), ishard * ss(thr - hl - 4, thr - hl + 2, slope))
+    rock = np.maximum(rock, gn * ss(thr - 8, thr, slope))
     rock = np.clip(np.maximum(rock, 0.5 * info["wall"] * ishard), 0, 1) * (1 - sand) * (1 - salt)
     ledge = np.clip(ishard * (1 - ss(thr - 6, thr, slope)) * info["wall"], 0, 1)
     nt = G["talusReachCells"][1] if cell <= 10 else (2 if cell <= 100 else G["talusReachCells"][0])
     dil = ndimage.maximum_filter(rock, 2 * nt + 1)
     rh = ndimage.uniform_filter(h * rock, 2 * nt + 1) / np.maximum(ndimage.uniform_filter(rock, 2 * nt + 1), 1e-6)
     talus = np.clip(dil - rock, 0, 1) * (h <= rh)
-    talus = np.clip(talus + 0.5 * ss(0.6 * thr, thr, slope) * (1 - rock) * rockw, 0, 1) * (1 - sand) * (1 - salt)
+    talus = np.clip(talus + 0.5 * ss(0.6 * thr, thr, slope) * (1 - rock) * (rn + gn), 0, 1) * (1 - sand) * (1 - salt)
     a = G["channelKm2"]["fine" if fine else "coarse"] * 1e6
-    la = np.log10(np.maximum(Aa, 1))
-    chanf = ss(math.log10(a), math.log10(a) + 1, la) * np.clip(20.0 * (np.maximum(Aa, 1) / 1e6) ** 0.4 / cell, 0.15, 1)
+    la = info["la"]
+    chanf = ss(math.log10(a), math.log10(a) + 1, la) * np.clip(20.0 * (10 ** la / 1e6) ** 0.4 / cell, 0.15, 1)
     flat = 1 - ss(2, 8, slope)
-    deposit = np.clip(np.maximum(np.maximum(chanf * flat, info["fan"]), info["wadi"]), 0, 1) * (1 - salt) * (1 - rock)
-    fresh = np.clip(info["thread"] + 0.5 * chanf * ss(math.log10(a) + 1, math.log10(a) + 2, la), 0, 1) * (1 - salt) * (1 - 0.6 * sand) * (1 - rock)
+    deposit = np.clip(np.maximum(np.maximum(chanf * flat * (soft + fz * (rn + gn)), info["fan"]), info["wadi"]), 0, 1) * (1 - salt) * (1 - rock)
+    fresh = np.clip(info["thread"] + 0.5 * info["wadi"] * ss(math.log10(a) + 1, math.log10(a) + 2, la), 0, 1) * (1 - salt) * (1 - 0.6 * sand) * (1 - rock)
     silt = np.clip(info["margin"] + 0.4 * deposit * flat, 0, 1) * (1 - sand) * (1 - salt)
     free = (1 - rock) * (1 - sand) * (1 - salt)
     pg = np.clip(m[..., 3], 0, 1)
-    gravel = np.clip(free * np.clip(0.3 + 0.4 * pg + 0.3 * (w[..., FLATS] + info["floorzone"]) - 0.3 * deposit, 0, 1)
+    floorz = info["floorzone"]
+    gravel = np.clip(free * np.clip(0.3 + 0.4 * pg + 0.3 * (w[..., FLATS] + floorz) - 0.3 * deposit, 0, 1)
                      + info["interdune"] * A_["erg"]["numbers"]["interdune"]["gravel"], 0, 1)
-    pavement = np.clip(free * flat * (1 - chanf) * (1 - talus) * np.clip(0.2 + 0.4 * pg + 0.3 * w[..., FLATS] + 0.3 * info["floorzone"], 0, 1)
+    pavement = np.clip(free * flat * (1 - chanf) * (1 - info["wadi"]) * (1 - talus) * np.clip(0.2 + 0.4 * pg + 0.3 * w[..., FLATS] + 0.3 * floorz, 0, 1)
                        + info["interdune"] * A_["erg"]["numbers"]["interdune"]["pavement"], 0, 1)
     vn = 0.5 + 0.5 * noise.fbm(d, R / max(40 * cell, 200.0), 2, seed + 99).reshape(h.shape)
     varnish = np.clip(pavement * (0.6 + 0.3 * vn) + 0.5 * rock * (1 - fresh), 0, 1)
@@ -990,24 +1606,47 @@ def load_recipe(path=None):
     return json.loads(Path(path or RECIPE).read_text(encoding="utf-8"))
 
 
-def make_window(lat, lon, size_km, cell, mp, recipe, seed=None):
+def make_window(lat, lon, size_km, cell, mp, recipe, seed=None, chart=None, at=(0.0, 0.0)):
+    """A window about (lat, lon) on its chart (chart_grid), made on the grid widened by the margin and cut back.
+    chart, at: put it instead on a given chart (backdrop.Chart), centred at x, z = at (metres east and north);
+    windows on one chart whose centres are whole cells apart share their samples."""
     R = recipe["body"]["radiusKm"] * 1000.0
     seed = recipe["map"]["seed"] if seed is None else seed
-    lv = recipe["areas"]["levels"]
-    coarse = None
-    if cell < lv["fineBelowM"]:
-        cc = lv["coarseCellM"]
-        csize = max(size_km * 1000.0 + 4000.0, lv["contextKm"] * 1000.0)
-        cch, cd, cx0 = chart_grid(lat, lon, math.ceil(csize / cc) * cc, cc, R)
-        log(f"coarse context {cd.shape[0]} x {cd.shape[1]} at {cc} m")
-        cres = generate(cd, cc, parent_at(cd, mp, recipe), areas_at(cd, mp, recipe), recipe, seed)
-        coarse = dict(chart=cch, x0=cx0, cell=cc, aux=cres["aux"])
-    chart, dirs, x0 = chart_grid(lat, lon, size_km * 1000.0, cell, R)
-    log(f"window {dirs.shape[0]} x {dirs.shape[1]} at {cell} m, {size_km} km, at {lat:.3f} {lon:.3f}")
-    parent = parent_at(dirs, mp, recipe)
-    areas = areas_at(dirs, mp, recipe)
-    res = generate(dirs, cell, parent, areas, recipe, seed, coarse=coarse)
-    res.update(chart=chart, x0=x0, areas=areas, parent=parent, lat=lat, lon=lon, radiusM=R)
+    m = recipe["areas"]["levels"]["marginCells"]
+    if chart is None:
+        chart, dirs, x0 = chart_grid(lat, lon, size_km * 1000.0, cell, R)
+        n, z0 = dirs.shape[0], x0
+    else:
+        n = int(round(size_km * 1000.0 / cell)) + 1
+        x0, z0 = at[0] - 0.5 * (n - 1) * cell, at[1] - 0.5 * (n - 1) * cell
+    X, Nn = np.meshgrid(x0 + (np.arange(n + 2 * m) - m) * cell, z0 + (np.arange(n + 2 * m) - m) * cell)
+    log(f"window {n} x {n} at {cell} m, {size_km} km, at {lat:.3f} {lon:.3f}")
+    res = window_at(chart.dirs(X, Nn), cell, mp, recipe, seed)
+    c = slice(m, m + n)
+    for k in ("height", "ground", "bed", "area", "slope", "areas", "masks"):
+        res[k] = res[k][c, c]
+    res["aux"] = {k: (v[c, c] if isinstance(v, np.ndarray) and v.ndim >= 2 else v) for k, v in res["aux"].items()}
+    res["drained"] = drain(res["height"].astype(np.float64), cell)[1]
+    res.update(chart=chart, x0=x0, z0=z0, parent=dict(masks=res["masks"], wind_step=mp.wind_step), lat=lat, lon=lon, radiusM=R)
+    return res
+
+
+def face_tile(face, ti, tj, mp, recipe, seed=None):
+    """One tile of the 250 m planet on the cube's own grid (L1's core cells), finished at its own cell."""
+    seed = recipe["map"]["seed"] if seed is None else seed
+    sp = recipe["areas"]["levels"]["tiles"]["L1"]
+    N, T = sp["faceN"], sp["tile"]
+    m = recipe["areas"]["levels"]["marginCells"]
+    idx = np.arange(ti * T - m, (ti + 1) * T + m)
+    jdx = np.arange(tj * T - m, (tj + 1) * T + m)
+    S, Tt = np.meshgrid(-1.0 + (2.0 * idx + 1.0) / N, -1.0 + (2.0 * jdx + 1.0) / N)
+    dirs = cube.dirs_of(face, S, Tt)
+    R = recipe["body"]["radiusKm"] * 1000.0
+    res = window_at(dirs, cell_of(dirs, R), mp, recipe, seed)
+    c = slice(m, m + T)
+    for k in ("height", "ground", "bed", "area", "slope", "areas", "masks"):
+        res[k] = res[k][c, c]
+    res["dirs"] = dirs[c, c]
     return res
 
 
@@ -1044,8 +1683,8 @@ def images(res, out, width=1000):
 def write_window(res, out):
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "window.npz", height=res["height"], ground=np.clip(np.round(res["ground"] * 255), 0, 255).astype(np.uint8),
-                        bed=res["bed"], area=res["area"], cell=res["cell"], x0=res["x0"], lat=res["lat"], lon=res["lon"],
-                        ground_names=np.array(GROUND), area_names=np.array(AREAS))
+                        bed=res["bed"], area=res["area"], cell=res["cell"], x0=res.get("x0", 0.0), z0=res.get("z0", res.get("x0", 0.0)), lat=res.get("lat", 0.0),
+                        lon=res.get("lon", 0.0), ground_names=np.array(GROUND), area_names=np.array(AREAS))
     images(res, out)
 
 
@@ -1074,13 +1713,14 @@ def write_tile(folder, fields, x0, z0, cell, tile_name, chart=None, areas=None):
 
 
 def tile_fields(res, recipe, seed):
-    """The full stack of a tile from a window: heights, the eleven masks, flow, bed, shelter, wind, block."""
+    """The full stack of a tile from a window: heights, the eleven masks, flow, bed, shelter, wind, block. Flow is
+    the level's drained area (log10 m2 from 2 to 8, as 0..1), the same in every window."""
     h, g, cell = res["height"].astype(np.float64), res["ground"], res["cell"]
     f = {"height": res["height"]}
     for i, name in enumerate(GROUND):
         f[name] = g[..., i]
-    la = np.log10(np.maximum(res["drained"], 1))
-    f["flow"] = (la - la.min()) / max(la.max() - la.min(), 1e-6)
+    la = res["aux"]["la"] if "la" in res["aux"] else np.log10(np.maximum(res["drained"], 1))
+    f["flow"] = np.clip((la - 2.0) / 6.0, 0, 1).astype(np.float32)
     f["bed"] = res["bed"].astype(np.float32)
     m, step = res["parent"]["masks"], res["parent"]["wind_step"]
     we = (m[..., 5] * 255 - 128) * step
@@ -1096,7 +1736,7 @@ def tile_fields(res, recipe, seed):
     block = np.zeros_like(h, np.float32)
     if cell <= 10:
         R = res["radiusM"]
-        dd = res["chart"].dirs(*np.meshgrid(res["x0"] + np.arange(h.shape[1]) * cell, res["x0"] + np.arange(h.shape[0]) * cell)).reshape(-1, 3)
+        dd = res["chart"].dirs(*np.meshgrid(res["x0"] + np.arange(h.shape[1]) * cell, res.get("z0", res["x0"]) + np.arange(h.shape[0]) * cell)).reshape(-1, 3)
         r1 = 0.5 + 0.5 * noise.fbm(dd, R / 6.0, 2, seed + 201).reshape(h.shape)
         r2 = 0.5 + 0.5 * noise.fbm(dd, R / 23.0, 2, seed + 203).reshape(h.shape)
         tal = g[..., GROUND.index("talus")]
@@ -1105,20 +1745,68 @@ def tile_fields(res, recipe, seed):
     return f
 
 
-def stats_of(res):
-    h, cell, g = res["height"], res["cell"], res["ground"]
+SLOPE_EDGES = [0, 5, 10, 20, 30, 45, 90]
+
+
+def measure(h, cell, ground, slope=None, drained=None):
+    """Relief, the slope histogram, drainage density (km of channel draining over 1 km2 at cells of 100 m or more,
+    0.05 km2 finer, a km2 of ground) and the masks' mean shares."""
+    h = np.asarray(h, np.float64)
+    if slope is None:
+        gy, gx = np.gradient(h, cell)
+        slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+    if drained is None:
+        drained = drain(h, cell)[1]
     p5, p95 = (float(v) for v in np.percentile(h, [5, 95]))
-    edges = [0, 5, 10, 20, 30, 45, 90]
-    hist, _ = np.histogram(res["slope"], bins=edges)
+    hist, _ = np.histogram(slope, bins=SLOPE_EDGES)
     thr = 1e6 if cell >= 100 else 0.05e6
-    km = (res["drained"] >= thr).sum() * cell / 1000.0
+    km = (drained >= thr).sum() * cell / 1000.0
     area_km2 = h.size * (cell / 1000.0) ** 2
-    return dict(cellM=cell, sizeKm=round((h.shape[0] - 1) * cell / 1000, 2), lat=round(res["lat"], 4), lon=round(res["lon"], 4),
-                reliefM=dict(p5=round(p5, 1), p95=round(p95, 1), range=round(p95 - p5, 1)),
-                slopeDeg={f"{a}-{b}": round(float(v) / h.size, 4) for a, b, v in zip(edges[:-1], edges[1:], hist)},
+    return dict(reliefM=dict(p5=round(p5, 1), p95=round(p95, 1), range=round(p95 - p5, 1)),
+                slopeDeg={f"{a}-{b}": round(float(v) / h.size, 4) for a, b, v in zip(SLOPE_EDGES[:-1], SLOPE_EDGES[1:], hist)},
                 drainageDensityKmPerKm2=round(km / area_km2, 3),
-                ground={name: round(float(g[..., i].mean()), 4) for i, name in enumerate(GROUND)},
-                areas={a: round(float(res["areas"][..., k].mean()), 4) for k, a in enumerate(AREAS)})
+                ground={name: round(float(ground[..., i].mean()), 4) for i, name in enumerate(GROUND)})
+
+
+def stats_of(res):
+    h, cell = res["height"], res["cell"]
+    st = dict(cellM=cell, sizeKm=round((h.shape[0] - 1) * cell / 1000, 2), lat=round(res["lat"], 4), lon=round(res["lon"], 4))
+    st.update(measure(h, cell, res["ground"], res["slope"], res["drained"]))
+    st["areas"] = {a: round(float(res["areas"][..., k].mean()), 4) for k, a in enumerate(AREAS)}
+    return st
+
+
+def region_reference(recipe, name):
+    """The land lane's heartland (land/region vNNN, 4 m) measured on the recipe's box for an area: what the 4 m
+    windows are held to."""
+    ref = recipe["areas"]["reference"]
+    box = ref["boxes"].get(name)
+    if box is None:
+        return None
+    D = MASTER / ref["region"]
+    meta = json.loads((D / "meta.json").read_text())
+    X0, Z0, core = meta["window"]["x0"], meta["window"]["z0"], meta["tiles"]["core"]
+    cell = meta["cell"]
+    x0, z0 = box
+    n = int(ref["sizeM"] / cell)
+    xs = x0 + np.arange(n) * cell
+    zs = z0 + np.arange(n) * cell
+    ti = ((xs - X0) // core).astype(int)
+    tk = ((zs - Z0) // core).astype(int)
+    names = GROUND + ["height"]
+    o = {k: np.zeros((n, n), np.float32) for k in names}
+    for a in np.unique(ti):
+        for b in np.unique(tk):
+            ci, rj = np.nonzero(ti == a)[0], np.nonzero(tk == b)[0]
+            lx = np.round((xs[ci] - (X0 + core * a)) / cell).astype(int)
+            row = int(round(core / cell)) - np.round((zs[rj] - (Z0 + core * b)) / cell).astype(int)
+            for k in names:
+                arr = np.load(D / "tiles" / f"t_{a}_{b}" / f"{k}.npy", mmap_mode="r")
+                o[k][np.ix_(rj, ci)] = np.asarray(arr)[np.ix_(row, lx)]
+    g = np.stack([o[k] for k in GROUND], -1)
+    st = dict(box=dict(x0=x0, z0=z0, sizeM=ref["sizeM"]), cellM=cell)
+    st.update(measure(o["height"], cell, g))
+    return st
 
 
 def centres(mp, recipe, lat0=33.6, lon0=8.0, N=1024):
@@ -1140,19 +1828,19 @@ def centres(mp, recipe, lat0=33.6, lon0=8.0, N=1024):
 
 
 def feature_centre(res, k, size_km):
-    """Where in a 250 m window a 4 km window best shows area k's landform: the nearest sample to the centre
-    that is well inside the area and shows it (walls for rock and ranges, the pan's edge for a chott, fans
-    and wadis for flats, sand for an erg)."""
+    """Where in a 250 m window a 4 km window best shows area k's landform: the nearest sample to the centre that is
+    well inside the area and shows it (walls for rock and ranges, the pan's edge for a chott, fans and wadis for
+    flats, sand for an erg)."""
     g, w = res["ground"], res["areas"][..., k]
     gi = {n: g[..., i] for i, n in enumerate(GROUND)}
     if k in ROCK or k == RANGES:
-        score = ndimage.uniform_filter(gi["rock"] + gi["ledge"], 9) > 0.15
+        score = ndimage.uniform_filter(gi["rock"] + gi["ledge"] + gi["talus"], 9) > 0.15
     elif k == CHOTT:
         salt = gi["salt"] > 0.5
         dist = ndimage.distance_transform_edt(salt) * res["cell"]
         score = salt & (dist > 600) & (dist < 1500)
     elif k == FLATS:
-        score = ndimage.uniform_filter(gi["deposit"], 5) > 0.3
+        score = ndimage.uniform_filter(gi["deposit"], 5) > 0.15
     else:
         score = gi["sand"] > 0.5
     n = w.shape[0]
@@ -1165,22 +1853,28 @@ def feature_centre(res, k, size_km):
     jj, ii = np.mgrid[0:n, 0:n]
     j, i = np.unravel_index(np.argmin(np.where(ok, np.hypot(jj - n / 2, ii - n / 2), np.inf)), ok.shape)
     x = res["x0"] + i * res["cell"]
-    lat, lon = cube.latlon_of_dirs(res["chart"].dirs(x, res["x0"] + j * res["cell"]))
+    lat, lon = cube.latlon_of_dirs(res["chart"].dirs(x, res.get("z0", res["x0"]) + j * res["cell"]))
     return float(lat), float(lon)
 
 
-def sheet(out, map_dir, recipe):
+def sheet(out, map_dir, recipe, only=None):
+    """Every area at 250 m (120 km) and at 4 m (4 km, where the 250 m window shows its landform), each window's
+    numbers beside the heartland's own on the area's reference box (stats.json), and the timings: a 4 m window
+    and a 250 m face tile from cold tiles."""
     from PIL import Image, ImageDraw
     out.mkdir(parents=True, exist_ok=True)
     mp = Map(map_dir)
     cs = centres(mp, recipe)
     log("centres:", {k: tuple(round(x, 3) for x in v) for k, v in cs.items()})
     stats = {}
+    refs = {}
     tile = 480
     lab = 22
-    img = Image.new("RGB", (4 * tile, len(AREAS) * (tile + lab)), (20, 20, 24))
+    rows = [a for a in AREAS if only is None or a in only]
+    img = Image.new("RGB", (4 * tile, len(rows) * (tile + lab)), (20, 20, 24))
     dr = ImageDraw.Draw(img)
-    for r, a in enumerate(AREAS):
+    for r, a in enumerate(rows):
+        k = AREAS.index(a)
         lat, lon, frac = cs[a]
         for c, (cell, size) in enumerate(((250.0, 120.0), (4.0, 4.0))):
             name = f"{a}-{int(cell)}m"
@@ -1199,9 +1893,31 @@ def sheet(out, map_dir, recipe):
                 img.paste(im, (x, y + lab))
                 dr.text((x + 4, y + 4), f"{a}  {int(cell)} m  {size:g} km  {png[:-4]}  {lat:.3f} {lon:.3f}", fill=(230, 230, 230))
             if c == 0:
-                lat, lon = feature_centre(res, r, 4.0)
+                lat, lon = feature_centre(res, k, 4.0)
+        for rname in recipe["areas"]["reference"]["forArea"].get(a, []):
+            if rname not in refs:
+                refs[rname] = region_reference(recipe, rname)
+        stats[f"{a}-4m"]["region"] = {rname: refs[rname] for rname in recipe["areas"]["reference"]["forArea"].get(a, [])}
     img.save(out / "sheet.png")
-    (out / "stats.json").write_text(json.dumps(dict(centres=cs, windows=stats, seconds=round(time.time() - T0, 1)), indent=1), encoding="utf-8")
+    timing = {}
+    if only is None or "jundland" in only:
+        clear_tiles()
+        t = time.time()
+        make_window(cs["jundland"][0], cs["jundland"][1], 4.0, 4.0, mp, recipe)
+        timing["window4kmAt4mColdS"] = round(time.time() - t, 1)
+        t = time.time()
+        make_window(cs["jundland"][0] + 0.01, cs["jundland"][1], 4.0, 4.0, mp, recipe)
+        timing["window4kmAt4mWarmS"] = round(time.time() - t, 1)
+        clear_tiles()
+        f, s_, t_ = cube.face_of(cube.dir_of_latlon(cs["jundland"][0], cs["jundland"][1]))
+        sp = recipe["areas"]["levels"]["tiles"]["L1"]
+        ti, tj = int((s_ + 1) * 0.5 * sp["faceN"]) // sp["tile"], int((t_ + 1) * 0.5 * sp["faceN"]) // sp["tile"]
+        t = time.time()
+        face_tile(int(f), ti, tj, mp, recipe)
+        timing["faceTile250mColdS"] = round(time.time() - t, 1)
+        timing["faceTileKm"] = round(sp["tile"] * 250.8 / 1000, 1)
+    (out / "stats.json").write_text(json.dumps(dict(centres=cs, windows=stats, timing=timing, seconds=round(time.time() - T0, 1)), indent=1),
+                                    encoding="utf-8")
     log("sheet written")
 
 
@@ -1217,16 +1933,31 @@ def main():
     w.add_argument("--map", default="planet/map/v002")
     w.add_argument("--recipe", default=str(RECIPE))
     w.add_argument("--tile-folder")
+    ft = sub.add_parser("facetile")
+    ft.add_argument("--face", type=int, required=True)
+    ft.add_argument("--ti", type=int, required=True)
+    ft.add_argument("--tj", type=int, required=True)
+    ft.add_argument("--out", required=True)
+    ft.add_argument("--map", default="planet/map/v002")
+    ft.add_argument("--recipe", default=str(RECIPE))
     s = sub.add_parser("sheet")
     s.add_argument("--out", required=True)
     s.add_argument("--map", default="planet/map/v002")
     s.add_argument("--recipe", default=str(RECIPE))
+    s.add_argument("--only", help="comma-separated areas")
     a = ap.parse_args()
     recipe = load_recipe(a.recipe)
     if a.cmd == "sheet":
-        sheet(Path(a.out), a.map, recipe)
+        sheet(Path(a.out), a.map, recipe, a.only.split(",") if a.only else None)
         return
     mp = Map(a.map)
+    if a.cmd == "facetile":
+        t = time.time()
+        res = face_tile(a.face, a.ti, a.tj, mp, recipe)
+        res.update(lat=0.0, lon=0.0, x0=0.0)
+        write_window(res, Path(a.out))
+        log(f"face tile in {time.time() - t:.1f} s")
+        return
     res = make_window(a.lat, a.lon, a.size_km, a.cell, mp, recipe)
     write_window(res, Path(a.out))
     st = stats_of(res)
@@ -1235,7 +1966,7 @@ def main():
         seed = recipe["map"]["seed"]
         f = tile_fields(res, recipe, seed)
         chart = dict(lat=a.lat, lon=a.lon, radiusM=res["radiusM"], map="azimuthal equidistant about the window centre, x east, z north")
-        write_tile(a.tile_folder, f, res["x0"], res["x0"], res["cell"], Path(a.tile_folder).name, chart=chart, areas=st["areas"])
+        write_tile(a.tile_folder, f, res["x0"], res["z0"], res["cell"], Path(a.tile_folder).name, chart=chart, areas=st["areas"])
         log(f"tile folder written: {a.tile_folder}")
     log("done")
 
