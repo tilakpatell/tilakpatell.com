@@ -23,15 +23,20 @@ X0, X1, Z0, Z1 = -7.0, 7.0, -4.0, 4.0
 NX = int(round((X1 - X0) / PX)) + 1                            # 2801
 NZ = int(round((Z1 - Z0) / PX)) + 1                            # 1601
 
-BANDS = [("sand", -6.0, -3.0), ("mud", -3.0, 0.0), ("gravel", 0.0, 3.0), ("hardpan", 3.0, 6.0)]
+BAND_W = 2.4                                                   # four bands from x = -6, each 2.4 m: the walker (-6..+3.9 m) crosses all
+BANDS = [("sand", -6.0, -6.0 + BAND_W), ("mud", -6.0 + BAND_W, -6.0 + 2 * BAND_W), ("gravel", -6.0 + 2 * BAND_W, -6.0 + 3 * BAND_W),
+         ("hardpan", -6.0 + 3 * BAND_W, -6.0 + 4 * BAND_W)]   # sand beyond them
 BLEND = 0.4                                                    # soft blend width between bands (metres)
 RIPPLE_WAVELENGTH = 0.08
 RIPPLE_AMPLITUDE = 0.003                                       # 6 mm crest to trough
-EDGE_FADE = 0.4                                                # ripples fade to flat over this at the strip's border
+OUTER_BLEND = 1.0                                              # the bands blend to sand over 1 m outside the strip
+RING = (-16.0, 16.0, -12.0, 12.0)                              # the rippled sand ring round the strip (x0, x1, z0, z1)
+RING_PX = 0.02
+RING_FADE = 1.0                                                # ripples fade to flat over the last metre of the ring
 
 # surfaces/surfaces.usda looks used for the bands (mud = the sand look, albedo x 0.55, roughness 0.35)
 LOOK_OF_BAND = {"sand": "wash_sand_rippled", "gravel": "desert_pavement_fine", "hardpan": "desert_pavement"}
-MUD_ALBEDO, MUD_ROUGHNESS = 0.55, 0.35
+MUD_ALBEDO, MUD_ROUGHNESS, MUD_COAT = 0.45, 0.25, 0.35
 WET_ALBEDO, DISTURBED_LIGHTEN = 0.7, 0.08
 
 # mesh tiers: (|z| from, |z| to, step in nodes of PX)

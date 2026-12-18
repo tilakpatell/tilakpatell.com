@@ -70,6 +70,7 @@ class Writer:
         elif scale != 1.0:
             p.AddScaleOp().Set(Gf.Vec3f(scale, scale, scale))
         p.GetPrim().GetReferences().AddReference(ptr.replace('\\', '/'))
+        return p.GetPrim()
 
     def mesh(self, tag, P, faces, st, mat):
         m = UsdGeom.Mesh.Define(self.st, self.name(tag))
