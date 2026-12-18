@@ -176,6 +176,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   return {
     update,
     applyAir() {},
+    // the heat shimmer over the ground, by how hot the setting's ground is: noon's sun-baked, the morning's warming, none at sunset
+    shimmer: { noon: 1, morning: 0.35, sunset: 0 }[name],
     setGround(fn) {
       groundHeight = fn
     },
