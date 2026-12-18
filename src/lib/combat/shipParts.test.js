@@ -84,8 +84,8 @@ describe('shipParts', () => {
     expect(partAt('xwing', [0.42, 0.039, 0.1]).id).toBe('gun-upper-port');
     expect(partAt('xwing', [0, -0.07, 0.4]).id).toBe('body');
     expect(materialAt('xwing', [0, 0.04, 0])).toBe('glass');
-    expect(partAt('moncal', [0, 0, 0])).toBe(null);
-    expect(materialAt('moncal', [0, 0, 0])).toBe(null);
+    expect(partAt('executor', [0, 0, 0])).toBe(null);
+    expect(materialAt('executor', [0, 0, 0])).toBe(null);
   });
 
   it('gives every breakable part a root, a seam, a mass share and a collider, and lists what a break exposes', () => {

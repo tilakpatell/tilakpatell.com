@@ -24,6 +24,7 @@ const LANE = {
   destroyer: 'the Star Destroyer',
   worlds: 'the world’s own lane (none on #3001)',
   stations: 'space stations',
+  characters: 'characters and models',
 };
 
 // the ships: every file named for a row of src/data/hulls.js, wherever the fleet loads hulls from, fitted to that row
@@ -94,6 +95,7 @@ export const DECLARED = [
   { match: 'models/galaxy/surface/', is: 'catalogued', unit: 1, lane: LANE.worlds, why: 'no catalogue row: galaxy/surface/catalog/' },
   ...surface,
   { match: 'models/universe/home/', is: 'furnishing', unit: 1, lane: LANE.worlds, why: 'universe/places/homeDress.js draws it as made, in metres' },
+  { match: 'models/imperial/turrets/', is: 'machine', range: [24, 40], axis: 'long', unit: 1, lane: LANE.destroyer, why: 'the Destroyer’s gun house in metres (scripts/capital-house-metres.mjs): the house 26 m on its longer side, its barrels ahead of it; lib/three/destroyerTurrets.js draws it as made' },
   { match: 'models/universe/home/folk/', is: 'person', unit: 1, range: [1.0, 2.2], lane: LANE.rigging, why: 'the home’s folk, some of them small: drawn as made' },
   { match: 'models/universe/aboard/', is: 'furnishing', unit: 1, lane: LANE.worlds },
   { match: 'models/albuquerque/world/', is: 'building', unit: 1, range: [0.3, 150], axis: 'max', lane: LANE.worlds },
@@ -103,6 +105,7 @@ export const DECLARED = [
   { match: 'models/dickansh/lod/diya.glb', is: 'handheld', unit: 1.6, lane: LANE.worlds, why: 'dickansh/gateway.js: × 1.6' },
   { match: 'models/dickansh/tiffin/', is: 'prop', unit: 1, range: [0.03, 4], lane: LANE.worlds, why: 'the kitchen’s things, in metres' },
   { match: 'models/galaxy/bf2017/', is: 'skip', why: 'Battlefront: the game’s own metres, drawn as they are (its own lanes)' },
+  { match: 'characters/library/', is: 'person', unit: 1, lane: LANE.characters, why: 'the soldiers’ library (docs/assets/characters.md): kept on the private bucket, copied to characters/library/ in a checkout (ignored) to be checked, drawn as made, in metres' },
 
   // ── fitted to a stated size ──
   { match: 'models/galaxy/troops/', is: 'person', fit: 1.83, lane: LANE.rigging, why: 'deathstar/inside/scene/figures.js' },
@@ -135,3 +138,15 @@ export const DECLARED = [
   // ── the space stations' own ──
   ...STATIONS_ROWS,
 ];
+
+// Openings built in code, not files: a hall's opening taller than the door class (rule.mjs, 1.9 to 3.5 m), declared
+// with the reason, until the one-scale lane takes a class for them (#3001, 7798838898). Ruled by the space stations'
+// manager, 2026-12-17 (#3001, 7800031859): the owner's own, the openings of public halls, not doors a person opens;
+// the tallest body that walks the station is 2.95 m. Metres, his frame (home/station/experience/plan.js's SHELLS).
+export const OPENINGS = Object.freeze([
+  { station: 'experience', where: 'bay → lobby', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'lobby → nave', w: 4, h: 3.6, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → rotunda', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → instrument room', w: 4, h: 3.8, is: 'opening', why: 'the owner’s, a hall’s opening' },
+  { station: 'experience', where: 'nave → screen room', w: 5, h: 4.2, is: 'opening', why: 'the owner’s, a hall’s opening' },
+]);

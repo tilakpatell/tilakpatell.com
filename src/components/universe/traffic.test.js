@@ -606,7 +606,10 @@ describe('its big ships as solids', () => {
 // system's edge with it (layout.js's HOME_OUT, 1.39): the same first ships,
 // further out again, the later ones drawn as the longer lanes free them; and
 // 2026-12-15, when every hull took its true length (src/data/hulls.js): the
-// same kinds in the same order, flying wedges spaced by their new sizes
+// same kinds in the same order, flying wedges spaced by their new sizes; and
+// 2026-12-17, when every everyday ship took one flight model (lib/flight/npcFlight.js):
+// the same ships at the same times, each lead where it has flown to, its lane
+// walked by its length, not by the curve's parameter
 const CORE = new URL('./fixtures/traffic-core.json', import.meta.url);
 const CORE_SEEDS = [11, 23, 37];
 const home = PLACES.find((p) => p.id === 'home');

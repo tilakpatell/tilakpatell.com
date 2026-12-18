@@ -1,0 +1,3057 @@
+{
+ "all": {
+  "chroma": {
+   "n": 60,
+   "mean": 11.881,
+   "sd": 8.156,
+   "min": 0.008,
+   "max": 34.66,
+   "p50": 10.02,
+   "p90": 23.826
+  },
+  "saturation": {
+   "n": 60,
+   "mean": 0.247,
+   "sd": 0.167,
+   "min": 0,
+   "max": 0.811,
+   "p50": 0.232,
+   "p90": 0.499
+  },
+  "L": {
+   "n": 60,
+   "mean": 50.129,
+   "sd": 12.073,
+   "min": 26.731,
+   "max": 74.069,
+   "p50": 48.437,
+   "p90": 66.793
+  },
+  "a": {
+   "n": 60,
+   "mean": 1.161,
+   "sd": 4.519,
+   "min": -9.468,
+   "max": 18.108,
+   "p50": 0.47,
+   "p90": 5.693
+  },
+  "b": {
+   "n": 60,
+   "mean": 0.638,
+   "sd": 11.705,
+   "min": -22.776,
+   "max": 31.178,
+   "p50": -0.66,
+   "p90": 17.624
+  },
+  "aerial": {
+   "n": 26,
+   "mean": 1.007,
+   "sd": 0.734,
+   "min": 0.12,
+   "max": 3.073,
+   "p50": 0.776,
+   "p90": 1.864
+  },
+  "repetition": {
+   "n": 60,
+   "mean": 0.147,
+   "sd": 0.182,
+   "min": 0,
+   "max": 0.825,
+   "p50": 0.074,
+   "p90": 0.437
+  },
+  "line": {
+   "n": 60,
+   "mean": 0.232,
+   "sd": 0.247,
+   "min": 0.03,
+   "max": 0.862,
+   "p50": 0.103,
+   "p90": 0.719
+  },
+  "axial": {
+   "n": 60,
+   "mean": 0.109,
+   "sd": 0.094,
+   "min": 0.04,
+   "max": 0.663,
+   "p50": 0.075,
+   "p90": 0.165
+  },
+  "banding": {
+   "n": 60,
+   "mean": 2.904,
+   "sd": 4.224,
+   "min": 0,
+   "max": 19.375,
+   "p50": 0.561,
+   "p90": 9.162
+  }
+ },
+ "airAndGround": {
+  "chroma": {
+   "n": 47,
+   "mean": 11.65,
+   "sd": 7.892,
+   "min": 0.008,
+   "max": 33.315,
+   "p50": 9.267,
+   "p90": 22.406
+  },
+  "saturation": {
+   "n": 47,
+   "mean": 0.239,
+   "sd": 0.169,
+   "min": 0,
+   "max": 0.811,
+   "p50": 0.217,
+   "p90": 0.455
+  },
+  "L": {
+   "n": 47,
+   "mean": 51.241,
+   "sd": 12.667,
+   "min": 26.731,
+   "max": 74.069,
+   "p50": 50.807,
+   "p90": 68.404
+  },
+  "a": {
+   "n": 47,
+   "mean": 0.716,
+   "sd": 4.366,
+   "min": -9.468,
+   "max": 18.108,
+   "p50": 0.19,
+   "p90": 5.362
+  },
+  "b": {
+   "n": 47,
+   "mean": -0.183,
+   "sd": 11.135,
+   "min": -22.776,
+   "max": 31.178,
+   "p50": -0.916,
+   "p90": 14.815
+  },
+  "aerial": {
+   "n": 19,
+   "mean": 1.066,
+   "sd": 0.847,
+   "min": 0.12,
+   "max": 3.073,
+   "p50": 0.776,
+   "p90": 2.348
+  },
+  "repetition": {
+   "n": 47,
+   "mean": 0.146,
+   "sd": 0.185,
+   "min": 0.039,
+   "max": 0.825,
+   "p50": 0.077,
+   "p90": 0.376
+  },
+  "line": {
+   "n": 47,
+   "mean": 0.271,
+   "sd": 0.262,
+   "min": 0.042,
+   "max": 0.862,
+   "p50": 0.134,
+   "p90": 0.764
+  },
+  "axial": {
+   "n": 47,
+   "mean": 0.115,
+   "sd": 0.102,
+   "min": 0.056,
+   "max": 0.663,
+   "p50": 0.08,
+   "p90": 0.165
+  },
+  "banding": {
+   "n": 47,
+   "mean": 3.648,
+   "sd": 4.495,
+   "min": 0,
+   "max": 19.375,
+   "p50": 1.414,
+   "p90": 10.503
+  }
+ },
+ "each": [
+  {
+   "id": "as17-148-22727",
+   "types": [
+    "temperate",
+    "ocean",
+    "forest",
+    "jungle",
+    "grassland",
+    "desert"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 52377,
+     "L": 54.384,
+     "a": 1.63,
+     "b": -11.431,
+     "chroma": 13.265,
+     "chroma90": 26.992,
+     "saturation": 0.312
+    },
+    "clipping": {
+     "white": 0.002,
+     "black": 0.642
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.316,
+     "lag": [
+      -12,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 137689,
+     "line": 0.06,
+     "axial": 0.067
+    },
+    "banding": {
+     "perThousand": 0.025,
+     "smooth": 280866
+    },
+    "holes": {
+     "holes": 0.003,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "as17-148-22742",
+   "types": [
+    "temperate",
+    "ocean",
+    "forest",
+    "jungle",
+    "grassland",
+    "desert"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 8699,
+     "L": 53.24,
+     "a": -1.897,
+     "b": -8.232,
+     "chroma": 9.307,
+     "chroma90": 17.37,
+     "saturation": 0.242
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.936
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0,
+     "lag": null
+    },
+    "straight": {
+     "edges": 23133,
+     "line": 0.03,
+     "axial": 0.067
+    },
+    "banding": {
+     "perThousand": 0.011,
+     "smooth": 468229
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e002131",
+   "types": [
+    "temperate",
+    "ocean",
+    "forest",
+    "jungle",
+    "grassland"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97723,
+     "L": 34.368,
+     "a": 2.661,
+     "b": -5.616,
+     "chroma": 11.113,
+     "chroma90": 19.853,
+     "saturation": 0.316
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.331
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 0.755,
+     "blueShift": -2.456
+    },
+    "repetition": {
+     "peak": 0.068,
+     "lag": [
+      -36,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 163026,
+     "line": 0.064,
+     "axial": 0.066
+    },
+    "banding": {
+     "perThousand": 0.123,
+     "smooth": 138326
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e002130",
+   "types": [
+    "temperate",
+    "ocean",
+    "forest",
+    "jungle",
+    "grassland"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 95785,
+     "L": 39.118,
+     "a": 2.345,
+     "b": -4.334,
+     "chroma": 10.02,
+     "chroma90": 18.4,
+     "saturation": 0.282
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.33
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 1.015,
+     "blueShift": -10.87
+    },
+    "repetition": {
+     "peak": 0.05,
+     "lag": [
+      -10,
+      -8
+     ]
+    },
+    "straight": {
+     "edges": 175508,
+     "line": 0.063,
+     "axial": 0.068
+    },
+    "banding": {
+     "perThousand": 0.177,
+     "smooth": 135937
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001016",
+   "types": [
+    "temperate",
+    "ocean",
+    "forest",
+    "jungle",
+    "grassland",
+    "desert"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 31272,
+     "L": 45.413,
+     "a": 2.826,
+     "b": -14.333,
+     "chroma": 16.288,
+     "chroma90": 29.572,
+     "saturation": 0.335
+    },
+    "clipping": {
+     "white": 0.002,
+     "black": 0.617
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 0.621,
+     "blueShift": -1.405
+    },
+    "repetition": {
+     "peak": 0.038,
+     "lag": [
+      -37,
+      -14
+     ]
+    },
+    "straight": {
+     "edges": 64724,
+     "line": 0.058,
+     "axial": 0.068
+    },
+    "banding": {
+     "perThousand": 0.035,
+     "smooth": 113382
+    },
+    "holes": {
+     "holes": 0.002,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e000585",
+   "types": [
+    "temperate",
+    "desert",
+    "mountain"
+   ],
+   "view": "high",
+   "time": "night",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 69308,
+     "L": 29.304,
+     "a": -0.521,
+     "b": -3.346,
+     "chroma": 6.202,
+     "chroma90": 11.203,
+     "saturation": 0.188
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.138
+    },
+    "aerial": {
+     "horizonRow": 80,
+     "contrastRatio": 1.433,
+     "blueShift": 8.552
+    },
+    "repetition": {
+     "peak": 0.105,
+     "lag": [
+      -19,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 35009,
+     "line": 0.205,
+     "axial": 0.106
+    },
+    "banding": {
+     "perThousand": 0.607,
+     "smooth": 46164
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss023e057948",
+   "types": [
+    "temperate",
+    "ocean"
+   ],
+   "view": "high",
+   "time": "dusk",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 46350,
+     "L": 26.731,
+     "a": 3.923,
+     "b": -5.308,
+     "chroma": 25.22,
+     "chroma90": 48.805,
+     "saturation": 0.811
+    },
+    "clipping": {
+     "white": 0.036,
+     "black": 0.38
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.825,
+     "lag": [
+      -12,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 29605,
+     "line": 0.823,
+     "axial": 0.136
+    },
+    "banding": {
+     "perThousand": 3.546,
+     "smooth": 109689
+    },
+    "holes": {
+     "holes": 0.006,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss007e10974",
+   "types": [
+    "temperate",
+    "ocean"
+   ],
+   "view": "high",
+   "time": "dusk",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 76150,
+     "L": 38.905,
+     "a": 7.514,
+     "b": -21.575,
+     "chroma": 29.76,
+     "chroma90": 42.881,
+     "saturation": 0.598
+    },
+    "clipping": {
+     "white": 0.023,
+     "black": 0.207
+    },
+    "aerial": {
+     "horizonRow": 64,
+     "contrastRatio": 0.12,
+     "blueShift": 64.081
+    },
+    "repetition": {
+     "peak": 0.81,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 8006,
+     "line": 0.862,
+     "axial": 0.663
+    },
+    "banding": {
+     "perThousand": 14.211,
+     "smooth": 69453
+    },
+    "holes": {
+     "holes": 0.004,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss037e026714",
+   "types": [
+    "temperate",
+    "ocean",
+    "mountain"
+   ],
+   "view": "high",
+   "time": "dusk",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 77472,
+     "L": 29.567,
+     "a": -1.873,
+     "b": -11.896,
+     "chroma": 12.202,
+     "chroma90": 16.632,
+     "saturation": 0.413
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.188
+    },
+    "aerial": {
+     "horizonRow": 64,
+     "contrastRatio": 2.815,
+     "blueShift": -12.365
+    },
+    "repetition": {
+     "peak": 0.094,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 28383,
+     "line": 0.062,
+     "axial": 0.056
+    },
+    "banding": {
+     "perThousand": 1.191,
+     "smooth": 85633
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001861",
+   "types": [
+    "barren"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Moon",
+   "m": {
+    "colour": {
+     "n": 101909,
+     "L": 58.857,
+     "a": 2.167,
+     "b": 2.266,
+     "chroma": 3.407,
+     "chroma90": 5.316,
+     "saturation": 0.069
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.304
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 0.901,
+     "blueShift": -2.498
+    },
+    "repetition": {
+     "peak": 0.055,
+     "lag": [
+      -7,
+      22
+     ]
+    },
+    "straight": {
+     "edges": 112442,
+     "line": 0.052,
+     "axial": 0.071
+    },
+    "banding": {
+     "perThousand": 0.041,
+     "smooth": 123164
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001895",
+   "types": [
+    "barren"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Moon",
+   "m": {
+    "colour": {
+     "n": 51875,
+     "L": 59.496,
+     "a": 2.114,
+     "b": 2.494,
+     "chroma": 3.578,
+     "chroma90": 5.158,
+     "saturation": 0.072
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.332
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 0.97,
+     "blueShift": -3.082
+    },
+    "repetition": {
+     "peak": 0.05,
+     "lag": [
+      18,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 57624,
+     "line": 0.065,
+     "axial": 0.075
+    },
+    "banding": {
+     "perThousand": 0.028,
+     "smooth": 72179
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001863",
+   "types": [
+    "barren"
+   ],
+   "view": "orbit",
+   "time": "dusk",
+   "body": "Moon",
+   "m": {
+    "colour": {
+     "n": 47048,
+     "L": 40.829,
+     "a": 1.384,
+     "b": 1.179,
+     "chroma": 2.453,
+     "chroma90": 4.324,
+     "saturation": 0.112
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.509
+    },
+    "aerial": {
+     "horizonRow": 144,
+     "contrastRatio": 0.737,
+     "blueShift": 0.711
+    },
+    "repetition": {
+     "peak": 0.039,
+     "lag": [
+      -7,
+      -10
+     ]
+    },
+    "straight": {
+     "edges": 65328,
+     "line": 0.062,
+     "axial": 0.074
+    },
+    "banding": {
+     "perThousand": 0.561,
+     "smooth": 187288
+    },
+    "holes": {
+     "holes": 0.002,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA00407",
+   "types": [
+    "desert",
+    "barren"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Mars",
+   "m": {
+    "colour": {
+     "n": 116709,
+     "L": 44.24,
+     "a": 16.416,
+     "b": 30.46,
+     "chroma": 34.66,
+     "chroma90": 53.718,
+     "saturation": 0.604
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.204
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.095,
+     "lag": [
+      -21,
+      -5
+     ]
+    },
+    "straight": {
+     "edges": 77461,
+     "line": 0.066,
+     "axial": 0.067
+    },
+    "banding": {
+     "perThousand": 0.132,
+     "smooth": 106424
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA02000",
+   "types": [
+    "desert"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Mars",
+   "m": {
+    "colour": {
+     "n": 71023,
+     "L": 44.535,
+     "a": 7.988,
+     "b": 23.901,
+     "chroma": 25.229,
+     "chroma90": 36.597,
+     "saturation": 0.504
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.513
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.098,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 2391,
+     "line": 0.037,
+     "axial": 0.114
+    },
+    "banding": {
+     "perThousand": 0.283,
+     "smooth": 265073
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA02873",
+   "types": [
+    "gas giant"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Jupiter",
+   "m": {
+    "colour": {
+     "n": 32391,
+     "L": 46.169,
+     "a": 1.455,
+     "b": 1.224,
+     "chroma": 4.937,
+     "chroma90": 10.079,
+     "saturation": 0.114
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.603
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 0.935,
+     "blueShift": -1.218
+    },
+    "repetition": {
+     "peak": 0.153,
+     "lag": [
+      12,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 11991,
+     "line": 0.088,
+     "axial": 0.113
+    },
+    "banding": {
+     "perThousand": 0.08,
+     "smooth": 125014
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA04866",
+   "types": [
+    "gas giant"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Jupiter",
+   "m": {
+    "colour": {
+     "n": 63195,
+     "L": 43.679,
+     "a": 2.588,
+     "b": 6.468,
+     "chroma": 7.967,
+     "chroma90": 16.274,
+     "saturation": 0.187
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.439
+    },
+    "aerial": {
+     "horizonRow": 64,
+     "contrastRatio": 0.749,
+     "blueShift": -5.727
+    },
+    "repetition": {
+     "peak": 0.249,
+     "lag": [
+      -12,
+      -6
+     ]
+    },
+    "straight": {
+     "edges": 13268,
+     "line": 0.076,
+     "axial": 0.08
+    },
+    "banding": {
+     "perThousand": 0.23,
+     "smooth": 147968
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA25016",
+   "types": [
+    "gas giant"
+   ],
+   "view": "high",
+   "time": "dusk",
+   "body": "Jupiter",
+   "m": {
+    "colour": {
+     "n": 18478,
+     "L": 29.604,
+     "a": -1.661,
+     "b": -0.592,
+     "chroma": 2.64,
+     "chroma90": 4.528,
+     "saturation": 0.103
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.623
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.096,
+     "lag": [
+      -24,
+      -4
+     ]
+    },
+    "straight": {
+     "edges": 1858,
+     "line": 0.057,
+     "axial": 0.068
+    },
+    "banding": {
+     "perThousand": 0.305,
+     "smooth": 108070
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA14922",
+   "types": [
+    "gas giant"
+   ],
+   "view": "orbit",
+   "time": "noon",
+   "body": "Saturn",
+   "m": {
+    "colour": {
+     "n": 43087,
+     "L": 48.437,
+     "a": -3.583,
+     "b": 17.728,
+     "chroma": 19.264,
+     "chroma90": 38.219,
+     "saturation": 0.302
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.67
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.507,
+     "lag": [
+      -12,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 15733,
+     "line": 0.404,
+     "axial": 0.04
+    },
+    "banding": {
+     "perThousand": 0.223,
+     "smooth": 291519
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA11613",
+   "types": [
+    "gas giant"
+   ],
+   "view": "orbit",
+   "time": "dusk",
+   "body": "Saturn",
+   "m": {
+    "colour": {
+     "n": 39472,
+     "L": 30.336,
+     "a": 0.47,
+     "b": 11.569,
+     "chroma": 11.747,
+     "chroma90": 26.005,
+     "saturation": 0.342
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.663
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.501,
+     "lag": [
+      -9,
+      -8
+     ]
+    },
+    "straight": {
+     "edges": 10596,
+     "line": 0.183,
+     "axial": 0.257
+    },
+    "banding": {
+     "perThousand": 1.062,
+     "smooth": 223130
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA12513",
+   "types": [
+    "gas giant"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Saturn",
+   "m": {
+    "colour": {
+     "n": 56960,
+     "L": 43.818,
+     "a": -1.692,
+     "b": 16.034,
+     "chroma": 16.317,
+     "chroma90": 32.008,
+     "saturation": 0.279
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.323
+    },
+    "aerial": {
+     "horizonRow": 48,
+     "contrastRatio": 0.762,
+     "blueShift": -6.231
+    },
+    "repetition": {
+     "peak": 0.624,
+     "lag": [
+      -11,
+      -6
+     ]
+    },
+    "straight": {
+     "edges": 6947,
+     "line": 0.463,
+     "axial": 0.428
+    },
+    "banding": {
+     "perThousand": 0.672,
+     "smooth": 117609
+    },
+    "holes": {
+     "holes": 0.002,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA17175",
+   "types": [
+    "gas giant"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Saturn",
+   "m": {
+    "colour": {
+     "n": 49742,
+     "L": 37.388,
+     "a": -3.25,
+     "b": 11.707,
+     "chroma": 12.463,
+     "chroma90": 22.851,
+     "saturation": 0.259
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.616
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.437,
+     "lag": [
+      -16,
+      -8
+     ]
+    },
+    "straight": {
+     "edges": 6718,
+     "line": 0.228,
+     "axial": 0.227
+    },
+    "banding": {
+     "perThousand": 3.904,
+     "smooth": 218213
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss074e0492148",
+   "types": [
+    "jungle",
+    "forest"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98302,
+     "L": 33.397,
+     "a": -0.03,
+     "b": -17.149,
+     "chroma": 17.305,
+     "chroma90": 21.037,
+     "saturation": 0.455
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.086,
+     "lag": [
+      -18,
+      -11
+     ]
+    },
+    "straight": {
+     "edges": 66000,
+     "line": 0.064,
+     "axial": 0.076
+    },
+    "banding": {
+     "perThousand": 1.008,
+     "smooth": 49610
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss009e15488",
+   "types": [
+    "jungle",
+    "forest",
+    "temperate"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97123,
+     "L": 40.658,
+     "a": 2.557,
+     "b": 2.505,
+     "chroma": 7.221,
+     "chroma90": 15.317,
+     "saturation": 0.162
+    },
+    "clipping": {
+     "white": 0.013,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.06,
+     "lag": [
+      -8,
+      -18
+     ]
+    },
+    "straight": {
+     "edges": 168909,
+     "line": 0.06,
+     "axial": 0.067
+    },
+    "banding": {
+     "perThousand": 0.449,
+     "smooth": 26713
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001532",
+   "types": [
+    "forest",
+    "temperate",
+    "grassland"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 112508,
+     "L": 43.283,
+     "a": -5.415,
+     "b": -0.916,
+     "chroma": 11.495,
+     "chroma90": 18.518,
+     "saturation": 0.304
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.077,
+     "lag": [
+      12,
+      -5
+     ]
+    },
+    "straight": {
+     "edges": 168061,
+     "line": 0.066,
+     "axial": 0.07
+    },
+    "banding": {
+     "perThousand": 0,
+     "smooth": 24691
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss074e0623368",
+   "types": [
+    "grassland",
+    "temperate"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98304,
+     "L": 48.306,
+     "a": 2.301,
+     "b": -4.674,
+     "chroma": 5.696,
+     "chroma90": 8.306,
+     "saturation": 0.091
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.071,
+     "lag": [
+      -31,
+      -18
+     ]
+    },
+    "straight": {
+     "edges": 61267,
+     "line": 0.047,
+     "axial": 0.069
+    },
+    "banding": {
+     "perThousand": 0.238,
+     "smooth": 46261
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss022e005258",
+   "types": [
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98518,
+     "L": 68.968,
+     "a": 9.172,
+     "b": 18.169,
+     "chroma": 20.384,
+     "chroma90": 23.483,
+     "saturation": 0.308
+    },
+    "clipping": {
+     "white": 0.024,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.059,
+     "lag": [
+      -9,
+      8
+     ]
+    },
+    "straight": {
+     "edges": 70457,
+     "line": 0.678,
+     "axial": 0.063
+    },
+    "banding": {
+     "perThousand": 0,
+     "smooth": 31056
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss005e11189",
+   "types": [
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98161,
+     "L": 55.724,
+     "a": -1.097,
+     "b": 14.815,
+     "chroma": 15.417,
+     "chroma90": 19.147,
+     "saturation": 0.246
+    },
+    "clipping": {
+     "white": 0.024,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.188,
+     "lag": [
+      -4,
+      12
+     ]
+    },
+    "straight": {
+     "edges": 35754,
+     "line": 0.784,
+     "axial": 0.104
+    },
+    "banding": {
+     "perThousand": 0.474,
+     "smooth": 67448
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "sts031-151-164",
+   "types": [
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 115413,
+     "L": 40.135,
+     "a": 0.835,
+     "b": -0.66,
+     "chroma": 8.674,
+     "chroma90": 17.231,
+     "saturation": 0.232
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.052,
+     "lag": [
+      -24,
+      -7
+     ]
+    },
+    "straight": {
+     "edges": 56075,
+     "line": 0.042,
+     "axial": 0.075
+    },
+    "banding": {
+     "perThousand": 0.516,
+     "smooth": 50435
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss073e0511487",
+   "types": [
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 82752,
+     "L": 57.073,
+     "a": 18.108,
+     "b": 12.133,
+     "chroma": 22.406,
+     "chroma90": 31.313,
+     "saturation": 0.33
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.048,
+     "lag": [
+      -7,
+      -13
+     ]
+    },
+    "straight": {
+     "edges": 81412,
+     "line": 0.068,
+     "axial": 0.073
+    },
+    "banding": {
+     "perThousand": 0.188,
+     "smooth": 26645
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss067e033271",
+   "types": [
+    "desert",
+    "ocean"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 80908,
+     "L": 45.102,
+     "a": -2.242,
+     "b": -10.915,
+     "chroma": 12.123,
+     "chroma90": 23.556,
+     "saturation": 0.301
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.159
+    },
+    "aerial": {
+     "horizonRow": 80,
+     "contrastRatio": 3.073,
+     "blueShift": 48.608
+    },
+    "repetition": {
+     "peak": 0.058,
+     "lag": [
+      34,
+      -10
+     ]
+    },
+    "straight": {
+     "edges": 23084,
+     "line": 0.461,
+     "axial": 0.226
+    },
+    "banding": {
+     "perThousand": 3.213,
+     "smooth": 109543
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss067e187073",
+   "types": [
+    "desert",
+    "ocean"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98304,
+     "L": 42.659,
+     "a": 2.403,
+     "b": -1.01,
+     "chroma": 6.068,
+     "chroma90": 10.091,
+     "saturation": 0.149
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.074,
+     "lag": [
+      -19,
+      -9
+     ]
+    },
+    "straight": {
+     "edges": 63966,
+     "line": 0.077,
+     "axial": 0.06
+    },
+    "banding": {
+     "perThousand": 2.404,
+     "smooth": 37847
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "sts054-152-189",
+   "types": [
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 115002,
+     "L": 58.2,
+     "a": 6.59,
+     "b": 13.11,
+     "chroma": 16.444,
+     "chroma90": 35.566,
+     "saturation": 0.252
+    },
+    "clipping": {
+     "white": 0.003,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.044,
+     "lag": [
+      15,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 132579,
+     "line": 0.064,
+     "axial": 0.064
+    },
+    "banding": {
+     "perThousand": 0.206,
+     "smooth": 33910
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss024e014071",
+   "types": [
+    "desert",
+    "barren"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 92662,
+     "L": 57.323,
+     "a": 0.769,
+     "b": -3.393,
+     "chroma": 6.589,
+     "chroma90": 13.2,
+     "saturation": 0.134
+    },
+    "clipping": {
+     "white": 0.023,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 0.776,
+     "blueShift": 39.089
+    },
+    "repetition": {
+     "peak": 0.088,
+     "lag": [
+      -20,
+      -3
+     ]
+    },
+    "straight": {
+     "edges": 98201,
+     "line": 0.764,
+     "axial": 0.133
+    },
+    "banding": {
+     "perThousand": 2.874,
+     "smooth": 51502
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss008e13304",
+   "types": [
+    "mountain",
+    "ice"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97533,
+     "L": 36.466,
+     "a": 5.693,
+     "b": -20.023,
+     "chroma": 21.21,
+     "chroma90": 37.533,
+     "saturation": 0.455
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.065,
+     "lag": [
+      -59,
+      -5
+     ]
+    },
+    "straight": {
+     "edges": 178667,
+     "line": 0.083,
+     "axial": 0.072
+    },
+    "banding": {
+     "perThousand": 0.119,
+     "smooth": 25248
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss027e005274",
+   "types": [
+    "mountain"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98186,
+     "L": 42.162,
+     "a": 0.444,
+     "b": 0.436,
+     "chroma": 1.552,
+     "chroma90": 2.926,
+     "saturation": 0.039
+    },
+    "clipping": {
+     "white": 0.023,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.067,
+     "lag": [
+      36,
+      -15
+     ]
+    },
+    "straight": {
+     "edges": 36564,
+     "line": 0.823,
+     "axial": 0.117
+    },
+    "banding": {
+     "perThousand": 1.731,
+     "smooth": 62969
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss068e044249",
+   "types": [
+    "tundra",
+    "ice"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98304,
+     "L": 74.069,
+     "a": -0.027,
+     "b": -2.011,
+     "chroma": 4.194,
+     "chroma90": 9.918,
+     "saturation": 0.072
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.064,
+     "lag": [
+      -11,
+      -15
+     ]
+    },
+    "straight": {
+     "edges": 213971,
+     "line": 0.076,
+     "axial": 0.072
+    },
+    "banding": {
+     "perThousand": 0.503,
+     "smooth": 13903
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss023e032396",
+   "types": [
+    "ocean",
+    "ice"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98571,
+     "L": 68.404,
+     "a": -1.336,
+     "b": -1.675,
+     "chroma": 5.924,
+     "chroma90": 11.631,
+     "saturation": 0.102
+    },
+    "clipping": {
+     "white": 0.025,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.071,
+     "lag": [
+      -11,
+      -7
+     ]
+    },
+    "straight": {
+     "edges": 49274,
+     "line": 0.776,
+     "axial": 0.118
+    },
+    "banding": {
+     "perThousand": 6.135,
+     "smooth": 62433
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss034e048455",
+   "types": [
+    "ocean",
+    "desert"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98065,
+     "L": 63.712,
+     "a": 0.018,
+     "b": -6.28,
+     "chroma": 16.616,
+     "chroma90": 25.452,
+     "saturation": 0.332
+    },
+    "clipping": {
+     "white": 0.088,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 48,
+     "contrastRatio": 0.852,
+     "blueShift": 102.117
+    },
+    "repetition": {
+     "peak": 0.376,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 39373,
+     "line": 0.158,
+     "axial": 0.165
+    },
+    "banding": {
+     "perThousand": 10.503,
+     "smooth": 64840
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "iss028e009979",
+   "types": [
+    "ocean",
+    "temperate"
+   ],
+   "view": "high",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 96235,
+     "L": 56.978,
+     "a": -0.339,
+     "b": -8.449,
+     "chroma": 9.267,
+     "chroma90": 17.94,
+     "saturation": 0.203
+    },
+    "clipping": {
+     "white": 0.002,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.074,
+     "lag": [
+      -24,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 105876,
+     "line": 0.329,
+     "axial": 0.069
+    },
+    "banding": {
+     "perThousand": 1.414,
+     "smooth": 43127
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001773",
+   "types": [
+    "ice",
+    "mountain"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 96476,
+     "L": 74.064,
+     "a": -0.216,
+     "b": -4.941,
+     "chroma": 7.242,
+     "chroma90": 22.163,
+     "saturation": 0.121
+    },
+    "clipping": {
+     "white": 0.01,
+     "black": 0.004
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.04,
+     "lag": [
+      31,
+      -16
+     ]
+    },
+    "straight": {
+     "edges": 113535,
+     "line": 0.105,
+     "axial": 0.067
+    },
+    "banding": {
+     "perThousand": 9.162,
+     "smooth": 37548
+    },
+    "holes": {
+     "holes": 0.005,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001754",
+   "types": [
+    "ice"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 96722,
+     "L": 66.793,
+     "a": -0.075,
+     "b": 0.236,
+     "chroma": 5.593,
+     "chroma90": 10.514,
+     "saturation": 0.096
+    },
+    "clipping": {
+     "white": 0.002,
+     "black": 0.004
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 0.791,
+     "blueShift": -11.844
+    },
+    "repetition": {
+     "peak": 0.039,
+     "lag": [
+      -6,
+      -12
+     ]
+    },
+    "straight": {
+     "edges": 244782,
+     "line": 0.123,
+     "axial": 0.073
+    },
+    "banding": {
+     "perThousand": 6.125,
+     "smooth": 12408
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001755",
+   "types": [
+    "ice",
+    "mountain"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98304,
+     "L": 61.382,
+     "a": -0.001,
+     "b": -0.017,
+     "chroma": 5.337,
+     "chroma90": 9.07,
+     "saturation": 0.095
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 96,
+     "contrastRatio": 1.061,
+     "blueShift": 21.237
+    },
+    "repetition": {
+     "peak": 0.117,
+     "lag": [
+      -18,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 106247,
+     "line": 0.091,
+     "axial": 0.077
+    },
+    "banding": {
+     "perThousand": 19.375,
+     "smooth": 39020
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001776",
+   "types": [
+    "ice",
+    "mountain"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98304,
+     "L": 59.429,
+     "a": 0.378,
+     "b": -0.488,
+     "chroma": 4.946,
+     "chroma90": 10.245,
+     "saturation": 0.09
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.093,
+     "lag": [
+      -14,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 131939,
+     "line": 0.062,
+     "axial": 0.071
+    },
+    "banding": {
+     "perThousand": 10.562,
+     "smooth": 38724
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001908",
+   "types": [
+    "ice",
+    "mountain",
+    "tundra"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 109976,
+     "L": 62.498,
+     "a": 0.466,
+     "b": -4.774,
+     "chroma": 12.686,
+     "chroma90": 23.815,
+     "saturation": 0.227
+    },
+    "clipping": {
+     "white": 0.014,
+     "black": 0.002
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 0.507,
+     "blueShift": 0.055
+    },
+    "repetition": {
+     "peak": 0.06,
+     "lag": [
+      -37,
+      -25
+     ]
+    },
+    "straight": {
+     "edges": 225865,
+     "line": 0.097,
+     "axial": 0.066
+    },
+    "banding": {
+     "perThousand": 0.097,
+     "smooth": 20542
+    },
+    "holes": {
+     "holes": 0.001,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e000909",
+   "types": [
+    "ice",
+    "ocean"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 110592,
+     "L": 45.893,
+     "a": 0.733,
+     "b": -22.776,
+     "chroma": 23.826,
+     "chroma90": 32.211,
+     "saturation": 0.549
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 128,
+     "contrastRatio": 1.864,
+     "blueShift": -8.403
+    },
+    "repetition": {
+     "peak": 0.053,
+     "lag": [
+      16,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 41836,
+     "line": 0.337,
+     "axial": 0.212
+    },
+    "banding": {
+     "perThousand": 8.303,
+     "smooth": 73592
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001605",
+   "types": [
+    "ice"
+   ],
+   "view": "low",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 69872,
+     "L": 74.037,
+     "a": -2.711,
+     "b": -12.018,
+     "chroma": 12.411,
+     "chroma90": 29.636,
+     "saturation": 0.217
+    },
+    "clipping": {
+     "white": 0.003,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.093,
+     "lag": [
+      12,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 70782,
+     "line": 0.121,
+     "axial": 0.08
+    },
+    "banding": {
+     "perThousand": 0.549,
+     "smooth": 30991
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "GSFC_20171208_Archive_e001294",
+   "types": [
+    "ice"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97459,
+     "L": 72.917,
+     "a": 2.352,
+     "b": -17.363,
+     "chroma": 18.172,
+     "chroma90": 45.583,
+     "saturation": 0.25
+    },
+    "clipping": {
+     "white": 0.004,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.101,
+     "lag": [
+      -15,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 47078,
+     "line": 0.242,
+     "axial": 0.137
+    },
+    "banding": {
+     "perThousand": 6.091,
+     "smooth": 67968
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "AFRC2016-0054-110",
+   "types": [
+    "jungle",
+    "forest"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 55699,
+     "L": 50.807,
+     "a": -6.122,
+     "b": 6.79,
+     "chroma": 13.949,
+     "chroma90": 27.944,
+     "saturation": 0.242
+    },
+    "clipping": {
+     "white": 0.035,
+     "black": 0.004
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.042,
+     "lag": [
+      -30,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 172515,
+     "line": 0.091,
+     "axial": 0.07
+    },
+    "banding": {
+     "perThousand": 0,
+     "smooth": 3509
+    },
+    "holes": {
+     "holes": 0.003,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "AFRC2016-0054-086",
+   "types": [
+    "jungle",
+    "forest"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97870,
+     "L": 48.163,
+     "a": -9.468,
+     "b": 31.178,
+     "chroma": 33.315,
+     "chroma90": 57.898,
+     "saturation": 0.558
+    },
+    "clipping": {
+     "white": 0.012,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.054,
+     "lag": [
+      -18,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 270190,
+     "line": 0.103,
+     "axial": 0.072
+    },
+    "banding": {
+     "perThousand": 0,
+     "smooth": 9130
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "AFRC2016-0054-072",
+   "types": [
+    "jungle",
+    "forest"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 97551,
+     "L": 43.267,
+     "a": -9.133,
+     "b": 23.25,
+     "chroma": 25.376,
+     "chroma90": 40.635,
+     "saturation": 0.499
+    },
+    "clipping": {
+     "white": 0.016,
+     "black": 0
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.084,
+     "lag": [
+      0,
+      -15
+     ]
+    },
+    "straight": {
+     "edges": 274029,
+     "line": 0.101,
+     "axial": 0.069
+    },
+    "banding": {
+     "perThousand": 0.177,
+     "smooth": 5649
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2024e055261",
+   "types": [
+    "volcanic",
+    "barren",
+    "tundra"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98268,
+     "L": 42.455,
+     "a": 0.518,
+     "b": 1.279,
+     "chroma": 2.999,
+     "chroma90": 3.878,
+     "saturation": 0.083
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 64,
+     "contrastRatio": 0.348,
+     "blueShift": 8.841
+    },
+    "repetition": {
+     "peak": 0.045,
+     "lag": [
+      -39,
+      -14
+     ]
+    },
+    "straight": {
+     "edges": 146417,
+     "line": 0.184,
+     "axial": 0.081
+    },
+    "banding": {
+     "perThousand": 5.567,
+     "smooth": 27122
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2024e055233",
+   "types": [
+    "volcanic",
+    "barren"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98070,
+     "L": 53.817,
+     "a": 1.421,
+     "b": 1.347,
+     "chroma": 2.695,
+     "chroma90": 2.754,
+     "saturation": 0.064
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 128,
+     "contrastRatio": 0.732,
+     "blueShift": 0.452
+    },
+    "repetition": {
+     "peak": 0.055,
+     "lag": [
+      -10,
+      -51
+     ]
+    },
+    "straight": {
+     "edges": 48927,
+     "line": 0.345,
+     "axial": 0.106
+    },
+    "banding": {
+     "perThousand": 4.911,
+     "smooth": 32985
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2026e406058",
+   "types": [
+    "volcanic",
+    "barren",
+    "desert"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 87224,
+     "L": 49.277,
+     "a": 1.014,
+     "b": 1.261,
+     "chroma": 2.45,
+     "chroma90": 4.013,
+     "saturation": 0.065
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.001
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 0.36,
+     "blueShift": 9.616
+    },
+    "repetition": {
+     "peak": 0.057,
+     "lag": [
+      16,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 135924,
+     "line": 0.228,
+     "axial": 0.084
+    },
+    "banding": {
+     "perThousand": 11.865,
+     "smooth": 20734
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2026e405382",
+   "types": [
+    "volcanic",
+    "barren",
+    "tundra"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98018,
+     "L": 50.777,
+     "a": 0.19,
+     "b": -2.186,
+     "chroma": 4.14,
+     "chroma90": 7.584,
+     "saturation": 0.081
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.001
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.091,
+     "lag": [
+      -15,
+      -2
+     ]
+    },
+    "straight": {
+     "edges": 116023,
+     "line": 0.719,
+     "axial": 0.128
+    },
+    "banding": {
+     "perThousand": 7.873,
+     "smooth": 43188
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2023e041422",
+   "types": [
+    "mountain",
+    "volcanic",
+    "tundra"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 89037,
+     "L": 58.55,
+     "a": 0.149,
+     "b": -2.069,
+     "chroma": 5.438,
+     "chroma90": 11.106,
+     "saturation": 0.099
+    },
+    "clipping": {
+     "white": 0.106,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 0.342,
+     "blueShift": 26.471
+    },
+    "repetition": {
+     "peak": 0.077,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 175245,
+     "line": 0.134,
+     "axial": 0.08
+    },
+    "banding": {
+     "perThousand": 3.082,
+     "smooth": 23683
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "ARC-2007-ACD07-0170-005",
+   "types": [
+    "barren",
+    "tundra",
+    "desert"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98640,
+     "L": 52.017,
+     "a": 0.933,
+     "b": 2.103,
+     "chroma": 4.827,
+     "chroma90": 7.358,
+     "saturation": 0.101
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 16,
+     "contrastRatio": 1.186,
+     "blueShift": 12.149
+    },
+    "repetition": {
+     "peak": 0.039,
+     "lag": [
+      -15,
+      17
+     ]
+    },
+    "straight": {
+     "edges": 143621,
+     "line": 0.125,
+     "axial": 0.079
+    },
+    "banding": {
+     "perThousand": 5.008,
+     "smooth": 20569
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "ARC-2007-ACD07-0170-004",
+   "types": [
+    "barren",
+    "tundra",
+    "desert"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Earth",
+   "m": {
+    "colour": {
+     "n": 98423,
+     "L": 52.305,
+     "a": 0.011,
+     "b": -1.052,
+     "chroma": 13.729,
+     "chroma90": 21.446,
+     "saturation": 0.275
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0
+    },
+    "aerial": {
+     "horizonRow": 80,
+     "contrastRatio": 0.133,
+     "blueShift": 89.62
+    },
+    "repetition": {
+     "peak": 0.119,
+     "lag": [
+      -12,
+      0
+     ]
+    },
+    "straight": {
+     "edges": 99347,
+     "line": 0.325,
+     "axial": 0.105
+    },
+    "banding": {
+     "perThousand": 12.193,
+     "smooth": 40106
+    },
+    "holes": {
+     "holes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "jsc2011e118360",
+   "types": [
+    "barren"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Moon",
+   "m": {
+    "colour": {
+     "n": 44021,
+     "L": 66.462,
+     "a": 0.004,
+     "b": -0.007,
+     "chroma": 0.008,
+     "chroma90": 0.009,
+     "saturation": 0
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.229
+    },
+    "aerial": {
+     "horizonRow": 32,
+     "contrastRatio": 2.348,
+     "blueShift": 0
+    },
+    "repetition": {
+     "peak": 0.084,
+     "lag": [
+      -12,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 80644,
+     "line": 0.146,
+     "axial": 0.095
+    },
+    "banding": {
+     "perThousand": 0.277,
+     "smooth": 50601
+    },
+    "holes": {
+     "holes": 0.005,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA16700",
+   "types": [
+    "desert",
+    "barren"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Mars",
+   "m": {
+    "colour": {
+     "n": 15588,
+     "L": 55.489,
+     "a": 5.362,
+     "b": 17.624,
+     "chroma": 18.517,
+     "chroma90": 23.627,
+     "saturation": 0.347
+    },
+    "clipping": {
+     "white": 0,
+     "black": 0.125
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.218,
+     "lag": [
+      10,
+      -8
+     ]
+    },
+    "straight": {
+     "edges": 45322,
+     "line": 0.64,
+     "axial": 0.127
+    },
+    "banding": {
+     "perThousand": 1.136,
+     "smooth": 4403
+    },
+    "holes": {
+     "holes": 0.016,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "id": "PIA26012",
+   "types": [
+    "desert",
+    "barren"
+   ],
+   "view": "foot",
+   "time": "noon",
+   "body": "Mars",
+   "m": {
+    "colour": {
+     "n": 27412,
+     "L": 56.296,
+     "a": 4.432,
+     "b": -1.471,
+     "chroma": 8.56,
+     "chroma90": 13.886,
+     "saturation": 0.162
+    },
+    "clipping": {
+     "white": 0.001,
+     "black": 0.331
+    },
+    "aerial": null,
+    "repetition": {
+     "peak": 0.452,
+     "lag": [
+      12,
+      -1
+     ]
+    },
+    "straight": {
+     "edges": 56083,
+     "line": 0.207,
+     "axial": 0.089
+    },
+    "banding": {
+     "perThousand": 2.441,
+     "smooth": 14338
+    },
+    "holes": {
+     "holes": 0.012,
+     "errors": 0
+    }
+   }
+  }
+ ]
+}

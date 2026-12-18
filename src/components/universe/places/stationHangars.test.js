@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createHull } from '../../../lib/three/hull/build';
+import { MOUTH } from '../../../data/stationSizes';
 import { HANGARS, hangarBay } from './stationHangars';
-import { TILE } from './stationLook';
-import { PLANS, buildStation, planMouth } from './stationPlans';
+import { PLANS, PLAN_UNIT, TILE, buildStation, planMouth } from './stationPlans';
 
 const OPTS = { w: 20, hgt: 9, depth: 24, wall: 3 };
+// (a hangar in a station's hull: metres, its shell in a plan's units)
 const built = (kind, detail = 1) => {
   const h = createHull({ detail, texel: 1 / TILE, seed: 'hangar' });
-  const mouth = hangarBay(h, kind, OPTS);
+  h.metric = true;
+  let mouth = null;
+  h.at([0, 0, 0], null, (q) => (mouth = hangarBay(q, kind, OPTS)), PLAN_UNIT);
   return { mouth, ...h.done() };
 };
 
@@ -47,16 +50,19 @@ describe('each station kind has a hangar of its own', () => {
     }
   });
 
-  it('stays in the shell’s box: nothing reaches past its sides, only the hood and the door’s drum out over the mouth', () => {
+  it('stays in the shell’s box and its approach: its fit-out is inside the shell, the hood within the approach’s reach', () => {
     for (const kind of kinds) {
       const { bounds } = built(kind);
-      expect(bounds.max[0], kind).toBeLessThanOrEqual(bare.bounds.max[0] + 1e-6);
-      expect(bounds.min[0], kind).toBeGreaterThanOrEqual(bare.bounds.min[0] - 1e-6);
-      expect(bounds.min[1], kind).toBeGreaterThanOrEqual(bare.bounds.min[1] - 1e-6);
-      expect(bounds.min[2], kind).toBeGreaterThanOrEqual(bare.bounds.min[2] - 1e-6);
-      expect(bounds.max[2], kind).toBeLessThanOrEqual(4.5);
-      expect(bounds.max[1], kind).toBeLessThanOrEqual(8.7); // (the roller door's drum over the lintel)
+      for (let j = 0; j < 3; j++) {
+        expect(bounds.max[j], kind).toBeLessThanOrEqual(bare.bounds.max[j] + 1e-6);
+        expect(bounds.min[j], kind).toBeGreaterThanOrEqual(bare.bounds.min[j] - 1e-6);
+      }
     }
+  });
+
+  it('opens a true freighter’s mouth, the stations’ table’s, on the table’s hangar', () => {
+    expect(bare.mouth.r).toBeCloseTo(MOUTH.freighter.width / 2, 9);
+    expect(bare.mouth.face).toEqual([0, 0, 1]);
   });
 
   it('leaves every planned station whole: a mouth, and its plan in the hero budget', () => {

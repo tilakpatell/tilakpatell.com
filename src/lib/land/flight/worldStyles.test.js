@@ -92,7 +92,8 @@ describe('the Rick and Morty style', () => {
       // (the default scans, tinted to the world's mineral: the style brings no flat textures of its own)
       expect(m.layers).toEqual([]);
     }
-    expect(n).toBeGreaterThanOrEqual(4);
+    // (three: Pluto, Gear World and the Purge Planet; Gazorpazorp is layered by cause as Astra's deserts are, 2026-12-16)
+    expect(n).toBeGreaterThanOrEqual(3);
     expect(checkRules([{ layer: 'sand', slope: [0, 0.2] }])).toEqual(['the last rule must hold everywhere (a layer and nothing else)']);
     expect(checkRules([{ layer: 'lava' }])[0]).toMatch(/not one of Astra's roles/);
     expect(checkRules([{ layer: 'rock', region: 'dunesea' }, { layer: 'sand' }])[0]).toMatch(/reads "region"/);

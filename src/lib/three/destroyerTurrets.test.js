@@ -128,6 +128,46 @@ describe('the hull’s eight heavy turrets', () => {
     expect(muzzleOf(m, 0).z - a.z).toBeCloseTo(TURRET.recoil, 6);
     expect(muzzleOf(new THREE.Group(), 0)).toBeNull();
   });
+  it('takes the mouths the file names (Muzzle_0 …) over the grid laid on the barrels’ box', () => {
+    const file = gun();
+    const barrels = file.getObjectByName('Barrels');
+    // eight named mouths in the barrels' own frame, given out of order: they are taken by their numbers
+    const named = Array.from({ length: 8 }, (_, i) => [((i % 4) - 1.5) * 0.1, i < 4 ? 0.06 : -0.06, -0.3]);
+    for (const i of [3, 0, 7, 1, 2, 6, 4, 5]) {
+      const m = new THREE.Object3D();
+      m.name = `Muzzle_${i}`;
+      m.position.fromArray(named[i]);
+      barrels.add(m);
+    }
+    const root = hull();
+    mountTurrets(root, file);
+    const m = turretAt(root, 'port-1');
+    const at = (i) => new THREE.Vector3().fromArray(named[i]).add(barrels.position);
+    expect(m.userData.gun.mouth.map((v) => v.toArray().map((x) => Math.round(x * 1e6) / 1e6))).toEqual(named.map((_, i) => at(i).toArray().map((x) => Math.round(x * 1e6) / 1e6)));
+    // and a bolt leaves the named mouth, wherever the gun is laid
+    const k = TURRET.span / 1.4;
+    const [hx, hy, hz] = HARDPOINTS['port-1'];
+    const a = muzzleOf(m, 5);
+    expect(a.x).toBeCloseTo(hx + at(5).x * k, 6);
+    expect(a.y).toBeCloseTo(hy + at(5).y * k, 6);
+    expect(a.z).toBeCloseTo(hz + at(5).z * k, 6);
+  });
+  it('mounts the served house as a file in metres that names its parts and eight mouths', async () => {
+    const { readGltf, boundsOf } = await import('../../../scripts/scale/glb.mjs');
+    for (const level of ['ultra', 'low']) {
+      const file = `public${turretFile(level)}`;
+      const json = readGltf(file);
+      const names = json.nodes.map((n) => n.name);
+      for (const part of ['Turret', 'House', 'Barrels']) expect(names, file).toContain(part);
+      expect(names.filter((n) => /^Muzzle_\d$/.test(n)).sort(), file).toEqual(Array.from({ length: 8 }, (_, i) => `Muzzle_${i}`));
+      // (no node scaled: the file is in metres with its transforms applied)
+      expect(json.nodes.every((n) => !n.scale || n.scale.every((x) => x === 1)), file).toBe(true);
+      // the house and its barrels ahead of it: a little over 26 m long with them, under the 30 m drum across
+      const [x, , z] = boundsOf(json).size;
+      expect(x, file).toBeLessThan(TURRET.span);
+      expect(z, file).toBeGreaterThan(TURRET.span);
+    }
+  });
   it('tables the hull’s own eight heavy batteries for the capital rules: each at its turret, over its own beam', () => {
     expect(HEAVY_BATTERIES).toHaveLength(8);
     for (const b of HEAVY_BATTERIES) {
@@ -147,14 +187,14 @@ describe('the hull’s eight heavy turrets', () => {
       const f = new URL(`../../../public${turretFile(level)}`, import.meta.url);
       expect(existsSync(f), turretFile(level)).toBe(true);
       expect(statSync(f).size).toBeLessThan(most);
-      // the file's own top node: a House and its Barrels, the pitch axis as `pitchAt` (never `pivot`, which the shared
-      // loader takes for its own use and moves the parts by)
+      // the file's own top node: its Turret with a House and its Barrels and their eight mouths, the pitch axis as
+      // `pitchAt` (never `pivot`, which the shared loader takes for its own use and moves the parts by)
       const bytes = readFileSync(f);
       const json = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
       const top = json.nodes.find((n) => n.name === 'Imperial turbolaser');
       expect(top.extras.pitchAt).toHaveLength(3);
       expect(top.extras.pivot).toBeUndefined();
-      expect(json.nodes.map((n) => n.name).sort()).toEqual(['Barrels', 'House', 'Imperial turbolaser']);
+      expect(json.nodes.map((n) => n.name).sort()).toEqual(['Barrels', 'House', 'Imperial turbolaser', ...Array.from({ length: 8 }, (_, i) => `Muzzle_${i}`), 'Turret']);
     }
   });
   it('leaves the hull as it was when the file will not load', async () => {

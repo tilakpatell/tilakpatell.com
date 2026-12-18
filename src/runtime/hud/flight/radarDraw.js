@@ -21,7 +21,11 @@
 // It's drawn ~20 times a second, so what doesn't change is worked out once
 // per canvas: its size (again when it's resized or the pixel ratio changes),
 // its font, its face and the range's text (again when <html>'s attributes
-// change: a theme, a mode, a skin).
+// change: a theme, a mode, a skin). Nothing a draw does asks the page to work
+// out its style or layout (the HUD's cost, combat UI): the size is read where
+// the canvas is told it was resized, when the layout is already clean, and the
+// context's font is set only when the look changes or a resize has cleared it,
+// since a canvas's font set in a frame resolves the page's style there and then.
 import { prefersReducedMotion } from '../../../lib/hooks';
 
 const INK = { hostile: '#ff5a4a', threat: '#ff3b2f', ally: '#6dff9a', neutral: '#c9d2dc', goal: '#ffd36a', pickup: '#6fe7ff' };
@@ -50,15 +54,21 @@ const lookOf = (canvas, dpr) => {
   let k = looks.get(canvas);
   if (!k) {
     watch();
-    k = { size: 0, dpr: 0, font: '', label: '', range: NaN, dirty: true, epoch: -1, ...LOOK };
+    // (its size read once here, the first draw, and after that only as it's told of a resize)
+    k = { size: canvas.clientWidth || 132, dpr: 0, font: '', fontSet: false, label: '', range: NaN, dirty: true, epoch: -1, ...LOOK };
     looks.set(canvas, k);
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => (k.dirty = true)).observe(canvas);
+    if (typeof ResizeObserver === 'function')
+      new ResizeObserver(() => {
+        k.size = canvas.clientWidth || 132;
+        k.dirty = true;
+      }).observe(canvas);
   }
   if (k.epoch !== epoch) {
     k.epoch = epoch;
     const cs = getComputedStyle(canvas);
     // (12 px: nothing a player reads is under 0.7 rem)
     k.font = `600 12px ${cs.fontFamily || 'monospace'}`;
+    k.fontSet = false;
     k.face = FACES[token(cs, '--radar-face', '')] ? token(cs, '--radar-face', '') : LOOK.face;
     k.ring = token(cs, '--radar-ring', LOOK.ring);
     k.wedge = token(cs, '--radar-wedge', LOOK.wedge);
@@ -70,11 +80,11 @@ const lookOf = (canvas, dpr) => {
   if (k.dirty || k.dpr !== dpr) {
     k.dirty = false;
     k.dpr = dpr;
-    k.size = canvas.clientWidth || 132;
     const px = Math.round(k.size * dpr);
     if (canvas.width !== px) {
       canvas.width = px;
       canvas.height = px;
+      k.fontSet = false; // (a canvas resized has its context's state cleared, the font with it)
     }
   }
   return k;
@@ -394,7 +404,10 @@ export function drawRadar(canvas, points, { range, dpr = 1, n = points.n ?? poin
   }
   g.globalAlpha = 1;
   g.fillStyle = look.ink;
-  g.font = look.font;
+  if (!look.fontSet) {
+    g.font = look.font;
+    look.fontSet = true;
+  }
   g.textAlign = 'center';
   if (look.range !== range) {
     look.range = range;

@@ -8,23 +8,44 @@
 // PLANS: { [model]: (hull) → { mouth, rocks } }, the model's names stationKit.js's ('st-own-mining'): the
 //   universe's own eight here, the weathered six (stationPlansWeathered.js) and the Curve's six (stationPlansCurve.js)
 // planned(model) → whether the model has a plan (one without wears its old model still)
-// buildStation(model, { detail }) → { slots, rocks, mouth, triangles, scale }
-//   in the frame the map draws a station in: centred on its box, its longest side 1.
+// PLAN_UNIT: the metres a plan's own unit is, the same for every plan and every size: a plan's massing (where
+//   each hab, drum, ring and truss stands, and how long it is) is written in it, and run in a frame that
+//   scale, so the hull's space is metres. A part that is true takes its sizes in metres (1 / hull.scale
+//   of the frame it is built in), and never grows with the station
+//   ([the decision](docs/decisions/2026-12-17-a-generated-station-is-planned-in-metres.md))
+// buildStation(model, { detail }) → { slots, rocks, mouth, lamps, triangles, scale, length }
+//   in metres, centred on its box: the map draws it at MAP_METRE a metre, whatever its row's size.
 //   slots: { [slot]: { position, normal, uv, color } } (lib/three/hull/build.js's);
 //   rocks: [{ at, r, seed }] (lib/three/stone.js's stone, r its radius: its lumps reach 1.37 of it);
-//   mouth: { at, face, r }, the hangar's; scale: the map's frame over the plan's own units. The frame
-//   is the whole plan's, whatever the detail, so every cut of a station lies in one place
+//   mouth: { at, face, r }, the hangar's; lamps: [{ at, r, color, blink }], each lamp's light (stationParts.js's
+//   glint: r its radius, metres); scale: metres a plan unit (PLAN_UNIT); length: its longest side,
+//   metres. The frame is the whole plan's, whatever the detail, so every cut of a station lies in one place
 // planMouth(model) → its mouth, worked out once from the plan's bounds, nothing made
-// TILE: how many of a station's own units one repeat of its plating covers
+// lengthOf(model) → its longest side in metres, the same way, or null without a plan
+// TILE: the metres one repeat of a station's plating covers
 
 import { createHull } from '../../../lib/three/hull/build';
 import { CURVE } from './stationPlansCurve';
 import { WEATHERED } from './stationPlansWeathered';
 import { WRECK_SHIPS } from './shipWrecks';
-import { LIGHT, PAINT, approach, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
+import { LIGHT, PAINT, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
 import { hangarBay } from './stationHangars';
 
-export const TILE = 26;
+export const PLAN_UNIT = 18;
+// (a repeat of the plating as it was drawn at a middling size, 468 m. Its sets hold three courses of plates a repeat
+// (docs/assets/space-hull.md), so true plates of 2.5 m would be a 7.5 m repeat: tried, they read as planking close
+// to and lost the hull's panels; held until the hull kit's 10 m platings land, docs/superpowers/left/space-exteriors/)
+export const TILE = 26 * PLAN_UNIT;
+
+// (a plan run in metres: its own units PLAN_UNIT each, its rocks with it)
+const run = (plan, hull) => {
+  hull.metric = true; // (its parts true: stationParts.js reads the frame's metres from it)
+  hull.lamps = []; // (and its lamps' light, each glint of stationParts.js's)
+  let out = null;
+  hull.at([0, 0, 0], null, (q) => (out = plan(q)), PLAN_UNIT);
+  const rocks = (out.rocks ?? []).map((r) => ({ at: r.at.map((v) => v * PLAN_UNIT), r: r.r * PLAN_UNIT, seed: r.seed }));
+  return { mouth: out.mouth ?? null, rocks, lamps: hull.lamps };
+};
 
 // The universe's own mining station: a hangar and its habs on legs driven into a rock, cargo
 // racked beside it, tanks and a pipe down to the diggings, floods on the rock.
@@ -33,8 +54,7 @@ function ownMining(h) {
   h.claim(rock.at, rock.r * 1.37);
   // the hangar, its mouth looking down +z
   let mouth = null;
-  h.at([0, 9, 20], null, (q) => (mouth = hangarBay(q, 'mining', { w: 20, hgt: 9, depth: 24, wall: 3 })));
-  h.at([0, 3.2, 20.5], null, (q) => approach(q, 17, 11));
+  h.at([0, 9, 20], null, (q) => (mouth = hangarBay(q, 'mining', { lamp: LIGHT.white, w: 20, hgt: 9, depth: 24, wall: 3 })));
   // radiators off the back of the command hab, one a side, canted
   h.at([10, 23.5, -6], [0.25, -0.5, 0], (q) => radiator(q, 15, 7));
   h.at([-16, 23.5, -6], [0.25, Math.PI + 0.5, 0], (q) => radiator(q, 13, 7));
@@ -110,8 +130,7 @@ function ownMilitary(h) {
   }
   // the hangar through the rim, its mouth out past it
   let mouth = null;
-  h.at([0, 0, 46], null, (q) => (mouth = hangarBay(q, 'military', { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.red })));
-  h.at([0, -5.8, 46.5], null, (q) => approach(q, 17, 9, { light: LIGHT.red }));
+  h.at([0, 0, 46], null, (q) => (mouth = hangarBay(q, 'military', { lamp: LIGHT.red, w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.red })));
   for (const s of [-1, 1]) {
     h.at([s * 12.6, 7.6, 45], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
     h.at([s * 38.6, 0, 0], [0, 0, -s * HALF], (q) => navLight(q, LIGHT.white));
@@ -144,10 +163,9 @@ function ownIndustry(h) {
   for (const z of [-3, 3]) h.at([17, -7, z], [0, 0, HALF], (q) => tank(q, 2.2, 11, { color: PAINT.bone }));
   // the hangar at the long drum's end, looking down −x
   let mouth = null;
-  h.at([-60, 0, 0], [0, -HALF, 0], (q) => (mouth = hangarBay(q, 'industry', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.bone, accent: PAINT.amber })));
-  h.at([-60.5, -5.8, 0], [0, -HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
+  h.at([-60, 0, 0], [0, -HALF, 0], (q) => (mouth = hangarBay(q, 'industry', { lamp: LIGHT.amber, w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.bone, accent: PAINT.amber })));
   h.at([-46, 8, 0], null, (q) => mast(q, 8, { r: 0.9 }));
-  h.at([26, 0, 0], [0, 0, -HALF], (q) => navLight(q, LIGHT.white, 0.5));
+  h.at([26, 0, 0], [0, 0, -HALF], (q) => navLight(q, LIGHT.white));
   for (const s of [-1, 1]) h.at([-59, 7.6, s * 12.6], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
   return { mouth };
 }
@@ -176,8 +194,7 @@ function ownFarming(h) {
     h.at([Math.sin(a) * 4.4, -17, -6 + Math.cos(a) * 4.4], null, (q) => tank(q, 2.4, 6, { color: PAINT.bone }));
   }
   let mouth = null;
-  h.at([0, 2, 30], null, (q) => (mouth = hangarBay(q, 'farming', { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.white, accent: PAINT.teal })));
-  h.at([0, -3.8, 30.5], null, (q) => approach(q, 17, 9, { light: LIGHT.green }));
+  h.at([0, 2, 30], null, (q) => (mouth = hangarBay(q, 'farming', { lamp: LIGHT.green, w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.white, accent: PAINT.teal })));
   for (const s of [-1, 1]) {
     h.at([s * 12.6, 9.6, 29], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
     h.at([s * 45.4, 9, -6], [0, 0, -s * HALF], (q) => navLight(q, LIGHT.white));
@@ -203,8 +220,7 @@ function ownResearch(h) {
   }
   for (const s of [-1, 1]) h.at([s * 11, 9, -3], [s * 0.95, s < 0 ? Math.PI : 0, 0], (q) => solarWing(q, 30, 10));
   let mouth = null;
-  h.at([0, -6.6, 13], null, (q) => (mouth = hangarBay(q, 'research', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.white, accent: PAINT.navy, strip: LIGHT.strip })));
-  h.at([0, -12.4, 13.5], null, (q) => approach(q, 17, 9, { light: LIGHT.cool }));
+  h.at([0, -6.6, 13], null, (q) => (mouth = hangarBay(q, 'research', { lamp: LIGHT.cool, w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.white, accent: PAINT.navy, strip: LIGHT.strip })));
   h.at([0, -15.6, 1], null, (q) => q.box('dark', [16, 3, 16], { bevel: 0.5, color: PAINT.graphite }));
   for (const s of [-1, 1]) {
     h.at([s * 12.6, 1, 12], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
@@ -238,10 +254,9 @@ function ownFrontier(h) {
   h.at([-15, 11.2, 2], [0.4, 0.3, 0], (q) => dish(q, 2.6));
   h.at([24, 13, 0], null, (q) => mast(q, 7, { r: 0.8, light: LIGHT.white }));
   let mouth = null;
-  h.at([42, 0, 0], [0, HALF, 0], (q) => q.at([0, 0, 27], null, (m) => (mouth = hangarBay(m, 'frontier', { w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.bone, accent: PAINT.amber }))));
-  h.at([69.5, -5.8, 0], [0, HALF, 0], (q) => approach(q, 17, 9, { light: LIGHT.amber }));
+  h.at([42, 0, 0], [0, HALF, 0], (q) => q.at([0, 0, 27], null, (m) => (mouth = hangarBay(m, 'frontier', { lamp: LIGHT.amber, w: 20, hgt: 9, depth: 22, wall: 3, paint: PAINT.bone, accent: PAINT.amber }))));
   for (const s of [-1, 1]) h.at([68, 7.6, s * 12.6], null, (q) => navLight(q, s < 0 ? LIGHT.green : LIGHT.red));
-  h.at([-42.6, 0, 0], [0, 0, HALF], (q) => navLight(q, LIGHT.white, 0.5));
+  h.at([-42.6, 0, 0], [0, 0, HALF], (q) => navLight(q, LIGHT.white));
   return { mouth };
 }
 
@@ -252,8 +267,7 @@ function ownHaven(h) {
   h.claim(rock.at, rock.r * 1.37);
   const paint = PAINT.graphite;
   let mouth = null;
-  h.at([0, 0, 29], null, (q) => (mouth = hangarBay(q, 'haven', { w: 20, hgt: 9, depth: 24, wall: 3, paint, accent: PAINT.red, strip: LIGHT.amber })));
-  h.at([0, -5.8, 29.5], null, (q) => approach(q, 17, 8, { light: LIGHT.red }));
+  h.at([0, 0, 29], null, (q) => (mouth = hangarBay(q, 'haven', { lamp: LIGHT.red, w: 20, hgt: 9, depth: 24, wall: 3, paint, accent: PAINT.red, strip: LIGHT.amber })));
   // platforms built out from the rock, on braces, each with its clutter
   for (const [x, y, w, d] of [
     [-22, 7, 14, 12],
@@ -307,8 +321,7 @@ function ownGrave(h) {
   h.beam('dark', [16, 27, 6], [16, 20, 6], 0.08, { seg: 5, color: PAINT.steel });
   h.at([16, 19.6, 6], [0.2, 0.5, 0.1], (q) => q.box('worn', [6, 0.3, 4], { bevel: 0.05, color: PAINT.steel }));
   let mouth = null;
-  h.at([0, -2, 30], null, (q) => (mouth = hangarBay(q, 'grave', { w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.olive, accent: PAINT.rust, strip: LIGHT.amber })));
-  h.at([0, -7.8, 30.5], null, (q) => approach(q, 17, 8, { light: LIGHT.amber }));
+  h.at([0, -2, 30], null, (q) => (mouth = hangarBay(q, 'grave', { lamp: LIGHT.amber, w: 20, hgt: 9, depth: 24, wall: 3, paint: PAINT.olive, accent: PAINT.rust, strip: LIGHT.amber })));
   for (const s of [-1, 1]) h.at([s * 12.6, 5.6, 29], null, (q) => navLight(q, s < 0 ? LIGHT.red : LIGHT.green));
   h.at([10, -9.5, 12], null, (q) => cargoRack(q, [1, 2, 2], { colors: [PAINT.rust, PAINT.steel, PAINT.olive] }));
   return { mouth };
@@ -328,16 +341,16 @@ export const PLANS = Object.freeze({
 });
 export const planned = (model) => Object.hasOwn(PLANS, model);
 
-// A model's frame: the middle of its box and what fits its longest side to 1, from the whole plan (detail 1), so a
-// lighter cut of it, which leaves its small parts out, is laid in the same place at the same size.
+// A model's frame: the middle of its box and its longest side, in metres, from the whole plan (detail 1), so a
+// lighter cut of it, which leaves its small parts out, is laid in the same place.
 const frames = new Map();
 function frameOf(model) {
   if (!frames.has(model)) {
     const hull = createHull({ detail: 1, texel: 1 / TILE, seed: model, dry: true });
-    const { mouth } = PLANS[model](hull);
+    const { mouth } = run(PLANS[model], hull);
     const { bounds } = hull.done();
     const size = [0, 1, 2].map((i) => bounds.max[i] - bounds.min[i]);
-    frames.set(model, { k: 1 / Math.max(...size), mid: [0, 1, 2].map((i) => (bounds.max[i] + bounds.min[i]) / 2), mouth });
+    frames.set(model, { length: Math.max(...size), mid: [0, 1, 2].map((i) => (bounds.max[i] + bounds.min[i]) / 2), mouth });
   }
   return frames.get(model);
 }
@@ -345,24 +358,28 @@ function frameOf(model) {
 export function buildStation(model, { detail = 1 } = {}) {
   const plan = PLANS[model];
   if (!plan) return null;
-  const { k, mid } = frameOf(model);
+  const { length, mid } = frameOf(model);
   const hull = createHull({ detail, texel: 1 / TILE, seed: model });
-  const { mouth, rocks = [] } = plan(hull);
+  const { mouth, rocks, lamps } = run(plan, hull);
   const { slots, triangles } = hull.done();
-  const fit = (p) => [(p[0] - mid[0]) * k, (p[1] - mid[1]) * k, (p[2] - mid[2]) * k];
-  for (const s of Object.values(slots)) for (let i = 0; i < s.position.length; i += 3) for (let j = 0; j < 3; j++) s.position[i + j] = (s.position[i + j] - mid[j]) * k;
+  const fit = (p) => [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]];
+  for (const s of Object.values(slots)) for (let i = 0; i < s.position.length; i += 3) for (let j = 0; j < 3; j++) s.position[i + j] -= mid[j];
   return {
     slots,
-    rocks: rocks.map((r) => ({ at: fit(r.at), r: r.r * k, seed: r.seed })),
-    mouth: mouth ? { at: fit(mouth.at), face: mouth.face, r: mouth.r * k } : null,
+    rocks: rocks.map((r) => ({ at: fit(r.at), r: r.r, seed: r.seed })),
+    mouth: mouth ? { at: fit(mouth.at), face: mouth.face, r: mouth.r } : null,
+    lamps: lamps.map((l) => ({ ...l, at: fit(l.at) })),
     triangles,
-    scale: k,
+    scale: PLAN_UNIT,
+    length,
   };
 }
 
-// (a model's mouth in the map's frame, from its plan run for its bounds alone: nothing is made)
+// (a model's mouth about its box's middle, from its plan run for its bounds alone: nothing is made)
 export function planMouth(model) {
   if (!PLANS[model]) return null;
-  const { k, mid, mouth } = frameOf(model);
-  return mouth ? { at: [(mouth.at[0] - mid[0]) * k, (mouth.at[1] - mid[1]) * k, (mouth.at[2] - mid[2]) * k], face: mouth.face, r: mouth.r * k } : null;
+  const { mid, mouth } = frameOf(model);
+  return mouth ? { at: [mouth.at[0] - mid[0], mouth.at[1] - mid[1], mouth.at[2] - mid[2]], face: mouth.face, r: mouth.r } : null;
 }
+
+export const lengthOf = (model) => (PLANS[model] ? frameOf(model).length : null);
