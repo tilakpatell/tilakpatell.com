@@ -177,7 +177,7 @@ mats = sorted({m.name for o in meshes for m in o.data.materials if m})
 meta = dict(
     name=NAME, version=VERSION, usd=f'{NAME}.usd', kind='static (pose baked)', units='metres', metersPerUnit=1, upAxis='Y',
     forward_axis='+Z; the character\'s right hand is at -X',
-    what='a moisture farmer in desert workwear, standing, arms lowered from the game\'s T-pose',
+    what=arg('--what', 'a moisture farmer in desert workwear') + ', standing, arms lowered from the game\'s T-pose',
     true_size=dict(height_m=HEIGHT, source='FINISH.md: every shot has a 1.8 m person in it for scale'),
     bounds_min_max_m=[bmin, bmax], bounds_m=[bmax[i] - bmin[i] for i in range(3)], height_m=bmax[1] - bmin[1],
     triangles=tris, materials=mats, maps=maps,
