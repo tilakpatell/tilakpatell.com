@@ -60,7 +60,7 @@ def "World"
             {
                 def Xform "vendor_b" (
                     "vendor facing customer"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_b.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_b_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = 165
@@ -80,7 +80,7 @@ def "World"
 
                 def Xform "customer_c" (
                     "browsing stall jars"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_c_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = 35
@@ -103,7 +103,7 @@ def "World"
             {
                 def Xform "jawa_01" (
                     "inspecting crates"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/jawa_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = 25
@@ -113,7 +113,7 @@ def "World"
 
                 def Xform "jawa_02" (
                     "facing jawa_01"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/jawa_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = -155
@@ -219,7 +219,7 @@ def "World"
             {
                 def Xform "townsfolk_a_fixed" (
                     "clean albedo, 3/4 to camera"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_a.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_a_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = 145
@@ -229,7 +229,7 @@ def "World"
 
                 def Xform "obiwan_walker" (
                     "hero hooded silhouette"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/obiwan_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = 160
@@ -239,7 +239,7 @@ def "World"
 
                 def Xform "passerby_c" (
                     "walking down alley"
-                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_c_nedo.usd@
                 )
                 {
                     float xformOp:rotateY = -135
@@ -266,7 +266,7 @@ def "World"
         {
             def Xform "anakin_courtyard" (
                 "Anakin in slave quarters"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/anakin.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/anakin_nedo.usd@
             )
             {
                 float xformOp:rotateY = 35
@@ -336,7 +336,7 @@ def "World"
 
             def Xform "townsfolk_neighbor_b" (
                 "neighbor conversing"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_b.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_b_nedo.usd@
             )
             {
                 float xformOp:rotateY = -145
@@ -346,7 +346,7 @@ def "World"
 
             def Xform "townsfolk_neighbor_c" (
                 "neighbor conversing"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/person_townsfolk_c_nedo.usd@
             )
             {
                 float xformOp:rotateY = 35
@@ -398,7 +398,7 @@ def "World"
 
             def Xform "jawa_trader" (
                 "trading at gate"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/jawa_nedo.usd@
             )
             {
                 float xformOp:rotateY = -120
@@ -421,12 +421,22 @@ def "World"
         {
             def Xform "obiwan_rim" (
                 "near dome rim"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/obiwan_nedo.usd@
             )
             {
                 float xformOp:rotateY = 140
                 double3 xformOp:translate = (-17368, 123.4535, 47348.5)
                 uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "luke_farmboy_nedo" (
+                "Luke Skywalker (nedo solved cloth) beside Owen & Obi-Wan at Lars Homestead rim"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/luke_farmboy_nedo.usd@
+            )
+            {
+                float xformOp:rotateY = -125
+                double3 xformOp:translate = (-17366.5, 123.453, 47347.0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
             }
 
             def Xform "lars_farmer" (
@@ -441,7 +451,7 @@ def "World"
 
             def Xform "jawa_sale_01" (
                 "droid sale line"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/jawa_nedo.usd@
             )
             {
                 float xformOp:rotateY = -100
@@ -451,7 +461,7 @@ def "World"
 
             def Xform "jawa_sale_02" (
                 "droid sale line"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/jawa_nedo.usd@
             )
             {
                 float xformOp:rotateY = -120
@@ -514,7 +524,7 @@ def "World"
         {
             def Xform "obiwan_bench" (
                 "overlooking canyon/sand"
-                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-nedo-cloth-v001/cloth_usds/obiwan_nedo.usd@
             )
             {
                 float xformOp:rotateY = 125

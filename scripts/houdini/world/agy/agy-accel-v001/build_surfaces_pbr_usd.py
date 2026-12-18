@@ -37,8 +37,8 @@ CHANNELS: list[dict[str, Any]] = [
         "roughFile": str(SURFACES / "wash_gravel" / "rough.png"),
         "heightFile": str(SURFACES / "wash_gravel" / "height.png"),
         "tileM": 4.0, "rotRange": [0.0, 360.0], "uvMode": "triplanar_hex",
-        "colorGain": [0.88, 0.94, 1.02], "roughBias": 0.04, "ior": 1.50, "dispScaleM": 0.09,
-        "after5Mean": 0.0372, "notes": "Angular scree/talus composite from wash_gravel tinted slightly darker.",
+        "colorGain": [1.02, 0.96, 0.88], "roughBias": 0.04, "ior": 1.50, "dispScaleM": 0.09,
+        "after5Mean": 0.0372, "notes": "Angular scree/talus composite from wash_gravel tinted warm arid ochre (removed cool blue bias).",
     },
     {
         "idx": 2, "name": "gravel", "role": "base", "physicsId": 2, "physicsName": "gravel",
@@ -55,9 +55,9 @@ CHANNELS: list[dict[str, Any]] = [
         "roughFile": str(SURFACES / "desert_pavement" / "rough.png"),
         "heightFile": str(SURFACES / "desert_pavement" / "height.png"),
         "tileM": 4.0, "rotRange": [0.0, 360.0], "uvMode": "triplanar_hex",
-        # FIX PINK CAST: measured [0.250, 0.131, 0.125] -> [0.250, 0.181, 0.138] Tunisian ochre hamada!
-        "colorGain": [1.00, 1.38, 1.10], "roughBias": 0.0, "ior": 1.52, "dispScaleM": 0.049,
-        "after5Mean": 0.1984, "notes": "8K varnished clast mosaic; colorGain removes pink cast [0.25,0.131,0.125] -> warm ochre.",
+        # FIX OLIVE-GREEN CAST: [1.00, 1.38, 1.10] boosted G > R; warm Tunisian terracotta/ochre reg (R > G > B)!
+        "colorGain": [1.22, 1.06, 0.80], "roughBias": 0.0, "ior": 1.52, "dispScaleM": 0.049,
+        "after5Mean": 0.1984, "notes": "8K varnished clast mosaic; colorGain [1.22,1.06,0.80] fixes olive-green flat -> warm Tunisian terracotta/ochre reg.",
     },
     {
         "idx": 4, "name": "varnish", "role": "modifier_patina", "physicsId": -1, "physicsName": "inherits_host",
@@ -616,21 +616,120 @@ def build_usda() -> str:
             float inputs:high = 0.98
             float outputs:out
         }}
+        # 450 m macro-geology octave (albedo, roughness, height relief) so 10 km plains aren't silky smooth!
+        def Shader "macro_P"
+        {{
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            vector3f outputs:out
+        }}
+        def Shader "macro_P_sc"
+        {{
+            uniform token info:id = "ND_multiply_vector3FA"
+            vector3f inputs:in1.connect = <{mat_path}/macro_P.outputs:out>
+            float inputs:in2 = 0.002222
+            vector3f outputs:out
+        }}
+        def Shader "macro_n"
+        {{
+            uniform token info:id = "ND_fractal3d_float"
+            float inputs:amplitude = 1.0
+            float inputs:diminish = 0.52
+            float inputs:lacunarity = 2.05
+            int inputs:octaves = 4
+            vector3f inputs:position.connect = <{mat_path}/macro_P_sc.outputs:out>
+            float outputs:out
+        }}
+        def Shader "macro_n_mul"
+        {{
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = <{mat_path}/macro_n.outputs:out>
+            float inputs:in2 = 0.85
+            float outputs:out
+        }}
+        def Shader "macro_n_add"
+        {{
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = <{mat_path}/macro_n_mul.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }}
+        def Shader "macro_01"
+        {{
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = <{mat_path}/macro_n_add.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }}
+        def Shader "macro_alb_gain"
+        {{
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg = (0.80, 0.77, 0.72)
+            color3f inputs:fg = (1.18, 1.13, 1.04)
+            float inputs:mix.connect = <{mat_path}/macro_01.outputs:out>
+            color3f outputs:out
+        }}
+        def Shader "alb_macro_out"
+        {{
+            uniform token info:id = "ND_multiply_color3"
+            color3f inputs:in1.connect = <{mat_path}/alb_final.outputs:out>
+            color3f inputs:in2.connect = <{mat_path}/macro_alb_gain.outputs:out>
+            color3f outputs:out
+        }}
+        def Shader "macro_rgh_ofs"
+        {{
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg = -0.06
+            float inputs:fg = 0.06
+            float inputs:mix.connect = <{mat_path}/macro_01.outputs:out>
+            float outputs:out
+        }}
+        def Shader "rgh_macro_sum"
+        {{
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = <{mat_path}/rgh_final.outputs:out>
+            float inputs:in2.connect = <{mat_path}/macro_rgh_ofs.outputs:out>
+            float outputs:out
+        }}
+        def Shader "rgh_macro_final"
+        {{
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = <{mat_path}/rgh_macro_sum.outputs:out>
+            float inputs:low = 0.42
+            float inputs:high = 0.98
+            float outputs:out
+        }}
+        def Shader "macro_hgt_ofs"
+        {{
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg = -0.22
+            float inputs:fg = 0.22
+            float inputs:mix.connect = <{mat_path}/macro_01.outputs:out>
+            float outputs:out
+        }}
+        def Shader "hgt_macro_out"
+        {{
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = <{mat_path}/{hgt_out}>
+            float inputs:in2.connect = <{mat_path}/macro_hgt_ofs.outputs:out>
+            float outputs:out
+        }}
         def Shader "surface"
         {{
             uniform token info:id = "ND_standard_surface_surfaceshader"
             float inputs:base = 1.0
-            color3f inputs:base_color.connect = <{mat_path}/alb_final.outputs:out>
+            color3f inputs:base_color.connect = <{mat_path}/alb_macro_out.outputs:out>
             float inputs:diffuse_roughness = 0.85
             float inputs:specular = 1.0
             float inputs:specular_IOR = 1.52
-            float inputs:specular_roughness.connect = <{mat_path}/rgh_final.outputs:out>
+            float inputs:specular_roughness.connect = <{mat_path}/rgh_macro_final.outputs:out>
             token outputs:out
         }}
         def Shader "displacement"
         {{
             uniform token info:id = "ND_displacement_float"
-            float inputs:displacement.connect = <{mat_path}/{hgt_out}>
+            float inputs:displacement.connect = <{mat_path}/hgt_macro_out.outputs:out>
             float inputs:scale = 1.0
             token outputs:out
         }}

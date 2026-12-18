@@ -694,6 +694,1259 @@ def Scope "World"
             }
         }
 
+        def Material "MosEisley_Stucco_AAA_HeroDisp"
+        {
+            token outputs:mtlx:surface.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/surface.outputs:out>
+            token outputs:mtlx:displacement.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/displacement.outputs:out>
+
+            def Shader "P_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                vector3f outputs:out
+            }
+
+            def Shader "P_world"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+
+            def Shader "P_wsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_world.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "N_obj"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "object"
+                vector3f outputs:out
+            }
+
+            def Shader "N_abs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_obj.outputs:out>
+                vector3f outputs:out
+            }
+
+            def Shader "N_pow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_abs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+
+            def Shader "N_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_pow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "N_sum_xy"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "N_sum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sum_xy.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outz>
+                float outputs:out
+            }
+
+            def Shader "w_x"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "w_y"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "w_z"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "P_osep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_obj.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            # Triplanar UVs (2.5 m stucco tile = 0.4 repeats/m)
+            def Shader "uv_x_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outy>
+                float2 outputs:out
+            }
+
+            def Shader "uv_y_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outz>
+                float2 outputs:out
+            }
+
+            def Shader "uv_z_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_osep.outputs:outy>
+                float2 outputs:out
+            }
+
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_x_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_y_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            # --- Layer (a): Rough troweled lime plaster (tat_stucco 4K) ---
+            def Shader "stucco_x"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_x.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_y"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_y.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/w_x.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wy"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/w_y.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/w_z.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_xy"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_wx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_wy.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_raw"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_xy.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_wz.outputs:out>
+                color3f outputs:out
+            }
+
+            # Graded to Ajim/Lucasfilm pale sand plaster (never chalk white!)
+            def Shader "stucco_tint"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_raw.outputs:out>
+                color3f inputs:in2 = (1.18, 0.99, 0.74)
+                color3f outputs:out
+            }
+
+            def Shader "stucco_disp_z"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_disp.exr@ (
+                    colorSpace = "raw"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                float outputs:out
+            }
+
+            def Shader "stucco_rough_z"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_rough.png@ (
+                    colorSpace = "raw"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                float outputs:out
+            }
+
+            # --- Layer (b): Curvature / edge chip wear exposing warm adobe + lower rubble ---
+            def Shader "adobe_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_adobe/adobe_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "adobe_disp_z"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_adobe/adobe_disp.exr@ (
+                    colorSpace = "raw"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                float outputs:out
+            }
+
+            def Shader "rubble_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/coral_fort_wall_01/coral_fort_wall_01_diff_8k.jpg@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "pv_chipmask"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.22
+                string inputs:geomprop = "chipmask"
+                float outputs:out
+            }
+
+            def Shader "chip_noise"
+            {
+                uniform token info:id = "ND_fractal3d_float"
+                float inputs:amplitude = 1.0
+                float inputs:diminish = 0.52
+                float inputs:lacunarity = 2.05
+                int inputs:octaves = 4
+                vector3f inputs:position.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_obj.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "chip_sum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/pv_chipmask.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_noise.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "chip_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.72
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_sum.outputs:out>
+                float inputs:low = 0.64
+                float outputs:out
+            }
+
+            def Shader "chip_rim"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.64
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_sum.outputs:out>
+                float inputs:low = 0.58
+                float outputs:out
+            }
+
+            def Shader "chip_rim_only"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_rim.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_mask.outputs:out>
+                float outputs:out
+            }
+
+            # --- Layer (c): Height-based windblown sand/silt basal skirt (0.0-0.85 m above SurfaceOracle) ---
+            def Shader "pv_street_y"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.0
+                string inputs:geomprop = "street_height_y"
+                float outputs:out
+            }
+
+            def Shader "h_above_street"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_wsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/pv_street_y.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "skirt_n"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_noise.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "h_warped"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/h_above_street.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/skirt_n.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "skirt_inv"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.85
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/h_warped.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "basal_skirt"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1 = 1.0
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/skirt_inv.outputs:out>
+                float outputs:out
+            }
+
+            # Basal contact AO darkening (0.0-0.18 m)
+            def Shader "ao_inv"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.18
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/h_above_street.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "basal_ao_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (0.42, 0.36, 0.30)
+                color3f inputs:fg = (1.0, 1.0, 1.0)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/ao_inv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "sand_skirt_tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/ground/scans/sand_01/sand_01_diff_4k.jpg@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/uv_y.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            # Exposed substrate: adobe upper, coral rubble stone in lowest 0.85 m (matches Ajim cantina!)
+            def Shader "substrate_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/adobe_z.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/rubble_z.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/basal_skirt.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_chipped"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_tint.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/substrate_mix.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_mask.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "rim_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (1.0, 1.0, 1.0)
+                color3f inputs:fg = (1.14, 1.11, 1.05)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_rim_only.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_rim"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/col_chipped.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/rim_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            # --- Layer (d): Vertical drip / soot stains under vents & lintels ---
+            def Shader "pv_runnel"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.0
+                string inputs:geomprop = "weather_runnel"
+                float outputs:out
+            }
+
+            def Shader "pv_dirt"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.12
+                string inputs:geomprop = "dirt"
+                float outputs:out
+            }
+
+            def Shader "drip_pos"
+            {
+                uniform token info:id = "ND_multiply_vector3"
+                vector3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/P_obj.outputs:out>
+                vector3f inputs:in2 = (14.0, 0.38, 14.0)
+                vector3f outputs:out
+            }
+
+            def Shader "drip_n"
+            {
+                uniform token info:id = "ND_fractal3d_float"
+                float inputs:amplitude = 1.0
+                float inputs:diminish = 0.5
+                float inputs:lacunarity = 2.0
+                int inputs:octaves = 3
+                vector3f inputs:position.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_pos.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_streak"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.42
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_n.outputs:out>
+                float inputs:low = 0.08
+                float outputs:out
+            }
+
+            def Shader "drip_weight"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/pv_runnel.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/pv_dirt.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_amt"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_streak.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_weight.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_clamped"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 0.85
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_amt.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "soot_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (1.0, 1.0, 1.0)
+                color3f inputs:fg = (0.52, 0.46, 0.39)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/drip_clamped.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_soot"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/col_rim.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/soot_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_skirt"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/col_soot.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/sand_skirt_tex.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/basal_skirt.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_final"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/col_skirt.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/basal_ao_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            # Matte mineral roughness (0.86-0.96, zero plastic sheen!)
+            def Shader "rough_clamped"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 0.96
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_rough_z.outputs:out>
+                float inputs:low = 0.84
+                float outputs:out
+            }
+
+            def Shader "rough_final"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/rough_clamped.outputs:out>
+                float inputs:fg = 0.95
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/basal_skirt.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1.0
+                color3f inputs:base_color.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/col_final.outputs:out>
+                float inputs:diffuse_roughness = 0.65
+                float inputs:specular = 0.16
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/rough_final.outputs:out>
+                token outputs:out
+            }
+
+            # Physical stepped displacement: 3.5 cm plaster-to-adobe recess + 4 mm break rim
+            def Shader "d_plaster"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/stucco_disp_z.outputs:out>
+                float inputs:in2 = 0.032
+                float outputs:out
+            }
+
+            def Shader "d_adobe_raw"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/adobe_disp_z.outputs:out>
+                float inputs:in2 = 0.04
+                float outputs:out
+            }
+
+            def Shader "d_adobe"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_adobe_raw.outputs:out>
+                float inputs:in2 = -0.035
+                float outputs:out
+            }
+
+            def Shader "d_mix"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_plaster.outputs:out>
+                float inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_adobe.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_mask.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "d_rim_bump"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/chip_rim_only.outputs:out>
+                float inputs:in2 = 0.004
+                float outputs:out
+            }
+
+            def Shader "d_final"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_mix.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_rim_bump.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "displacement"
+            {
+                uniform token info:id = "ND_displacement_float"
+                float inputs:displacement.connect = </World/Looks/MosEisley_Stucco_AAA_HeroDisp/d_final.outputs:out>
+                float inputs:scale = 1.0
+                token outputs:out
+            }
+        }
+
+        def Material "MosEisley_Stucco_AAA_FarNoDisp"
+        {
+            token outputs:mtlx:surface.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/surface.outputs:out>
+
+            def Shader "P_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                vector3f outputs:out
+            }
+
+            def Shader "P_world"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "world"
+                vector3f outputs:out
+            }
+
+            def Shader "P_wsep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_world.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "N_obj"
+            {
+                uniform token info:id = "ND_normal_vector3"
+                string inputs:space = "object"
+                vector3f outputs:out
+            }
+
+            def Shader "N_abs"
+            {
+                uniform token info:id = "ND_absval_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_obj.outputs:out>
+                vector3f outputs:out
+            }
+
+            def Shader "N_pow"
+            {
+                uniform token info:id = "ND_power_vector3FA"
+                vector3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_abs.outputs:out>
+                float inputs:in2 = 6.0
+                vector3f outputs:out
+            }
+
+            def Shader "N_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_pow.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            def Shader "N_sum_xy"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outy>
+                float outputs:out
+            }
+
+            def Shader "N_sum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sum_xy.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outz>
+                float outputs:out
+            }
+
+            def Shader "w_x"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "w_y"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "w_z"
+            {
+                uniform token info:id = "ND_divide_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/N_sum.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "P_osep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                vector3f inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_obj.outputs:out>
+                float outputs:outx
+                float outputs:outy
+                float outputs:outz
+            }
+
+            # Triplanar UVs (2.5 m stucco tile = 0.4 repeats/m)
+            def Shader "uv_x_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outz>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outy>
+                float2 outputs:out
+            }
+
+            def Shader "uv_y_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outz>
+                float2 outputs:out
+            }
+
+            def Shader "uv_z_raw"
+            {
+                uniform token info:id = "ND_combine2_vector2"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outx>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_osep.outputs:outy>
+                float2 outputs:out
+            }
+
+            def Shader "uv_x"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_x_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            def Shader "uv_y"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_y_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            def Shader "uv_z"
+            {
+                uniform token info:id = "ND_multiply_vector2FA"
+                float2 inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_z_raw.outputs:out>
+                float inputs:in2 = 0.4
+                float2 outputs:out
+            }
+
+            # --- Layer (a): Rough troweled lime plaster (tat_stucco 4K) ---
+            def Shader "stucco_x"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_x.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_y"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_y.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wx"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_x.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/w_x.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wy"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_y.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/w_y.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_wz"
+            {
+                uniform token info:id = "ND_multiply_color3FA"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_z.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/w_z.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_xy"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_wx.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_wy.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "stucco_raw"
+            {
+                uniform token info:id = "ND_add_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_xy.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_wz.outputs:out>
+                color3f outputs:out
+            }
+
+            # Graded to Ajim/Lucasfilm pale sand plaster (never chalk white!)
+            def Shader "stucco_tint"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_raw.outputs:out>
+                color3f inputs:in2 = (1.18, 0.99, 0.74)
+                color3f outputs:out
+            }
+
+            def Shader "stucco_rough_z"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_stucco/stucco_rough.png@ (
+                    colorSpace = "raw"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                float outputs:out
+            }
+
+            # --- Layer (b): Curvature / edge chip wear exposing warm adobe + lower rubble ---
+            def Shader "adobe_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/tat_adobe/adobe_diff.png@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "rubble_z"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/scans/coral_fort_wall_01/coral_fort_wall_01_diff_8k.jpg@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_z.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            def Shader "pv_chipmask"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.22
+                string inputs:geomprop = "chipmask"
+                float outputs:out
+            }
+
+            def Shader "chip_noise"
+            {
+                uniform token info:id = "ND_fractal3d_float"
+                float inputs:amplitude = 1.0
+                float inputs:diminish = 0.52
+                float inputs:lacunarity = 2.05
+                int inputs:octaves = 4
+                vector3f inputs:position.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_obj.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "chip_sum"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/pv_chipmask.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_noise.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "chip_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.72
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_sum.outputs:out>
+                float inputs:low = 0.64
+                float outputs:out
+            }
+
+            def Shader "chip_rim"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.64
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_sum.outputs:out>
+                float inputs:low = 0.58
+                float outputs:out
+            }
+
+            def Shader "chip_rim_only"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_rim.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_mask.outputs:out>
+                float outputs:out
+            }
+
+            # --- Layer (c): Height-based windblown sand/silt basal skirt (0.0-0.85 m above SurfaceOracle) ---
+            def Shader "pv_street_y"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.0
+                string inputs:geomprop = "street_height_y"
+                float outputs:out
+            }
+
+            def Shader "h_above_street"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_wsep.outputs:outy>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/pv_street_y.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "skirt_n"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_noise.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "h_warped"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/h_above_street.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/skirt_n.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "skirt_inv"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.85
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/h_warped.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "basal_skirt"
+            {
+                uniform token info:id = "ND_subtract_float"
+                float inputs:in1 = 1.0
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/skirt_inv.outputs:out>
+                float outputs:out
+            }
+
+            # Basal contact AO darkening (0.0-0.18 m)
+            def Shader "ao_inv"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.18
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/h_above_street.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "basal_ao_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (0.42, 0.36, 0.30)
+                color3f inputs:fg = (1.0, 1.0, 1.0)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/ao_inv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "sand_skirt_tex"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @C:/Users/tilak/tatooine-master/town/ground/scans/sand_01/sand_01_diff_4k.jpg@ (
+                    colorSpace = "srgb_texture"
+                )
+                float2 inputs:texcoord.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/uv_y.outputs:out>
+                string inputs:uaddressmode = "periodic"
+                string inputs:vaddressmode = "periodic"
+                color3f outputs:out
+            }
+
+            # Exposed substrate: adobe upper, coral rubble stone in lowest 0.85 m (matches Ajim cantina!)
+            def Shader "substrate_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/adobe_z.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/rubble_z.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/basal_skirt.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_chipped"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_tint.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/substrate_mix.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_mask.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "rim_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (1.0, 1.0, 1.0)
+                color3f inputs:fg = (1.14, 1.11, 1.05)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/chip_rim_only.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_rim"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/col_chipped.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/rim_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            # --- Layer (d): Vertical drip / soot stains under vents & lintels ---
+            def Shader "pv_runnel"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.0
+                string inputs:geomprop = "weather_runnel"
+                float outputs:out
+            }
+
+            def Shader "pv_dirt"
+            {
+                uniform token info:id = "ND_geompropvalue_float"
+                float inputs:default = 0.12
+                string inputs:geomprop = "dirt"
+                float outputs:out
+            }
+
+            def Shader "drip_pos"
+            {
+                uniform token info:id = "ND_multiply_vector3"
+                vector3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/P_obj.outputs:out>
+                vector3f inputs:in2 = (14.0, 0.38, 14.0)
+                vector3f outputs:out
+            }
+
+            def Shader "drip_n"
+            {
+                uniform token info:id = "ND_fractal3d_float"
+                float inputs:amplitude = 1.0
+                float inputs:diminish = 0.5
+                float inputs:lacunarity = 2.0
+                int inputs:octaves = 3
+                vector3f inputs:position.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_pos.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_streak"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0.42
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_n.outputs:out>
+                float inputs:low = 0.08
+                float outputs:out
+            }
+
+            def Shader "drip_weight"
+            {
+                uniform token info:id = "ND_add_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/pv_runnel.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/pv_dirt.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_amt"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_streak.outputs:out>
+                float inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_weight.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "drip_clamped"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 0.85
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_amt.outputs:out>
+                float inputs:low = 0.0
+                float outputs:out
+            }
+
+            def Shader "soot_gain"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg = (1.0, 1.0, 1.0)
+                color3f inputs:fg = (0.52, 0.46, 0.39)
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/drip_clamped.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_soot"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/col_rim.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/soot_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_skirt"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/col_soot.outputs:out>
+                color3f inputs:fg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/sand_skirt_tex.outputs:out>
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/basal_skirt.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "col_final"
+            {
+                uniform token info:id = "ND_multiply_color3"
+                color3f inputs:in1.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/col_skirt.outputs:out>
+                color3f inputs:in2.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/basal_ao_gain.outputs:out>
+                color3f outputs:out
+            }
+
+            # Matte mineral roughness (0.86-0.96, zero plastic sheen!)
+            def Shader "rough_clamped"
+            {
+                uniform token info:id = "ND_clamp_float"
+                float inputs:high = 0.96
+                float inputs:in.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/stucco_rough_z.outputs:out>
+                float inputs:low = 0.84
+                float outputs:out
+            }
+
+            def Shader "rough_final"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/rough_clamped.outputs:out>
+                float inputs:fg = 0.95
+                float inputs:mix.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/basal_skirt.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1.0
+                color3f inputs:base_color.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/col_final.outputs:out>
+                float inputs:diffuse_roughness = 0.65
+                float inputs:specular = 0.16
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/Looks/MosEisley_Stucco_AAA_FarNoDisp/rough_final.outputs:out>
+                token outputs:out
+            }
+        }
+
         # ------------------------------------------------------------------
         # 2. STREET FLOOR FIX (over existing /World/Looks/street_ground!)
         #    Fixes F481 patchy specular sheen:

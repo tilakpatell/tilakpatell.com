@@ -506,7 +506,7 @@ def Scope "World"
             {
                 uniform token info:id = "ND_multiply_color3"
                 color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/alb_mix.outputs:out>
-                color3f inputs:in2 = (0.88, 0.94, 1.02)
+                color3f inputs:in2 = (1.02, 0.96, 0.88)
                 color3f outputs:out
             }
             def Shader "rgh_y"
@@ -1052,7 +1052,7 @@ def Scope "World"
             {
                 uniform token info:id = "ND_multiply_color3"
                 color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/alb_mix.outputs:out>
-                color3f inputs:in2 = (1.0, 1.38, 1.1)
+                color3f inputs:in2 = (1.22, 1.06, 0.8)
                 color3f outputs:out
             }
             def Shader "rgh_y"
@@ -3180,21 +3180,120 @@ def Scope "World"
             float inputs:high = 0.98
             float outputs:out
         }
+        # 450 m macro-geology octave (albedo, roughness, height relief) so 10 km plains aren't silky smooth!
+        def Shader "macro_P"
+        {
+            uniform token info:id = "ND_position_vector3"
+            string inputs:space = "world"
+            vector3f outputs:out
+        }
+        def Shader "macro_P_sc"
+        {
+            uniform token info:id = "ND_multiply_vector3FA"
+            vector3f inputs:in1.connect = </World/Looks/ground_v003_pbr/macro_P.outputs:out>
+            float inputs:in2 = 0.002222
+            vector3f outputs:out
+        }
+        def Shader "macro_n"
+        {
+            uniform token info:id = "ND_fractal3d_float"
+            float inputs:amplitude = 1.0
+            float inputs:diminish = 0.52
+            float inputs:lacunarity = 2.05
+            int inputs:octaves = 4
+            vector3f inputs:position.connect = </World/Looks/ground_v003_pbr/macro_P_sc.outputs:out>
+            float outputs:out
+        }
+        def Shader "macro_n_mul"
+        {
+            uniform token info:id = "ND_multiply_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/macro_n.outputs:out>
+            float inputs:in2 = 0.85
+            float outputs:out
+        }
+        def Shader "macro_n_add"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/macro_n_mul.outputs:out>
+            float inputs:in2 = 0.5
+            float outputs:out
+        }
+        def Shader "macro_01"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </World/Looks/ground_v003_pbr/macro_n_add.outputs:out>
+            float inputs:low = 0.0
+            float inputs:high = 1.0
+            float outputs:out
+        }
+        def Shader "macro_alb_gain"
+        {
+            uniform token info:id = "ND_mix_color3"
+            color3f inputs:bg = (0.80, 0.77, 0.72)
+            color3f inputs:fg = (1.18, 1.13, 1.04)
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/macro_01.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "alb_macro_out"
+        {
+            uniform token info:id = "ND_multiply_color3"
+            color3f inputs:in1.connect = </World/Looks/ground_v003_pbr/alb_final.outputs:out>
+            color3f inputs:in2.connect = </World/Looks/ground_v003_pbr/macro_alb_gain.outputs:out>
+            color3f outputs:out
+        }
+        def Shader "macro_rgh_ofs"
+        {
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg = -0.06
+            float inputs:fg = 0.06
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/macro_01.outputs:out>
+            float outputs:out
+        }
+        def Shader "rgh_macro_sum"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/rgh_final.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/macro_rgh_ofs.outputs:out>
+            float outputs:out
+        }
+        def Shader "rgh_macro_final"
+        {
+            uniform token info:id = "ND_clamp_float"
+            float inputs:in.connect = </World/Looks/ground_v003_pbr/rgh_macro_sum.outputs:out>
+            float inputs:low = 0.42
+            float inputs:high = 0.98
+            float outputs:out
+        }
+        def Shader "macro_hgt_ofs"
+        {
+            uniform token info:id = "ND_mix_float"
+            float inputs:bg = -0.22
+            float inputs:fg = 0.22
+            float inputs:mix.connect = </World/Looks/ground_v003_pbr/macro_01.outputs:out>
+            float outputs:out
+        }
+        def Shader "hgt_macro_out"
+        {
+            uniform token info:id = "ND_add_float"
+            float inputs:in1.connect = </World/Looks/ground_v003_pbr/hgt_acc_8.outputs:out>
+            float inputs:in2.connect = </World/Looks/ground_v003_pbr/macro_hgt_ofs.outputs:out>
+            float outputs:out
+        }
         def Shader "surface"
         {
             uniform token info:id = "ND_standard_surface_surfaceshader"
             float inputs:base = 1.0
-            color3f inputs:base_color.connect = </World/Looks/ground_v003_pbr/alb_final.outputs:out>
+            color3f inputs:base_color.connect = </World/Looks/ground_v003_pbr/alb_macro_out.outputs:out>
             float inputs:diffuse_roughness = 0.85
             float inputs:specular = 1.0
             float inputs:specular_IOR = 1.52
-            float inputs:specular_roughness.connect = </World/Looks/ground_v003_pbr/rgh_final.outputs:out>
+            float inputs:specular_roughness.connect = </World/Looks/ground_v003_pbr/rgh_macro_final.outputs:out>
             token outputs:out
         }
         def Shader "displacement"
         {
             uniform token info:id = "ND_displacement_float"
-            float inputs:displacement.connect = </World/Looks/ground_v003_pbr/hgt_acc_8.outputs:out>
+            float inputs:displacement.connect = </World/Looks/ground_v003_pbr/hgt_macro_out.outputs:out>
             float inputs:scale = 1.0
             token outputs:out
         }
