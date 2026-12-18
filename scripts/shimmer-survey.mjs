@@ -19,7 +19,7 @@
 //   sky       the hull hidden: what the stars and the drives' glow change by themselves.
 //             Every other row counts the hull's pixels alone (hullOnly).
 //
-//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--out <dir>]
+//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--rest [as,nosun,...]] [--out <dir>]
 //     PORT (5173): the dev server's (npx vite --port 5173); OUT: where the pictures and <quality>.json go without --out
 //     (the desktop's proof: --quality ultra,low --size 3840x2160 --crop 1920x1080 --variants base,geometry)
 //
@@ -47,6 +47,21 @@ export const VARIANTS = ['base', 'nospec', 'nonormal', 'nobloom', 'aniso1', 'nop
  * (two runs of one view differ by a point or two); else not placed.
  */
 export const NOISE = 0.04;
+
+/**
+ * What changes with the camera still, told apart (`--rest`): the hull hidden
+ * as in the `sky` row, a frame and the same camera a few frames later, with
+ * one thing taken away at a time. `as` is the sky as it is, `none` everything
+ * below taken away at once (what is left is the stars and the sky's own
+ * layers); a probe whose share falls far below `as` is what moves.
+ *   notemporal  the map's temporal resolve held off (post.js's holdTemporal)
+ *   noshafts    the star's light in the dust held at nothing (the debug's dust(0))
+ *   nosun       the star's surface and corona hidden (universe/sun.js)
+ *   noflare     the glare in the lens hidden (lib/three/flare.js, on the camera)
+ *   nobloom     the bloom off
+ *   nodrives    the drives' glow and flames hidden (what the `sky` row keeps)
+ */
+export const REST = ['as', 'notemporal', 'noshafts', 'nosun', 'noflare', 'nobloom', 'nodrives', 'none'];
 export function causes(report) {
   const names = { nospec: 'specular', nonormal: 'normal maps', nobloom: 'bloom', aniso1: 'anisotropy', nopaint: 'the paint layer' };
   return Object.entries(report.views).map(([view, v]) => {
@@ -95,6 +110,7 @@ async function main() {
   const temporalOff = String(args.temporal ?? 'on') === 'off';
   const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
+  const rest = !args.rest ? [] : (args.rest === true ? REST : String(args.rest).split(',')).filter((v) => REST.includes(v));
   mkdirSync(out, { recursive: true });
 
   // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
@@ -236,6 +252,49 @@ async function main() {
           if (moved < under) return;
         }
       };
+      // The sky with the camera still, one thing taken away at a time (REST); the hull is hidden already (`sky`).
+      // The first probe's two frames are kept, and what changed between them, four times over, beside them.
+      const still = async (probes, file) => {
+        const got = {};
+        for (const probe of probes) {
+          await page.evaluate((probe) => {
+            const d = window.__universeDebug;
+            for (const undo of window.__restUndo ?? []) undo();
+            const undo = (window.__restUndo = []);
+            if (!probe) return;
+            const off = new Set(probe === 'none' ? ['notemporal', 'noshafts', 'nosun', 'noflare', 'nobloom', 'nodrives'] : [probe]);
+            const hide = (o) => o && o.visible && ((o.visible = false), undo.push(() => (o.visible = true)));
+            if (off.has('notemporal')) d.post.holdTemporal?.(true), undo.push(() => d.post.holdTemporal?.(false));
+            if (off.has('noshafts')) d.dust(0), undo.push(() => d.dust(null));
+            if (off.has('nobloom')) d.post.glowing?.(false), undo.push(() => d.post.glowing?.(true));
+            const found = [];
+            if (off.has('nosun')) d.scene.traverse((o) => o.material?.uniforms?.uHeat && found.push(o.parent));
+            if (off.has('noflare')) d.camera.traverse((o) => o.name === 'flare' && found.push(o));
+            if (off.has('nodrives')) d.state.model.group.traverse((o) => o.isMesh && (o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) && found.push(o));
+            found.forEach(hide);
+          }, probe);
+          await page.evaluate(() => (window.__universeDebug.post?.resetHistory?.(), window.__universe().frames(24)));
+          await holdView(VIEWS[name]);
+          const keep = probe === probes[0];
+          const a = await shot(keep ? `${file}-rest-${probe}-a.jpg` : null);
+          await page.evaluate(() => window.__universe().frames(3));
+          const b = await shot(keep ? `${file}-rest-${probe}-b.jpg` : null);
+          const s = shimmer(a, b);
+          got[probe] = { ratio: s.ratio, visible: s.visible, shift: s.shift };
+          console.log(name.padEnd(8), `rest ${probe}`.padEnd(16), `visible ${(100 * s.visible).toFixed(1)}%`, `changed ${(100 * s.ratio).toFixed(1)}%`);
+          if (keep) {
+            const diff = Buffer.alloc(a.data.length);
+            for (let i = 0; i < diff.length; i++) diff[i] = Math.min(255, 4 * Math.abs(a.data[i] - b.data[i]));
+            await sharp(diff, { raw: { width: a.width, height: a.height, channels: 3 } }).jpeg({ quality: 90 }).toFile(join(out, `${file}-rest-${probe}-diff.jpg`));
+          }
+        }
+        await page.evaluate(() => {
+          for (const undo of window.__restUndo ?? []) undo();
+          window.__restUndo = [];
+        });
+        return got;
+      };
+
       await holdView(VIEWS[name]);
       await settle();
 
@@ -261,6 +320,7 @@ async function main() {
         const maskB = hullMask(await shot());
         const sky = await triple('sky');
         report.views[name].sky = shimmerExcess(sky.a, sky.still, sky.moved);
+        if (rest.length) report.views[name].rest = await still(rest, `${name}-${quality}`);
         for (const [variant, f] of Object.entries(got)) {
           const s = shimmerExcess(hullOnly(f.a, maskA), hullOnly(f.still, maskA), hullOnly(f.moved, maskB));
           s.hull = share(maskA);
