@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, Document */
 // Esc where the pointer is held: on foot, with the pointer locked (a click on the picture) and with it free, how many
 // presses of Esc to an open menu, how many to be back in the game, and which code eats each press. The page's
 // keydown listeners are wrapped before any code runs (`spyEscape`), so each Escape says which listener took it (called
@@ -51,6 +51,15 @@ async function press(page) {
   return { ...(await state(page)), ate: log.map((l) => `${l.where}${l.stopped ? ' (stopped it)' : ''}`) };
 }
 
+// the browser's own Esc under pointer lock: the lock ended with no keydown (the native call, not the site's letGo)
+async function browserEsc(page) {
+  await page.evaluate(() => Document.prototype.exitPointerLock.call(document));
+  // (the menu opens from the page's frame in software GL, about a second later: up to 5 s, before the next press)
+  await page.waitForSelector(MENU, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  return { ...(await state(page)), ate: ["the browser's (the pointer let go; no page code hears the key)"] };
+}
+
 // lock the pointer as a player does, a click in the middle of the picture; false where this browser will not lock
 async function lock(page) {
   const vp = page.viewportSize();
@@ -77,14 +86,28 @@ export async function escLockWalk(page, ctx) {
     const steps = [];
     let opened = false;
     for (let k = 1; k <= 4 && !opened; k++) {
-      const s = await press(page);
+      // (press 1 with the pointer held is the browser's: it lets the pointer go and gives no page the key. Playwright's
+      // Escape goes past that, so the lock is ended from the page instead, by the browser's own call, not the site's)
+      const s = held && locked && k === 1 ? await browserEsc(page) : await press(page);
       steps.push(`press ${k}: ${s.menu ? 'the menu opens' : s.locked ? 'still held' : 'nothing shown'}${s.ate.length ? ` · eaten by ${s.ate.join(', ')}` : ' · no listener took it'}`);
       opened = s.menu;
     }
     const n = steps.length + (held && !locked ? 0 : 0);
     row('open', opened && n === 1 ? 'ok' : 'finding', `${how}: ${opened ? `${n} press${n > 1 ? 'es' : ''} of Esc to an open menu` : 'Esc never opened the menu in 4 presses'}`, steps.join(' ‖ '));
     if (!opened) continue;
-    // back in the game: Esc shuts the menu; is the pointer held again, or is a click wanted
+    // back in the game by a click on the way back: the browser lets a click ask for the pointer (the way through)
+    if (held && locked) {
+      await page.click('.hud-pause-resume');
+      await page.waitForTimeout(900);
+      const c = await state(page);
+      row('back', !c.menu && c.locked ? 'ok' : 'finding', `${how}: a click on the way back ${c.menu ? 'leaves the menu open' : 'shuts the menu'}${c.locked ? ', the pointer held again' : '; the pointer is not held again'}`);
+      // and again to the menu, for Esc's way back
+      await page.waitForTimeout(1400); // (past the browser's cool-down after a release)
+      if (!c.locked) await lock(page);
+      await browserEsc(page);
+      if (!(await state(page)).menu) continue;
+    }
+    // back in the game: Esc shuts the menu; is the pointer held again, or is a click wanted (a browser refuses Esc's ask)
     const s = await press(page);
     const back = !s.menu;
     row('back', back ? (held && !s.locked ? 'finding' : 'ok') : 'finding', `${how}: Esc ${back ? 'shuts the menu' : 'leaves the menu open'}${held ? (s.locked ? ', the pointer held again' : '; the pointer is not held again: a click on the picture is a second step back into the game') : ''}`, s.ate.length ? `eaten by ${s.ate.join(', ')}` : 'no listener took it');

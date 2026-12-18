@@ -83,7 +83,7 @@ describe('the capital ships that come for a flown capital ship', () => {
 
   it('lays its ships as a line by their true sizes, a kind with no parts row left out with nothing in its place', async () => {
     const fired = [];
-    const roam = createCapitalRoam({ parent: new THREE.Group(), load: async () => new THREE.Group(), side: () => ({ ships: [{ kind: 'moncal', metres: 1200, fire: 'rebel' }, ...line.ships] }), bolts: { fire: () => fired.push(1) }, rand: () => 0.5 });
+    const roam = createCapitalRoam({ parent: new THREE.Group(), load: async () => new THREE.Group(), side: () => ({ ships: [{ kind: 'fedcruiser', metres: 1200, fire: 'rebel' }, ...line.ships] }), bolts: { fire: () => fired.push(1) }, rand: () => 0.5 });
     fly(roam, ROAM.first + 1);
     await settle();
     fly(roam, 0.1);

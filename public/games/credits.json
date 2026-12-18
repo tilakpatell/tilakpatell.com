@@ -8964,17 +8964,6 @@
     "use": "public/models/rm-astra/gazorp-ship.glb, beside the owner’s c137/rm/gazorp-ship.glb, on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
     "derived": "The owner’s own mesh and UVs, unchanged; Meshy’s /retexture painted new PBR maps (colour, normal, metal-rough) at 4K from a written look. 10 credits."
   },
-  "meshy/gazorphead": {
-    "source": "https://www.meshy.ai",
-    "id": "01a27dde-0bb1-73e4-8833-3188f9534c95",
-    "name": "Gazorpazorp’s floating stone head, generated for this site with Meshy AI",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "public/models/rm-astra/gazorphead.glb, hanging over the plain on Gazorpazorp drawn by Astra (scripts/meshy-rm-worlds.mjs)",
-    "derived": "Made from scratch from a description of the show's head in the atlas (entry 20): text to 3D at 4K PBR, its 2.17 million triangles cut to 200,000 with meshoptimizer. 35 credits."
-  },
   "rm-astra/rosette": {
     "source": "https://sketchfab.com/3d-models/realistic-hd-beaked-yucca-2230-1a0da8faf2c54e65a1d8eb39151b914e",
     "id": "1a0da8faf2c54e65a1d8eb39151b914e",
@@ -9310,5 +9299,15 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
+  },
+  "rm-astra/mesa": {
+    "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
+    "id": "4dd149fe9b094675b5b4036df830665e",
+    "name": "Sandstone mesa megascan, from its glTF archive: the 8K colour map at 4K WebP, the lowest 4% of its height (scanned ground) cut, simplified to 200,000 triangles, meshopt-compressed: public/models/rm-astra/mesa.glb",
+    "authors": [
+      "GoochFauxRock"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "two sandstone buttes off Gazorpazorp's plain"
   }
 }

@@ -31,7 +31,7 @@ describe('the gunner’s HUD', () => {
     expect(h).toContain('Hand over the controls');
     expect(h).toContain('Ask for the controls');
     expect(h).toContain('data-when="asking"');
-    expect(h).toContain('C swap seats');
+    expect(h).toContain('R swap seats');
   });
   it('has a sight for each station, and the way out', () => {
     const h = html();
