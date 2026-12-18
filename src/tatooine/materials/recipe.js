@@ -64,8 +64,9 @@ export const HEIGHT_BLEND = 0.22
 // Where the site departs from the binding, and why: the binding lays hardpan
 // on the deposit mask beyond the close patches, but every close Houdini frame
 // (the ground, walk and wall patches, surfaces/ground-v3/<shot>/ground.json)
-// lays wash gravel there, and those frames are the bar the site is held to.
-export const SITE_SWAPS = Object.freeze({ desert_pavement: { deposit: 'gravel' } })
+// lays wash gravel there, pebbles to 3 cm, and those frames are the bar the site is held to.
+// Of the bucket's sets the pavement scan is the pebbled one (the gravel scan is fine grit).
+export const SITE_SWAPS = Object.freeze({ desert_pavement: { deposit: 'pavement' } })
 
 function swapped(ground) {
   const out = {}

@@ -47,7 +47,8 @@ export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.
   })
 }
 
-const read = (tex, t, layer) => {
+/** One tap's read (with its gradients) of a texture, or of an array texture's layer. */
+export const hexRead = (tex, t, layer = null) => {
   const n = texture(tex, t.uv).grad(t.gx, t.gy)
   return layer == null ? n : n.depth(layer)
 }
@@ -56,7 +57,7 @@ const read = (tex, t, layer) => {
 export function hexSample(taps, tex, layer = null) {
   let acc = null
   for (const t of taps) {
-    const v = vec4(read(tex, t, layer)).mul(t.w)
+    const v = vec4(hexRead(tex, t, layer)).mul(t.w)
     acc = acc ? acc.add(v) : v
   }
   return acc
@@ -66,7 +67,7 @@ export function hexSample(taps, tex, layer = null) {
 export function hexNormal(taps, tex, layer = null) {
   let acc = null
   for (const t of taps) {
-    const n = vec3(read(tex, t, layer)).mul(2).sub(1)
+    const n = vec3(hexRead(tex, t, layer)).mul(2).sub(1)
     const v = vec3(t.c.mul(n.x).add(t.s.mul(n.y)), t.c.mul(n.y).sub(t.s.mul(n.x)), n.z).mul(t.w)
     acc = acc ? acc.add(v) : v
   }

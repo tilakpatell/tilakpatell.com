@@ -73,7 +73,7 @@ try {
       await page.close()
       continue
     }
-    const file = join(out, `${shot}-${quality}-${view}.png`)
+    const file = join(out, `${shot}-${quality}-${view.replace(/\W+/g, '_')}.png`)
     if (arg('probe', null)) console.log('probe', JSON.stringify(await page.evaluate(() => window.__harness__.probe())))
     const png = await page.evaluate(() => window.__harness__.snap())
     await sharp(Buffer.from(png.split(',')[1], 'base64')).toFile(file)

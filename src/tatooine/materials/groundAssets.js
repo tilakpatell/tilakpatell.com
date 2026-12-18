@@ -11,7 +11,7 @@
 import { setGroundAssets } from './ground.js'
 import { WEAR_CHANNELS, loadMaskTexture } from './masks.js'
 import { LAND_LAYERS, recipeFrom } from './recipe.js'
-import { columnTextures, loadLandArrays } from './textures.js'
+import { columnTextures, ktx2For, loadLandArrays, setupTexture } from './textures.js'
 
 const getJson = async (url) => {
   const r = await fetch(url)
@@ -39,10 +39,19 @@ export async function loadGroundAssets({ renderer, base, quality = 'high', layer
     column = { datumM: binding.datumM, columnBottomM: binding.columnBottomM, columnCellM: binding.columnCellM, texels: t.texels, textures: t }
   }
   const wearJson = await getJson(`${base}/wear/wear.json`).catch(() => null)
+  // the binding's aerial scans for colour at tens of metres (macro.mjs)
+  const macroJson = await getJson(`${base}/macro/macro.json`).catch(() => null)
+  let macro = null
+  if (macroJson) {
+    const size = quality === 'low' ? '1k' : '2k'
+    const texture = setupTexture(await ktx2For(renderer).loadAsync(`${base}/macro/${macroJson.files[size]}`), 'macro')
+    macro = { texture, channels: macroJson.channels, third: macroJson.third, strength: macroJson.strength }
+  }
   const assets = {
     quality,
     land,
     binding: column,
+    macro,
     recipe: recipeFrom(binding),
     wear: wearJson?.suggest ? { dustColour: wearJson.suggest.dustColour, varnishMultiply: wearJson.suggest.varnishMultiply, streakMultiply: wearJson.suggest.streakMultiply } : {},
     wearGrids: wearJson?.grids ?? {},

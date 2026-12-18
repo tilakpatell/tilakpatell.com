@@ -93,6 +93,6 @@ describe('the ground recipe', () => {
     expect(r.detail.rock.soft).toEqual(RECIPE.detail.rock.soft)
     expect(recipeFrom(null).broad.sizeM).toBe(220)
     // the close patches' wash gravel on the deposits, not the binding's hardpan
-    expect(recipeFrom(null).detail.ground.desert_pavement.find((l) => l.mask === 'deposit').set).toBe('gravel')
+    expect(recipeFrom(null).detail.ground.desert_pavement.find((l) => l.mask === 'deposit').set).toBe('pavement')
   })
 })
