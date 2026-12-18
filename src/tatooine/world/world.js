@@ -13,6 +13,7 @@ import { readInstances } from '../land/instances.js'
 import { placeProps } from '../land/props.js'
 import { createProps } from '../land/propsDraw.js'
 import { createModels } from '../models/draw.js'
+import { createPeople } from '../models/people.js'
 import { url as portUrl } from '../port/source.js'
 import { createTatooineLight, portBase } from '../sky/nodeLight.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
@@ -96,6 +97,17 @@ export async function createTatooineWorld({ canvas, view }) {
       return m
     })
     .catch((e) => (console.warn('tatooine: the models', e?.message ?? e), null))
+  // the person for scale before each shot camera, walking (tat-people's farmer)
+  const people = models
+    ? await portUrl('models', 'people/spots.json')
+        .then(async (u) => {
+          const s = await (await fetch(u)).json()
+          const p = createPeople({ scene, url: u.replace('spots.json', s.model), spots: s.spots, height: s.height, heightAt: groundHeight, loader: models.loader, origin: () => originFor([camera.position.x, camera.position.y, camera.position.z]) })
+          await p.ready
+          return p
+        })
+        .catch((e) => (console.warn('tatooine: the person', e?.message ?? e), null))
+    : null
   const props = !models && ground.classes
     ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
@@ -236,6 +248,7 @@ export async function createTatooineWorld({ canvas, view }) {
     const t = worldTime()
     light.update(t, dt, camera)
     life?.update(t, dt, camera, light.state, light.heat)
+    people?.update(dt)
     hook.patches = groundUpdate(camera)
     props?.update(camera)
     models?.update(camera, canvas.height)
@@ -257,6 +270,7 @@ export async function createTatooineWorld({ canvas, view }) {
       life?.dispose()
       props?.dispose()
       models?.dispose()
+      people?.dispose()
       light.dispose()
       drawn.dispose()
       post.dispose()

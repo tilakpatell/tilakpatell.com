@@ -42,7 +42,7 @@ const OUT = join(SHARED, 'web', 'models', VERSION)
 const ONLY = args.only ? new RegExp(args.only) : null
 const JOBS = Number(args.jobs ?? 6)
 const BLOCK = 128
-const SKIP = /^mos_eisley\/people\//
+const SKIP = /^(mos_eisley\/people\/|life\/scale\/)/
 
 export const safe = (key) => key.replace(/[^A-Za-z0-9_.-]+/g, '__')
 const sha = (s) => createHash('sha1').update(s).digest('hex').slice(0, 16)
@@ -583,7 +583,7 @@ async function main() {
   index.stride = STRIDE
   index.frame = 'stage frame: x east, y up, z = -north, metres'
   index.sources = src.sources
-  // the town placement's grey scale figures give way to the walking person (people.js)
+  // the grey scale figures (the town's and the stage's) give way to the walking person (people.js, person.mjs)
   for (const k of Object.keys(index.models)) if (SKIP.test(k)) delete index.models[k]
   const all = Object.entries(src.models).filter(([k]) => !SKIP.test(k) && (!ONLY || ONLY.test(k)))
   const instanced = all.filter(([k, r]) => !isBatched(k, r))

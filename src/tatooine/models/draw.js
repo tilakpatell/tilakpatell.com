@@ -433,6 +433,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
     pending,
     collidersNear,
     stats: () => lastStats,
+    loader,
     get index() { return index },
     dispose,
   }
