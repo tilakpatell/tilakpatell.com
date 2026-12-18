@@ -18,11 +18,12 @@ const RAD = Math.PI / 180
  * The three taps of a hex-tiled read at `uv` (a vec2 node, in tiles).
  * opts: seed (node or number, so two sets never turn alike), rotationDeg
  * [from, to], scale [from, to], contrast (the blend's sharpness, as the
- * binding's falloff 0.25), taps (1 to read only the strongest: Low).
+ * binding's falloff 0.25), taps (1 to read only the strongest: Low),
+ * grad ([dx, dy] given gradients, for reads in a loop or at a shifted uv).
  */
-export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.25], contrast = 6 } = {}) {
-  const dx = dFdx(uv)
-  const dy = dFdy(uv)
+export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.25], contrast = 6, grad = null } = {}) {
+  const dx = grad ? grad[0] : dFdx(uv)
+  const dy = grad ? grad[1] : dFdy(uv)
   const st = uv.mul(SCALE)
   const skew = vec2(st.x.sub(st.y.mul(0.57735027)), st.y.mul(1.15470054))
   const base = floor(skew)

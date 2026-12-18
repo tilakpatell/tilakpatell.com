@@ -52,3 +52,46 @@ export function parallaxMetres({ height, uv, view, normal, depth, steps = 24, di
   })()
   return { uv: march.xy, h: march.z, fade: march.w }
 }
+
+// How deep each surface set's relief stands, top to bottom in metres (its
+// height map's mean +- 3 sd): the scans' grain at their scanned width.
+export const RELIEF_DEPTH_M = Object.freeze({
+  pavement: 0.04,
+  gravel: 0.06,
+  rubble: 0.15,
+  hardpan: 0.015,
+  sand: 0.03,
+  lag: 0.035,
+  outcrop: 0.1,
+  mudstone: 0.06,
+  saltcrust: 0.02,
+  saltmargin: 0.01,
+})
+
+/** Each layer's relief depth in metres, by the set names of the material's layers. */
+export const reliefDepths = (layers, fallback = 0.03) => layers.map((s) => RELIEF_DEPTH_M[s] ?? fallback)
+
+/**
+ * The hook groundMaterial's ctx.relief takes: ({ top, layer, height }) → the
+ * shifted top-down position (x east, y north, metres). `height(top, gx, gy)`
+ * is the strongest set's 0..1 height there; `depth` a uniformArray of metres
+ * by layer; `view` the unit vector to the eye and `normal` the ground's, both
+ * in the stage frame (z south).
+ */
+export function groundRelief({ normal, view, distance, depth, steps = 24, fadeNear = 12, fadeFar = 20 }) {
+  const south = (v) => vec2(v.x, v.y.negate())
+  return ({ top, layer, height }) => {
+    const r = parallaxMetres({
+      height: (u, gx, gy) => height(south(u), south(gx), south(gy)),
+      uv: south(top),
+      view,
+      normal,
+      depth: depth.element(layer),
+      steps,
+      distance,
+      fadeNear,
+      fadeFar,
+    })
+    return south(r.uv)
+  }
+}

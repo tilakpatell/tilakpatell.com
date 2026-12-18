@@ -125,7 +125,7 @@ export function groundMaterial(ctx = {}, assets = current) {
   const m = maskOf(ctx.masks)
   const dist = ctx.distance ?? P.sub(cameraPosition).length()
   const north = P.z.negate()
-  const top = vec2(P.x, north)
+  let top = vec2(P.x, north)
   const { textures, stats } = assets.land
   const layers = assets.land.layers
   const L = (set) => layers.indexOf(set)
@@ -190,12 +190,32 @@ export function groundMaterial(ctx = {}, assets = current) {
     }
   }
 
+  // relief within 20 m (site-terrain's hook, src/tatooine/land/relief.js): the ground marched over the strongest
+  // set's own heights, so every read below sees pebbles and ripples stand; mips by the unshifted ground's gradients
+  const gTop = [dFdx(top), dFdy(top)]
+  if (ctx.relief) {
+    const s0 = slots[0]
+    const i0 = int(s0.i.add(0.5))
+    const w0 = U.metres.element(i0)
+    const hm0 = U.hMean.element(i0)
+    const hs0 = U.hSd.element(i0)
+    const height = (uv, gx, gy) => {
+      const hexed = hexTaps(uv.div(w0), { seed: s0.i, contrast: 8, grad: [gx.div(w0), gy.div(w0)] })
+      const hv = hexed.map((t) => vec4(hexRead(textures.colorh, t, i0)).w)
+      const lifts = hexed.map((t, i) => t.w.mul(exp(clamp(hv[i].sub(hm0).div(hs0), -3, 3).mul(1.2))))
+      const lsum = lifts.reduce((a, b) => a.add(b)).max(1e-6)
+      const h = hv.map((v, i) => v.mul(lifts[i])).reduce((a, b) => a.add(b)).div(lsum)
+      return clamp(h.sub(hm0).div(hs0.mul(6)).add(0.5), 0, 1)
+    }
+    top = ctx.relief({ top, layer: i0, height })
+  }
+
   // read each slot's set hex-tiled at its width
   const strength = recipe.detail.strength
   const read = slots.map((slot, k) => {
     const idx = int(slot.i.add(0.5))
     const uv = top.div(U.metres.element(idx))
-    const hexed = hexTaps(uv, { seed: slot.i, contrast: 8 })
+    const hexed = hexTaps(uv, { seed: slot.i, contrast: 8, grad: gTop.map((g) => g.div(U.metres.element(idx))) })
     // the hexagons blended by their own heights too (the higher grain wins), so the blend keeps the scan's contrast
     const reads = hexed.map((t) => vec4(hexRead(textures.colorh, t, idx)))
     const hm = U.hMean.element(idx)
@@ -356,7 +376,7 @@ export function groundMaterial(ctx = {}, assets = current) {
   // -- 5. normals: the sets' own, and up close the strongest at a quarter of its scale
   if (q.near) {
     const r0 = read[0]
-    const ntaps = hexTaps(r0.uv.mul(4.3), { seed: 57 })
+    const ntaps = hexTaps(r0.uv.mul(4.3), { seed: 57, grad: gTop.map((g) => g.mul(4.3).div(U.metres.element(r0.idx))) })
     const near = hexNormal(ntaps, textures.normal, r0.idx)
     const fade = smoothstep(3, 12, dist).oneMinus()
     gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6)))
