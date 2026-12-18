@@ -38,7 +38,8 @@ COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 
   tiles     tile (ti, tj) of a face owns the core i in [ti*T, (ti+1)*T), j in [tj*T, (tj+1)*T) and is made on the
             core plus its apron (P cells each side): its fill, D8, drained area, channels, floors and least runs
             (jump flooding) see that padded grid and nothing else. L1 tiles stand on the 2 km map (map v002, read
-            bilinearly by backdrop.sample_planet) and the area weights; an L2 tile on L1 read by this same rule at
+            by sample_map and grid_field, every face near a cube edge blended over MAP_EDGE_CELLS, since the map's
+            faces disagree at their borders) and the area weights; an L2 tile on L1 read by this same rule at
             its samples. So a tile is a function of (face, ti, tj), the recipe's "areas" and "body", the seed and
             the map, never of who asks; it is cached by those (TILE_CACHE tiles a level, in memory).
   reading   at (fx, fy), every tile whose core widened by B cells contains the point contributes with weight
@@ -113,7 +114,7 @@ import causes  # noqa: E402
 import cube  # noqa: E402
 import noise  # noqa: E402
 import places  # noqa: E402
-from backdrop import GROUND, SWATCH, Chart, bilinear, sample_planet  # noqa: E402
+from backdrop import GROUND, SWATCH, Chart, bilinear  # noqa: E402
 
 T0 = time.time()
 HERE = Path(__file__).resolve().parent
@@ -170,20 +171,40 @@ class Map:
         return self._cut[share]
 
 
+MAP_EDGE_CELLS = 2.0   # the band (2 km map cells) over which the map's faces are blended at a cube edge
+
+
 def grid_field(dirs, N, pad, fn, order=1):
     """A field made on a cube grid of N a face by fn(face, y0, y1, x0, x1) on a crop round dirs, read at dirs. The
-    crop is `pad` cells wider than fn's filters reach, so a point's value does not depend on which window asks."""
-    f, s, t = cube.face_of(dirs)
-    out = np.zeros(f.shape, np.float64)
-    for face in np.unique(f):
-        k = f == face
-        fx = (s[k] + 1) * 0.5 * N - 0.5
-        fy = (t[k] + 1) * 0.5 * N - 0.5
-        x0, x1 = max(int(np.floor(fx.min())) - pad, 0), min(int(np.ceil(fx.max())) + pad + 2, N)
-        y0, y1 = max(int(np.floor(fy.min())) - pad, 0), min(int(np.ceil(fy.max())) + pad + 2, N)
+    crop is `pad` cells wider than fn's filters reach, so a point's value does not depend on which window asks.
+    Near a cube edge each face's field (held at its edge beyond it) is blended under face_reads' tents over
+    MAP_EDGE_CELLS: map v002's faces disagree at their shared borders (up to 186 m, mgr-planet's W001 shell
+    check), and read on the owning face alone that showed as a step along every cube edge."""
+    out = np.zeros(dirs.shape[:-1], np.float64)
+    ws = np.zeros(dirs.shape[:-1], np.float64)
+    for face, k, fx, fy, wt in face_reads(dirs, N, MAP_EDGE_CELLS):
+        x0, x1 = min(max(int(np.floor(fx.min())) - pad, 0), N - 2), min(int(np.ceil(fx.max())) + pad + 2, N)
+        y0, y1 = min(max(int(np.floor(fy.min())) - pad, 0), N - 2), min(int(np.ceil(fy.max())) + pad + 2, N)
         v = fn(int(face), y0, y1, x0, x1)
-        out[k] = ndimage.map_coordinates(v, [fy - y0, fx - x0], order=order, mode="nearest")
-    return out
+        out[k] += wt * ndimage.map_coordinates(v, [fy - y0, fx - x0], order=order, mode="nearest")
+        ws[k] += wt
+    return out / np.maximum(ws, 1e-12)
+
+
+def sample_map(H, M, d):
+    """backdrop.sample_planet (the 2 km map's heights and masks 0..1, bilinear), blended across cube edges like
+    grid_field."""
+    N = H.shape[1]
+    shape = d.shape[:-1]
+    h = np.zeros(shape, np.float64)
+    m = np.zeros(shape + (M.shape[-1],), np.float64)
+    ws = np.zeros(shape, np.float64)
+    for face, k, fx, fy, wt in face_reads(d, N, MAP_EDGE_CELLS):
+        h[k] += wt * bilinear(H[face], fy, fx)
+        m[k] += wt[:, None] * bilinear(M[face], fy, fx) / 255.0
+        ws[k] += wt
+    ws = np.maximum(ws, 1e-12)
+    return (h / ws).astype(np.float32), (m / ws[..., None]).astype(np.float32)
 
 
 def cubic_face(F, d):
@@ -256,7 +277,7 @@ def chott_floor_at(dirs, mp, recipe):
 
 def parent_at(dirs, mp, recipe, areas=None):
     """The 2 km map at dirs: heights (cubic), masks, the beds' level, the relief (ranges) and the pans' floor."""
-    _, m = sample_planet(mp.H, mp.M, dirs)
+    _, m = sample_map(mp.H, mp.M, dirs)
     shape = dirs.shape[:-1]
     live = lambda k: areas is None or float(areas[..., k].max()) > 1e-3  # noqa: E731
     return dict(height=cubic_face(mp.H, dirs), masks=m, wind_step=mp.wind_step, smooth=rock_smooth_at(dirs, mp, recipe),
@@ -1406,7 +1427,7 @@ def make_tile(name, face, ti, tj, mp, recipe, seed):
         F = level(dirs, cell, parent_at(dirs, mp, recipe, areas), areas, recipe, seed, band_cell=nominal)
     else:
         up, upcell = sample_level(dirs, "L1", mp, recipe, seed)
-        _, m = sample_planet(mp.H, mp.M, dirs)
+        _, m = sample_map(mp.H, mp.M, dirs)
         F = level(dirs, cell, dict(masks=m, wind_step=mp.wind_step), areas, recipe, seed, up=up, up_cell=upcell,
                   band_cell=nominal)
     out = dict(cell=cell)
@@ -1604,7 +1625,7 @@ def map_wind(mp):
     it): map v002's masks 5 and 6, (byte - 128) * windStepMS."""
     if not hasattr(mp, "_wind_fn"):
         def fn(dv):
-            _, m = sample_planet(mp.H, mp.M, dv)
+            _, m = sample_map(mp.H, mp.M, dv)
             return (m[..., 5] * 255.0 - 128.0) * mp.wind_step, (m[..., 6] * 255.0 - 128.0) * mp.wind_step
         mp._wind_fn = fn
     return mp._wind_fn
@@ -1618,7 +1639,7 @@ def window_at(dirs, cell, mp, recipe, seed):
     wd = warp_dirs(dirs, cell, recipe, seed)
     lev, lev_cell = sample_level(wd, name, mp, recipe, seed)
     areas = areas_at(wd, mp, recipe)
-    _, masks = sample_planet(mp.H, mp.M, dirs)
+    _, masks = sample_map(mp.H, mp.M, dirs)
     res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed, map_wind(mp))
     res.update(areas=areas, masks=masks, level=name, level_cell=lev_cell)
     return res

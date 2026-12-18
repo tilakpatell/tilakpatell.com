@@ -37,7 +37,9 @@ TOL = dict(height=1e-3, wind=1e-4, block=1e-4, flow=1e-5, shelter=1e-5, bed=0.0,
 PAIRS = [("a", "east"), ("a", "north"), ("a", "big"), ("east", "big"), ("a", "shift"), ("east", "shift"), ("north", "shift"), ("big", "shift")]
 REPORT = {}
 
-pytestmark = pytest.mark.skipif(not (tile.MASTER / "planet" / "map" / "v002").exists(), reason="no map v002")
+pytestmark = [pytest.mark.skipif(not (tile.MASTER / "planet" / "map" / "v002").exists(), reason="no map v002"),
+              # its ground windows are 1,289 samples a side (1.66 million) and need more than 1.6 GB, over a lane's 2 GiB
+              pytest.mark.skipif(os.environ.get("TAT_HEAVY_TESTS") != "1", reason="heavy (over 1.6 GB): set TAT_HEAVY_TESTS=1")]
 
 
 @pytest.fixture(scope="module")
