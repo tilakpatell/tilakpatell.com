@@ -234,9 +234,9 @@ def write_region(protos, R, PLN, sites, out):
                     dict(size=R['D'][sel], sink=R['sink'][sel]))
         counts[p['name']] = n
     # plants
-    shrub = os.path.join(ROOT, 'models/scrub-01/scrub-01.usd')
+    shrub = U.model_path('scrub-01')
     p0 = f'{base}/plants/shrub'
-    if os.path.exists(shrub):
+    if shrub:
         lo, hi, bc = U.bottom_centre(shrub)
         x = U.proto_ref(st, p0, shrub)
         x.AddTranslateOp().Set(Gf.Vec3d(*(-bc)))
