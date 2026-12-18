@@ -74,5 +74,17 @@
   "textures/desiccated_silt_4k/surface.json": {
     "bytes": 1393,
     "sha256": "097259e0a6d1af4650e44b1b53e96b6f025d69f3805209d9ae1a269f68885d03"
+  },
+  "landform_cuda.py": {
+    "bytes": 19862,
+    "sha256": "94360f10d8a3850305341389935793572d69e0823ed89645427481b4ba0d9831"
+  },
+  "bake_v003_gpu.py": {
+    "bytes": 16954,
+    "sha256": "594c2223e7216682c3892891d25b6e25ad2c05c5cf2b979c73f6eb4432d77da7"
+  },
+  "gpu-preflight-cpu-verify.json": {
+    "bytes": 3092,
+    "sha256": "be28a4f950999ee5b1a96244d0a3cbcb89ec6bcff0ff36cea70fe9fdc7d639e9"
   }
 }

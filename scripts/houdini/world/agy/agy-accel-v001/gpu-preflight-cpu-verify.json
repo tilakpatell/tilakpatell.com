@@ -1,0 +1,159 @@
+{
+  "schema": "world.v003-gpu-preflight-cpu-verify.v1",
+  "mode": "CPU_ONLY_ZERO_CUDA",
+  "gpu_bench_status": "DEFERRED_SAFETY_GATE",
+  "render_state_at_check": {
+    "phase": "FREEZE",
+    "epoch": "20261218T194431066Z",
+    "reason": "agy/asta Q3 run #3 v4. Explicit agy-nedo-cloth-v001 GPU and PyTorch zero plus fresh OS census required before DRAW.",
+    "locks": [
+      "gpu.lock"
+    ]
+  },
+  "torch": "2.8.0+cu128",
+  "region_cache": {
+    "loaded": true,
+    "keys": [
+      "h_c",
+      "h_e",
+      "h_n",
+      "h_gx0",
+      "h_gn0",
+      "h_G",
+      "h_grid",
+      "a_c",
+      "a_e",
+      "a_n",
+      "a_gx0",
+      "a_gn0",
+      "a_G",
+      "a_grid",
+      "a_fade",
+      "g_c",
+      "g_e",
+      "g_n",
+      "g_gx0",
+      "g_gn0",
+      "g_G",
+      "g_grid",
+      "g_fade"
+    ],
+    "reload_ms": 1.01
+  },
+  "cases": [
+    {
+      "case": "f0_region_border",
+      "grid": [
+        128,
+        128
+      ],
+      "cpu_ms": 153.91,
+      "finite": true,
+      "h_min_max_m": [
+        143.4,
+        337.15
+      ],
+      "ground_min_max": [
+        0.0,
+        1.0
+      ],
+      "coarsened_shape": [
+        64,
+        64
+      ],
+      "phys_unique": [
+        0,
+        6
+      ]
+    },
+    {
+      "case": "f3_02_far_hemi",
+      "grid": [
+        128,
+        128
+      ],
+      "cpu_ms": 143.33,
+      "finite": true,
+      "h_min_max_m": [
+        129.28,
+        152.72
+      ],
+      "ground_min_max": [
+        0.0,
+        0.72
+      ],
+      "coarsened_shape": [
+        64,
+        64
+      ],
+      "phys_unique": [
+        2,
+        5
+      ]
+    },
+    {
+      "case": "e11_cube_edge",
+      "grid": [
+        128,
+        128
+      ],
+      "cpu_ms": 149.7,
+      "finite": true,
+      "h_min_max_m": [
+        145.22,
+        270.72
+      ],
+      "ground_min_max": [
+        0.0,
+        0.982
+      ],
+      "coarsened_shape": [
+        64,
+        64
+      ],
+      "phys_unique": [
+        1,
+        2
+      ]
+    }
+  ],
+  "edge_continuity_s2": {
+    "e03_f0f5": {
+      "step_across_edge_m": 0.0822,
+      "dh_med_m": 0.00238,
+      "dh_max_m": 0.01476,
+      "max_slope_deg": 10.18,
+      "pass_lt_0_05m": true
+    },
+    "e04_f1f2": {
+      "step_across_edge_m": 0.0822,
+      "dh_med_m": 0.00504,
+      "dh_max_m": 0.02347,
+      "max_slope_deg": 15.94,
+      "pass_lt_0_05m": true
+    },
+    "e05_f1f3": {
+      "step_across_edge_m": 0.0822,
+      "dh_med_m": 0.00086,
+      "dh_max_m": 0.0067,
+      "max_slope_deg": 4.66,
+      "pass_lt_0_05m": true
+    },
+    "e11_f3f5": {
+      "step_across_edge_m": 0.0822,
+      "dh_med_m": 0.00137,
+      "dh_max_m": 0.00802,
+      "max_slope_deg": 5.57,
+      "pass_lt_0_05m": true
+    }
+  },
+  "thermal_conservation": {
+    "rel_mass_err": 1e-09,
+    "peak_before_m": 1466.33,
+    "peak_after_m": 1345.82,
+    "peak_dropped": true
+  },
+  "coarsen_mode_tiebreak_ok": true,
+  "peak_host_rss_mb": 431.0,
+  "total_wall_s": 0.536
+}
