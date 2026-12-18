@@ -138,9 +138,19 @@ def fit_datum(meshes, beds):
     return best, score
 
 
+def scan_diff(asset):
+    """A scan's colour map: the small copy grade_sets.py made of a bucket set, else the scan's own."""
+    g = os.path.join(SCANS, asset, 'graded.json')
+    if os.path.exists(g):
+        j = json.load(open(g, encoding='utf-8'))
+        if j.get('diff'):
+            return f"{j['dir']}/{j['diff']}"
+    return os.path.join(SCANS, asset, 'diff.jpg').replace('\\', '/')
+
+
 def scan_mean_lum(asset):
     import OpenImageIO as oiio
-    buf = oiio.ImageBuf(os.path.join(SCANS, asset, 'diff.jpg'))
+    buf = oiio.ImageBuf(scan_diff(asset))
     small = oiio.ImageBufAlgo.resize(buf, roi=oiio.ROI(0, 256, 0, 256, 0, 1, 0, 3))
     px = small.get_pixels(oiio.FLOAT)
     lin = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
@@ -257,6 +267,21 @@ def faces_inside(mesh, wins, margin=0.15):
     return np.nonzero(hit)[0].astype(np.int32)
 
 
+def check_bound(binding, lands):
+    """Every mesh of the land, composed with the binding over it, must resolve to a material."""
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+    lay = Sdf.Layer.CreateAnonymous('.usda')
+    lay.subLayerPaths = [binding] + [p for p in lands if os.path.exists(p)]
+    st = Usd.Stage.Open(lay)
+    miss = []
+    for prim in st.Traverse():
+        if prim.IsA(UsdGeom.Mesh) and str(prim.GetPath()).startswith('/World/Land'):
+            mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
+            if not mat:
+                miss.append(str(prim.GetPath()))
+    return miss
+
+
 def make(place, patches, dry=False):
     from pxr import Sdf, Usd, UsdGeom, UsdShade, Vt
     land_dir = os.path.join(SHARED, 'land', place)
@@ -299,6 +324,14 @@ def make(place, patches, dry=False):
     z0, col, lamr = column(beds, rc)
     write_exr(os.path.join(vdir, 'column.exr'), np.repeat(col[None], 4, 0))   # 4 rows, so no filter reads past it
     write_exr(os.path.join(vdir, 'laminae.exr'), np.repeat(lamr[None], 4, 0))
+    # the region's land names its rock bed per point (primvar bed: 0 no rock, k the bed k-1 of the place's
+    # meta.json beds); its cliffs stand at every height over 56 x 80 km, so the colour goes by bed, not height
+    brow = np.zeros((len(beds) + 1, 4), np.float32)
+    brow[0, :3] = rc['beds'][beds[0]['name']]['albedo']
+    for k_, b_ in enumerate(beds, 1):
+        brow[k_, :3] = rc['beds'][b_['name']]['albedo']
+        brow[k_, 3] = b_['hardness']
+    write_exr(os.path.join(vdir, 'beds.exr'), np.repeat(brow[None], 4, 0))
     wins = windows(os.path.join(SHARED, *patches.split('/'))) if patches else []
     zspan = len(col) * COLUMN_CELL_M
     scans = rc['scans']
@@ -306,9 +339,6 @@ def make(place, patches, dry=False):
     gentle = rc['detail']['rock']['gentle']
     lum = {s['asset']: scan_mean_lum(s['asset']) for s in [x for v in rock_sets.values() for x in v] + [gentle]
            + [v for k, v in rc['macro'].items() if isinstance(v, dict)]}
-    import ground_usd
-    gains = ground_usd.palette_gains([g[0] for g in GROUND])
-    print(f'  palette gains {gains}', flush=True)
 
     lib = Sdf.Layer.FindOrOpen(os.path.join(SHARED, 'surfaces', 'surfaces.usda'))
     path = os.path.join(vdir, 'binding.usdc')
@@ -321,7 +351,7 @@ def make(place, patches, dry=False):
     F, C, V, V2, S, I = (Sdf.ValueTypeNames.Float, Sdf.ValueTypeNames.Color3f, Sdf.ValueTypeNames.Vector3f,
                          Sdf.ValueTypeNames.Float2, Sdf.ValueTypeNames.String, Sdf.ValueTypeNames.Int)
 
-    def material(name, displaced):
+    def material(name, displaced, by_bed=False):
         mat = UsdShade.Material.Define(stage, f'/World/Looks/{name}')
         base = mat.GetPath()
 
@@ -389,17 +419,19 @@ def make(place, patches, dry=False):
         dt = rc['detail']
         dcache = {}
 
-        def dset(name, rot=(0.0, 360.0), mean_of=None):
-            """A bucket set hex-tiled top-down at its width: (colour over its mean, roughness, world normal)."""
-            key = (name, tuple(rot), mean_of)
+        def dset(name, tile_, rot=(0.0, 360.0)):
+            """A bucket set graded to a tile's palette (grade_sets.py), hex-tiled top-down at its width:
+            (albedo, roughness, world normal, half its luminance over its mean)."""
+            key = (name, tile_, tuple(rot))
             if key in dcache:
                 return dcache[key]
             d_ = os.path.join(SCANS, f'tat_{name}')
             cred = json.load(open(os.path.join(d_, 'credit.json'), encoding='utf-8'))
-            mean = json.load(open(os.path.join(SCANS, f'tat_{mean_of}', 'credit.json'), encoding='utf-8'))['meanLinear'] if mean_of else cred['meanLinear']
-            mlum = 0.2126 * mean[0] + 0.7152 * mean[1] + 0.0722 * mean[2]
+            gr = json.load(open(os.path.join(d_, 'graded.json'), encoding='utf-8'))
+            gdir = gr['dir']
+            mlum = gr['numbers'][tile_]['meanLum']
             w_ = float(cred['widthM'])
-            nm = f'd_{name}' + (f'_of_{mean_of}' if mean_of else '')
+            nm = f'd_{name}_{tile_}'
             if ('uv', name) not in dcache:
                 u_ = node(f'{nm}_u', 'ND_multiply_float', in1=(F, (Psep, 'outx')), in2=(F, 1.0 / w_))
                 v_ = node(f'{nm}_v', 'ND_multiply_float', in1=(F, o(north)), in2=(F, 1.0 / w_))
@@ -408,33 +440,28 @@ def make(place, patches, dry=False):
             hexargs = dict(texcoord=(V2, o(uv_)), tiling=(V2, (1.0, 1.0)), rotationrange=(V2, tuple(rot)),
                            scalerange=(V2, (0.8, 1.25)), offsetrange=(V2, (0.0, 1.0)), falloff=(F, 0.25))
 
-            def img(map_, cs):
-                f_ = Sdf.AssetPath(os.path.join(d_, map_).replace('\\', '/'))
-                im_ = node(f'{nm}_map_{map_.split(".")[0]}', 'ND_hextiledimage_color3', C, file=(Sdf.ValueTypeNames.Asset, f_),
-                           falloffcontrast=(F, 0.6), lumacoeffs=(C, (0.0, 0.0, 0.0)), **hexargs)
-                stage.GetPrimAtPath(im_.GetPath()).GetAttribute('inputs:file').SetColorSpace(cs)
-                return im_
-            col_ = img('diff.jpg', 'srgb_texture')
+            col_ = node(f'{nm}_map', 'ND_hextiledimage_color3', C,
+                        file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(f"{gdir}/{gr['colour'][tile_]}")),
+                        falloffcontrast=(F, 0.6), lumacoeffs=(C, (0.0, 0.0, 0.0)), **hexargs)
+            stage.GetPrimAtPath(col_.GetPath()).GetAttribute('inputs:file').SetColorSpace('srgb_texture')
             l_ = node(f'{nm}_l', 'ND_extract_color3', F, **{'in': (C, o(node(f'{nm}_lum', 'ND_luminance_color3', C, **{'in': (C, o(col_))})))}, index=(I, 0))
             lr = node(f'{nm}_lr', 'ND_multiply_float', in1=(F, o(l_)), in2=(F, 0.5 / mlum))
-            cr_ = node(f'{nm}_cr', 'ND_divide_color3', C, in1=(C, o(col_)), in2=(C, tuple(2.0 * m for m in mean)))
-            ratio = node(f'{nm}_ratio', 'ND_add_color3FA', C, in1=(C, o(cr_)), in2=(F, o(lr)))
-            ratio = node(f'{nm}_ratio_s', 'ND_mix_color3', C, fg=(C, o(ratio)), bg=(C, (1.0, 1.0, 1.0)), mix=(F, dt['strength']))
-            ratio = node(f'{nm}_ratio_c', 'ND_clamp_color3FA', C, **{'in': (C, o(ratio))}, low=(F, 0.1), high=(F, 3.0))
-            rg_ = node(f'{nm}_rough', 'ND_extract_color3', F, **{'in': (C, o(img('rough.jpg', 'raw')))}, index=(I, 0))
-            f_ = Sdf.AssetPath(os.path.join(d_, 'nor_gl.jpg').replace('\\', '/'))
+            # the roughness map's mean, as a constant: one texture fewer per set (18 Dec, the gates ran out of time)
+            rg_ = node(f'{nm}_rough', 'ND_constant_float', value=(F, float(gr['roughMean'])))
+            f_ = Sdf.AssetPath(f"{gdir}/{gr['normal']}")
             nrm = node(f'{nm}_nrm', 'ND_hextilednormalmap_vector3', V, file=(Sdf.ValueTypeNames.Asset, f_),
                        strength=(F, dt['normal']), normal=(V, o(Nw)), tangent=(V, (1.0, 0.0, 0.0)), bitangent=(V, (0.0, 0.0, -1.0)), **hexargs)
             stage.GetPrimAtPath(nrm.GetPath()).GetAttribute('inputs:file').SetColorSpace('raw')
-            dcache[key] = (ratio, rg_, nrm, lr)
+            dcache[key] = (col_, rg_, nrm, lr)
             return dcache[key]
 
         def ground_detail(sname):
-            """A ground tile's detail: its base set, then each further set by its mask or on its luminance."""
+            """A ground tile's albedo, roughness and normal: its base set, then each further set by its mask
+            or on its luminance; every set already graded to this tile's palette (grade_sets.py)."""
             layers = dt['ground'][sname]
-            ratio, rg_, nrm, _ = dset(layers[0]['set'], layers[0].get('rotationDeg', (0.0, 360.0)))
+            ratio, rg_, nrm, _ = dset(layers[0]['set'], sname, layers[0].get('rotationDeg', (0.0, 360.0)))
             for k, ly in enumerate(layers[1:], 1):
-                r2, g2, n2, l2 = dset(ly['set'], ly.get('rotationDeg', (0.0, 360.0)))
+                r2, g2, n2, l2 = dset(ly['set'], sname, ly.get('rotationDeg', (0.0, 360.0)))
                 tag = f'{sname}_d{k}'
                 if ly.get('mode') == 'lum':
                     s2 = ly.get('strength', 0.5)
@@ -491,15 +518,11 @@ def make(place, patches, dry=False):
             tot = node(f'etot{i}', 'ND_add_float', in1=(F, o(tot)), in2=(F, o(e)))
         gcol = grgh = gdsp = gnrm = None
         for (sname, alb, dsep), e in zip(parts, es):
-            d_ratio, d_rough, d_nrm = ground_detail(sname)
+            d_alb, d_rough, d_nrm = ground_detail(sname)
             b = node(f'{sname}_b', 'ND_divide_float', in1=(F, o(e)), in2=(F, o(tot)))
-            # the palette (the tile's mean brought to Tatooine's) and the macro (an aerial scan at tens of metres)
-            g_ = gains[sname]
-            # the tile's own map is not read here: hex-tiled 4 m maps alias into a moire grid from 120 m to 2 km
-            # (17 Dec far gates); the palette colour carries it, the aerial scans (mipmapped, real ground) the texture
-            ag = node(f'{sname}_gain', 'ND_multiply_color3', C, in1=(C, tuple(rc['palette'][sname])), in2=(C, (1.0, 1.0, 1.0)))
-            ag = node(f'{sname}_macro', 'ND_multiply_color3FA', C, in1=(C, o(ag)), in2=(F, o(macro(MACRO_OF[sname]))))
-            ag = node(f'{sname}_detail', 'ND_multiply_color3', C, in1=(C, o(ag)), in2=(C, o(d_ratio)))
+            # the bucket sets graded to the tile's palette (grade_sets.py), times the macro (an aerial scan at
+            # tens of metres); the library tile's own 4 m map is not read (it aliased into a moire grid from the air)
+            ag = node(f'{sname}_macro', 'ND_multiply_color3FA', C, in1=(C, o(d_alb)), in2=(F, o(macro(MACRO_OF[sname]))))
             ca = node(f'{sname}_ca', 'ND_multiply_color3FA', C, in1=(C, o(ag)), in2=(F, o(b)))
             cr = node(f'{sname}_cr', 'ND_multiply_float', in1=(F, o(d_rough)), in2=(F, o(b)))
             cd = node(f'{sname}_cd', 'ND_multiply_float', in1=(F, (dsep, 'outr')), in2=(F, o(b)))
@@ -510,16 +533,15 @@ def make(place, patches, dry=False):
             gdsp = cd if gdsp is None else node(f'{sname}_gdsp', 'ND_add_float', in1=(F, o(gdsp)), in2=(F, o(cd)))
         # salt crust on the pans (the land's salt mask): white, its pattern a cracked-mud scan's
         sw_ = node('salt_w', 'ND_clamp_float', **{'in': (F, o(geom('salt')))}, low=(F, 0.0), high=(F, 1.0))
-        s_r, s_g, s_n, _ = dset(dt['salt']['crust'])
-        m_r, m_g, m_n, _ = dset(dt['salt']['margin'], mean_of=dt['salt']['crust'])
+        s_r, s_g, s_n, _ = dset(dt['salt']['crust'], 'salt')
+        m_r, m_g, m_n, _ = dset(dt['salt']['margin'], 'salt')
         band = node('salt_band', 'ND_multiply_float', in1=(F, o(sw_)),
                     in2=(F, o(node('salt_band_k', 'ND_multiply_float', in1=(F, 4.0), in2=(F, o(node('salt_inv', 'ND_subtract_float', in1=(F, 1.0), in2=(F, o(sw_)))))))))
         band = node('salt_band_c', 'ND_clamp_float', **{'in': (F, o(band))}, low=(F, 0.0), high=(F, 1.0))
         s_r = node('salt_ratio', 'ND_mix_color3', C, fg=(C, o(m_r)), bg=(C, o(s_r)), mix=(F, o(band)))
         s_g = node('salt_rough', 'ND_mix_float', fg=(F, o(m_g)), bg=(F, o(s_g)), mix=(F, o(band)))
         s_n = node('salt_nrm', 'ND_mix_vector3', V, fg=(V, o(m_n)), bg=(V, o(s_n)), mix=(F, o(band)))
-        sc_ = node('salt_rgb', 'ND_multiply_color3', C, in1=(C, tuple(rc['palette']['salt'])), in2=(C, o(s_r)))
-        gcol = node('gcol_salt', 'ND_mix_color3', C, fg=(C, o(sc_)), bg=(C, o(gcol)), mix=(F, o(sw_)))
+        gcol = node('gcol_salt', 'ND_mix_color3', C, fg=(C, o(s_r)), bg=(C, o(gcol)), mix=(F, o(sw_)))
         grgh = node('grgh_salt', 'ND_mix_float', fg=(F, o(s_g)), bg=(F, o(grgh)), mix=(F, o(sw_)))
         gnrm = node('gnrm_salt', 'ND_mix_vector3', V, fg=(V, o(s_n)), bg=(V, o(gnrm)), mix=(F, o(sw_)))
         # the causes: old surfaces darkened by varnish (half as much on loose ground as on rock), fresh breaks paler
@@ -552,6 +574,13 @@ def make(place, patches, dry=False):
                       file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(os.path.join(vdir, 'column.exr').replace('\\', '/'))),
                       uaddressmode=(S, 'clamp'), vaddressmode=(S, 'clamp'))
         stage.GetPrimAtPath(colimg.GetPath()).GetAttribute('inputs:file').SetColorSpace('raw')
+        if by_bed:
+            bu = node('bed_u', 'ND_divide_float', in1=(F, o(node('bed_c', 'ND_add_float', in1=(F, o(geom('bed'))), in2=(F, 0.5)))), in2=(F, float(len(beds) + 1)))
+            colimg = node('beds', 'ND_image_color4', Sdf.ValueTypeNames.Color4f,
+                          texcoord=(V2, o(node('bed_uv', 'ND_combine2_vector2', V2, in1=(F, o(bu)), in2=(F, 0.5)))),
+                          file=(Sdf.ValueTypeNames.Asset, Sdf.AssetPath(os.path.join(vdir, 'beds.exr').replace('\\', '/'))),
+                          uaddressmode=(S, 'clamp'), vaddressmode=(S, 'clamp'), filtertype=(S, 'closest'))
+            stage.GetPrimAtPath(colimg.GetPath()).GetAttribute('inputs:file').SetColorSpace('raw')
         csep = node('col_sep', 'ND_separate4_color4', F, ('outr', 'outg', 'outb', 'outa'), **{'in': (Sdf.ValueTypeNames.Color4f, o(colimg))})
         bedcol = node('bed_rgb', 'ND_combine3_color3', C, in1=(F, (csep, 'outr')), in2=(F, (csep, 'outg')), in3=(F, (csep, 'outb')))
         # triplanar weights: |n|^4, normalised
@@ -579,7 +608,7 @@ def make(place, patches, dry=False):
                      in2=(F, o(node('shift_v', 'ND_add_float', in1=(F, (lsep, 'outg')), in2=(F, o(cv))))))
         def triplanar_rel(kind, asset, width):
             """A scan from three sides, its luminance over its mean."""
-            f = Sdf.AssetPath(os.path.join(SCANS, asset, 'diff.jpg').replace('\\', '/'))
+            f = Sdf.AssetPath(scan_diff(asset))
             acc = None
             for j, (ax, (p, q)) in enumerate(zip('xyz', (('outz', 'outy'), ('outx', 'outz'), ('outx', 'outy')))):
                 pu = node(f'{kind}_{ax}_u', 'ND_divide_float', in1=(F, (Psep, p)), in2=(F, width))
@@ -659,6 +688,7 @@ def make(place, patches, dry=False):
 
     land_mat, bound = material(f'land_{tile}', True)
     wall_mat, _ = material(f'walls_{tile}', False)
+    region_mat, _ = material(f'region_{tile}', False, by_bed=True)
     hole = UsdShade.Material.Define(stage, '/World/Looks/patch_hole')
     hs = UsdShade.Shader.Define(stage, '/World/Looks/patch_hole/surface')
     hs.CreateIdAttr('ND_standard_surface_surfaceshader')
@@ -670,7 +700,7 @@ def make(place, patches, dry=False):
 
     cut = {}
     todo = ([(p, land_mat, True) for p in coarse] + [(p, wall_mat, False) for p in fine]
-            + [(p, land_mat, False) for p in region])          # 12 m faces seen from far: bump, no dicing
+            + [(p, region_mat, False) for p in region])          # 12 m faces seen from far: bump, no dicing
     for prim, mat, disp in todo:
         if not prim:
             continue
@@ -690,7 +720,10 @@ def make(place, patches, dry=False):
         pv.CreatePrimvar('karma:object:truedisplace', I, UsdGeom.Tokens.constant).Set(1 if disp else 0)
         pv.CreatePrimvar('karma:object:dicingquality', F, UsdGeom.Tokens.constant).Set(1.0)
         pv.CreatePrimvar('karma:object:displacebound', F, UsdGeom.Tokens.constant).Set(round(bound * 1.1, 4) if disp else 0.0)
-        if wins:
+        ext = UsdGeom.Mesh(prim).GetExtentAttr().Get()
+        near = ext is not None and any(ext[0][0] < e + s_ and ext[1][0] > e and -ext[1][2] < n_ + s_ and -ext[0][2] > n_
+                                       for _, e, n_, s_ in wins)
+        if wins and (near or ext is None):
             f = faces_inside(UsdGeom.Mesh(prim), wins)
             if len(f):
                 sub = UsdGeom.Subset.Define(stage, p.GetPath().AppendChild('patch_hole'))
@@ -701,6 +734,11 @@ def make(place, patches, dry=False):
                 UsdGeom.Subset.SetFamilyType(UsdGeom.Imageable(p), 'materialBind', UsdGeom.Tokens.nonOverlapping)
                 cut[str(prim.GetPath())] = int(len(f))
     stage.GetRootLayer().Save()
+    unbound = check_bound(stage.GetRootLayer().realPath,
+                          [os.path.join(land_dir, 'land.usd'), os.path.join(SHARED, 'land', 'region', 'land.usd')])
+    if unbound:
+        raise SystemExit(f'{len(unbound)} land meshes have no material, pointer left as it was:\n  '
+                         + '\n  '.join(unbound[:20]))
     info = {'place': place, 'version': ver, 'made': datetime.datetime.utcnow().isoformat(timespec='seconds') + 'Z',
             'bedsDatumM': round(datum, 3), 'bedsAgree': round(agree, 4), 'columnBottomM': z0, 'columnCellM': COLUMN_CELL_M,
             'scans': {k: [dict(s, meanLum=round(lum[s['asset']], 4)) for s in v] for k, v in rock_sets.items()},
@@ -718,6 +756,17 @@ def make(place, patches, dry=False):
                 f'    subLayers = [@./binding_{place}/{ver}/binding.usdc@]\n)\n')
     os.replace(tmp, ptr)
     print(f'  wrote {vdir}, pointer {ptr} -> {ver}; faces cut {cut}', flush=True)
+    # the region's land is bound here too: name it by the region's version, so the stage can find it
+    rcur = os.path.join(SHARED, 'land', 'region', 'current.json')
+    if region and os.path.exists(rcur):
+        rver = json.load(open(rcur, encoding='utf-8'))['version']
+        rptr = os.path.join(SHARED, 'surfaces', f'binding_region-{rver}.usd')
+        doc = f'land/region {rver}: bound in binding_{place} (every region mesh and that place tile)'
+        with open(tmp, 'w', newline='\n') as f:
+            f.write(f'#usda 1.0\n(\n    doc = "{doc}"\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n'
+                    f'    subLayers = [@./binding_{place}/{ver}/binding.usdc@]\n)\n')
+        os.replace(tmp, rptr)
+        print(f'  pointer {rptr} -> binding_{place}/{ver}', flush=True)
     return vdir
 
 

@@ -27,10 +27,14 @@ import render  # noqa: E402
 CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 'mouth_east', 'wash_up', 'fan_back',
           'aerial_heartland', 'figure_front', 'figure_close', 'lineup', 'lineup_front', 'pit', 'mos_espa', 'palace', 'palace_inside', 'homestead']
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
-         'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
+         'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning'),
+         'world_high': ('world_high', 'morning'), 'world_town': ('world_town', 'morning'),
+         'world_street': ('/World/MosEisley/Cameras/world_street', 'morning'), 'world_dusk': ('world_high', 'sunset')}
+# the world set (owner, 18 Dec: 'full world pictures of everything working together'): every part live in one frame
+WORLD = ['world_high', 'world_town', 'world_street', 'world_dusk']
 WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
 WIDE_OFF = {'stones', 'placement-region', 'lineup', 'context', 'weathering', 'cuts', 'ground-patches'}
-AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0}
+AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0, 'world_street': 2.0, 'world_town': 300.0}
 
 
 def town_away(eye):
@@ -57,6 +61,8 @@ def camera_eyes(vdir):
 
 
 def shot_list(names):
+    if names == 'world':
+        names = ','.join(WORLD)
     if names == 'all':
         names = ','.join(CANYON + list(EXTRA))
     out = []
@@ -213,11 +219,15 @@ def main(argv=None):
         # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
         # a wide shot leaves out what it cannot show (stones of 8 cm to 8 m and plants, the lineup, the places'
         # models, wear): with them husk sat 15 minutes loading the 'far' gate and never rendered (18 Dec)
-        skip = off | (WIDE_OFF if wide else set())
+        skip = off | (WIDE_OFF if wide and name not in WORLD else set())
         # Mos Eisley is 944k prims (2,500 houses of 370 each) and husk takes ~12 min to load it: a ground shot
         # more than 4 km from it cannot see it past the canyon, so it is left out there (18 Dec)
+        # the models' lineup stands 50 m from the canyon cameras (the ship eye was inside its sandcrawler, 18 Dec):
+        # only its own shots see it
+        if not name.startswith('lineup'):
+            skip = skip | {'lineup'}
         eye = eyes.get(cam.rsplit('/', 1)[-1]) if cam.startswith('/World/Cameras/') else None
-        if eye and not wide and town_away(eye) > 4000:
+        if eye and not wide and name not in WORLD and town_away(eye) > 4000:
             skip = skip | {'town'}
         used = [p for p in man['parts'] if p.get('path') and p['part'] not in skip and (p.get('on') or (wide and p['part'] == 'sphere'))]
         paths = [os.path.join(m, p['path']) for p in used]
@@ -257,7 +267,7 @@ def main(argv=None):
         with open(log_path, 'w') as lg:
             p = subprocess.Popen(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
             try:
-                code = p.wait(timeout=(max(a.timeout, 30) if "town" not in skip else a.timeout) * 60)
+                code = p.wait(timeout=(45 if name in WORLD else max(a.timeout, 30) if "town" not in skip else a.timeout) * 60)
             except subprocess.TimeoutExpired:
                 subprocess.call(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 code = 124

@@ -104,6 +104,35 @@ def in_shadow(heights_land, e, n, h, sun_en, sun_up, reach=800.0, step=4.0):
     return False
 
 
+def town_cameras(t, look_at):
+    """USD lines for the town's other cameras in its plan frame (recipe town.cameras: name -> eye, look, focal)."""
+    out = []
+    for name, c in t.get('cameras', {}).items():
+        mtx = look_at(np.array(c['eye'], float), np.array(c['look'], float))
+        rows_m = ', '.join('(' + ', '.join(f'{v:.6f}' for v in row) + ')' for row in mtx)
+        out += [f'            def Camera "{name}"', '            {', f'                float focalLength = {c["focal"]}',
+                '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
+                '                float2 clippingRange = (0.1, 400000)',
+                f'                matrix4d xformOp:transform = ({rows_m})', '                uniform token[] xformOpOrder = ["xformOp:transform"]',
+                '            }']
+    return out
+
+
+def town_props(m, t, vdir):
+    """USD lines for the people and ships set in the town's plan frame (recipe town.props: model, at [x, y, z], yaw)."""
+    out = []
+    for i, p in enumerate(t.get('props', [])):
+        ptr = os.path.join(m, 'models', p['model'], f'{p["model"]}.usd')
+        if not os.path.exists(ptr):
+            continue
+        path, _ = resolve(m, ptr)
+        x, y, z = p['at']
+        out += [f'        def Xform "prop_{i:02d}_{p["model"]}" (', f'            prepend references = @{rel(path, vdir)}@', '        )', '        {',
+                f'            double3 xformOp:translate = ({x}, {y}, {z})', f'            float xformOp:rotateY = {p.get("yaw", 0)}',
+                '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]', '        }']
+    return out
+
+
 def wall_pieces(m, place):
     """(east, north) of every scanned piece in the walls laid on this land (walls/<place>'s layout.json), or None."""
     ptr = os.path.join(m, 'walls', place, 'walls.usd')
@@ -390,7 +419,7 @@ def main(argv=None):
                 f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
                 '                float2 clippingRange = (0.1, 200000)',
                 f'                matrix4d xformOp:transform = ({rows_m})', '                uniform token[] xformOpOrder = ["xformOp:transform"]',
-                '            }', '        }', '    }',
+                '            }'] + town_cameras(t, look_at) + ['        }'] + town_props(m, t, vdir) + ['    }',
                 # our figure in the town's two views, on the street (the plan's ground is at 0)
                 '    over "Scale"', '    {'] + [
                 line for nm, (lx, lz) in (('town_street', (4.0, -2.0)), ('town_40m', (c['look'][0], c['look'][2])))
@@ -412,6 +441,10 @@ def main(argv=None):
         if os.path.exists(b):
             horizon.insert(0, resolve(m, b) + ('own',))
     planet = sorted(glob.glob(os.path.join(m, 'planet', 'map', '*.usd*')))
+    backdrop = os.path.join(m, 'planet', 'backdrop.usd')
+    if os.path.exists(backdrop):
+        # tat-planet's land around the region to the horizon (18 Dec): takes the place of the planet map
+        planet = [backdrop]
     if planet:
         horizon.append(resolve(m, planet[-1]) + ('own',))
     parts['horizon'] = horizon or (os.path.join(m, 'stage', 'standin', 'land_region.usdc'), None, 'stand-in: no land/region or planet/map yet')

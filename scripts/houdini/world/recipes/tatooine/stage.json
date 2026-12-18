@@ -66,10 +66,12 @@
   "lightsNote": "Sun angles as the weather lane's first build (sky/build-quick/<light>/suns.json, 17 December); the weather lane owns them and its sky.usd replaces the stand-in's.",
   "fullShots": {
     "note": "The full stage's extra cameras (stage/full, full.py), ours. 'wall' is placed again by full.py on the land in use: 20 m out from a lit cliff face near wallSearch.centre, square to it.",
-    "mouth_east": {"what": "1.7 m on the floor east of the mouth, looking west across it with the morning sun behind", "eye": [5420, 1500, 1.7], "look": [5250, 1560, 8.0], "focal": 28},
+    "mouth_east": {"what": "1.7 m on the floor east of the mouth, looking west across it with the morning sun behind; moved 18 Dec from (5420, 1500), where the eye sat inside the scanned rocks piled at the cliff foot", "eye": [5360, 1470, 1.7], "look": [5250, 1560, 8.0], "focal": 28},
     "wash_up": {"what": "1.7 m in the wash 250 m inside the mouth, looking on up the canyon", "eye": [5450, 1750, 1.7], "look": [5560, 2000, 15.0], "focal": 28},
     "fan_back": {"what": "6 m up on the mouth's lip, looking back out over the fan and the plain", "eye": [5330, 1600, 6.0], "look": [5150, 1300, 0.0], "focal": 35},
     "aerial_heartland": {"what": "38 km up south of the heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md 18:40), 35 mm, looking north over all of it", "eye": [-14000, -48000, 38000.0], "look": [-14000, 14500, 0.0], "focal": 35},
+    "world_high": {"what": "the world together: 3 km up south of Mos Eisley and the canyon, looking north so the town (left), the canyon (right), the flats and the planet's land to the horizon are all in frame", "eye": [1900, -6000, 3000], "look": [1900, 8000, 0], "focal": 28},
+    "world_town": {"what": "300 m over Mos Eisley's west edge, looking east over the town to the canyon and the Jundland behind", "eye": [-2600, 2250, 300], "look": [-300, 2150, 0], "focal": 24},
     "wallSearch": {"centre": [5218, 1706], "radiusM": 450, "distanceM": 20, "minFaceDeg": 60, "maxGroundDeg": 20, "focal": 35, "clearM": 15, "distanceWithPiecesM": 35, "pieceAtFaceM": 15, "minFaceM": 15},
     "figureFront": {"distanceM": 3.0, "eyeUpM": 1.5, "lookUpM": 1.0, "focal": 50},
     "figureClose": {"distanceM": 1.6, "eyeUpM": 1.6, "lookUpM": 1.45, "focal": 85}
@@ -86,7 +88,9 @@
   },  "town": {
     "note": "Mos Eisley's plan origin in the region (town/town.usd's own doc string); its cameras in the plan frame",
     "origin": [-1370.0, 2340.0],
-    "town_40m": {"what": "40 m over the first district, looking along the street", "eye": [3.2, 40.0, 30.0], "look": [8.0, 0.0, -60.0], "focal": 28}
+    "town_40m": {"what": "40 m over the first district, looking along the street", "eye": [3.2, 40.0, 30.0], "look": [8.0, 0.0, -60.0], "focal": 28},
+    "cameras": {"world_street": {"what": "eye level in a street at the town's east edge (plan 120, 90: 61 buildings within 60 m, clear to the canyon for 1.2 km), looking out to the canyon, people and a skiff in frame", "eye": [120.0, 1.7, 90.0], "look": [6570.0, 60.0, 840.0], "focal": 32}},
+    "props": [{"model": "person_farmer", "at": [126.0, 0.0, 94.7], "yaw": -96.6}, {"model": "person_townsfolk_a", "at": [129.3, 0.0, 88.0], "yaw": -96.6}, {"model": "person_townsfolk_b", "at": [133.5, 0.0, 95.1], "yaw": 80.0}, {"model": "person_townsfolk_c", "at": [141.8, 0.0, 91.0], "yaw": -120.0}, {"model": "bantha_ii_skiff", "at": [165.4, 2.5, 89.2], "yaw": 10.0}]
   },
   "judged": ["walk", "ground", "wall", "over", "far"],
   "sizes": {
