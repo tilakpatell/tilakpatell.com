@@ -10,6 +10,7 @@
 //     planetMax    the finest data level made from the planet map (its 125 m cells: level 10)
 //   → {
 //       exists(d, i, j)       a tile is there to be had at this level
+//       land(d, i, j)         that tile is the land's export (not made from the planet map)
 //       resolve(d, i, j)      the finest tile to read for that square: { d, i, j } of a level ≤ d that exists
 //       ready(d, i, j)        resolve(d, i, j) is in (or there is nothing to wait for)
 //       get(d, i, j)          the tile in: { h: Float32Array (257² metres, row 0 north), light, lo, hi }
@@ -171,6 +172,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
 
   return {
     exists,
+    land: (d, i, j) => !!index?.has(d, i, j),
     resolve,
     ready,
     want,

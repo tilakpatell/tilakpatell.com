@@ -18,7 +18,10 @@
 // vertices, and its parent's (B), which it morphs to; both are layers of one
 // float array texture (heights) and one RGBA8 array (the baked light). The
 // fragment's normal comes from the tiles themselves (the Catmull-Rom surface's
-// own slope), never from the triangles.
+// own slope), never from the triangles. At Ultra and High it reads two more:
+// the land's finest tile at the node's own size (D, 8x finer than its
+// vertices) and its parent's (E), so the normal keeps the land's metre-scale
+// ledges and gullies far past where the mesh does.
 
 import {
   BufferAttribute, DataArrayTexture, DataTexture, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute,
@@ -26,7 +29,7 @@ import {
 } from 'three'
 import { MeshStandardNodeMaterial } from 'three/webgpu'
 import {
-  Fn, If, attribute, clamp, float, floor, int, ivec2, length, max, mix, normalize, textureLoad,
+  Fn, If, attribute, clamp, float, floor, fwidth, int, ivec2, length, max, mix, normalize, smoothstep, textureLoad,
   transformNormalToView, varying, vec2, vec3, vec4,
 } from 'three/tsl'
 import { curveEye, curved, curvedNormal, curvePoint, setCurveEye } from './curve.js'
@@ -36,10 +39,10 @@ import { plainGround } from './plainGround.js'
 import { bilinearLoad, packedArray, packedTexture } from './texelReads.js'
 
 export const QUALITY = {
-  ultra: { cells: 32, layers: 512, finest: 22, uploads: 12 },
-  high: { cells: 32, layers: 448, finest: 22, uploads: 8 },
-  mid: { cells: 16, layers: 320, finest: 21, uploads: 6 },
-  low: { cells: 16, layers: 192, finest: 20, uploads: 4 },
+  ultra: { cells: 32, layers: 512, finest: 22, uploads: 12, detail: true },
+  high: { cells: 32, layers: 448, finest: 22, uploads: 8, detail: true },
+  mid: { cells: 16, layers: 320, finest: 21, uploads: 6, detail: false },
+  low: { cells: 16, layers: 192, finest: 20, uploads: 4, detail: false },
 }
 
 // one grid of `cells` cells, its vertices (gx, gz, skirt), and a skirt hung round its edge
@@ -149,17 +152,21 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   // ---- the instances
   const geometry = gridGeometry(cells)
   let capacity = 0
-  let iNode, iA, iB
+  let iNode, iA, iB, iD, iE
   function ensureCapacity(n) {
     if (n <= capacity) return
     capacity = Math.max(256, 2 ** Math.ceil(Math.log2(n)))
     iNode = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
     iA = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
     iB = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
-    for (const a of [iNode, iA, iB]) a.setUsage(DynamicDrawUsage)
+    iD = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
+    iE = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
+    for (const a of [iNode, iA, iB, iD, iE]) a.setUsage(DynamicDrawUsage)
     geometry.setAttribute('iNode', iNode)
     geometry.setAttribute('iA', iA)
     geometry.setAttribute('iB', iB)
+    geometry.setAttribute('iD', iD)
+    geometry.setAttribute('iE', iE)
   }
   ensureCapacity(256)
   geometry.instanceCount = 0
@@ -169,6 +176,9 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   const nodeA = attribute('iNode', 'vec4') // x0, z0 (from the eye), size, skirt depth
   const tileA = attribute('iA', 'vec4') // layer, x0, z0 (from the eye), step
   const tileB = attribute('iB', 'vec4')
+  // the detail tiles: the land's finest at the node's own size (8x the mesh's) and its parent's, for the normal
+  const tileD = attribute('iD', 'vec4')
+  const tileE = attribute('iE', 'vec4')
 
   const heightCR = (layer, u, v) => {
     const c0 = clamp(floor(u), 0, CELLS - 1), r0 = clamp(floor(v), 0, CELLS - 1)
@@ -245,7 +255,30 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     })
     return r
   })()
-  const normalFlat = normalize(vec3(s.y.negate(), 1, s.z.negate()))
+  // the slope from the detail tiles where they are finer than the mesh's (cliffs keep their 1 m ledges and gullies
+  // at hundreds of metres), morphed to the parent's detail as the vertices morph, so a split never pops
+  const vD = varying(tileD, 'vTerrainD')
+  const vE = varying(tileE, 'vTerrainE')
+  const fuvD = fRel.sub(vD.yz).div(vD.w), fuvE = fRel.sub(vE.yz).div(vE.w)
+  // The detail fades out where its samples come closer than about two pixels (they would alias into stripes),
+  // and on faces steeper than 45-60 degrees: a height field cannot hold a cliff, its samples alternate between
+  // the top and the foot, and the walls' own meshes draw the cliffs.
+  const footprint = length(fwidth(fRel)).max(1e-4)
+  const coarse = vec2(s.y, s.z)
+  const steep = smoothstep(1.0, 1.73, length(coarse))
+  const detailW = smoothstep(1.2, 2.5, vD.w.div(footprint)).mul(float(1).sub(steep))
+  const slope = Fn(() => {
+    const g = coarse.toVar()
+    If(vD.w.lessThan(fA.w.mul(0.75)).and(detailW.greaterThan(0.002)), () => {
+      const d = heightSlopeCR(vD.x, fuvD.x, fuvD.y, vD.w).toVar()
+      If(vRel.w.greaterThan(0.002), () => {
+        d.assign(mix(d, heightSlopeCR(vE.x, fuvE.x, fuvE.y, vE.w), vRel.w))
+      })
+      g.assign(mix(coarse, d.yz, detailW))
+    })
+    return g
+  })()
+  const normalFlat = normalize(vec3(slope.x.negate(), 1, slope.y.negate()))
   const positionFlat = vec3(fRel.x.add(curveEye.x), s.x, fRel.y.add(curveEye.z))
   const lightAt = (t, uv) => bilinearLoad(lightArr, uv.add(0.5).div(SAMPLES), SAMPLES, int(t.x.add(0.5)))
   const light = mix(lightAt(fA, fuvA), lightAt(fB, fuvB), vRel.w)
@@ -360,7 +393,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     selectNodes({ eye: eyeArr, finest: Q.finest, bounds, canSplit, radius: Math.PI * PLANET_R, visible, out: nodes })
 
     ensureCapacity(nodes.length)
-    let count = 0, uploads = 0, waiting = 0
+    let count = 0, uploads = 0, waiting = 0, detail = 0
     const ex = eyeArr[0], ez = eyeArr[2]
     for (const node of nodes) {
       const ra = resolveNode(dl(node.n), node.n, node.i, node.j)
@@ -383,6 +416,28 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
         continue
       }
       lastUsed[A] = lastUsed[B] = frame
+      // the detail pair, where the land has finer tiles than the mesh's (else A and B again: the shader skips it)
+      let D = A, td = ta, E = B, te = tb
+      if (Q.detail) {
+        const rd = resolveNode(node.n, node.n, node.i, node.j)
+        const re = resolveNode(node.n - 1, node.n, node.i, node.j)
+        if (rd && re && rd.d > ra.d && store.land(rd.d, rd.i, rd.j)) {
+          const gd = store.get(rd.d, rd.i, rd.j), ge = store.get(re.d, re.i, re.j)
+          if (!gd || !ge) {
+            store.want(rd.d, rd.i, rd.j, node.dist + 5000)
+            store.want(re.d, re.i, re.j, node.dist + 5000)
+          } else {
+            if (layerFor(gd, uploads < Q.uploads) === -2) uploads++
+            if (layerFor(ge, uploads < Q.uploads) === -2) uploads++
+            const ld = layerOf.get(tileKey(gd.d, gd.i, gd.j)), le = layerOf.get(tileKey(ge.d, ge.i, ge.j))
+            if (ld !== undefined && le !== undefined) {
+              D = ld; td = gd; E = le; te = ge
+              lastUsed[ld] = lastUsed[le] = frame
+              detail++
+            }
+          }
+        }
+      }
       const o = count * 4
       iNode.array[o] = node.x0 - ex
       iNode.array[o + 1] = node.z0 - ez
@@ -396,9 +451,17 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
       iB.array[o + 1] = tb.rect.x0 - ex
       iB.array[o + 2] = tb.rect.z0 - ez
       iB.array[o + 3] = tb.rect.step
+      iD.array[o] = D
+      iD.array[o + 1] = td.rect.x0 - ex
+      iD.array[o + 2] = td.rect.z0 - ez
+      iD.array[o + 3] = td.rect.step
+      iE.array[o] = E
+      iE.array[o + 1] = te.rect.x0 - ex
+      iE.array[o + 2] = te.rect.z0 - ez
+      iE.array[o + 3] = te.rect.step
       count++
     }
-    for (const a of [iNode, iA, iB]) {
+    for (const a of [iNode, iA, iB, iD, iE]) {
       a.clearUpdateRanges()
       a.addUpdateRange(0, count * 4)
       a.needsUpdate = true
@@ -411,6 +474,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     stats.layers = layerOf.size
     stats.uploads = uploads
     stats.waiting = waiting
+    stats.detail = detail
     stats.loading = store.loading.size
   }
 

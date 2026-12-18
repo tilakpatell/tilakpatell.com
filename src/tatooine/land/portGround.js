@@ -55,10 +55,10 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     planet,
   })
 
-  // the land's masks (the mouth's 1 m grid over the region's 8 m) and the wear's, as groundMaterial reads them
+  // the land's masks (the near window's 0.25 m over the mouth's 1 m over the region's 8 m) and the wear's, as groundMaterial reads them
   const grids = []
   const mos = landMan.mask_mosaics ?? {}
-  for (const place of ['mouth', 'region']) {
+  for (const place of ['near', 'mouth', 'region']) {
     const m = mos[place]
     if (!m) continue
     const textures = {}
