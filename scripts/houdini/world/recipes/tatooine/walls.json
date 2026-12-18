@@ -7,29 +7,55 @@
   "steepNote": "a face steeper than this is cliff and gets scanned rock (ours; the land's soft beds stand at 22-38 deg, its hard beds at 66-82 deg: meta.json beds)",
   "voxelM": 1.0,
   "heightfield": {
-    "box": [4900, 1300, 6020, 2820],
+    "box": [
+      4900,
+      1300,
+      6020,
+      2820
+    ],
     "note": "east0, north0, east1, north1: cliffs of the 1 m land outside the nine wall meshes, so the wall shot (which looks west of 5220) and the canyon walk looks up, to 1.2 km, are dressed too"
   },
-  "cameras": ["walk", "wall"],
+  "cameras": [
+    "walk",
+    "wall"
+  ],
   "nearM": 45,
   "nearNote": "within this of a camera the near rock faces (2-5 mm texels) are tried before the long cliffs (5-7 mm texels)",
   "tiers": [
-    {"untilM": 45, "drop": []},
-    {"untilM": 250, "drop": ["rock_face_01", "rock_face_02"]},
-    {"untilM": 1000000, "drop": ["rock_face_01", "rock_face_02", "mountainside", "namaqualand_cliff_02", "coastal_cliff_02"]}
+    {
+      "untilM": 45,
+      "drop": []
+    },
+    {
+      "untilM": 250,
+      "drop": [
+        "rock_face_01",
+        "rock_face_02"
+      ]
+    },
+    {
+      "untilM": 1000000,
+      "drop": [
+        "rock_face_01",
+        "rock_face_02",
+        "mountainside",
+        "namaqualand_cliff_02",
+        "coastal_cliff_02"
+      ]
+    }
   ],
   "tiersNote": "distance from the nearest camera: the small faces only where their 2-5 mm texels are seen, so far walls are dressed with few large scans instead of thousands of small ones (a first run without tiers laid 14,492 pieces)",
   "nearLodM": 60,
   "farLodM": 900,
   "fit": {
     "binM": 2.0,
-    "minCover": 0.55,
+    "minCover": 0.8,
     "spreadM": 3.0,
     "spreadShare": 0.1,
     "depthWindowM": 8.0,
     "normalAgree": 0.35,
     "frontPercentile": 85,
-    "proudM": 0.25,
+    "proudM": -0.3,
     "rowOverlap": 0.9,
     "footSinkM": 0.6,
     "topOverM": 1.5,
@@ -38,12 +64,42 @@
     "slideShare": 0.25,
     "behindM": 15.0,
     "coverShrinkM": 0.4,
-    "coverBehindM": 1.2
+    "coverBehindM": 1.2,
+    "maxAspect": 6.0,
+    "scaleRange": [
+      0.6,
+      1.6
+    ],
+    "rollDeg": 8.0,
+    "rowJitter": 0.35,
+    "bandM": 12.0,
+    "gapShare": 0.15,
+    "gapM": 8.0,
+    "edgeOnDeg": 35.0,
+    "offFaceM": 0.5,
+    "offFaceShare": 0.2,
+    "varyNote": "orchestrator 18 Dec, full v003: no splinters (scans over 6:1 never laid; none turned over 35 deg from the wall; none where the face falls 0.5 m behind it over a fifth of its length; 80% of it on rock; sunk 0.3 m into the face), no planks (scale 0.6-1.6, roll 8 deg about the face normal, rows jittered by a third of a piece, the leading scan changes every 12 m of height, 15% of seeds left bare so the land's own strata show)"
   },
   "beds": {
-    "hard": ["coastal_cliff_04", "coastal_cliff_01", "coastal_cliff_02", "namaqualand_cliff_02", "mountainside", "rock_face_01", "rock_face_02"],
-    "soft": ["coastal_cliff_01", "coastal_cliff_02", "rock_face_01", "rock_face_02", "mountainside"],
-    "tall": ["al_khubayb_cliff"],
+    "hard": [
+      "coastal_cliff_04",
+      "coastal_cliff_01",
+      "coastal_cliff_02",
+      "namaqualand_cliff_02",
+      "mountainside",
+      "rock_face_01",
+      "rock_face_02"
+    ],
+    "soft": [
+      "coastal_cliff_01",
+      "coastal_cliff_02",
+      "rock_face_01",
+      "rock_face_02",
+      "mountainside"
+    ],
+    "tall": [
+      "al_khubayb_cliff"
+    ],
     "tallMinM": 90,
     "note": "hard beds (limestone caps, sandstone ledges) take the blocky limestone and sandstone; soft beds that stand steep where the canyon cuts them take the thin-bedded scans; the 296 m Al Khubayb scan only where one face stands over tallMinM"
   },

@@ -398,8 +398,9 @@ def main():
     # wear's plaster layer (weathering/out/town/plaster.usda v002) is left out: it adds displacement to every house's
     # plaster, all 3,818, which ran the 5090 out of memory at 960x540 (renders/2026-12-17-street-morning-town-v004)
     hero = ['hero.usda'] if os.path.exists(f'{M}/hero.usda') else []
+    tone = ['tone/tone.usd'] if os.path.exists(f'{M}/tone/tone.usd') else []    # each house's coat (tone_spread.py)
     st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', *hero,
-                                       'town.usd', 'ground/street/street_ground.usd']
+                                       *tone, 'town.usd', 'ground/street/street_ground.usd']
     world = UsdGeom.Xform.Define(st, '/World')
     st.SetDefaultPrim(world.GetPrim())
     world.GetPrim().SetDocumentation("Mos Eisley's first street, plan frame (see town.usd). Strongest first: the weathering traces "

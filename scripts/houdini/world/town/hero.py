@@ -4,6 +4,8 @@
     hython hero.py usd          one USD a model, scaled to its sourced size, meta.json, credit.json, then current.json
                                 (the plastered ones toned to the film's plaster: TONE, add_tone)
     hython hero.py place        town/hero.usda: the models set in the town, the plainer houses they stand for off
+    python hero.py desky [name] a new version: the sky baked into a photo scan's albedo painted out (DESKY: espahouse),
+                                its tone measured again, hero.usda pointed at it (pxr and PIL only, no Houdini licence)
 
 Decode first: node M/models/_bucket/tools/decode.mjs M/models/_bucket/raw M/models/_bucket/work/dec M/town/work/hero/list.txt
 
@@ -110,6 +112,120 @@ def do_maps():
     tex = f'{OUT}/{next_version()}/textures'
     os.makedirs(tex, exist_ok=True)
     prep.build(st, tex, f'{WORK}/manifest.json')
+
+
+def sky_mask(a):
+    """Sky baked into a scan's albedo (sRGB 0..1): light texels where blue leads red, grown into the blown-out whites
+    and pale fringes that touch them, then widened by 3 texels for the seam."""
+    import numpy as np
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    v, lo = a.max(-1), a.min(-1)
+    m = (b > r + 0.04) & (b >= g - 0.01) & (v > 0.35)
+    grow = ((v > 0.8) & (v - lo < 0.14)) | ((b > r - 0.02) & (v > 0.5))
+
+    def dilate(x, k):
+        out = x.copy()
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                out |= np.roll(np.roll(x, dy, 0), dx, 1)
+        return out
+    for _ in range(12):
+        n = m | (dilate(m, 2) & grow)
+        if n.sum() == m.sum():
+            break
+        m = n
+    return dilate(m, 3)
+
+
+def fill_masked(img, known):
+    """Push-pull: the masked texels from the known ones around them, coarse to fine, smoothed at each level."""
+    import numpy as np
+    h, w = known.shape
+    if known.all():
+        return img
+    if min(h, w) <= 2 or not known.any():
+        mean = img[known].mean(0) if known.any() else img.reshape(-1, img.shape[-1]).mean(0)
+        return np.where(known[..., None], img, mean)
+    H, W = (h + 1) // 2 * 2, (w + 1) // 2 * 2
+    ip = np.pad(img, ((0, H - h), (0, W - w), (0, 0)), mode='edge')
+    kp = np.pad(known, ((0, H - h), (0, W - w)), mode='constant')
+    kw = kp.astype(np.float32)
+    s = (ip * kw[..., None]).reshape(H // 2, 2, W // 2, 2, -1).sum((1, 3))
+    n = kw.reshape(H // 2, 2, W // 2, 2).sum((1, 3))
+    small = fill_masked(s / np.maximum(n, 1e-6)[..., None], n > 0)
+    up = np.repeat(np.repeat(small, 2, 0), 2, 1)[:h, :w]
+    up = (up + np.roll(up, 1, 0) + np.roll(up, -1, 0) + np.roll(up, 1, 1) + np.roll(up, -1, 1)) / 5
+    return np.where(known[..., None], img, up)
+
+
+def desky_image(src, dst):
+    """Writes src's albedo with its baked sky painted out: the fill from the texels around, plus the map's own grain
+    (its high-pass, borrowed from a known patch 97 texels away). Returns the share of texels changed."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(src).convert('RGB'), np.float32) / 255
+    sky = sky_mask(a)
+    filled = fill_masked(a, ~sky)
+    k = 9
+    blur = a.copy()
+    for ax in (0, 1):
+        blur = sum(np.roll(blur, s, ax) for s in range(-k, k + 1)) / (2 * k + 1)
+    grain = a - blur
+    for off in ((97, 0), (0, 97), (-97, 0), (0, -97)):
+        ok = ~np.roll(sky, off, (0, 1))
+        sh = np.roll(grain, off, (0, 1))
+        use = sky & ok
+        filled[use] += sh[use]
+        sky = sky & ~use
+        if not sky.any():
+            break
+    out = np.clip(filled, 0, 1)
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(dst, quality=95)
+    return float(sky_mask(a).mean())
+
+
+DESKY = ('espahouse',)   # photo scans with sky in their albedo (blue-white sheets on roofs, town bays frame, 18 Dec)
+
+
+def do_desky(names):
+    """A new version: each named model's albedo with the sky painted out (new file names, so no stale .rat), its tone
+    measured again; the other models copied; hero.usda pointed at it. pxr and PIL only (no Houdini licence)."""
+    import shutil
+    from pxr import Sdf, Usd, UsdShade
+    cur = json.load(open(f'{OUT}/current.json', encoding='utf-8'))['version']
+    v = next_version()
+    dst = f'{OUT}/{v}'
+    meta = json.load(open(f'{OUT}/{cur}/meta.json', encoding='utf-8'))
+    for f in os.listdir(f'{OUT}/{cur}'):
+        if f.endswith('.usd') or f == 'credit.json':
+            shutil.copy2(f'{OUT}/{cur}/{f}', f'{dst}/{f}')
+    for n in names:
+        st = Usd.Stage.Open(f'{dst}/{n}.usd')
+        done = {}
+        for p in st.Traverse():
+            sh = UsdShade.Shader(p)
+            fi = sh.GetInput('file') if sh else None
+            if not fi or not fi.Get() or '_albedo' not in fi.Get().path:
+                continue
+            old = fi.Get().path
+            if old not in done:
+                new = old.replace('_albedo.', '_albedo_nosky.')
+                done[old] = (new, desky_image(f'{dst}/{old}', f'{dst}/{new}'))
+            fi.Set(Sdf.AssetPath(done[old][0]))
+        kind = TONE.get(n)
+        if kind:
+            meta['models'][n]['tone'] = add_tone(st, st.GetDefaultPrim().GetPath().AppendChild('Looks'), dst, kind)
+        st.GetRootLayer().Save()
+        meta['models'][n]['desky'] = {o: dict(file=nf, changed=round(c, 4)) for o, (nf, c) in done.items()}
+        print(n, meta['models'][n]['desky'], meta['models'][n].get('tone'), flush=True)
+    meta.update(version=v, made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                desky=f'{cur} with the sky painted out of {", ".join(names)} (hero.py desky)')
+    json.dump(meta, open(f'{dst}/meta.json', 'w', encoding='utf-8'), indent=1)
+    json.dump({'version': v}, open(f'{OUT}/current.json', 'w', encoding='utf-8'))
+    hu = f'{MASTER}/town/hero.usda'
+    s = open(hu, encoding='utf-8').read()
+    open(hu, 'w', encoding='utf-8', newline='\n').write(s.replace(f'@hero/{cur}/', f'@hero/{v}/'))
+    print(f'{dst}: {", ".join(names)} without sky; hero.usda -> {v}', flush=True)
 
 
 FORCE = {'dockingbay': 'plaster', 'honeycomb': 'rock'}   # sets the bucket tools class wrongly
@@ -437,5 +553,7 @@ if __name__ == '__main__':
         do_usd()
     elif step == 'place':
         do_place()
+    elif step == 'desky':
+        do_desky(sys.argv[2:] or list(DESKY))
     else:
         sys.exit(__doc__)

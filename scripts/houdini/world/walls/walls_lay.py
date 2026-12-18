@@ -190,10 +190,12 @@ def land_sampler(land, tile=None):
         def hall(e, nn):
             e, nn = np.asarray(e, float), np.asarray(nn, float)
             out = np.zeros(e.shape)
-            for t, f in fs:
-                m = (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
+            done = np.zeros(e.shape, bool)
+            for t, f in fs:   # fine tiles come first in heights.json: the first tile that holds a point wins
+                m = ~done & (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
                 if m.any():
                     out[m] = f(e[m], nn[m])
+                    done |= m
             return out
         return hall
     return land_sampler_one(land, tile)
@@ -246,6 +248,13 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
     tried = np.zeros(len(A0), bool)
     placed = []
     cls = recipe['beds']
+    # a scan more than maxAspect times as long as it is thin reads as a plank or a splinter: never laid
+    maxa = fit.get('maxAspect', 1e9)
+    thin = {pid for pid, p in pieces.items()
+            if max(p['size'].values()) / max(min(p['size'].values()), 1e-6) > maxa}
+    if thin:
+        log('too thin to lay (long/short > %g): %s' % (maxa, ', '.join(sorted(thin))))
+    sc0, sc1 = fit.get('scaleRange', (1.0, 1.0))
     # a grid over (east, north), so each seed looks only at the samples around it
     G = 16.0
     gk = np.floor(C0[:, :2] / G).astype(np.int64)
@@ -297,12 +306,24 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
             C, A, Bi, nh = C0[I], A0[I], Bi0[I], nh0[I]
         # near faces first by a camera, the long cliffs first elsewhere; shuffled within each group
         drop = next(t['drop'] for t in recipe['tiers'] if dcam[si] < t['untilM'])
-        names = [p for p in names if p not in drop]
+        names = [p for p in names if p not in drop and p not in thin]
+        if fit.get('gapShare', 0) and rg.random() < fit['gapShare']:
+            # leave the land's own strata bare here
+            g = (np.hypot(C[:, 0] - s[0], C[:, 1] - s[1]) < fit.get('gapM', 6.0)) & (np.abs(C[:, 2] - s[2]) < fit.get('gapM', 6.0))
+            covered[I[g]] = True
+            covered[si] = True
+            continue
         nears = [p for p in names if pieces[p]['kind'] == 'near']
         longs = [p for p in names if pieces[p]['kind'] == 'long']
         rg.shuffle(nears)
         rg.shuffle(longs)
         longs.sort(key=lambda p: -(pieces[p]['rect'][1] - pieces[p]['rect'][0]) if p in cls['tall'] else 0)
+        if fit.get('bandM'):
+            # each height band of the cliff leads with its own scan, so the bands differ as beds do
+            k = int(math.floor(s[2] / fit['bandM'])) % max(len(longs), 1)
+            rest = [p for p in longs if p not in cls['tall']]
+            k = k % max(len(rest), 1)
+            longs = [p for p in longs if p in cls['tall']] + rest[k:] + rest[:k]
         cand = nears + longs if near_cam else longs + nears
         best = None
         nm_seed = nm.copy()
@@ -314,6 +335,10 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
             mirror = bool(rg.random() < fit['mirrorShare'])
             if mirror:
                 x0, x1 = -x1, -x0
+            sc = float(rg.uniform(sc0, sc1))
+            x0, x1, y0, y1 = x0 * sc, x1 * sc, y0 * sc, y1 * sc
+            roll = float(rg.uniform(-1, 1)) * fit.get('rollDeg', 0.0)
+            jit = float(rg.uniform(-1, 1)) * fit.get('rowJitter', 0.0)
             L, Hh = x1 - x0, y1 - y0
             room = max(0.0, L / 2 - 1.0)
             slide = float(rg.uniform(-1, 1)) * min(room, fit['slideShare'] * L)
@@ -323,7 +348,7 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
                 u = rel @ t
                 d = rel @ nm
                 # rows hang from the ledge: top bed line of the scan at the bed's top
-                top_line = (p['beds'][-1] if p['beds'] else y1)
+                top_line = (p['beds'][-1] * sc if p['beds'] else y1)
                 if bed in hard:
                     k = max(0, math.floor((btop - s[2]) / (Hh * fit['rowOverlap'])))
                     foot = btop - top_line - k * Hh * fit['rowOverlap']
@@ -331,6 +356,7 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
                         foot = s[2] - (y0 + y1) / 2
                 else:
                     foot = s[2] - (y0 + y1) / 2
+                foot += jit * (y1 - y0)       # break the rows
                 # centre the rock rectangle on the seed along the wall
                 uc = -(x0 + x1) / 2 + slide
                 w = (u >= uc + x0) & (u <= uc + x1) & (C[:, 2] >= foot + y0) & (C[:, 2] <= foot + y1)
@@ -344,12 +370,20 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
                 nm = nn / np.linalg.norm(nn)
             if w.sum() < 3:
                 continue
+            if float(nm @ nm_seed) < math.cos(math.radians(fit.get('edgeOnDeg', 90.0))):
+                continue                       # turned edge-on to the wall
             nb = max(1, int(L / fit['binM']))
             bins = np.clip(((u[w] - (uc + x0)) / L * nb).astype(int), 0, nb - 1)
             cover = len(np.unique(bins)) / nb
             dd = d[w]
             spread = float(np.percentile(dd, 90) - np.percentile(dd, 10))
             limit = max(fit['spreadM'], fit['spreadShare'] * L)
+            if fit.get('offFaceM'):
+                # the face may not fall away more than offFaceM behind the piece's front over many bins
+                d0f = float(np.percentile(dd, fit['frontPercentile']))
+                med = np.array([np.median(dd[bins == b]) for b in np.unique(bins)])
+                if (med < d0f - fit['offFaceM']).mean() > fit.get('offFaceShare', 0.2):
+                    continue
             # the scan's rock may not stand above the cliff it dresses
             wu = (u >= uc + x0) & (u <= uc + x1) & (np.abs(d) <= fit['depthWindowM'] * 2)
             high_ok = foot + y1 <= float(C[wu, 2].max()) + fit['topOverM']
@@ -362,21 +396,21 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
                 pe = s[0] + UU * t[0] + DD * nm[0]
                 pn = s[1] + UU * t[1] + DD * nm[1]
                 behind = float(np.max(hland(pe.ravel(), pn.ravel())))
-                high_ok = foot + p['size']['high'] <= behind + fit['topOverM']
+                high_ok = foot + p['size']['high'] * sc <= behind + fit['topOverM']
             if cover >= fit['minCover'] and spread <= limit and high_ok:
-                best = (pid, nm.copy(), t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1))
+                best = (pid, nm.copy(), t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1), sc, roll)
                 break
         if best is None:
             tried[si] = True
             continue
-        pid, nm, t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1) = best
+        pid, nm, t, u, d, w, foot, uc, cover, spread, mirror, (x0, x1, y0, y1), sc, roll = best
         p = pieces[pid]
         # the lowest row reaches under the lowest wall it covers
         low = float(C[w, 2].min())
         if foot + y0 > low - 0.2 and foot + y0 - low < 3.0:
             foot = low - y0 - fit['footSinkM']
         d0 = float(np.percentile(d[w], fit['frontPercentile']))
-        ahead = d0 + fit['proudM'] - p['front']['median']
+        ahead = d0 + fit['proudM'] - p['front']['median'] * sc
         origin = s[:2] + t * uc + nm * ahead
         yaw = math.degrees(math.atan2(nm[0], -nm[1])) + float(rg.uniform(-1, 1)) * fit['yawJitterDeg']
         sh = fit['coverShrinkM']
@@ -391,7 +425,7 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
             lod = 'mid' if dist < recipe['farLodM'] else 'far'
         placed.append(dict(id=pid, lod=lod, east=round(float(origin[0]), 3), north=round(float(origin[1]), 3),
                            up=round(float(foot), 3), yawDeg=round(yaw, 3), mirror=mirror, bed=int(bed), cover=round(cover, 3),
-                           spreadM=round(spread, 2), camM=round(dist, 1)))
+                           spreadM=round(spread, 2), camM=round(dist, 1), scale=round(sc, 3), rollDeg=round(roll, 2)))
         if len(placed) % 25 == 0:
             log(f'{len(placed)} pieces, {A0[covered].sum():.0f} of {A0.sum():.0f} m2 covered, seed {count}/{len(order)}')
     return placed, covered
@@ -424,8 +458,10 @@ def usda(placed, pieces, place, kit_rel, info):
                 '                }', '            )', '            {',
                 f'                double3 xformOp:translate = ({q["east"]:.3f}, {q["up"]:.3f}, {-q["north"]:.3f})',
                 f'                float xformOp:rotateY = {q["yawDeg"]:.3f}',
-                ] + (['                float3 xformOp:scale = (-1, 1, 1)', '                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]']
-                     if q.get('mirror') else ['                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]']) + ['            }']
+                f'                float xformOp:rotateZ = {q.get("rollDeg", 0.0):.3f}',
+                f'                float3 xformOp:scale = ({(-1 if q.get("mirror") else 1) * q.get("scale", 1.0):.4f}, {q.get("scale", 1.0):.4f}, {q.get("scale", 1.0):.4f})',
+                '                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ", "xformOp:scale"]',
+                '            }']
     out += ['        }', '    }', '}', '']
     return '\n'.join(out)
 
@@ -473,8 +509,9 @@ def main(argv=None):
     cams = {k: tuple(stage['shots'][k]['eye'][:2]) for k in r.get('cameras', [])}
     if r.get('seedsFrom') == 'places':
         # a region: seeds nearest the named places first (planet/places.json, region metres)
+        ts = json.load(open(os.path.join(land, 'heights.json')))['tiles']
         for q in json.load(open(os.path.join(a.master, 'planet', 'places.json')))['places']:
-            if 'regionX' in q and abs(q['regionX']) < 12288 and abs(q['regionZ']) < 12288:
+            if 'regionX' in q and any(t['x0'] <= q['regionX'] <= t['x0'] + t['size'] and t['z0'] <= q['regionZ'] <= t['z0'] + t['size'] for t in ts):
                 cams[q['id']] = (q['regionX'], q['regionZ'])
 
     pieces = load_kit(a.master)
@@ -492,8 +529,12 @@ def main(argv=None):
             W, window = dict(C=np.zeros((0, 3)), N=np.zeros((0, 3)), A=np.zeros(0), B=np.zeros(0)), None
         skips = [window] + r['heightfield'].get('skip', [])
         if tile == 'all':
-            parts = [field_samples(land, 'tile', r['steepDeg'], skips, t['name'])
-                     for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']]
+            parts, held = [], []
+            for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']:
+                # the first tile that holds a point wins, so each tile leaves out the ones before it
+                parts.append(field_samples(land, 'tile', r['steepDeg'], skips + held, t['name']))
+                held.append([t['x0'], t['z0'], t['x0'] + t['size'], t['z0'] + t['size']])
+                log(f'{t["name"]}: {len(parts[-1]["A"])} steep samples')
             F = {k: np.concatenate([p[k] for p in parts]) for k in ('C', 'N', 'A', 'B')}
         else:
             F = field_samples(land, r['heightfield']['box'], r['steepDeg'], skips, tile)
