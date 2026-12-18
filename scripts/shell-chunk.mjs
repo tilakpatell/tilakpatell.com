@@ -18,32 +18,39 @@
 // docs/superpowers/specs/2026-12-13-classic-performance-and-bloat-design.md, lane B task 11.
 import { resolve } from 'node:path';
 
+// A module's id with forward slashes. On Windows node:path resolves to
+// C:\…, while the bundler names its modules C:/…: compared as written, the
+// entry was never found, the closure came out empty and a build on Windows
+// sent the shell as about eighty files again (2026-12-18).
+export const slashed = (id) => id.replaceAll('\\', '/');
+
 // The ids statically reachable from `entry` through `info(id).importedIds`
-// (dynamic imports not followed: what they bring is lazy).
+// (dynamic imports not followed: what they bring is lazy), with forward slashes.
 export function staticClosure(entry, info) {
   const seen = new Set();
   const todo = [entry];
+  if (!info(entry) && info(slashed(entry))) todo[0] = slashed(entry);
   while (todo.length) {
     const id = todo.pop();
-    if (seen.has(id)) continue;
+    if (seen.has(slashed(id))) continue;
     const m = info(id);
     if (!m) continue;
-    seen.add(id);
-    for (const next of m.importedIds ?? []) if (!seen.has(next)) todo.push(next);
+    seen.add(slashed(id));
+    for (const next of m.importedIds ?? []) if (!seen.has(slashed(next))) todo.push(next);
   }
   return seen;
 }
 
 // Whether a module goes in the shell's chunk: in the entry's closure, not a
 // stylesheet, not one the vendor group takes and not one kept with the entry.
-export const inShell = (id, closure, vendor, keep = new Set()) => closure.has(id) && !keep.has(id) && !/\.css($|\?)/.test(id) && !vendor.test(id);
+export const inShell = (id, closure, vendor, keep = new Set()) => closure.has(slashed(id)) && !keep.has(slashed(id)) && !/\.css($|\?)/.test(id) && !vendor.test(id);
 
 // The group: its name is 'shell' for a module in the entry's closure, null
 // for any other (left to the default). The closure is worked out once a build.
 export function shellGroup(entry, vendor, { keep = [], root = process.cwd() } = {}) {
   const at = resolve(root, entry);
   // (the entry itself stays in its chunk too: a module the group takes brings what it imports)
-  const kept = new Set([at, ...keep.map((k) => resolve(root, k))]);
+  const kept = new Set([at, ...keep.map((k) => resolve(root, k))].map(slashed));
   let closure = null;
   return {
     name: (id, ctx) => {
