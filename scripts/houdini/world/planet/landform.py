@@ -1649,6 +1649,14 @@ def soft_heights(dirs, cell, lam_lo, base, w, cfloor, masks, recipe, seed, mode)
                 rel, inter = erg_relief(d, cell, cover.ravel(), recipe, seed, kind)
             hk[ERG] = base + rel.reshape(H, W)
             info["interdune"] = inter.reshape(H, W) * ss(0.05, 0.3, w[..., ERG])
+        elif mode == "win":
+            # too coarse for the small dunes: the draa's corridors still lie on the ground (dark lag and gravel
+            # between the ridges, what shows a sand sea's grain from orbit); their heights are the level's
+            src = dune_source(recipe)
+            if src is not None:
+                DF, F, I = src
+                _, inter = DF.erg_relief_at(d, cell, cover.ravel(), None, seed, "draa", F, I)
+                info["interdune"] = inter.reshape(H, W) * ss(0.05, 0.3, w[..., ERG])
     h = sw[..., 0] * hk.get(ERG, base) + sw[..., 1] * hk.get(CHOTT, base) + sw[..., 2] * base
     return h, info
 
