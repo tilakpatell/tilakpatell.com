@@ -74,17 +74,36 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
   const by = (device, more = {}) => feed({ device: () => device, ...more });
   const near = (deg, d) => T('a', Math.sin((deg * Math.PI) / 180) * d, 0, -Math.cos((deg * Math.PI) / 180) * d);
 
-  it('never steers for a mouse, and for a pad or touch only with the stick already pushing toward the lead', () => {
+  it('steers for a mouse, a pad or touch only with the stick already pushing toward the lead', () => {
     for (const device of ['mouse', 'pad', 'touch']) {
       const st = fresh();
       const sight = createSight(st);
       sight.update(ship, [near(10, 20)], DT, by(device));
       expect(st.trackable, device).toBe(true);
-      expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toEqual(device === 'mouse' ? null : { turn: 0, climb: 0 });
+      expect(sight.nudge(ship, { turn: 0, climb: 0 }, 1), device).toEqual({ turn: 0, climb: 0 });
       const pushed = sight.nudge(ship, { turn: 0.5, climb: 0 }, 1);
-      if (device === 'mouse') expect(pushed).toBeNull();
-      else expect(pushed.turn, device).toBeGreaterThan(0);
+      expect(pushed.turn, device).toBeGreaterThan(0);
     }
+  });
+
+  it('gives friction near the lead to a mouse only: 1 for a pad or touch', () => {
+    for (const device of ['mouse', 'pad', 'touch']) {
+      const st = fresh();
+      const sight = createSight(st);
+      sight.update(ship, [near(0, 20)], DT, by(device));
+      if (device === 'mouse') expect(sight.friction(ship, undefined, 1), device).toBeLessThan(1);
+      else expect(sight.friction(ship, undefined, 1), device).toBe(1);
+    }
+  });
+
+  it('gives friction of 1 with no lock, and less near the lead with one', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    sight.update(ship, [], DT, by('mouse'));
+    expect(sight.friction(ship, undefined, 1)).toBe(1);
+    sight.update(ship, [near(0, 20)], DT, by('mouse'));
+    expect(sight.friction(ship, undefined, 1)).toBeLessThan(1);
+    expect(sight.friction(ship, undefined, 0)).toBe(1);
   });
 
   it('bends a shot by the hand’s own cone, never by the old 8°', () => {

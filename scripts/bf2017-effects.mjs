@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A level's placed effects beside its pack (fidelity lane X): the game's
 // map extras (`web/maps/<level>/<name>.extras.json`, `effects[]`, in the
-// private bf2017-assets bucket or the export on the desktop) to
+// private assets bucket or the export on the desktop) to
 // `public/models/galaxy/bf2017/levels/<world>/effects.json`, rebased to
 // lane L's pack frame and binned by its cells, as scripts/bf2017-lights.mjs
 // does the lights (scripts/lib/bf2017-effects.mjs says how each is read).
@@ -26,11 +26,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { effectsJson } from './lib/bf2017-effects.mjs';
-import { objectUrl } from './lib/bf2017-paths.mjs';
+import { assetUrl } from './lib/assets-bucket.mjs';
 import { bucketEnv } from './lib/bucket.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BUCKET = 'bf2017-assets';
 const argv = process.argv.slice(2);
 const world = argv[0] && !argv[0].startsWith('--') ? argv[0] : null;
 const arg = (k) => {
@@ -80,7 +79,7 @@ function frame() {
 }
 
 async function get(env, path) {
-  const res = await env.fetch(objectUrl(env.base, BUCKET, path));
+  const res = await env.fetch(assetUrl(env.base, path));
   if (!res.ok) stop(`${path}: ${res.status} from the bucket`, 1);
   return res.json();
 }
