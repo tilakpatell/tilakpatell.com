@@ -18,7 +18,7 @@ const files = (dir) =>
 const specifiers = (code) => [...code.matchAll(/(?:import|export)[^'"`]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|import\.meta\.glob\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2] ?? m[3])
 
 export function allowed(file, spec) {
-  if (spec === 'three' || spec.startsWith('three/addons/') || spec.startsWith('three/examples/jsm/')) return true
+  if (spec === 'three' || spec === 'three/webgpu' || spec === 'three/tsl' || spec.startsWith('three/addons/') || spec.startsWith('three/examples/jsm/')) return true
   if (spec.startsWith('node:') || spec === 'vitest') return /\.test\.m?js$/.test(file)
   if (!spec.startsWith('.')) return false
   const target = relative(src, resolve(dirname(file), spec))
