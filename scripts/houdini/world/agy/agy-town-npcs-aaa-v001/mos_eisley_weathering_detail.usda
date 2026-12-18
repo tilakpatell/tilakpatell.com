@@ -825,7 +825,7 @@ def Scope "World"
 
             def Shader "nrm"
             {
-                uniform token info:id = "ND_normalmap"
+                uniform token info:id = "ND_normalmap_float"
                 vector3f inputs:in.connect = </World/Looks/MosEisley_Awning_Hessian_AAA/nor.outputs:out>
                 float inputs:scale = 0.85
                 vector3f outputs:out

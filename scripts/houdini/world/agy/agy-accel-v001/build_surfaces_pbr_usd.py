@@ -350,7 +350,7 @@ def _emit_triplanar_layer(ch: dict[str, Any], mat_path: str) -> str:
             }}
             def Shader "rgh_y"
             {{
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @{rgh}@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -359,12 +359,19 @@ def _emit_triplanar_layer(ch: dict[str, Any], mat_path: str) -> str:
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = <{mat_path}/ng_{name}/uv_y.outputs:out>
                 float2 inputs:tiling = ({t}, {t})
+                color3f outputs:out
+            }}
+            def Shader "rgh_y_ext"
+            {{
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = <{mat_path}/ng_{name}/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }}
             def Shader "rgh_bias"
             {{
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = <{mat_path}/ng_{name}/rgh_y.outputs:out>
+                float inputs:in1.connect = <{mat_path}/ng_{name}/rgh_y_ext.outputs:out>
                 float inputs:in2 = {ch["roughBias"]}
                 float outputs:out
             }}
@@ -378,7 +385,7 @@ def _emit_triplanar_layer(ch: dict[str, Any], mat_path: str) -> str:
             }}
             def Shader "hgt_y"
             {{
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @{hgt}@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -387,12 +394,19 @@ def _emit_triplanar_layer(ch: dict[str, Any], mat_path: str) -> str:
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = <{mat_path}/ng_{name}/uv_y.outputs:out>
                 float2 inputs:tiling = ({t}, {t})
+                color3f outputs:out
+            }}
+            def Shader "hgt_y_ext"
+            {{
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = <{mat_path}/ng_{name}/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }}
             def Shader "hgt_scale"
             {{
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = <{mat_path}/ng_{name}/hgt_y.outputs:out>
+                float inputs:in1.connect = <{mat_path}/ng_{name}/hgt_y_ext.outputs:out>
                 float inputs:in2 = {ch["dispScaleM"]}
                 float outputs:out
             }}

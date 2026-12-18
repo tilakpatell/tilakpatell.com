@@ -11,7 +11,8 @@ Addresses mgr-world (18:54:51Z) and mgr-scene (18:56:48Z, notes/orders/scene-q3-
     Shots 2-5 retain unrotated canonical morning-float.usda (82fcbae9cd3a, TatooI az=105.365 deg).
   - Shot 2 applies ne_cap_repaired_f32.npz H_after directly once (zero double-blend) and explicitly asserts
     all 11 normalized float substrate primvars (sum==1.0 on non-empty verts, finite [0,1]).
-  - Explicit end-to-end watchdog timeout bound (default 240 s TOTAL across all selected shots).
+  - Explicit end-to-end watchdog timeout bound (default 420 s TOTAL across all selected shots; max 600 s).
+  - Multi-threaded USD/Karma execution (--threads default 16 -> husk -j 16 + PXR_WORK_THREAD_LIMIT/HOUDINI_MAXTHREADS/OMP_NUM_THREADS).
   - Only builds geometry needed for selected shots.
 
 DO NOT launch directly without take_place.py! Use --dry-run on CPU to verify stages, cameras,
@@ -30,9 +31,8 @@ from pathlib import Path
 from time import monotonic
 
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
-os.environ.setdefault("PXR_WORK_THREAD_LIMIT", "1")
+# Do NOT force PXR_WORK_THREAD_LIMIT=1; husk/OpenUSD threads are set explicitly from --threads (default 16).
 
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdRender, UsdShade, Vt
@@ -243,13 +243,21 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Fresh output directory")
     parser.add_argument("--dry-run", action="store_true", help="Build wrappers & verify USD stages without launching husk.exe")
     parser.add_argument("--samples", type=int, default=8)
-    parser.add_argument("--max-total-seconds", type=float, default=240.0, help="Hard end-to-end watchdog timeout across all shots (<=240 s default)")
+    parser.add_argument("--threads", type=int, default=16, help="Thread count for USD/Karma husk (-j N and PXR_WORK_THREAD_LIMIT; default 16)")
+    parser.add_argument("--max-total-seconds", type=float, default=420.0, help="Hard end-to-end watchdog timeout across all shots (default 420 s, max 600 s)")
     parser.add_argument("--shots", nargs="*", default=None, help="Optional subset of shot keys")
     args = parser.parse_args()
 
-    if args.max_total_seconds <= 0 or args.max_total_seconds > 240.0:
-        parser.error("--max-total-seconds must be in (0, 240]")
+    if args.threads < 1:
+        parser.error("--threads must be >= 1")
+    if args.max_total_seconds <= 0 or args.max_total_seconds > 600.0:
+        parser.error("--max-total-seconds must be in (0, 600]")
     deadline = monotonic() + args.max_total_seconds
+    husk_env = os.environ.copy()
+    husk_env["PXR_WORK_THREAD_LIMIT"] = str(args.threads)
+    husk_env["HOUDINI_MAXTHREADS"] = str(args.threads)
+    husk_env["OMP_NUM_THREADS"] = str(args.threads)
+    husk_env["TBB_NUM_THREADS"] = str(args.threads)
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -335,6 +343,7 @@ def main() -> None:
 
     report = {
         "mode": "DRY_RUN" if args.dry_run else "KARMA_DRAW",
+        "threads": args.threads,
         "max_total_seconds": args.max_total_seconds,
         "f481_sky_scoped_to_shot1_only": True,
         "ne_cap_patch": ne_info,
@@ -385,13 +394,13 @@ def main() -> None:
             exr_path = out / f"{name}.exr"
             png_path = out / f"{name}.png"
             cmd = [
-                str(HUSK), "--renderer", "BRAY_HdKarma", "--settings", "/Render/frame",
+                str(HUSK), "-j", str(args.threads), "--renderer", "BRAY_HdKarma", "--settings", "/Render/frame",
                 "--pixel-samples", str(args.samples), "--frame", str(cfg["frame"]), "--frame-count", "1",
                 "--output", str(exr_path), "--verbose", "2", "--make-output-path", str(wp),
             ]
             t0 = monotonic()
             with (out / f"{name}.husk.log").open("w", encoding="utf-8") as log:
-                subprocess.run(cmd, cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=remaining)
+                subprocess.run(cmd, cwd=out, env=husk_env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=remaining)
             entry["draw_seconds"] = round(monotonic() - t0, 3)
             entry.update(develop_exr_to_png(exr_path, png_path, cfg["res"]))
             entry["exr_sha256"] = sha256(exr_path)

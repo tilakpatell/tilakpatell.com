@@ -238,7 +238,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -247,12 +247,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.0
                 float outputs:out
             }
@@ -266,7 +273,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -275,12 +282,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_rock/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_rock/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_rock/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.15
                 float outputs:out
             }
@@ -497,7 +511,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -506,12 +520,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.04
                 float outputs:out
             }
@@ -525,7 +546,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -534,12 +555,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_talus/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_talus/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_talus/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.09
                 float outputs:out
             }
@@ -756,7 +784,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -765,12 +793,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.0
                 float outputs:out
             }
@@ -784,7 +819,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -793,12 +828,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_gravel/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_gravel/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_gravel/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.06
                 float outputs:out
             }
@@ -1015,7 +1057,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1024,12 +1066,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.0
                 float outputs:out
             }
@@ -1043,7 +1092,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/desert_pavement/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1052,12 +1101,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_pavement/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_pavement/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_pavement/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.049
                 float outputs:out
             }
@@ -1274,7 +1330,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1283,12 +1339,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.04
                 float outputs:out
             }
@@ -1302,7 +1365,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_sand_rippled/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1311,12 +1374,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_sand/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_sand/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_sand/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.085
                 float outputs:out
             }
@@ -1533,7 +1603,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1542,12 +1612,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.0
                 float outputs:out
             }
@@ -1561,7 +1638,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/desiccated_silt_4k/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1570,12 +1647,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_silt/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_silt/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_silt/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.024
                 float outputs:out
             }
@@ -1792,7 +1876,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1801,12 +1885,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.02
                 float outputs:out
             }
@@ -1820,7 +1911,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/wash_gravel/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -1829,12 +1920,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_deposit/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_deposit/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_deposit/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.05
                 float outputs:out
             }
@@ -2051,7 +2149,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -2060,12 +2158,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
                 float2 inputs:tiling = (0.125, 0.125)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/rgh_y_ext.outputs:out>
                 float inputs:in2 = 0.0
                 float outputs:out
             }
@@ -2079,7 +2184,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/work/agy-accel-v001/textures/saltcrust_4k/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -2088,12 +2193,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_salt/uv_y.outputs:out>
                 float2 inputs:tiling = (0.125, 0.125)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_salt/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_salt/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.03
                 float outputs:out
             }
@@ -2310,7 +2422,7 @@ def Scope "World"
             }
             def Shader "rgh_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/rough.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -2319,12 +2431,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "rgh_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "rgh_bias"
             {
                 uniform token info:id = "ND_add_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/rgh_y_ext.outputs:out>
                 float inputs:in2 = -0.02
                 float outputs:out
             }
@@ -2338,7 +2457,7 @@ def Scope "World"
             }
             def Shader "hgt_y"
             {
-                uniform token info:id = "ND_hextiledimage_float"
+                uniform token info:id = "ND_hextiledimage_color3"
                 asset inputs:file = @C:/Users/tilak/tatooine-master/surfaces/limestone_cap/height.png@ ( colorSpace = "raw" )
                 float inputs:falloff = 0.2
                 float inputs:falloffcontrast = 4.0
@@ -2347,12 +2466,19 @@ def Scope "World"
                 float2 inputs:scalerange = (0.95, 1.05)
                 float2 inputs:texcoord.connect = </World/Looks/ground_v003_pbr/ng_ledge/uv_y.outputs:out>
                 float2 inputs:tiling = (0.25, 0.25)
+                color3f outputs:out
+            }
+            def Shader "hgt_y_ext"
+            {
+                uniform token info:id = "ND_extract_color3"
+                color3f inputs:in.connect = </World/Looks/ground_v003_pbr/ng_ledge/hgt_y.outputs:out>
+                int inputs:index = 0
                 float outputs:out
             }
             def Shader "hgt_scale"
             {
                 uniform token info:id = "ND_multiply_float"
-                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/hgt_y.outputs:out>
+                float inputs:in1.connect = </World/Looks/ground_v003_pbr/ng_ledge/hgt_y_ext.outputs:out>
                 float inputs:in2 = 0.15
                 float outputs:out
             }

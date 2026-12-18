@@ -1,6 +1,6 @@
 {
   "package": "work/agy-aaa-beauty-v001",
-  "status": "PASS_AUDIT_V2_DRYRUN_VERIFIED_READY_FOR_DRAW",
+  "status": "PASS_Q3_RUN1_FIXES_DRYRUN_V3_VERIFIED_READY_FOR_DRAW",
   "constraints": {
     "hython_husk_launched": false,
     "gpu_used": false,
@@ -18,7 +18,7 @@
     "ne_cap_overlap_cells_patched": 6400,
     "bucket_restored_icons_wired": 8
   },
-  "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 10 --alone --memory 16 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001 --samples 8",
+  "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 16 --alone --memory 16 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001 --samples 8 --threads 16 --max-total-seconds 420",
   "files": {
     "build_aaa_beauty_stage.py": {
       "bytes": 29799,
@@ -33,8 +33,8 @@
       "sha256": "9308684d566eb990277d19473b8ee42436a04aad186fbeaceeba09ba05567ad9"
     },
     "render_aaa_beauty_5shots.py": {
-      "bytes": 21124,
-      "sha256": "d1e8f50e552ea7ed8d69e4947dc1cb1c3d324052a3f4da4fc6ae24fb08aadff8"
+      "bytes": 21829,
+      "sha256": "5344d1023a0d3cbed5eeddfe548b2e57977976d53d9bc966ca5d58faf4268fdd"
     },
     "rigged_cast_overrides.usda": {
       "bytes": 25632,
@@ -57,7 +57,44 @@
     "Canonical unrounded cameras bound directly (inhabited_street 32mm TC481, after5_east_radial10km 28mm TC1, mos_espa_anakin_v4 28mm TC481, jabba_palace_v4 35mm TC481, lars_homestead_v4 28mm TC481)",
     "f481_fixes.usda removed from both common roots and scoped strictly to Shot 1 (Shots 2-5 TatooI az=105.3653 deg unrotated)",
     "ne_cap_repaired_f32 H_after applied directly once (zero double-blend); all 11 normalized float primvars asserted finite & sum=1.0 (0 zero-sum verts)",
-    "Hard end-to-end watchdog timeout --max-total-seconds <= 240.0 s across all selected shots",
+    "Hard end-to-end watchdog timeout --max-total-seconds (default 420.0 s, max 600.0 s) across all selected shots",
     "Lazy geometry builds (only selected shot wrappers generated)"
-  ]
+  ],
+  "q3_run1_husk_fixes": {
+    "threads_fix": "Removed PXR_WORK_THREAD_LIMIT=1 default; added --threads 16 passing husk -j 16 and PXR_WORK_THREAD_LIMIT/HOUDINI_MAXTHREADS/OMP_NUM_THREADS/TBB_NUM_THREADS=16 in subprocess env; --max-total-seconds default 420 (max 600)",
+    "surfaces_pbr_v003.usda": {
+      "fix": "Replaced 18 ND_hextiledimage_float (9 rgh_y + 9 hgt_y) with ND_hextiledimage_color3 + ND_extract_color3(index=0) preserving hex-tiling and raw colorSpace (fixes all 36 surface/displacement wire errors); synced build_surfaces_pbr_usd.py",
+      "bytes": 154240,
+      "sha256": "79136ac8c5be9931dc540c13496d387de1d632fe80cbada4907785e2827a19f1"
+    },
+    "build_surfaces_pbr_usd.py": {
+      "bytes": 32853,
+      "sha256": "460ab570c8a70f72d5c4816ebf4cf64e9ec4ac4dd932f44d5f3d3210b857f1a4"
+    },
+    "mos_eisley_weathering_detail.usda": {
+      "fix": "Verified MosEisley_Stucco_AAA displacement graph clean (husk disp error was ng_*/hgt_y); upgraded deprecated ND_normalmap -> ND_normalmap_float in MosEisley_Awning_Hessian_AAA",
+      "bytes": 37312,
+      "sha256": "5003c6a0115d51a855b83eb95ccd9bad6dda110afeb43af59d558d3d9f80e81a"
+    },
+    "anakin_tpm.usd": {
+      "fix": "Removed invalid connected /anakin_tpm/_materials/Material_002/Principled_BSDF.inputs:specular (Image_Texture_004.a -> specular)",
+      "bytes": 1100699,
+      "sha256": "4133c60775d80e7603e6b38067556bd1e4239a8aa7579dfdf6fa9b13a5c990e0"
+    },
+    "conformance_check": {
+      "mtlx_nodedefs_resolved": 898,
+      "surfaces_pbr_v003_hard_mtlx_err": 0,
+      "mos_eisley_weathering_hard_mtlx_err": 0,
+      "full_stage_shaders": 19910,
+      "full_stage_hard_mtlx_err": 0,
+      "full_stage_ps_conn_err": 0,
+      "flat_stage_shaders": 24526,
+      "flat_stage_hard_mtlx_err": 0,
+      "flat_stage_ps_conn_err": 0,
+      "all_agy_usd_files_scanned": 100,
+      "all_agy_ps_conn_err": 0,
+      "all_agy_hextiledimage_float": 0,
+      "dryrun_v3": "EXIT 0 (threads=16, max_total_seconds=420.0, pbr_zero_sum_verts=0)"
+    }
+  }
 }
