@@ -26,9 +26,9 @@ export const SURFACE = Object.freeze({
   slabDepth: 0.14, // ±7 % slab to slab
   fieldDepth: 0.2, // ±10 % field to field
   plateDepth: 0.1, // ±5 % plate to plate
-  seamAO: 0.12, // hairline panel-seam cavity AO, faded with fwidth so zero shimmer
-  grime: 0.16, // the most the grime takes
-  rough: [0.14, 0.06], // a field's and a plate's own roughness, about the map's
+  seamAO: 0.045, // delicate hairline panel-seam cavity AO, faded with fwidth so zero shimmer
+  grime: 0.055, // whisper-subtle cool charcoal weathering, zero brown mud
+  rough: [0.09, 0.04], // a field's and a plate's own roughness, about the map's
   specAA: 0.45, // derivative normal variance roughness widening (Toksvig specular AA)
   names: /^(Painted alloy|Drive casings)$/, // the whole layer: level, fields, plates, grime, marks
   // the level alone: the galleries' boxes are instanced, so the fields (laid out in the hull's metres) are not drawn

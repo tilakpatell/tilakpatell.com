@@ -71,13 +71,13 @@ function layer(u) {
   const k = cell(q.add(41.9), vec2(...SURFACE.block));
   const sl = cell(q.add(17.5), vec2(...SURFACE.slab));
   // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
-  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(sl.z.mul(SURFACE.slabDepth).mul(hash(sl.xy.add(89.3)).sub(0.5))).add(1), u.layer);
-  // grime: broad stains, streaks drawn aft, hairline seam cavity AO, and soft turret/reactor soot
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(sl.z.mul(SURFACE.slabDepth).mul(hash(sl.xy.add(89.3)).sub(0.5))).add(1), u.layer.mul(0.24));
+  // grime: subtle cool charcoal weathering, hairline seam cavity AO, and faint turret/reactor darkening
   const edge = max(seamMask(q, vec2(...SURFACE.field)), seamMask(q.add(17.5), vec2(...SURFACE.slab)));
   const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
   const turretBand = smoothstep(60, 140, pos.z).mul(smoothstep(420, 520, pos.z).oneMinus()).mul(smoothstep(135, 195, abs(pos.x))).mul(smoothstep(235, 295, abs(pos.x)).oneMinus());
-  const reactorSoot = smoothstep(420, 680, pos.z).mul(smoothstep(220, 340, abs(pos.x)).oneMinus()).mul(0.08);
-  const grime = clamp(smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).add(edge.mul(SURFACE.seamAO)).add(turretBand.mul(0.07).add(reactorSoot).mul(noise(q.div(26)))), 0, 0.45).mul(u.layer);
+  const reactorSoot = smoothstep(420, 680, pos.z).mul(smoothstep(220, 340, abs(pos.x)).oneMinus()).mul(0.025);
+  const grime = clamp(smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).add(edge.mul(SURFACE.seamAO)).add(turretBand.mul(0.022).add(reactorSoot).mul(noise(q.div(26)))), 0, 0.14).mul(u.layer);
   // how charred the paint is here: 0 clean, 1 burnt through
   const burn = Fn(() => {
     const s = float(0).toVar();

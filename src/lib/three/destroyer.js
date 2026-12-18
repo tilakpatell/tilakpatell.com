@@ -105,7 +105,7 @@ export function lightDestroyer(root, metre = 1) {
     light.position.set(x, y, z);
     root.add(light);
   };
-  lamp('Ventral bay', 0xffe9c8, 15500, 215, 0, -68, -112);
+  lamp('Ventral bay', 0xf0f6ff, 17500, 225, 0, -68, -112);
   lamp('Port watch', 0xceeaff, 215, 46, -386, -9, 268);
   lamp('Starboard watch', 0xffd9a1, 215, 46, 386, -9, 272);
 }

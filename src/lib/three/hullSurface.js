@@ -114,9 +114,10 @@ if ( uHsOn > 0.5 ) {
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
   hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
   float hsTurretBand = smoothstep( 60.0, 140.0, vHsPos.z ) * ( 1.0 - smoothstep( 420.0, 520.0, vHsPos.z ) ) * smoothstep( 135.0, 195.0, abs( vHsPos.x ) ) * ( 1.0 - smoothstep( 235.0, 295.0, abs( vHsPos.x ) ) );
-  float hsReactorSoot = smoothstep( 420.0, 680.0, vHsPos.z ) * ( 1.0 - smoothstep( 220.0, 340.0, abs( vHsPos.x ) ) ) * 0.08;
-  hsG = clamp( hsG + hsEdge * ${f(SURFACE.seamAO)} * uHsLayer + ( hsTurretBand * 0.07 + hsReactorSoot ) * hsNoise( hsQ / 26.0 ) * uHsLayer, 0.0, 0.45 );
-  hsTone = mix( 1.0, hsTone, uHsLayer ); // (a material taught the level alone keeps its own tone)
+  float hsReactorSoot = smoothstep( 420.0, 680.0, vHsPos.z ) * ( 1.0 - smoothstep( 220.0, 340.0, abs( vHsPos.x ) ) ) * 0.025;
+  hsG = clamp( hsG + hsEdge * ${f(SURFACE.seamAO)} * uHsLayer + ( hsTurretBand * 0.022 + hsReactorSoot ) * hsNoise( hsQ / 26.0 ) * uHsLayer, 0.0, 0.14 );
+  // authentic ILM airbrush stencil subtlety (~+/-3-4.5%): never dark checkerboard floor tiles
+  hsTone = mix( 1.0, hsTone, uHsLayer * 0.24 );
   vec3 hsC = diffuseColor.rgb;
   float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
   hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG ); // (its hue as the file has it: the level alone moves)

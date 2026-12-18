@@ -65,15 +65,15 @@ export function mountDestroyerFixtures(root) {
   group.name = FIXTURES.name;
 
   // Matte recessed steel framing + ceiling bulkheads (dielectric paint, no metal wash)
-  const bulkheadMat = mat('Hangar bulkhead', { color: 0x1c2128, roughness: 0.72, metalness: 0.08 });
-  const ribMat = mat('Hangar ribs', { color: 0x3b424d, roughness: 0.62, metalness: 0.06 });
-  const bezelMat = mat('Tractor bezel', { color: 0x262b33, roughness: 0.52, metalness: 0.35 });
+  const bulkheadMat = mat('Hangar bulkhead', { color: 0x222832, roughness: 0.68, metalness: 0.06 });
+  const ribMat = mat('Hangar ribs', { color: 0x4a5462, roughness: 0.56, metalness: 0.06 });
+  const bezelMat = mat('Tractor bezel', { color: 0x2b323d, roughness: 0.48, metalness: 0.30 });
 
-  // Warm-white capture-bay overhead illumination + cool-blue control galleries & tractor eyes
-  const warmBankMat = mat('Hangar warm bank', { color: 0x383229, emissive: 0xffe8be, emissiveIntensity: 2.35, roughness: 0.25, metalness: 0 });
-  const blueGalleryMat = mat('Hangar gallery blue', { color: 0x162433, emissive: 0x6ec6ff, emissiveIntensity: 2.0, roughness: 0.25, metalness: 0 });
-  const aftDoorMat = mat('Hangar aft door', { color: 0x1a2836, emissive: 0x8fd2ff, emissiveIntensity: 2.1, roughness: 0.28, metalness: 0 });
-  const tractorMat = mat('Tractor emitter', { color: 0x102230, emissive: 0x6ce0ff, emissiveIntensity: 2.6, roughness: 0.16, metalness: 0 });
+  // Clinical Imperial 6800 K cool-white overhead light banks + crisp ice-blue control galleries & tractor eyes
+  const warmBankMat = mat('Hangar warm bank', { color: 0x363d48, emissive: 0xf2f7ff, emissiveIntensity: 2.65, roughness: 0.22, metalness: 0 });
+  const blueGalleryMat = mat('Hangar gallery blue', { color: 0x162638, emissive: 0x7cc8ff, emissiveIntensity: 2.25, roughness: 0.22, metalness: 0 });
+  const aftDoorMat = mat('Hangar aft door', { color: 0x1d2f44, emissive: 0xa8dcff, emissiveIntensity: 2.4, roughness: 0.24, metalness: 0 });
+  const tractorMat = mat('Tractor emitter', { color: 0x122638, emissive: 0x74d8ff, emissiveIntensity: 2.65, roughness: 0.16, metalness: 0 });
 
   // --- Primary Ventral Capture Bay ---
   const p = FIXTURES.primary;
