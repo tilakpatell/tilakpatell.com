@@ -1,0 +1,60 @@
+{
+  "what": "where the Empire's ships fly over Tatooine, for Houdini and the site alike: the Star Destroyer holding station over the heartland and drifting slowly, TIE patrol loops over Mos Eisley, the canyon and the Dune Sea, a Lambda shuttle's approach and landing at Mos Eisley, and AT-ST patrols on the flats and roads.",
+  "by": "tat-scene",
+  "written": "2026-12-18",
+  "ships": {
+    "star_destroyer": {
+      "model": "imperial_star_destroyer", "lengthM": 1600, "closed": true, "speedMS": 9, "heightM": 3200,
+      "note": "holding station high over the heartland between Mos Eisley and the canyon, drifting slowly round a long loop: about 25 minutes a turn",
+      "loop": {"centre": [-200, 7000], "radii": [2600, 1700], "rotDeg": 20, "samples": 24}
+    },
+    "ties": [
+      {
+        "id": "mos_eisley", "model": "tie_ln", "closed": true, "speedMS": 100, "heightM": 140,
+        "note": "patrol loop low over the town, about 700 by 500 m across at 140 m above the ground",
+        "loop": {"centre": [-1600, 2600], "radii": [750, 520], "rotDeg": 30, "samples": 16}
+      },
+      {
+        "id": "canyon", "model": "tie_ln", "closed": true, "speedMS": 75, "heightM": 70,
+        "note": "patrol loop low over the canyon mouth, 70 m above the ground",
+        "loop": {"centre": [5360, 1600], "radii": [150, 110], "rotDeg": -25, "samples": 12}
+      },
+      {
+        "id": "dune_sea", "model": "tie_ln", "closed": true, "speedMS": 120, "heightM": 120,
+        "note": "long patrol loop over the southern Dune Sea's north edge, 120 m above the sand and interdune flats",
+        "loop": {"centre": [28500, 32000], "radii": [5500, 3200], "rotDeg": 15, "samples": 18}
+      }
+    ],
+    "lambdas": [
+      {
+        "id": "mos_eisley_landing", "model": "lambda_shuttle", "closed": false, "speedMS": 150,
+        "note": "descending approach from the high east-north-east to a landing on the flats at Mos Eisley's east edge, next to the world_street camera; yaw faces the last leg, the wings fold at the landing point",
+        "points": [
+          {"east": 3500, "north": 15000, "heightM": 3200},
+          {"east": 1200, "north": 9000, "heightM": 1600},
+          {"east": -500, "north": 5200, "heightM": 600},
+          {"east": -1150, "north": 3100, "heightM": 180},
+          {"east": -1250, "north": 2250, "heightM": 0, "ground": true}
+        ],
+        "landing": {"east": -1250, "north": 2250, "yawDeg": 280}
+      }
+    ]
+  },
+  "at_st": [
+    {
+      "id": "west_flats", "model": "at_st", "closed": true, "speedMS": 4.0,
+      "note": "patrol on the flats west of Mos Eisley, footprints in the sand",
+      "points": [[-2700, 2350], [-3200, 2600], [-3000, 3000], [-2400, 2700]]
+    },
+    {
+      "id": "canyon_road", "model": "at_st", "closed": false, "speedMS": 4.2,
+      "note": "patrol up the canyon road from the mouth into the wash",
+      "points": [[5410, 1525], [5400, 1560], [5370, 1620], [5300, 1700]]
+    },
+    {
+      "id": "town_road", "model": "at_st", "closed": true, "speedMS": 3.8,
+      "note": "patrol on the road along Mos Eisley's north side",
+      "points": [[-900, 2500], [-700, 2800], [-1000, 3100], [-1300, 2900]]
+    }
+  ]
+}

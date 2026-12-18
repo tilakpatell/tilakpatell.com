@@ -72,6 +72,9 @@
     "aerial_heartland": {"what": "38 km up south of the heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md 18:40), 35 mm, looking north over all of it", "eye": [-14000, -48000, 38000.0], "look": [-14000, 14500, 0.0], "focal": 35},
     "world_high": {"what": "the world together: 3 km up south of Mos Eisley and the canyon, looking north so the town (left), the canyon (right), the flats and the planet's land to the horizon are all in frame", "eye": [1900, -6000, 3000], "look": [1900, 8000, 0], "focal": 28},
     "world_town": {"what": "300 m over Mos Eisley's west edge, looking east over the town to the canyon and the Jundland behind", "eye": [-2600, 2250, 300], "look": [-300, 2150, 0], "focal": 24},
+    "imperial_street": {"what": "eye level in Mos Eisley's east-edge street (plan 120, 90) looking up north-east at the Star Destroyer holding station high over the heartland, through the haze", "eye": [5420, 1550, 1.7], "look": [6400, 2050, 514], "focal": 35},
+    "imperial_air": {"what": "3.3 km up at the heartland's south edge, looking north at the Star Destroyer holding station", "eye": [1600, -3500, 3300], "look": [-200, 7000, 3400], "focal": 35},
+    "imperial_tie_pass": {"what": "low in the canyon mouth looking up the wash as the TIE patrol passes overhead with motion blur", "eye": [5450, 1750, 1.7], "look": [5360, 1600, 90], "focal": 28},
     "wallSearch": {"centre": [5218, 1706], "radiusM": 450, "distanceM": 20, "minFaceDeg": 60, "maxGroundDeg": 20, "focal": 35, "clearM": 15, "distanceWithPiecesM": 35, "pieceAtFaceM": 15, "minFaceM": 15},
     "figureFront": {"distanceM": 3.0, "eyeUpM": 1.5, "lookUpM": 1.0, "focal": 50},
     "figureClose": {"distanceM": 1.6, "eyeUpM": 1.6, "lookUpM": 1.45, "focal": 85}

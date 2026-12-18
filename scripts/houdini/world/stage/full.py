@@ -441,8 +441,8 @@ def main(argv=None):
         if os.path.exists(b):
             horizon.insert(0, resolve(m, b) + ('own',))
     planet = sorted(glob.glob(os.path.join(m, 'planet', 'map', '*.usd*')))
-    backdrop = os.path.join(m, 'planet', 'backdrop.usd')
-    if os.path.exists(backdrop):
+    backdrop = next((p for p in (os.path.join(m, 'planet', 'map', 'backdrop.usd'), os.path.join(m, 'planet', 'backdrop.usd')) if os.path.exists(p)), None)
+    if backdrop:
         # tat-planet's land around the region to the horizon (18 Dec): takes the place of the planet map
         planet = [backdrop]
     if planet:

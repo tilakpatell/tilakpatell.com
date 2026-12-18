@@ -29,9 +29,13 @@ CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
          'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning'),
          'world_high': ('world_high', 'morning'), 'world_town': ('world_town', 'morning'),
-         'world_street': ('/World/MosEisley/Cameras/world_street', 'morning'), 'world_dusk': ('world_high', 'sunset')}
+         'world_street': ('/World/MosEisley/Cameras/world_street', 'morning'), 'world_dusk': ('world_high', 'sunset'),
+         'imperial_street': ('/World/MosEisley/Cameras/imperial_street', 'morning'),
+         'imperial_air': ('imperial_air', 'morning'), 'imperial_tie_pass': ('imperial_tie_pass', 'morning')}
 # the world set (owner, 18 Dec: 'full world pictures of everything working together'): every part live in one frame
 WORLD = ['world_high', 'world_town', 'world_street', 'world_dusk']
+# the Empire over Tatooine (planet/imperial.json): models not yet published by film-models, cameras and light ready
+IMPERIAL = ['imperial_street', 'imperial_air', 'imperial_tie_pass']
 WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
 WIDE_OFF = {'stones', 'placement-region', 'lineup', 'context', 'weathering', 'cuts', 'ground-patches'}
 AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0, 'world_street': 2.0, 'world_town': 300.0}
@@ -63,6 +67,8 @@ def camera_eyes(vdir):
 def shot_list(names):
     if names == 'world':
         names = ','.join(WORLD)
+    if names == 'imperial':
+        names = ','.join(IMPERIAL)
     if names == 'all':
         names = ','.join(CANYON + list(EXTRA))
     out = []
