@@ -1606,7 +1606,46 @@
       "chottMarginKm": [
         0.5,
         3
-      ]
+      ],
+      "surface": {
+        "why": "the ground's variety from the sky, a function of position and the same at every scale (octaves down to 2 cells, so a far view is the mean of a near one): AGE, how long a surface has lain undisturbed (old surfaces carry dark varnished pavement, young washes are paler gravel and fresh sand; wadis, deposits and fans are young), and STREAKS, sand sheets and streaks drawn out along the sand-moving wind (map v002's wind) where there is sand to move (the map's cover, the erg, the dunes). Ours, from orbital and aerial views of the Tunisian reg south of the Chott el Djerid, the Libyan serir and the Mojave bajadas (tat-planet, 18 Dec)",
+        "age": {
+          "topM": 40000,
+          "hurst": 0.6,
+          "minM": 4,
+          "mid": 0.55,
+          "gain": 0.9,
+          "youngTakes": 0.85,
+          "pavementAt": [
+            0.45,
+            1.0
+          ],
+          "varnishAt": [
+            0.15,
+            0.95
+          ],
+          "gravelYoung": 0.25,
+          "freshYoung": 0.35
+        },
+        "streak": {
+          "topM": 24000,
+          "hurst": 0.5,
+          "minM": 4,
+          "stretch": 7,
+          "latticeFaceN": 256,
+          "faceBlendCells": 1.5,
+          "on": [
+            0.15,
+            0.65
+          ],
+          "max": 0.85,
+          "supplyGain": 1.2,
+          "supplyMid": 0.3,
+          "fromErg": 0.5,
+          "fromDunes": 0.3,
+          "onFloors": 0.6
+        }
+      }
     },
     "rock": {
       "why": "channels by D8 on the plateau (L1) or on L1's ground (L2), from a head area a0 (at least headCells cells); floors the filled ground less d0 (A/a0)^depthExp (capped), never rising downstream, never below the plain the water leaves by, at L2 never below L1's floor; the plain beside the rock is a floor too. Every point stands where the column lets a wall climb from the floor of least run: U = W(floor + tan(pediment) min(d - half, retreat)) + stretch max(d - half - retreat, 0), d the distance from the channel's smoothed and swung line, half = widthM/2 (A/a0)^widthExp and retreat = retreatM (A/a0)^retreatExp (to retreatMaxM), ragged by 10^(retreatSpread fbm + retreatSpreadBig fbm); stretch = runStretch 10^(erodSpread fbm) (rock that is not even). Bite takes the rim back in plan at every band the grid holds; gullies are read at each wall's foot",

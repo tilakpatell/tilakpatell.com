@@ -96,6 +96,7 @@ folder (row 0 north, one .npy a field, meta.json), which the wear and placement 
 """
 import argparse
 import hashlib
+import heapq
 import json
 import math
 import sys
@@ -509,12 +510,44 @@ def graph(H, W, cell):
     return _GRAPH[key]
 
 
+@njit(cache=True)
+def _fill_jitter(h, nbr, eps, outlet, W):
+    """causes.fill (priority flood, Barnes et al. 2014) with each cell's step eps times a hash of its row and column
+    in (0.1, 1.9): water on a flat (a filled hollow, a plain the parent left planar) then finds its way by a
+    wandering path, not by the flood's straight fronts, which drew wadis as parallel grid lines."""
+    n = h.shape[0]
+    out = h.copy()
+    done = np.zeros(n, dtype=np.bool_)
+    heap = [(h[0], 0)]
+    heap.pop()
+    for c in range(n):
+        if outlet[c]:
+            heapq.heappush(heap, (h[c], c))
+            done[c] = True
+    while len(heap) > 0:
+        z, c = heapq.heappop(heap)
+        for k in range(8):
+            m = nbr[c, k]
+            if m < 0 or done[m]:
+                continue
+            done[m] = True
+            j, i = m // W, m % W
+            q = (i * 374761393 + j * 668265263 + 1442695041) & 0xFFFFFFFF
+            q = ((q ^ (q >> 13)) * 1274126177) & 0xFFFFFFFF
+            q = q ^ (q >> 16)
+            step = eps * (0.1 + 1.8 * (q & 0xFFFF) / 65535.0)
+            if out[m] <= z + step:
+                out[m] = z + step
+            heapq.heappush(heap, (out[m], m))
+    return out
+
+
 def drain(h, cell):
     """Depressions filled, drained area (m2) by steepest descent, receivers and the order from the top;
     water leaves at the grid's edge."""
     H, W = h.shape
     nbr, dist, edge, area = graph(H, W, cell)
-    hf = causes.fill(h.ravel().astype(np.float32), nbr, np.float32(1e-3), edge)
+    hf = _fill_jitter(h.ravel().astype(np.float32), nbr, np.float32(1e-3), edge, W)
     A, rec, _ = causes.flow(hf, nbr, dist, area, edge)
     order = np.argsort(-hf, kind="stable")
     return hf.reshape(H, W).astype(np.float64), A.reshape(H, W), rec, order
@@ -1338,7 +1371,9 @@ TILE_FIELDS = ["hs", "top", "tilt", "relief", "cfloor", "E", "U", "off", "lx", "
                "wx", "wy", "wz", "wla", "la", "fan", "interdune", "h"]
 CUBIC = {"hs", "top", "E", "U", "Ug", "h", "off", "offg"}
 _TILES = OrderedDict()
-TILE_CACHE = {"L1": 24, "L2": 96}
+# tiles kept in memory per level (about 21 MB an L1 tile, 7 MB an L2): LANDFORM_TILE_CACHE="L1,L2" overrides, for
+# a process under a tight memory cap (CHAIN §7)
+TILE_CACHE = dict(zip(("L1", "L2"), (int(v) for v in __import__("os").environ.get("LANDFORM_TILE_CACHE", "12,48").split(","))))
 
 
 def clear_tiles():
@@ -1447,7 +1482,7 @@ def sample_level(dirs, name, mp, recipe, seed, fields=None):
 
 
 # ------------------------------------------------------------------------------------- a window
-def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed):
+def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
     redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
     masks. No drainage: every step is local, so a window widened by a margin and cut back agrees with its
@@ -1506,7 +1541,7 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed):
                 wadi=prof * floorish * np.minimum(1, width / np.maximum(width, 1.5 * cell)), thread=thread, hard=hard,
                 wall=((lev["off"] > 0.5) & (h < top - 2)).astype(np.float64) * rn,
                 floorzone=rn * (lev["off"] <= 0.5) + gn * (lev["offg"] <= 0.5), la=lev["la"])
-    ground, slope = ground_masks(h, cell, w, fam, masks, info, A_, d, seed, R, cell < lv["fineBelowM"])
+    ground, slope = ground_masks(h, cell, w, fam, masks, info, A_, d, seed, R, cell < lv["fineBelowM"], wind_fn)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
     aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
     return dict(height=h.astype(np.float32), ground=ground, bed=bed, area=np.argmax(w, -1).astype(np.uint8), aux=aux,
@@ -1564,6 +1599,17 @@ def warp_dirs(dirs, cell, recipe, seed):
     return (out / np.linalg.norm(out, axis=-1, keepdims=True)).reshape(shape)
 
 
+def map_wind(mp):
+    """The map's sand-moving wind at any directions, (east, north) m/s, one function per map (wind_lattice caches by
+    it): map v002's masks 5 and 6, (byte - 128) * windStepMS."""
+    if not hasattr(mp, "_wind_fn"):
+        def fn(dv):
+            _, m = sample_planet(mp.H, mp.M, dv)
+            return (m[..., 5] * 255.0 - 128.0) * mp.wind_step, (m[..., 6] * 255.0 - 128.0) * mp.wind_step
+        mp._wind_fn = fn
+    return mp._wind_fn
+
+
 def window_at(dirs, cell, mp, recipe, seed):
     """The ground at any grid of directions at `cell` metres: the level coarser than it, then finish, every field
     read at the warped place (warp_dirs)."""
@@ -1573,12 +1619,116 @@ def window_at(dirs, cell, mp, recipe, seed):
     lev, lev_cell = sample_level(wd, name, mp, recipe, seed)
     areas = areas_at(wd, mp, recipe)
     _, masks = sample_planet(mp.H, mp.M, dirs)
-    res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed)
+    res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed, map_wind(mp))
     res.update(areas=areas, masks=masks, level=name, level_cell=lev_cell)
     return res
 
 
-def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine):
+def face_reads(dirs, N, B):
+    """For each cube face whose chart, run past its edge, puts points within B cells of the face: (face, k, fx, fy,
+    wt), k the points' mask, fx, fy their continuous index on the face's N-lattice (cell centres on integers) and wt
+    a tent that is 1 inside the face and falls to 0 a band B past its edge. A field made per face and summed under
+    these weights (then divided by their sum) depends on position alone, with no step at a cube edge."""
+    for face in range(6):
+        n_, u_, v_ = cube.FACES[face]
+        dn = dirs @ n_
+        ok = dn > 0.5
+        dn = np.where(ok, dn, 1.0)
+        fx = (np.arctan((dirs @ u_) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        fy = (np.arctan((dirs @ v_) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        lo, hi = -0.5, N - 0.5
+        wt = (np.clip((fx - lo + B) / (2 * B), 0, 1) * np.clip((hi + B - fx) / (2 * B), 0, 1)
+              * np.clip((fy - lo + B) / (2 * B), 0, 1) * np.clip((hi + B - fy) / (2 * B), 0, 1)) * ok
+        k = wt > 0
+        if k.any():
+            yield face, k, fx[k], fy[k], wt[k]
+
+
+_WIND_T = {}
+
+
+def wind_lattice(face, Nl, wind_fn):
+    """The sand-moving wind's way (unit 3D tangent) at every vertex of a face's Nl-lattice, one vertex past each
+    edge: (Nl + 2, Nl + 2, 3), index [j + 1, i + 1]. wind_fn(dirs) gives (east, north) m/s; None: due east."""
+    key = (face, Nl, id(wind_fn) if wind_fn is not None else None)
+    if key not in _WIND_T:
+        c = -1.0 + (2.0 * np.arange(-1, Nl + 1) + 1.0) / Nl
+        S, T = np.meshgrid(c, c)
+        dv = cube.dirs_of(face, S, T)
+        e, n = cube.east_north(dv)
+        if wind_fn is None:
+            we, wn = np.ones(S.shape), np.zeros(S.shape)
+        else:
+            we, wn = wind_fn(dv)
+        t = we[..., None] * e + wn[..., None] * n
+        t = np.where(np.linalg.norm(t, axis=-1, keepdims=True) > 1e-6, t, e)
+        _WIND_T.clear() if len(_WIND_T) > 24 else None
+        _WIND_T[key] = t / np.linalg.norm(t, axis=-1, keepdims=True)
+    return _WIND_T[key]
+
+
+@njit(cache=True, parallel=True)
+def _aniso(d, T4, w4, lams, amps, seeds, shrink):
+    """Per point: the sum of single noise octaves read at the point squeezed along each of its four lattice
+    vertices' wind (so features run long along it), blended by the vertices' weights at constant variance."""
+    n = d.shape[0]
+    out = np.zeros(n, np.float32)
+    for k in prange(n):
+        acc = 0.0
+        ww = 0.0
+        for v in range(4):
+            wv = w4[k, v]
+            if wv <= 0.0:
+                continue
+            tx, ty, tz = T4[k, v, 0], T4[k, v, 1], T4[k, v, 2]
+            dt = d[k, 0] * tx + d[k, 1] * ty + d[k, 2] * tz
+            x = d[k, 0] - shrink * dt * tx
+            y = d[k, 1] - shrink * dt * ty
+            z = d[k, 2] - shrink * dt * tz
+            sv = 0.0
+            for o in range(lams.shape[0]):
+                f = lams[o]
+                sv += amps[o] * noise.gnoise(x * f + 17.3 * o, y * f - 9.1 * o, z * f + 3.7 * o, seeds[o])
+            acc += wv * sv
+            ww += wv * wv
+        out[k] = acc / np.sqrt(max(ww, 1e-12))
+    return out
+
+
+def streak_field(d, cell, wind_fn, Sp, seed, R):
+    """Sand streaks along the wind, a function of position: octaves from Sp['topM'] down to 2 cells (Hurst
+    Sp['hurst']), each read squeezed Sp['stretch'] times along the wind of the four nearest vertices of a lattice
+    fixed to the cube (latticeFaceN a face), bilinear between them, blended across cube edges. About -1..1."""
+    items = [(lam, a) for lam, a in ladder(Sp["topM"], Sp["hurst"], Sp["minM"]) if lam >= 2.0 * cell]
+    out = np.zeros(d.shape[0], np.float64)
+    if not items:
+        return out
+    lams = np.array([R / lam for lam, _ in items], np.float64)
+    amps = np.array([a for _, a in items], np.float64)
+    seeds = np.array([seed + 7 * k + int(lam) % 9973 for k, (lam, _) in enumerate(items)], np.int64)
+    shrink = 1.0 - 1.0 / Sp["stretch"]
+    Nl = int(Sp["latticeFaceN"])
+    wsum = np.zeros(d.shape[0])
+    for face, k, fx, fy, wt in face_reads(d, Nl, float(Sp["faceBlendCells"])):
+        Tl = wind_lattice(face, Nl, wind_fn)
+        i0 = np.clip(np.floor(fx).astype(np.int64), -1, Nl - 1)
+        j0 = np.clip(np.floor(fy).astype(np.int64), -1, Nl - 1)
+        ax, ay = np.clip(fx - i0, 0, 1), np.clip(fy - j0, 0, 1)
+        T4 = np.stack([Tl[j0 + 1, i0 + 1], Tl[j0 + 1, i0 + 2], Tl[j0 + 2, i0 + 1], Tl[j0 + 2, i0 + 2]], 1)
+        w4 = np.stack([(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay], 1)
+        out[k] += wt * _aniso(np.ascontiguousarray(d[k]), np.ascontiguousarray(T4), np.ascontiguousarray(w4), lams, amps, seeds, shrink)
+        wsum[k] += wt
+    return out / np.maximum(wsum, 1e-12) / max(float(np.sqrt(np.sum(amps ** 2))), 1e-9) * 2.0
+
+
+def surface_age(d, cell, Ap, seed, R):
+    """How long the ground has lain undisturbed, 0 (fresh wash) to 1 (old varnished pavement), before the wadis
+    and fans are taken off: octaves from Ap['topM'] down to 2 cells, so a far view is the mean of a near one."""
+    v = band_list(d, "fbm", ladder(Ap["topM"], Ap["hurst"], Ap["minM"]), 2.0 * cell, 1e12, seed, R)
+    return np.clip(Ap["mid"] + Ap["gain"] * v, 0, 1)
+
+
+def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None):
     G = A_["ground"]
     rcn = A_["rock"]
     gy, gx = np.gradient(h, cell)
@@ -1592,6 +1742,13 @@ def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine):
     fz = np.clip(info["floorzone"] / np.maximum(rn + gn, 1e-6), 0, 1)
     sand_soft = np.clip(np.maximum(np.maximum(cover, 0.9 * dn), w[..., ERG] * ss(0.2, 0.6, cover)), 0, 1)
     sand_rock = cover * (rcn["sandOnRock"] + (rcn["sandOnFloor"] - rcn["sandOnRock"]) * fz)
+    Sf = G["surface"]
+    Sp = Sf["streak"]
+    src = np.clip(cover + Sp["fromErg"] * w[..., ERG] + Sp["fromDunes"] * dn, 0, 1)
+    sk = streak_field(d, cell, wind_fn, Sp, seed + 131, R).reshape(h.shape)
+    streak = Sp["max"] * ss(Sp["on"][0], Sp["on"][1], sk + Sp["supplyGain"] * (src - Sp["supplyMid"])) * (1 - ss(6, 14, slope))
+    sand_soft = np.maximum(sand_soft, streak)
+    sand_rock = np.maximum(sand_rock, Sp["onFloors"] * streak * fz)
     sand_rng = cover * rcn["sandOnRock"] * (1 - ss(5, 15, slope))
     sand = (soft * sand_soft + rn * sand_rock + gn * sand_rng) * (1 - salt) * (1 - 0.6 * info["interdune"])
     hl = G["hardRockLessDeg"]
@@ -1618,8 +1775,13 @@ def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine):
                      + info["interdune"] * A_["erg"]["numbers"]["interdune"]["gravel"], 0, 1)
     pavement = np.clip(free * flat * (1 - chanf) * (1 - info["wadi"]) * (1 - talus) * np.clip(0.2 + 0.4 * pg + 0.3 * w[..., FLATS] + 0.3 * floorz, 0, 1)
                        + info["interdune"] * A_["erg"]["numbers"]["interdune"]["pavement"], 0, 1)
-    vn = 0.5 + 0.5 * noise.fbm(d, R / max(40 * cell, 200.0), 2, seed + 99).reshape(h.shape)
-    varnish = np.clip(pavement * (0.6 + 0.3 * vn) + 0.5 * rock * (1 - fresh), 0, 1)
+    young = np.clip(np.maximum(np.maximum(info["wadi"], deposit), 0.7 * info["fan"]), 0, 1)
+    age = surface_age(d, cell, Sf["age"], seed + 137, R).reshape(h.shape) * (1 - Sf["age"]["youngTakes"] * young)
+    pavement = pavement * (Sf["age"]["pavementAt"][0] + (Sf["age"]["pavementAt"][1] - Sf["age"]["pavementAt"][0]) * age)
+    gravel = np.clip(gravel + Sf["age"]["gravelYoung"] * free * (1 - age), 0, 1)
+    fresh = np.clip(fresh + Sf["age"]["freshYoung"] * free * flat * (1 - age) ** 2, 0, 1)
+    varnish = np.clip(pavement * (Sf["age"]["varnishAt"][0] + (Sf["age"]["varnishAt"][1] - Sf["age"]["varnishAt"][0]) * age)
+                      + 0.5 * rock * (1 - fresh) * (0.5 + 0.5 * age), 0, 1)
     out = dict(rock=rock, talus=talus, gravel=gravel, pavement=pavement, varnish=varnish, sand=sand * (1 - rock), silt=silt,
                deposit=deposit, fresh=fresh, salt=salt, ledge=ledge)
     return np.stack([np.clip(out[g], 0, 1).astype(np.float32) for g in GROUND], -1), slope.astype(np.float32)

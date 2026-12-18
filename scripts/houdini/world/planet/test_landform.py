@@ -9,6 +9,7 @@ flats.
 
 The window tests read map v002 (C:/Users/tilak/tatooine-master/planet/map/v002) and are skipped without it.
 """
+import os
 import sys
 from pathlib import Path
 
@@ -108,6 +109,18 @@ def test_column_inverse_climbs():
 
 # ------------------------------------------------------------------------------------------- seams
 needs_map = pytest.mark.skipif(not (MAP / "planet" / "height.npy").exists(), reason="map v002 not on this machine")
+# the 1 m windows need about 1.5 GB: run them only when asked (TAT_HEAVY_TESTS=1), never under a lane's tight cap
+heavy = pytest.mark.skipif(os.environ.get("TAT_HEAVY_TESTS") != "1", reason="heavy (about 1.5 GB): set TAT_HEAVY_TESTS=1")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_tiles():
+    """Every test starts and ends with an empty, small tile cache, so a process's memory is one test's (about 0.5 GB),
+    not the suite's."""
+    L.TILE_CACHE.update(L1=4, L2=16)
+    L.clear_tiles()
+    yield
+    L.clear_tiles()
 
 
 HEIGHT_TOL = 0.01         # metres
@@ -208,6 +221,7 @@ def test_tiles_do_not_depend_on_the_window_that_asked():
 
 
 @needs_map
+@heavy
 def test_lars_1m_windows_agree():
     """Two 1 m windows of 2 km on the land chart, centred 500 m west and east of the Lars homestead: every field
     in their shared 1 x 2 km."""
@@ -221,10 +235,10 @@ def test_lars_1m_windows_agree():
 
 @needs_map
 def test_windows_agree_across_jundland_to_flats():
-    """Two 4 m windows of 2 km over the front where jundland's rock meets the flats: both areas in the overlap,
+    """Two 4 m windows of 1.6 km over the front where jundland's rock meets the flats: both areas in the overlap,
     and the overlap the same in both."""
     chart = L.Chart(*FRONT, R)
-    ra, rb = windows(chart, 2.0, 4.0, (0.0, 0.0), (480.0, 320.0))
+    ra, rb = windows(chart, 1.6, 4.0, (0.0, 0.0), (480.0, 320.0))
     d = differences(ra, rb)
     report("jundland to flats 4 m", d)
     area = ra["area"][80:, 120:]
