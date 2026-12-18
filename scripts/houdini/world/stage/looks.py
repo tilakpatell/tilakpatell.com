@@ -50,7 +50,7 @@ def check(stage_path, log=print, master=None):
         if bc and not bc.HasConnectedSource():
             v = bc.Get()
             op = sh.GetInput('opacity') or sh.GetInput('transmission')
-            clear = 'glass' in path.lower() or (op is not None and not op.HasConnectedSource() and op.Get() is not None
+            clear = 'glass' in path.lower() or (bool(op) and not op.HasConnectedSource() and op.Get() is not None
                                                  and (float(op.Get()) < 0.99 if sh.GetInput('opacity') else float(op.Get()) > 0.01))
             if v is not None and saturation(tuple(v)) < GREY_SAT and not clear:
                 if max(v) > 0.9:
