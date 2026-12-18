@@ -293,21 +293,35 @@ def develop(exr, png, master, setting, depth_npy=None, view=None, sky=None):
         raise SystemExit(f'no camera response: camera.py {"found" if cam else "missing"}, {suns} {"found" if os.path.exists(suns) else "missing"}')
     rgb = px / RENDER_SCALE
     air = 'none: no depth'
-    if depth is not None and view is not None and view['dirs'].shape[:2] == depth.shape:
-        aer, asrc = weather_module(master, 'apply_aerial')
-        tpath, theight = air_table(master, setting, view['height'], sky)
-        if aer is not None and tpath:
-            d = np.where(np.isfinite(depth) & (depth < 1e9), depth, np.inf)
-            rgb = aer.apply(rgb, d, view['dirs'], view['cos'], aer.load(tpath))
-            air = f'{os.path.basename(tpath)} (camera {view["height"]} m, table {theight} m), {asrc}'
+    info = json.load(open(suns))
+    level = info['levelLux']
+    lit = 1.0
+    aer, asrc = weather_module(master, 'apply_aerial')
+    if depth is not None and view is not None and view['dirs'].shape[:2] == depth.shape and aer is not None:
+        d = np.where(np.isfinite(depth) & (depth < 1e9), depth, np.inf)
+        eye = tuple(float(v) for v in view['eye'])
+        if hasattr(aer, 'for_frame'):
+            # weather-2: the table at the camera's height, the land's shade in the air, and the light where the camera stands
+            table, shade, where = aer.for_frame(master, setting, view['height'])
+            rgb = aer.apply(rgb, d, view['dirs'], view['cos'], table, cam_pos=eye, shade=shade)
+            lit = aer.lit_at(shade, eye)
+            air = f'for_frame: {where}, lit {lit:.2f}, {asrc}'
         else:
-            air = 'none: no table for this setting'
-    level = json.load(open(suns))['levelLux']
-    pic, dev = cam.develop(rgb, level)
+            tpath, theight = air_table(master, setting, view['height'], sky)
+            if tpath:
+                rgb = aer.apply(rgb, d, view['dirs'], view['cos'], aer.load(tpath))
+                air = f'{os.path.basename(tpath)} (camera {view["height"]} m, table {theight} m), {asrc}'
+            else:
+                air = 'none: no table for this setting'
+    if hasattr(cam, 'develop_frame') and 'skyOnLevelLux' in info:
+        pic, dev = cam.develop_frame(rgb, info, lit=lit)      # the meter where the camera stands, the setting's compensation
+        level = cam.meter_lux(info, lit)
+    else:
+        pic, dev = cam.develop(rgb, level)
     im = Image.fromarray((np.clip(pic, 0, 1) * 255 + 0.5).astype(np.uint8))
     im.save(png)
     im.save(os.path.splitext(png)[0] + '.jpg', quality=92)      # the copy the owner looks at
-    return dict(response='tat-weather camera.develop', source=source, levelLux=level, air=air,
+    return dict(response='tat-weather camera.develop_frame' if hasattr(cam, 'develop_frame') and 'skyOnLevelLux' in info else 'tat-weather camera.develop', source=source, levelLux=level, air=air,
                 **{k: (float(v) if isinstance(v, (int, float, np.floating)) else str(v)) for k, v in dev.items()})
 
 

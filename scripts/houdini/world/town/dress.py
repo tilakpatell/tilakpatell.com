@@ -50,6 +50,19 @@ CANOPIES = ['awning_market_01a']
 COOK = ['bbq_canopy_01', 'stalltable_01_awning']
 
 
+def untextured(usd):
+    """whether a kit piece has a material, glass aside, with no image in it"""
+    from pxr import Usd, UsdShade
+    st = Usd.Stage.Open(usd, load=Usd.Stage.LoadNone)
+    for p in st.Traverse():
+        if not p.IsA(UsdShade.Material) or 'glass' in p.GetName().lower():
+            continue
+        ids = [UsdShade.Shader(q).GetIdAttr().Get() or '' for q in Usd.PrimRange(p) if UsdShade.Shader(q)]
+        if not any('image' in i or i == 'UsdUVTexture' for i in ids):
+            return True
+    return False
+
+
 def load():
     """piece -> dict(ptr, lo, hi, role) from the kit's current version, or None when there is no kit."""
     try:
@@ -59,6 +72,8 @@ def load():
         return None
     out = {}
     for n, r in meta['pieces'].items():
+        if untextured(f'{KIT}/{v}/{r["usd"]}'):
+            continue                     # a flat white piece (its map is not in the bucket) is a tell: left out
         lo, hi = r['bounds_min_max_m']
         out[n] = dict(ptr=f'{KIT}/{v}/{r["usd"]}', lo=lo, hi=hi, role=r['role'])
     return out

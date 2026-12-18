@@ -37,6 +37,11 @@ SCAN = {
     'rusty_painted_metal': dict(size=2.2),
     'rusty_metal_shutter': dict(size=1.9),
     'weathered_planks': dict(size=2.0),
+    # the bucket's Tatooine sets (textures/tatooine, 4K; town/scans/tat_stats.json)
+    'tat_stucco': dict(size=2.5, lum=0.4198, disp_mid=0.525, disp_span=0.188),
+    'tat_adobe': dict(size=2.0, lum=0.1126, disp_mid=0.49, disp_span=0.478),
+    'tat_paintedmetal': dict(size=2.0),
+    'tat_baremetal': dict(size=1.5),
 }
 
 # Tones of the plaster, linear albedo. The film's street runs from pale sand to warm grey, never
@@ -46,9 +51,12 @@ WARM_GREY = (0.44, 0.41, 0.36)
 OCHRE = (0.50, 0.40, 0.28)
 
 
-def scan_file(name, what):
+def scan_file(name, what, res='8k'):
+    if name.startswith('tat_'):      # the bucket's sets at their full 4K (bucket_textures.py): <set>_<what>.png/.exr
+        s = name[4:]
+        return f'{SCANS}/{name}/{s}_{what}.{"exr" if what == "disp" else "png"}'
     ext = 'exr' if what == 'disp' else 'jpg'
-    return f'{SCANS}/{name}/{name}_{what}_8k.{ext}'
+    return f'{SCANS}/{name}/{name}_{what}_{res}.{ext}'
 
 
 class Graph:
@@ -235,6 +243,8 @@ SCAN_MEAN = {   # linear mean colour of each scan (work/scan_colours.json, 512 p
     'clay_plaster': (0.1697, 0.1023, 0.0453),
     'coral_fort_wall_01': (0.318, 0.3148, 0.2823),
     'clay_block_wall': (0.2272, 0.1335, 0.063),
+    'tat_stucco': (0.425, 0.4203, 0.4004),
+    'tat_adobe': (0.1686, 0.1027, 0.0451),
 }
 
 
@@ -273,7 +283,10 @@ def plaster_material(stage, path, rng, light=False):
 
     clay_c = tri.image(scan_file('clay_plaster', 'diff'), C3, SCAN['clay_plaster']['size'] * rng.uniform(0.9, 1.15), off(), 'srgb_texture')
     clay_d = tri.image(scan_file('clay_plaster', 'disp'), F, SCAN['clay_plaster']['size'], off())
-    beige_c = tri.image(scan_file('beige_wall_001', 'diff'), C3, SCAN['beige_wall_001']['size'], off(), 'srgb_texture')
+    # the coat: the bucket's stucco (textures/tatooine/stucco, 4K); the scans add the old patches and the stone
+    coat_o = off()
+    beige_c = tri.image(scan_file('tat_stucco', 'diff'), C3, SCAN['tat_stucco']['size'] * rng.uniform(0.9, 1.1), coat_o, 'srgb_texture')
+    coat_d = tri.image(scan_file('tat_stucco', 'disp'), F, SCAN['tat_stucco']['size'], coat_o)
     stone_c = tri.image(scan_file('coral_fort_wall_01', 'diff'), C3, SCAN['coral_fort_wall_01']['size'] * rng.uniform(0.95, 1.2), off(), 'srgb_texture')
     stone_d = tri.image(scan_file('coral_fort_wall_01', 'disp'), F, SCAN['coral_fort_wall_01']['size'], off())
     stain_c = tri.image(scan_file('plastered_stone_wall', 'diff'), C3, 7.0, off(), 'srgb_texture')
@@ -290,8 +303,10 @@ def plaster_material(stage, path, rng, light=False):
 
     # where the plaster has come off: a ragged break with a sharp rim, mud brick behind it (rubble
     # stone at the foot, as on the film's Ajim house)
-    brick_c = tri.image(f'{SCANS}/clay_block_wall/clay_block_wall_diff_4k.jpg', C3, 2.0 * rng.uniform(0.9, 1.1), off(), 'srgb_texture')
-    brick_d = tri.image(f'{SCANS}/clay_block_wall/clay_block_wall_disp_4k.exr', F, 2.0, off())
+    # mud brick: the bucket's adobe (textures/tatooine/adobe, 4K)
+    brick_o = off()
+    brick_c = tri.image(scan_file('tat_adobe', 'diff'), C3, SCAN['tat_adobe']['size'] * rng.uniform(0.9, 1.1), brick_o, 'srgb_texture')
+    brick_d = tri.image(scan_file('tat_adobe', 'disp'), F, SCAN['tat_adobe']['size'], brick_o)
     n1 = fractal(g, P, 1.7, seed3, 4)
     n2 = fractal(g, P, 9.0, seed3, 3, 0.35)
     chip_v = add(g, add(g, mul(g, n1, 0.55), n2), mul(g, wear, 1.05))
@@ -318,9 +333,9 @@ def plaster_material(stage, path, rng, light=False):
     # the scans' own colour, each brought to the chroma measured on the film's Ajim house
     # (recipes/tatooine/town.json, 'plaster'); the house's tone moves it a few per cent only
     rec = recipe()['plaster']
-    gain_wall = scan_gain('beige_wall_001', rec['wall_chroma'], rec['wall_lum'], tone)
+    gain_wall = scan_gain('tat_stucco', rec['wall_chroma'], rec['wall_lum'], tone)
     gain_old = scan_gain('clay_plaster', rec['old_chroma'], rec['old_lum'], tone2)
-    gain_brick = scan_gain('clay_block_wall', rec['brick_chroma'], rec['brick_lum'], tone)
+    gain_brick = scan_gain('tat_adobe', rec['brick_chroma'], rec['brick_lum'], tone)
     choice.update(gainWall=gain_wall, gainOld=gain_old, gainBrick=gain_brick)
     clay_rel = g.node('ND_power_float', F, in1=clay_l, in2=(F, 0.45))
     plaster = mul(g, mul(g, mul(g, beige_c, gain_wall), clay_rel), g.node('ND_mix_float', F, bg=(F, 1.0), fg=stain_l, mix=(F, 0.25)))
@@ -345,13 +360,14 @@ def plaster_material(stage, path, rng, light=False):
     if not light:
         # metres: the scan's relief, the hand's lumps, cracks, runnels, the patch proud of the wall,
         # the rim of a break, and a step of 2 to 4 cm down to the brick where the plaster broke
-        d_pl = mul(g, add(g, clay_d, -SCAN['clay_plaster']['disp_mid']), 0.016)
+        d_pl = mul(g, add(g, clay_d, -SCAN['clay_plaster']['disp_mid']), 0.008)
+        d_pl = add(g, d_pl, mul(g, add(g, coat_d, -SCAN['tat_stucco']['disp_mid']), 0.04))
         d_pl = add(g, d_pl, mul(g, fractal(g, P, 2.3, seed3, 3), 0.006))
         d_pl = add(g, d_pl, mul(g, crack, -0.012))
         d_pl = add(g, d_pl, mul(g, runnel, -0.005))
         d_pl = add(g, d_pl, mul(g, rim, 0.004))
         d_pa = add(g, d_pl, mul(g, smooth(g, pn, 0.36, 0.6), 0.006))
-        d_br = add(g, mul(g, add(g, brick_d, -0.72), 0.06), -0.03)
+        d_br = add(g, mul(g, add(g, brick_d, -SCAN['tat_adobe']['disp_mid']), 0.05), -0.03)
         d_st = add(g, mul(g, add(g, stone_d, -SCAN['coral_fort_wall_01']['disp_mid']), 0.04), -0.03)
         d_br = g.node('ND_mix_float', F, bg=d_br, fg=d_st, mix=smooth(g, foot, 0.3, 0.8))
         d = g.node('ND_mix_float', F, bg=d_pl, fg=d_pa, mix=patch)
@@ -366,12 +382,14 @@ def panel_material(stage, path, rng, kind):
     """A door or shutter: painted metal gone to rust, or planks greyed by the sun."""
     g = Graph(stage, path)
     tri = Tri(g)
-    name = {'blast': 'rusty_painted_metal', 'shutter': 'rusty_metal_shutter'}.get(kind, 'weathered_planks')
+    # metal: the bucket's painted and bare metal (textures/tatooine, 4K), their own metalness map
+    name = {'blast': 'tat_paintedmetal', 'shutter': 'tat_baremetal'}.get(kind, 'weathered_planks')
     off = (rng.random() * 5, rng.random() * 5)
     c = tri.image(scan_file(name, 'diff'), C3, SCAN[name]['size'], off, 'srgb_texture')
     r = tri.image(scan_file(name, 'rough'), F, SCAN[name]['size'], off)
     c = mul(g, c, (0.9, 0.86, 0.8))     # sand in every seam
+    metal = tri.image(scan_file(name, 'metal'), F, SCAN[name]['size'], off) if name.startswith('tat_') else (F, 0.0)
     surf = g.node('ND_standard_surface_surfaceshader', TK, name='surface', base=(F, 1.0), base_color=c,
-                  specular=(F, 0.5), specular_roughness=r, metalness=(F, 0.0))
+                  specular=(F, 0.5), specular_roughness=r, metalness=metal)
     g.mat.CreateSurfaceOutput('mtlx').ConnectToSource(surf.sh.ConnectableAPI(), 'out')
     return name

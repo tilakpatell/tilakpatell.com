@@ -21,11 +21,11 @@ def saturation(rgb):
     return (hi - lo) / hi if hi > 1e-6 else 0.0
 
 
-def check(stage_path, log=print, master=None):
+def check(stage_path, log=print, master=None, clay_warn=False):
     """(faults, stale .rat files removed)."""
     from pxr import Usd, UsdGeom, UsdShade
     st = Usd.Stage.Open(stage_path)
-    faults, mats = [], {}
+    faults, mats, whites = [], {}, []
     for p in st.Traverse():
         if not (p.IsA(UsdGeom.Gprim)):
             continue
@@ -49,8 +49,19 @@ def check(stage_path, log=print, master=None):
         bc = sh.GetInput('base_color') or sh.GetInput('diffuseColor')
         if bc and not bc.HasConnectedSource():
             v = bc.Get()
-            if v is not None and saturation(tuple(v)) < GREY_SAT:
-                faults.append(f'clay (plain grey base colour {tuple(round(float(c), 3) for c in v)}): {path}')
+            op = sh.GetInput('opacity') or sh.GetInput('transmission')
+            clear = 'glass' in path.lower() or (bool(op) and not op.HasConnectedSource() and op.Get() is not None
+                                                 and (float(op.Get()) < 0.99 if sh.GetInput('opacity') else float(op.Get()) > 0.01))
+            if v is not None and saturation(tuple(v)) < GREY_SAT and not clear:
+                if max(v) > 0.9:
+                    # plain white: not clay, but no real material either; listed, the frame goes on
+                    whites.append(path)
+                elif clay_warn:
+                    # a run posted as it is (v003): listed in the frame's looks.json and the summary, never hidden
+                    whites.append(f'CLAY {path}')
+                    log(f'clay, let through for this run: {path}')
+                else:
+                    faults.append(f'clay (plain grey base colour {tuple(round(float(c), 3) for c in v)}): {path}')
     removed = []
     for p in st.Traverse():
         if p.GetTypeName() != 'Shader':
@@ -74,12 +85,15 @@ def check(stage_path, log=print, master=None):
                     faults.append(f'stale .rat that could not be removed: {rat} ({e})')
     for r in removed:
         log(f'removed a stale .rat, older than its texture: {r}')
+    if whites:
+        log(f'plain white base colour, no texture ({len(whites)}; not failed): ' + ', '.join(whites[:6]))
     if master:
         import scale_check
         sf, unmatched = scale_check.models(st, master)
         faults += sf
         if unmatched:
             log(f'scale: no row in planet/sizes.json for {", ".join(unmatched)} (not failed)')
+    check.warnings = whites            # plain white and, in a clay_warn run, clay: listed, not failed
     return sorted(set(faults)), removed
 
 

@@ -558,6 +558,13 @@ def bay_specs(plan, rec):
     for bay in plan.get('bays', []):
         kind = 'large' if bay['radius'] >= b['large_from_radius'] else 'small'
         k = b[kind]
+        hero = b.get('hero', {}).get(bay['id'])
+        if hero and os.path.exists(os.path.join(MASTER, 'town', 'hero', 'current.json')):
+            # the bucket's hero model stands here (hero.py places it); the ground cuts its pit, no game piece is built
+            over[bay['id']] = (hero['pit_radius'], hero['depth'])
+            specs.append(dict(id=bay['id'], pieces=[], hero=hero['model'], at=bay['centre'], radius=hero['pit_radius'] + 0.6,
+                              yaw_deg=180.0 - bay.get('gate', {}).get('facing', 0.0), y=-hero['depth'], why=hero['why']))
+            continue
         over[bay['id']] = (k['radius'] - 0.6, k['depth'])
         specs.append(dict(id=bay['id'], pieces=k['pieces'], at=bay['centre'], yaw_deg=180.0 - bay.get('gate', {}).get('facing', 0.0),
                           scale=1.0, y=k['y'], radius=k['radius'], replaces=[], light=bay['id'] != 'bay-94',
@@ -731,7 +738,7 @@ def main():
     rows = []
     t0 = time.time()
     made = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    jobs = [('mark', m) for m in marks] + [('mark', b) for b in bays]
+    jobs = [('mark', m) for m in marks] + [('mark', b) for b in bays if b['pieces']]
     nb = 0
     for h in houses:
         fp = [tuple(p) for p in h['footprint']]
