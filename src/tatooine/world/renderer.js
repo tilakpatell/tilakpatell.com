@@ -40,34 +40,52 @@ export async function createRenderer(canvas, { forceWebGL = false } = {}) {
   return { renderer, webgpu }
 }
 
+/** The median of a list of numbers, or null for none. Pure. */
+export function median(list) {
+  if (!list.length) return null
+  const s = list.slice().sort((a, b) => a - b)
+  const m = s.length >> 1
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
+
 /**
- * The frame's measures: fps over the last second of frames, and the GPU's milliseconds per frame
- * from its timestamps (WebGPU only; null elsewhere), averaged over the frames since the last read.
+ * The frame's measures, each the median over the last 60 frames: fps and the frame interval
+ * from the page's clock, and the GPU's milliseconds for one whole frame (every render and
+ * compute pass: the shadow cascades, the scene, GTAO, TRAA, the film) from its timestamps,
+ * WebGPU only. three's pool gives the last whole frame's passes summed at each read, and
+ * holds 128 passes, so it is read every other frame.
  */
 export function createMeter(renderer, webgpu) {
-  const times = []
-  let gpuMs = null, pending = false, since = 0
+  const times = [], gpu = []
+  let pending = false, since = 0
+  const keep = (list, v) => {
+    list.push(v)
+    if (list.length > 60) list.shift()
+  }
   return {
     frame(now) {
-      times.push(now)
-      while (times.length > 1 && now - times[0] > 1000) times.shift()
+      keep(times, now)
       since++
-      if (!webgpu || pending || since < 10) return
+      if (!webgpu || pending || since < 2) return
       pending = true
-      const n = since
       since = 0
       Promise.all([renderer.resolveTimestampsAsync('render'), renderer.resolveTimestampsAsync('compute')])
         .then(([r, c]) => {
-          if (Number.isFinite(r)) gpuMs = (r + (Number.isFinite(c) ? c : 0)) / n
+          if (Number.isFinite(r) && r > 0) keep(gpu, r + (Number.isFinite(c) ? c : 0))
         })
         .catch(() => {})
         .finally(() => (pending = false))
     },
+    /** Milliseconds between frames on the page's clock. */
+    get frameMs() {
+      return median(times.slice(1).map((t, i) => t - times[i]))
+    },
     get fps() {
-      return times.length > 1 ? ((times.length - 1) * 1000) / (times[times.length - 1] - times[0]) : 0
+      const ms = this.frameMs
+      return ms ? 1000 / ms : 0
     },
     get gpuMs() {
-      return gpuMs
+      return median(gpu)
     },
   }
 }
