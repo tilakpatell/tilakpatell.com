@@ -33,10 +33,10 @@ export function Choice({ values, at = 0, onChange, ...row }) {
   };
   if (values.length <= CHOICE_SIDE)
     return (
-      <Row {...row} onConfirm={() => onChange?.((at + 1) % values.length)}>
+      <Row {...row} group>
         <span className="hm-choice">
           {values.map((v, i) => (
-            <button key={v} type="button" tabIndex={-1} aria-pressed={i === at} onClick={pick(i)}>
+            <button key={v} type="button" aria-pressed={i === at} onClick={pick(i)}>
               {v}
             </button>
           ))}
@@ -45,13 +45,13 @@ export function Choice({ values, at = 0, onChange, ...row }) {
     );
   const n = values.length;
   return (
-    <Row {...row} onConfirm={() => onChange?.((at + 1) % n)}>
+    <Row {...row} group>
       <span className="hm-step">
-        <button type="button" tabIndex={-1} aria-label="Before" onClick={pick((at + n - 1) % n)}>
+        <button type="button" aria-label={`${row.name}: previous`} onClick={pick((at + n - 1) % n)}>
           <Chev left />
         </button>
         <span className="hm-figure">{values[at]}</span>
-        <button type="button" tabIndex={-1} aria-label="After" onClick={pick((at + 1) % n)}>
+        <button type="button" aria-label={`${row.name}: next`} onClick={pick((at + 1) % n)}>
           <Chev />
         </button>
       </span>
@@ -61,22 +61,41 @@ export function Choice({ values, at = 0, onChange, ...row }) {
 
 const METER_W = 160;
 
-export function Slider({ value = 0, figure = null, onChange, ...row }) {
+export function Slider({ value = 0, figure = null, step = 0.05, onChange, ...row }) {
   const v = Math.max(0, Math.min(1, value));
   const x = (v * METER_W).toFixed(1);
+  const set = (next) => onChange?.(Math.max(0, Math.min(1, next)));
   const at = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
-    if (r.width) onChange?.(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+    if (r.width) set((e.clientX - r.left) / r.width);
+  };
+  const onKey = (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      set(v - step);
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      set(v + step);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      set(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      set(1);
+    }
   };
   return (
-    <Row {...row}>
+    <Row {...row} group>
       <span
         className="hm-slider"
         role="slider"
+        tabIndex={0}
+        aria-label={row.name}
         aria-valuemin={0}
         aria-valuemax={1}
         aria-valuenow={v}
         aria-valuetext={figure ?? undefined}
+        onKeyDown={onKey}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture?.(e.pointerId);
           at(e);
