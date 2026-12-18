@@ -54,6 +54,7 @@
   /* the Auto toggle (assisted fire, lib/combat/flight/autoFire.js): in Fire's own cell, at its corner, in every grid below; positioned, not laid out */
   :root .universe-map .universe-thumbs > .universe-autofire { grid-area: fire; align-self: start; justify-self: end; position: relative; z-index: 1; min-width: 44px; min-height: 44px; margin: -6px -10px 0 0; border-radius: 50%; font-size: 12px; }
   :root .universe-map .universe-thumbs > .universe-autofire[aria-pressed='true'] { border-color: var(--sight-amber, #ffb347); color: var(--sight-amber, #ffb347); }
+  :root .universe-map .universe-thumbs > .universe-countermeasure { grid-area: boost; align-self: end; justify-self: start; position: relative; z-index: 1; min-width: 44px; min-height: 44px; margin: 0 0 -6px -10px; border-radius: 50%; font-size: 11px; }
   :root .universe-map .universe-thumbs > .universe-target { grid-area: target; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-weapon { grid-area: weapon; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-view { grid-area: view; width: var(--touch-secondary); height: var(--touch-secondary); }

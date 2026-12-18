@@ -116,6 +116,7 @@ import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine 
 import { AIM, aimHand, convergeFrom, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { autoFireWants } from '../../lib/combat/flight/autoFire';
+import { countermeasureNote, nextMuzzle, nextWingOrder, shipVelocity as flareVelocity, subtargetNote } from '../../lib/combat/flight/tacticalControls';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
 import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
@@ -1164,6 +1165,9 @@ export async function create(canvas, ctx) {
     else if (does === 'jump') jumpKey();
     else if (does === 'map') emit({ type: 'map' });
     else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
+    else if (does === 'countermeasure') triggerCountermeasure();
+    else if (does === 'subtarget') triggerSubtarget(1);
+    else if (does === 'wingOrder') triggerWingOrder();
     else if (does === 'home') {
       // (the pad's ↓ is held for the gate home, read a frame at a time in fly(): holdStep)
     } else if (does === 'act') {
@@ -1296,6 +1300,36 @@ export async function create(canvas, ctx) {
   const toggleAutoFire = () => {
     state.autoFire = !state.autoFire;
     emit({ type: 'note', text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off' });
+    ctx.invalidate();
+  };
+  const muzzleAt = { x: 0, y: 0, z: 0 };
+  const cmVel = { x: 0, y: 0, z: 0 };
+  const triggerCountermeasure = () => {
+    if (!hunters || !flying() || state.crash) return;
+    const res = hunters.deployCountermeasure(state.ship, flareVelocity(state.ship, cmVel));
+    if (res.spoofed.length) state.shakenUntil = state.clock + SHAKEN_FOR;
+    emit({ type: 'note', text: countermeasureNote(res, hunters.countermeasures) });
+    ctx.invalidate();
+  };
+  const triggerSubtarget = (dir = 1) => {
+    if (!flying()) return;
+    const warSubs = (war?.targets ?? []).filter((t) => t.kind === 'turret' || t.sub || t.objective || t.battery);
+    const parts = [...(pieces?.destroyerHere ? pieces.targets : []), ...warSubs];
+    const picked = sight.cycleSubtarget(parts, dir);
+    if (picked && state.shown && !document.hidden) lockSound();
+    emit({ type: 'note', text: subtargetNote(picked) });
+    ctx.invalidate();
+  };
+  const triggerWingOrder = () => {
+    if (!flying()) return;
+    if (!wingmen?.active) {
+      emit({ type: 'note', text: 'No wingmen on wing' });
+      ctx.invalidate();
+      return;
+    }
+    const next = nextWingOrder(wingmen.tactic?.kind ?? null, state.lockTarget);
+    wingmen.order(next.kind, next.targetId);
+    emit({ type: 'note', text: next.label });
     ctx.invalidate();
   };
   const pickWeapon = (i) => {
@@ -2330,6 +2364,7 @@ export async function create(canvas, ctx) {
     for (const c of capitalCands) foeBuf.push(c);
     lockWar = warCands;
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
+    sightIn.muzzle = nextMuzzle(ship, muzzleOf(state.kind), -state.side, muzzleAt);
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
     stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
     state.missile.flew = true;
@@ -3140,6 +3175,27 @@ export async function create(canvas, ctx) {
       toggleAutoFire();
       return;
     }
+    if (key === 'y') {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerCountermeasure();
+      return;
+    }
+    if (key === ']') {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerSubtarget(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (key === '6') {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerWingOrder();
+      return;
+    }
     // the way home: U flies you into the gate from anywhere in the system, E beside it
     if (key === 'u') {
       e.preventDefault();
@@ -3656,6 +3712,10 @@ export async function create(canvas, ctx) {
     autoFire() {
       heard();
       toggleAutoFire();
+    },
+    countermeasure() {
+      heard();
+      triggerCountermeasure();
     },
     // the next line (the touch screen's Weapon button)
     weapon() {

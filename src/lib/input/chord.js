@@ -6,9 +6,9 @@
 // reading with LB, and B and X while LB is held, taken out, for its own
 // presses (controls.js's padPresses, cargo/padAct.js) to read as before.
 //
-//   createChord() → { step(reading) → { says: ['prevTarget' | 'ultimate' | 'planetPower'], reading } }
+//   createChord() → { step(reading) → { says: ['prevTarget' | 'ultimate' | 'planetPower' | 'countermeasure' | 'subtarget' | 'wingOrder'], reading } }
 
-const UNDER = { b: 'ultimate', x: 'planetPower' };
+const UNDER = { b: 'ultimate', x: 'planetPower', y: 'countermeasure', rb: 'subtarget', right: 'wingOrder' };
 
 export function createChord() {
   let before = null;
