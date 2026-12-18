@@ -1448,6 +1448,13 @@
         "ratio": 2.0,
         "share": 0.2
       },
+      "placeEdge": {
+        "why": "the named areas' ellipses are measured at places pushed by octaves of noise (share x wavelength, fromM down to toM, each ratio shorter; pushes of about 7 to 2 km): the Jundland Wastes' 70 x 28 km ellipse drew its rock against the flats as a near-straight 60 km line over face tile 0/73/111, and the area weights' 3 km blur wipes out wiggles much shorter than about 15 km, so these are longer than the map read's warp",
+        "fromM": 48000,
+        "toM": 12000,
+        "ratio": 2.0,
+        "share": 0.15
+      },
       "canyonFlowShare": 0.15,
       "canyonWidenKm": 2,
       "mesraRim": [

@@ -480,28 +480,38 @@ def ellipse_q(d, place, R):
     return np.sqrt((u / r0) ** 2 + (v / r1) ** 2)
 
 
-def province_warp(dirs, recipe):
-    """The places onehot_at reads the map and the named areas at: dirs pushed along the ground by octaves of noise
-    (areas.fromProvince.warp: share x wavelength, from fromM down to toM), a function of position only. Map v002's
-    province is 2 km cells in 2 x 2 blocks, read nearest, so read in place its borders ran straight along the map's
-    grid for tens of kilometres, and a tile edge (a multiple of the map's cell) could lie on one."""
-    Wp = recipe["areas"]["fromProvince"].get("warp")
-    if not Wp:
-        return dirs
-    R = recipe["body"]["radiusKm"] * 1000.0
-    seed = recipe["map"]["seed"]
+def noise_warp(dirs, Wp, seed, R):
+    """dirs pushed along the ground by octaves of noise: share x wavelength, from Wp's fromM down to toM, each ratio
+    shorter (a function of position only)."""
     shape = dirs.shape
     d = dirs.reshape(-1, 3).astype(np.float64)
     v = np.zeros_like(d)
     lam, k = float(Wp["fromM"]), 0
     while lam >= Wp["toM"]:
         for c in range(3):
-            v[:, c] += Wp["share"] * lam * noise.fbm(d, R / lam, 1, seed + 901 + 7 * k + c)
+            v[:, c] += Wp["share"] * lam * noise.fbm(d, R / lam, 1, seed + 7 * k + c)
         lam /= Wp["ratio"]
         k += 1
     v -= np.sum(v * d, -1, keepdims=True) * d
     out = d + v / R
     return (out / np.linalg.norm(out, axis=-1, keepdims=True)).reshape(shape)
+
+
+def province_warp(dirs, recipe):
+    """The places onehot_at reads the map at (areas.fromProvince.warp). Map v002's province is 2 km cells in 2 x 2
+    blocks, read nearest, so read in place its borders ran straight along the map's grid for tens of kilometres, and
+    a tile edge (a multiple of the map's cell) could lie on one."""
+    Wp = recipe["areas"]["fromProvince"].get("warp")
+    return noise_warp(dirs, Wp, recipe["map"]["seed"] + 901, recipe["body"]["radiusKm"] * 1000.0) if Wp else dirs
+
+
+def place_warp(dirs, recipe):
+    """The places onehot_at measures the named areas' ellipses at (areas.fromProvince.placeEdge), pushed further and
+    at longer wavelengths than the map's read: an ellipse tens of kilometres across drew an arc that read as a ruled
+    line over a 64 km tile (the Jundland Wastes' rock against the flats), and the area weights' blur (blurKm) wipes
+    out any wiggle much shorter than about 15 km."""
+    Pe = recipe["areas"]["fromProvince"].get("placeEdge")
+    return noise_warp(dirs, Pe, recipe["map"]["seed"] + 951, recipe["body"]["radiusKm"] * 1000.0) if Pe else dirs
 
 
 def onehot_at(dirs, mp, recipe, cell):
@@ -518,7 +528,8 @@ def onehot_at(dirs, mp, recipe, cell):
     ids[prov == 5] = CHOTT
     ids[prov == 4] = RANGES
     bedded = prov == 3
-    q = {k: ellipse_q(dirs, p, R) for k, p in pl.items()}
+    dq = place_warp(dirs, recipe)
+    q = {k: ellipse_q(dq, p, R) for k, p in pl.items()}
     rim = (q["great_mesra_plateau"] >= F["mesraRim"][0]) & (q["great_mesra_plateau"] <= F["mesraRim"][1]) & ((prov == 1) | bedded)
     ids[rim] = MESA
     ids[bedded] = MESA

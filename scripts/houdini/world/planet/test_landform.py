@@ -129,8 +129,9 @@ MASK_TOL = 1.0 / 255.0    # a mask's quantum as written (uint8)
 # the Lars homestead: places' lars_homestead, x 3000 m east, z -3600 m north on the land chart about 33.6 N 8.0 E
 LAND = (33.6, 8.0)
 LARS = (3000.0, -3600.0)
-# a sample on the front where jundland (0.48) meets the flats (0.52)
-FRONT = (33.1895, 6.7804)                # the canon Jundland's south-west edge (its ellipse is rock whatever the map)
+# a line from the Jundland's heart out past its south-west edge (the canon ellipse is rock whatever the map); the
+# front is found on it (front_of), since the edge's place follows the recipe's warps
+FRONT_LINE = ((33.585, 7.639), (32.79, 5.92))
 
 
 def windows(chart, size_km, cell, at_a, at_b, cold=False, recipe=None):
@@ -235,6 +236,18 @@ def test_lars_1m_windows_agree():
     agree(d)
 
 
+def front_of(rec):
+    """The first place on FRONT_LINE (4001 points, about 40 m apart, read as the 4 m windows read) where jundland gives way to the flats."""
+    (a0, o0), (a1, o1) = FRONT_LINE
+    t = np.linspace(0.0, 1.0, 4001)
+    lat, lon = a0 + t * (a1 - a0), o0 + t * (o1 - o0)
+    d = np.stack([cube.dir_of_latlon(a, o) for a, o in zip(lat, lon)])[None]
+    a = L.areas_at(L.warp_dirs(d, 4.0, rec, rec["map"]["seed"]), L.Map(MAP), rec).argmax(-1)[0]
+    k = np.where((a[:-1] == L.JUND) & (a[1:] == L.FLATS))[0]
+    assert k.size, "no jundland-to-flats front on FRONT_LINE"
+    return float(lat[k[0]]), float(lon[k[0]])
+
+
 @needs_map
 def test_windows_agree_across_jundland_to_flats():
     """Two 4 m windows of 1.6 km over the front where jundland's rock meets the flats: both areas in the overlap,
@@ -242,7 +255,7 @@ def test_windows_agree_across_jundland_to_flats():
     from region v002."""
     rec = copy.deepcopy(RECIPE)
     rec["areas"].pop("fromRegion", None)
-    chart = L.Chart(*FRONT, R)
+    chart = L.Chart(*front_of(rec), R)
     ra, rb = windows(chart, 1.6, 4.0, (0.0, 0.0), (480.0, 320.0), recipe=rec)
     d = differences(ra, rb)
     report("jundland to flats 4 m", d)
