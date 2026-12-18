@@ -345,8 +345,10 @@ def drained_relief(grid, mh, inside, G, dirs, Rf, recipe):
     hf1 = causes.fill(T1.ravel(), nbr, 1e-3, outlet)
     A, _, _ = causes.flow(hf1, nbr, dist, area, outlet)
     la = np.log10(np.maximum(A.reshape(H, W), 1.0) / 1e6)
-    T2 = hf1.reshape(H, W) - wz * Rf["valleyK"] * gD * Rf["valleyLenM"] * ss(Rf["areaKm2"][0], Rf["areaKm2"][1], la)
-    hf2 = causes.fill(T2.ravel(), nbr, 1e-3, outlet).reshape(H, W)
+    # routed on the stepped fill, filled at last with no step: a priority flood with eps 0 leaves every cell but
+    # an outlet a neighbour at or below it, so no strict pit (eps lifts on a dead-flat plain made 2 mm ones)
+    T2 = T1 - wz * Rf["valleyK"] * gD * Rf["valleyLenM"] * ss(Rf["areaKm2"][0], Rf["areaKm2"][1], la)
+    hf2 = causes.fill(T2.ravel(), nbr, 0.0, outlet).reshape(H, W)
     near = ndimage.binary_dilation(wz > 0, iterations=4) & ~inside
     rel = np.where(near, hf2 - T0, 0.0)
     log(f"drained relief: {int((wz > 0).sum())} ramp cells, relief P5/P50/P95 "
@@ -558,7 +560,8 @@ def keep_texture(base, dv, wgt, K):
     back the planet's own texture dv (finish's ground less its plain version: age, streaks, wadis, fans, slopes)
     with weight wgt (n,) x K["share"] (the carry's fade times 0 inside the region rising to 1 K["edgeM"] out of it,
     so the owner edge stands as it was). The shares in K["fixed"] (geology and wet: rock, ledge, salt) stay as
-    carried; the rest move, stay non-negative and are scaled so their sum is the carried one (conserved per cell)."""
+    carried; the rest move, stay in [0, 1] and are scaled so their sum is the carried one (a share pushed past 1 gives
+    its excess to the others by their size), conserved per cell wherever the carried sum fits under 1 a share."""
     out = base.copy()
     mv = np.array([g not in K["fixed"] for g in GROUND])
     if not len(base):
@@ -567,7 +570,15 @@ def keep_texture(base, dv, wgt, K):
     o = np.maximum(b + (K["share"] * wgt)[:, None] * dv[:, mv], 0.0)
     s0, s1 = b.sum(1), o.sum(1)
     o = np.where((s1 > 1e-9)[:, None], o * (s0 / np.maximum(s1, 1e-9))[:, None], b)
-    out[:, mv] = o
+    for _ in range(8):                      # a share is at most 1: its excess goes to the others, by their size
+        ex = np.maximum(o - 1.0, 0.0).sum(1)
+        if float(ex.max()) <= 1e-12:
+            break
+        o = np.minimum(o, 1.0)
+        room = np.where(o < 1.0, o, 0.0)
+        rs = room.sum(1)
+        o = o + np.where((rs > 1e-12)[:, None], room * (ex / np.maximum(rs, 1e-12))[:, None], 0.0)
+    out[:, mv] = np.minimum(o, 1.0)
     return out
 
 
@@ -2227,11 +2238,25 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
             base = (1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok])
             K = A_["fromRegion"].get("groundKeep")
             if K:
+                # the texture of the ground the carry says (the map's sand cover, dunes and gravel moved to the
+                # carried shares): the planet's own ground under the region's NE cap is the erg, sand 1, so its
+                # texture there is none; the gravel plain the carry paints gets the flats' age, streaks and washes
+                wk = np.zeros(H * W)
+                wk[ok] = f[:, 0] * bilinear(rg[8], fy[ok], fx[ok])
+                cs = np.zeros((H * W, len(GROUND)))
+                cs[ok] = bilinear(rg[6], fy[ok], fx[ok])
+                wk2, cs = wk.reshape(H, W), cs.reshape(H, W, len(GROUND))
+                mk = np.array(masks, np.float64)
+                mk[..., 1] = (1 - wk2) * mk[..., 1] + wk2 * cs[..., GROUND.index("sand")]
+                mk[..., 4] = (1 - wk2) * mk[..., 4]
+                mk[..., 3] = (1 - wk2) * mk[..., 3] + wk2 * np.clip(cs[..., GROUND.index("gravel")], 0, 1)
+                fine = cell < lv["fineBelowM"]
                 pinfo = dict(info, fan=np.zeros((H, W)), wadi=np.zeros((H, W)), thread=np.zeros((H, W)),
                              interdune=np.zeros((H, W)), wall=np.zeros((H, W)), la=np.full((H, W), -9.0))
-                plain, _ = ground_masks(h, cell, w, fam, masks, pinfo, A_, d, seed, R, cell < lv["fineBelowM"], wind_fn, plain=True)
-                dv = (gf - plain.reshape(-1, len(GROUND)))[ok]
-                base = keep_texture(base, dv, f[:, 0] * bilinear(rg[8], fy[ok], fx[ok]), K)
+                tex, _ = ground_masks(h, cell, w, fam, mk, info, A_, d, seed, R, fine, wind_fn)
+                plain, _ = ground_masks(h, cell, w, fam, mk, pinfo, A_, d, seed, R, fine, wind_fn, plain=True)
+                dv = (tex - plain).reshape(-1, len(GROUND))[ok]
+                base = keep_texture(base, dv, wk[ok], K)
             gf[ok] = np.clip(base, 0, 1)
             ground = gf.reshape(ground.shape)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)

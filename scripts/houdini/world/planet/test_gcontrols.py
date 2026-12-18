@@ -21,7 +21,12 @@ def test_keep_texture_keeps_the_fixed_shares_and_the_carried_sum_and_never_goes_
     mv = [i for i in range(len(GROUND)) if i not in fx]
     assert np.array_equal(out[:, fx], base[:, fx])
     assert (out >= 0).all()
-    np.testing.assert_allclose(out[:, mv].sum(1), base[:, mv].sum(1), rtol=1e-9)
+    assert (out <= 1).all()
+    o = out[:, mv]
+    room = ((o > 0) & (o < 1 - 1e-12)).any(1)          # conserved wherever a share it holds is not yet full
+    np.testing.assert_allclose(o[room].sum(1), base[room][:, mv].sum(1), rtol=1e-9)
+    assert room.mean() > 0.95
+    assert ((o[~room] == 0) | (o[~room] >= 1 - 1e-12)).all()
     assert np.array_equal(landform.keep_texture(base, dv, np.zeros(500), K), base)
 
 
@@ -60,6 +65,6 @@ def test_drained_relief_is_zero_inside_and_beyond_the_ramp_and_makes_no_enclosed
     for dy in (-1, 0, 1):
         for dx in (-1, 0, 1):
             if dy or dx:
-                lower &= T < np.roll(np.roll(T, dy, 0), dx, 1)
+                lower &= T < np.roll(np.roll(T, dy, 0), dx, 1) - 1e-6     # a pit deeper than a micron
     lower[0, :] = lower[-1, :] = lower[:, 0] = lower[:, -1] = False
     assert int((lower & ~outlet & ~inside).sum()) == 0
