@@ -310,30 +310,44 @@ def onehot_at(dirs, mp, recipe, cell):
 
 
 def areas_at(dirs, map_dir, recipe):
-    """(H, W, 7) soft weights of the areas, summing to 1: the one-hot choice on a grid of about 1 km fixed to the
-    cube face under the window's centre, blurred, and read bilinear at dirs. The helper crop reaches four sigmas
-    past the window (the blur's own reach), so a point's weights do not depend on the window."""
+    """(H, W, 7) soft weights of the areas, summing to 1: the one-hot choice on a grid of about 1 km fixed to a cube
+    face, blurred, and read bilinear at dirs. Each face's grid is read wherever its chart, run past its edge, puts a
+    point within faceBlendCells of the face, under a tent across the edge (like sample_level's tiles), so a point's
+    weights depend on where it is, never on the face under the window's centre. The helper crop reaches four
+    sigmas past the points read (the blur's own reach), so a point's weights do not depend on the window."""
     mp = map_dir if isinstance(map_dir, Map) else Map(map_dir)
     F = recipe["areas"]["fromProvince"]
     R = recipe["body"]["radiusKm"] * 1000.0
     N = F["helperFaceN"]
-    H, W = dirs.shape[:2]
-    face = int(np.asarray(cube.face_of(dirs[H // 2, W // 2])[0]))
-    n_, u_, v_ = cube.FACES[face]
-    dn = dirs @ n_
-    s = np.arctan((dirs @ u_) / dn) * 4 / np.pi
-    t = np.arctan((dirs @ v_) / dn) * 4 / np.pi
+    B = float(F.get("faceBlendCells", 8))
+    shape = dirs.shape[:-1]
     cellh = R * (np.pi / 2) / N
     sigma = F["blurKm"] * 500.0 / cellh
     pad = int(math.ceil(4 * sigma)) + 3
-    fx = (s + 1) * 0.5 * N - 0.5
-    fy = (t + 1) * 0.5 * N - 0.5
-    i0, i1 = int(np.floor(fx.min())) - pad, int(np.ceil(fx.max())) + pad
-    j0, j1 = int(np.floor(fy.min())) - pad, int(np.ceil(fy.max())) + pad
-    S, T = np.meshgrid(-1.0 + (2.0 * np.arange(i0, i1 + 1) + 1.0) / N, -1.0 + (2.0 * np.arange(j0, j1 + 1) + 1.0) / N)
-    ids = onehot_at(cube.dirs_of(face, S, T), mp, recipe, cellh)
-    oh = np.stack([ndimage.gaussian_filter((ids == k).astype(np.float32), sigma, mode="nearest") for k in range(len(AREAS))], -1)
-    w = np.clip(bilinear(oh, fy - j0, fx - i0), 0, None)
+    acc = np.zeros(shape + (len(AREAS),), np.float64)
+    wsum = np.zeros(shape)
+    for face in range(6):
+        n_, u_, v_ = cube.FACES[face]
+        dn = dirs @ n_
+        ok = dn > 0.5
+        dn = np.where(ok, dn, 1.0)
+        fx = (np.arctan((dirs @ u_) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        fy = (np.arctan((dirs @ v_) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        lo, hi = -0.5, N - 0.5
+        wt = (np.clip((fx - lo + B) / (2 * B), 0, 1) * np.clip((hi + B - fx) / (2 * B), 0, 1)
+              * np.clip((fy - lo + B) / (2 * B), 0, 1) * np.clip((hi + B - fy) / (2 * B), 0, 1)) * ok
+        k = wt > 0
+        if not k.any():
+            continue
+        x, y = fx[k], fy[k]
+        i0, i1 = int(np.floor(x.min())) - pad, int(np.ceil(x.max())) + pad
+        j0, j1 = int(np.floor(y.min())) - pad, int(np.ceil(y.max())) + pad
+        S, T = np.meshgrid(-1.0 + (2.0 * np.arange(i0, i1 + 1) + 1.0) / N, -1.0 + (2.0 * np.arange(j0, j1 + 1) + 1.0) / N)
+        ids = onehot_at(cube.dirs_of(face, S, T), mp, recipe, cellh)
+        oh = np.stack([ndimage.gaussian_filter((ids == a).astype(np.float32), sigma, mode="nearest") for a in range(len(AREAS))], -1)
+        acc[k] += wt[k][:, None] * np.clip(bilinear(oh, y - j0, x - i0), 0, None)
+        wsum[k] += wt[k]
+    w = acc / np.maximum(wsum, 1e-12)[..., None]
     return (w / np.maximum(w.sum(-1, keepdims=True), 1e-9)).astype(np.float32)
 
 

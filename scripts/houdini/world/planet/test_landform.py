@@ -277,3 +277,20 @@ def test_p0b_blocks_agree_at_common_nodes():
     assert np.ptp(a["height"][sa]) > 1.0
     assert dh.max() <= HEIGHT_TOL and dg.max() <= MASK_TOL
     assert (a["bed"][sa] == b["bed"][sb]).all() and (a["area"][sa] == b["area"][sb]).all()
+
+
+@needs_map
+def test_areas_do_not_depend_on_the_window_face():
+    """Two grids straddling the +X/+Z cube edge (45 W, 9.6 N), one centred on each face, overlapping: the area
+    weights at their shared points are the same (they were read on the face under the window's centre)."""
+    mp = L.Map(MAP)
+    lat = np.linspace(9.45, 9.75, 31)
+    lon_a = np.linspace(-45.30, -44.94, 37)
+    lon_b = np.linspace(-45.06, -44.70, 37)
+    da = np.stack([[cube.dir_of_latlon(a, o) for o in lon_a] for a in lat])
+    db = np.stack([[cube.dir_of_latlon(a, o) for o in lon_b] for a in lat])
+    assert cube.face_of(da[15, 18])[0] != cube.face_of(db[15, 18])[0]
+    wa, wb = L.areas_at(da, mp, RECIPE), L.areas_at(db, mp, RECIPE)
+    d = np.abs(wa[:, 24:].astype(np.float64) - wb[:, :13])
+    print(f"\nareas across the cube edge: max |dw| {d.max():.3g}")
+    assert d.max() < 1e-6
