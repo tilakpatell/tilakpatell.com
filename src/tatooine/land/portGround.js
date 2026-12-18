@@ -14,12 +14,18 @@ import { bytes, json, part, url } from '../port/source.js'
 import { groundMaterial } from '../materials/ground.js'
 import { loadGroundAssets } from '../materials/groundAssets.js'
 import { LAND_CHANNELS, WEAR_CHANNELS, layeredMasks } from '../materials/masks.js'
+import { normalize, uniformArray, vec3 } from 'three/tsl'
+import { curveEye } from './curve.js'
 import { decodePNG } from './png.js'
+import { groundRelief, reliefDepths } from './relief.js'
 import { gridMasksLoad, packedTexture } from './texelReads.js'
 import { planetSource } from './planetTiles.js'
 import { createTerrain } from './terrain.js'
 import { createTileStore } from './tileStore.js'
 import { landIndex, tileAt, tileKey } from './tiles.js'
+
+// the relief march's steps by quality (Low draws the ground flat)
+const RELIEF_STEPS = { ultra: 24, high: 16, mid: 8, low: 0 }
 
 const has = (name) => part(name).then(() => true, () => false)
 
@@ -70,7 +76,18 @@ export async function createPortGround({ renderer, quality = 'high' }) {
       const w = await packedPNG(`${sbase}/wear/${name}.png`).catch(() => null)
       if (w) grids.unshift({ textures: { w }, channels: { w: WEAR_CHANNELS }, frame })
     }
-    if (assets) material = (ctx) => groundMaterial({ ...ctx, ao: ctx.ao.mul(ctx.skyVisibility) }, assets)
+    const steps = RELIEF_STEPS[quality] ?? 16
+    const relief = (ctx) =>
+      steps
+        ? groundRelief({
+            normal: ctx.normalFlat,
+            view: normalize(vec3(curveEye).sub(ctx.positionWorld)),
+            distance: ctx.distance,
+            depth: uniformArray(reliefDepths(assets.land.layers)),
+            steps,
+          })
+        : undefined
+    if (assets) material = (ctx) => groundMaterial({ ...ctx, ao: ctx.ao.mul(ctx.skyVisibility), relief: relief(ctx) }, assets)
   }
   const masks = {
     // by textureLoad: the material's sets need the stage's samplers

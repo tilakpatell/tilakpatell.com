@@ -18,11 +18,12 @@ const RAD = Math.PI / 180
  * The three taps of a hex-tiled read at `uv` (a vec2 node, in tiles).
  * opts: seed (node or number, so two sets never turn alike), rotationDeg
  * [from, to], scale [from, to], contrast (the blend's sharpness, as the
- * binding's falloff 0.25), taps (1 to read only the strongest: Low).
+ * binding's falloff 0.25), taps (1 to read only the strongest: Low),
+ * grad ([dx, dy] given gradients, for reads in a loop or at a shifted uv).
  */
-export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.25], contrast = 6 } = {}) {
-  const dx = dFdx(uv)
-  const dy = dFdy(uv)
+export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.25], contrast = 6, grad = null } = {}) {
+  const dx = grad ? grad[0] : dFdx(uv)
+  const dy = grad ? grad[1] : dFdy(uv)
   const st = uv.mul(SCALE)
   const skew = vec2(st.x.sub(st.y.mul(0.57735027)), st.y.mul(1.15470054))
   const base = floor(skew)
@@ -47,6 +48,13 @@ export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.
   })
 }
 
+/**
+ * A tangent-space normal from an OpenGL-convention map (green toward the
+ * image's top) read from KTX2, whose rows are not flipped: the top row lies at
+ * v = 0, so green points down v and is turned back here. 0..1 in, -1..1 out.
+ */
+export const flipGreen = (rgb) => vec3(rgb.x.mul(2).sub(1), rgb.y.mul(-2).add(1), rgb.z.mul(2).sub(1))
+
 /** One tap's read (with its gradients) of a texture, or of an array texture's layer. */
 export const hexRead = (tex, t, layer = null) => {
   const n = texture(tex, t.uv).grad(t.gx, t.gy)
@@ -67,7 +75,7 @@ export function hexSample(taps, tex, layer = null) {
 export function hexNormal(taps, tex, layer = null) {
   let acc = null
   for (const t of taps) {
-    const n = vec3(hexRead(tex, t, layer)).mul(2).sub(1)
+    const n = flipGreen(vec3(hexRead(tex, t, layer)))
     const v = vec3(t.c.mul(n.x).add(t.s.mul(n.y)), t.c.mul(n.y).sub(t.s.mul(n.x)), n.z).mul(t.w)
     acc = acc ? acc.add(v) : v
   }

@@ -7,11 +7,14 @@
 // ctx (site-terrain gives it, notes/site-contract.md): TSL nodes
 //   positionWorld  the stage frame's position, metres (x east, y up, z = -north), before the land is bent
 //   normalWorld    the true surface's unit normal
+//   faceNormal     optional: the drawn triangle's own normal; the rock's triplanar and slope read it where given
 //   masks          { name: float node 0..1 } (masks.js's gridMasks/layeredMasks): rock, pavement, gravel,
 //                  sand, silt, talus, ledge, varnish, deposit, fresh, salt; the wear's dust, wearVarnish,
 //                  streak, drift. A mask not given is 0.
 //   ao             occlusion, 0..1 (optional)
 //   distance       metres from the camera (optional; from cameraPosition otherwise)
+//   relief         optional: ({ top, layer, height }) -> top shifted by parallax (site-terrain's
+//                  land/relief.js groundRelief); every loose-ground read then sees the strongest set stand
 // assets: loadGroundAssets()'s, or the last loaded.
 //
 // What it draws, in order (each from a cause, as the binding):
@@ -51,6 +54,7 @@ import {
   int,
   ivec2,
   max,
+  min,
   mix,
   mx_cell_noise_float,
   mx_fractal_noise_float,
@@ -67,7 +71,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
+import { flipGreen, hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
 import { COLUMN_ROW } from './textures.js'
 
@@ -119,10 +123,12 @@ export function groundMaterial(ctx = {}, assets = current) {
   const q = QUALITY[assets.quality] ?? QUALITY.high
   const P = ctx.positionWorld ?? threePositionWorld
   const N = normalize(ctx.normalWorld ?? threeNormalWorld)
+  const F = ctx.faceNormal ? normalize(ctx.faceNormal) : N
   const m = maskOf(ctx.masks)
   const dist = ctx.distance ?? P.sub(cameraPosition).length()
   const north = P.z.negate()
-  const top = vec2(P.x, north)
+  const flatTop = vec2(P.x, north)
+  let top = flatTop
   const { textures, stats } = assets.land
   const layers = assets.land.layers
   const L = (set) => layers.indexOf(set)
@@ -187,12 +193,32 @@ export function groundMaterial(ctx = {}, assets = current) {
     }
   }
 
+  // relief within 20 m (site-terrain's hook, src/tatooine/land/relief.js): the ground marched over the strongest
+  // set's own heights, so every read below sees pebbles and ripples stand; mips by the unshifted ground's gradients
+  const gTop = [dFdx(top), dFdy(top)]
+  if (ctx.relief) {
+    const s0 = slots[0]
+    const i0 = int(s0.i.add(0.5))
+    const w0 = U.metres.element(i0)
+    const hm0 = U.hMean.element(i0)
+    const hs0 = U.hSd.element(i0)
+    const height = (uv, gx, gy) => {
+      const hexed = hexTaps(uv.div(w0), { seed: s0.i, contrast: 8, grad: [gx.div(w0), gy.div(w0)] })
+      const hv = hexed.map((t) => vec4(hexRead(textures.colorh, t, i0)).w)
+      const lifts = hexed.map((t, i) => t.w.mul(exp(clamp(hv[i].sub(hm0).div(hs0), -3, 3).mul(1.2))))
+      const lsum = lifts.reduce((a, b) => a.add(b)).max(1e-6)
+      const h = hv.map((v, i) => v.mul(lifts[i])).reduce((a, b) => a.add(b)).div(lsum)
+      return clamp(h.sub(hm0).div(hs0.mul(6)).add(0.5), 0, 1)
+    }
+    top = ctx.relief({ top, layer: i0, height })
+  }
+
   // read each slot's set hex-tiled at its width
   const strength = recipe.detail.strength
   const read = slots.map((slot, k) => {
     const idx = int(slot.i.add(0.5))
     const uv = top.div(U.metres.element(idx))
-    const hexed = hexTaps(uv, { seed: slot.i, contrast: 8 })
+    const hexed = hexTaps(uv, { seed: slot.i, contrast: 8, grad: gTop.map((g) => g.div(U.metres.element(idx))) })
     // the hexagons blended by their own heights too (the higher grain wins), so the blend keeps the scan's contrast
     const reads = hexed.map((t) => vec4(hexRead(textures.colorh, t, idx)))
     const hm = U.hMean.element(idx)
@@ -223,7 +249,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   const rip = (recipe.detail.ground.wash_sand_rippled ?? []).find((ly) => ly.mode === 'lum')
   if (rip && L(setName(rip)) >= 0) {
     const ri = int(L(setName(rip)))
-    const rtaps = hexTaps(top.div(st(setName(rip)).metres), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8] })
+    const rw = st(setName(rip)).metres
+    const rtaps = hexTaps(top.div(rw), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8], grad: gTop.map((g) => g.div(rw)) })
     const rl = lum(hexSample(rtaps, textures.colorh, ri).rgb).div(st(setName(rip)).meanLum)
     const k2 = rl.sub(1).mul(rip.strength ?? 0.5).add(1)
     gcol = gcol.mul(mix(float(1), k2, share.wash_sand_rippled.mul(salt.oneMinus())))
@@ -237,7 +264,7 @@ export function groundMaterial(ctx = {}, assets = current) {
     const s = M.strength ?? recipe.macro?.strength ?? 0.55
     const comp = 'xyzw'
     const aerial = (ch, widthM, turnDeg = 0, seed = 0) => {
-      const uv = turn(top.div(widthM), turnDeg)
+      const uv = turn(flatTop.div(widthM), turnDeg)
       const v = q.slots > 1 ? hexSample(hexTaps(uv, { seed }), M.texture) : texture(M.texture, uv)
       return v[comp[ch.index]].div(ch.meanLum).sub(1).mul(s).add(1)
     }
@@ -266,7 +293,7 @@ export function groundMaterial(ctx = {}, assets = current) {
 
   // -- 3. rock: the column's colour by height, a scan from three sides
   const B = assets.binding
-  const ny = N.y
+  const ny = min(N.y, F.y)
   const [fa, fb] = recipe.faceFromDeg
   const rw = smoothstep(1 - Math.cos((fa * Math.PI) / 180), 1 - Math.cos((fb * Math.PI) / 180), ny.oneMinus())
   let rock = gcol
@@ -293,13 +320,13 @@ export function groundMaterial(ctx = {}, assets = current) {
     const idx = int(mix(mix(li(rs.soft[0]), li(rs.soft[1]), pick), mix(li(rs.hard[0]), li(rs.hard[1]), pick), hard).add(0.5))
     const width = mix(mix(rs.soft[0].widthM ?? 2, rs.soft[1].widthM ?? 2, pick), mix(rs.hard[0].widthM ?? 1.8, rs.hard[1].widthM ?? 1.8, pick), hard)
     // triplanar weights |n|^4
-    const a = vec3(abs(N.x), abs(N.y), abs(N.z))
+    const a = vec3(abs(F.x), abs(F.y), abs(F.z))
     const a4 = a.mul(a).mul(a).mul(a)
     const wsum = a4.x.add(a4.y).add(a4.z)
     const planes = [
-      { w: a4.x.div(wsum), uv: vec2(P.z, P.y), sgn: N.x },
-      { w: a4.y.div(wsum), uv: vec2(P.x, P.z), sgn: N.y },
-      { w: a4.z.div(wsum), uv: vec2(P.x, P.y), sgn: N.z },
+      { w: a4.x.div(wsum), uv: vec2(P.z, P.y), sgn: F.x },
+      { w: a4.y.div(wsum), uv: vec2(P.x, P.z), sgn: F.y },
+      { w: a4.z.div(wsum), uv: vec2(P.x, P.y), sgn: F.z },
     ]
     const tri = (layer, w, extra) => {
       let c = vec3(0)
@@ -311,7 +338,7 @@ export function groundMaterial(ctx = {}, assets = current) {
         const gy = dFdy(p.uv).div(w)
         c = c.add(texture(textures.colorh, uv).depth(layer).grad(gx, gy).rgb.mul(p.w))
         // whiteout-blended triplanar normal, the tangent normal swizzled onto the plane's axes
-        const tn = texture(textures.normal, uv).depth(layer).grad(gx, gy).xyz.mul(2).sub(1)
+        const tn = flipGreen(texture(textures.normal, uv).depth(layer).grad(gx, gy).xyz)
         const sg = select(p.sgn.lessThan(0), float(-1), float(1))
         const wn =
           j === 0 ? vec3(tn.z.mul(sg), tn.y, tn.x) : j === 1 ? vec3(tn.x, tn.z.mul(sg), tn.y) : vec3(tn.x, tn.y, tn.z.mul(sg))
@@ -333,7 +360,7 @@ export function groundMaterial(ctx = {}, assets = current) {
     }
     rock = col.xyz.mul(rel)
     rock = mix(rock, vec3(...recipe.varnish), varn.mul(recipe.varnishCover)).mul(fresh)
-    rnorm = normalize(mix(N, normalize(rn.add(N)), recipe.detail.normal))
+    rnorm = normalize(mix(F, normalize(rn.add(F)), recipe.detail.normal))
     rrough = float(recipe.roughness)
   }
 
@@ -353,7 +380,7 @@ export function groundMaterial(ctx = {}, assets = current) {
   // -- 5. normals: the sets' own, and up close the strongest at a quarter of its scale
   if (q.near) {
     const r0 = read[0]
-    const ntaps = hexTaps(r0.uv.mul(4.3), { seed: 57 })
+    const ntaps = hexTaps(r0.uv.mul(4.3), { seed: 57, grad: gTop.map((g) => g.mul(4.3).div(U.metres.element(r0.idx))) })
     const near = hexNormal(ntaps, textures.normal, r0.idx)
     const fade = smoothstep(3, 12, dist).oneMinus()
     gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6)))
