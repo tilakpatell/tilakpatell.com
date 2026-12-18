@@ -1469,6 +1469,132 @@
         "apronSand": 0.9,
         "spareFloorsRunM": 120,
         "seed": 7801
+      },
+      {
+        "id": "T76-palace-b-spur-a1",
+        "why": "Landmarks geography-v005 lock-v001 (0325ab4d2c24) palaceAndPit.T76GlobalDesign.palace: a broad canyon spur at Jabba's palace B (native E -101520.4 N 82190.7 m), rock spur 30-55 m over the canyon corridor with rock .55-.9 of its box, a canyon 250-450 m wide draining SW to the dune apron, the SW dune interface kept sand; inside the 2.75 km box only, 250 m blend, no solid stamp, no route, pit, footings or corridor. Detached design test only: not for production",
+        "kind": "box",
+        "active": true,
+        "centreEN": [
+          -101520.39939817063,
+          82190.73414212797
+        ],
+        "box": [
+          -1500,
+          -1250,
+          1250,
+          1500
+        ],
+        "outerBlendM": 250,
+        "seed": 7601,
+        "parts": [
+          {
+            "what": "rock",
+            "note": "the spur, on the canyon's SE side",
+            "from": [
+              496,
+              355
+            ],
+            "to": [
+              -264,
+              -405
+            ],
+            "halfWidthM": 250,
+            "edgeM": 90,
+            "raggedM": 80,
+            "raggedWavelengthM": 350,
+            "upliftM": 42,
+            "rockShare": 0.85
+          },
+          {
+            "what": "rock",
+            "note": "the lower bench on the canyon's NW side, its other wall",
+            "from": [
+              -256,
+              815
+            ],
+            "to": [
+              -1100,
+              10
+            ],
+            "halfWidthM": 260,
+            "edgeM": 90,
+            "raggedM": 90,
+            "raggedWavelengthM": 350,
+            "upliftM": 30,
+            "rockShare": 0.7
+          },
+          {
+            "what": "canyon",
+            "note": "broad, draining SW into the dune interface; floor the ground's own height, sandy gravel",
+            "from": [
+              110,
+              405
+            ],
+            "to": [
+              -1180,
+              -745
+            ],
+            "halfWidthM": 175,
+            "edgeM": 60,
+            "raggedM": 40,
+            "raggedWavelengthM": 300,
+            "ground": {
+              "gravel": 0.5,
+              "sand": 0.5
+            }
+          },
+          {
+            "what": "apron",
+            "note": "the SW dune interface stays sand, its dunes kept",
+            "rect": [
+              -1250,
+              -1000,
+              -625,
+              -250
+            ],
+            "blendM": 150,
+            "dunesOff": false,
+            "ground": {
+              "sand": 0.85
+            }
+          }
+        ]
+      },
+      {
+        "id": "T76-carkoon-b-apron-a1",
+        "why": "Landmarks geography-v005 lock-v001 palaceAndPit.T76GlobalDesign.pit: an open sandy apron at the Pit of Carkoon B (native E -73855.0 N 70587.2 m), sand .8-1 in the +-500 m core, broad relief 0-20 m, sparse low crust; the dunes give way to the ground's own surface inside the +-750 m box only, dunes outside kept, no funnel or pit. Detached design test only: not for production",
+        "kind": "box",
+        "active": true,
+        "centreEN": [
+          -73855.02166830632,
+          70587.22197934701
+        ],
+        "box": [
+          -750,
+          -750,
+          750,
+          750
+        ],
+        "outerBlendM": 250,
+        "seed": 7602,
+        "parts": [
+          {
+            "what": "apron",
+            "rect": [
+              -750,
+              -750,
+              750,
+              750
+            ],
+            "blendM": 1,
+            "ground": {
+              "sand": 0.9,
+              "deposit": 0.06,
+              "silt": 0.04
+            }
+          }
+        ]
       }
     ],
     "fromRegion": {

@@ -2125,6 +2125,37 @@ def with_trials(lev, dirs, recipe, areas, seed):
     return lev
 
 
+def rock_by_slope(slope, cell, A_):
+    """Ground shares (M, len(GROUND)) of bare bedded rock by slope (degrees), for a trial's rock: rock and ledge
+    on its walls, talus and gravel below them, pavement and varnish on its flat top; steep is the ground's own
+    rock slope at this cell (areas.ground.rockDegAt)."""
+    lc = np.array(A_["ground"]["rockDegAt"], np.float64)
+    thr = float(np.interp(math.log(cell), np.log(lc[:, 0]), lc[:, 1]))
+    steep = ss(0.7 * thr, 1.1 * thr, slope)
+    mid = ss(0.35 * thr, 0.7 * thr, slope) * (1 - steep)
+    flat = 1 - steep - mid
+    v = np.zeros((len(slope), len(GROUND)))
+    for k, x in (("rock", 0.65 * steep), ("ledge", 0.35 * steep), ("talus", 0.7 * mid), ("gravel", 0.3 * mid + 0.2 * flat),
+                 ("pavement", 0.45 * flat), ("varnish", 0.35 * flat)):
+        v[:, GROUND.index(k)] += x
+    return v
+
+
+def with_trial_areas(areas, dirs, recipe):
+    """The areas at dirs with the trials' dunes moved off (trials.dunes_off: that share of the erg goes to the
+    flats), so a trial's rock, canyon floor and apron stand on the ground's own surface, not on dunes."""
+    if not recipe["areas"].get("trials") or not trials.touches(dirs.reshape(-1, 3), recipe):
+        return areas
+    m = trials.dunes_off(dirs, recipe).reshape(areas.shape[:-1])
+    if not np.any(m):
+        return areas
+    w = areas.astype(np.float64).copy()
+    moved = m * w[..., ERG]
+    w[..., ERG] -= moved
+    w[..., FLATS] += moved
+    return w.astype(areas.dtype)
+
+
 def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
     redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
@@ -2193,13 +2224,19 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
             f = ground_edge(bilinear(rg[7], fy[ok], fx[ok]), d.reshape(-1, 3)[ok.ravel()], recipe)[:, None]
             gf[ok] = np.clip((1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok]), 0, 1)
             ground = gf.reshape(ground.shape)
-    ts = trials.ground(d, recipe)
-    if float(ts.max()) > 0:
+    parts = trials.ground_parts(d, recipe) if recipe["areas"].get("trials") else []
+    if parts:
         gf = ground.reshape(-1, len(GROUND))
-        a = ts.reshape(-1, 1)
-        one = np.zeros(len(GROUND))
-        one[GROUND.index("sand")] = 1.0
-        gf[:] = np.clip((1 - a) * gf + a * one, 0, 1)
+        for a, what, shares in parts:
+            if float(a.max()) <= 0:
+                continue
+            if what == "rock":
+                v = rock_by_slope(slope.reshape(-1), cell, A_)
+            else:
+                v = np.zeros(len(GROUND))
+                for k, x in shares.items():
+                    v[GROUND.index(k)] = x
+            gf[:] = np.clip((1 - a[:, None]) * gf + a[:, None] * v, 0, 1)
         ground = gf.reshape(ground.shape)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
     aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
@@ -2276,7 +2313,7 @@ def window_at(dirs, cell, mp, recipe, seed):
     name = "L2" if cell < lv["fineBelowM"] else "L1"
     wd = warp_dirs(dirs, cell, recipe, seed)
     lev, lev_cell = sample_level(wd, name, mp, recipe, seed)
-    areas = areas_at(wd, mp, recipe)
+    areas = with_trial_areas(areas_at(wd, mp, recipe), wd, recipe)
     lev = with_trials(lev, wd, recipe, areas, seed)
     _, masks = sample_map(mp.H, mp.M, dirs)
     res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed, map_wind(mp))
