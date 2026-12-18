@@ -40,7 +40,8 @@
 //   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, streak, warp, on }):
 //     the throttle and the afterburner to the model, the exhaust and the
 //     engine's sound (`spool`: a jump spooling, flat out; the boost's sound
-//     past speedLook.js's boostingAt of the boost's eased level, `streak`)
+//     past speedLook.js's boostingAt of the boost's eased level, `streak`); an X-wing's
+//     wings by the fight's state, shut for a jump (`spool`) and when `held`
 //   catchUp(ms, wallMs): handling.js's, the ship's step kept on the wall clock
 
 import * as THREE from 'three';
@@ -51,6 +52,8 @@ import { flightVelocity } from './flightPath';
 import { createChaseFollow } from './chaseFollow';
 import { boostingAt } from './speedLook';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
+import { createFoilWant } from '../../lib/flight/foils';
+import { fightState } from '../../runtime/hud/fightState';
 
 export { catchUp } from './handling';
 
@@ -157,6 +160,12 @@ export function poseShip(m, ship, input, { t = 0, dt = 0, reduced = false, roll 
 }
 
 export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, warp = 0, on = true } = {}) {
+  // a ship whose wings open (the X-wing's, lib/flight/foils.js): open for a fight, shut after ten quiet seconds,
+  // quickly for a jump and when held; the fight's one state is the HUD's (runtime/hud/fightState.js)
+  if (m.foils) {
+    const w = (m.foilWant ??= createFoilWant()).step(dt, { state: fightState(), jumping: spool > 0, landing: held });
+    m.foils.want(w.to, { quick: w.quick });
+  }
   const drive = Math.max(spool, held ? 0 : clamp01(input.throttle ?? 0));
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
