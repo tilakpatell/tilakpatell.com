@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTheme } from '../../theme/ThemeProvider';
+import ErrorBoundary from '../ErrorBoundary';
 import { familyFor, motifFor, showsOn } from './kinds';
 import { useAmbienceSetting } from './setting';
 import './motifs.css';
@@ -66,8 +67,10 @@ export default function Ambience() {
   if (!family || !ok) return null;
   // a new family is a new scene; another theme in the same one recolours it
   return (
-    <Suspense fallback={null}>
-      <Layer key={family} family={family} theme={active} />
-    </Suspense>
+    <ErrorBoundary key={family} fallback={null}>
+      <Suspense fallback={null}>
+        <Layer key={family} family={family} theme={active} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }

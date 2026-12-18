@@ -33,6 +33,12 @@ export function loadThemeSheet(id) {
       ready.add(id);
       return resolve(true);
     }
+    // (a blocking link from index.html that failed before JS ran stays in the DOM
+    // with no sheet and will never fire load/error again: replace it so retry works)
+    if (link && document.readyState !== 'loading') {
+      link.remove();
+      link = null;
+    }
     if (!link) {
       link = document.createElement('link');
       link.rel = 'stylesheet';
@@ -68,6 +74,14 @@ export function holdThemes(root = document.documentElement) {
   for (const link of document.querySelectorAll('link[data-theme-sheet]')) if (link.sheet) ready.add(link.dataset.themeSheet);
   let shown = root.dataset.theme ?? null;
   let wanted = shown;
+  let frame1 = 0;
+  let frame2 = 0;
+  const cancelFrames = () => {
+    if (frame1) cancelAnimationFrame(frame1);
+    if (frame2) cancelAnimationFrame(frame2);
+    frame1 = 0;
+    frame2 = 0;
+  };
   const put = (id) => {
     shown = id;
     if (id == null) delete root.dataset.theme;
@@ -85,13 +99,23 @@ export function holdThemes(root = document.documentElement) {
     loadThemeSheet(now).then(() => {
       if (wanted !== now) return;
       // one restyle, not every colour's transition (as ThemeProvider.jsx switches)
+      cancelFrames();
       root.classList.add('theme-switching');
       put(now);
-      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+      frame1 = requestAnimationFrame(() => {
+        frame1 = 0;
+        frame2 = requestAnimationFrame(() => {
+          frame2 = 0;
+          root.classList.remove('theme-switching');
+        });
+      });
     });
   });
   watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  return () => watch.disconnect();
+  return () => {
+    cancelFrames();
+    watch.disconnect();
+  };
 }
 
 export function fetchUnlocked(themeIds) {

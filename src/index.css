@@ -1297,6 +1297,58 @@ html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
 .anim-march { animation: march 1.2s linear infinite; }
 .anim-blink { animation: blink 1s steps(1) infinite; }
 
+/* ─── Loading skeletons (LoadingSkeleton.jsx) ───────────────────────────── */
+@keyframes skel-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes skel-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.85; } }
+.skel {
+  display: block;
+  border-radius: var(--r-row);
+  background: color-mix(in srgb, var(--border-strong) 34%, var(--surface-2));
+  animation: skel-pulse 1.5s ease-in-out infinite;
+}
+.skel-line { height: 0.9rem; }
+.skel-eyebrow { height: 0.72rem; width: 7.5rem; }
+.skel-title { height: clamp(2.1rem, 1.3rem + 2.6vw, 3.4rem); width: min(26rem, 78%); border-radius: var(--r-card); }
+.skel-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.skel-page {
+  min-height: 100svh;
+  padding-top: var(--page-top);
+  padding-bottom: 5rem;
+  animation: skel-in 0.16s ease 0.12s both;
+}
+.skel-stage {
+  display: grid;
+  align-content: center;
+  gap: 0.85rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.skel-sheet {
+  position: fixed;
+  z-index: var(--z-sheet);
+  pointer-events: none;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--glass-solid);
+  box-shadow: var(--shadow-float);
+  animation: skel-in 0.16s ease 0.12s both;
+}
+.skel-sheet-palette { top: min(14svh, 110px); left: 50%; transform: translateX(-50%); width: min(36rem, calc(100% - 2rem)); }
+.skel-sheet-settings { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(40rem, calc(100% - 2rem)); }
+.skel-sheet-guide { right: max(16px, env(safe-area-inset-right)); bottom: calc(22px + 42px + 0.75rem + env(safe-area-inset-bottom)); width: min(28rem, calc(100% - 2rem)); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
@@ -1308,6 +1360,8 @@ html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
   /* cut short, the toast's animation would end on its faded-out last frame:
      it just shows, for as long as it's up */
   .toast { animation: none !important; }
+  .skel { animation: none !important; opacity: 0.65; }
+  .skel-page, .skel-sheet { animation: none !important; opacity: 1; }
 }
 /* (the same, chosen in the settings panel, Motion: Reduced, is the block
    above under html[data-motion='reduced']: postcss.config.js's last step
