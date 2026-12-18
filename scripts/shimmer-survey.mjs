@@ -56,12 +56,57 @@ export const NOISE = 0.04;
  * layers); a probe whose share falls far below `as` is what moves.
  *   notemporal  the map's temporal resolve held off (post.js's holdTemporal)
  *   noshafts    the star's light in the dust held at nothing (the debug's dust(0))
- *   nosun       the star's surface and corona hidden (universe/sun.js)
- *   noflare     the glare in the lens hidden (lib/three/flare.js, on the camera)
+ *   nosun       the star's surface and corona hidden by material (placeSun and fitCorona reset .visible each frame)
+ *   noflare     the glare in the lens hidden by child mesh (flare.set resets group.visible and swaps material)
  *   nobloom     the bloom off
- *   nodrives    the drives' glow and flames hidden (what the `sky` row keeps)
+ *   nodrives    the drives' glow, flames and nozzles hidden (model meshes plus map's engines and exhausts batches by material)
  */
 export const REST = ['as', 'notemporal', 'noshafts', 'nosun', 'noflare', 'nobloom', 'nodrives', 'none'];
+const REST_TOGGLES = REST.filter((v) => v !== 'as' && v !== 'none');
+
+export const restProbes = (arg) => (!arg ? [] : (arg === true ? REST : String(arg).split(',')).filter((v) => REST.includes(v)));
+
+export function restOff(probe) {
+  if (!probe || probe === 'as') return [];
+  return probe === 'none' ? [...REST_TOGGLES] : REST_TOGGLES.includes(probe) ? [probe] : [];
+}
+
+/**
+ * Browser-safe helper passed directly to page.evaluate for `--rest`. Undoes
+ * the previous probe first, then hides the requested layers in ways that
+ * survive per-frame .visible resets (`placeSun`, `fitCorona`, `flare.set`,
+ * `engines.update`). Returns the number of undo callbacks registered.
+ */
+export function applyRestProbe(off, target = typeof window === 'undefined' ? null : window) {
+  for (const prev of target?.__restUndo ?? []) prev();
+  const undo = [];
+  if (target) target.__restUndo = undo;
+  const d = target?.__universeDebug;
+  if (!d || !off?.length) return 0;
+  const list = new Set(off);
+  const hideObj = (o) => o && o.visible && ((o.visible = false), undo.push(() => (o.visible = true)));
+  const hideMats = (o) => {
+    for (const m of [].concat(o?.material ?? [])) {
+      if (m && m.visible !== false) (m.visible = false), undo.push(() => (m.visible = true));
+    }
+  };
+  if (list.has('notemporal')) d.post.holdTemporal?.(true), undo.push(() => d.post.holdTemporal?.(false));
+  if (list.has('noshafts')) d.dust(0), undo.push(() => d.dust(null));
+  if (list.has('nobloom')) d.post.glowing?.(false), undo.push(() => d.post.glowing?.(true));
+  if (list.has('nosun')) {
+    const suns = new Set();
+    d.scene.traverse((o) => o.material?.uniforms?.uHeat && o.material?.uniforms?.uMap && o.parent && suns.add(o.parent));
+    for (const sun of suns) sun.traverse((o) => o.isMesh && hideMats(o));
+  }
+  if (list.has('noflare')) {
+    d.camera.traverse((o) => o.name === 'flare' && o.traverse((c) => c.isMesh && hideObj(c)));
+  }
+  if (list.has('nodrives')) {
+    d.state.model.group.traverse((o) => o.isMesh && (o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) && hideObj(o));
+    d.scene.traverse((o) => o.isMesh && (o.name === 'engines' || o.name === 'exhausts') && hideMats(o));
+  }
+  return undo.length;
+}
 export function causes(report) {
   const names = { nospec: 'specular', nonormal: 'normal maps', nobloom: 'bloom', aniso1: 'anisotropy', nopaint: 'the paint layer' };
   return Object.entries(report.views).map(([view, v]) => {
@@ -110,7 +155,7 @@ async function main() {
   const temporalOff = String(args.temporal ?? 'on') === 'off';
   const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
-  const rest = !args.rest ? [] : (args.rest === true ? REST : String(args.rest).split(',')).filter((v) => REST.includes(v));
+  const rest = restProbes(args.rest);
   mkdirSync(out, { recursive: true });
 
   // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
@@ -257,22 +302,7 @@ async function main() {
       const still = async (probes, file) => {
         const got = {};
         for (const probe of probes) {
-          await page.evaluate((probe) => {
-            const d = window.__universeDebug;
-            for (const undo of window.__restUndo ?? []) undo();
-            const undo = (window.__restUndo = []);
-            if (!probe) return;
-            const off = new Set(probe === 'none' ? ['notemporal', 'noshafts', 'nosun', 'noflare', 'nobloom', 'nodrives'] : [probe]);
-            const hide = (o) => o && o.visible && ((o.visible = false), undo.push(() => (o.visible = true)));
-            if (off.has('notemporal')) d.post.holdTemporal?.(true), undo.push(() => d.post.holdTemporal?.(false));
-            if (off.has('noshafts')) d.dust(0), undo.push(() => d.dust(null));
-            if (off.has('nobloom')) d.post.glowing?.(false), undo.push(() => d.post.glowing?.(true));
-            const found = [];
-            if (off.has('nosun')) d.scene.traverse((o) => o.material?.uniforms?.uHeat && found.push(o.parent));
-            if (off.has('noflare')) d.camera.traverse((o) => o.name === 'flare' && found.push(o));
-            if (off.has('nodrives')) d.state.model.group.traverse((o) => o.isMesh && (o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) && found.push(o));
-            found.forEach(hide);
-          }, probe);
+          await page.evaluate(applyRestProbe, restOff(probe));
           await page.evaluate(() => (window.__universeDebug.post?.resetHistory?.(), window.__universe().frames(24)));
           await holdView(VIEWS[name]);
           const keep = probe === probes[0];
@@ -288,10 +318,7 @@ async function main() {
             await sharp(diff, { raw: { width: a.width, height: a.height, channels: 3 } }).jpeg({ quality: 90 }).toFile(join(out, `${file}-rest-${probe}-diff.jpg`));
           }
         }
-        await page.evaluate(() => {
-          for (const undo of window.__restUndo ?? []) undo();
-          window.__restUndo = [];
-        });
+        await page.evaluate(applyRestProbe, []);
         return got;
       };
 
