@@ -19,6 +19,7 @@ import { createPost } from './post.js'
 import { drawRebased } from './origin.js'
 import { loadShots, shotCamera, yawPitch } from './shots.js'
 import { standInGround } from './standInGround.js'
+import { createPortGround } from '../land/portGround.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
 
@@ -42,7 +43,11 @@ export async function createTatooineWorld({ canvas, view }) {
     drawn.mesh.material = standInGround(ground)
     drawn.mesh.customDepthMaterial = undefined
   }
-  root.add(drawn.mesh)
+  // the Houdini land from the port (site-terrain) when it is exported, the baked land otherwise
+  const port = await createPortGround({ renderer, quality: view.quality }).catch((e) => (console.warn('tatooine: the port ground', e), null))
+  const groundHeight = port ? (x, z) => (Number.isFinite(port.heightAt(x, z)) ? port.heightAt(x, z) : 0) : tatooineHeight
+  const groundUpdate = (cam) => (port ? (port.update(cam), port.stats.nodes) : drawn.update(cam))
+  root.add(port ? port.mesh : drawn.mesh)
   // the scanned surfaces stream in after the first frames; the ground draws plain till then
   // (a proof reads which: false while they come, true, or 'missing')
   let surfaces = false
@@ -71,10 +76,10 @@ export async function createTatooineWorld({ canvas, view }) {
 
   const light = createTatooineLight({ scene, root, quality: view.quality, pinName, csm: true })
   light.applyAir(drawn.mesh.material, { ground: true })
-  light.setGround(tatooineHeight)
+  light.setGround(groundHeight)
   const loadLife = LIFE['../life/draw.js']
   const life = loadLife
-    ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
+    ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight, allowed: groundAllows })
     : null
 
   // the rocks, the homestead, the vaporators, the sandcrawler and the houses: where
@@ -89,13 +94,14 @@ export async function createTatooineWorld({ canvas, view }) {
   const meter = createMeter(renderer, webgpu)
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
+  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z)
   if (shot) {
     const { yaw, pitch } = yawPitch(shot.forward)
-    Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - tatooineHeight(shot.position[0], shot.position[2])) })
+    Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })
   }
   const keys = new Set()
   const at = [0, 0, 0, 0]
-  const sampleAt = (x, z) => ground.sample(x, z)
+  const sampleAt = (x, z) => (port ?? ground).sample(x, z)
   const place = () => {
     if (state.onShot) {
       // the shot's own camera, exactly: its position, its up and its lens
@@ -109,7 +115,7 @@ export async function createTatooineWorld({ canvas, view }) {
       return
     }
     camera.up.set(0, 1, 0)
-    ground.sample(state.x, state.z, at)
+    ;(port ?? ground).sample(state.x, state.z, at)
     const eye = state.mode === 'walk' ? WALK.eye + state.bob : state.eye
     camera.position.set(state.x, at[0] + eye, state.z)
     const d = lookDirection(state.yaw, state.pitch)
@@ -196,7 +202,7 @@ export async function createTatooineWorld({ canvas, view }) {
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
     place()
-    hook.patches = drawn.update(camera)
+    hook.patches = groundUpdate(camera)
     props?.update(camera)
     draw()
     return canvas.toDataURL(type)
@@ -219,7 +225,7 @@ export async function createTatooineWorld({ canvas, view }) {
     light.update(t, dt, camera)
     post.shimmer.value = light.shimmer ?? 0
     life?.update(t, dt, camera, light.state, light.heat)
-    hook.patches = drawn.update(camera)
+    hook.patches = groundUpdate(camera)
     props?.update(camera)
     draw()
     meter.frame(now)

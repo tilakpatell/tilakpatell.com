@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { createTileStore } from './tileStore.js'
+import { SAMPLES, heightFrom, landIndex, tileAt, tileRect } from './tiles.js'
+
+const manifest = {
+  root_m: 32768,
+  tile_cells: 256,
+  region: { window: { x0: -12288, z0: -12288, sizeX: 24576, sizeZ: 24576 } },
+  tiles: {},
+}
+// the land's levels 1 and 5 over the whole root, flat at 100 m (lo 100, hi 100)
+for (const [L, n] of [[1, 2], [5, 32]]) for (let ty = 0; ty < n; ty++) for (let tx = 0; tx < n; tx++) manifest.tiles[`${L}/${tx}_${ty}`] = [100, 100]
+
+const flatPlanet = (h) => ({ heights: async (points) => new Float32Array(points.length / 2).fill(h) })
+const landBytes = async () => new Uint16Array(SAMPLES * SAMPLES).buffer
+
+const settle = async (store) => {
+  for (let k = 0; k < 50 && (store.loading.size || store.size === 0); k++) {
+    store.pump()
+    await Promise.all([...store.loading.values()])
+  }
+}
+
+describe('the tile store', () => {
+  const index = landIndex(manifest)
+  it('finds the finest tile there is: the land in its window, the planet past it, nothing finer than either', () => {
+    const store = createTileStore({ index, landBytes, planet: flatPlanet(0) })
+    const [i, j] = tileAt(15, 0, 0)
+    expect(store.exists(15, i, j)).toBe(true)
+    expect(store.resolve(18, i * 8, j * 8)).toEqual({ d: 15, i, j })
+    const [pi, pj] = tileAt(10, 9e5, 0)
+    expect(store.exists(10, pi, pj)).toBe(true)
+    expect(store.exists(11, ...tileAt(11, 9e5, 0))).toBe(false)
+    expect(store.resolve(14, ...tileAt(14, 9e5, 0))).toEqual({ d: 10, i: pi, j: pj })
+    // past the antipode: nothing
+    expect(store.exists(10, ...tileAt(10, 1.65e7, 1.65e7))).toBe(false)
+  })
+
+  it('meets the land and the planet over a feather at the land window’s edge', async () => {
+    const store = createTileStore({ index, landBytes, planet: flatPlanet(0), feather: 600 })
+    // a level-15 land tile straddling the region's east edge (x 12288)
+    const [i, j] = tileAt(15, 12288 - 10, 0)
+    store.want(15, i, j)
+    await settle(store)
+    const t = store.get(15, i, j)
+    expect(t).toBeTruthy()
+    const at = (x) => heightFrom(store.heights, x, 5)
+    expect(at(12288 - 700)).toBeCloseTo(100, 4)
+    expect(at(12288 - 300)).toBeCloseTo(50, 0)
+    expect(at(12288 - 0.001)).toBeCloseTo(0, 2)
+    expect(t.lo).toBeCloseTo(0, 4)
+    expect(t.hi).toBeCloseTo(100, 4)
+    expect(store.ready(17, i * 4, j * 4)).toBe(true)
+  })
+
+  it('lays the land into the planet’s coarse tiles over the window', async () => {
+    const store = createTileStore({ index, landBytes, planet: flatPlanet(-50) })
+    const [i, j] = tileAt(10, 0, 0)
+    expect(store.ready(10, i, j)).toBe(false)
+    store.want(10, i, j)
+    await settle(store)
+    const r = tileRect(10, i, j)
+    expect(r.step).toBe(128)
+    expect(heightFrom(store.heights, 0, 0, 10)).toBeCloseTo(100, 3)
+    expect(heightFrom(store.heights, 15000, 0, 10)).toBeCloseTo(-50, 3)
+  })
+})
