@@ -16,6 +16,7 @@ the pointer (models/<name>/<name>.usd and current.json) only with --swap.
 import json
 import math
 import os
+import struct
 import sys
 import time
 
@@ -162,10 +163,97 @@ for _p in _st.Traverse():
         _UsdGeom.Xformable(_p).ClearXformOpOrder()
 _st.GetRootLayer().Save()
 
+
+def glb_alpha_materials(glb, texdir):
+    """Cut-out materials (hair cards: alphaMode MASK) of a GLB, with their base and normal images written
+    into texdir. Blender's USD exporter writes them with no texture and opacity 1, so the hair goes solid
+    and the head reads bald; the maps are saved here so the USD material can be authored from them."""
+    raw = open(glb, 'rb').read()
+    jl = struct.unpack('<I', raw[12:16])[0]
+    g = json.loads(raw[20:20 + jl])
+    bin_at = 20 + jl + 8
+    found = {}
+    for m in g.get('materials', []):
+        if m.get('alphaMode', 'OPAQUE') != 'MASK':
+            continue
+        pbr = m.get('pbrMetallicRoughness', {})
+
+        def save(tex, tag, default_ext):
+            if tex is None:
+                return None
+            src = g['textures'][tex['index']]['source']
+            im = g['images'][src]
+            bv = g['bufferViews'][im['bufferView']]
+            ext = '.jpg' if 'jpeg' in im.get('mimeType', '') else '.png'
+            name = f"{m['name'].replace(' ', '_')}_{tag}{ext}"
+            with open(os.path.join(texdir, name), 'wb') as f:
+                f.write(raw[bin_at + bv.get('byteOffset', 0):bin_at + bv.get('byteOffset', 0) + bv['byteLength']])
+            return name
+        found[m['name']] = dict(color=save(pbr.get('baseColorTexture'), 'cutout_color', '.png'),
+                                normal=save(m.get('normalTexture'), 'cutout_normal', '.png'),
+                                orm=save(pbr.get('metallicRoughnessTexture'), 'cutout_orm', '.png'),
+                                cutoff=m.get('alphaCutoff', 0.5), double=m.get('doubleSided', False))
+    return found
+
+
+def author_cutout(st, matpath, info, texdir):
+    """A UsdPreviewSurface cut-out material: base colour texture's alpha as opacity, opacityThreshold set."""
+    from pxr import Gf, Sdf, UsdShade
+    for c in list(st.GetPrimAtPath(matpath).GetChildren()):
+        st.RemovePrim(c.GetPath())
+    mat = UsdShade.Material(st.GetPrimAtPath(matpath))
+    mat.GetPrim().RemoveProperty('outputs:mtlx:surface')
+
+    def tex(name, file, cs, scale=None, bias=None):
+        s = UsdShade.Shader.Define(st, f'{matpath}/{name}')
+        s.CreateIdAttr('UsdUVTexture')
+        s.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(f'./textures/{file}')
+        s.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set(cs)
+        s.CreateInput('wrapS', Sdf.ValueTypeNames.Token).Set('mirror')
+        s.CreateInput('wrapT', Sdf.ValueTypeNames.Token).Set('mirror')
+        if scale:
+            s.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*scale))
+            s.CreateInput('bias', Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*bias))
+        stv = UsdShade.Shader.Define(st, f'{matpath}/{name}_st')
+        stv.CreateIdAttr('UsdPrimvarReader_float2')
+        stv.CreateInput('varname', Sdf.ValueTypeNames.Token).Set('st')
+        stv.CreateOutput('result', Sdf.ValueTypeNames.Float2)
+        s.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(stv.ConnectableAPI(), 'result')
+        s.CreateOutput('rgb', Sdf.ValueTypeNames.Float3)
+        s.CreateOutput('a', Sdf.ValueTypeNames.Float)
+        return s
+
+    surf = UsdShade.Shader.Define(st, f'{matpath}/PreviewSurface')
+    surf.CreateIdAttr('UsdPreviewSurface')
+    col = tex('color', info['color'], 'sRGB')
+    surf.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(col.ConnectableAPI(), 'rgb')
+    surf.CreateInput('opacity', Sdf.ValueTypeNames.Float).ConnectToSource(col.ConnectableAPI(), 'a')
+    surf.CreateInput('opacityThreshold', Sdf.ValueTypeNames.Float).Set(float(info['cutoff']))
+    surf.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(0.62)
+    surf.CreateInput('metallic', Sdf.ValueTypeNames.Float).Set(0.0)
+    surf.CreateInput('ior', Sdf.ValueTypeNames.Float).Set(1.5)
+    if info.get('normal'):
+        nrm = tex('normal', info['normal'], 'raw', scale=(2, 2, 2, 2), bias=(-1, -1, -1, -1))
+        surf.CreateInput('normal', Sdf.ValueTypeNames.Normal3f).ConnectToSource(nrm.ConnectableAPI(), 'rgb')
+    surf.CreateOutput('surface', Sdf.ValueTypeNames.Token)
+    mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(), 'surface')
+    mat.GetPrim().CreateAttribute('doubleSided', Sdf.ValueTypeNames.Bool).Set(bool(info['double']))
+    for p in st.Traverse():
+        if p.IsA(UsdGeom.Mesh) and UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial()[0].GetPrim() == mat.GetPrim():
+            UsdGeom.Mesh(p).CreateDoubleSidedAttr(bool(info['double']))
+
 # check it in the written file, with USD's own reader
 from pxr import Usd, UsdGeom, UsdShade  # noqa: E402
 
 st = Usd.Stage.Open(usd)
+cut = glb_alpha_materials(GLB, os.path.join(OUT, 'textures'))
+for p in st.Traverse():
+    if p.IsA(UsdShade.Material) and p.GetName() in cut:
+        author_cutout(st, p.GetPath(), cut[p.GetName()], os.path.join(OUT, 'textures'))
+        log('cut-out material', p.GetPath(), cut[p.GetName()])
+if cut:
+    st.GetRootLayer().Save()
+    st = Usd.Stage.Open(usd)
 up = UsdGeom.GetStageUpAxis(st)
 box = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ['default', 'render']).ComputeWorldBound(st.GetPseudoRoot()).ComputeAlignedRange()
 bmin, bmax = [list(box.GetMin()), list(box.GetMax())]
