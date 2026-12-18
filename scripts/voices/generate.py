@@ -100,6 +100,10 @@ class Feels:
             mine = [{"key": who, "avd": judge.j.feeling(read(v["wav"]))}]  # their reference, first
             if rows.exists():
                 for n, r in enumerate(json.loads(l) for l in rows.read_text(encoding="utf-8").splitlines() if l.strip()):
+                    if r.get("bak") is not None and r["bak"] < 2.6:
+                        continue
+                    if r.get("floor") is not None and r["floor"] > -36.0:
+                        continue
                     if r.get("avd") and REF_SECONDS[0] <= r["seconds"] <= REF_SECONDS[1] and r["sim"] >= REF_SIM:
                         key = f"{who}~{n}"
                         self.voices[key] = {"wav": r["audio"], "text": r["text"], "speed": v.get("speed", 1.0)}
@@ -208,14 +212,14 @@ class Judge:
                 d = json.loads(line)
                 self.known[d["take"]] = d
         for d in self.known.values():
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])  # by today's rules
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d.get("clipped", 0.0), d.get("floor"), d.get("cut_edge", False))  # by today's rules
 
     def centred(self, who, d):
         """Give d its likeness to the speaker's centroid (csim), from the take's audio."""
         take = TAKES / d["take"]
         if who in self.cents and take.exists():
             d["csim"] = round(float(self.j.voiceprint(read(take)) @ self.cents[who]), 3)
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d.get("clipped", 0.0), d.get("floor"), d.get("cut_edge", False))
             self.keep(d)
 
     def forget(self, take):
@@ -241,16 +245,33 @@ class Judge:
             return d
         wav = read(take)
         if pick.too_long(len(wav) / self.j.SR, text):  # ran on: fails without being heard out
-            d = {"take": key, "heard": "", "wer": 1.0, "sim": 0.0, "utmos": 0.0, "wps": 0.0, "speech": None, "score": None}
+            d = {"take": key, "heard": "", "wer": 1.0, "sim": 0.0, "utmos": 0.0, "wps": 0.0, "speech": None, "clipped": 0.0, "floor": None, "cut_edge": False, "score": None}
         else:
-            if hasattr(self.j, "listening"):  # the fake ears find what was said by the take's file
+            fake = hasattr(self.j, "listening")
+            if fake:  # the fake ears find what was said by the take's file
                 self.j.listening(take)
             heard = self.j.hear(wav)
             spans = self.j.speech(wav)
             talk = spans[-1][1] - spans[0][0] if spans else len(wav) / self.j.SR
             vp = self.j.voiceprint(wav)
-            d = {"take": key, "heard": heard, "wer": round(self.j.wer(text, heard), 3), "sim": round(float(vp @ self.prints[who]), 3), "csim": round(float(vp @ self.cents[who]), 3) if who in self.cents else None, "utmos": self.j.naturalness(wav), "avd": self.j.feeling(wav), "wps": round(len(pick.normal(text).split()) / max(talk, 0.1), 2), "speech": [spans[0][0], spans[-1][1]] if spans else None}
-            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"])
+            speech_span = [spans[0][0], spans[-1][1]] if spans else None
+            hyg = {"clipped": 0.0, "floor": None, "cut_start": False, "cut_end": False} if fake else pick.audio_hygiene(wav, self.j.SR, span=speech_span, lead=LEAD, tail=TAIL)
+            cut_edge = hyg["cut_start"] or hyg["cut_end"]
+            d = {
+                "take": key,
+                "heard": heard,
+                "wer": round(self.j.wer(text, heard), 3),
+                "sim": round(float(vp @ self.prints[who]), 3),
+                "csim": round(float(vp @ self.cents[who]), 3) if who in self.cents else None,
+                "utmos": self.j.naturalness(wav),
+                "avd": self.j.feeling(wav),
+                "wps": round(len(pick.normal(text).split()) / max(talk, 0.1), 2),
+                "speech": speech_span,
+                "clipped": hyg["clipped"],
+                "floor": hyg["floor"],
+                "cut_edge": cut_edge,
+            }
+            d["score"] = pick.take_score(d["wer"], likeness(d), d["utmos"], d["wps"], d["clipped"], d["floor"], d["cut_edge"])
         self.known[key] = d
         self.keep(d)
         return d
@@ -262,11 +283,11 @@ class Judge:
 
 
 def best(scores):
-    """(the best take's score, whether it passed): the highest scoring that passed, else the one with the fewest wrong words."""
+    """(the best take's score, whether it passed): the highest scoring that passed, else the cleanest with the fewest wrong words."""
     passed = [d for d in scores if d["score"] is not None]
     if passed:
         return max(passed, key=lambda d: d["score"]), True
-    return (min(scores, key=lambda d: (d["wer"], -d["sim"])) if scores else None), False
+    return (min(scores, key=lambda d: (bool(d.get("cut_edge")), d["wer"], -d["sim"])) if scores else None), False
 
 
 def voice_of(line, k):

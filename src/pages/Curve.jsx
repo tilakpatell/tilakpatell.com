@@ -10,6 +10,7 @@ import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
 import { portalVoice } from '../components/curve/heard';
+import { sayVoiced, stopVoiced } from '../lib/voiced';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { setHeldProgress } from '../components/hyperspace3d/timeline';
@@ -109,14 +110,20 @@ export default function Curve() {
   // shuts, the rush of going through (curve/heard.js; the hum stops with the page)
   const heard = useRef(null);
   const portalHeard = useCallback((what) => (heard.current ??= portalVoice()).hear(what), []);
-  useEffect(() => () => heard.current?.hear(null), []);
+  useEffect(() => () => {
+    heard.current?.hear(null);
+    stopVoiced();
+  }, []);
 
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'pad') padAction.current?.(e.action);
       else if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
-      else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+      else if (e.type === 'line') {
+        setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+        sayVoiced(e.who, e.text);
+      }
       else if (e.type === 'portal') portalHeard(e.open);
       else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
         portalHeard('through');

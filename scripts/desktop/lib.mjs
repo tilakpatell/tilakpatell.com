@@ -26,20 +26,25 @@ export const HOME = process.env.DESKTOP_JOBS_HOME ?? join(homedir(), '.desktop-j
 // to the package's private copy (AppData\Local\Packages\Claude_…\LocalCache\
 // Local), which only the app's own processes see at the usual path. The
 // Actions runner, a scheduled task and WSL see the real AppData, so each
-// looks in both: the real one first, then any package's copy.
-export function localDir(name, base = LOCAL) {
+// looks in both: the real one first, then any package's copy. When `probe`
+// names a file that must sit inside (e.g. refs/rick.wav), an empty folder
+// at the real path never shadows the populated boxed copy.
+export function localDir(name, base = LOCAL, probe = null) {
   const real = join(base, name);
-  if (existsSync(real)) return real;
+  const candidates = [real];
   try {
     const pkgs = join(base, 'Packages');
     for (const p of readdirSync(pkgs).filter((d) => /^Claude_/i.test(d))) {
-      const boxed = join(pkgs, p, 'LocalCache', 'Local', name);
-      if (existsSync(boxed)) return boxed;
+      candidates.push(join(pkgs, p, 'LocalCache', 'Local', name));
     }
   } catch {
     /* no Packages folder: not Windows, or no MSIX apps */
   }
-  return real;
+  if (probe) {
+    const hit = candidates.find((dir) => existsSync(join(dir, probe)));
+    if (hit) return hit;
+  }
+  return candidates.find((dir) => existsSync(dir)) ?? real;
 }
 
 // in an Actions run, gh acts on the run's repository whatever the directory
