@@ -12,6 +12,9 @@ Lane: tat-people (FINISH.md row). Branch claude/tatooine-people, worktree .claud
 ## Done
 - publish_usd.py (Blender: arms down, pose baked, 1.80 m, site frame, USD + preview surface + MaterialX). First run v001 wrong (arms forward, 1.17 m tall): Blender convert_orientation; rewritten to transform itself.
 - lookdev.py (hython) written; render worktree C:/Users/tilak/src/tat-people-render (detached, synced 22:58 UTC, has weather-2 camera.py). Run lookdev from there.
+- models/person_farmer/v001 PUBLISHED (pointer + current.json): 1.80 m, feet 0, +Z front, 32k tris, 9 materials, 4K/8K maps. Fault: hair cards render bald (HairPlanes_M mask); sleeves look stripy.
+- life/scale/figure_neutral.usd + .json -> v002, which sublayers models/person_farmer/person_farmer.usd (v001 = grey mannequin kept).
+- lookdev renders/2026-12-17-people-farmer-lookdev (first good frame 4.6 min at 64 spp; grey figure lay flat: fixed by child reference).
 - PTY tip: long commands time out in the shell tool; run via a .ps1 in background.
 
 ## Next

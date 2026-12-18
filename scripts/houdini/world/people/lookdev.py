@@ -87,7 +87,8 @@ def main():
             x = UsdGeom.Xform.Define(st, f'/World/{name}')
             x.AddTranslateOp().Set(Gf.Vec3d(side * off))
             x.AddRotateYOp().Set(face)
-            x.GetPrim().GetReferences().AddReference(os.path.relpath(os.path.join(m, ref), out).replace('\\', '/'))
+            # into a child, so the figure's own root transform is kept (as life/scale/stand_*.usda do)
+            UsdGeom.Xform.Define(st, f'/World/{name}/figure').GetPrim().GetReferences().AddReference(os.path.relpath(os.path.join(m, ref), out).replace('\\', '/'))
         cam = UsdGeom.Camera.Define(st, '/World/cam')
         eye = Gf.Vec3d(c * 5.5) + Gf.Vec3d(0, 1.1, 0)
         look = Gf.Matrix4d().SetLookAt(eye, Gf.Vec3d(0, 0.92, 0), Gf.Vec3d(0, 1, 0)).GetInverse()
@@ -126,6 +127,9 @@ def Scope "Render"
                 uniform token sourceType = "lpe"
                 uniform token dataType = "color4f"
                 string driver:parameters:aov:name = "C"
+                string driver:parameters:aov:husk:name = "C"
+                token driver:parameters:aov:husk:format = "color4f"
+                bool driver:parameters:aov:husk:multiSampled = 1
             }}
         }}
     }}
