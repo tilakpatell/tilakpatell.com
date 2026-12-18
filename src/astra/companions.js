@@ -59,7 +59,7 @@ function pointLayer(scene){
     const peak=Math.min(3.15,p.strength)
     const radius=ratio*(4.7+3.1*Math.sqrt(peak))
     position.setXYZ(n,x,y,2*radius)
-    tint.set(p.body.tint||colors[p.body.i]||0xaaa698)
+    tint.set(bodyTint(p.body,v.obj))
     const rgb=tint.toArray(),scale=Math.max(...rgb,.01)
     for(let j=0;j<3;j++)rgb[j]=peak*(.44+.56*star[j])*(.49+.51*Math.sqrt(rgb[j]/scale))
     color.setXYZ(n++,rgb[0],rgb[1],rgb[2])
@@ -72,6 +72,14 @@ function pointLayer(scene){
 }
 // Nearby sky objects live in the observer's planet frame, in units of its radius.
 // Use the system-local coordinates before adding any galactic position.
+// A body's base colour in a world's sky: its own tint, or, for the primary of a named world that names one, that
+// world's `parentTint` (a named world's row: Gazorpazorp's giant, red-brown in its sky alone). Every other
+// world and body keeps the catalogue's colour exactly.
+export function bodyTint(body,o){
+ if(o&&o.parentTint!=null&&body===o.primary)return o.parentTint
+ return body.tint||colors[body.i]||0xaaa698
+}
+
 export function skyBodies(sky){
  const centers=[],poles=[],shades=[],lights=[]
  const draw=sky&&pointLayer(sky)
@@ -141,7 +149,7 @@ export function skyBodies(sky){
    centers[i].set(c.x,c.y,c.z,radius)
    lights[i].copy(objects[i].light).applyMatrix3(local)
    poles[i].set(axis.x,axis.y,axis.z,body.rings||body.i===6?1:0)
-   let color=new Color(body.tint||colors[body.i]||0xaaa698)
+   let color=new Color(bodyTint(body,o))
    shades[i].set(color.r,color.g,color.b,body.k)
   }
   // The primary remains recognizable from each moon. Use its own body

@@ -10,7 +10,8 @@
 //   shapeAxis(v, { dead, curve }) → −1 … 1: nought inside the dead zone,
 //     past it rescaled so the stick's end is still full, then bent by the
 //     curve (1 straight, 2 the square: gentler near the middle); odd,
-//     monotone and never outside −1 … 1 (padShape.test.js's properties)
+//     monotone and never outside −1 … 1 (padShape.test.js's properties;
+//     proved in proofs/Proofs/PadShape.lean, the dead zone and curve as variables)
 //   shapeSticks({ lx, ly, rx, ry }, settings) → the four axes swapped by the layout and shaped
 //   triggerOn(value, { trigger }) → whether a trigger pulled to `value` (0 … 1) counts
 //   readPadSettings(raw) → settings that can be used: anything unreadable as it comes, numbers held to LIMITS

@@ -12,6 +12,7 @@ centred on the origin, x east, z north), made as real land in Houdini
 | `hero_tile.py` | a 2048 m tile at 1 m: bedding, washes, Houdini thermal talus, rills, rubble, and the rock scatter (`scatter.npz`) |
 | `render_views.py` | lit 3D views in Karma: scanned surfaces only, true displacement, scanned boulders instanced, physical sky with dusty air, two suns, ACES 2.0 |
 | `fetch_scans.py` | downloads the Poly Haven CC0 scans the renders use, MD5-checked (not kept in git) |
+| `light_data.py` | the light a tile holds, for the game: sky visibility, occlusion at 2 m and 50 m, the bent normal, the horizon in 8 directions (plain Python: numpy and numba; tested by `test_light_data.py`) |
 | `terrain_lib.py` | noise, resampling, D8 drainage, and the EXR and PNG writers |
 
 **Pick this up from [`HANDOFF.md`](HANDOFF.md)**: the state, the desktop commands, what still looks wrong, and the next steps.
@@ -77,6 +78,11 @@ lowest point, row 0 north.
 | `strata.png` | bed index + 1 (`meta.json` lists the beds) |
 | `class.png` | material class |
 | `wind.png` | RG: direction, B: speed |
+
+**Light** (`light_data.py TILE_DIR`, `--region REGION_DIR` for a hero tile), the same size and rows, as the
+Tatooine lead's spec on #3001 (7785197438) asks: `skyVisibility.png`, `ao2.png`, `ao50.png`,
+`bentNormal.exr` (x east, y north, z up) and `horizon.exr` (`h0` north to `h7`, clockwise, degrees above
+level, half float). Horizons are exact on the samples, out to the region's edge.
 
 **Sidecar:** `meta.json`. `masks` maps each name to its file; `maskNotes` says
 what each holds.

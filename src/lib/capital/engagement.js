@@ -21,15 +21,17 @@ import { shape } from './events';
 
 export const DT_MAX = 0.1;
 export const KEEP = 64;
+export const SEED = 1217;
 
 const places = new Map();
 
-function createEngagement(place) {
+function createEngagement(place, seed = SEED) {
   const battle = createBattle();
   const steppers = new Set();
   const readers = new Set();
   let last = null;
   let time = 0;
+  let emitted = 0;
   const engagement = {
     place,
     battle,
@@ -52,7 +54,7 @@ function createEngagement(place) {
       for (const fn of steppers) fn(dt, time);
     },
     emit(e) {
-      const shaped = shape(e, time);
+      const shaped = shape(e, time, { seed: (seed * 2654435761 + emitted++) >>> 0 });
       for (const r of readers) {
         r.queue.push(shaped);
         if (r.queue.length > KEEP) r.queue.shift();
@@ -75,8 +77,8 @@ function createEngagement(place) {
   return engagement;
 }
 
-export function engagementAt(place) {
-  if (!places.has(place)) places.set(place, createEngagement(place));
+export function engagementAt(place, { seed = SEED } = {}) {
+  if (!places.has(place)) places.set(place, createEngagement(place, seed));
   return places.get(place);
 }
 

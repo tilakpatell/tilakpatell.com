@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mapLength } from '../../data/hulls';
+import { hullOf, mapLength, mapSpeed } from '../../data/hulls';
 import { holdOff } from './holdOff';
-import { OPEN_SPACE, SHIP, autopilot, boostOf, cruiseOf, hullFlight, parkAt, pulsedSpace, spawn, step } from './ship';
+import { FLOWN_DRIVE, OPEN_SPACE, SHIP, autopilot, boostOf, cruiseOf, hullFlight, parkAt, pulsedSpace, spawn, step } from './ship';
+import { capitalHelm } from './ships/capitalHelm';
 import { coreStats } from './ships/profiles';
 
 const hull = hullFlight('destroyer');
@@ -18,11 +19,27 @@ const fly = (input, seconds, { from = still, space = deep, hz = 30 } = {}) => {
   return ship;
 };
 
+describe('the capital the player flies', () => {
+  it('has a drive of four on the throttle and brakes, her row untouched; another capital’s is one', () => {
+    expect(FLOWN_DRIVE).toBe(4);
+    expect(hullFlight('destroyer').drive).toBe(4);
+    expect(hullFlight('venator').drive).toBe(1);
+    expect(hullFlight('destroyer').accel).toBeCloseTo(mapSpeed(hullOf('destroyer').accel), 12);
+    expect(hullFlight('destroyer').brake).toBeCloseTo(mapSpeed(hullOf('destroyer').brake), 12);
+    expect(hullFlight('destroyer').cruise).toBeCloseTo(mapSpeed(hullOf('destroyer').cruise), 12);
+  });
+
+  it('has the flown turn on her helm, and another capital the true one', () => {
+    expect(hullFlight('destroyer').helm.turnMax).toBeCloseTo((9 * Math.PI) / 180, 9);
+    expect(hullFlight('venator').helm.turnMax).toBeCloseTo(capitalHelm('venator').turnMax, 12);
+  });
+});
+
 describe('a capital ship under way', () => {
   it('keeps its local cruise and boost, even on approach and between the home stations', () => {
     const space = { ...deep, homeAt: () => 1, driveAlong: () => 0, approachAt: () => 1 };
     expect(fly({ throttle: 1 }, 12, { space }).speed).toBeCloseTo(cruise);
-    expect(fly(burn, 3, { space }).speed).toBeLessThan(cruise);
+    expect(fly(burn, 3 / FLOWN_DRIVE, { space }).speed).toBeLessThan(cruise);
     expect(fly(burn, 12, { space }).speed).toBeCloseTo(boost);
     expect(Math.abs(fly({ throttle: -1 }, 15, { space }).speed)).toBeLessThan(cruise / 2);
     expect(fly({ strafe: 1 }, 1, { space }).side).toBeLessThan(0.25);

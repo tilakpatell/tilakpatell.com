@@ -4,8 +4,8 @@
  "size": 24576,
  "n": 2049,
  "m": 1025,
- "light": false,
- "horizon": false,
+ "light": true,
+ "horizon": true,
  "sites": {
   "homestead": {
    "x": 3000,

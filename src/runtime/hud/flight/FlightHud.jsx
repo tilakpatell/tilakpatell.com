@@ -28,7 +28,7 @@
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
 //     wide: the touch button's words while it's new, saying where it goes
-//   controls: { fire | null, boost, climb, strafe?, target?, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//   controls: { fire | null, boost, climb, strafe?, target?, view, viewName?, weapon | null, autoFire? (the Auto button, beside Fire) } | null: the touch buttons, in one grid
 //     (target(down): the Target button, true as it's pressed and false let go: a tap the next target, held what's on you)
 //     (strafe: the slide rocker's, −1 / 1 held, 0 let go, given while the flight settings' A and D is Strafe: none, no rocker)
 //     (a null fire or weapon draws no button for it; viewName the view button's word, else Switch on foot and View flying)
@@ -50,6 +50,7 @@ import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
+import './giveway.css'; // (in a fight, what is not the fight gives way: the map's data-away)
 
 // the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
 const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)
@@ -234,6 +235,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const poked = (fn) => (quiet && fn ? (x) => (pokeHud(hudRef?.current ?? null), fn(x)) : fn);
   const fire = poked(controls?.fire);
   const weapon = poked(controls?.weapon);
+  const autoFire = poked(controls?.autoFire);
   // the cluster's height on the map (--hud-cluster-h), for what sits over it (the jump button, the prompt, the keys card): it grows
   // when the row wraps in a narrow window, or the strip over it fills. (On a touch screen the row has no box of its own: 0.) And on
   // the page round the map, for what's beside it rather than in it: the side panel stops short of the cluster (universe.css)
@@ -360,6 +362,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             </Vitals>
             {/* (its keys are on the keys card on the galaxy: the row has no room for them beside the radar and the target) */}
             <Arms keys={armsKeys} />
+            {/* how to shoot (the keys', a pad's fire, none by touch, which has its Fire, Weapon and Auto buttons) and the AUTO lamp, lit while assisted fire is on (lib/combat/flight/autoFire.js) */}
+            {!foot && (
+              <div className="hud-glass fc-shoot" aria-hidden="true">
+                {(!touchy || pad) && (
+                  <span className="hud-keys">
+                    <kbd className="hud-cap">{pad ? PAD_CAPS.fire : 'F'}</kbd> fire · <kbd className="hud-cap">R</kbd> weapon · <kbd className="hud-cap">N</kbd> auto-fire
+                  </span>
+                )}
+                <b className="fc-auto">AUTO</b>
+              </div>
+            )}
             {!foot && (
               <div className="hud-glass fc-target" aria-hidden="true">
                 <span className="hud-label">
@@ -477,6 +490,12 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                 <HeldButton className="universe-fire" onHold={fire}>
                   Fire
                 </HeldButton>
+              )}
+              {/* (Auto: assisted fire on or off, in Fire's own cell, at its corner; its aria-pressed is written by flightHud.js) */}
+              {fire && autoFire && (
+                <button type="button" className="universe-autofire" aria-pressed="false" aria-label="Auto-fire" onPointerDown={(e) => e.stopPropagation()} onClick={autoFire} onContextMenu={noMenu}>
+                  Auto
+                </button>
               )}
               <HeldButton size={76} className="universe-boost" onHold={controls.boost}>
                 {foot ? 'Run' : 'Boost'}

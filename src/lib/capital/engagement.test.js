@@ -65,11 +65,15 @@ describe('the engagement’s readers', () => {
   });
 
   it('shapes every event to the table as it is given', () => {
-    const e = engagementAt('here');
+    const e = engagementAt('here', { seed: 7 });
     const r = e.reader();
     e.step(0);
     e.step(100);
     e.emit({ type: 'struck', at: [0, 0, 0], system: 'engines', local: [0, 0, 0], kind: 'heavy', shield: false });
-    expect(r.drain()[0]).toMatchObject({ t: e.time, by: 'foe', to: 'flown', weight: 1 });
+    e.emit({ type: 'phase', from: 'quiet', to: 'approach' });
+    const [struck, phase] = r.drain();
+    expect(struck).toMatchObject({ t: e.time, by: 'foe', to: 'flown', weight: 1 });
+    expect('seed' in struck).toBe(false);
+    expect(Number.isInteger(phase.seed)).toBe(true);
   });
 });

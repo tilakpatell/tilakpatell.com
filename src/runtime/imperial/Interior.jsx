@@ -27,8 +27,11 @@ const names = {
 const all = { ...names, ...STATION_NAMES, lift: 'Lift' };
 // what the one prompt says: a station's verb, a ride to a deck from the lift's panel, a fighter boarded, a door
 const DECK_NAMES = { command: 'the command deck', battery: 'the battery deck', control: 'flight control', flight: 'the flight deck' };
-const verbOf = (door) => STATION_VERBS[door] ?? (door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
+const verbOf = (door) => STATION_VERBS[door] ?? (door === 'spar' ? 'Spar with the duelist' : door === 'aboard' ? 'Go aboard' : door.startsWith('ride:') ? 'Ride to ' + DECK_NAMES[door.slice(5)] : door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[door].toLowerCase());
 const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · P its guns · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
+// the duel at the training room's console (./training.js): the fight's own keys and touch buttons
+const DUEL_HINT = ['Stick to move · Strike (hold: heavy) · Guard · Dodge · Push', 'W A S D move · Shift run · F or click strike (hold: heavy) · R or right button guard · Space dodge · E push · Q special · 1–7 form · ← → or mouse turn · Esc stop'];
+const DUEL_BUTTONS = [['DuelStrike', 'Strike', 76], ['DuelGuard', 'Guard', 64], ['DuelDodge', 'Dodge', 52], ['DuelPush', 'Push', 52], ['DuelSpecial', 'Special', 52]];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
@@ -38,7 +41,7 @@ const HINTS = {
 // the address keeps the old boxed rows, for setting the two side by side
 const hudLook = () => (typeof window !== 'undefined' && /[?&]hud=boxed\b/.test(window.location.hash + window.location.search) ? 'boxed' : 'thin');
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false, onFighterHit }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard = false, onFighterHit }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -50,14 +53,14 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce, onFighterHit } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'flightway' || ui.room === 'batteryway' || ui.room === 'hangar';
   // the rooms walked on a person's own feet, where the two people are switched between
-  const afoot = walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift';
+  const afoot = !ui.duel && (walked || ui.room === 'gunnery' || ui.room === 'control' || ui.room === 'training' || ui.room === 'lift');
   const vader = ui.who !== 'piett';
   const other = NAMES[vader ? 'piett' : 'vader'];
   const outside = ui.room === 'exterior';
-  const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
+  const taken = ui.duel ? DUEL_HINT : ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
@@ -104,6 +107,13 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
           {ui.room === 'sortie' && touch && (
             <div className="imperial-powers">
               <TouchButton size={64} aria-label="Boost" onPress={() => view.current?.press('ShiftLeft', true)} onRelease={() => view.current?.press('ShiftLeft', false)}>Boost</TouchButton>
+            </div>
+          )}
+          {ui.duel && touch && (
+            <div className="imperial-powers">
+              {DUEL_BUTTONS.map(([code, label, size]) => (
+                <TouchButton key={code} size={size} aria-label={label} onPress={() => view.current?.press(code, true)} onRelease={() => view.current?.press(code, false)}>{label}</TouchButton>
+              ))}
             </div>
           )}
           {afoot && !ui.helm && touch && (
