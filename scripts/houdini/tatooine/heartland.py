@@ -51,7 +51,11 @@ def main():
     ap.add_argument('--grid', help="x0,z0,core,nx,nz of the tiles (default the heartland's); the 24 km region: -12288,-12288,8192,3,3")
     ap.add_argument('--prefix', default='h4', help="the work tiles' folder names: <prefix>_<i>_<k>")
     ap.add_argument('--id', default='tatooine-heartland')
+    ap.add_argument('--cut', action='append', default=[],
+                    help="a placement site JSON whose 'courtyard' (x, z, radiusM, lipM, floorM) is cut out of the land as a sunk pit")
     a = ap.parse_args()
+    a.cuts = [dict(json.load(open(p))['courtyard'], site=os.path.basename(p)) for p in a.cut]
+    a.cut_log = []
     global X0, Z0, CORE, NX, NZ, NT, NW
     if a.grid:
         x0_, z0_, core_, nx_, nz_ = (float(v) for v in a.grid.split(','))
@@ -120,6 +124,8 @@ def main():
                     edge = map_coordinates(np.asarray(mouth['H'], np.float32), [(z0 + sz - cn[near]) / mc, (ce[near] - x0) / mc], order=1, mode='nearest')
                     t = smoothstep(a.ring, 0.0, dd[near])
                     v[near] = v[near] * (1 - t) + edge * t
+            if nm == 'height':
+                cut_pits(v, E, N, a.cuts, CELL)
             np.save(os.path.join(out, f'{nm}.npy'), v.astype(np.float32))
             if nm == 'height':
                 S.write_exr(os.path.join(out, 'height.exr'), {'Y': v.astype(np.float32)})
@@ -179,6 +185,9 @@ def places(a, blend_m=64.0):
                 F = np.load(os.path.join(d, f'{nm}.npy')).astype(np.float32)
                 tv = T.at(nm, E, N)
                 v = np.where(w > 0.5, F, np.round(tv)) if nm == 'bed' else F * w + tv * (1 - w)
+            if nm == 'height':
+                v = np.asarray(v, np.float32)
+                cut_pits(v, E, N, a.cuts, cn, a.cut_log)
             np.save(os.path.join(out, f'{nm}.npy'), np.asarray(v, np.float32))
             files[nm] = f'{nm}.npy'
             if nm == 'height':
@@ -206,11 +215,32 @@ def places(a, blend_m=64.0):
                'window': {'x0': X0, 'z0': Z0, 'sizeX': NX * CORE, 'sizeZ': NZ * CORE},
                'tiles': {'core': CORE, 'nx': NX, 'nz': NZ, 'samples': NT, 'folder': 'tiles/t_<i>_<k>', 'i': 'west to east', 'k': 'south to north'},
                'places': meta_places, 'mouth': {q: mouth_meta(a)[q] for q in ('x0', 'z0', 'size')} if a.mouth else None,
-               'chart': chart, 'masks': list(S.NAMES), 'notes': S.NOTES, 'frame': 'x east, z north, metres from the region centre; USD (x, y, z) = (east, up, -north)',
+               'chart': chart, 'pits': a.cut_log, 'masks': list(S.NAMES), 'notes': S.NOTES, 'frame': 'x east, z north, metres from the region centre; USD (x, y, z) = (east, up, -north)',
                'made': (f'{NX * NZ} tiles of {CORE / 1000:g} km at 4 m, each made apart by walls.py with one drainage lift from a coarser '
                         'land over the whole (its fill taken as a level; basins over 0.5 km2 off the canyon floors kept as playas) and blended '
                         'over 1,024 m overlaps; the places at 1 m where made; the canyon mouth met over its ring')},
               open(os.path.join(a.out, 'meta.json'), 'w'), indent=1)
+
+
+def cut_pits(v, E, N, cuts, cell, log=None):
+    """Sinks each site's courtyard into the land: inside its radius the ground drops to a level floor, its wall
+    one sample wide. The lip is this land's own ground round the rim (median over a ring), so the pit keeps the
+    site's depth (lipM - floorM) wherever the land under it has moved since the site was placed."""
+    for c in cuts:
+        r = np.hypot(E - c['x'], N - c['z'])
+        if r.min() > c['radiusM'] + cell:
+            continue
+        ring = (r >= c['radiusM']) & (r <= c['radiusM'] + max(4.0, 2 * cell))
+        if not ring.any():
+            continue
+        lip = float(np.median(v[ring]))
+        floor = lip - (c['lipM'] - c['floorM'])
+        inside = r < c['radiusM']
+        v[inside] = np.minimum(v[inside], floor)
+        if log is not None:
+            log.append({'site': c['site'], 'x': c['x'], 'z': c['z'], 'radiusM': c['radiusM'], 'lipM': round(lip, 3),
+                        'floorM': round(floor, 3), 'cellM': cell})
+        print(f"pit {c['site']} cut at {cell:g} m: lip {lip:.2f} m, floor {floor:.2f} m", flush=True)
 
 
 def mouth_meta(a):
