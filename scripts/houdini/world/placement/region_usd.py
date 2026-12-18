@@ -43,6 +43,7 @@ def vaporator_proto(st, path, model=None):
 COURTYARD_BEHIND_M = 18.0
 COURTYARD_RIM_R = 11.0
 DOME_FROM_CENTRE_M = 16.0
+COURTYARD_LIFT_M = 0.98     # the model's wall top is 1.03 m under its origin: this puts it 5 cm under the rim ground
 
 
 def hero_file(name):
@@ -72,18 +73,20 @@ def write_courtyard(st, base, h):
         _, cx, cz = best
         ring = G.h(cx + COURTYARD_RIM_R * np.sin(a), cz + COURTYARD_RIM_R * np.cos(a))
         y = float(np.median(ring))
-        c = U.proto_ref(st, f'{base}/courtyard', court)
-        c.AddTranslateOp().Set(Gf.Vec3d(cx, y, -cz))
+        c = UsdGeom.Xform.Define(st, f'{base}/courtyard')
+        U.proto_ref(st, f'{base}/courtyard/model', court)
+        c.AddTranslateOp().Set(Gf.Vec3d(cx, y + COURTYARD_LIFT_M, -cz))
         c.AddRotateYOp().Set(180.0 - float(h['facing']))
         out['courtyard'] = dict(x=float(cx), z=float(cz), rimGround=y, ringSpreadM=float(np.ptp(ring)), radiusM=COURTYARD_RIM_R,
-                                floorM=y - 7.0, why='cut this disc out of the land: the model has no ground over it')
+                                floorM=y + COURTYARD_LIFT_M - 7.0, lipM=y, why='cut this disc out of the land: the model has no ground over it')
         dome = model_file('homestead')
         if dome:
             t = np.arctan2(h['x'] - cx, h['z'] - cz)
             dx, dz = cx + DOME_FROM_CENTRE_M * np.sin(t), cz + DOME_FROM_CENTRE_M * np.cos(t)
             g = G.h(dx + np.array([-3.2, 0, 3.2, 0]) * np.cos(t), dz - np.array([-3.2, 0, 3.2, 0]) * np.sin(t))
             yd = float(np.max(g)) - 0.05
-            d = U.proto_ref(st, f'{base}/dome', dome)
+            d = UsdGeom.Xform.Define(st, f'{base}/dome')
+            U.proto_ref(st, f'{base}/dome/model', dome)
             d.AddTranslateOp().Set(Gf.Vec3d(float(dx), yd, -float(dz)))
             d.AddRotateYOp().Set(180.0 - float(np.degrees(t)))
             out['dome'] = dict(x=float(dx), z=float(dz), y=yd, note='on the pit rim, facing out from the courtyard toward the site centre')
