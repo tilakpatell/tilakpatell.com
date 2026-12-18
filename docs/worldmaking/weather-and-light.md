@@ -96,11 +96,13 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 
 ## W001 orbital air
 
-`scripts/houdini/world/sky/compose_orbit_air.py` develops a pinned direct-only orbital plate against the composed USD camera and both distant suns. It integrates spectral single scattering in the curved atmosphere and applies view extinction before the same Scene grade used for the original. Ground rays stop at the planet datum and partial limb pixels use the raw coverage with a tangent estimate. The regional aerial tables still serve ground cameras.
+`scripts/houdini/world/sky/compose_orbit_air.py` develops a pinned direct-only orbital plate against the composed USD camera and both distant suns. It integrates spectral single scattering in the curved atmosphere and applies view extinction before the same Scene grade used for the original. The initial diagnostics stop ground rays at the planet datum and use a tangent estimate at partial coverage. The regional aerial tables still serve ground cameras.
 
 The EXR must be full-frame, linear Rec.709, with associated RGBA and a `depth.Z` part that holds camera-axial depth with zero for misses. With `--layers`, reconstruct linear Rec.709 RGB in cd/m² as raw RGB divided by the receipt's `raw_scale`, multiplied by `transmittance`, then added to `inscatter_cdm2`. Multiply by `surface_gain` before extinction only for the separate matched-direct diagnostic. Keep the original alpha as the terrain coverage mask. Use `--off` for the same grade without air.
 
-The master handoff at `renders/2026-12-18-fx-W001/air-v001` records the comparison and 4K input contract. The stage-equivalent mode approximates the incident light on the pinned orbital plate. Further visual acceptance requires a matched orbital lighting plate, terrain-aware subpixel integration at the limb, and a check at the lower cameras.
+The W4 matched mode validates the World draw receipts, the exact globe and six opaque diffuse materials, and the Scene suns and grade. It uses the terrain hit and interpolated normal to transfer the two authored lights to their local incident air mass. The same hit stops view extinction. Partial limb pixels retain raw coverage and sample representative covered and uncovered rays. The planet datum provides the sun occlusion test. Sun centres represent the two discs, and the transfer estimates the existing diffuse term from the combined beauty.
+
+The master handoffs at `renders/2026-12-18-fx-W001/air-v001` and `air-v002` record the original diagnostics and the W4 comparison. W4 also saves a matched direct-only PNG before view extinction and in-scatter. The reference look and the passage to the lower cameras are checked separately.
 
 ## How it is checked
 
