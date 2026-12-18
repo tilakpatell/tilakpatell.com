@@ -740,7 +740,7 @@
     "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
   },
   "orbit": {
-    "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
+    "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear, the land's own sets), the light and air (the land's), the camera, the shots",
     "albedo": {
       "sand": [
         0.5,
@@ -917,6 +917,7 @@
       }
     },
     "air": {
+      "what": "used only without orbit.light.from (a planet with no sky recipe yet); Tatooine's orbit takes the land's air",
       "topM": 100000,
       "rayleigh550": 1.3558e-05,
       "rayleighScaleM": 8000,
@@ -928,7 +929,7 @@
     },
     "detailAmp": 0.1,
     "reliefExag": 1.0,
-    "ambient": 0.15,
+    "ambient": 0.0,
     "exposureGrey": 0.46,
     "shots": {
       "disc": {
@@ -1001,7 +1002,9 @@
           20,
           -76
         ],
-        "sunSeparationDeg": 2.6
+        "sunSeparationDeg": 2.6,
+        "meter": "above",
+        "meterWhy": "the point it looks at is at the terminator, where a level card reads a sunset's light: metered on the suns above the air, so the lit disc holds"
       },
       "low_dunesea": {
         "what": "300 km up, looking north-east over the Dune Sea",
@@ -1063,7 +1066,18 @@
       "sizeKm": 6,
       "stepKm": 4
     },
-    "whiteBalanceK": 5500
+    "whiteBalanceK": 5500,
+    "light": {
+      "from": "recipes/tatooine/sky.json",
+      "weather": "clear",
+      "twoStream": true,
+      "why": "the owner, 18 Dec: orbit and ground must agree. So the suns (Tatoo I 5,860 K and Tatoo II 5,770 K, G stars, 63,750 lux each above the air) and the air (molecules, AERONET desert dust, a 300 DU ozone layer) are the land's sky recipe's, worked by its own code (sky/atmosphere.py) over its 19 bands; the land's frames are the clear morning, so this is the clear day. The ground's light and its way up count what the air sends forward (the two-stream total: half the molecules' scattering, (1+g)/2 of the dust's), as the sky's light on the ground: at 45 degrees it gives 0.79 and 0.95 of the light above the air at 440 and 680 nm against the sky lane's solved 0.82 and 0.97, so ambient is 0. Before: the site's air.js at three wavelengths (680/550/440 nm), no ozone, the old 5,900 K and 4,600 K suns, and a share of the sun's own light for the sky's"
+    },
+    "camera": {
+      "meter": "at",
+      "hazeOff": 0.7,
+      "why": "meter: the land's (sky/camera.py), a level card in the light where the camera looks, so the land from orbit is exposed as the land's frames are (before: a card facing the suns above the air, two thirds of a stop darker on the canon shot). hazeOff: what the air does from orbit, measured on the canon shot (render_orbit.py --stage): the albedo alone, Oklab hue 71; the suns, 60, as the heartland's frames (58 to 64); the whole air, 29, salmon, the uplands mauve-grey (hue 26 to -15) and the Chott blue-grey, as the Apollo 17 photograph of the Sahara and Arabia measures (planet/work/ref-sahara-crop.jpg: linear R/B 1.48 to 1.67, hue 31 to 43). The molecules' haze does it: their blue light over the ground (four tenths of its blue from the canon) and the ozone's Chappuis band (a tenth of its red); no desert dust in reason warms it back (0.45 aod with Mars-like blue absorption and a 4 km scale height: hue 46). The true-colour pictures of the Earth from orbit take that haze off (NASA's Corrected Reflectance: molecular scattering and ozone, the dust left), and the owner's Tatooine is theirs, warm tan and ochre. So the camera takes this share of it off the ground, the ground keeping the light it truly gets; set so the land measures as the heartland's frames: linear R/B 2.52 and 2.44, saturation 0.60 and 0.59, hue 59 and 57 on the canon and disc shots, against the heartland's 2.0 to 2.9, 0.50 to 0.66, 58 to 64 (renders/2026-12-17-full-far, -over, -ground, 2026-12-18-full-mouth_east, 2026-12-18-parity-canyon_walk). At 1 (all of it) R/B is 3.4, past the heartland; the limb, where the view grazes, keeps the air's own haze"
+    }
   },
   "near": {
     "what": "near.py: the ground round the region at about 125 m, a window of cube face 0 at faceN samples a face, tiles of tile samples, tilesHalf tiles each way from the region (2,560 samples, 321 km a side). Numbers ours, 17 December 2026, unless said",
