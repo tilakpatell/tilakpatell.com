@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { mapLength } from '../../../data/hulls';
 import { AIM, ASSIST_BY, FRICTION, HELP_BY, REACH, aimFriction, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
@@ -298,6 +299,11 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
       expect(c.assist, hand).toBeGreaterThan(deg(yes));
       expect(c.edge, hand).toBeLessThan(deg(no));
     }
+    // At a TIE's true length on MAP_METRE (7.24 m = 0.1955), a pad at 20 units stays on ASSIST_BY.pad's envelope
+    const tie = helpCone('pad', mapLength('tie'), 20);
+    expect(tie.assist).toBeGreaterThan(deg(2.8));
+    expect(tie.assist).toBeLessThan(deg(3.0));
+    expect(tie.edge).toBeLessThan(deg(6.6));
   });
   it('widens as the target fills the sight for a mouse and a pad, and is never under the hand’s floor', () => {
     for (const hand of Object.keys(HELP_BY)) {

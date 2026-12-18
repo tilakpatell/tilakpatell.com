@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { useMediaQuery, useReducedMotion } from '../../lib/hooks';
+import { use3D } from '../../lib/gpu';
 import { WorldHost, useWorld } from '../../runtime';
 import { cutscene, onCutscene } from '../cutscene/store';
 import { Bubble, Hud, Letterbox, Menu, MenuItem, Objective, Prompt, QuestList, Stick, Toast, TouchButton, ViewItem, letterbox } from '../../runtime/hud';
@@ -26,6 +27,7 @@ import { hogwartsVoice } from './voicelines';
 import { openParty } from '../../lib/palette';
 import LoadingVeil from '../worlds/LoadingVeil';
 import { usePrepareWait } from '../worlds/usePrepareWait';
+import WorldFallback from '../worlds/WorldFallback';
 import './hud/veil.css';
 import { WorldMenu, WorldMenuItem, useWorldMenu } from '../universe/shared/menu';
 // the spellbook: the spells found, the duels, the unlocks (loaded when it’s first opened)
@@ -93,6 +95,8 @@ export default function HogwartsWorld() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const reduced = useReducedMotion();
+  const three = use3D();
+  const [attempt, setAttempt] = useState(0);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const portrait = useMediaQuery('(orientation: portrait)');
   // (the address is read once: ?at= an arrival’s beat (?at=hall opens it in the Great Hall), an hour or a
@@ -272,12 +276,12 @@ export default function HogwartsWorld() {
       setSpell(e.active);
     }
   }, [toMenu]);
-  const { host, status, rt, progress } = useWorld(hogwartsModule, { props, onEvent });
+  const { host, status, rt, progress, meant } = useWorld(hogwartsModule, { props, onEvent, attempt });
   // (shown once the world has said what it held and its first frame is drawn, every shader made behind the
   // veil first: until both, the veil, and no HUD over the grounds still coming in)
   const drawn = heard && status === 'on';
-  const waiting = !drawn && status !== 'failed';
-  const patience = usePrepareWait(hogwartsModule, progress, waiting);
+  const waiting = meant ? !drawn : Boolean(three.held);
+  const patience = usePrepareWait(hogwartsModule, progress, meant && !drawn);
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   // the entry cutscene’s dissolve lets the held arrival go (cutscene/Cutscene.jsx), and so does a scene that ends
   // any other way (its thread failed, a skip, gone); a world that comes on after the scene has gone isn’t held
@@ -434,11 +438,23 @@ export default function HogwartsWorld() {
         waiting={patience.waiting}
         onSkip={patience.onSkip}
       />
+      {!meant && !three.held && (
+        <WorldFallback
+          name="Hogwarts"
+          status={status}
+          three={three}
+          way={wayOut(pathname)}
+          onRetry={() => {
+            setHeard(false);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      )}
       <Letterbox on={drawn && letterbox({ holding: Boolean(arrival) && ask == null && !sorted, portrait, reduced })} />
       <Hud
         className="hogwarts-hud"
         touch={touch}
-        style={drawn ? houseColours(house) : { ...houseColours(house), visibility: 'hidden' }}
+        style={drawn ? houseColours(house) : !meant && !three.held ? { ...houseColours(house), display: 'none' } : { ...houseColours(house), visibility: 'hidden' }}
         data-house={house ?? undefined}
         brand={
           // (none on the arrival’s rails: the letterbox is the frame there)

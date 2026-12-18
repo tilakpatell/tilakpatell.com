@@ -158,9 +158,9 @@ function windowed(k, plating, { rows = 14, often = 0.5, size = [3, 2], lit = 0.7
 function materials(k, { plating = {}, windows = null, emissive = '#ffd9a8', glow = 1.2, paint = {}, metal = {}, glass = '#1d2c38', density = 4 } = {}) {
   const tex = windows ? windowed(k, plating, windows) : { map: k.own(panelTexture(k.rand, plating)) };
   const mats = {
-    paint: standard(k, { ...tex, ...(windows ? { emissive, emissiveIntensity: glow } : {}), metalness: 0.25, roughness: 0.6, ...paint }),
-    metal: standard(k, { metalness: 0.7, roughness: 0.42, ...metal }),
-    glass: standard(k, { color: glass, metalness: 0.85, roughness: 0.1 }),
+    paint: standard(k, { ...tex, ...(windows ? { emissive, emissiveIntensity: glow } : {}), metalness: 0, roughness: 0.6, ...paint }),
+    metal: standard(k, { metalness: 1, roughness: 0.35, ...metal }),
+    glass: standard(k, { color: glass, metalness: 0, roughness: 0.05 }),
     glow: glowMaterial(k),
   };
   mats.paint.userData.density = density;
@@ -312,7 +312,7 @@ function moncal(k) {
   const mats = materials(k, { metal: { color: '#8a9096' }, density: 3 });
   const tex = calamariTexture(k);
   mats.paint.map.dispose();
-  Object.assign(mats.paint, { map: tex.map, emissiveMap: tex.emissiveMap, emissive: new THREE.Color('#d8e6ff'), emissiveIntensity: 1.1, metalness: 0.35, roughness: 0.48 });
+  Object.assign(mats.paint, { map: tex.map, emissiveMap: tex.emissiveMap, emissive: new THREE.Color('#d8e6ff'), emissiveIntensity: 1.1, metalness: 0, roughness: 0.48 });
   return finish(k, L, mats, (t, blink) => {
     blink('lights', pulse(t, 2.2, 0, 0.12) ? 1 : 0.2);
     blink('beacon', pulse(t, 1.3, 0.5, 0.1) ? 1 : 0.1);
@@ -381,7 +381,7 @@ function executor(k) {
     for (const s of [-1, 1]) L.push(part(new THREE.BoxGeometry(0.0012, 0.0012, 0.003), { at: [s * (W(z) + 0.0004), -0.0012, z], to: 'glow', color: [2.6, 2.4, 2], mark: i % 2 ? 'a' : 'b' }));
   }
   L.push(ball(0.0018, [0, 0.0015, 0.497], 1, { to: 'glow', color: [7, 0.6, 0.4], mark: 'bow' }, 6));
-  const mats = materials(k, { plating: { min: 10, base: 200, spread: 14, seam: 0.58, detail: 0.4 }, windows: { rows: 22, often: 0.45, size: [2, 1], lit: 0.65 }, emissive: '#d6e4ff', glow: 1.15, paint: { metalness: 0.35, roughness: 0.55 }, density: 9 });
+  const mats = materials(k, { plating: { min: 10, base: 200, spread: 14, seam: 0.58, detail: 0.4 }, windows: { rows: 22, often: 0.45, size: [2, 1], lit: 0.65 }, emissive: '#d6e4ff', glow: 1.15, paint: { metalness: 0, roughness: 0.55 }, density: 9 });
   return finish(k, L, mats, (t, blink) => {
     blink('a', pulse(t, 3, 0, 0.5) ? 1 : 0.35);
     blink('b', pulse(t, 3, 0.5, 0.5) ? 1 : 0.35);
@@ -483,7 +483,7 @@ function interdictor(k) {
     const w = W0 * (0.5 - z);
     for (const sx of [-1, 1]) L.push(part(new THREE.BoxGeometry(0.0025, 0.0025, 0.005), { at: [sx * (w + 0.0006), 0.009 * (0.5 - z) + 0.003, z], to: 'glow', color: [2.6, 2.4, 2], mark: i % 2 ? 'a' : 'b' }));
   }
-  const mats = materials(k, { plating: { min: 8, base: 214, spread: 22, seam: 0.55, detail: 0.4 }, paint: { metalness: 0.3, roughness: 0.52 }, density: 7 });
+  const mats = materials(k, { plating: { min: 8, base: 214, spread: 22, seam: 0.55, detail: 0.4 }, paint: { metalness: 0, roughness: 0.52 }, density: 7 });
   return finish(k, L, mats, (t, blink) => {
     blink('a', pulse(t, 3, 0, 0.5) ? 1 : 0.35);
     blink('b', pulse(t, 3, 0.5, 0.5) ? 1 : 0.35);
@@ -651,7 +651,7 @@ function deathstar2(k) {
       L.push(part(new THREE.BoxGeometry(0.003, 0.0016, 0.003), { at: [sin(ph) * rr, y + 0.0028, cos(ph) * rr], to: 'glow', color: [3, 2.6, 1.9], mark: n % 3 ? undefined : 'work' }));
     }
   }
-  const mats = materials(k, { plating: { min: 12, base: 205, spread: 16, seam: 0.6, detail: 0.45 }, windows: { rows: 18, often: 0.35, size: [2, 1], lit: 0.6 }, emissive: '#ffe2b8', glow: 1.0, paint: { metalness: 0.3, roughness: 0.62 }, density: 1 });
+  const mats = materials(k, { plating: { min: 12, base: 205, spread: 16, seam: 0.6, detail: 0.45 }, windows: { rows: 18, often: 0.35, size: [2, 1], lit: 0.6 }, emissive: '#ffe2b8', glow: 1.0, paint: { metalness: 0, roughness: 0.62 }, density: 1 });
   return finish(k, L, mats, (t, blink) => {
     blink('work', pulse(t, 1.7, 0.3, 0.5) ? 1 : 0.3);
     const f = (t % 24) / 24;
@@ -711,7 +711,7 @@ function gate(k) {
     const a = ((i + 0.5) / 24) * TAU;
     L.push(part(new THREE.BoxGeometry(0.004, 0.004, 0.003), { at: [sin(a) * (RO + 0.001), 0, cos(a) * (RO + 0.001)], rot: [0, a, 0], to: 'glow', color: [6, 0.6, 0.4], mark: 'edge' }));
   }
-  const mats = materials(k, { plating: { min: 12, base: 214, spread: 14, seam: 0.58, detail: 0.4 }, windows: { rows: 16, often: 0.4, size: [3, 1], lit: 0.6 }, emissive: '#dcecff', glow: 1.0, paint: { metalness: 0.35, roughness: 0.5 }, density: 5 });
+  const mats = materials(k, { plating: { min: 12, base: 214, spread: 14, seam: 0.58, detail: 0.4 }, windows: { rows: 16, often: 0.4, size: [3, 1], lit: 0.6 }, emissive: '#dcecff', glow: 1.0, paint: { metalness: 0, roughness: 0.5 }, density: 5 });
   return finish(k, L, mats, (t, blink) => {
     const on = pulse(t, 1.2, 0, 0.5);
     blink('rimA', on ? 1 : 0.55);
@@ -771,7 +771,7 @@ function cloudcity(k) {
     L.push(part(new THREE.BoxGeometry(0.004, 0.003, 0.004), { at: [sin(a) * 0.5, 0.006, cos(a) * 0.5], to: 'glow', color: [3.2, 2.2, 1.2], mark: i % 2 ? 'a' : 'b' }));
   }
   L.push(ball(0.003, [0, 0.302, 0], 1, { to: 'glow', color: [6, 0.6, 0.4], mark: 'tip' }, 6));
-  const mats = materials(k, { plating: { min: 10, base: 228, spread: 10, seam: 0.72, detail: 0.25 }, windows: { rows: 26, often: 0.65, size: [2, 2], lit: 0.75, gap: 2 }, emissive: '#ffc77a', glow: 1.25, paint: { metalness: 0.15, roughness: 0.55 }, density: 9 });
+  const mats = materials(k, { plating: { min: 10, base: 228, spread: 10, seam: 0.72, detail: 0.25 }, windows: { rows: 26, often: 0.65, size: [2, 2], lit: 0.75, gap: 2 }, emissive: '#ffc77a', glow: 1.25, paint: { metalness: 0, roughness: 0.55 }, density: 9 });
   return finish(k, L, mats, (t, blink) => {
     const on = pulse(t, 2.4, 0, 0.5);
     blink('a', on ? 1 : 0.3);

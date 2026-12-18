@@ -66,12 +66,12 @@
 .g3-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .g3-seg small { font-size: 0.65rem; opacity: 0.75; }
 .g3-touch { position: absolute; z-index: 3; bottom: 12px; display: flex; gap: 10px; }
-.g3-touch-btn { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; /* a touch button, round by nature */ border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 12, 20, 0.5); color: #fff; font: 700 0.7rem/1.1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.g3-touch-btn { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; /* a touch button, round by nature */ border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 12, 20, 0.82); color: #fff; font: 700 0.7rem/1.1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; touch-action: none; }
 .g3-touch-btn[aria-pressed='true'], .g3-touch-btn[data-on] { border-color: var(--g3-pick, #ffd28c); color: var(--g3-pick, #ffd28c); }
 .g3-touch-btn:disabled { opacity: 0.4; }
 .g3-tools { position: absolute; z-index: 5; top: 10px; right: 10px; display: flex; gap: 6px; }
-.g3-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-btn); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 8, 14, 0.55); color: #fff; font-size: 18px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-.g3-tool:hover { background: rgba(255, 255, 255, 0.12); }
+.g3-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-btn); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 8, 14, 0.82); color: #fff; font-size: 18px; }
+.g3-tool:hover { background: rgba(28, 34, 48, 0.92); }
 .g3-tool:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .g3-meter { position: relative; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .g3-meter > i { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: inherit; background: var(--meter, #4fd8ff); transform-origin: left; transition: transform 0.12s linear; }

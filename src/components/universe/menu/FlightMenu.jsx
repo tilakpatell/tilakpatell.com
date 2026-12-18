@@ -187,7 +187,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
     // (the flight settings and what the thumbs gave up are a ship's: with none, the tab says so)
     settings: (
       <Suspense fallback={WAIT}>
-        <SettingsTab {...settings} longJumps={where === 'universe'} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
+        <SettingsTab {...settings} skin={dress} defaultFight="flight" longJumps={where === 'universe'} controls={crew ? controls : null} onControls={onControls} onLeave={away} acts={crew ? acts : null} />
       </Suspense>
     ),
     help: <HelpTab route={route} onLeave={away} />,
@@ -213,7 +213,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
       dress={dress}
       resume={leave?.back ?? (crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map')}
       className={WORLD_SKINS.includes(dress) ? 'fm fm-skinned' : 'fm'}
-      ownEscape=".yard-record, .yard-explorer[open]"
+      ownEscape=".yard-record, .yard-explorer[open], [data-rebinding]"
       head={
         <>
           <div className="fm-crew">

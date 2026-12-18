@@ -192,8 +192,8 @@ const isdTurrets = HEAVY_BATTERIES.map((b) => {
     kind: b.kind,
     pivot,
     axis: [0, 1, 0],
-    // over its own beam, a half circle wide (yaw 0 the bow, + to port)
-    yawArc: [r3(side * PI / 2 - b.arc.yaw), r3(side * PI / 2 + b.arc.yaw)],
+    // its row's arc, about its facing (yaw 0 the bow, + to port: the negative of a battery's facing)
+    yawArc: [r3(-b.facing - b.arc.yaw), r3(-b.facing + b.arc.yaw)],
     pitchArc: [r3(-b.arc.down), r3(b.arc.up)],
     slew: 0.35,
     barrels: [-1, 1].map((k) => ({ at: [r3(pivot[0] + side * reach), r3(pivot[1] + 0.004), r3(pivot[2] + k * reach * 0.25)], dir: [side, 0, 0] })),

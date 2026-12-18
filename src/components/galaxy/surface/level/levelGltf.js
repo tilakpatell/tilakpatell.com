@@ -135,7 +135,7 @@ const MAP_KEYS = [
 ];
 
 // A pack map's anisotropy, the tier's (lib/device's BUDGETS: 16 on high and
-// ultra, 4 on mid, 1 on low), under what the chip has: a pack's floors and
+// ultra, 4 on mid and low), under what the chip has: a pack's floors and
 // walls are seen at a slant, and at 1 their maps smear a few metres out
 // (the surfaces design's Q5, lane D2). Set once, on load, so every slot that
 // shares the texture has it.

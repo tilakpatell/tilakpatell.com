@@ -166,13 +166,12 @@
   padding: 0.7rem 1rem;
   border: 1px solid rgb(255 255 255 / 0.3);
   border-radius: 999px;
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(0 0 0 / 0.78);
   color: #fff;
   font: inherit;
   font-size: 1rem;
   text-align: center;
   letter-spacing: 0.15em;
-  backdrop-filter: blur(6px);
 }
 .ph-input:focus-visible {
   outline: 2px solid #ffd98a;

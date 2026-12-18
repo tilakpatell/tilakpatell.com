@@ -286,12 +286,12 @@ export const FED = { white: '#dde1e6', grey: '#8c939c', dark: '#363b43', blue: '
 export const FED_BLUE = [0.5, 2.1, 5.6];
 export const FED_JET = [0.8, 2.6, 6.4];
 export function fedMaterials(k, density = 5) {
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 232, spread: 8, seam: 0.72, detail: 0.15, min: 18 })), metalness: 0.2, roughness: 0.4 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 232, spread: 8, seam: 0.72, detail: 0.15, min: 18 })), metalness: 0, roughness: 0.4 });
   paint.userData.density = density;
   return {
     paint,
-    metal: standard(k, { metalness: 0.8, roughness: 0.35 }),
-    glass: standard(k, { color: '#1d4f8f', metalness: 0.85, roughness: 0.08 }),
+    metal: standard(k, { metalness: 1, roughness: 0.35 }),
+    glass: standard(k, { color: '#1d4f8f', metalness: 0, roughness: 0.05 }),
     glow: glowMaterial(k),
   };
 }
