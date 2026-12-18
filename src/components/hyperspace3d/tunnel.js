@@ -54,7 +54,7 @@ export const TUNNEL_LOOK = Object.freeze({
   pale: [0.68, 0.86, 1], // the creases and the streaks
   core: [0.95, 0.97, 1], // its heart, and the streaks’ cores (Clones’ near-white)
   lip: [0.85, 0.95, 1],
-  wind: 0.16,
+  wind: 0.025,
   turn: 0.3,
   flow: 4.2,
   round: 40,
@@ -168,12 +168,13 @@ vec3 facets(vec2 x, float n) {
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
   float r = length(p) + 1e-4;
+  float ang = atan(p.y, p.x);
   // a tube seen from its axis: a pixel's wall lies one over its distance from the middle down it, in
   // the tube's radii (held off the very middle, where the far end's light covers it)
   float depth = 0.5 / max(r, 0.012);
   float flow = uTime * uFlow;
     // round it, the walls winding as they go down (a slow helix) and turning (clockwise, as the cockpit sees it)
-  float turn = atan(p.y, p.x) + depth * uWind + uTime * uTurn;
+  float turn = ang + depth * uWind + uTime * uTurn;
   vec2 ring = vec2(cos(turn), sin(turn));
   float around = turn / TAU;
   float far = smoothstep(2.2, 10.0, depth); // (lost toward the light at its far end)
@@ -186,7 +187,7 @@ void main() {
   float lit;
   vec3 c;
   if (uVolOn > 0.5) {
-    vec4 vol = tunnelVolume(atan(p.y, p.x), r, uTime, uDeep, uMid, uAzure, uViolet, uPale);
+    vec4 vol = tunnelVolume(ang, r, uTime, uDeep, uMid, uAzure, uViolet, uPale);
     c = vol.rgb;
     n = vol.a;
     lit = smoothstep(0.15, 0.9, dot(vol.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(uPale.g, 1e-3));
@@ -216,30 +217,34 @@ void main() {
   float slot = floor(uTime / 1.7);
   float since = uTime - slot * 1.7;
   float burst = step(0.3, hash2(vec2(slot, 3.1))) * smoothstep(0.0, 0.05, since) * exp(-since * 5.0);
-  float side = abs(mod(atan(p.y, p.x) - hash2(vec2(slot, 7.7)) * TAU + PI, TAU) - PI);
+  float side = abs(mod(ang - hash2(vec2(slot, 7.7)) * TAU + PI, TAU) - PI);
   float at = 8.0 - since * 18.0; // (it comes on down the tunnel toward the eye)
   float stretch = exp(-side * side / 0.3) * exp(-pow((depth - at) / (1.5 + 0.4 * depth), 2.0));
   c += uAzure * burst * (stretch * (0.5 + 1.5 * lit) + 0.12); // (the walls' own blue, never a white streak)
   // bands of light coming on down it, as if past rings of it
   float band = pow(0.5 + 0.5 * sin((depth * 0.32 + flow * 0.45) * TAU + n * 2.5), 6.0);
-  c *= 0.86 + 0.3 * band;
+  c *= 0.93 + 0.14 * band;
   // its far end: a vanishing point the walls stream out of, not a disc laid over them. The walls run
   // on into it, a little hazed, lit the more the nearer the light they are; the light itself a point
   // whose glow falls off as one over the distance squared (a lamp down a long tube, through haze), so
   // only its last few pixels burn white
   c = mix(c, mix(uMid, uPale, 0.3), far * 0.35);
   c *= 1.0 + 0.07 / (r + 0.045);
-  c += mix(uPale, uCore, 1.0 - smoothstep(0.0, 0.06, r)) * (0.0015 / (r * r + 0.0004)) + uViolet * exp(-r * r / 0.05) * 0.12;
+  c += mix(uPale, uCore, 1.0 - smoothstep(0.0, 0.06, r)) * (0.0016 / (r * r + 0.00045)) + uViolet * exp(-r * r / 0.05) * 0.12;
   // and darker by the eye, the walls rushing past there
-  c *= 1.0 - 0.45 * smoothstep(0.9, 2.1, r);
+  c *= 1.0 - 0.18 * smoothstep(1.1, 2.2, r);
   // the film's shoulder (nothing tone-maps the overlay, look.js): light past the knee rolls off to
   // white instead of clipping flat, each channel on its own, so the brightest blue gas goes white-blue
-  vec3 over_ = max(c - 0.62, 0.0);
-  c = min(c, 0.62) + 0.38 * (1.0 - exp(-over_ / 0.38));
-  // the way out: open from the middle, a ring of light on its lip
-  float open = uHole > 0.0 ? smoothstep(uHole - 0.02, uHole + 0.22, r) : 1.0;
-  float lip = uHole > 0.0 ? exp(-pow((r - uHole - 0.06) / 0.1, 2.0)) * (1.0 - smoothstep(1.6, 2.6, uHole)) : 0.0;
-  c += uLip * lip * 1.4;
+  // (the volume march applies its own shoulder; keep one shoulder only for the noise fallback)
+  if (uVolOn <= 0.5) {
+    vec3 over_ = max(c - 0.62, 0.0);
+    c = min(c, 0.62) + 0.38 * (1.0 - exp(-over_ / 0.38));
+  }
+  // the way out: an organic, cloud-warped volumetric dissolving aperture from the middle
+  float wave = 0.14 * (sin(ang * 3.0 + uTime * 1.4) * 0.5 + sin(ang * 5.0 - uTime * 1.9 + r * 3.0) * 0.35 + (n - 0.5) * 0.6);
+  float open = uHole > 0.0 ? smoothstep(uHole - 0.18, uHole + 0.36, r + wave) : 1.0;
+  vec3 rim = uHole > 0.0 ? mix(uAzure, uPale, 0.35) * exp(-pow((r + wave - uHole) / 0.11, 2.0)) * smoothstep(0.0, 0.12, uHole) * (1.0 - smoothstep(1.2, 2.2, uHole)) * 0.45 : vec3(0.0);
+  c += rim;
   float a = uAmount * open;
   gl_FragColor = vec4(c * a, a);
 }

@@ -26,12 +26,12 @@
 // enough, and has none.
 
 export const PLANS = {
-  falcon: { spool: 1000, peak: 3050, end: 3700, cruise: 2520 },
-  xwing: { spool: 800, peak: 2850, end: 3500, cruise: 2360 },
-  cruiser: { spool: 1500, peak: 3300, end: 3950, cruise: 2900 },
+  falcon: { spool: 1000, peak: 3050, end: 3500, cruise: 2520 },
+  xwing: { spool: 800, peak: 2850, end: 3300, cruise: 2360 },
+  cruiser: { spool: 1500, peak: 3300, end: 3750, cruise: 2900 },
   // (the bow holds while the great ship spools up; the tunnel later, round it)
-  destroyer: { spool: 1300, peak: 3400, end: 4050, cruise: 2700 },
-  rv: { spool: 1100, wings: 3800, jets: 5700, lift: 7900, cut: 9300, peak: 12600, end: 13350 },
+  destroyer: { spool: 1300, peak: 3400, end: 3850, cruise: 2700 },
+  rv: { spool: 1100, wings: 3800, jets: 5700, lift: 7900, cut: 9300, peak: 12600, end: 13050 },
 };
 
 export const plan = (id) => PLANS[id] ?? PLANS.falcon;
@@ -74,12 +74,17 @@ export const cruiseLeft = ({ since, now, made }) => (made ? 0 : Math.max(0, CRUI
 // seconds of a slower tunnel.
 export const cruiseCadence = (cadence) => cadence;
 
-// The flash: up hard in the last moments before the peak, gone by the end.
+// The flash: crisp quadratic lift right before the peak, fast ease-out drop by the end
+// so opaque white never lingers.
 export function flashAt(p, t) {
-  const rise = Math.min(260, (p.peak - p.spool) * 0.4);
+  const rise = Math.min(180, (p.peak - p.spool) * 0.35);
   if (t <= p.peak - rise || t >= p.end) return 0;
-  if (t < p.peak) return smooth((t - (p.peak - rise)) / rise);
-  return 1 - smooth((t - p.peak) / (p.end - p.peak));
+  if (t < p.peak) {
+    const u = clamp01((t - (p.peak - rise)) / rise);
+    return u * u;
+  }
+  const u = clamp01((t - p.peak) / (p.end - p.peak));
+  return Math.pow(1 - u, 2.8);
 }
 
 // The lines of a launch said between two moments (ms) of it, `cues` being

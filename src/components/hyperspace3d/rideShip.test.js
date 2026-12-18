@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { copyShip, ownMaterial, rideShip } from './rideShip';
+import { copyShip, ownMaterial, rideDistance, rideShip } from './rideShip';
 import { GLASS } from './shipCopy';
 import { CROSS_JOIN, LEAVE, MOUTH, OUT, SHIP_FAR, SHIP_NEAR, chasePlace } from './crossing';
 import { HOLD_AT, T } from './timeline';
@@ -278,7 +278,7 @@ describe('the ship riding the tunnel', () => {
     expect(narrow(1.2).z).toBeCloseTo(1, 6); // (a wide one is a length long)
   });
 
-  it('comes in with the tunnel, rides it, then flies on into the way out and is gone by 60 % of it', () => {
+  it('comes in with the tunnel, rides straight on its rail, and clears cleanly as the exit completes', () => {
     const { pivot, dome } = mapShip();
     const ride = rideShip({ object: pivot, engines: [] }, look);
     const glass = () => {
@@ -294,25 +294,32 @@ describe('the ship riding the tunnel', () => {
     ride.update(HOLD_AT, 3, 1);
     expect(ride.holder.visible).toBe(true);
     expect(glass().opacity).toBeCloseTo(0.6, 6);
+    const x0 = ride.holder.position.x;
+    const y0 = ride.holder.position.y;
     const z = ride.holder.position.z;
-    ride.update(T.tunnel + 0.3 * (T.end - T.tunnel), 3.2, 1);
-    expect(ride.holder.position.z).toBeLessThan(z); // (further on, so smaller)
-    expect(glass().opacity).toBeGreaterThan(0);
-    ride.update(T.tunnel + 0.6 * (T.end - T.tunnel), 3.4, 1);
-    expect(ride.holder.visible).toBe(false);
+    ride.update(T.tunnel + 0.05 * (T.end - T.tunnel), 3.4, 1);
+    expect(ride.holder.position.z).toBeLessThan(z); // (accelerated forward down -z)
+    expect(Math.abs(ride.holder.position.x - x0)).toBeLessThan(0.01); // (never slides diagonally to 0,0)
+    expect(Math.abs(ride.holder.position.y - y0)).toBeLessThan(0.01);
+    expect(ride.holder.visible).toBe(true); // (still crisp at the start of exit)
+    expect(glass().opacity).toBeCloseTo(0.6, 6);
+    ride.update(T.tunnel + 0.28 * (T.end - T.tunnel), 3.55, 1);
+    expect(ride.holder.visible).toBe(false); // (gone before the opening reveals the page's own ship underneath)
     ride.dispose();
   });
 
-  it('banks gently either way as it rides', () => {
+  it('flies arrow-straight with a subtle heroic cant and zero tail-waggle', () => {
     const { pivot } = mapShip();
     const ride = rideShip({ object: pivot, engines: [] }, look);
     let most = 0;
     for (let c = 0; c < 20; c += 0.1) {
       ride.update(HOLD_AT, c, 1);
       most = Math.max(most, Math.abs(ride.holder.rotation.z));
+      expect(ride.holder.rotation.x).toBeCloseTo(0.015, 6);
+      expect(ride.holder.rotation.y).toBe(0);
     }
-    expect(most).toBeGreaterThan(0.05);
-    expect(most).toBeLessThanOrEqual(0.08 + 1e-9);
+    expect(most).toBeGreaterThan(0.02);
+    expect(most).toBeLessThanOrEqual(0.035 + 1e-9);
     ride.dispose();
   });
 
@@ -499,21 +506,55 @@ describe('the ship riding through a great portal', () => {
     expect(span(1)).toBeGreaterThan(span(0) + 0.08);
     ride.dispose();
   });
+  it('allows crossShip to accept optional tunnelLight override via lightBy', () => {
+    const { pivot } = onPage();
+    const ride = rideShip({ object: pivot, engines: [] }, look, { crossing: cross('gate') });
+    ride.lightBy(tunnelLight(3.3, 1), 2);
+    const dirLights = [];
+    ride.scene.traverse((o) => o.isDirectionalLight && dirLights.push(o));
+    expect(dirLights.length).toBe(4); // (original map key muted + tunnel key + 2 passing walls)
+    expect(dirLights[0].intensity).toBe(0);
+    expect(dirLights[1].intensity).toBeCloseTo(2 * tunnelLight(3.3, 1).key.level, 6);
+    ride.lightBy(null);
+    expect(dirLights[0].intensity).toBeGreaterThan(0);
+    expect(dirLights[1].intensity).toBe(0);
+    ride.dispose();
+  });
 });
 
 describe('the ship in the tunnel at its own size', () => {
   const look = { pale: [0.7, 0.85, 1], deep: [0, 0.05, 0.15], engine: [0.7, 0.85, 1] };
+  it('keeps large ships cleanly ahead of the camera via rideDistance', () => {
+    expect(rideDistance(32)).toBeCloseTo(32 * 1.55, 6);
+    expect(rideDistance(0.7)).toBe(SHIP_NEAR);
+  });
   it('flies an X-wing and the Falcon at their true lengths in the tube, the Falcon the bigger', async () => {
     const { shipInTube } = await import('./tunnelStage');
-    const lengthOf = (kind) => {
+    const frameHeightAt = (z) => 2 * Math.abs(z) * Math.tan((60 * Math.PI) / 360);
+    const makeRide = (kind) => {
       const { pivot } = mapShip();
       const ride = rideShip({ object: pivot, engines: [], kind }, look);
       const box = new THREE.Box3();
       ride.holder.updateMatrixWorld(true);
       ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
-      return box.getSize(new THREE.Vector3()).z;
+      return { ride, len: box.getSize(new THREE.Vector3()).z };
     };
-    expect(lengthOf('xwing')).toBeCloseTo(shipInTube(13.4), 2);
-    expect(lengthOf('falcon')).toBeCloseTo(shipInTube(34.75), 2);
+    const xwing = makeRide('xwing');
+    const cruiser = makeRide('cruiser');
+    const rv = makeRide('rv');
+    const falcon = makeRide('falcon');
+    const destroyer = makeRide('destroyer');
+    expect(xwing.len).toBeCloseTo(shipInTube(13.4), 2);
+    expect(falcon.len).toBeCloseTo(shipInTube(34.75), 2);
+    // smaller ships stay at true size and ride closer so they read clearly (~14–22% of frame height)
+    for (const small of [cruiser, rv, xwing]) {
+      const share = small.len / frameHeightAt(small.ride.holder.position.z);
+      expect(share).toBeGreaterThanOrEqual(0.14);
+      expect(share).toBeLessThanOrEqual(0.22);
+      expect(small.ride.span).toBeLessThan(falcon.ride.span);
+    }
+    expect(falcon.ride.holder.position.z).toBeCloseTo(-SHIP_NEAR, 6);
+    expect(destroyer.ride.holder.position.z).toBeCloseTo(-SHIP_NEAR, 6);
+    for (const r of [cruiser, rv, xwing, falcon, destroyer]) r.ride.dispose();
   });
 });

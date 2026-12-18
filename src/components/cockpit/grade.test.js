@@ -31,7 +31,9 @@ describe('the launches’ grade', () => {
     const full = whiteOutAt(1);
     expect(half.lift).toBeGreaterThan(1);
     expect(full.lift).toBeGreaterThan(half.lift);
+    expect(full.lift).toBeGreaterThanOrEqual(5);
     expect(full.glow).toBeGreaterThan(half.glow);
+    expect(full.glow).toBeGreaterThanOrEqual(4);
     expect(whiteOutAt(3)).toEqual(full);
     expect(whiteOutAt(-1)).toEqual(whiteOutAt(0));
   });

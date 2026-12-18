@@ -26,14 +26,14 @@
 import { T, clamp, ease } from './timeline';
 
 export const REVERSION = Object.freeze({
-  snap: 190, // the streaks drawn back to points by
-  points: Object.freeze([190, 140]), // and the points gone (from, over), under the flash
-  flash: Object.freeze([110, 100, 330]), // up from, up over, down over: at its peak at 210, gone at 540
-  cover: Object.freeze([130, 130]), // the tunnel gone onto the page (from, over), only under the flash
-  ship: Object.freeze([150, 60]), // the ride ship faded onto the page’s own (from, over), gone by the flash’s peak
+  snap: 120, // the streaks drawn back to points by
+  points: Object.freeze([120, 130]), // and the points gone (from, over), under the flash
+  flash: Object.freeze([35, 100, 325]), // up from, up over, down over: peaks at 135 before cover lifts, gone at 460
+  cover: Object.freeze([135, 135]), // the tunnel gone onto the page (from, over: 135..270 ms), only under the flash
+  ship: Object.freeze([145, 70]), // the ride ship faded onto the page’s own (from, over: 145..215 ms), under the flash
   lurch: 200, // the jolt, over, settled by the hand-over
   shake: 0.6, // and how hard it shakes the view at its height (scene.js’s shake, 0 … 1)
-  end: 560,
+  end: 480,
 });
 export const REVERSION_END = T.tunnel + REVERSION.end;
 // how far the drop out's flash lifts the exposure at its peak, in stops (the jump's own is

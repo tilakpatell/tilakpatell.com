@@ -43,12 +43,21 @@ describe('a jump in the one picture', () => {
     expect(gone).toHaveBeenCalled();
   });
 
-  it('through a portal, the dark of space with the portal’s light ahead in its colour', () => {
+  it('through a portal, uses tunnelDome for Star Wars gates and portalDome for Rick and Morty portals', () => {
     ridePicture({ renderer: {}, scene: new THREE.Scene(), sun: keyAt([-0.6, 0.62, 0.48]), crossing: 'rift', rim: [0.72, 1, 0.42], tier: 'high' });
-    const { opts } = joined.at(-1);
-    expect(opts.tier).toBe('high');
-    expect(opts.dome.material.map.image.width).toBeGreaterThan(0);
-    expect(opts.sunDir.y).toBeGreaterThan(0);
+    const riftOpts = joined.at(-1).opts;
+    expect(riftOpts.tier).toBe('high');
+    expect(riftOpts.dome.material.map.image.width).toBeGreaterThan(0);
+    expect(riftOpts.sunDir.y).toBeGreaterThan(0);
+    const riftTex = riftOpts.dome.material.map.image.data;
+
+    const tunTex = tunnelDome(TUNNEL_LOOK).map.image.data;
+    for (const look of ['gate', 'gatehome']) {
+      ridePicture({ renderer: {}, scene: new THREE.Scene(), sun: keyAt([0.04, 0.08, -1]), crossing: look, rim: TUNNEL_LOOK.azure, tier: 'high' });
+      const gateOpts = joined.at(-1).opts;
+      expect(gateOpts.dome.material.map.image.data).toBe(tunTex);
+      expect(gateOpts.dome.material.map.image.data).not.toBe(riftTex);
+    }
   });
 
   it('draws its domes on the inside, as light all round, the heart ahead where the camera looks', () => {

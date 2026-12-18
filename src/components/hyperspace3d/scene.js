@@ -50,12 +50,12 @@ import { beatOf, setJumpBeat } from './beats';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_LOOK } from './tunnel';
 import { isCrossing } from './crossing';
-import { DROP_STOPS, REVERSION, REVERSION_END, dropOutAt } from './reversion';
+import { DROP_STOPS, REVERSION, dropOutAt } from './reversion';
 import { createPace, shows } from './pace';
 import { createKeep } from './keep';
 import { freeWith } from './stages';
 export { warmCrossing } from './crossingTraffic'; // (load.js’s, for a page to warm its crossing’s ships)
-import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureFilter, exposureGain, FLASH_STOPS, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, speedAt, starOf, streaksIn, swirlOn } from './timeline';
+import { HOLD_AT, RIDE, T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, exposureGain, FLASH_STOPS, flashAt, heldProgress, holdFor, holdJump, holdStart, joinFade, jumpHeld, OPAQUE_LEAD, jumpStarted, opaqueAt, progressShown, ride as rideClock, SETTLE_AT, speedAt, starOf, streaksIn, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -190,15 +190,20 @@ void main() {
 }
 `;
 
-// the flash: the exposure blowing out, not a card. Drawn with `expose`, it multiplies what the
-// overlay has drawn by 1 + uFlash (timeline.js's exposureGain), a touch bluer than white, so the
-// streaks and the tunnel burn white first and the dark between them last; the page behind the
-// overlay takes the same light through the canvas's backdrop filter (exposureFilter)
+// the flash: radial exposure burst from the tunnel heart, not a flat card. Drawn with `expose`,
+// it multiplies what the overlay has drawn by 1 + uFlash * shape, a touch bluer than white, so
+// the heart and streaks burn white first while outer walls stay legible.
 const FLASH_FRAG = /* glsl */ `
+uniform vec2 uView;
 uniform float uFlash;
+uniform float uAlpha;
 uniform vec3 uColour;
 void main() {
-  gl_FragColor = vec4(uColour * uFlash, 0.0);
+  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * min(uView.x, uView.y));
+  float r2 = dot(p, p);
+  float shape = exp(-r2 / 0.14) + 0.35 * exp(-r2 / 0.95);
+  float k = uFlash * shape;
+  gl_FragColor = vec4(uAlpha > 0.0 ? min(uColour * k, vec3(1.0)) : uColour * k, min(k * uAlpha, 1.0));
 }
 `;
 
@@ -365,7 +370,7 @@ function makeStage() {
   stars.frustumCulled = false;
   stars.renderOrder = 1;
   const glowU = { uView: { value: view }, uGlow: { value: 0 }, uCore: { value: rgb(look.glowCore) }, uHalo: { value: rgb(look.glowHalo) } };
-  const flashU = { uFlash: { value: 0 }, uColour: { value: rgb(look.flash) } };
+  const flashU = { uView: { value: view }, uFlash: { value: 0 }, uAlpha: { value: 0 }, uColour: { value: rgb(look.flash) } };
   // the tunnel, as any tunnel is handed to the stage (tunnelStage.js): today's blue hyperspace,
   // its walls made ahead fetched as the stage is made and bound when they come (tunnelVolume.js:
   // the tunnel's one program reads them, so nothing links again)
@@ -385,7 +390,8 @@ function makeStage() {
 function resetStage(stage, entry) {
   const { gl, starU, glowU, flashU, tunnelU } = stage;
   for (const o of stage.passes) o.visible = true;
-  for (const u of [starU.uTravel, starU.uLen, starU.uSwirl, starU.uTunnel, glowU.uGlow, flashU.uFlash, tunnelU.uTime, tunnelU.uAmount, tunnelU.uHole]) u.value = 0;
+  for (const u of [starU.uTravel, starU.uLen, starU.uSwirl, starU.uTunnel, glowU.uGlow, flashU.uFlash, flashU.uAlpha, tunnelU.uTime, tunnelU.uAmount, tunnelU.uHole]) u.value = 0;
+  Object.assign(stage.flash.material, expose);
   starU.uFade.value = 1;
   gl.renderer.autoClear = true;
   gl.renderer.debug.onShaderError = null;
@@ -476,7 +482,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
     stop(false);
     onFail?.();
   };
-  const { canvas, gl, scene, view, look, starU, glowU, flashU, tunnelU, hyper, stars, tunnel, glow, flash } = stage;
+  const { canvas, gl, scene, view, look, starU, glowU, flashU, hyper, stars, tunnel, glow, flash } = stage;
   const { renderer } = gl;
   stage.onLost = fail;
   resetStage(stage, entry);
@@ -529,7 +535,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
   // in the one picture (./ridePicture.js): the tunnel's heart its key and its walls the light round
   // the ship, or through a portal the map's star and the portal's light; nothing lit, nothing joined
   const sun = cross?.key ?? ship?.key ?? null;
-  const picture = sun ? ridePicture({ renderer, scene, sun, crossing, rim: cross?.rim, span: cross ? null : 2 }) : null;
+  const picture = sun ? ridePicture({ renderer, scene, sun, crossing, rim: cross?.rim, span: cross ? null : (ship?.span ?? 2) }) : null;
   picture?.cast(scene);
   const focus = new THREE.Vector3();
 
@@ -567,6 +573,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
   if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
     unexpect(); // (the 2D jump plays instead: the page waits on nothing)
+    own?.dispose();
     picture?.dispose();
     ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
     cross?.dispose();
@@ -584,11 +591,11 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
   let travel = 0;
   let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
   let flashedAt = null; // (the tunnel's own time as the flash went over: the streaks give way to the tunnel after it)
+  let hyperSunSet = false;
   let peaked = false;
   let exited = false;
   let done = false;
   let covered = entry;
-  let backdrop = ''; // (the page behind it, exposed with the flash: exposureFilter)
   const cover = {}; // (this jump's say in lib/screenCover.js)
   let letRideGo = null; // (the ride’s own hold on the tunnel, taken as it starts)
   const line = progressLine(lookName);
@@ -641,9 +648,9 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
       fit(); // (the screen passes read the drawing buffer’s size)
     }
 
-    // (into the galaxy, the drop out of hyperspace once the way out begins: reversion.js)
-    // (into the galaxy, the crossing's; the map's own jump drops out the same way: reversion.js's dropOutAt)
-    const rev = cross ? cross.reversion(t) : dropOutAt(t);
+    // (into the galaxy, the crossing's drop out of hyperspace once the way out begins: reversion.js)
+    const rev = cross ? cross.reversion(t) : null;
+    const drop = !cross ? dropOutAt(t) : null;
     const v = (rev ? speedAt(T.tunnel - 1) * rev.len : speedAt(t)) * PACE;
     travel += v * dt;
     swirl = swirlOn(swirl, t, dt); // (not while held: timeline.js)
@@ -655,34 +662,40 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
     starU.uSwirl.value = swirl * look.swirl;
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
-    starU.uFade.value = rev ? rev.points : t > T.tunnel ? dark : join;
-    if (flashedAt === null && t >= T.flash) flashedAt = clock;
+    const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
+    starU.uFade.value = rev ? rev.points : t > T.tunnel ? (1 - ease(out)) * join : join;
+    if (flashedAt === null && t >= SETTLE_AT) flashedAt = clock;
     if (!rev && flashedAt !== null) starU.uFade.value *= streaksIn(clock - flashedAt); // (in the tunnel, its walls go by, not lines: timeline.js)
-    glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
-    if (rev) glowU.uGlow.value = join * rev.cover;
-    // (and the flash as it drops out of hyperspace: over the page by then, which takes it through the backdrop)
-    const flashed = Math.max(flashAt(t), ((rev?.flash ?? 0) * DROP_STOPS) / FLASH_STOPS); // (the drop out's a stop or two)
+    glowU.uGlow.value = rev
+      ? join * rev.cover
+      : join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / 140))) : 0);
+    // radial heart flash on entry and a brief gentle heart pulse as the tunnel opens on exit (no grey wash)
+    const exitFlash = !cross && t >= T.tunnel && t < T.tunnel + 200 ? 0.35 * Math.sin(Math.PI * clamp((t - T.tunnel) / 200)) : 0;
+    const flashed = Math.max(flashAt(t), rev ? ((rev.flash ?? 0) * DROP_STOPS) / FLASH_STOPS : exitFlash);
     flashU.uFlash.value = exposureGain(flashed);
-    const lit = cross && !cross.hyper ? '' : exposureFilter(flashed); // (a portal's own picture has no flash)
-    if (lit !== backdrop) canvas.style.backdropFilter = backdrop = lit;
+    const revFlash = Boolean(rev && rev.flash > 0);
+    flashU.uAlpha.value = revFlash ? 1 : 0;
+    const flashBlend = revFlash ? additive : expose;
+    if (flash.material.blendSrc !== flashBlend.blendSrc) Object.assign(flash.material, flashBlend);
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
     // once there: the tunnel is what's still covering the page)
     clock += dt;
-    const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
-    const amount = clamp((t - (T.jump - 40)) / 140) * (rev ? rev.cover : 1);
+    const rise = cross?.hyper ? 100 : 140;
+    const amount = clamp((t - (T.jump - 40)) / rise) * (rev ? rev.cover : 1);
+    const hole = !rev && out > 0 ? out ** 1.45 * 3.2 * Math.max(1, camera.aspect / 1.78) : 0;
     // (inside a Star Wars gate: the streaks and the glow only once its mouth has the view)
     if (cross?.hyper) {
       const h = cross.hyperAt(t);
       starU.uFade.value *= h;
       glowU.uGlow.value *= h;
     }
-    way.update({ clock, amount, hole: !rev && out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0 });
+    way.update({ clock, amount, hole });
     setJumpBeat(beatOf(t)); // (the page's word for where the jump is: beats.js)
     // (each full-screen pass drawn only while it shows something: pace.js. A crossing’s own picture
     // in their place keeps them hidden throughout; linked before the first frame all the same)
     if (!cross || cross.hyper) {
-      const on = shows({ flash: flashU.uFlash.value, glow: glowU.uGlow.value, streaks: starU.uFade.value, amount: tunnelU.uAmount.value, hole: tunnelU.uHole.value, aspect: camera.aspect });
+      const on = shows({ flash: flashU.uFlash.value, glow: glowU.uGlow.value, streaks: starU.uFade.value, amount: way.uniforms.uAmount?.value ?? amount, hole: way.uniforms.uHole?.value ?? hole, aspect: camera.aspect });
       flash.visible = on.flash;
       glow.visible = on.glow;
       stars.visible = on.streaks;
@@ -690,22 +703,36 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
       if (ownPass) ownPass.visible = on.tunnel;
     }
     // (through a portal, its picture covers what it covers: the canvas under it clear)
-    ship?.update(t, clock, cross ? cross.shipAmount(t) : tunnelU.uAmount.value);
+    ship?.update(t, clock, cross ? cross.shipAmount(t) : amount);
     cross?.update(t, clock); // (after the ship: its fire aims where the ship is this frame)
     // a bolt let through to the shields shakes the view, the ship’s and the rest
-    // (and the map's own jump jolts as it brakes out of hyperspace, as the gate's does)
-    const shook = cross ? cross.shake() : rev ? REVERSION.shake * rev.lurch : 0;
+    // (and an ordinary exit keeps its braking jolt as it drops out of hyperspace)
+    const shook = cross ? cross.shake() : drop ? REVERSION.shake * drop.lurch : 0;
     camera.position.set(shook * 0.035 * Math.sin(clock * 83), shook * 0.03 * Math.sin(clock * 71 + 1), 0);
     ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
-    renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
+    renderer.setClearAlpha(cross || out > 0 ? 0 : entry ? 1 : dark);
     if (picture) {
       if (ship?.holder && !ship.scene) ship.holder.getWorldPosition(focus);
+      if (cross?.hyper && t >= T.jump && !hyperSunSet) {
+        hyperSunSet = true;
+        const tl = way.light(clock, amount);
+        picture.set({ sunDir: new THREE.Vector3(...tl.key.dir) });
+      }
       picture.follow(focus, { value: 0, now });
-      if (!cross && ship?.key) {
+      if (cross?.hyper && t >= T.jump) {
+        const tl = way.light(clock, amount);
+        const base = cross.key?.intensity ?? 1;
+        cross.lightBy?.(tl, base);
+        ship?.lightBy?.(tl, base);
+      } else if (!cross && ship?.key) {
         // (the tunnel's light on it, at the level the picture set the key: tunnelStage.js)
         ship.lightBy?.(way.light(clock, 1), ship.key.intensity);
       }
+    } else if (cross?.hyper && t >= T.jump) {
+      const tl = way.light(clock, amount);
+      cross.lightBy?.(tl, 1);
+      ship?.lightBy?.(tl, 1);
     }
     // (the ship last, over all)
     renderer.render(scene, camera);
@@ -731,7 +758,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
       emerge();
     }
 
-    if (t < (cross ? cross.end : REVERSION_END)) raf = requestAnimationFrame(frame);
+    if (t < (cross ? cross.end : T.end)) raf = requestAnimationFrame(frame);
     else {
       peak();
       done = true;
@@ -759,7 +786,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
   };
   // (`linking` while any of that is in flight: a jump stopped meanwhile frees its own things after it)
   let linking = Promise.all([precompile(renderer, scene, camera), shipReady, sent])
-    .then(() => (crossing ? warmed() : null))
+    .then(() => (crossing || ship ? warmed() : null))
     .catch(() => {})
     .then(() => {
       linking = null;
@@ -772,7 +799,6 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
     raf = 0;
     setScreenCover(cover, false);
     setScreenOpaque(cover, false);
-    canvas.style.backdropFilter = backdrop = '';
     setJumpBeat(null);
     own?.dispose(); // (its pass is the jump's own, freed with the rest below)
     window.removeEventListener('resize', fit);
@@ -784,14 +810,14 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
     // what this jump added: out of the kept scene now, and freed once none
     // of it is still linking (freed under a link in flight, the programs
     // that link went on to make would stay on the kept renderer)
-    const own = ownOf(stage);
-    for (const o of own) scene.remove(o);
+    const added = ownOf(stage);
+    for (const o of added) scene.remove(o);
     // (and the stages of programs freed undrawn with them: stages.js)
     const free = () =>
       freeWith(renderer, () => {
         ship?.dispose(); // (first: its geometries and pictures wrap the map’s, not freed with the rest)
         cross?.dispose(); // (and its traffic’s, the models’)
-        for (const o of own) freeUnder(o);
+        for (const o of added) freeUnder(o);
       });
     if (linking) linking.then(free, free);
     else free();

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../lib/hooks';
 import { use3D } from '../lib/gpu';
-import { T, atPeak, clampStart, darkAt, holdStart, joinFade, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
+import { T, atPeak, clampStart, darkAt, flashAt, holdStart, joinFade, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
 import { jumpFailed, jumpScene, preloadJump } from './hyperspace3d/load';
 import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 import { fitJump, refit } from './jumps/fit';
@@ -258,7 +258,7 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
 
       // Background: darken the page, then the deep blue of the tunnel, then clear.
       ctx.clearRect(0, 0, W, H);
-      const bgAlpha = darkAt(t) * join;
+      const bgAlpha = entry && t < T.tunnel ? 1 : darkAt(t) * join;
       if (entry) uncover();
       ctx.fillStyle = `rgba(3,7,18,${bgAlpha})`;
       ctx.fillRect(0, 0, W, H);
@@ -311,8 +311,8 @@ function Hyperspace2D({ onPeak, onDone, onExit, entry, from = 0 }) {
       ctx.globalCompositeOperation = 'source-over';
 
       // The flash on entry, where the scene behind changes
-      if (t > T.jump - 60 && t < T.flash + 60) {
-        const f = t < T.jump + 40 ? clamp((t - (T.jump - 60)) / 100) : 1 - ease(clamp((t - (T.jump + 40)) / (T.flash + 60 - (T.jump + 40))));
+      const f = flashAt(t);
+      if (f > 0) {
         ctx.fillStyle = `rgba(235,244,255,${0.92 * f})`;
         ctx.fillRect(0, 0, W, H);
       }

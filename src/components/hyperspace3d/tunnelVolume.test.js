@@ -19,22 +19,28 @@ describe('the tunnel’s walls made ahead', () => {
 
   it('reads down the period segment after segment, and wraps', () => {
     const n = 256;
-    expect(segmentOf(0, 4, n)).toMatchObject({ seg: 0, y: 0, next: 0, after: 1 });
-    expect(segmentOf(0.25, 4, n)).toMatchObject({ seg: 1, next: 0 });
+    const center = (row) => (row + 0.5) / (4 * n);
+    expect(segmentOf(center(0), 4, n)).toMatchObject({ seg: 0, y: 0, next: 0, after: 1 });
+    expect(segmentOf(0.25 + center(0), 4, n)).toMatchObject({ seg: 1, y: 0, next: 0 });
+    expect(segmentOf(0, 4, n)).toMatchObject({ seg: 3, y: n - 0.5, next: 0.5, after: 0 });
     expect(segmentOf(0.999, 4, n).seg).toBe(3);
     expect(segmentOf(0.999, 4, n).after).toBe(0); // the period's end runs into its start
-    expect(segmentOf(1.1, 4, n)).toEqual(segmentOf(0.1, 4, n));
+    expect(segmentOf(1.1, 4, n).seg).toBe(segmentOf(0.1, 4, n).seg);
+    expect(segmentOf(1.1, 4, n).y).toBeCloseTo(segmentOf(0.1, 4, n).y, 9);
     expect(segmentOf(-0.1, 4, n).seg).toBe(3);
   });
 
-  it('mixes a segment’s last half-voxel into the next one’s first, and nowhere else', () => {
+  it('mixes a segment’s last row into the next one’s first cleanly across the 1-voxel boundary', () => {
     const n = 256;
-    const at = (row) => segmentOf((row / n) / 4, 4, n); // a row of segment 0
+    const at = (row) => segmentOf((row + 0.5) / (4 * n), 4, n); // voxel coordinate in segment 0
     expect(at(100).next).toBe(0);
-    expect(at(n - 0.5).next).toBeCloseTo(0, 5);
-    expect(at(n - 0.25).next).toBeCloseTo(0.25, 5);
-    // continuous across the join: just past it, segment 1's first row, unmixed
-    expect(segmentOf(0.25 + 1e-6, 4, n)).toMatchObject({ seg: 1, next: 0 });
+    expect(at(n - 1).next).toBeCloseTo(0, 6);
+    expect(at(n - 0.5).next).toBeCloseTo(0.5, 6);
+    expect(at(n - 0.25).next).toBeCloseTo(0.75, 6);
+    // continuous across the join: just past it, segment 1's first voxel centre, unmixed
+    expect(at(n).seg).toBe(1);
+    expect(at(n).y).toBeCloseTo(0, 6);
+    expect(at(n).next).toBe(0);
   });
 
   it('binds a stand-in until the cube is here, so the noise walls draw and nothing waits', () => {
@@ -65,14 +71,16 @@ describe('the near walls’ detail block', () => {
     expect(Math.abs(k * DETAIL.block - 2 * Math.PI * ((BAKE.rhoIn + BAKE.rhoOut) / 2))).toBeLessThanOrEqual(DETAIL.block / 2 + 1e-9);
     expect(volumeUniforms().uDetailMap.value.x).toBe(k);
   });
-  it('is read near the camera only, at two sizes, its mips from the unwrapped angle, and off till it is here', () => {
+  it('is read near the camera only, at two sizes, its mips from the unwrapped angle, and skips empty voxels and segment blends unless needed', () => {
     expect(volumeUniforms().uDetailOn.value).toBe(0);
-    expect(TUNNEL_VOLUME_GLSL).toMatch(/smoothstep\(0\.45, 1\.1, rr\)/);
+    expect(TUNNEL_VOLUME_GLSL).toMatch(/smoothstep\(0\.18, 0\.85, rr\)/);
+    expect(TUNNEL_VOLUME_GLSL).toContain('if (near > 0.01 && s.r > 0.06)');
+    expect(TUNNEL_VOLUME_GLSL).toContain('if (next > 0.001)');
     expect(TUNNEL_VOLUME_GLSL).toContain('textureGrad(uDetail');
     expect(TUNNEL_VOLUME_GLSL).toContain('dAng -= TAU * floor(dAng / TAU + 0.5)');
     expect(DETAIL.wide).toBeGreaterThan(2);
   });
-  it('fetches nothing for it till the block is made and published, and binds it when it comes', async () => {
+  it('fetches nothing for it when not ready, and binds it when ready and published', async () => {
     const asked = [];
     const load = (href, size) => {
       asked.push(href);
@@ -80,10 +88,11 @@ describe('the near walls’ detail block', () => {
     };
     const json = async (href) => (href.includes('detail') ? { mean: 0.5 } : { densityMax: 1, lightMax: 1 });
     const u = volumeUniforms();
-    await loadTunnelVolume(u, { level: 'low', load, json, url: (x) => x }).done;
+    await loadTunnelVolume(u, { level: 'low', load, json, url: (x) => x, detail: { ...DETAIL, ready: false } }).done;
     expect(asked.some((h) => h.includes('detail'))).toBe(false);
+    expect(DETAIL.ready).toBe(true);
     const v = volumeUniforms();
-    await loadTunnelVolume(v, { level: 'low', load, json, url: (x) => x, detail: { ...DETAIL, ready: true } }).done;
+    await loadTunnelVolume(v, { level: 'low', load, json, url: (x) => x }).done;
     expect(v.uDetailOn.value).toBe(1);
     expect(v.uDetailMap.value.z).toBeCloseTo(2, 6);
   });

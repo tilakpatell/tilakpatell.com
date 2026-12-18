@@ -1,5 +1,6 @@
-// The tunnel's cubes, as the site streams them: each tunnel-<n>.png the Houdini
-// bake wrote (scripts/houdini/ships/hyperspace_bake.py) made a lossless WebP
+// The tunnel's cubes, as the site streams them: each tunnel-<n>.png and
+// detail-<n>.png the Houdini bakes wrote (scripts/houdini/ships/hyperspace_bake.py,
+// hyperspace_detail.py) made a lossless WebP
 // (its alpha always 255, so no browser premultiplies a channel), with its
 // scales beside it, into public/hyperspace/ for scripts/assets-upload.mjs to
 // put on the bucket.
@@ -18,11 +19,11 @@ if (!dir || !existsSync(dir)) {
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
-for (const f of readdirSync(dir).filter((f) => /^tunnel-\d+\.png$/.test(f))) {
-  const n = f.match(/\d+/)[0];
-  const webp = join(out, `tunnel-${n}.webp`);
+for (const f of readdirSync(dir).filter((f) => /^(tunnel|detail)-\d+\.png$/.test(f))) {
+  const stem = f.replace(/\.png$/, '');
+  const webp = join(out, `${stem}.webp`);
   // (exact: a lossless WebP that keeps every channel's bytes, near-lossless off)
   await sharp(join(dir, f), { limitInputPixels: false }).webp({ lossless: true, effort: 6, exact: true }).toFile(webp);
-  copyFileSync(join(dir, `tunnel-${n}.json`), join(out, `tunnel-${n}.json`));
+  copyFileSync(join(dir, `${stem}.json`), join(out, `${stem}.json`));
   console.log(`${webp}: ${(statSync(webp).size / 1e6).toFixed(1)} MB`);
 }

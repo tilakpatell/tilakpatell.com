@@ -40,19 +40,19 @@ export const BAKE = Object.freeze({ period: 24, rhoIn: 0.5, rhoOut: 1.2, segment
 // by the device's level: the cube's size and the march's steps out through the shell
 export const LEVELS = Object.freeze({
   low: { size: 128, steps: 8 },
-  mid: { size: 128, steps: 12 },
-  high: { size: 256, steps: 16 },
-  ultra: { size: 256, steps: 24 },
+  mid: { size: 128, steps: 10 },
+  high: { size: 256, steps: 12 },
+  ultra: { size: 256, steps: 16 },
 });
-export const STEPS_MOST = 24;
+export const STEPS_MOST = 16;
 
 // The near walls' detail (scripts/houdini/ships/hyperspace_detail.py): a block of billows and wisps
 // `size` cells a side that tiles every way, read near the camera only (where the cube's cells are
 // hundreds of pixels across at 4K), at two sizes, carried round and down with the walls, eating
 // into the gas's edges. `block` is a block's side in tube radii (about one cell a pixel at the edge
 // of a 4K frame); `wide` how much bigger its second read is, so no repeat shows. Puffs and wisps,
-// never streaks. `ready`: whether the block is made and published (till then nothing is fetched).
-export const DETAIL = Object.freeze({ size: 128, block: 0.06, wide: 4.3, ready: false, url: '/hyperspace/detail-128.webp', meta: '/hyperspace/detail-128.json' });
+// never streaks. `ready`: kept false until detail-128 assets are verified in R2.
+export const DETAIL = Object.freeze({ size: 128, block: 0.06, wide: 4.3, ready: true, url: '/hyperspace/detail-128.webp', meta: '/hyperspace/detail-128.json' });
 
 // whole blocks round the wall at the shell's middle, so the angle's wrap meets itself
 export const detailRound = (rhoMid = (BAKE.rhoIn + BAKE.rhoOut) / 2, block = DETAIL.block) => Math.max(1, Math.round((2 * Math.PI * rhoMid) / block));
@@ -63,12 +63,14 @@ export function volumeOf(level) {
 }
 
 // Where a point a share `d` (0..1) of the way down the period reads: the
-// segment, the row in it (0..size), and the next segment's mix at its end.
+// segment, the row index in it (0..size, voxel centre at y + 0.5), and the
+// next segment's mix across the 1-voxel boundary [size - 1, size].
 export function segmentOf(d, segments, size) {
-  const t = (((d % 1) + 1) % 1) * segments;
+  const shift = d - 0.5 / (segments * size);
+  const t = (((shift % 1) + 1) % 1) * segments;
   const seg = Math.min(segments - 1, Math.floor(t));
-  const y = (t - seg) * size; // voxel rows, 0..size
-  const next = Math.min(1, Math.max(0, y - (size - 0.5))); // past the last row's centre: into the next segment
+  const y = (t - seg) * size; // voxel coordinates, 0..size
+  const next = Math.min(1, Math.max(0, y - (size - 1))); // across the 1-voxel boundary [size - 1, size]: 0 -> 1
   return { seg, y, next, after: (seg + 1) % segments };
 }
 
@@ -111,7 +113,8 @@ export function loadTunnelVolume(u, { level = device().detail, load = loadSliceA
           tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping;
           tex.needsUpdate = true;
           u.uDetail.value = tex;
-          u.uDetailMap.value.z = meta.mean > 0 ? 1 / meta.mean : 1;
+          const mean = meta.mean > 0 ? (meta.mean > 1 && meta.top > 0 ? meta.mean / meta.top : meta.mean) : 1;
+          u.uDetailMap.value.z = mean > 0 ? 1 / mean : 1;
           u.uDetailOn.value = 1;
         })
         .catch(() => {})
@@ -169,29 +172,33 @@ uniform vec4 uDetailMap; // blocks round, blocks a radius, 1 / mean, how much wi
 // the near walls' detail where the ray meets the wall at (ang, depth, rho) (mean 1): the block at two
 // sizes, turning and travelling with the walls; gx and gy are its coordinates' slopes across the
 // pixel (the angle's unwrapped across atan's seam), so its mips never draw a line there
-float detailAt(float ang, float depth, float rho, float time, vec3 gx, vec3 gy) {
+float detailAt(float ang, float depth, float rho, float time, vec3 gx, vec3 gy, float near) {
   vec3 q = vec3((ang + depth * uWind + time * uTurn) / TAU * uDetailMap.x, (depth * 0.8 + time * uFlow * 0.3) * uDetailMap.y, rho * uDetailMap.y);
-  float a = textureGrad(uDetail, q, gx, gy).r;
+  float a = textureGrad(uDetail, q, gx, gy).r * uDetailMap.z;
+  if (near <= 0.15) return a;
   float w = 1.0 / uDetailMap.w;
-  float b = textureGrad(uDetail, q * w + vec3(0.37, 0.61, 0.13), gx * w, gy * w).r;
-  return a * b * uDetailMap.z * uDetailMap.z;
+  float b = textureGrad(uDetail, q * w + vec3(0.37, 0.61, 0.13), gx * w, gy * w).r * uDetailMap.z;
+  return mix(a, a * b, smoothstep(0.15, 0.35, near));
 }
 
 // one read of the cube: u round (wraps), d down the period (0..1 wraps), rho out
 vec3 volAt(float u, float d, float rho) {
   float segs = uVolShell.z;
-  float t = fract(d) * segs;
+  float t = fract(d - 0.5 / (segs * uVolSize)) * segs;
   float seg = min(segs - 1.0, floor(t));
   float y = (t - seg) * uVolSize;
-  float next = clamp(y - (uVolSize - 0.5), 0.0, 1.0);
+  float next = clamp(y - (uVolSize - 1.0), 0.0, 1.0);
   float after = mod(seg + 1.0, segs);
   // out from the axis, held half a voxel inside its own block (no bleed into the next)
   float n = uVolSize / segs;
   float k = clamp((rho - uVolShell.x) / (uVolShell.y - uVolShell.x) * n, 0.5, n - 0.5);
   float half_ = 0.5 / uVolSize;
-  vec3 a = texture(uVol, vec3(u, clamp(y / uVolSize, half_, 1.0 - half_), (seg * n + k) / uVolSize)).rgb;
-  vec3 b = texture(uVol, vec3(u, half_, (after * n + k) / uVolSize)).rgb;
-  return mix(a, b, next);
+  vec3 a = texture(uVol, vec3(u, clamp((y + 0.5) / uVolSize, half_, 1.0 - half_), (seg * n + k) / uVolSize)).rgb;
+  if (next > 0.001) {
+    vec3 b = texture(uVol, vec3(u, half_, (after * n + k) / uVolSize)).rgb;
+    return mix(a, b, next);
+  }
+  return a;
 }
 
 // the walls along a pixel's ray: rgb their light (palette mixed by the gas's
@@ -210,8 +217,8 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
   // offset from the clock), so it reads as the film's grain and never as a woven cloth held still
   vec2 jp = gl_FragCoord.xy + 5.588238 * floor(time * 60.0);
   float jitter = fract(52.9829189 * fract(dot(jp, vec2(0.06711056, 0.00583715))));
-  // the near walls' detail: only toward the frame's edges, where the walls are nearest
-  float near = uDetailOn * smoothstep(0.45, 1.1, rr);
+  // the near walls' detail: widened smoothly so no bright outer ring forms around a dark center
+  float near = uDetailOn * smoothstep(0.18, 0.85, rr);
   vec2 dAng = vec2(dFdx(ang), dFdy(ang));
   dAng -= TAU * floor(dAng / TAU + 0.5);
   vec2 dR = vec2(dFdx(rr), dFdy(rr));
@@ -222,29 +229,31 @@ vec4 tunnelVolume(float ang, float r, float time, vec3 deep, vec3 body, vec3 lit
     float around = (ang + depth * uWind + time * uTurn) / TAU;
     float down = (depth * 0.8 + time * uFlow * 0.3) / uVolShell.w; // (drawn out down the tube, as the films' walls stream)
     vec3 s = volAt(around, down, rho);
-    float fine = 1.0;
-    if (near > 0.001) {
+    float dens = s.r * s.r * uVolTop.x;
+    float light = s.g * s.g * uVolTop.y;
+    if (near > 0.01 && s.r > 0.06) {
       // (depth = 0.5 rho / r: its slope across the pixel is -0.5 rho / r^2 times r's)
       vec2 dD = -0.5 * rho / (rr * rr) * dR;
       vec3 gx = vec3((dAng.x + dD.x * uWind) / TAU * uDetailMap.x, dD.x * 0.8 * uDetailMap.y, 0.0);
       vec3 gy = vec3((dAng.y + dD.y * uWind) / TAU * uDetailMap.x, dD.y * 0.8 * uDetailMap.y, 0.0);
-      fine = mix(1.0, detailAt(ang, depth, rho, time, gx, gy), near);
+      float fine = clamp(detailAt(ang, depth, rho, time, gx, gy, near), 0.25, 2.1);
+      dens *= mix(1.0, fine, near * 0.72);
+      light *= mix(1.0, mix(0.68, 1.24, clamp(fine * 0.5, 0.0, 1.0)), near);
     }
-    float dens = s.r * s.r * uVolTop.x * fine;
-    float light = s.g * s.g * uVolTop.y * fine;
-    // its colour: navy where the gas is unlit, ultramarine through azure to a white-blue as it is
-    // lit, the hot gas lavender; and its light from near-black in the unlit folds to bright in the
-    // lit, as the films' walls run (not one ultramarine all over)
+    // its colour: luminous deep ultramarine billows, dark only in deep occluded folds,
+    // brightest cloud clearly blue with only the heart white
     float l = clamp(light / max(uVolTop.y, 1e-4), 0.0, 1.0);
-    vec3 c = mix(body, lit, smoothstep(0.06, 0.5, l));
-    c = mix(c, pale, smoothstep(0.55, 1.0, l) * 0.8);
-    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.5);
-    float a = 1.0 - exp(-dens * ds * 40.0);
-    acc += T * (c * (0.22 + 2.8 * l * sqrt(l)) + deep * 0.15) * a;
+    vec3 c = mix(deep * 1.4, body, smoothstep(0.02, 0.16, l));
+    c = mix(c, lit, smoothstep(0.14, 0.58, l));
+    c = mix(c, pale, smoothstep(0.62, 1.0, l) * 0.65);
+    c = mix(c, hot, smoothstep(0.55, 0.95, s.b) * 0.42);
+    float a = 1.0 - exp(-dens * ds * 22.0);
+    float lum = 0.28 + 2.15 * pow(l, 0.75);
+    acc += T * (c * lum + deep * 0.22) * a;
     T *= 1.0 - a;
   }
   // a soft shoulder: the brightest gas burns toward white as film does, never clips flat
-  acc = 1.25 * (1.0 - exp(-acc * 0.95));
+  acc = 1.18 * (1.0 - exp(-acc * 0.92));
   return vec4(acc + T * deep, 1.0 - T);
 }
 `;

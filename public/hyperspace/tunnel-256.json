@@ -4,18 +4,18 @@
  "rows": 16,
  "segments": 4,
  "period": 24.0,
+ "metres": {
+  "unit": 100.0,
+  "note": "one tube radius is METRES m (src/components/hyperspace3d/tunnelStage.js's BLUE_SIZE)"
+ },
  "rhoIn": 0.5,
  "rhoOut": 1.2,
- "densityMax": 0.2887703776359558,
- "lightMax": 0.28852641582489014,
- "kappa": 9.0,
- "frames": 60,
+ "densityMax": 0.6713817119598389,
+ "lightMax": 0.4107579290866852,
+ "kappa": 19.956,
+ "frames": 36,
  "voxel": 0.02,
  "seed": 7,
  "houdini": "22.0.508",
- "solver": "Pyro Solver SOP (gpu)",
- "metres": {
-  "unit": 100.0,
-  "note": "one tube radius is 100 m: the clear core 50 m round the ship, the gas 50 to 120 m out, a loop of 2,400 m (src/components/hyperspace3d/tunnelStage.js's BLUE_SIZE)"
- }
+ "solver": "Pyro Solver SOP (gpu)"
 }

@@ -59,15 +59,18 @@ describe('the gate’s drop out of hyperspace', () => {
     expect(from + over).toBeLessThan(REVERSION.end);
   });
 
-  it('hands the ship over under the flash: the ride ship gone by its peak, the lurch settled by then, no ship ever doubled in the clear', () => {
+  it('hands the ship over under the flash after flash peaks, before cover finishes lifting, no ship doubled in the clear', () => {
     const [from, over] = REVERSION.ship;
-    expect(from + over).toBeLessThanOrEqual(PEAK);
-    expect(reversionAt(PEAK).ship).toBe(0);
-    expect(REVERSION.lurch).toBeLessThanOrEqual(PEAK);
-    expect(reversionAt(PEAK).lurch).toBe(0);
+    const [coverFrom, coverOver] = REVERSION.cover;
+    expect(PEAK).toBeLessThanOrEqual(coverFrom); // flash peaks before cover lifts
+    expect(from).toBeGreaterThanOrEqual(coverFrom);
+    expect(from + over).toBeLessThan(coverFrom + coverOver);
+    expect(reversionAt(from + over).ship).toBe(0);
+    expect(REVERSION.lurch).toBeLessThan(coverFrom + coverOver);
+    expect(reversionAt(from + over).lurch).toBe(0);
     // (while the ride ship fades the page’s own is under it, and the flash over the page)
     sweep((ms, r) => {
-      if (r.ship > 0 && r.ship < 1) expect(r.flash, String(ms)).toBeGreaterThan(0.3);
+      if (r.ship > 0 && r.ship < 1) expect(r.flash, String(ms)).toBeGreaterThan(0.75);
     });
   });
 
@@ -91,7 +94,8 @@ describe('the map’s own jump drops out the same way', () => {
     const at = (ms) => dropOutAt(T.tunnel + ms);
     expect(at(0).cover).toBe(1);
     expect(at(REVERSION.snap).len).toBe(0);
-    expect(at(210).flash).toBeGreaterThan(0.9);
+    expect(at(PEAK).flash).toBeGreaterThan(0.99);
+    expect(at(REVERSION.cover[0]).cover).toBe(1);
     expect(at(REVERSION.end).cover).toBe(0);
     expect(at(REVERSION.end).flash).toBe(0);
     expect(REVERSION_END).toBe(T.tunnel + REVERSION.end);

@@ -243,6 +243,8 @@ function Lightspeed() {
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
   const [ride, setRide] = useState(null); // (the ship through a great portal with it: jumps/styles.js’s rideOf)
+  const [tunnel, setTunnel] = useState(null); // (optional tunnel name forwarded to Jump)
+  const [seed, setSeed] = useState(0); // (optional trip seed forwarded to Jump)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
   const [strain, setStrain] = useState(0); // (a black hole's grip it was torn out of, carried on over it: jumps/strain.js)
   const seq = useRef([]);
@@ -278,6 +280,8 @@ function Lightspeed() {
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
       setRide(reduced ? null : rideOf(e?.detail?.ride));
+      setTunnel(!reduced && typeof e?.detail?.tunnel === 'string' && e.detail.tunnel ? e.detail.tunnel : null);
+      setSeed(!reduced && Number.isFinite(e?.detail?.seed) ? e.detail.seed : 0);
       setStrain(reduced ? 0 : strainOf(e?.detail?.strain));
       setQuiet(Boolean(e?.detail?.quiet));
       setOn(Date.now());
@@ -312,7 +316,7 @@ function Lightspeed() {
   return (
     <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
       <Suspense fallback={null}>
-        <Jump sound={!quiet} from={from} ride={ride} onPeak={flash} onExit={exit} onDone={end} />
+        <Jump sound={!quiet} from={from} ride={ride} tunnel={tunnel} seed={seed} onPeak={flash} onExit={exit} onDone={end} />
       </Suspense>
       {strain > 0 && <StrainCover strain={strain} from={from} />}
     </ErrorBoundary>

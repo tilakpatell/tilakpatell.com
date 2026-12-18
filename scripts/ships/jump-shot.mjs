@@ -6,6 +6,7 @@
 //
 //   node scripts/ships/jump-shot.mjs <site url> <out prefix> [--at 1500,2500,3500]
 //     [--level ultra] [--w 3840 --h 2160] [--path universe] [--no-volume]
+//     [--ship falcon] [--fly] [--cockpit falcon]
 //     [--film 3.5 --fps 60 --event tp:hyperspace] [--moments 1000,1300,...] [--times --span 3600]
 //
 // It opens the map itself (`--path`, the hash route `#/universe`: a link
@@ -43,10 +44,11 @@ const arg = (name, fallback) => {
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const flag = (name) => process.argv.includes(`--${name}`);
-const VALUED = ['--at', '--level', '--w', '--h', '--film', '--fps', '--event', '--path', '--moments', '--check', '--span'];
+const VALUED = ['--at', '--level', '--w', '--h', '--film', '--fps', '--event', '--path', '--moments', '--check', '--span', '--ship', '--cockpit'];
+const VEHICLE_KEYS = { falcon: '1', xwing: '2', cruiser: '3', rv: '4', destroyer: '5' };
 const [url, prefix] = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !VALUED.includes(all[i - 1]));
 if (!url || !prefix) {
-  console.error('usage: node scripts/ships/jump-shot.mjs <site url> <out prefix> [--film 3.5] [--level ultra] [--w 3840 --h 2160] [--no-volume]');
+  console.error('usage: node scripts/ships/jump-shot.mjs <site url> <out prefix> [--film 3.5] [--level ultra] [--w 3840 --h 2160] [--no-volume] [--ship falcon] [--fly] [--cockpit falcon]');
   process.exit(2);
 }
 const W = Number(arg('w', 3840));
@@ -56,10 +58,17 @@ const FILM = Number(arg('film', 0));
 const FPS = Number(arg('fps', 60));
 const EVENT = arg('event', 'tp:hyperspace');
 const PATH = arg('path', 'universe').replace(/^[#/]+/, '');
+const SHIP = arg('ship', '');
+const FLY = flag('fly');
+const COCKPIT = arg('cockpit', '');
+if (COCKPIT && !VEHICLE_KEYS[COCKPIT]) {
+  console.error(`unknown --cockpit vehicle "${COCKPIT}" (expected: ${Object.keys(VEHICLE_KEYS).join(', ')})`);
+  process.exit(2);
+}
 const list = (s) => String(s).split(',').filter(Boolean).map(Number);
 const AT = list(arg('at', '1500,2500,3500'));
 const MOMENTS = list(arg('moments', '600,1000,1250,1300,1340,1450,1850,2100,2300,2600'));
-const CHECK = list(arg('check', '1450,1850'));
+const CHECK = list(arg('check', COCKPIT ? '2450,2750' : '1450,1850'));
 
 const fail = (why) => {
   console.error(`jump-shot: FAILED: ${why}`);
@@ -79,6 +88,31 @@ async function tunnelShare(buf) {
   return blue / (info.width * info.height);
 }
 
+async function readFlightShip(page) {
+  return page.evaluate(async () => {
+    const [{ shipState }, { jumpShip }] = await Promise.all([import('/src/lib/shipReady.js'), import('/src/lib/jumpShip.js')]);
+    const s = shipState();
+    const j = jumpShip();
+    return { kind: s?.kind ?? null, whole: Boolean(s?.whole), jumpKind: j?.kind ?? null, hasJump: Boolean(j) };
+  });
+}
+
+async function waitCockpitReady(page, vehicle, timeout = 45000) {
+  await page.waitForFunction(
+    (expected) => {
+      const root = document.querySelector('.cockpit');
+      const canvas = root?.querySelector('canvas');
+      const veil = root?.querySelector('.cockpit-veil');
+      if (!root || !canvas || !veil || !('ready' in root.dataset)) return false;
+      if (root.querySelector(`.cockpit-chip[data-id="${expected}"]`)?.getAttribute('aria-checked') !== 'true') return false;
+      const opacity = Number.parseFloat(window.getComputedStyle(veil).opacity);
+      return Number.isFinite(opacity) && opacity < 0.1;
+    },
+    vehicle,
+    { timeout },
+  );
+}
+
 const base = url.replace(/\/$/, '');
 const target = `${base}/#/${PATH}`;
 const local = join(homedir(), 'AppData/Local/ms-playwright/chromium-1248/chrome-win64/chrome.exe');
@@ -88,12 +122,16 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('console', (m) => m.type() === 'error' && console.error('[page]', m.text()));
   page.on('pageerror', (e) => console.error('[page error]', e.message));
-  if (flag('no-volume')) await page.route(/\/hyperspace\/tunnel-\d+\.(webp|json)/, (r) => r.abort());
+  if (flag('no-volume')) await page.route(/\/hyperspace\/(tunnel|detail)-\d+\.(webp|json)/, (r) => r.abort());
   // (the level; and a visit already seen, so the front door's welcome and its cover stay away)
-  await page.addInitScript((level) => {
-    window.localStorage.setItem('tp-quality', level);
-    window.localStorage.setItem('tp-intro', '1');
-  }, LEVEL);
+  await page.addInitScript(
+    ({ level, ship }) => {
+      window.localStorage.setItem('tp-quality', level);
+      window.localStorage.setItem('tp-intro', '1');
+      if (ship) window.localStorage.setItem('tp-universe-ship', JSON.stringify(ship));
+    },
+    { level: LEVEL, ship: COCKPIT ? '' : SHIP },
+  );
   if (FILM) await page.clock.install();
   await page.goto(target, { waitUntil: 'load', timeout: 180000 });
   // the map, drawing: not the front door's welcome, not its loading bar
@@ -115,15 +153,45 @@ try {
   if (!path.startsWith(`#/${PATH.split('/')[0]}`)) fail(`the page left the map for ${path}`);
   if (await page.evaluate(() => 'covered' in document.documentElement.dataset)) fail('the page is still covered (html[data-covered])');
   console.log(`on the map at ${path}`);
-  await page.evaluate(() => import('/src/components/Hyperspace.jsx')).catch(() => {});
-  // (a quiet moment for the kept stage to be made and its cube fetched, as a visitor's page has)
-  await page.waitForTimeout(8000);
+  if (COCKPIT) {
+    await page.evaluate(() => window.dispatchEvent(new Event('tp:cockpit')));
+    await waitCockpitReady(page, 'falcon');
+    await page.waitForTimeout(3000);
+    if (COCKPIT !== 'falcon') {
+      await page.keyboard.press(VEHICLE_KEYS[COCKPIT]);
+      await waitCockpitReady(page, COCKPIT);
+      await page.waitForTimeout(3000);
+    }
+    console.log(`in cockpit (${COCKPIT})`);
+  } else if (FLY) {
+    let flight = await readFlightShip(page);
+    if (!flight.kind) {
+      await page.keyboard.press('h');
+      const pick = page.locator('.fm-pick-ship').first();
+      await pick.waitFor({ state: 'visible', timeout: 15000 });
+      await pick.click();
+    }
+    for (let waited = 0; waited < 90000; waited += 250) {
+      flight = await readFlightShip(page);
+      if (flight.whole && flight.hasJump) break;
+      await page.waitForTimeout(250);
+    }
+    if (!flight.whole || !flight.hasJump) fail(`the ship never became ready to fly (${JSON.stringify(flight)})`);
+    console.log(`flying ${flight.kind} (jumpShip: ${flight.jumpKind})`);
+    await page.evaluate(() => Promise.all([import('/src/components/Hyperspace.jsx'), import('/src/components/hyperspace3d/load.js').then((m) => m.preloadJump())])).catch(() => {});
+    await page.waitForTimeout(2000);
+  } else {
+    await page.evaluate(() => import('/src/components/Hyperspace.jsx')).catch(() => {});
+    // (a quiet moment for the kept stage to be made and its cube fetched, as a visitor's page has)
+    await page.waitForTimeout(8000);
+  }
+  const triggerJump = () => (COCKPIT ? page.keyboard.press('Space') : page.evaluate((name) => window.dispatchEvent(new Event(name)), EVENT));
   const seen = [];
   if (FILM) {
     const out = `${prefix}.mp4`;
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 3000)); // (ahead of the page's clock by more than a busy machine takes to ask)
-    await page.evaluate((name) => window.dispatchEvent(new Event(name)), EVENT);
+    await triggerJump();
     let owed = 0;
     let at = 0;
     const want = [...MOMENTS];
@@ -170,7 +238,7 @@ try {
     // from the jump's start to --span ms after it (the overlay's whole life and the drop out)
     const SPAN = Number(arg('span', 3600));
     const stamps = await page.evaluate(
-      ([name, span]) =>
+      ([name, span, cockpit]) =>
         new Promise((done) => {
           const at = [];
           const t0 = performance.now();
@@ -180,9 +248,10 @@ try {
             else done(at);
           };
           requestAnimationFrame(tick);
-          window.dispatchEvent(new Event(name));
+          if (cockpit) document.querySelector('.cockpit-go')?.click();
+          else window.dispatchEvent(new Event(name));
         }),
-      [EVENT, SPAN],
+      [EVENT, SPAN, Boolean(COCKPIT)],
     );
     const gaps = stamps.slice(1).map((t, i) => [stamps[i], t - stamps[i]]);
     const ms = gaps.map(([, d]) => d).sort((p, q) => p - q);
@@ -196,7 +265,7 @@ try {
     if (stats.over33) process.exitCode = 4;
   } else {
     const t0 = Date.now();
-    await page.evaluate((name) => window.dispatchEvent(new Event(name)), EVENT);
+    await triggerJump();
     for (const at of AT) {
       const wait = at - (Date.now() - t0);
       if (wait > 0) await page.waitForTimeout(wait);
@@ -215,7 +284,8 @@ try {
   const level = await page.evaluate(() => window.localStorage.getItem('tp-quality'));
   console.log(`on ${gpu}, level ${level}`);
   for (const [want, got, share] of seen) console.log(`tunnel at ${want} ms (frame at ${got}): ${(share * 100).toFixed(0)}% of the frame`);
-  const missing = seen.filter(([, , share]) => share < 0.4);
+  const minShare = COCKPIT ? 0.15 : 0.4;
+  const missing = seen.filter(([, , share]) => share < minShare);
   if (seen.length < (FILM ? CHECK.length : 0) || missing.length) fail(`the tunnel was not on the screen when it should be (${missing.map(([w]) => `${w} ms`).join(', ') || 'never checked'})`);
 } finally {
   await browser.close();

@@ -28,13 +28,12 @@
 //
 // run(canvas, opts) → { pick(id), go(), skip({ out }), look…, stop() }
 //   opts: { vehicle, veil, reduced, onBoarded(id), onReveal, onPeak, onDone,
-//           onFail, onLine(line), onPhase(name), waitOut, made, onCruise(on) }
-//   (made() → whether the universe it comes out in is made: no cruise while
-//   it is, or with no `made` at all)
+//           onFail, onLine(line), onPhase(name), made, shipReady, onCruise(on) }
+//   (made() → whether the universe it comes out in is made; shipReady() →
+//   whether the ship it comes out in is mounted: cruise keeps running in the
+//   tunnel until both are ready, then flashes straight onto the live map)
 //   (onReveal: as the flash starts to rise, for the page underneath to come
-//   on under the white; waitOut() → Promise: what the white holds on at the
-//   peak before it clears, the ship it comes out in whole on the map, a while
-//   at most: Cockpit.jsx's, lib/shipReady)
+//   on under the brief flash handoff)
 // Throws if WebGL can't start; onFail if it's lost or a vehicle won't build.
 
 import * as THREE from 'three';
@@ -322,7 +321,7 @@ export function run(canvas, opts) {
   // eased; `drawn` the gaps between its frames (ms), `was` the cadence
   // before it (cruiseCadence)
   const cruise = { asked: false, on: false, had: false, since: 0, ms: 0, sway: 0, drawn: [], was: 1 };
-  const waiting = () => (cb.made ? !cb.made() : false);
+  const waiting = () => (cb.made ? !cb.made() : false) || (cb.shipReady ? !cb.shipReady() : false);
   function startCruise(now) {
     cruise.on = cruise.had = true;
     cruise.since = now;
@@ -357,8 +356,12 @@ export function run(canvas, opts) {
     const left = Math.max(1, L.plan.end - L.t);
     flashColor.set(v?.flash ?? '#eaf3ff');
     setVeil(`#${flashColor.getHexString()}`, '1');
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left, easing: 'ease-in-out', fill: 'forwards' });
-    canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left * 0.8, easing: 'ease-in-out', fill: 'forwards' });
+    const handoff = Math.min(0.18, 70 / left);
+    veil.animate(
+      [{ opacity: 1 }, { opacity: 0.82, offset: handoff }, { opacity: 0 }],
+      { duration: left, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+    );
+    canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left * 0.72, easing: 'ease-out', fill: 'forwards' });
   };
 
   // ── the frame ──
@@ -464,25 +467,7 @@ export function run(canvas, opts) {
         L.peaked = true;
         launchHold?.();
         launchHold = null;
-        // the white held at its height until the ship it comes out in is
-        // whole on the map (its model mounted, not the stand-in that turned
-        // into it a moment after the white had gone), then cleared as planned
-        const waiting = cb.waitOut?.();
-        if (waiting) {
-          L.hold = true;
-          L.t = L.plan.peak;
-          if (veil && onCompositor) {
-            flashColor.set(v?.flash ?? '#eaf3ff');
-            setVeil(`#${flashColor.getHexString()}`, '1');
-          }
-          Promise.resolve(waiting)
-            .catch(() => {})
-            .then(() => {
-              L.hold = false;
-              clearOut();
-              kick();
-            });
-        } else clearOut();
+        clearOut();
         cb.onPeak?.();
       }
     }
@@ -555,9 +540,11 @@ export function run(canvas, opts) {
       // (more often in a launch, where it's changing): what the cabin
       // reflects and is lit by once its six are in
       const takes = row.takes?.[L.on ? 1 : 0] ?? 0;
-      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= takes)) {
+      const snapBoost = L.on && L.t >= 2100 && L.t <= 2900;
+      const pace = snapBoost ? 3 : takes;
+      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= pace)) {
         if (!live.turning) liveAt = drawn;
-        const got = live.face(outside, inside, rig.getWorldPosition(seat));
+        const got = live.face(outside, inside, rig.getWorldPosition(seat), snapBoost ? 2 : 1);
         if (got) {
           inside.environment = got;
           inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
@@ -618,17 +605,18 @@ export function run(canvas, opts) {
     }
 
     // the black between vehicles, the flash, and the way out
-    fade += (fadeTo - fade) * (1 - Math.exp(-dt * 9));
+    fade += (fadeTo - fade) * (1 - Math.exp(-dt * 18));
     let flash = 0;
     if (L.on) {
       flash = flashAt(L.plan, L.t);
       // (where the compositor can't fade them: clearOut)
-      if (!onCompositor && (ph?.name === 'out' || ph?.name === 'done')) canvas.style.opacity = String(1 - smooth(ph.k * 1.25));
+      if (!onCompositor && (ph?.name === 'out' || ph?.name === 'done')) canvas.style.opacity = String(1 - Math.min(1, ph.k * 1.4));
     }
     if (veil && !(L.peaked && onCompositor)) {
       if (flash > fade && v) {
         flashColor.set(v.flash ?? '#eaf3ff');
-        setVeil(`#${flashColor.getHexString()}`, String(L.peaked ? flash : flash * 0.96));
+        const peakOpacity = L.peaked && L.t - L.plan.peak < 70 ? flash : flash * 0.85;
+        setVeil(`#${flashColor.getHexString()}`, String(peakOpacity));
       } else setVeil('#000', String(fade < 0.002 ? 0 : fade));
     }
 

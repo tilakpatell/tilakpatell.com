@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { joinPicture } from '../../lib/three/picture';
 import { device } from '../../lib/device';
 import { TUNNEL_LOOK } from './tunnel';
+import { sideOf } from './crossing';
 
 // A dome's colours, a direction at a time (down the tunnel is −z, as the
 // camera looks: `a` is the cosine off it), drawn into a picture laid over
@@ -126,7 +127,7 @@ export function wallPass(clock, i = 0, pass = WALL_PASS) {
 const TIER = { low: 'low', mid: 'mid', high: 'high', ultra: 'ultra' };
 
 export function ridePicture({ renderer, scene, sun, crossing = null, rim = null, tier = TIER[device().detail] ?? 'high', span = null }) {
-  const material = crossing ? portalDome(rim ?? [1, 1, 1]) : tunnelDome();
+  const material = crossing && sideOf(crossing) !== 'starwars' ? portalDome(rim ?? [1, 1, 1]) : tunnelDome(TUNNEL_LOOK);
   const at = sun.target?.position ?? new THREE.Vector3();
   const sunDir = sun.position.clone().sub(at).normalize();
   const picture = joinPicture({ renderer, scene, tier, sun, sunDir, dome: { material, drawn: 'picture' }, space: true, span });

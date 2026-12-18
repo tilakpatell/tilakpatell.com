@@ -118,36 +118,44 @@ float shell = smooth(inner, inner + 0.12, rho) * (1 - smooth(1.02, 1.16, rho));
 // big masses with dark gaps between them (the films' walls are lit billows over black)
 float body = smooth(0.48, 0.66, pn(ring, zp, 2.6, 9.0, seed + 7.7) * 0.75 + pn(ring, zp, 7.0, 26.0, seed + 2.2) * 0.25);
 // sourced on the first frame only: the solve shapes what it was given
-f@density = shell * (0.04 + 0.96 * body) * (@Frame < 1.5);
+f@density = shell * body * (@Frame < 1.5);
 // temperature: the hue the shader paints (the odd wisp lavender, hotter)
 f@temperature = shell * smooth(0.45, 0.85, pn(ring, zp, 1.8, 5.0, seed + 13.0)) * (@Frame < 1.5);
 // the swirl: the rings turn faster inside than out (shear rolls them into billows),
 // with a slow wobble round and down so no two rings are the same
-float omega = 1.6 * (1.0 + 0.9 * (1.0 - smooth(0.6, 1.1, rho))) * (1.0 + 0.35 * (pn(ring, zp, 1.2, 3.0, seed + 21.0) - 0.5));
+float omega = 0.32 * (1.0 + 0.9 * (1.0 - smooth(0.6, 1.1, rho))) * (1.0 + 0.35 * (pn(ring, zp, 1.2, 3.0, seed + 21.0) - 0.5));
 vector tang = set(-sin(th), cos(th), 0) * omega * rho;
 // a drift down the tube that varies round it: draws a billow out along it
-float drift = 3.2 * (pn(ring, zp, 2.6, 3.0, seed + 31.0) - 0.5);
+float drift = 4.6 * (pn(ring, zp, 2.6, 3.0, seed + 31.0) - 0.5);
 // and a little in and out, so the walls breathe
 vector radial = set(cos(th), sin(th), 0) * 0.5 * (pn(ring, zp, 3.0, 9.0, seed + 41.0) - 0.5);
 v@v = tang + set(0, 0, drift) + radial;
 """)
 
+# H22 Pyro silently drops 3 scalar Volumes (v.x, v.y, v.z) from a vector Volume SOP:
+# convert sources to VDB and merge v.{x,y,z} into one vector VDB named `v`.
+tovdb_src = geo.createNode("convertvdb", "src_to_vdb")
+tovdb_src.setInput(0, wr)
+tovdb_src.parm("conversion").set("vdb")
+vmerge = geo.createNode("vdbvectormerge", "src_vec_merge")
+vmerge.setInput(0, tovdb_src)
+
 solve = geo.createNode("pyrosolver", "solve")
-solve.setInput(0, wr)
+solve.setInput(0, vmerge)
 solve.parm("divsize").set(args.voxel)
 solve.parm("startframe").set(1)
 solve.parm("enable_buoyancy").set(0)
 solve.parm("srclimitframerange").set(0)
 solve.parm("enable_dissipation").set(1)
-solve.parm("dissipation").set(0.02)
+solve.parm("dissipation").set(0.01)
 solve.parm("enable_disturbance").set(1)
-solve.parm("disturbance").set(0.12)
+solve.parm("disturbance").set(0.20)
 solve.parm("disturbance_refscale").set(0.3)
 solve.parm("disturbance_blocksize").set(0.05)
 solve.parm("disturbance_thresholdfield").set("density")
 solve.parm("enable_turbulence").set(1)
-solve.parm("turbulence").set(0.25)
-solve.parm("turbulence_swirlsize").set(0.4)
+solve.parm("turbulence").set(0.42)
+solve.parm("turbulence_swirlsize").set(0.35)
 solve.parm("turbulence_levels").set(3)
 solve.parm("turbulence_seed").set(args.seed)
 solve.parm("turbulence_usecontrol").set(0)
@@ -178,6 +186,12 @@ for f in range(1, args.frames + 1):
 g = solve.geometry()
 fields = {p.attribValue("name"): p for p in g.prims() if p.type() == hou.primType.Volume or p.type() == hou.primType.VDB}
 say("fields:", sorted(fields))
+if any(p.type() == hou.primType.VDB for p in fields.values()):
+    tovol = geo.createNode("convertvdb", "to_volume")
+    tovol.setInput(0, solve)
+    tovol.parm("conversion").set("volume")
+    g_vol = tovol.geometry()
+    fields = {p.attribValue("name"): p for p in g_vol.prims() if p.type() == hou.primType.Volume}
 if args.vdb:
     keep = geo.createNode("blast", "keep")
     keep.setInput(0, solve)
@@ -262,9 +276,23 @@ T = tube(temp_at)
 # opposite (the sky of the tunnel, a soft ambient through the whole of it)
 dr = (R_OUT - R_IN) / RHO_N
 tau = np.cumsum(D, axis=0) * dr - 0.5 * D * dr
-KAPPA = 9.0
-light = D * (np.exp(-KAPPA * tau) + 0.12)
-say(f"density max {D.max():.3f} mean {D.mean():.4f}; light max {light.max():.3f}")
+# Calibrate KAPPA so inner cloud crests genuinely shadow outer folds (KAPPA * tau ~ 0.5..2.5 across the shell)
+tau_ref = float(np.quantile(tau[-1], 0.85))
+KAPPA = round(2.0 / max(tau_ref, 1e-4), 3)
+tau_opt = KAPPA * tau
+light = D * (np.exp(-tau_opt) + 0.12)
+dq, lq = float(np.quantile(D, 0.999)), float(np.quantile(light, 0.999))
+say(
+    f"density max {D.max():.3f} q999 {dq:.3f} mean {D.mean():.4f}; "
+    f"light max {light.max():.3f} q999 {lq:.3f} mean {light.mean():.4f}; "
+    f"KAPPA {KAPPA:.2f}, tau_opt[-1] q50/75/90/99 = "
+    + "/".join(f"{q:.2f}" for q in np.quantile(tau_opt[-1], [0.5, 0.75, 0.9, 0.99]))
+)
+# Radial profile of density (D) vs lit gas (light) from inner wall to outer wall
+step = max(1, RHO_N // 8)
+for k in range(0, RHO_N, step):
+    dk, lk = float(D[k].mean()), float(light[k].mean())
+    say(f"  rho[{k:2d}]={rhos[k]:.2f}: mean D={dk:.4f}, mean light={lk:.4f}, ratio={lk / max(dk, 1e-6):.3f}")
 
 
 def enc(a, top):
@@ -292,7 +320,8 @@ def write_cube(D, light, T, n):
     """One cube of n: the atlas PNG and its scales (tunnel-<n>.png, tunnel-<n>.json)."""
     rho_n = n // SEGMENTS
     assert D.shape == (rho_n, n * SEGMENTS, n), D.shape
-    dtop, ltop = float(D.max()), float(light.max())
+    dtop = float(np.quantile(D, 0.999)) or 1.0
+    ltop = float(np.quantile(light, 0.999)) or 1.0
     tnorm = T / max(float(T.max()), 1e-6)
     # (rho, z, theta) -> the cube: x = theta, y = z within a segment, z = segment * rho_n + rho
     cube = np.zeros((n, n, n, 4), np.uint8)  # (z, y, x, c)
@@ -318,7 +347,7 @@ def write_cube(D, light, T, n):
     }
     with open(os.path.join(args.out, f"tunnel-{n}.json"), "w") as f:
         json.dump(meta, f, indent=1)
-    say("wrote", f"tunnel-{n}.png", meta)
+    say("wrote", f"tunnel-{n}.png", f"mean R={cube[..., 0].mean() / 255:.3f} G={cube[..., 1].mean() / 255:.3f}", meta)
     return dtop
 
 
