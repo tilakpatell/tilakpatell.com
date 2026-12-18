@@ -35,8 +35,9 @@ function args(argv) {
 async function heights(file, minM, maxM) {
   const meta = await sharp(file, { limitInputPixels: false }).metadata()
   const sixteen = meta.depth === 'ushort'
+  // (extractChannel on a 16-bit PNG hands back 8-bit values in 16-bit words: grey16 keeps all 16 bits)
   const { data, info } = await sharp(file, { limitInputPixels: false })
-    .extractChannel(0)
+    .toColourspace(sixteen ? 'grey16' : 'b-w')
     .raw({ depth: sixteen ? 'ushort' : 'uchar' })
     .toBuffer({ resolveWithObject: true })
   const src = sixteen ? new Uint16Array(data.buffer, data.byteOffset, data.byteLength / 2) : data

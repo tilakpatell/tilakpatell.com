@@ -10,7 +10,7 @@
 
 import * as THREE from 'three'
 import { MeshBasicNodeMaterial, WebGPURenderer } from 'three/webgpu'
-import { cross, dFdx, dFdy, dot, normalWorld, normalize, positionWorld, select, vec4 } from 'three/tsl'
+import { cross, dFdx, dFdy, dot, float, normalWorld, normalize, positionWorld, select, vec4 } from 'three/tsl'
 import { groundMaterial } from '../../../../src/tatooine/materials/ground.js'
 import { loadGroundAssets, loadWearGrids } from '../../../../src/tatooine/materials/groundAssets.js'
 import { gridMasks, loadMaskTexture } from '../../../../src/tatooine/materials/masks.js'
@@ -97,7 +97,8 @@ async function main() {
   // the triangle's own normal, turned to the side the vertex normal faces
   const fn0 = normalize(cross(dFdx(positionWorld), dFdy(positionWorld)))
   const faceNormal = select(dot(fn0, normalWorld).lessThan(0), fn0.negate(), fn0)
-  const ground = groundMaterial({ positionWorld, normalWorld, faceNormal, masks })
+  // straight down from far off, the material is told the ground is 5 m away: the look a walker sees
+  const ground = groundMaterial({ positionWorld, normalWorld, faceNormal, masks, distance: top ? float(5) : undefined })
   let material = ground
   if (view === 'albedo') {
     material = new MeshBasicNodeMaterial()

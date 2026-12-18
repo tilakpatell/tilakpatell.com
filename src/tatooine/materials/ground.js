@@ -318,6 +318,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   // -- 2b. near the eye: Houdini's close-patch tiles, height-blended
   const NL = assets.near
   let nearK = float(0)
+  let nearHeight = float(0.5)
+  let nearSand = null
   if (NL && q.library) {
     const nTiles = NEAR.tiles
       .map((t) => ({ ...t, layer: NL.layers.indexOf(t.set) }))
@@ -329,20 +331,29 @@ export function groundMaterial(ctx = {}, assets = current) {
       const laid = nTiles.map((t, i) => {
         const st0 = NL.stats[t.layer]
         const w = st0.metres
-        const deg = t.turnDeg === 'wind' ? (NL.windDeg ?? NEAR.windDeg) : t.turnDeg
+        const L = int(t.layer)
+        const wind = t.turnDeg === 'wind'
+        const deg = wind ? (NL.windDeg ?? NEAR.windDeg) : t.turnDeg
         const warp = vec2(mx_noise_float(P.div(3.1).add(vec3(17 + i, 0, 5))), mx_noise_float(P.div(3.1).add(vec3(3, 0, 29 + i)))).mul(NEAR.warpM)
         const uv = turn(top.add(warp), deg).div(w).add(vec2(0.37 * i, 0.61 * i))
-        const ch = texture(NL.textures.colorh, uv).depth(int(t.layer))
+        // hex-tiled so the tile never repeats in rows (the brief's no repeat); the sand's ripples keep to the wind
+        const hexed = hexTaps(uv, { seed: 31 + i, rotationDeg: wind ? [-8, 8] : [0, 360], scale: [0.9, 1.1], contrast: 8 })
+        const reads = hexed.map((tp) => vec4(hexRead(NL.textures.colorh, tp, L)))
+        // the hexagons blended by their own heights too: the higher grain wins, the tile keeps its contrast
+        const lifts = hexed.map((tp, k) => tp.w.mul(exp(clamp(reads[k].w.sub(st0.heightMean).div(st0.heightSd), -3, 3).mul(1.2))))
+        const lsum = lifts.reduce((a, b) => a.add(b)).max(1e-6)
+        const taps = hexed.map((tp, k) => ({ ...tp, w: lifts[k].div(lsum) }))
+        const ch = reads.map((r, k) => r.mul(taps[k].w)).reduce((a, b) => a.add(b))
         const h = ch.a.mul(st0.maxM - st0.minM).add(st0.minM)
-        const n = flipGreen(texture(NL.textures.normal, uv).depth(int(t.layer)).xyz)
+        const n = hexNormal(taps, NL.textures.normal, L)
         const c = Math.cos((deg * Math.PI) / 180)
         const s = Math.sin((deg * Math.PI) / 180)
         const nt = vec3(n.x.mul(c).add(n.y.mul(s)), n.y.mul(c).sub(n.x.mul(s)), n.z)
         const mk = clamp(t.masks.map(m).reduce((a, b) => a.add(b)), 0, 1)
         const mf = clamp(mk.add(fine.mul(mk.mul(mk.oneMinus()).mul(4))), 0, 1)
         const score = select(mf.lessThan(0.01), float(-1e3), h.add(mf.sub(0.5).mul(2 * NEAR.liftM)))
-        const rough = texture(NL.textures.arm, uv).depth(int(t.layer)).y
-        return { albedo: ch.rgb, nt, rough, score }
+        const rough = hexSample(taps, NL.textures.arm, L).y
+        return { albedo: ch.rgb, nt, rough, score, a: ch.a, wind }
       })
       const smax = laid.map((l) => l.score).reduce((a, b) => max(a, b))
       const ws = laid.map((l) => exp(clamp(l.score.sub(smax).div(sharp), -60, 0)))
@@ -352,6 +363,8 @@ export function groundMaterial(ctx = {}, assets = current) {
       gcol = mix(gcol, sum((l) => l.albedo), nearK)
       grough = mix(grough, sum((l) => l.rough), nearK)
       gnt = mix(gnt, sum((l) => l.nt), nearK)
+      nearHeight = sum((l) => l.a)
+      nearSand = laid.find((l) => l.wind)?.albedo ?? null
     }
   }
 
@@ -445,11 +458,14 @@ export function groundMaterial(ctx = {}, assets = current) {
   const wear = { ...WEAR, ...assets.wear }
   const flat = rw.oneMinus()
   const drift = m('drift').mul(flat)
-  gcol = mix(gcol, vec3(...recipe.palette.wash_sand_rippled).mul(clamp(mac, 0.6, 1.5)), drift)
+  // drift sand: near the eye Houdini's own rippled sand tile, beyond it the sand's palette at tens of metres
+  const driftFar = vec3(...recipe.palette.wash_sand_rippled).mul(clamp(mac, 0.6, 1.5))
+  gcol = mix(gcol, nearSand ? mix(driftFar, nearSand, nearK) : driftFar, drift)
   let colour = mix(gcol, rock, rw)
   const up = smoothstep(wear.dustNy[0], wear.dustNy[1], ny)
-  // Houdini's close patches carry no dust of their own: near the eye it is half as thick
-  colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(nearK.mul(-0.3).add(0.6)))
+  // near the eye the dust lies in the lows between the stones, not over them (Houdini's close patches carry none)
+  const dustNear = smoothstep(0.65, 0.25, nearHeight).mul(0.4).add(0.08)
+  colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(mix(float(0.6), dustNear, nearK)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.varnishMultiply), m('wearVarnish').mul(rw).mul(0.7)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.streakMultiply), m('streak').mul(rw)))
   // never outside what dry ground and rock measure (notes/colour-check.md, the material check)
