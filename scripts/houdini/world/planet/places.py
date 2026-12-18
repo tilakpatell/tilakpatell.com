@@ -52,10 +52,22 @@ def build(recipe):
         for k, a in recipe["anchors"].items()
     }
     out, done = [], {}
+    # a place may walk from one listed after it: resolve in passes, each place once its parent is known
+    todo = list(recipe["places"])
+    while todo:
+        left = []
+        for p in todo:
+            spec = p.get("at") or p.get("area")
+            if spec.get("fromPlace") and spec["fromPlace"] not in done:
+                left.append(p)
+                continue
+            done[p["id"]] = resolve_centre(spec, recipe, anchors_ll, done)
+        if len(left) == len(todo):
+            raise ValueError("places walk from unknown or circular parents: " + ", ".join(p["id"] for p in left))
+        todo = left
     for p in recipe["places"]:
         spec = p.get("at") or p.get("area")
-        lat, lon = resolve_centre(spec, recipe, anchors_ll, done)
-        done[p["id"]] = (lat, lon)
+        lat, lon = done[p["id"]]
         row = {
             "id": p["id"], "name": p["name"], "lat": round(lat, 5), "lon": round(lon, 5),
             "on": p["on"], "kind": p["kind"], "sources": p["sources"],
