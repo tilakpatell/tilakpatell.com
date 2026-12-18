@@ -44,14 +44,21 @@ def main():
         mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()
         if not mat:
             rows['no material'].append(str(prim.GetPath()))
-        elif 'glass' in mat.GetPrim().GetName().lower():
-            rows['glass (clear, needs no map)'].append(f'{prim.GetPath()} -> {mat.GetPath()}')
         elif prim.GetPath().pathString.startswith('/World/Scale/'):
             rows['the 1.8 m scale figure (grey on purpose, FINISH.md: every shot has one)'].append(str(prim.GetPath()))
         elif not textured(mat, cache):
             rows['flat colour (no image)'].append(f'{prim.GetPath()} -> {mat.GetPath()}')
         else:
             rows['textured'].append(None)
+    # every material under the town: a surface whose base colour is white (1, 1, 1) and fed by nothing
+    for prim in Usd.PrimRange(st.GetPseudoRoot(), Usd.TraverseInstanceProxies()):
+        sh = UsdShade.Shader(prim)
+        if not sh or not prim.IsActive():
+            continue
+        for nm in ('base_color', 'diffuseColor'):
+            i = sh.GetInput(nm)
+            if i and not i.HasConnectedSource() and i.Get() is not None and all(abs(c - 1.0) < 1e-3 for c in i.Get()):
+                rows['white base colour, no texture'].append(str(prim.GetPath()))
     out = {k: (len(v) if k == 'textured' else v) for k, v in rows.items()}
     json.dump(dict(stage=path, meshes=n, **out), open(f'{MASTER}/town/work/material_audit.json', 'w'), indent=1)
     bad = {k: v for k, v in rows.items() if k != 'textured'}

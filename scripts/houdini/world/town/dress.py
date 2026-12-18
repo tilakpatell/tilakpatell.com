@@ -50,17 +50,130 @@ CANOPIES = ['awning_market_01a']
 COOK = ['bbq_canopy_01', 'stalltable_01_awning']
 
 
-def untextured(usd):
-    """whether a kit piece has a material, glass aside, with no image in it"""
+POSTER_DIR = f'{MASTER}/town/scans/tat_posters'      # posters.py: the game's atlas 01, sun-faded, 2K
+DUST = f'{MASTER}/town/scans/tat_stucco/stucco_disp.png'
+
+
+def flat_looks(usd):
+    """a kit piece's materials with no image in them: [(path under its root, 'poster' | 'glass' | None)]"""
     from pxr import Usd, UsdShade
     st = Usd.Stage.Open(usd, load=Usd.Stage.LoadNone)
+    root = st.GetDefaultPrim().GetPath()
+    out = []
     for p in st.Traverse():
-        if not p.IsA(UsdShade.Material) or 'glass' in p.GetName().lower():
+        if not p.IsA(UsdShade.Material):
             continue
         ids = [UsdShade.Shader(q).GetIdAttr().Get() or '' for q in Usd.PrimRange(p) if UsdShade.Shader(q)]
-        if not any('image' in i or i == 'UsdUVTexture' for i in ids):
-            return True
-    return False
+        if any('image' in i or i == 'UsdUVTexture' for i in ids):
+            continue
+        nm = p.GetName().lower()
+        kind = 'glass' if 'glass' in nm else 'poster' if 'poster' in nm and os.path.exists(f'{POSTER_DIR}/posters01_faded_2k.png') else None
+        out.append((p.GetPath().MakeRelativePath(root).pathString, kind))
+    return out
+
+
+def untextured(usd):
+    """whether a kit piece has a flat material this file cannot give a texture (posters and glass it can)"""
+    return any(k is None for _, k in flat_looks(usd))
+
+
+def retexture(prim, looks):
+    """over a placed piece's flat materials: the posters the faded atlas, the glass a dusty glass (both with maps)"""
+    from pxr import Gf, Sdf, UsdShade
+    F = Sdf.ValueTypeNames
+    st = prim.GetStage()
+    for rel, kind in looks:
+        if kind is None:
+            continue
+        mp = prim.GetPath().AppendPath(Sdf.Path(rel))
+        ss = UsdShade.Shader(st.OverridePrim(mp.AppendChild('mtlx_surface')))
+        ps = UsdShade.Shader(st.OverridePrim(mp.AppendChild('preview_surface')))
+        uv = UsdShade.Shader.Define(st, mp.AppendChild('fix_uv'))
+        uv.SetShaderId('ND_geompropvalue_vector2')
+        uv.CreateInput('geomprop', F.String).Set('st')
+
+        def img(name, f, typ, cs, sid):
+            n = UsdShade.Shader.Define(st, mp.AppendChild(name))
+            n.SetShaderId(sid)
+            a = n.CreateInput('file', F.Asset)
+            a.Set(Sdf.AssetPath(f))
+            a.GetAttr().SetColorSpace(cs)
+            n.CreateInput('texcoord', F.Float2).ConnectToSource(uv.ConnectableAPI(), 'out')
+            n.CreateOutput('out', typ)
+            return n
+        if kind == 'poster':
+            c = img('fix_albedo', f'{POSTER_DIR}/posters01_faded_2k.png', F.Color3f, 'srgb_texture', 'ND_image_color3')
+            a4 = img('fix_rgba', f'{POSTER_DIR}/posters01_faded_2k.png', F.Float4, 'raw', 'ND_image_vector4')
+            sep = UsdShade.Shader.Define(st, mp.AppendChild('fix_alpha'))
+            sep.SetShaderId('ND_separate4_vector4')
+            sep.CreateInput('in', F.Float4).ConnectToSource(a4.ConnectableAPI(), 'out')
+            sep.CreateOutput('outw', F.Float)
+            op = UsdShade.Shader.Define(st, mp.AppendChild('fix_opacity'))
+            op.SetShaderId('ND_convert_float_color3')
+            op.CreateInput('in', F.Float).ConnectToSource(sep.ConnectableAPI(), 'outw')
+            op.CreateOutput('out', F.Color3f)
+            nm = img('fix_normal', f'{POSTER_DIR}/posters01_nor_2k.png', F.Vector3f, 'raw', 'ND_image_vector3')
+            nn = UsdShade.Shader.Define(st, mp.AppendChild('fix_normalmap'))
+            nn.SetShaderId('ND_normalmap')
+            nn.CreateInput('in', F.Float3).ConnectToSource(nm.ConnectableAPI(), 'out')
+            nn.CreateOutput('out', F.Vector3f)
+            ss.CreateInput('base_color', F.Color3f).ConnectToSource(c.ConnectableAPI(), 'out')
+            ss.CreateInput('opacity', F.Color3f).ConnectToSource(op.ConnectableAPI(), 'out')
+            ss.CreateInput('normal', F.Float3).ConnectToSource(nn.ConnectableAPI(), 'out')
+            ss.CreateInput('specular_roughness', F.Float).Set(0.85)          # matte paper
+            ss.CreateInput('specular', F.Float).Set(0.3)
+            ss.CreateInput('metalness', F.Float).Set(0.0)
+            pt = UsdShade.Shader.Define(st, mp.AppendChild('fix_pv'))
+            pt.CreateIdAttr('UsdUVTexture')
+            pt.CreateInput('file', F.Asset).Set(Sdf.AssetPath(f'{POSTER_DIR}/posters01_faded_2k.png'))
+            pt.CreateInput('sourceColorSpace', F.Token).Set('sRGB')
+            pr = UsdShade.Shader.Define(st, mp.AppendChild('fix_pv_uv'))
+            pr.CreateIdAttr('UsdPrimvarReader_float2')
+            pr.CreateInput('varname', F.Token).Set('st')
+            pt.CreateInput('st', F.Float2).ConnectToSource(pr.ConnectableAPI(), 'result')
+            ps.CreateInput('diffuseColor', F.Color3f).ConnectToSource(pt.ConnectableAPI(), 'rgb')
+            ps.CreateInput('opacity', F.Float).ConnectToSource(pt.ConnectableAPI(), 'a')
+            ps.CreateInput('opacityThreshold', F.Float).Set(0.5)
+        else:
+            # dusty glass: clear where wiped, a film of the street's dust elsewhere (the stucco height as its mask)
+            d = img('fix_dust', DUST, F.Float, 'raw', 'ND_image_float')
+            dm = UsdShade.Shader.Define(st, mp.AppendChild('fix_dustmix'))
+            dm.SetShaderId('ND_smoothstep_float')
+            dm.CreateInput('in', F.Float).ConnectToSource(d.ConnectableAPI(), 'out')
+            dm.CreateInput('low', F.Float).Set(0.4)
+            dm.CreateInput('high', F.Float).Set(0.65)
+            dm.CreateOutput('out', F.Float)
+            inv = UsdShade.Shader.Define(st, mp.AppendChild('fix_clear'))
+            inv.SetShaderId('ND_subtract_float')
+            inv.CreateInput('in1', F.Float).Set(0.85)
+            inv.CreateInput('in2', F.Float).ConnectToSource(dm.ConnectableAPI(), 'out')
+            inv.CreateOutput('out', F.Float)
+            rough = UsdShade.Shader.Define(st, mp.AppendChild('fix_rough'))
+            rough.SetShaderId('ND_mix_float')
+            rough.CreateInput('bg', F.Float).Set(0.06)
+            rough.CreateInput('fg', F.Float).Set(0.55)
+            rough.CreateInput('mix', F.Float).ConnectToSource(dm.ConnectableAPI(), 'out')
+            rough.CreateOutput('out', F.Float)
+            ss.CreateInput('base_color', F.Color3f).Set(Gf.Vec3f(0.38, 0.32, 0.24))   # the dust's colour (street sand)
+            ss.CreateInput('base', F.Float).ConnectToSource(dm.ConnectableAPI(), 'out')
+            ss.CreateInput('transmission', F.Float).ConnectToSource(inv.ConnectableAPI(), 'out')
+            ss.CreateInput('transmission_color', F.Color3f).Set(Gf.Vec3f(0.86, 0.84, 0.78))
+            ss.CreateInput('specular', F.Float).Set(1.0)
+            ss.CreateInput('specular_IOR', F.Float).Set(1.52)
+            ss.CreateInput('specular_roughness', F.Float).ConnectToSource(rough.ConnectableAPI(), 'out')
+            ss.CreateInput('metalness', F.Float).Set(0.0)
+            pt = UsdShade.Shader.Define(st, mp.AppendChild('fix_pv'))
+            pt.CreateIdAttr('UsdUVTexture')
+            pt.CreateInput('file', F.Asset).Set(Sdf.AssetPath(DUST))
+            pt.CreateInput('sourceColorSpace', F.Token).Set('raw')
+            pt.CreateInput('scale', F.Float4).Set(Gf.Vec4f(0.38, 0.32, 0.24, 1))
+            pr = UsdShade.Shader.Define(st, mp.AppendChild('fix_pv_uv'))
+            pr.CreateIdAttr('UsdPrimvarReader_float2')
+            pr.CreateInput('varname', F.Token).Set('st')
+            pt.CreateInput('st', F.Float2).ConnectToSource(pr.ConnectableAPI(), 'result')
+            ps.CreateInput('diffuseColor', F.Color3f).ConnectToSource(pt.ConnectableAPI(), 'rgb')
+            ps.CreateInput('opacity', F.Float).Set(0.35)
+            ps.CreateInput('roughness', F.Float).Set(0.3)
 
 
 def load():
@@ -72,10 +185,11 @@ def load():
         return None
     out = {}
     for n, r in meta['pieces'].items():
-        if untextured(f'{KIT}/{v}/{r["usd"]}'):
-            continue                     # a flat white piece (its map is not in the bucket) is a tell: left out
+        looks = flat_looks(f'{KIT}/{v}/{r["usd"]}')
+        if any(k is None for _, k in looks):
+            continue                     # a flat piece this file cannot texture is a tell: left out
         lo, hi = r['bounds_min_max_m']
-        out[n] = dict(ptr=f'{KIT}/{v}/{r["usd"]}', lo=lo, hi=hi, role=r['role'])
+        out[n] = dict(ptr=f'{KIT}/{v}/{r["usd"]}', lo=lo, hi=hi, role=r['role'], looks=looks)
     return out
 
 
@@ -109,7 +223,9 @@ class Dresser:
         return False
 
     def put(self, what, n, x, y, z, yaw, scale=1.0):
-        self.W.ref('dress', self.kit[n]['ptr'], x, y, z, yaw, scale)
+        prim = self.W.ref('dress', self.kit[n]['ptr'], x, y, z, yaw, scale)
+        if self.kit[n].get('looks'):
+            retexture(prim, self.kit[n]['looks'])
         self.count(what)
 
     def radius(self, n):
