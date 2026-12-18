@@ -302,8 +302,10 @@ def load_raw(path):
         return rgb, alpha, pz
 
 
-def read_stage(path, camera_path, frame_number, sun_info, relight):
-    stage = Usd.Stage.Open(str(path), Usd.Stage.LoadNone)
+def read_stage(path, camera_path, frame_number, sun_info, relight, *, stage=None):
+    metadata_only = stage is not None
+    if stage is None:
+        stage = Usd.Stage.Open(str(path), Usd.Stage.LoadNone)
     if UsdGeom.GetStageMetersPerUnit(stage) != 1.0 or UsdGeom.GetStageUpAxis(stage) != "Y":
         raise ValueError("Expected W001 metre/Y-up chart")
     t = Usd.TimeCode(frame_number)
@@ -320,7 +322,8 @@ def read_stage(path, camera_path, frame_number, sun_info, relight):
     eye = matrix[3, :3] - CENTER
     aperture = np.array([camera.GetHorizontalApertureAttr().Get(t),
                          camera.GetVerticalApertureAttr().Get(t)]) / (2 * camera.GetFocalLengthAttr().Get(t))
-    prims = [p for p in stage.Traverse() if p.HasAPI(UsdLux.LightAPI)]
+    traversal = stage.Traverse(Usd.PrimIsActive & Usd.PrimIsDefined & ~Usd.PrimIsAbstract) if metadata_only else stage.Traverse()
+    prims = [p for p in traversal if p.HasAPI(UsdLux.LightAPI)]
     if {str(p.GetPath()) for p in prims} != {"/World/Sky/TatooI", "/World/Sky/TatooII"}:
         raise ValueError("Expected only the two Scene distant lights, with no active dome")
     if relight:

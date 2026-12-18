@@ -104,6 +104,8 @@ The W4 matched mode validates the World draw receipts, the exact globe and six o
 
 Run `test_compose_orbit_air.py` for extinction, eclipse and terrain transfer, and `test_orbit_intersections.py` for ray and coverage checks. The 3840×2160 W4 plate completed in 56.5 seconds on eight CPU threads with 1.55 GiB peak working set. The master handoffs at `renders/2026-12-18-fx-W001/air-v001` and `air-v002` record the original diagnostics and the W4 comparison. W4 also saves a matched direct-only PNG before view extinction and in-scatter. The full-air W4 comparison failed visual review. The passage to lower cameras remains open.
 
+`profile_w5_orbit.py` measures the W5 frame 1 orbital plate in sparse rows. Run it under the approved monitored cap with `--w5 <r003/orbit-r001> --suns <sky/v004/morning/suns.json> --response <Scene judging/camera.py> --out <new.json>`. It checks the exact stage and Scene inputs, reads the ZIP chunks for the requested pixels, and traces their centre rays to a reference sphere with relief bounds from the globe audit. The receipt keeps axial `Pz` and alpha alongside those analytic endpoints. It reports extinction at 550 nm by species, three monochromatic extinction probes, 19-wavelength in-scatter in linear Rec.709 cd/m² by altitude, and the separate display responses. Finite-disc eclipse is certified conservatively while transport uses the sun centres. `test_profile_w5_orbit.py` checks multipart samples and duplicate pixels, eclipse geometry, and the density integrals. The W5 measurements are in the master `renders/2026-12-18-fx-W001/air-v003/w5-radial-v002.json`.
+
 ## How it is checked
 
 - **Against measured skies.** `test_atmosphere.py`, our own sun, dust 0.1, sun at 60°:
