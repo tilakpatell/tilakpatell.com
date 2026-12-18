@@ -114,7 +114,7 @@ import causes  # noqa: E402
 import cube  # noqa: E402
 import noise  # noqa: E402
 import places  # noqa: E402
-from backdrop import GROUND, SWATCH, Chart, bilinear  # noqa: E402
+from backdrop import GROUND, SWATCH, Chart, bilinear, carry  # noqa: E402
 
 T0 = time.time()
 HERE = Path(__file__).resolve().parent
@@ -275,14 +275,96 @@ def chott_floor_at(dirs, mp, recipe):
     return grid_field(dirs, mp.H.shape[1], pad, fn)
 
 
+_REGION_CTX = {}
+
+
+def region_context(recipe, mp):
+    """The region (land/region, 4 m, built by the land lane) as the levels' coarse context round it: on a grid of
+    cellM metres in the region's chart, the region's heights averaged over lowpassM (the map's own cell) less the
+    map's, inside the region; outside, each edge cell's difference carried out and faded to nothing over blendM
+    (backdrop.carry). Added to the map's heights, the planet rises or falls to the region before it reaches it,
+    so the region set in at its edge (publish_v003, 3 km) meets ground at its own level. Map v002 does not hold
+    the region: at its north edge the region stands at 462 m and the map at -161 m. None if the recipe has no
+    areas.levels.regionContext. Returns (centre, east, north, x0, n0, cell, grid) with grid[row, col] at chart
+    (x0 + col cell, n0 + row cell), row 0 south."""
+    rc = recipe["areas"]["levels"].get("regionContext")
+    if not rc:
+        return None
+    key = (json.dumps(rc, sort_keys=True), str(mp.dir))
+    if key in _REGION_CTX:
+        return _REGION_CTX[key]
+    d = MASTER / rc["region"]
+    meta = json.loads((d / "meta.json").read_text())
+    w, t, ch = meta["window"], meta["tiles"], meta["chart"]
+    G, rcell, core = float(rc["cellM"]), float(meta["cell"]), float(t["core"])
+    per, b = int(round(core / G)), int(round(G / rcell))
+    nx, nz = t["nx"], t["nz"]
+    reg = np.zeros((nz * per, nx * per))
+    for i in range(nx):
+        for k in range(nz):
+            a = np.load(d / "tiles" / f"t_{i}_{k}" / "height.npy", mmap_mode="r")      # row 0 the tile's north edge
+            a = np.asarray(a[:per * b, :per * b], np.float64).reshape(per, b, per, b).mean(axis=(1, 3))[::-1]
+            reg[k * per:(k + 1) * per, i * per:(i + 1) * per] = a
+    reg = ndimage.uniform_filter(reg, int(round(rc["lowpassM"] / G)), mode="nearest")
+    P = int(math.ceil(rc["blendM"] / G)) + 3
+    H, W = reg.shape[0] + 2 * P, reg.shape[1] + 2 * P
+    # block centres: a tile's samples run from its west and north edges, so a block of b samples is centred
+    # (b - 1)/2 cells in from its west side and from its north side (248 m and 252 m from its west and south sides)
+    gx0 = w["x0"] + (b - 1) / 2 * rcell - P * G
+    gn0 = w["z0"] + G - (b - 1) / 2 * rcell - P * G
+    R = recipe["body"]["radiusKm"] * 1000.0
+    c = cube.dir_of_latlon(ch["anchorLatDeg"], ch["anchorLonDeg"])
+    e, n = cube.east_north(c[None, :])
+    e, n = e[0], n[0]
+    X, Z = np.meshgrid(gx0 + np.arange(W) * G, gn0 + np.arange(H) * G)
+    r = np.hypot(X, Z)
+    th = r / R
+    kk = np.where(r > 0, np.sin(th) / np.maximum(r, 1e-9), 1.0 / R)
+    dirs = c * np.cos(th)[..., None] + (X * kk)[..., None] * e + (Z * kk)[..., None] * n
+    mh = cubic_face(mp.H, dirs)
+    inside = np.zeros((H, W), bool)
+    inside[P:P + reg.shape[0], P:P + reg.shape[1]] = True
+    delta = np.zeros((H, W))
+    delta[inside] = (reg - mh[inside].reshape(reg.shape)).ravel()
+    edge = inside & ~ndimage.binary_erosion(inside, border_value=1)
+    carried, _ = carry(edge, np.where(edge, delta, 0.0), rc["blendM"] / G)
+    grid = np.where(inside, delta, carried)
+    _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid)
+    log(f"region context: {rc['region']}, {W} x {H} at {G:.0f} m, region less map {np.percentile(delta[inside], [5, 50, 95]).round(1)} m")
+    return out
+
+
+def region_delta(dirs, recipe, mp):
+    """region_context's difference at dirs (0 far from the region)."""
+    ctx = region_context(recipe, mp)
+    if ctx is None:
+        return 0.0
+    c, e, n, gx0, gn0, G, grid = ctx
+    R = recipe["body"]["radiusKm"] * 1000.0
+    cs = np.clip(dirs @ c, -1, 1)
+    th = np.arccos(cs)
+    tv = dirs - cs[..., None] * c
+    tl = np.maximum(np.linalg.norm(tv, axis=-1), 1e-15)
+    fx = ((th * R * (tv @ e) / tl) - gx0) / G
+    fy = ((th * R * (tv @ n) / tl) - gn0) / G
+    H, W = grid.shape
+    ok = (fx >= 0) & (fx <= W - 1) & (fy >= 0) & (fy <= H - 1) & (cs > 0)
+    out = np.zeros(dirs.shape[:-1])
+    if ok.any():
+        out[ok] = bilinear(grid, fy[ok], fx[ok])
+    return out
+
+
 def parent_at(dirs, mp, recipe, areas=None):
-    """The 2 km map at dirs: heights (cubic), masks, the beds' level, the relief (ranges) and the pans' floor."""
+    """The 2 km map at dirs: heights (cubic), masks, the beds' level, the relief (ranges) and the pans' floor; the
+    heights (and the beds' level and the pans' floor with them) moved to the region round it (region_context)."""
     _, m = sample_map(mp.H, mp.M, dirs)
     shape = dirs.shape[:-1]
     live = lambda k: areas is None or float(areas[..., k].max()) > 1e-3  # noqa: E731
-    return dict(height=cubic_face(mp.H, dirs), masks=m, wind_step=mp.wind_step, smooth=rock_smooth_at(dirs, mp, recipe),
-                relief=relief_at(dirs, mp, recipe) if live(RANGES) else np.full(shape, 1000.0),
-                chott_floor=chott_floor_at(dirs, mp, recipe) if live(CHOTT) else np.full(shape, -1e4))
+    dz = region_delta(dirs, recipe, mp)
+    cf = chott_floor_at(dirs, mp, recipe) + dz if live(CHOTT) else np.full(shape, -1e4)
+    return dict(height=cubic_face(mp.H, dirs) + dz, masks=m, wind_step=mp.wind_step, smooth=rock_smooth_at(dirs, mp, recipe) + dz,
+                relief=relief_at(dirs, mp, recipe) if live(RANGES) else np.full(shape, 1000.0), chott_floor=cf)
 
 
 # ------------------------------------------------------------------------------------------- the areas

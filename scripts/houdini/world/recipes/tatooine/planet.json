@@ -1467,6 +1467,13 @@
           "blend": 8
         }
       },
+      "regionContext": {
+        "why": "map v002 does not hold the region (462 m against -161 m at its north edge): the levels stand on the map moved to the region, its 2 km means inside and the edge difference carried out and faded over 30 km (as backdrop does), so the region set in at 3 km meets ground at its own level",
+        "region": "land/region/v002",
+        "cellM": 500,
+        "lowpassM": 2000,
+        "blendM": 30000
+      },
       "marginCells": 48
     },
     "column": {
