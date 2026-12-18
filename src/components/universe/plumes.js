@@ -48,7 +48,13 @@ export function createPlumes({ parent, max = 64, steps = 18 }) {
     const air = bakeOf(kind, 'air');
     Promise.all([vacuum && loadPlumeBake(vacuum, { load: fetched }), air && loadPlumeBake(air, { load: fetched })])
       .then(([v, a]) => {
-        if (k.state === 'gone') return;
+        if (k.state === 'gone') {
+          for (const b of new Set([v, a])) {
+            b?.mean?.dispose?.();
+            b?.detail?.dispose?.();
+          }
+          return;
+        }
         const box = plumeBox(v?.meta, a?.meta);
         const geo = new THREE.BoxGeometry(2 * box.width, 2 * box.width, box.length).translate(0, 0, box.length / 2);
         const thrust = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -127,7 +133,7 @@ export function createPlumes({ parent, max = 64, steps = 18 }) {
         if (!k.mesh) continue;
         k.mesh.removeFromParent();
         k.mesh.geometry.dispose();
-        for (const u of ['uMeanV', 'uMeanA', 'uDetailV', 'uDetailA']) k.mesh.material.uniforms[u].value?.dispose?.();
+        for (const tex of new Set(['uMeanV', 'uMeanA', 'uDetailV', 'uDetailA'].map((u) => k.mesh.material.uniforms[u].value))) tex?.dispose?.();
         k.mesh.material.dispose();
         k.mesh.dispose();
       }

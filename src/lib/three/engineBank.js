@@ -294,14 +294,11 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
           if (t) {
             // (taught for another mesh that sits elsewhere in the model, or is not instanced as this is: a copy for this one)
             if (t.uniforms !== uniforms || (t.parts === parts && near(t.frame.uBankFromModel.value, from))) return m;
-            const kept = (shared[`${m.uuid}|${parts}|${from.elements.map((v) => v.toFixed(4)).join()}`] ??= m.clone());
-            if (taughtNozzles(kept)) return kept;
-            kept.onBeforeCompile = t.before ?? THREE.Material.prototype.onBeforeCompile;
-            kept.customProgramCacheKey = t.key ?? THREE.Material.prototype.customProgramCacheKey;
-            for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m.userData))) if (!d.enumerable && k !== 'engineBank') Object.defineProperty(kept.userData, k, d);
-            m = kept;
+            const sk = `${m.uuid}|${parts}|${from.elements.map((v) => v.toFixed(4)).join()}`;
+            if (shared[sk] && taughtNozzles(shared[sk])) return shared[sk];
+            m = shared[sk] ??= twinOf(m);
           }
-          const frame = { uBankFromModel: { value: from.clone() }, uBankToModel: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(from).invert()) } };
+          const frame = frameOf(from);
           if (teachNozzles(m, uniforms, nozzles.length, frame, { parts })) {
             m.onBeforeRender = stepBank;
             taught++;
