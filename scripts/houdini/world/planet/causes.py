@@ -216,7 +216,8 @@ def winds(d, east, north, lat, g, belts, steer):
 
 @njit(cache=True, parallel=True)
 def route_weights(w, e, nbr, power):
-    """How a cell's blown sand splits among its neighbours: by how well each lies downwind."""
+    """How a cell's blown sand splits among its neighbours: by how well each lies downwind. A neighbour listed in
+    two slots (two steps landing in one cell across a cube edge) takes its share once."""
     n = w.shape[0]
     out = np.zeros((n, 8), dtype=np.float32)
     for c in prange(n):
@@ -225,7 +226,14 @@ def route_weights(w, e, nbr, power):
             continue
         s = 0.0
         for k in range(8):
-            if nbr[c, k] < 0:
+            m = nbr[c, k]
+            if m < 0:
+                continue
+            dup = False
+            for j in range(k):
+                if nbr[c, j] == m:
+                    dup = True
+            if dup:
                 continue
             dd = (w[c, 0] * e[c, k, 0] + w[c, 1] * e[c, k, 1] + w[c, 2] * e[c, k, 2]) / wl
             if dd > 0:
@@ -256,12 +264,9 @@ def reverse_slots(nbr):
 
 
 @njit(cache=True, parallel=True)
-def sand_step(B, Q, cap, wts, nbr, rev, rate):
-    """One hop of the blown sand. Q is what arrives in each cell this hop. Where it is more than the wind
-    there can carry, the rest settles on the bed; where it is less, the wind lifts bed sand up to it.
-    Then what is carried moves on to the downwind neighbours. Sand is conserved."""
+def _settle(B, Q, cap, rate):
+    """What each cell carries on after this hop's settling or lifting (B changed in place)."""
     n = B.shape[0]
-    out = np.empty_like(Q)
     carry = np.empty_like(Q)
     for c in prange(n):
         q = Q[c]
@@ -274,24 +279,41 @@ def sand_step(B, Q, cap, wts, nbr, rev, rate):
             B[c] -= lift
             q += lift
         carry[c] = q
-    for c in prange(n):
-        s = 0.0
-        for k in range(8):
-            m = nbr[c, k]
-            if m < 0:
-                continue
-            q = rev[c, k]
-            if q >= 0:
-                s += carry[m] * wts[m, q]
-        out[c] = s
-    # a cell with no downwind neighbour (a calm) keeps what it carried, on its bed
-    for c in prange(n):
+    return carry
+
+
+@njit(cache=True)
+def _push(B, carry, wts, nbr):
+    n = B.shape[0]
+    out = np.zeros_like(carry)
+    for c in range(n):
         t = 0.0
         for k in range(8):
             t += wts[c, k]
         if t == 0.0:
+            # a cell with no downwind neighbour (a calm) keeps what it carried, on its bed
             B[c] += carry[c]
+            continue
+        for k in range(8):
+            if wts[c, k] > 0.0:
+                out[nbr[c, k]] += carry[c] * wts[c, k]
     return out
+
+
+def sand_step(B, Q, cap, wts, nbr, rate):
+    """One hop of the blown sand. Q is what arrives in each cell this hop. Where it is more than the wind
+    there can carry, the rest settles on the bed; where it is less, the wind lifts bed sand up to it.
+    Then what is carried is pushed to the downwind neighbours by the cell's own weights. Sand is conserved
+    exactly, across cube edges too: pulled through each neighbour's slot back (reverse_slots), a neighbour
+    listed twice across an edge was counted twice and one that did not list its sender lost its sand, which
+    piled sand along the edges that run with the wind (18 Dec: 7.7 times the interior on an equatorial edge
+    row under a uniform wind)."""
+    return _push(B, _settle(B, Q, cap, rate), wts, nbr)
+
+
+def sand_total(B, Q):
+    """The sand in the system, on beds and carried (for the conservation check)."""
+    return float(np.sum(B, dtype=np.float64) + np.sum(Q, dtype=np.float64))
 
 
 def coarse(x, N, f):

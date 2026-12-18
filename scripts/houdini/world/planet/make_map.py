@@ -269,7 +269,6 @@ def main():
     lowness = np.clip((causes.smooth_km(h, N, cell_km, Sd["basinKm"], nbr) - h) / Sd["basinM"], 0, 1)
     supply = (sea * Sd["fromSeaFloor"] + (np.log10(np.maximum(A, 1)) > Sd["riverLog10"]) * Sd["fromRivers"]).astype(np.float32)
     supply = causes.smooth(supply, nbr, 2) * (1 - salt)
-    rev = causes.reverse_slots(nbr)
     wts = [causes.route_weights(w, e, nbr, Sd["spread"]) for w in seasons]
     speed = [np.linalg.norm(w, axis=1) for w in seasons]
     cap = [(Sd["capacity"] * np.maximum(s - Sd["thresholdMS"], 0) ** 3 * (1 - Sd["trap"] * lowness)).astype(np.float32) for s in speed]
@@ -278,7 +277,7 @@ def main():
     hops = int(Sd["travelKm"] / cell_km)
     for it in range(hops):
         sidx = (it // Sd["hopsASeason"]) % 2
-        Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, rev, np.float32(Sd["rate"]))
+        Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, np.float32(Sd["rate"]))
     B += Q
     sand_m = (B / max(supply.mean(), 1e-9) * Sd["meanDepthM"]).astype(np.float32)
     # a known fault: the hop-by-hop routing converges slightly along the cube's seams (the edge cells'

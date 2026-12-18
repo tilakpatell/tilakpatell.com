@@ -441,6 +441,7 @@ class Inputs:
         self.sand = np.load(R4096 / "sand.npy", mmap_mode="r")
         dj = json.loads((HERE.parent / "recipes" / "tatooine" / "dunes.json").read_text(encoding="utf-8"))
         self.threshold = float(dj["weights"]["thresholdMS"])
+        self.soft = float(dj["weights"].get("thresholdSoftMS", 0.0))
         self.tp = physics_lane()
 
 
@@ -455,7 +456,7 @@ def derive(t, I):
     grad, cellm = tangent_gradient(h, d, I.R)
     slope = np.degrees(np.arctan(np.linalg.norm(grad, axis=-1)))
     w = [face_bilinear(I.wind[k], d) for k in ("wind1_east", "wind1_north", "wind2_east", "wind2_north")]
-    _, toward, _ = I.dunes.rdp_dp_from_seasons(*w, I.threshold, spread_deg=25.0)
+    _, toward, _ = I.dunes.rdp_dp_from_seasons(*w, I.threshold, spread_deg=25.0, soft_ms=I.soft)
     east, north = cube.east_north(d)
     tw = np.radians(toward)[..., None]
     wv = np.sin(tw) * east + np.cos(tw) * north

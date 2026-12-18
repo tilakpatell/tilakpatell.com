@@ -40,10 +40,11 @@ def up_bilinear(F, N):
     """(6, n, n) -> (6, N, N), cell centres aligned, clamped at the face edge."""
     n = F.shape[1]
     f = N / n
-    c = (np.arange(N) + 0.5) / f - 0.5
-    i0 = np.clip(np.floor(c).astype(np.int64), 0, n - 1)
-    i1 = np.clip(i0 + 1, 0, n - 1)
-    a = np.clip(c - np.floor(c), 0, 1).astype(np.float32)
+    # clamp the position first: clamping the index alone made texel 0 of every s- and t- edge 0.25 F0 + 0.75 F1
+    c = np.clip((np.arange(N) + 0.5) / f - 0.5, 0, n - 1)
+    i0 = np.floor(c).astype(np.int64)
+    i1 = np.minimum(i0 + 1, n - 1)
+    a = (c - i0).astype(np.float32)
     out = np.empty((6, N, N), np.float32)
     for k in range(6):
         rows = F[k][i0, :] * (1 - a)[:, None] + F[k][i1, :] * a[:, None]

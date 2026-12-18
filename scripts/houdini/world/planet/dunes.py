@@ -873,18 +873,24 @@ def hold_repose(h, cell, deg=34.0, passes=4):
 
 
 # ------------------------------------------------------------------------------------- 5. which dunes where
-def rdp_dp_from_seasons(w1e, w1n, w2e, w2n, threshold_ms=5.0, shares=(0.5, 0.5), spread_deg=0.0):
+def rdp_dp_from_seasons(w1e, w1n, w2e, w2n, threshold_ms=5.0, shares=(0.5, 0.5), spread_deg=0.0, soft_ms=0.0):
     """Fryberger's resultant over total drift potential and the drift's bearing from the map's two seasonal
     winds (m/s east and north; make_map.py's wind1_*, wind2_*). Drift potential of a wind V over the
     threshold Vt: V^2 (V - Vt) (Fryberger and Dean 1979). Each season's wind wandering uniformly +-spread_deg
-    through a day shortens its resultant by sin(spread)/spread. Returns (rdp/dp 0..1, toward_deg, dp)."""
+    through a day shortens its resultant by sin(spread)/spread. Returns (rdp/dp 0..1, toward_deg, dp).
+    soft_ms > 0: the threshold eased, V^2 soft log(1 + e^((V - Vt) / soft)) (gusts pass it before the mean
+    does), so the bearing and RDP/DP are continuous where a season's mean wind crosses Vt: with the hard
+    threshold, where both seasons fall under it the bearing fell back to the mean wind's, in a line (map v002:
+    263.6 to 241.3 degrees in one step at audit site e03). Over Vt + 4 soft it is the hard one to 1e-7."""
     sinc = 1.0 if spread_deg <= 0 else math.sin(math.radians(spread_deg)) / math.radians(spread_deg)
     RE = RN = DP = 0.0
     for (we, wn), sh in zip(((w1e, w1n), (w2e, w2n)), shares):
         we = np.asarray(we, np.float64)
         wn = np.asarray(wn, np.float64)
         V = np.hypot(we, wn)
-        dp = sh * V ** 2 * np.maximum(V - threshold_ms, 0)
+        x = V - threshold_ms
+        ex = soft_ms * np.logaddexp(0.0, x / soft_ms) if soft_ms > 0 else np.maximum(x, 0)
+        dp = sh * V ** 2 * ex
         RE = RE + dp * sinc * we / np.maximum(V, 1e-9)
         RN = RN + dp * sinc * wn / np.maximum(V, 1e-9)
         DP = DP + dp
@@ -1036,7 +1042,7 @@ class MapInputs:
             for a, b in (("w1e", "wind1_east"), ("w1n", "wind1_north"), ("w2e", "wind2_east"), ("w2n", "wind2_north")):
                 out[a][k] = self._bil(self.F[b], face, fy[k], fx[k])
         r, tw, dp = rdp_dp_from_seasons(out["w1e"], out["w1n"], out["w2e"], out["w2n"], self.Wt["thresholdMS"],
-                                        spread_deg=self.spread)
+                                        spread_deg=self.spread, soft_ms=self.Wt.get("thresholdSoftMS", 0.0))
         out["rdp"], out["toward"] = r, tw
         out["erg"] = erg_of(out["sand"], self.Wt)
         out["weights"] = kind_weights(r, out["supply"], out["erg"], self.Wt)

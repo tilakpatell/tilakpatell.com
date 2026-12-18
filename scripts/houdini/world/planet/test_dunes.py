@@ -149,6 +149,21 @@ def test_rdp_dp_from_seasons():
     assert r == pytest.approx(0.5) and tw == pytest.approx(90.0)
 
 
+def test_a_soft_threshold_makes_the_bearing_continuous_where_both_seasons_fall_under_it():
+    # season 1 at 3.2 m/s toward 270, season 2 crossing 5 m/s toward 225: the hard threshold jumps from the mean
+    # wind's bearing to season 2's; eased by 0.25 m/s the bearing moves smoothly, and well over Vt is unchanged
+    v2 = np.linspace(4.0, 6.0, 401)
+    a1, a2 = math.radians(270), math.radians(225)
+    args = (np.full_like(v2, 3.2 * math.sin(a1)), np.full_like(v2, 3.2 * math.cos(a1)), v2 * math.sin(a2), v2 * math.cos(a2))
+    _, hard, _ = D.rdp_dp_from_seasons(*args)
+    _, soft, _ = D.rdp_dp_from_seasons(*args, soft_ms=0.25)
+    assert np.max(np.abs(np.diff(hard))) > 10
+    assert np.max(np.abs(np.diff(soft))) < 0.5
+    r0, t0, d0 = D.rdp_dp_from_seasons(9.0, 0.0, 0.0, 9.0)
+    r1, t1, d1 = D.rdp_dp_from_seasons(9.0, 0.0, 0.0, 9.0, soft_ms=0.25)
+    assert r1 == pytest.approx(r0, rel=1e-6) and t1 == pytest.approx(t0, abs=1e-6) and d1 == pytest.approx(d0, rel=1e-6)
+
+
 def test_transverse_slip_faces_at_repose(small_fields):
     """Slip faces of the transverse dunes, read back on a 1 m grid: their slope's 99th percentile 28-36."""
     F = published_fields() or small_fields

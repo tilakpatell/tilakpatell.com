@@ -256,7 +256,7 @@ class PlanetInputs(dunes.MapInputs):
                 raw[c][kk] += np.where(single & (wsum[kk] == v), r[c], r[c] * v / wsum[kk])
         out = {c: raw[c].reshape(shape) for c in raw}
         r, tw, dp = dunes.rdp_dp_from_seasons(out["w1e"], out["w1n"], out["w2e"], out["w2n"], self.Wt["thresholdMS"],
-                                              spread_deg=self.spread)
+                                              spread_deg=self.spread, soft_ms=self.Wt.get("thresholdSoftMS", 0.0))
         out["rdp"], out["toward"] = r, tw
         out["erg"] = dunes.erg_of(out["sand"], self.Wt)
         out["weights"] = dunes.kind_weights(r, out["supply"], out["erg"], self.Wt)
