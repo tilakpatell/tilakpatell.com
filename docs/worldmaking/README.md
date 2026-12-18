@@ -26,7 +26,7 @@ Sixteen steps, in order. Each says what goes in, the tool and its command, the s
 | 10 | **People, creatures, droids and the ship** | `life/` | [people and creatures](people-and-creatures.md) |
 | 11 | **One place passes, whole** | the seven shots at 3840 x 2160 in three lights, each beside its photographs | [assembly](assembly.md), [what photoreal is](what-photoreal-is.md) |
 | 12 | **The region from the same recipe** | every kind of land the region holds, with no hand work a recipe cannot repeat | [land](land.md) |
-| 13 | **The planet** | a global map with causes, the named places where the sources put them, the region set in without a seam | [planet](planet.md) |
+| 13 | **The planet** | a global map with causes, the named places where the sources put them, the region set in without a seam | [planet](planet.md); the order, inputs, checks and times for any planet: [the planet method](planet-method.md) |
 | 14 | **The website** | each part as the browser loads it, on the same cameras, at Ultra and at Low | [port to web](port-to-web.md) |
 | 15 | **The last test** | two yeses for every row: the manager’s at 100%, and a blind one | [the last test](the-last-test.md) |
 | 16 | **The pictures** | the seven shots in three lights, each named place, the planet from orbit, the ship, the crew and the people, from Houdini and from the site, beside their photographs | [the last test](the-last-test.md) |
