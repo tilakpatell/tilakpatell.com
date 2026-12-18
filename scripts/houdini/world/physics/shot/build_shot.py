@@ -89,7 +89,7 @@ def write_bindings(path, speeder_prim, speeder_mat, robe):
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.Xform.Define(st, "/World")
     st.SetDefaultPrim(st.GetPrimAtPath("/World"))
-    binds = [("/World/Strip", "strip_blend"), (speeder_prim, speeder_mat), ("/Particles/dust", "dust_volume")]
+    binds = [("/World/Strip", "strip_blend"), (speeder_prim, speeder_mat)]
     if robe:
         binds.append(("/World/Tusken/robe", "robe_cloth"))
     for prim, mat in binds:
