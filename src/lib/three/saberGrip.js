@@ -23,10 +23,11 @@
 //   poseHand(hand, t)   t: 0 open (relaxed) … 1 closed on the grip; sets the finger bones from their rest
 //   gripWorld(hand, out = { at, dir, palm }) → out   where the hilt's middle is and the way its blade points
 //     (world), and out of the palm; read after the arm is posed and the world matrices are current
+//   gripSocket(hand, gripOffset, out) → { at, emitter, dir, palm }   exact closed-fist palm socket & emitter origin
 
 import * as T from 'three';
 
-export const GRIP = Object.freeze({ fingers: Object.freeze([58, 84, 58]), pinky: 1.08, relax: 0.28, along: 0.8, depth: 0.3, cant: 14, thumbLimit: 95 });
+export const GRIP = Object.freeze({ fingers: Object.freeze([42, 64, 54]), pinky: 1.05, relax: 0.24, along: 0.88, depth: 0.185, cant: 14, thumbLimit: 95 });
 export const FINGERS = Object.freeze(['Index', 'Middle', 'Ring', 'Pinky']);
 
 const _q = new T.Quaternion();
@@ -69,7 +70,7 @@ export function handOf(bones, side) {
   // the thumb laid round the grip once (CCD toward a point beside the index's knuckle), its closed pose kept
   const thumbs = [1, 2, 3, 4].map((j) => named(`Thumb${j}`)).filter(Boolean);
   if (thumbs.length >= 3) {
-    const goal = wrist.clone().addScaledVector(f, (GRIP.along + 0.06) * L).addScaledVector(n, (GRIP.depth + 0.2) * L).addScaledVector(k, 0.24 * L);
+    const goal = wrist.clone().addScaledVector(f, (GRIP.along + 0.04) * L).addScaledVector(n, (GRIP.depth + 0.13) * L).addScaledVector(k, 0.21 * L);
     const tip = thumbs[thumbs.length - 1];
     const chain = thumbs.slice(0, thumbs.length === 4 ? 3 : 2);
     const rest = chain.map((b) => b.quaternion.clone());
@@ -115,5 +116,11 @@ export function gripWorld(hand, out = { at: new T.Vector3(), dir: new T.Vector3(
   out.palm.copy(hand.n).applyQuaternion(q);
   // (in metres, whatever the bone's own scale: the offset is turned by the hand, not scaled by it)
   out.at.copy(hand.f).multiplyScalar(GRIP.along * hand.L).addScaledVector(hand.n, GRIP.depth * hand.L).applyQuaternion(q).add(at(hand.bone, _a));
+  return out;
+}
+
+export function gripSocket(hand, gripOffset = 0.135, out = { at: new T.Vector3(), emitter: new T.Vector3(), dir: new T.Vector3(), palm: new T.Vector3() }) {
+  gripWorld(hand, out);
+  out.emitter.copy(out.at).addScaledVector(out.dir, gripOffset);
   return out;
 }
