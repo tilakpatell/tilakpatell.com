@@ -1435,9 +1435,16 @@
       "region": "land/region/v002",
       "cellM": 500,
       "lowpassM": 2000,
-      "blendM": 6000,
-      "groundBlendM": 8000,
-      "ergReliefM": [2, 6]
+      "blendM": 10000,
+      "groundBlendM": 12000,
+      "ergReliefM": [2, 6],
+      "front": {
+        "why": "the fade's front is not parallel to the region's straight sides: distance from the region's edge is read x exp(spread x fbm / fbmP95) (fbm of octaves at wavelengthM; its P95 is about 0.29), so the fade ends between blend / e^spread and blend x e^spread out (landform.front_scale); region v002 is a 56 x 80 km rectangle, and faded by plain distance every field carried out of it ended in a ruled line round it (mgr-land 16:24: rectangular seeds of the heights, kinds and ground)",
+        "wavelengthM": 14000,
+        "octaves": 3,
+        "spread": 0.9,
+        "fbmP95": 0.29
+      }
     },
     "fromProvince": {
       "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
@@ -1495,7 +1502,14 @@
         "region": "land/region/v002",
         "cellM": 500,
         "lowpassM": 2000,
-        "blendM": 30000
+        "blendM": 30000,
+        "front": {
+          "why": "the fade's front is not parallel to the region's straight sides: distance from the region's edge is read x exp(spread x fbm / fbmP95) (fbm of octaves at wavelengthM; its P95 is about 0.29), so the fade ends between blend / e^spread and blend x e^spread out (landform.front_scale); region v002 is a 56 x 80 km rectangle, and faded by plain distance every field carried out of it ended in a ruled line round it (mgr-land 16:24: rectangular seeds of the heights, kinds and ground)",
+          "wavelengthM": 40000,
+          "octaves": 3,
+          "spread": 0.7,
+          "fbmP95": 0.29
+        }
       },
       "marginCells": 48
     },

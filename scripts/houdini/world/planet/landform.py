@@ -300,14 +300,14 @@ def region_context(recipe, mp):
     key = ("h", json.dumps(rc, sort_keys=True), str(mp.dir))
     if key in _REGION_CTX:
         return _REGION_CTX[key]
-    geo, blocks = region_blocks(recipe, rc, ["height"])
+    geo, blocks = region_blocks(recipe, rc, ["height"], rc["blendM"])
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     reg = ndimage.uniform_filter(blocks["height"], int(round(rc["lowpassM"] / G)), mode="nearest")
     mh = cubic_face(mp.H, dirs)
     delta = np.zeros(inside.shape)
     delta[inside] = (reg - mh[inside].reshape(reg.shape)).ravel()
     edge = inside & ~ndimage.binary_erosion(inside, border_value=1)
-    carried, _ = carry(edge, np.where(edge, delta, 0.0), rc["blendM"] / G)
+    carried, _ = carry(edge, np.where(edge, delta, 0.0), rc["blendM"] / G, front_scale(dirs, rc, recipe, 1))
     grid = np.where(inside, delta, carried)
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid)
     log(f"region context: {rc['region']}, {grid.shape[1]} x {grid.shape[0]} at {G:.0f} m, region less map "
@@ -315,10 +315,28 @@ def region_context(recipe, mp):
     return out
 
 
-def region_blocks(recipe, rc, names):
-    """Region rc["region"]'s fields `names` as means over blocks of rc["cellM"] ('name:std': the spread) (row 0 south), and the grid they lie
-    on, widened by blendM and three cells each side: (centre, east, north, x0, n0, cell, pad, dirs, inside), the
-    grid's [row, col] at chart (x0 + col cell, n0 + row cell) of the region's chart (azimuthal equidistant)."""
+def front_scale(dirs, rc, recipe, salt):
+    """The fade's distance scale round the region (rc["front"]): exp(spread x fbm / fbmP95), clipped to [-1, 1], so a
+    fade's front lies between blend / e^spread and blend x e^spread from the region's edge, never parallel to its
+    straight sides (region v002 is a 56 x 80 km rectangle: faded by plain distance, every carried field, the
+    heights' 30 km ramp, the kinds' 6 km and the ground's 8 km, ended in a ruled line round it). Exact at the edge
+    (distance 0 there whatever the scale). None without rc["front"]."""
+    F = rc.get("front")
+    if not F:
+        return None
+    R = recipe["body"]["radiusKm"] * 1000.0
+    f = noise.fbm(dirs.reshape(-1, 3).astype(np.float64), R / F["wavelengthM"], F["octaves"],
+                  recipe["map"]["seed"] + 971 + 13 * salt)
+    return np.exp(F["spread"] * np.clip(f.reshape(dirs.shape[:-1]) / F["fbmP95"], -1.0, 1.0))
+
+
+def region_blocks(recipe, rc, names, blend_m):
+    """Region rc["region"]'s fields `names` as means over blocks of rc["cellM"] ('name:std': the spread) (row 0
+    south), and the grid they lie on, widened each side by the farthest the fade reaches (blend_m, stretched by
+    rc["front"]'s e^spread) and three cells: (centre, east, north, x0, n0, cell, pad, dirs, inside), the grid's
+    [row, col] at chart (x0 + col cell, n0 + row cell) of the region's chart (azimuthal equidistant). The grid
+    must hold the whole fade: off it a read is 0, so a grid cut short of the fade's end left a step there (the
+    ground's 8 km fade on a grid widened by the kinds' 6 km stopped at 7.5 km with weight 0.011 still to go)."""
     d = MASTER / rc["region"]
     meta = json.loads((d / "meta.json").read_text())
     w, t, ch = meta["window"], meta["tiles"], meta["chart"]
@@ -336,7 +354,8 @@ def region_blocks(recipe, rc, names):
                 a = (a.std(axis=(1, 3)) if how == "std" else a.mean(axis=(1, 3)))[::-1]
                 reg[k * per:(k + 1) * per, i * per:(i + 1) * per] = a
         blocks[name] = reg
-    P = int(math.ceil(rc["blendM"] / G)) + 3
+    reach = float(blend_m) * (math.exp(rc["front"]["spread"]) if rc.get("front") else 1.0)
+    P = int(math.ceil(reach / G)) + 3
     H, W = nz * per + 2 * P, nx * per + 2 * P
     # block centres: a tile's samples run from its west and north edges, so a block of b samples is centred
     # (b - 1)/2 cells in from its west side and from its north side (248 m and 252 m from its west and south sides)
@@ -371,7 +390,7 @@ def region_areas(recipe):
     if key in _REGION_CTX:
         return _REGION_CTX[key]
     names = ["rock", "ledge", "talus", "salt", "sand", "height:std"]
-    geo, B = region_blocks(recipe, rc, names)
+    geo, B = region_blocks(recipe, rc, names, max(rc["blendM"], rc.get("groundBlendM") or 0))
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     k = int(round(rc["lowpassM"] / G))
     B = {nm: (ndimage.uniform_filter(v, k, mode="nearest") if nm.endswith(":std") else
@@ -384,20 +403,20 @@ def region_areas(recipe):
     wr[..., JUND], wr[..., CHOTT], wr[..., ERG] = rock, salt, erg
     wr[..., FLATS] = np.clip(1 - rock - salt - erg, 0, 1)
     wr /= np.maximum(wr.sum(-1, keepdims=True), 1e-9)
-    grid, fade = _carry_shares(inside, wr, rc["blendM"] / G)
+    grid, fade = _carry_shares(inside, wr, rc["blendM"] / G, scale=front_scale(dirs, rc, recipe, 2))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
     log(f"region areas: {rc['region']}, mean weights {dict(zip(AREAS, wr.reshape(-1, len(AREAS)).mean(0).round(2)))}")
     return out
 
 
-def _carry_shares(inside, v, blend_cells, normalise=True):
+def _carry_shares(inside, v, blend_cells, normalise=True, scale=None):
     """Shares v (h, w, C) inside, each edge cell's carried out (backdrop.carry; renormalised to sum 1 when
-    `normalise`); and the fade, 1 inside and falling to 0 blend_cells out."""
+    `normalise`); and the fade, 1 inside and falling to 0 blend_cells out (distance x scale: front_scale)."""
     H, W = inside.shape
     full = np.zeros((H, W, v.shape[-1]))
     full[inside] = v.reshape(-1, v.shape[-1])
     edge = inside & ~ndimage.binary_erosion(inside, border_value=1)
-    carried, dist = carry(edge, np.where(edge[..., None], full, 0.0), blend_cells)
+    carried, dist = carry(edge, np.where(edge[..., None], full, 0.0), blend_cells, scale)
     fade = np.where(inside, 1.0, ss(0.0, 1.0, 1.0 - dist / blend_cells))
     grid = np.where(inside[..., None], full, carried / np.maximum(fade, 1e-9)[..., None])
     return (grid / np.maximum(grid.sum(-1, keepdims=True), 1e-9) if normalise else grid), fade
@@ -413,11 +432,11 @@ def region_ground(recipe):
     key = ("g", json.dumps(rc, sort_keys=True))
     if key in _REGION_CTX:
         return _REGION_CTX[key]
-    geo, B = region_blocks(recipe, rc, list(GROUND))
+    geo, B = region_blocks(recipe, rc, list(GROUND), max(rc["blendM"], rc["groundBlendM"]))
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     k = int(round(rc["lowpassM"] / G))
     v = np.stack([np.clip(ndimage.uniform_filter(B[g], k, mode="nearest"), 0, 1) for g in GROUND], -1)
-    grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False)
+    grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False, scale=front_scale(dirs, rc, recipe, 3))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
     log(f"region ground: mean shares {dict(zip(GROUND, v.reshape(-1, len(GROUND)).mean(0).round(2)))}")
     return out

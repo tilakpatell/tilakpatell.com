@@ -192,10 +192,14 @@ def ground(h, m, cell):
     return np.stack([out[g].astype(np.float32) for g in GROUND], -1), slope
 
 
-def carry(mask_edge, delta, blend_cells):
+def carry(mask_edge, delta, blend_cells, scale=None):
     """Each cell takes the delta of its nearest edge cell, smoothed more the farther it lies (so a change
-    along the edge does not run out as a streak), faded to nothing over blend_cells."""
+    along the edge does not run out as a streak), faded to nothing over blend_cells. scale (same shape, > 0):
+    the fade reads dist x scale, so its front lies at blend_cells / scale, not parallel to a straight edge
+    (landform.front_scale). Returns (carried, dist x scale)."""
     dist, (jj, ii) = ndimage.distance_transform_edt(~mask_edge, return_indices=True)
+    if scale is not None:
+        dist = dist * scale
     C = delta[jj, ii]
     w = ss(0.0, 1.0, 1.0 - dist / blend_cells)
     out = C.copy()

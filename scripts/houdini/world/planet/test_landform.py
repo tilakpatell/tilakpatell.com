@@ -345,3 +345,26 @@ def test_area_borders_do_not_follow_the_map_grid():
     run = int((ends - starts).max()) if starts.size else 0
     print(f"\nlongest run of rows changing area across face 2 i 26112: {run} (was 51)")
     assert run <= 20
+
+
+@pytest.mark.skipif(not (L.MASTER / "land" / "region" / "v002" / "meta.json").exists(), reason="no region v002")
+def test_region_fades_end_inside_their_grid_and_not_in_a_ruled_line():
+    """mgr-land 18 Dec 16:24: the region's carried fields (heights 30 km, kinds, ground) faded by plain distance from
+    its rectangle, so each ended in a line parallel to its sides, and the ground's fade was cut at 7.5 km (its grid
+    was widened by the kinds' blend) with weight 0.011 still to go. Every fade must reach 0 on its own grid, and at
+    one distance out its weight must vary along the side."""
+    for ctx, rc in ((L.region_areas(RECIPE), RECIPE["areas"]["fromRegion"]),
+                    (L.region_ground(RECIPE), RECIPE["areas"]["fromRegion"])):
+        fade = ctx[7]
+        ring = np.concatenate([fade[0], fade[-1], fade[:, 0], fade[:, -1]])
+        assert float(ring.max()) == 0.0
+        G = ctx[5]
+        H, W = fade.shape
+        inside = fade >= 1.0 - 1e-9
+        rows = np.nonzero(inside.any(1))[0]
+        cols = np.nonzero(inside.any(0))[0]
+        r0 = rows[0] - int(round(3000 / G))          # 3 km south of the region's south side
+        line = fade[r0, cols[0] + 10:cols[-1] - 10]
+        assert float(line.max() - line.min()) > 0.2, (rc["blendM"], line.min(), line.max())
+    g = L.region_context(RECIPE, L.Map(MAP))[6]
+    assert float(np.abs(np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])).max()) == 0.0
