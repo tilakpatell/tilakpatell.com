@@ -102,12 +102,31 @@ def load_kit(master):
 
 # ---------------------------------------------------------------- the land's cliffs
 
+def land_version_dir(land):
+    """The land's published version folder (current.json), where its walls, meta and bed live; else the land itself."""
+    cj = os.path.join(land, 'current.json')
+    if os.path.exists(cj):
+        v = json.load(open(cj)).get('version')
+        if v and os.path.isdir(os.path.join(land, v)):
+            return os.path.join(land, v)
+    return land
+
+
+def wall_files(land):
+    """Every wall mesh of the land: w* (the wall boxes) and f* (the fan and side walls), in its version folder."""
+    for d in (land_version_dir(land), land):
+        fs = sorted(glob.glob(os.path.join(d, 'walls', 'w*.usd')) + glob.glob(os.path.join(d, 'walls', 'f*.usd')))
+        if fs:
+            return fs
+    return []
+
+
 def wall_samples(land, steep_deg, voxel):
     """Steep faces of the wall meshes, gathered into voxels: (e, n, y), normal (e, n, up), area, bed."""
     from pxr import Usd, UsdGeom
     import glob
     cs, ns, as_, bs = [], [], [], []
-    files = sorted(glob.glob(os.path.join(land, 'walls', 'w*.usd')))
+    files = wall_files(land)
     for f in files:
         st = Usd.Stage.Open(f)
         for prim in st.Traverse():
@@ -156,7 +175,7 @@ def field_samples(land, box, steep_deg, skips, tile=None):
     (the wall meshes' window, tiles dressed already)."""
     hj = tile_of(land, tile)
     H = np.load(os.path.join(land, hj['file']), mmap_mode='r')
-    bp = os.path.join(land, 'bed.npy')
+    bp = os.path.join(land_version_dir(land), 'bed.npy')
     bed = np.load(bp, mmap_mode='r') if os.path.exists(bp) and tile is None else np.zeros(H.shape, np.float32)
     step = hj['size'] / (hj['samples'] - 1)
     e0, n0, e1, n1 = box if box != 'tile' else (hj['x0'], hj['z0'], hj['x0'] + hj['size'], hj['z0'] + hj['size'])
@@ -310,8 +329,8 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
         if fit.get('gapShare', 0) and rg.random() < fit['gapShare']:
             # leave the land's own strata bare here
             g = (np.hypot(C[:, 0] - s[0], C[:, 1] - s[1]) < fit.get('gapM', 6.0)) & (np.abs(C[:, 2] - s[2]) < fit.get('gapM', 6.0))
-            covered[I[g]] = True
-            covered[si] = True
+            tried[I[g]] = True
+            tried[si] = True
             continue
         nears = [p for p in names if pieces[p]['kind'] == 'near']
         longs = [p for p in names if pieces[p]['kind'] == 'long']
@@ -500,7 +519,7 @@ def main(argv=None):
     r['out'] = a.out or r['out']
     r['tile'] = a.tile or r.get('tile')
     land = os.path.join(a.master, *r['land'].split('/'))
-    mp = os.path.join(land, 'meta.json')
+    mp = os.path.join(land_version_dir(land), 'meta.json')
     meta = json.load(open(mp)) if os.path.exists(mp) else {}
     tile = r.get('tile')
     stage = json.load(open(os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json'))) if os.path.exists(
@@ -523,7 +542,7 @@ def main(argv=None):
         S = {k: z[k] for k in ('C', 'N', 'A', 'B')}
         src = z['src']
     else:
-        if glob.glob(os.path.join(land, 'walls', 'w*.usd')):
+        if wall_files(land):
             W, window = wall_samples(land, r['steepDeg'], r['voxelM'])
         else:
             W, window = dict(C=np.zeros((0, 3)), N=np.zeros((0, 3)), A=np.zeros(0), B=np.zeros(0)), None
