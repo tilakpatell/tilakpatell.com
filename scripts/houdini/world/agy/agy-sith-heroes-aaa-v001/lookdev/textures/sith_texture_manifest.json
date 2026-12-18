@@ -1,0 +1,143 @@
+{
+  "micro_detail_maps": {
+    "skin_micro_pores_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\skin_micro_pores_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\skin_micro_pores_4k_rough.png"
+    },
+    "cloth_linen_weave_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_linen_weave_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_linen_weave_4k_rough.png"
+    },
+    "cloth_rough_wool_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_rough_wool_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_rough_wool_4k_rough.png"
+    },
+    "cloth_jawa_burlap_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_jawa_burlap_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cloth_jawa_burlap_4k_rough.png"
+    },
+    "leather_worn_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\leather_worn_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\leather_worn_grain_4k_rough.png"
+    },
+    "armor_micro_scratches_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\armor_micro_scratches_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\armor_micro_scratches_4k_rough.png"
+    },
+    "vader_lacquer_swirl_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_lacquer_swirl_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_lacquer_swirl_4k_rough.png"
+    },
+    "vader_quilted_leather_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_quilted_leather_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_quilted_leather_4k_rough.png"
+    },
+    "vader_fine_wool_cape_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_fine_wool_cape_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\vader_fine_wool_cape_4k_rough.png"
+    },
+    "kylo_basket_weave_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\kylo_basket_weave_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\kylo_basket_weave_4k_rough.png"
+    },
+    "sith_waffle_cloak_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\sith_waffle_cloak_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\sith_waffle_cloak_4k_rough.png"
+    },
+    "keratin_horn_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\keratin_horn_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\keratin_horn_grain_4k_rough.png"
+    },
+    "chrome_micro_polish_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\chrome_micro_polish_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\chrome_micro_polish_4k_rough.png"
+    },
+    "bone_duranium_scorch_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\bone_duranium_scorch_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\bone_duranium_scorch_4k_rough.png"
+    }
+  },
+  "eye_textures": {
+    "eye_sith_maul": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_sith_maul.png",
+    "eye_sith_maul_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\emissive\\eye_sith_maul_emissive.png",
+    "eye_sith_palpatine": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_sith_palpatine.png",
+    "eye_sith_palpatine_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\emissive\\eye_sith_palpatine_emissive.png",
+    "eye_dooku_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_dooku_brown.png",
+    "eye_yoda_hazel_green": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_yoda_hazel_green.png",
+    "eye_leia_espresso": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_leia_espresso.png",
+    "eye_luke_blue": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_luke_blue.png",
+    "eye_rey_hazel": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_rey_hazel.png",
+    "eye_deep_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_deep_brown.png",
+    "eye_grievous_reptile": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_grievous_reptile.png"
+  },
+  "hair_strands_clean_normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hair_strands_clean_normal.png",
+  "cutouts": {
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\dooku_i9_da1b1005_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\count_dooku_dooku_i9_da1b1005_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\dooku_i12_8d11ae38_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\count_dooku_dooku_i12_8d11ae38_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\dooku_i15_761362b5_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\count_dooku_dooku_i15_761362b5_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\dooku_i18_330ac58f_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\count_dooku_dooku_i18_330ac58f_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\dooku_i21_30d759f4_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\count_dooku_dooku_i21_30d759f4_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\t_haircards_finn_ca_cd482d_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\finn_t_haircards_finn_ca_cd482d_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\leiaprincess_i13_4ba6a7a7_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\leia_organa_leiaprincess_i13_4ba6a7a7_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\luke_i10_97a29ca3_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\luke_jedi_rotj_luke_i10_97a29ca3_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\luke_i13_4210b186_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\luke_jedi_rotj_luke_i13_4210b186_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\t_hair_eyelashes_game_01_cm_085baf_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\rey_t_hair_eyelashes_game_01_cm_085baf_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\t_hair_rey_01_cap_c_10e21e_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\rey_t_hair_rey_01_cap_c_10e21e_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\t_hair_rey_01_planes_c_3a870c_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\rey_t_hair_rey_01_planes_c_3a870c_cut_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\yoda_i6_95a173e6_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\yoda_yoda_i6_95a173e6_cut_cutout.png"
+  },
+  "fixed_normals": {},
+  "emissive_masks": {
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\vader_i9_1f72639e_bc.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\emissive\\darth_vader_vader_mat_beltEmGreen_leds_emissive.png"
+  },
+  "maul_sss_masks": {
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\textures\\maul_i10_dad05943_bc.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\darth_maul_maul_mat_head_sss_weight.png"
+  },
+  "bf_eyes_1k": {
+    "eye_fb_sith_yellow": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_fb_sith_yellow_1k.png",
+    "eye_fb_sith_yellow_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\emissive\\eye_fb_sith_yellow_emissive.png",
+    "eye_fb_jedi_blue": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_fb_jedi_blue_1k.png",
+    "eye_fb_yoda_green": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_fb_yoda_green_1k.png",
+    "eye_fb_dark_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_fb_dark_brown_1k.png",
+    "eye_fb_hazel": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\eyes\\eye_fb_hazel_1k.png"
+  },
+  "vader_bespoke": {
+    "helmet_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_helmet_aaa_bc.png",
+    "helmet_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_helmet_aaa_rough.png",
+    "helmet_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_helmet_aaa_metal.png",
+    "body_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_body_aaa_bc.png",
+    "body_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_body_aaa_rough.png",
+    "leds_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\emissive\\vader_chest_belt_leds_emissive.png",
+    "cape_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_cape_bc_aaa.png",
+    "innercape_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\vader_innercape_bc_aaa.png"
+  },
+  "maul_bespoke": {
+    "head_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\maul_head_aaa_bc.png",
+    "head_sss": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\maul_head_aaa_sss.png",
+    "head_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\maul_head_aaa_rough.png"
+  },
+  "grievous_bespoke": {
+    "head_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_head_metal.png",
+    "head_coat": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_head_coat.png",
+    "head_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_head_rough.png",
+    "body_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_body_metal.png",
+    "body_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_body_rough.png",
+    "legs_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_legs_metal.png",
+    "legs_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\grievous_legs_rough.png"
+  },
+  "phasma_bespoke": {
+    "helmet_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_helmet_aaa_bc.png",
+    "helmet_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_helmet_aaa_metal.png",
+    "helmet_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_helmet_aaa_rough.png",
+    "body_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_body_aaa_bc.png",
+    "body_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_body_aaa_metal.png",
+    "body_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\phasma_body_aaa_rough.png"
+  },
+  "extra_bespoke": {
+    "dooku_cape_metal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\dooku_cape_metal.png",
+    "dooku_cape_rough": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\dooku_cape_rough.png",
+    "deathtrooper_helmet_bc": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\deathtrooper_helmet_aaa_bc.png",
+    "lando_hair_cutout": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\cutouts\\lando_t_hair_lando_02_cutout.png",
+    "lando_hair_normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\lookdev\\textures\\hero_bespoke\\lando_hair_normal.png"
+  }
+}

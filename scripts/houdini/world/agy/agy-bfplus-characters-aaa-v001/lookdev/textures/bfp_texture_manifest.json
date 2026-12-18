@@ -1,0 +1,76 @@
+{
+  "micro_detail_maps": {
+    "skin_micro_pores_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\skin_micro_pores_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\skin_micro_pores_4k_rough.png"
+    },
+    "cloth_linen_weave_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_linen_weave_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_linen_weave_4k_rough.png"
+    },
+    "cloth_rough_wool_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_rough_wool_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_rough_wool_4k_rough.png"
+    },
+    "cloth_jawa_burlap_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_jawa_burlap_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\cloth_jawa_burlap_4k_rough.png"
+    },
+    "leather_worn_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\leather_worn_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\leather_worn_grain_4k_rough.png"
+    },
+    "armor_micro_scratches_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\armor_micro_scratches_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\armor_micro_scratches_4k_rough.png"
+    },
+    "vader_lacquer_swirl_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\vader_lacquer_swirl_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\vader_lacquer_swirl_4k_rough.png"
+    },
+    "vader_fine_wool_cape_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\vader_fine_wool_cape_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\vader_fine_wool_cape_4k_rough.png"
+    },
+    "chrome_micro_polish_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\chrome_micro_polish_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\chrome_micro_polish_4k_rough.png"
+    },
+    "keratin_horn_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\keratin_horn_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\keratin_horn_grain_4k_rough.png"
+    },
+    "bone_duranium_scorch_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\bone_duranium_scorch_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\bone_duranium_scorch_4k_rough.png"
+    },
+    "beskar_forged_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\beskar_forged_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\beskar_forged_4k_rough.png"
+    },
+    "togruta_montral_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\togruta_montral_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\togruta_montral_grain_4k_rough.png"
+    },
+    "imperial_gabardine_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\imperial_gabardine_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\imperial_gabardine_4k_rough.png"
+    }
+  },
+  "eye_textures": {
+    "eye_chiss_thrawn": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_chiss_thrawn.png",
+    "eye_chiss_thrawn_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\emissive\\eye_chiss_thrawn_emissive.png",
+    "eye_ahsoka_blue": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_ahsoka_blue.png",
+    "eye_ventress_pale_sith": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_ventress_pale_sith.png",
+    "eye_ventress_pale_sith_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\emissive\\eye_ventress_pale_sith_emissive.png",
+    "eye_dagan_fallen": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_dagan_fallen.png",
+    "eye_merrin_nightsister": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_merrin_nightsister.png",
+    "eye_padme_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_padme_brown.png",
+    "eye_cal_green_hazel": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_cal_green_hazel.png",
+    "eye_warm_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_warm_brown.png",
+    "eye_duros_red": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\eyes\\eye_duros_red.png",
+    "eye_duros_red_emissive": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\emissive\\eye_duros_red_emissive.png"
+  },
+  "hair_strands_clean_normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bfplus-characters-aaa-v001\\lookdev\\textures\\hair_strands_clean_normal.png",
+  "cutouts": {}
+}

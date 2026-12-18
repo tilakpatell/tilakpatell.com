@@ -1,0 +1,2005 @@
+{
+  "schema": "tatooine.sith-heroes-inventory.v1",
+  "tilak_assets_crew": {
+    "anakin.glb": {
+      "key": "46b5b3f5a2b6/models/galaxy/bf2017/crew/anakin.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin.glb",
+      "bytes": 16450504
+    },
+    "anakin.ultra.glb": {
+      "key": "563f13b9e8c3/models/galaxy/bf2017/crew/anakin.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin.ultra.glb",
+      "bytes": 55585312
+    },
+    "anakin2.glb": {
+      "key": "ea1ed7e4e799/models/galaxy/bf2017/crew/anakin2.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin2.glb",
+      "bytes": 16676036
+    },
+    "anakin2.ultra.glb": {
+      "key": "9339773eb9d4/models/galaxy/bf2017/crew/anakin2.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin2.ultra.glb",
+      "bytes": 56388068
+    },
+    "anakin3.glb": {
+      "key": "52e060839d6b/models/galaxy/bf2017/crew/anakin3.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin3.glb",
+      "bytes": 15647000
+    },
+    "anakin3.ultra.glb": {
+      "key": "f30a60f8d91d/models/galaxy/bf2017/crew/anakin3.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/anakin3.ultra.glb",
+      "bytes": 55494284
+    },
+    "astromech.glb": {
+      "key": "4aa88f301a1e/models/galaxy/bf2017/crew/astromech.glb",
+      "orig": "models/galaxy/bf2017/crew/astromech.glb",
+      "bytes": 18618772
+    },
+    "birdtheed.glb": {
+      "key": "122de85b16cc/models/galaxy/bf2017/crew/birdtheed.glb",
+      "orig": "models/galaxy/bf2017/crew/birdtheed.glb",
+      "bytes": 2875272
+    },
+    "bobafett.glb": {
+      "key": "2adf71ae871f/models/galaxy/bf2017/crew/bobafett.glb",
+      "orig": "models/galaxy/bf2017/crew/bobafett.glb",
+      "bytes": 7583400
+    },
+    "bobafett.ultra.glb": {
+      "key": "b3df0c7dde16/models/galaxy/bf2017/crew/bobafett.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/bobafett.ultra.glb",
+      "bytes": 21313836
+    },
+    "bossk.glb": {
+      "key": "09ea7c74a0b4/models/galaxy/bf2017/crew/bossk.glb",
+      "orig": "models/galaxy/bf2017/crew/bossk.glb",
+      "bytes": 11760100
+    },
+    "bossk.ultra.glb": {
+      "key": "732ecd704145/models/galaxy/bf2017/crew/bossk.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/bossk.ultra.glb",
+      "bytes": 35318272
+    },
+    "c3po.glb": {
+      "key": "8f97abfe165f/models/galaxy/bf2017/crew/c3po.glb",
+      "orig": "models/galaxy/bf2017/crew/c3po.glb",
+      "bytes": 25959524
+    },
+    "chewie.glb": {
+      "key": "df6356e3bd13/models/galaxy/bf2017/crew/chewie.glb",
+      "orig": "models/galaxy/bf2017/crew/chewie.glb",
+      "bytes": 11476756
+    },
+    "chewie.ultra.glb": {
+      "key": "66b1bb7be111/models/galaxy/bf2017/crew/chewie.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/chewie.ultra.glb",
+      "bytes": 19233588
+    },
+    "chewiegoggles.glb": {
+      "key": "02d40c44ebf8/models/galaxy/bf2017/crew/chewiegoggles.glb",
+      "orig": "models/galaxy/bf2017/crew/chewiegoggles.glb",
+      "bytes": 13945576
+    },
+    "chewiegoggles.ultra.glb": {
+      "key": "f7190c8036f9/models/galaxy/bf2017/crew/chewiegoggles.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/chewiegoggles.ultra.glb",
+      "bytes": 35055780
+    },
+    "chicken.glb": {
+      "key": "f9afce318a76/models/galaxy/bf2017/crew/chicken.glb",
+      "orig": "models/galaxy/bf2017/crew/chicken.glb",
+      "bytes": 706244
+    },
+    "civcity1.glb": {
+      "key": "89efea4f2b3e/models/galaxy/bf2017/crew/civcity1.glb",
+      "orig": "models/galaxy/bf2017/crew/civcity1.glb",
+      "bytes": 43807320
+    },
+    "civcity3.glb": {
+      "key": "a6d8897ee5fc/models/galaxy/bf2017/crew/civcity3.glb",
+      "orig": "models/galaxy/bf2017/crew/civcity3.glb",
+      "bytes": 46410168
+    },
+    "clone.glb": {
+      "key": "cd3dfdf59468/models/galaxy/bf2017/crew/clone.glb",
+      "orig": "models/galaxy/bf2017/crew/clone.glb",
+      "bytes": 20600424
+    },
+    "clonephase1.glb": {
+      "key": "1e8e5bed8168/models/galaxy/bf2017/crew/clonephase1.glb",
+      "orig": "models/galaxy/bf2017/crew/clonephase1.glb",
+      "bytes": 23423056
+    },
+    "deathtrooper.glb": {
+      "key": "2fd37261c116/models/galaxy/bf2017/crew/deathtrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/deathtrooper.glb",
+      "bytes": 13414680
+    },
+    "dooku.glb": {
+      "key": "5d754a8fbe39/models/galaxy/bf2017/crew/dooku.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku.glb",
+      "bytes": 13609308
+    },
+    "dooku.ultra.glb": {
+      "key": "90211e932421/models/galaxy/bf2017/crew/dooku.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku.ultra.glb",
+      "bytes": 45582220
+    },
+    "dooku2.glb": {
+      "key": "714d0a574816/models/galaxy/bf2017/crew/dooku2.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku2.glb",
+      "bytes": 13420396
+    },
+    "dooku2.ultra.glb": {
+      "key": "8836044a97ea/models/galaxy/bf2017/crew/dooku2.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku2.ultra.glb",
+      "bytes": 45054828
+    },
+    "dooku3.glb": {
+      "key": "5fdf7ebc6438/models/galaxy/bf2017/crew/dooku3.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku3.glb",
+      "bytes": 11992176
+    },
+    "dooku3.ultra.glb": {
+      "key": "2bc52cee0929/models/galaxy/bf2017/crew/dooku3.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/dooku3.ultra.glb",
+      "bytes": 41154864
+    },
+    "droid.glb": {
+      "key": "327a02f1f814/models/galaxy/bf2017/crew/droid.glb",
+      "orig": "models/galaxy/bf2017/crew/droid.glb",
+      "bytes": 1650052
+    },
+    "ewok.glb": {
+      "key": "2c643e6ee6ed/models/galaxy/bf2017/crew/ewok.glb",
+      "orig": "models/galaxy/bf2017/crew/ewok.glb",
+      "bytes": 8661632
+    },
+    "felbird.glb": {
+      "key": "4bf4dd7b6038/models/galaxy/bf2017/crew/felbird.glb",
+      "orig": "models/galaxy/bf2017/crew/felbird.glb",
+      "bytes": 7348052
+    },
+    "felripper.glb": {
+      "key": "c7737fd0105a/models/galaxy/bf2017/crew/felripper.glb",
+      "orig": "models/galaxy/bf2017/crew/felripper.glb",
+      "bytes": 9133440
+    },
+    "gamorreanguard.glb": {
+      "key": "57bd879acb95/models/galaxy/bf2017/crew/gamorreanguard.glb",
+      "orig": "models/galaxy/bf2017/crew/gamorreanguard.glb",
+      "bytes": 22434028
+    },
+    "gonk.glb": {
+      "key": "349d6338da27/models/galaxy/bf2017/crew/gonk.glb",
+      "orig": "models/galaxy/bf2017/crew/gonk.glb",
+      "bytes": 3555068
+    },
+    "han.glb": {
+      "key": "fece1b4ab7a0/models/galaxy/bf2017/crew/han.glb",
+      "orig": "models/galaxy/bf2017/crew/han.glb",
+      "bytes": 10377892
+    },
+    "han.ultra.glb": {
+      "key": "5688948874a5/models/galaxy/bf2017/crew/han.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/han.ultra.glb",
+      "bytes": 34040612
+    },
+    "hanendor.glb": {
+      "key": "148de630fb57/models/galaxy/bf2017/crew/hanendor.glb",
+      "orig": "models/galaxy/bf2017/crew/hanendor.glb",
+      "bytes": 9822836
+    },
+    "hanendor.ultra.glb": {
+      "key": "39e66e7023a7/models/galaxy/bf2017/crew/hanendor.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanendor.ultra.glb",
+      "bytes": 27411072
+    },
+    "hanhoth.glb": {
+      "key": "082772a2abec/models/galaxy/bf2017/crew/hanhoth.glb",
+      "orig": "models/galaxy/bf2017/crew/hanhoth.glb",
+      "bytes": 9452700
+    },
+    "hanhoth.ultra.glb": {
+      "key": "03b92bc0dd31/models/galaxy/bf2017/crew/hanhoth.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanhoth.ultra.glb",
+      "bytes": 20329312
+    },
+    "hanrotj.glb": {
+      "key": "22a3f5f29e39/models/galaxy/bf2017/crew/hanrotj.glb",
+      "orig": "models/galaxy/bf2017/crew/hanrotj.glb",
+      "bytes": 6811216
+    },
+    "hanrotj.ultra.glb": {
+      "key": "3550133551c5/models/galaxy/bf2017/crew/hanrotj.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanrotj.ultra.glb",
+      "bytes": 24399452
+    },
+    "hanyavin.glb": {
+      "key": "ddf1f5853aee/models/galaxy/bf2017/crew/hanyavin.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyavin.glb",
+      "bytes": 6772236
+    },
+    "hanyavin.ultra.glb": {
+      "key": "fbf4ca8c76d0/models/galaxy/bf2017/crew/hanyavin.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyavin.ultra.glb",
+      "bytes": 24210884
+    },
+    "hanyoung.glb": {
+      "key": "3f8b4d76d468/models/galaxy/bf2017/crew/hanyoung.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyoung.glb",
+      "bytes": 9388184
+    },
+    "hanyoung.ultra.glb": {
+      "key": "152d05efa3c7/models/galaxy/bf2017/crew/hanyoung.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyoung.ultra.glb",
+      "bytes": 26656212
+    },
+    "hanyoung2.glb": {
+      "key": "41944037f321/models/galaxy/bf2017/crew/hanyoung2.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyoung2.glb",
+      "bytes": 9818476
+    },
+    "hanyoung2.ultra.glb": {
+      "key": "1a5b123f0e59/models/galaxy/bf2017/crew/hanyoung2.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/hanyoung2.ultra.glb",
+      "bytes": 26508884
+    },
+    "hothtrooper.glb": {
+      "key": "eb6fc724ad49/models/galaxy/bf2017/crew/hothtrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/hothtrooper.glb",
+      "bytes": 28270872
+    },
+    "iden.ultra.glb": {
+      "key": "1ee67127e066/models/galaxy/bf2017/crew/iden.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/iden.ultra.glb",
+      "bytes": 3803800
+    },
+    "lando.glb": {
+      "key": "5aae2ffed10e/models/galaxy/bf2017/crew/lando.glb",
+      "orig": "models/galaxy/bf2017/crew/lando.glb",
+      "bytes": 11757328
+    },
+    "lando.ultra.glb": {
+      "key": "f2d5372fed7f/models/galaxy/bf2017/crew/lando.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/lando.ultra.glb",
+      "bytes": 33170800
+    },
+    "landorotj.glb": {
+      "key": "7b148f4b9fde/models/galaxy/bf2017/crew/landorotj.glb",
+      "orig": "models/galaxy/bf2017/crew/landorotj.glb",
+      "bytes": 6722572
+    },
+    "landorotj.ultra.glb": {
+      "key": "27438699197d/models/galaxy/bf2017/crew/landorotj.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/landorotj.ultra.glb",
+      "bytes": 19687760
+    },
+    "landoskiff.glb": {
+      "key": "77b3b7b43722/models/galaxy/bf2017/crew/landoskiff.glb",
+      "orig": "models/galaxy/bf2017/crew/landoskiff.glb",
+      "bytes": 8546052
+    },
+    "landoskiff.ultra.glb": {
+      "key": "57df966808e0/models/galaxy/bf2017/crew/landoskiff.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/landoskiff.ultra.glb",
+      "bytes": 27229136
+    },
+    "landoyoung.glb": {
+      "key": "a42078ac1297/models/galaxy/bf2017/crew/landoyoung.glb",
+      "orig": "models/galaxy/bf2017/crew/landoyoung.glb",
+      "bytes": 11550964
+    },
+    "landoyoung.ultra.glb": {
+      "key": "77a3def73ecc/models/galaxy/bf2017/crew/landoyoung.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/landoyoung.ultra.glb",
+      "bytes": 34198892
+    },
+    "landoyoung2.glb": {
+      "key": "c2d98ed03e88/models/galaxy/bf2017/crew/landoyoung2.glb",
+      "orig": "models/galaxy/bf2017/crew/landoyoung2.glb",
+      "bytes": 11301072
+    },
+    "landoyoung2.ultra.glb": {
+      "key": "7b118aedccb9/models/galaxy/bf2017/crew/landoyoung2.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/landoyoung2.ultra.glb",
+      "bytes": 34077000
+    },
+    "leia.glb": {
+      "key": "c183514970fb/models/galaxy/bf2017/crew/leia.glb",
+      "orig": "models/galaxy/bf2017/crew/leia.glb",
+      "bytes": 10247668
+    },
+    "leia.ultra.glb": {
+      "key": "f14a1a40d37b/models/galaxy/bf2017/crew/leia.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/leia.ultra.glb",
+      "bytes": 34186816
+    },
+    "leiaboushh.glb": {
+      "key": "b4ce95789154/models/galaxy/bf2017/crew/leiaboushh.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaboushh.glb",
+      "bytes": 3697604
+    },
+    "leiaboushh.ultra.glb": {
+      "key": "359818ce3a97/models/galaxy/bf2017/crew/leiaboushh.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaboushh.ultra.glb",
+      "bytes": 13368264
+    },
+    "leiaendor.glb": {
+      "key": "c2df1cc4ecc8/models/galaxy/bf2017/crew/leiaendor.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaendor.glb",
+      "bytes": 11468608
+    },
+    "leiaendor.ultra.glb": {
+      "key": "80b9df4f3dd0/models/galaxy/bf2017/crew/leiaendor.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaendor.ultra.glb",
+      "bytes": 42056236
+    },
+    "leiagoldvest.glb": {
+      "key": "d4c00118f499/models/galaxy/bf2017/crew/leiagoldvest.glb",
+      "orig": "models/galaxy/bf2017/crew/leiagoldvest.glb",
+      "bytes": 4874264
+    },
+    "leiagoldvest.ultra.glb": {
+      "key": "47fd172f7c28/models/galaxy/bf2017/crew/leiagoldvest.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/leiagoldvest.ultra.glb",
+      "bytes": 17988080
+    },
+    "leiaprincess.glb": {
+      "key": "5cd87334679b/models/galaxy/bf2017/crew/leiaprincess.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaprincess.glb",
+      "bytes": 12579448
+    },
+    "leiaprincess.ultra.glb": {
+      "key": "b9da7c4f3ec6/models/galaxy/bf2017/crew/leiaprincess.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/leiaprincess.ultra.glb",
+      "bytes": 37742808
+    },
+    "luke.glb": {
+      "key": "a0d6e3109c68/models/galaxy/bf2017/crew/luke.glb",
+      "orig": "models/galaxy/bf2017/crew/luke.glb",
+      "bytes": 13225412
+    },
+    "luke.ultra.glb": {
+      "key": "defc459255f5/models/galaxy/bf2017/crew/luke.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/luke.ultra.glb",
+      "bytes": 46077848
+    },
+    "lukefarmboy.glb": {
+      "key": "7a7759a1ebb3/models/galaxy/bf2017/crew/lukefarmboy.glb",
+      "orig": "models/galaxy/bf2017/crew/lukefarmboy.glb",
+      "bytes": 15255496
+    },
+    "lukefarmboy.ultra.glb": {
+      "key": "2454f3a08232/models/galaxy/bf2017/crew/lukefarmboy.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/lukefarmboy.ultra.glb",
+      "bytes": 51214840
+    },
+    "lukehoth.glb": {
+      "key": "ac67c2eeffcd/models/galaxy/bf2017/crew/lukehoth.glb",
+      "orig": "models/galaxy/bf2017/crew/lukehoth.glb",
+      "bytes": 11109304
+    },
+    "lukehoth.ultra.glb": {
+      "key": "5b13e3ec4443/models/galaxy/bf2017/crew/lukehoth.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/lukehoth.ultra.glb",
+      "bytes": 23234400
+    },
+    "lukeyavin.glb": {
+      "key": "641247965a5d/models/galaxy/bf2017/crew/lukeyavin.glb",
+      "orig": "models/galaxy/bf2017/crew/lukeyavin.glb",
+      "bytes": 9820368
+    },
+    "lukeyavin.ultra.glb": {
+      "key": "f446a18c1db9/models/galaxy/bf2017/crew/lukeyavin.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/lukeyavin.ultra.glb",
+      "bytes": 31493148
+    },
+    "maul.glb": {
+      "key": "d60a7c617dcd/models/galaxy/bf2017/crew/maul.glb",
+      "orig": "models/galaxy/bf2017/crew/maul.glb",
+      "bytes": 9067536
+    },
+    "maul.ultra.glb": {
+      "key": "46c47f954655/models/galaxy/bf2017/crew/maul.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/maul.ultra.glb",
+      "bytes": 27863040
+    },
+    "maullegs.glb": {
+      "key": "c9e2474bb26b/models/galaxy/bf2017/crew/maullegs.glb",
+      "orig": "models/galaxy/bf2017/crew/maullegs.glb",
+      "bytes": 12012168
+    },
+    "maullegs.ultra.glb": {
+      "key": "304a9badf094/models/galaxy/bf2017/crew/maullegs.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/maullegs.ultra.glb",
+      "bytes": 39290636
+    },
+    "obiwan.glb": {
+      "key": "5ce81c60ba45/models/galaxy/bf2017/crew/obiwan.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan.glb",
+      "bytes": 15393316
+    },
+    "obiwan.ultra.glb": {
+      "key": "a1e4ca77fa74/models/galaxy/bf2017/crew/obiwan.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan.ultra.glb",
+      "bytes": 54700696
+    },
+    "obiwan2.glb": {
+      "key": "0e20b67d1185/models/galaxy/bf2017/crew/obiwan2.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan2.glb",
+      "bytes": 16708120
+    },
+    "obiwan2.ultra.glb": {
+      "key": "bf9a2e279f07/models/galaxy/bf2017/crew/obiwan2.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan2.ultra.glb",
+      "bytes": 59812296
+    },
+    "obiwan3.glb": {
+      "key": "70dfe98a1e05/models/galaxy/bf2017/crew/obiwan3.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan3.glb",
+      "bytes": 14550524
+    },
+    "obiwan3.ultra.glb": {
+      "key": "9700be0c82f8/models/galaxy/bf2017/crew/obiwan3.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/obiwan3.ultra.glb",
+      "bytes": 53566280
+    },
+    "officer.glb": {
+      "key": "7a2fd991dbf1/models/galaxy/bf2017/crew/officer.glb",
+      "orig": "models/galaxy/bf2017/crew/officer.glb",
+      "bytes": 27503916
+    },
+    "palpatine.glb": {
+      "key": "2def77cb1be1/models/galaxy/bf2017/crew/palpatine.glb",
+      "orig": "models/galaxy/bf2017/crew/palpatine.glb",
+      "bytes": 10110672
+    },
+    "palpatine.ultra.glb": {
+      "key": "9c59e560755b/models/galaxy/bf2017/crew/palpatine.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/palpatine.ultra.glb",
+      "bytes": 25825592
+    },
+    "pelikki.glb": {
+      "key": "369b1bdd9bdd/models/galaxy/bf2017/crew/pelikki.glb",
+      "orig": "models/galaxy/bf2017/crew/pelikki.glb",
+      "bytes": 739588
+    },
+    "pillioshrimp.glb": {
+      "key": "778207c1b6ab/models/galaxy/bf2017/crew/pillioshrimp.glb",
+      "orig": "models/galaxy/bf2017/crew/pillioshrimp.glb",
+      "bytes": 11204824
+    },
+    "probe.glb": {
+      "key": "962627e76100/models/galaxy/bf2017/crew/probe.glb",
+      "orig": "models/galaxy/bf2017/crew/probe.glb",
+      "bytes": 3574028
+    },
+    "profogg.glb": {
+      "key": "6e215d6238ed/models/galaxy/bf2017/crew/profogg.glb",
+      "orig": "models/galaxy/bf2017/crew/profogg.glb",
+      "bytes": 154552
+    },
+    "r5.glb": {
+      "key": "61be56f1d0ae/models/galaxy/bf2017/crew/r5.glb",
+      "orig": "models/galaxy/bf2017/crew/r5.glb",
+      "bytes": 1706092
+    },
+    "rebel.glb": {
+      "key": "06322a12683a/models/galaxy/bf2017/crew/rebel.glb",
+      "orig": "models/galaxy/bf2017/crew/rebel.glb",
+      "bytes": 16078840
+    },
+    "rebelpilot.glb": {
+      "key": "64507be248ce/models/galaxy/bf2017/crew/rebelpilot.glb",
+      "orig": "models/galaxy/bf2017/crew/rebelpilot.glb",
+      "bytes": 24978172
+    },
+    "rebeltech.glb": {
+      "key": "fcd85b03ab97/models/galaxy/bf2017/crew/rebeltech.glb",
+      "orig": "models/galaxy/bf2017/crew/rebeltech.glb",
+      "bytes": 13450568
+    },
+    "runyip.glb": {
+      "key": "80928845bf2d/models/galaxy/bf2017/crew/runyip.glb",
+      "orig": "models/galaxy/bf2017/crew/runyip.glb",
+      "bytes": 7478844
+    },
+    "sandtrooper.glb": {
+      "key": "4d7b67bfa719/models/galaxy/bf2017/crew/sandtrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/sandtrooper.glb",
+      "bytes": 17689964
+    },
+    "scouttrooper.glb": {
+      "key": "7d4766bc28d3/models/galaxy/bf2017/crew/scouttrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/scouttrooper.glb",
+      "bytes": 26686024
+    },
+    "scurrier.glb": {
+      "key": "f29fd846d948/models/galaxy/bf2017/crew/scurrier.glb",
+      "orig": "models/galaxy/bf2017/crew/scurrier.glb",
+      "bytes": 229860
+    },
+    "shoretrooper.glb": {
+      "key": "a2687ab6af5b/models/galaxy/bf2017/crew/shoretrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/shoretrooper.glb",
+      "bytes": 12927828
+    },
+    "sneep.glb": {
+      "key": "b9eb801f4da3/models/galaxy/bf2017/crew/sneep.glb",
+      "orig": "models/galaxy/bf2017/crew/sneep.glb",
+      "bytes": 555152
+    },
+    "snowtrooper.glb": {
+      "key": "0dd3c8472eae/models/galaxy/bf2017/crew/snowtrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/snowtrooper.glb",
+      "bytes": 18274380
+    },
+    "stintarils.glb": {
+      "key": "e878a630e56d/models/galaxy/bf2017/crew/stintarils.glb",
+      "orig": "models/galaxy/bf2017/crew/stintarils.glb",
+      "bytes": 698292
+    },
+    "stormtrooper.glb": {
+      "key": "2fe419352123/models/galaxy/bf2017/crew/stormtrooper.glb",
+      "orig": "models/galaxy/bf2017/crew/stormtrooper.glb",
+      "bytes": 25869840
+    },
+    "superdroid.glb": {
+      "key": "218022aa46b8/models/galaxy/bf2017/crew/superdroid.glb",
+      "orig": "models/galaxy/bf2017/crew/superdroid.glb",
+      "bytes": 19749396
+    },
+    "tach.glb": {
+      "key": "70e6bb310437/models/galaxy/bf2017/crew/tach.glb",
+      "orig": "models/galaxy/bf2017/crew/tach.glb",
+      "bytes": 2975888
+    },
+    "tauntaun.glb": {
+      "key": "58474f0e3b04/models/galaxy/bf2017/crew/tauntaun.glb",
+      "orig": "models/galaxy/bf2017/crew/tauntaun.glb",
+      "bytes": 11944440
+    },
+    "treadwell.glb": {
+      "key": "e5f5e39f26c5/models/galaxy/bf2017/crew/treadwell.glb",
+      "orig": "models/galaxy/bf2017/crew/treadwell.glb",
+      "bytes": 1761672
+    },
+    "vader.glb": {
+      "key": "24384ffb3846/models/galaxy/bf2017/crew/vader.glb",
+      "orig": "models/galaxy/bf2017/crew/vader.glb",
+      "bytes": 11699484
+    },
+    "vader.ultra.glb": {
+      "key": "22b8743c2777/models/galaxy/bf2017/crew/vader.ultra.glb",
+      "orig": "models/galaxy/bf2017/crew/vader.ultra.glb",
+      "bytes": 23354640
+    },
+    "wookiee.glb": {
+      "key": "81b576bd3a0c/models/galaxy/bf2017/crew/wookiee.glb",
+      "orig": "models/galaxy/bf2017/crew/wookiee.glb",
+      "bytes": 19458072
+    }
+  },
+  "tilak_assets_clips": {
+    "clips-1p.glb": {
+      "key": "89b81f854dc0/models/galaxy/bf2017/clips-1p.glb",
+      "orig": "models/galaxy/bf2017/clips-1p.glb",
+      "bytes": 373328
+    },
+    "clips-additive.glb": {
+      "key": "482890c2f8fa/models/galaxy/bf2017/clips-additive.glb",
+      "orig": "models/galaxy/bf2017/clips-additive.glb",
+      "bytes": 566932
+    },
+    "clips-anakin.glb": {
+      "key": "eb588371ba92/models/galaxy/bf2017/clips-anakin.glb",
+      "orig": "models/galaxy/bf2017/clips-anakin.glb",
+      "bytes": 1291596
+    },
+    "clips-atat.glb": {
+      "key": "cc0114fd2ea7/models/galaxy/bf2017/clips-atat.glb",
+      "orig": "models/galaxy/bf2017/clips-atat.glb",
+      "bytes": 265596
+    },
+    "clips-atrt.glb": {
+      "key": "39ca57ef04f3/models/galaxy/bf2017/clips-atrt.glb",
+      "orig": "models/galaxy/bf2017/clips-atrt.glb",
+      "bytes": 97292
+    },
+    "clips-atst.glb": {
+      "key": "13a1e84ceebd/models/galaxy/bf2017/clips-atst.glb",
+      "orig": "models/galaxy/bf2017/clips-atst.glb",
+      "bytes": 113484
+    },
+    "clips-atte.glb": {
+      "key": "26c495a687fd/models/galaxy/bf2017/clips-atte.glb",
+      "orig": "models/galaxy/bf2017/clips-atte.glb",
+      "bytes": 330696
+    },
+    "clips-band.glb": {
+      "key": "8c7f3b525bef/models/galaxy/bf2017/clips-band.glb",
+      "orig": "models/galaxy/bf2017/clips-band.glb",
+      "bytes": 381412
+    },
+    "clips-birdtheed.glb": {
+      "key": "3482288cbb0e/models/galaxy/bf2017/clips-birdtheed.glb",
+      "orig": "models/galaxy/bf2017/clips-birdtheed.glb",
+      "bytes": 40076
+    },
+    "clips-bobafett.glb": {
+      "key": "4e0c74629169/models/galaxy/bf2017/clips-bobafett.glb",
+      "orig": "models/galaxy/bf2017/clips-bobafett.glb",
+      "bytes": 144828
+    },
+    "clips-bossk.glb": {
+      "key": "69b29cbf2be8/models/galaxy/bf2017/clips-bossk.glb",
+      "orig": "models/galaxy/bf2017/clips-bossk.glb",
+      "bytes": 118388
+    },
+    "clips-chewie.glb": {
+      "key": "a3f3e2b4e1c9/models/galaxy/bf2017/clips-chewie.glb",
+      "orig": "models/galaxy/bf2017/clips-chewie.glb",
+      "bytes": 168824
+    },
+    "clips-chicken.glb": {
+      "key": "dbd5acf1b054/models/galaxy/bf2017/clips-chicken.glb",
+      "orig": "models/galaxy/bf2017/clips-chicken.glb",
+      "bytes": 53468
+    },
+    "clips-dooku.glb": {
+      "key": "9e26065a79c9/models/galaxy/bf2017/clips-dooku.glb",
+      "orig": "models/galaxy/bf2017/clips-dooku.glb",
+      "bytes": 1240924
+    },
+    "clips-droideka.glb": {
+      "key": "6bfc43acfb0d/models/galaxy/bf2017/clips-droideka.glb",
+      "orig": "models/galaxy/bf2017/clips-droideka.glb",
+      "bytes": 286120
+    },
+    "clips-emotes-anakin.glb": {
+      "key": "bebcf16e1d1d/models/galaxy/bf2017/clips-emotes-anakin.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-anakin.glb",
+      "bytes": 408168
+    },
+    "clips-emotes-bobafett.glb": {
+      "key": "17652a8b5546/models/galaxy/bf2017/clips-emotes-bobafett.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-bobafett.glb",
+      "bytes": 376636
+    },
+    "clips-emotes-bossk.glb": {
+      "key": "dacc1b64e1ad/models/galaxy/bf2017/clips-emotes-bossk.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-bossk.glb",
+      "bytes": 422656
+    },
+    "clips-emotes-chewie.glb": {
+      "key": "8919b289eca9/models/galaxy/bf2017/clips-emotes-chewie.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-chewie.glb",
+      "bytes": 479800
+    },
+    "clips-emotes-dooku.glb": {
+      "key": "32c20ce19c22/models/galaxy/bf2017/clips-emotes-dooku.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-dooku.glb",
+      "bytes": 445804
+    },
+    "clips-emotes-han.glb": {
+      "key": "4057ef1adc8a/models/galaxy/bf2017/clips-emotes-han.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-han.glb",
+      "bytes": 413912
+    },
+    "clips-emotes-lando.glb": {
+      "key": "75b209f57d09/models/galaxy/bf2017/clips-emotes-lando.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-lando.glb",
+      "bytes": 419760
+    },
+    "clips-emotes-leia.glb": {
+      "key": "39bfe34400f3/models/galaxy/bf2017/clips-emotes-leia.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-leia.glb",
+      "bytes": 418116
+    },
+    "clips-emotes-luke.glb": {
+      "key": "f072d613e796/models/galaxy/bf2017/clips-emotes-luke.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-luke.glb",
+      "bytes": 431172
+    },
+    "clips-emotes-maul.glb": {
+      "key": "13e040dfab28/models/galaxy/bf2017/clips-emotes-maul.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-maul.glb",
+      "bytes": 461624
+    },
+    "clips-emotes-obiwan.glb": {
+      "key": "cd200a343c4f/models/galaxy/bf2017/clips-emotes-obiwan.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-obiwan.glb",
+      "bytes": 425264
+    },
+    "clips-emotes-palpatine.glb": {
+      "key": "a38cbcc32d79/models/galaxy/bf2017/clips-emotes-palpatine.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-palpatine.glb",
+      "bytes": 224160
+    },
+    "clips-emotes-vader.glb": {
+      "key": "c2c7f0887725/models/galaxy/bf2017/clips-emotes-vader.glb",
+      "orig": "models/galaxy/bf2017/clips-emotes-vader.glb",
+      "bytes": 374260
+    },
+    "clips-felbird.glb": {
+      "key": "352a2e770b2b/models/galaxy/bf2017/clips-felbird.glb",
+      "orig": "models/galaxy/bf2017/clips-felbird.glb",
+      "bytes": 58340
+    },
+    "clips-felripper.glb": {
+      "key": "c3bd0f1b7ca7/models/galaxy/bf2017/clips-felripper.glb",
+      "orig": "models/galaxy/bf2017/clips-felripper.glb",
+      "bytes": 35200
+    },
+    "clips-gamorrean.glb": {
+      "key": "20e2709aed7b/models/galaxy/bf2017/clips-gamorrean.glb",
+      "orig": "models/galaxy/bf2017/clips-gamorrean.glb",
+      "bytes": 317188
+    },
+    "clips-gonk.glb": {
+      "key": "102a09e3586c/models/galaxy/bf2017/clips-gonk.glb",
+      "orig": "models/galaxy/bf2017/clips-gonk.glb",
+      "bytes": 15684
+    },
+    "clips-han.glb": {
+      "key": "31f66dcc2e78/models/galaxy/bf2017/clips-han.glb",
+      "orig": "models/galaxy/bf2017/clips-han.glb",
+      "bytes": 94152
+    },
+    "clips-humanoid.glb": {
+      "key": "6d9ff1254a22/models/galaxy/bf2017/clips-humanoid.glb",
+      "orig": "models/galaxy/bf2017/clips-humanoid.glb",
+      "bytes": 863976
+    },
+    "clips-kaminoevent24.glb": {
+      "key": "3ff0a7d4bde8/models/galaxy/bf2017/clips-kaminoevent24.glb",
+      "orig": "models/galaxy/bf2017/clips-kaminoevent24.glb",
+      "bytes": 287024
+    },
+    "clips-lando.glb": {
+      "key": "20e6a9f3ef07/models/galaxy/bf2017/clips-lando.glb",
+      "orig": "models/galaxy/bf2017/clips-lando.glb",
+      "bytes": 95460
+    },
+    "clips-leia.glb": {
+      "key": "9dc506933577/models/galaxy/bf2017/clips-leia.glb",
+      "orig": "models/galaxy/bf2017/clips-leia.glb",
+      "bytes": 94968
+    },
+    "clips-luke.glb": {
+      "key": "ae3272e90473/models/galaxy/bf2017/clips-luke.glb",
+      "orig": "models/galaxy/bf2017/clips-luke.glb",
+      "bytes": 1384564
+    },
+    "clips-maul.glb": {
+      "key": "5a2ae539c234/models/galaxy/bf2017/clips-maul.glb",
+      "orig": "models/galaxy/bf2017/clips-maul.glb",
+      "bytes": 1302748
+    },
+    "clips-npc.glb": {
+      "key": "b90a478d267f/models/galaxy/bf2017/clips-npc.glb",
+      "orig": "models/galaxy/bf2017/clips-npc.glb",
+      "bytes": 1148108
+    },
+    "clips-obiwan.glb": {
+      "key": "237361d10153/models/galaxy/bf2017/clips-obiwan.glb",
+      "orig": "models/galaxy/bf2017/clips-obiwan.glb",
+      "bytes": 1095224
+    },
+    "clips-palpatine.glb": {
+      "key": "cf7c5efa8493/models/galaxy/bf2017/clips-palpatine.glb",
+      "orig": "models/galaxy/bf2017/clips-palpatine.glb",
+      "bytes": 591680
+    },
+    "clips-pelikki.glb": {
+      "key": "203e8be6b68e/models/galaxy/bf2017/clips-pelikki.glb",
+      "orig": "models/galaxy/bf2017/clips-pelikki.glb",
+      "bytes": 15432
+    },
+    "clips-pillioshrimp.glb": {
+      "key": "8bd0afff70fb/models/galaxy/bf2017/clips-pillioshrimp.glb",
+      "orig": "models/galaxy/bf2017/clips-pillioshrimp.glb",
+      "bytes": 256668
+    },
+    "clips-profogg.glb": {
+      "key": "4e319865989b/models/galaxy/bf2017/clips-profogg.glb",
+      "orig": "models/galaxy/bf2017/clips-profogg.glb",
+      "bytes": 55660
+    },
+    "clips-runyip.glb": {
+      "key": "06710c3fe8f3/models/galaxy/bf2017/clips-runyip.glb",
+      "orig": "models/galaxy/bf2017/clips-runyip.glb",
+      "bytes": 76112
+    },
+    "clips-scurrier.glb": {
+      "key": "0a122f3e46a6/models/galaxy/bf2017/clips-scurrier.glb",
+      "orig": "models/galaxy/bf2017/clips-scurrier.glb",
+      "bytes": 56680
+    },
+    "clips-sneep.glb": {
+      "key": "1bdad493ec22/models/galaxy/bf2017/clips-sneep.glb",
+      "orig": "models/galaxy/bf2017/clips-sneep.glb",
+      "bytes": 31560
+    },
+    "clips-stance-l.glb": {
+      "key": "7905878e4f2f/models/galaxy/bf2017/clips-stance-l.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-l.glb",
+      "bytes": 404896
+    },
+    "clips-stance-p.glb": {
+      "key": "7d2a74ac8629/models/galaxy/bf2017/clips-stance-p.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-p.glb",
+      "bytes": 495672
+    },
+    "clips-stance-t.glb": {
+      "key": "e4a1923ddfb6/models/galaxy/bf2017/clips-stance-t.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-t.glb",
+      "bytes": 481028
+    },
+    "clips-stance-u-f.glb": {
+      "key": "d3e786acc601/models/galaxy/bf2017/clips-stance-u-f.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-u-f.glb",
+      "bytes": 115068
+    },
+    "clips-stance-u-han.glb": {
+      "key": "f79c4d77d78c/models/galaxy/bf2017/clips-stance-u-han.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-u-han.glb",
+      "bytes": 234080
+    },
+    "clips-stance-u-iden.glb": {
+      "key": "482c30aa11e1/models/galaxy/bf2017/clips-stance-u-iden.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-u-iden.glb",
+      "bytes": 157600
+    },
+    "clips-stance-u-luke.glb": {
+      "key": "b8afd9b88b30/models/galaxy/bf2017/clips-stance-u-luke.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-u-luke.glb",
+      "bytes": 160624
+    },
+    "clips-stance-u.glb": {
+      "key": "11067ed20cd2/models/galaxy/bf2017/clips-stance-u.glb",
+      "orig": "models/galaxy/bf2017/clips-stance-u.glb",
+      "bytes": 119696
+    },
+    "clips-stintarils.glb": {
+      "key": "7a1536f06ebb/models/galaxy/bf2017/clips-stintarils.glb",
+      "orig": "models/galaxy/bf2017/clips-stintarils.glb",
+      "bytes": 55896
+    },
+    "clips-tach.glb": {
+      "key": "91ee8def77e9/models/galaxy/bf2017/clips-tach.glb",
+      "orig": "models/galaxy/bf2017/clips-tach.glb",
+      "bytes": 111000
+    },
+    "clips-theedevent19.glb": {
+      "key": "5645dfea3441/models/galaxy/bf2017/clips-theedevent19.glb",
+      "orig": "models/galaxy/bf2017/clips-theedevent19.glb",
+      "bytes": 65560
+    },
+    "clips-treadwell.glb": {
+      "key": "03e3ed04e5f1/models/galaxy/bf2017/clips-treadwell.glb",
+      "orig": "models/galaxy/bf2017/clips-treadwell.glb",
+      "bytes": 25708
+    },
+    "clips-trident.glb": {
+      "key": "b61898cdff19/models/galaxy/bf2017/clips-trident.glb",
+      "orig": "models/galaxy/bf2017/clips-trident.glb",
+      "bytes": 260004
+    },
+    "clips-vader.glb": {
+      "key": "5edb878f0885/models/galaxy/bf2017/clips-vader.glb",
+      "orig": "models/galaxy/bf2017/clips-vader.glb",
+      "bytes": 1391588
+    },
+    "clips-vehicles.glb": {
+      "key": "2e38f74951ca/models/galaxy/bf2017/clips-vehicles.glb",
+      "orig": "models/galaxy/bf2017/clips-vehicles.glb",
+      "bytes": 581684
+    }
+  },
+  "tilak_assets_sabers": {},
+  "tatooine_assets_local_crew": [
+    "bantha.glb",
+    "battledroid.glb",
+    "dewback.glb",
+    "grievous.glb",
+    "iden.glb",
+    "jawa.glb",
+    "yoda.glb"
+  ],
+  "bf2017_character_root_dirs": [
+    "bodyparts",
+    "dark",
+    "droids",
+    "heads",
+    "hero",
+    "imperial",
+    "light",
+    "markings",
+    "npc",
+    "rebel",
+    "refs",
+    "talkingheads"
+  ],
+  "bf2017_hero_folders": [
+    "_shared",
+    "alderaanhonorguard",
+    "anakin",
+    "b2",
+    "bobafett",
+    "bossk",
+    "bxcommanddroid",
+    "captainphasma",
+    "chewbacca",
+    "countdooku",
+    "darthmaul",
+    "darthvader",
+    "deathtrooper",
+    "del",
+    "dio",
+    "ewok",
+    "finn",
+    "generalgrievous",
+    "gleb",
+    "gunner",
+    "hansolo",
+    "hask",
+    "iden",
+    "imperialofficer",
+    "isbagent",
+    "jump_cop",
+    "jumptrooper_orig",
+    "jumptroopers",
+    "kyloren",
+    "lando",
+    "leia",
+    "luke",
+    "obiwan",
+    "palpatine",
+    "pilots",
+    "resistancespy",
+    "rey",
+    "rockettrooper",
+    "shriv",
+    "skytrooper_01",
+    "wookiewarrior",
+    "yoda",
+    "zay"
+  ],
+  "bf2017_imperial_folders": [
+    "heroshield",
+    "imperial_beachtrooper",
+    "imperial_scoutrooper",
+    "imperial_shadowtrooper",
+    "imperial_stormtrooper"
+  ],
+  "bf2017_rebel_folders": [
+    "c3p0",
+    "rebel_soldierforest",
+    "rebel_soldiersand",
+    "rebel_soldiersnow"
+  ],
+  "bf2017_hero_lod0_meshes": {
+    "_shared": [
+      {
+        "key": "extract/models/characters/hero/_shared/infernosquad_01/infernosquad_01_chestbox_mesh.glb",
+        "bytes": 398416
+      },
+      {
+        "key": "extract/models/characters/hero/_shared/infernosquad_01/infernosquad_01_helmet_mesh.glb",
+        "bytes": 519436
+      },
+      {
+        "key": "extract/models/characters/hero/_shared/infernosquad_01/infernosquad_01_tubes_mesh.glb",
+        "bytes": 180652
+      },
+      {
+        "key": "extract/models/characters/hero/_shared/infernosquad_01/infernosquad_idengloves01_mesh.glb",
+        "bytes": 341528
+      },
+      {
+        "key": "extract/models/characters/hero/_shared/rebel_helmet_01/rebel_helmet_01_cine_mesh.glb",
+        "bytes": 233696
+      },
+      {
+        "key": "extract/models/characters/hero/_shared/rebel_helmet_01/rebel_helmet_01_mesh.glb",
+        "bytes": 354284
+      }
+    ],
+    "alderaanhonorguard": [
+      {
+        "key": "extract/models/characters/hero/alderaanhonorguard/alderaanhonorguard_01/alderaanhonorguard_01_mesh.glb",
+        "bytes": 784944
+      }
+    ],
+    "anakin": [
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_01/anakin_01_flaps_mesh.glb",
+        "bytes": 166316
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_01/anakin_01_mesh.glb",
+        "bytes": 1442196
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_01/anakin_01_skirt_mesh.glb",
+        "bytes": 172356
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_01/anakin_01_sleeves_mesh.glb",
+        "bytes": 190440
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_02/anakin_02_flaps_mesh.glb",
+        "bytes": 122804
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_02/anakin_02_mesh.glb",
+        "bytes": 1388120
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_02/anakin_02_robe_mesh.glb",
+        "bytes": 353404
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_03/anakin_03_mesh.glb",
+        "bytes": 1522436
+      },
+      {
+        "key": "extract/models/characters/hero/anakin/anakin_03/anakin_03_skirt_mesh.glb",
+        "bytes": 197240
+      }
+    ],
+    "b2": [
+      {
+        "key": "extract/models/characters/hero/b2/b2_01/b2_01_mesh.glb",
+        "bytes": 2134280
+      },
+      {
+        "key": "extract/models/characters/hero/b2/b2_rp_01/b2_rp_01_parts_mesh.glb",
+        "bytes": 69600
+      }
+    ],
+    "bobafett": [
+      {
+        "key": "extract/models/characters/hero/bobafett/bobafett_01/bobafett_01_cape_mesh.glb",
+        "bytes": 72472
+      },
+      {
+        "key": "extract/models/characters/hero/bobafett/bobafett_01/bobafett_01_mesh.glb",
+        "bytes": 2214804
+      }
+    ],
+    "bossk": [
+      {
+        "key": "extract/models/characters/hero/bossk/bossk_01/bossk_01_mesh.glb",
+        "bytes": 1458940
+      }
+    ],
+    "bxcommanddroid": [
+      {
+        "key": "extract/models/characters/hero/bxcommanddroid/bxcommanddroid_01/bxcommanddroid_01_mesh.glb",
+        "bytes": 883460
+      },
+      {
+        "key": "extract/models/characters/hero/bxcommanddroid/bxcommanddroid_01/bxcommanddroid_01_swordonback_mesh.glb",
+        "bytes": 423664
+      }
+    ],
+    "captainphasma": [
+      {
+        "key": "extract/models/characters/hero/captainphasma/captainphasma_01/captainphasma_01_cape_mesh.glb",
+        "bytes": 222992
+      },
+      {
+        "key": "extract/models/characters/hero/captainphasma/captainphasma_ep8_01/captainphasma_ep8_01_mesh.glb",
+        "bytes": 2444880
+      }
+    ],
+    "chewbacca": [
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_01/chewbacca_01_bag_mesh.glb",
+        "bytes": 581576
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_01/chewbacca_01_haircloth_mesh.glb",
+        "bytes": 582208
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_01/chewbacca_01_mesh.glb",
+        "bytes": 2308560
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_ep7_01/chewbacca_ep7_01_hair_cloth_mesh.glb",
+        "bytes": 582232
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_ep7_01/chewbacca_ep7_01_mesh.glb",
+        "bytes": 2344664
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_goggles_01/chewbacca_goggles_01_bag_cloth_mesh.glb",
+        "bytes": 676464
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_goggles_01/chewbacca_goggles_01_mesh.glb",
+        "bytes": 2477040
+      },
+      {
+        "key": "extract/models/characters/hero/chewbacca/chewbacca_goggles_01/chewbacca_google_01_hair_cloth_mesh.glb",
+        "bytes": 583384
+      }
+    ],
+    "countdooku": [
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_01/countdooku_01_cape_mesh.glb",
+        "bytes": 421044
+      },
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_01/countdooku_01_mesh.glb",
+        "bytes": 792508
+      },
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_02/countdooku_02_mesh.glb",
+        "bytes": 698252
+      },
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_03/countdooku_03_belt_mesh.glb",
+        "bytes": 100184
+      },
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_03/countdooku_03_body_mesh.glb",
+        "bytes": 373084
+      },
+      {
+        "key": "extract/models/characters/hero/countdooku/countdooku_03/countdooku_03_mesh.glb",
+        "bytes": 277248
+      }
+    ],
+    "darthmaul": [
+      {
+        "key": "extract/models/characters/hero/darthmaul/darthmaul_01/darthmaul_01_mesh.glb",
+        "bytes": 1261512
+      },
+      {
+        "key": "extract/models/characters/hero/darthmaul/darthmaul_01/darthmaul_01_skirt_mesh.glb",
+        "bytes": 200788
+      },
+      {
+        "key": "extract/models/characters/hero/darthmaul/darthmaul_robotlegs_01/darthmaul_robotlegs_01_mesh.glb",
+        "bytes": 2073124
+      }
+    ],
+    "darthvader": [
+      {
+        "key": "extract/models/characters/hero/darthvader/darthvader_01/darthvader_01_cape_mesh.glb",
+        "bytes": 153840
+      },
+      {
+        "key": "extract/models/characters/hero/darthvader/darthvader_01/darthvader_01_mesh.glb",
+        "bytes": 1591964
+      }
+    ],
+    "deathtrooper": [
+      {
+        "key": "extract/models/characters/hero/deathtrooper/deathtrooper_01/deathtrooper_01_mesh.glb",
+        "bytes": 3615016
+      }
+    ],
+    "del": [
+      {
+        "key": "extract/models/characters/hero/del/act1/del_act1_01/del_act1_01_balaclava_mesh.glb",
+        "bytes": 277168
+      },
+      {
+        "key": "extract/models/characters/hero/del/act1/del_act1_01/del_act1_01_mesh.glb",
+        "bytes": 2380392
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act2_01/del_act2_01_lower_mesh.glb",
+        "bytes": 823844
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act2_01/del_act2_01_upper_mesh.glb",
+        "bytes": 872792
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act2_02/del_act2_02_hands_mesh.glb",
+        "bytes": 240360
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act2_02/del_act2_02_upper_mesh.glb",
+        "bytes": 1643044
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act2_stormtrooper/del_act2_stormtrooper_mesh.glb",
+        "bytes": 1319380
+      },
+      {
+        "key": "extract/models/characters/hero/del/del_act3_01/del_act3_01_body_mesh.glb",
+        "bytes": 1688324
+      }
+    ],
+    "dio": [
+      {
+        "key": "extract/models/characters/hero/dio/act1/dio_01_mesh.glb",
+        "bytes": 5159308
+      },
+      {
+        "key": "extract/models/characters/hero/dio/act1/dio_01_mp_mesh.glb",
+        "bytes": 2503772
+      },
+      {
+        "key": "extract/models/characters/hero/dio/act2/dio_01_rebel_mesh.glb",
+        "bytes": 2568968
+      },
+      {
+        "key": "extract/models/characters/hero/dio/dio_01/dio_01_rebel_static_01_mesh.glb",
+        "bytes": 1265920
+      }
+    ],
+    "ewok": [
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_01_mesh.glb",
+        "bytes": 2439136
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_02_mesh.glb",
+        "bytes": 2439136
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_03_mesh.glb",
+        "bytes": 2438900
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_headdress_01_mesh.glb",
+        "bytes": 359740
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_headdress_02_mesh.glb",
+        "bytes": 365260
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_01_cloth_brown_mesh.glb",
+        "bytes": 217656
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_01_cloth_green_mesh.glb",
+        "bytes": 217656
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_01_cloth_grey_mesh.glb",
+        "bytes": 217652
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_01_cloth_mesh.glb",
+        "bytes": 217632
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_01_cloth_pink_mesh.glb",
+        "bytes": 217652
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_02_cloth_brown_mesh.glb",
+        "bytes": 322208
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_02_cloth_grey_mesh.glb",
+        "bytes": 322204
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_02_cloth_mesh.glb",
+        "bytes": 322184
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_03_cloth_brown_mesh.glb",
+        "bytes": 220740
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_03_cloth_green_mesh.glb",
+        "bytes": 220740
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_03_cloth_grey_mesh.glb",
+        "bytes": 220736
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_03_cloth_mesh.glb",
+        "bytes": 220716
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_03_cloth_pink_mesh.glb",
+        "bytes": 220736
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_hood_04_cloth_pink_mesh.glb",
+        "bytes": 245304
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_pouchhorn_mesh.glb",
+        "bytes": 268396
+      },
+      {
+        "key": "extract/models/characters/hero/ewok/ewok_01/ewok_quiver_mesh.glb",
+        "bytes": 393804
+      }
+    ],
+    "finn": [
+      {
+        "key": "extract/models/characters/hero/finn/finn_01/finn_01_jacket_mesh.glb",
+        "bytes": 702124
+      },
+      {
+        "key": "extract/models/characters/hero/finn/finn_01/finn_01_mesh.glb",
+        "bytes": 1283720
+      },
+      {
+        "key": "extract/models/characters/hero/finn/finn_02/finn_02_mesh.glb",
+        "bytes": 1853168
+      },
+      {
+        "key": "extract/models/characters/hero/finn/finn_02/finn_02_vest_mesh.glb",
+        "bytes": 381968
+      }
+    ],
+    "generalgrievous": [
+      {
+        "key": "extract/models/characters/hero/generalgrievous/generalgrievous_01/generalgrievous_01_mesh.glb",
+        "bytes": 4269104
+      },
+      {
+        "key": "extract/models/characters/hero/generalgrievous/generalgrievous_02/generalgrievous_02_mesh.glb",
+        "bytes": 4273712
+      },
+      {
+        "key": "extract/models/characters/hero/generalgrievous/generalgrievous_03/grievous_03_body_mesh.glb",
+        "bytes": 4505420
+      },
+      {
+        "key": "extract/models/characters/hero/generalgrievous/generalgrievous_03/grievous_03_cowl_cloth_mesh.glb",
+        "bytes": 164352
+      }
+    ],
+    "gleb": [
+      {
+        "key": "extract/models/characters/hero/gleb/act1/gleb_act1_01/gleb_act1_01_head_mesh.glb",
+        "bytes": 1549212
+      },
+      {
+        "key": "extract/models/characters/hero/gleb/act3/gleb_act3_01/gleb_act3_01_mesh.glb",
+        "bytes": 2834208
+      }
+    ],
+    "gunner": [
+      {
+        "key": "extract/models/characters/hero/gunner/gunner_01/gunner_01_mesh.glb",
+        "bytes": 2575276
+      }
+    ],
+    "hansolo": [
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_01/hansolo_01_jacket_mesh.glb",
+        "bytes": 517020
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_01/hansolo_01_mesh.glb",
+        "bytes": 820528
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_endor_01/hansolo_endor_01_coat_cloth_mesh.glb",
+        "bytes": 430952
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_endor_01/hansolo_endor_01_mesh.glb",
+        "bytes": 922468
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_hoth_01/hansolo_hoth_01_helmet_mesh.glb",
+        "bytes": 465796
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_hoth_01/hansolo_hoth_01_mesh.glb",
+        "bytes": 2062100
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_hoth_01/hansolo_hoth_01_skirt_cloth_mesh.glb",
+        "bytes": 156936
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_rotj_01/hansolo_rotj_01_blaster_mesh.glb",
+        "bytes": 316984
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_rotj_01/hansolo_rotj_01_mesh.glb",
+        "bytes": 825864
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_rotj_01/hansolo_rotj_01_vest_mesh.glb",
+        "bytes": 421556
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_yavin_01/hansolo_yavin_01_mesh.glb",
+        "bytes": 863760
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_yavin_01/hansolo_yavin_01_vest_mesh.glb",
+        "bytes": 477760
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_young_01/hansolo_young_01_jacket_cloth_mesh.glb",
+        "bytes": 411860
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_young_01/hansolo_young_01_mesh.glb",
+        "bytes": 985876
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_young_02/hansolo_young_02_mesh.glb",
+        "bytes": 1261992
+      },
+      {
+        "key": "extract/models/characters/hero/hansolo/hansolo_young_02/hansolo_young_02_vest_cloth_mesh.glb",
+        "bytes": 409220
+      }
+    ],
+    "hask": [
+      {
+        "key": "extract/models/characters/hero/hask/act1/hask_act1_01/hask_act1_01_balaclava_mesh.glb",
+        "bytes": 277172
+      },
+      {
+        "key": "extract/models/characters/hero/hask/act1/hask_act1_01/hask_act1_01_mesh.glb",
+        "bytes": 1887708
+      }
+    ],
+    "iden": [
+      {
+        "key": "extract/models/characters/hero/iden/act1/iden_act1_01/iden_act1_01_balaclava_mesh.glb",
+        "bytes": 283188
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act1/iden_act1_01/iden_act1_01_lowerbody_1p_mesh.glb",
+        "bytes": 819712
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act1/iden_act1_01/iden_act1_01_mesh.glb",
+        "bytes": 1613276
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act1/iden_act1_01/iden_act1_01_upperbody_1p_mesh.glb",
+        "bytes": 541104
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_01/iden_act2_01_lowerbody_1sp_mesh.glb",
+        "bytes": 1028912
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_01/iden_act2_01_mesh.glb",
+        "bytes": 1300388
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_01/iden_act2_01_upperbody_1sp_mesh.glb",
+        "bytes": 1186916
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_02/hands_iden_01_mesh.glb",
+        "bytes": 566204
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_02/iden_act2_02_lowerbody_1p_mesh.glb",
+        "bytes": 1073832
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_02/iden_act2_02_mesh.glb",
+        "bytes": 1585932
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_02/iden_act2_02_upperbody_1p_mesh.glb",
+        "bytes": 1145168
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_stormtrooper/iden_act2_stormtrooper_01_helmet_mesh.glb",
+        "bytes": 369544
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act2/iden_act2_stormtrooper/iden_act2_stormtrooper_01_mesh.glb",
+        "bytes": 1306916
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act3/iden_act3_01/iden_act3_01_1p_mesh.glb",
+        "bytes": 816656
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act3/iden_act3_01/iden_act3_01_hands_1p_mesh.glb",
+        "bytes": 535064
+      },
+      {
+        "key": "extract/models/characters/hero/iden/act3/iden_act3_01/iden_act3_01_upperbody_1p_mesh.glb",
+        "bytes": 707528
+      }
+    ],
+    "imperialofficer": [
+      {
+        "key": "extract/models/characters/hero/imperialofficer/imperialofficer_01_mesh.glb",
+        "bytes": 1035744
+      },
+      {
+        "key": "extract/models/characters/hero/imperialofficer/sp_imperialofficer_hat_01_mesh.glb",
+        "bytes": 172128
+      }
+    ],
+    "isbagent": [
+      {
+        "key": "extract/models/characters/hero/isbagent/isbagent_01/isbagent_01_mesh.glb",
+        "bytes": 1254296
+      }
+    ],
+    "jump_cop": [
+      {
+        "key": "extract/models/characters/hero/jump_cop/jump_cop_01/jump_cop_01_helmet_mesh.glb",
+        "bytes": 414924
+      },
+      {
+        "key": "extract/models/characters/hero/jump_cop/jump_cop_01/jump_cop_01_mesh.glb",
+        "bytes": 1777908
+      }
+    ],
+    "jumptrooper_orig": [
+      {
+        "key": "extract/models/characters/hero/jumptrooper_orig/jumptrooper_orig_01/jumptrooper_orig_01_chestbox_mesh.glb",
+        "bytes": 398320
+      },
+      {
+        "key": "extract/models/characters/hero/jumptrooper_orig/jumptrooper_orig_01/jumptrooper_orig_01_tubes_mesh.glb",
+        "bytes": 180608
+      }
+    ],
+    "jumptroopers": [
+      {
+        "key": "extract/models/characters/hero/jumptroopers/jumptrooper_rebel_pad_01/jumptrooper_rebel_legpad_01_mesh.glb",
+        "bytes": 119976
+      },
+      {
+        "key": "extract/models/characters/hero/jumptroopers/jumptrooper_rebel_pad_01/jumptrooper_rebel_torsopad_01_mesh.glb",
+        "bytes": 120752
+      }
+    ],
+    "kyloren": [
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_01/kyloren_01_helmet_mesh.glb",
+        "bytes": 417396
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_01/kyloren_01_hood_cloth_mesh.glb",
+        "bytes": 195876
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_01/kyloren_01_mesh.glb",
+        "bytes": 1472736
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_01/kyloren_01_skirt_cloth_mesh.glb",
+        "bytes": 307920
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_02/kyloren_02_cape_cloth_mesh.glb",
+        "bytes": 144816
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_02/kyloren_02_mesh.glb",
+        "bytes": 1429440
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_03/kyloren_03_cape_mesh.glb",
+        "bytes": 185636
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_03/kyloren_03_helmet_mesh.glb",
+        "bytes": 512224
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_03/kyloren_03_hooddown_mesh.glb",
+        "bytes": 149988
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_03/kyloren_03_hoodup_mesh.glb",
+        "bytes": 177584
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_03/kyloren_03_mesh.glb",
+        "bytes": 1547728
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_ep8_01/kyloren_ep8_01_mesh.glb",
+        "bytes": 1355060
+      },
+      {
+        "key": "extract/models/characters/hero/kyloren/kyloren_ep8_01/kyloren_ep8_01_skirt_cloth_mesh.glb",
+        "bytes": 148324
+      }
+    ],
+    "lando": [
+      {
+        "key": "extract/models/characters/hero/lando/lando_01/lando_01_cape_cloth_mesh.glb",
+        "bytes": 395248
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_01/lando_01_mesh.glb",
+        "bytes": 786640
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_rotj_01/lando_rotj_01_cloak_cloth_mesh.glb",
+        "bytes": 173276
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_rotj_01/lando_rotj_01_mesh.glb",
+        "bytes": 1474848
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_rotj_01/lando_rotj_x8sniper_cine_01_mesh.glb",
+        "bytes": 310324
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_skiff_01/lando_skiff_01_mesh.glb",
+        "bytes": 1333236
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_skiff_01/lando_skiff_01_skirt_cloth_mesh.glb",
+        "bytes": 100044
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_01/lando_young_01_cape_cloth_mesh.glb",
+        "bytes": 205584
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_01/lando_young_01_mesh.glb",
+        "bytes": 1216332
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_01/lando_young_01_tie_cloth_mesh.glb",
+        "bytes": 142724
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_02/lando_young_02_cape_cloth_mesh.glb",
+        "bytes": 202384
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_02/lando_young_02_mesh.glb",
+        "bytes": 1149548
+      },
+      {
+        "key": "extract/models/characters/hero/lando/lando_young_02/lando_young_02_tie_cloth_mesh.glb",
+        "bytes": 142728
+      }
+    ],
+    "leia": [
+      {
+        "key": "extract/models/characters/hero/leia/leia_01/leia_01_mesh.glb",
+        "bytes": 1055764
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_01/leia_01_vest_mesh.glb",
+        "bytes": 315596
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_boushh_01/leia_boushh_01_mesh.glb",
+        "bytes": 1633560
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_boushh_01/leia_boushh_01_skirt_cloth_mesh.glb",
+        "bytes": 99944
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_endor_01/leia_endor_01_mesh.glb",
+        "bytes": 1001492
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_endor_01/leia_endor_01_poncho_mesh.glb",
+        "bytes": 179612
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_orig_nab_01/leia_orig_nab_01_mesh.glb",
+        "bytes": 1355328
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_orig_nab_01/leia_orig_nab_01_vest_mesh.glb",
+        "bytes": 297788
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_princess_01/leia_princess_01_hoody_mesh.glb",
+        "bytes": 215420
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_princess_01/leia_princess_01_pants_mesh.glb",
+        "bytes": 495220
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_princess_01/leia_princess_01_skirt_mesh.glb",
+        "bytes": 234344
+      },
+      {
+        "key": "extract/models/characters/hero/leia/leia_princess_01/leia_princess_01_sleeves_mesh.glb",
+        "bytes": 434088
+      }
+    ],
+    "luke": [
+      {
+        "key": "extract/models/characters/hero/luke/luke_farmboy_01/luke_farmboy_01_hands_mesh.glb",
+        "bytes": 287880
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_farmboy_01/luke_farmboy_01_mesh.glb",
+        "bytes": 436452
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_farmboy_01/luke_farmboy_01_torso_mesh.glb",
+        "bytes": 340484
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_hoth_01/luke_hoth_01_gloves_mesh.glb",
+        "bytes": 252068
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_hoth_01/luke_hoth_01_helmet_mesh.glb",
+        "bytes": 449708
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_hoth_01/luke_hoth_01_helmetscarf_cloth_mesh.glb",
+        "bytes": 91456
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_hoth_01/luke_hoth_01_mesh.glb",
+        "bytes": 714932
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh.glb",
+        "bytes": 980720
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_yavin_01/luke_yavin_01_jacket_mesh.glb",
+        "bytes": 278112
+      },
+      {
+        "key": "extract/models/characters/hero/luke/luke_yavin_01/luke_yavin_01_mesh.glb",
+        "bytes": 519576
+      }
+    ],
+    "obiwan": [
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_body_mesh.glb",
+        "bytes": 841192
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_flaps_cloth_mesh.glb",
+        "bytes": 113480
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_hand_mesh.glb",
+        "bytes": 287848
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_skirt_cloth_mesh.glb",
+        "bytes": 172644
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_sleeves_cloth_mesh.glb",
+        "bytes": 305092
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_01/obiwan_01_vest_mesh.glb",
+        "bytes": 234204
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_body_mesh.glb",
+        "bytes": 732812
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_flaps_cloth_mesh.glb",
+        "bytes": 113480
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_hand_mesh.glb",
+        "bytes": 287848
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_skirt_cloth_mesh.glb",
+        "bytes": 172644
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_sleeves_robe_cloth_mesh.glb",
+        "bytes": 593104
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_02/obiwan_02_vest_mesh.glb",
+        "bytes": 233848
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_03/obiwan_03_body_mesh.glb",
+        "bytes": 2500152
+      },
+      {
+        "key": "extract/models/characters/hero/obiwan/obiwan_03/obiwan_03_skirt_cloth_mesh.glb",
+        "bytes": 431744
+      }
+    ],
+    "palpatine": [
+      {
+        "key": "extract/models/characters/hero/palpatine/palpatine_01/palpatine_01_mesh.glb",
+        "bytes": 616240
+      },
+      {
+        "key": "extract/models/characters/hero/palpatine/palpatine_01/palpatine_01_robe_mesh.glb",
+        "bytes": 367528
+      },
+      {
+        "key": "extract/models/characters/hero/palpatine/palpatine_ep9_01/palpatine_ep9_01_mesh.glb",
+        "bytes": 540700
+      },
+      {
+        "key": "extract/models/characters/hero/palpatine/palpatine_ep9_01/palpatine_ep9_01_robe_mesh.glb",
+        "bytes": 526028
+      }
+    ],
+    "pilots": [
+      {
+        "key": "extract/models/characters/hero/pilots/pilot_xwing_orig_01/pilot_xwing_orig_01_mesh.glb",
+        "bytes": 1212888
+      }
+    ],
+    "resistancespy": [
+      {
+        "key": "extract/models/characters/hero/resistancespy/resistancespy_01/resistancespy_01_baton_mesh.glb",
+        "bytes": 211528
+      },
+      {
+        "key": "extract/models/characters/hero/resistancespy/resistancespy_01/resistancespy_01_body_mesh.glb",
+        "bytes": 1605984
+      },
+      {
+        "key": "extract/models/characters/hero/resistancespy/resistancespy_01/resistancespy_01_jacket_cloth_mesh.glb",
+        "bytes": 432984
+      }
+    ],
+    "rey": [
+      {
+        "key": "extract/models/characters/hero/rey/rey_01/rey_01_mesh.glb",
+        "bytes": 1519092
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_01/rey_01_skirt_left_mesh.glb",
+        "bytes": 98960
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_01/rey_01_skirt_right_mesh.glb",
+        "bytes": 105744
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_02/rey_02_mesh.glb",
+        "bytes": 1251968
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_02/rey_02_vest_mesh.glb",
+        "bytes": 234420
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_03/rey_03_mesh.glb",
+        "bytes": 1620592
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_03/rey_03_skirt_left_mesh.glb",
+        "bytes": 99952
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_03/rey_03_skirt_right_mesh.glb",
+        "bytes": 106216
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_hood/rey_hood_hooddown_mesh.glb",
+        "bytes": 166188
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_hood/rey_hood_hoodup_mesh.glb",
+        "bytes": 186812
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_hood/rey_hood_mesh.glb",
+        "bytes": 1840676
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_hood/rey_hood_skirt_left_mesh.glb",
+        "bytes": 90804
+      },
+      {
+        "key": "extract/models/characters/hero/rey/rey_hood/rey_hood_skirt_right_mesh.glb",
+        "bytes": 98136
+      }
+    ],
+    "rockettrooper": [
+      {
+        "key": "extract/models/characters/hero/rockettrooper/commanderava/rockettroopercommanderava_backpack_mesh.glb",
+        "bytes": 275808
+      },
+      {
+        "key": "extract/models/characters/hero/rockettrooper/commanderava/rockettroopercommanderava_body_mesh.glb",
+        "bytes": 1334948
+      },
+      {
+        "key": "extract/models/characters/hero/rockettrooper/commanderava/rockettroopercommanderava_helmet_mesh.glb",
+        "bytes": 398820
+      },
+      {
+        "key": "extract/models/characters/hero/rockettrooper/commanderava/rockettroopercommanderava_tubes_mesh.glb",
+        "bytes": 564280
+      }
+    ],
+    "shriv": [
+      {
+        "key": "extract/models/characters/hero/shriv/_shared/shriv_glove/shriv_glove_mesh.glb",
+        "bytes": 289620
+      },
+      {
+        "key": "extract/models/characters/hero/shriv/shriv_act2_01/shriv_act2_01_mesh.glb",
+        "bytes": 1140096
+      },
+      {
+        "key": "extract/models/characters/hero/shriv/shriv_act3_01/shriv_act3_01_mesh.glb",
+        "bytes": 1588076
+      }
+    ],
+    "skytrooper_01": [
+      {
+        "key": "extract/models/characters/hero/skytrooper_01/skytrooper_01_backpack_mesh.glb",
+        "bytes": 275944
+      },
+      {
+        "key": "extract/models/characters/hero/skytrooper_01/skytrooper_01_helmet_mesh.glb",
+        "bytes": 385888
+      }
+    ],
+    "wookiewarrior": [
+      {
+        "key": "extract/models/characters/hero/wookiewarrior/wookiewarrior_01/wookiewarrior_01_haircards_cloth_mesh.glb",
+        "bytes": 408904
+      },
+      {
+        "key": "extract/models/characters/hero/wookiewarrior/wookiewarrior_01/wookiewarrior_01_mesh.glb",
+        "bytes": 2622972
+      },
+      {
+        "key": "extract/models/characters/hero/wookiewarrior/wookiewarrior_02/wookiewarrior_02_mesh.glb",
+        "bytes": 2519044
+      }
+    ],
+    "yoda": [
+      {
+        "key": "extract/models/characters/hero/yoda/yoda_01/yoda_01_mesh.glb",
+        "bytes": 1389988
+      },
+      {
+        "key": "extract/models/characters/hero/yoda/yoda_01/yoda_01_robe_skinned_mesh.glb",
+        "bytes": 248904
+      },
+      {
+        "key": "extract/models/characters/hero/yoda/yoda_hood_01/yoda_hood_01_robe_mesh.glb",
+        "bytes": 288444
+      }
+    ],
+    "zay": [
+      {
+        "key": "extract/models/characters/hero/zay/zay_01/zay_01_jacket_mesh.glb",
+        "bytes": 1253764
+      },
+      {
+        "key": "extract/models/characters/hero/zay/zay_01/zay_body_01_mesh.glb",
+        "bytes": 943380
+      },
+      {
+        "key": "extract/models/characters/hero/zay/zay_01/zay_hands_01_mesh.glb",
+        "bytes": 566188
+      }
+    ]
+  },
+  "bf2017_lightsabers": []
+}

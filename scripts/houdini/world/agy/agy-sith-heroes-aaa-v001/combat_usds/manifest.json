@@ -1,0 +1,341 @@
+{
+  "schema": "tatooine.jedi-survivor-combat.v1",
+  "elapsed_s": 2.7,
+  "assets": [
+    {
+      "name": "darth_vader",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\darth_vader.usd",
+      "hilt_key": "vader",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 328,
+      "color": "crimson",
+      "blade_len_m": 0.98,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-vader.glb:sword.block",
+          "frames": 41
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-vader.glb:sword.heavy.a",
+          "frames": 37
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-vader.glb:sword.blocked",
+          "frames": 25
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "darth_maul",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\darth_maul.usd",
+      "hilt_key": "maul",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 1656,
+      "color": "crimson",
+      "blade_len_m": 0.9,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": true,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-maul.glb:sword.block",
+          "frames": 41
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-maul.glb:sword.light.a",
+          "frames": 34
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-maul.glb:sword.blocked",
+          "frames": 17
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "count_dooku",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\count_dooku.usd",
+      "hilt_key": "dooku",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 533,
+      "color": "crimson",
+      "blade_len_m": 0.96,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-dooku.glb:sword.block",
+          "frames": 41
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-dooku.glb:sword.heavy.b",
+          "frames": 40
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-dooku.glb:sword.blocked",
+          "frames": 17
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "kylo_ren",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\kylo_ren.usd",
+      "hilt_key": "kylo",
+      "real_bf2017_hilt": false,
+      "hilt_verts": 632,
+      "color": "crimson",
+      "blade_len_m": 0.96,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": true,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-vader.glb:sword.block",
+          "frames": 41
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-vader.glb:sword.heavy.b",
+          "frames": 37
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-vader.glb:sword.blocked",
+          "frames": 25
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "yoda",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\yoda.usd",
+      "hilt_key": "yoda",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 1153,
+      "color": "emerald",
+      "blade_len_m": 0.64,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-luke.glb:sword.block",
+          "frames": 20
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-luke.glb:sword.aerial.a",
+          "frames": 36
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-luke.glb:sword.blocked",
+          "frames": 20
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "luke_jedi_rotj",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\luke_jedi_rotj.usd",
+      "hilt_key": "luke",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 873,
+      "color": "emerald",
+      "blade_len_m": 0.94,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-luke.glb:sword.block",
+          "frames": 20
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-luke.glb:sword.light.a",
+          "frames": 39
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-luke.glb:sword.blocked",
+          "frames": 20
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "rey",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\rey.usd",
+      "hilt_key": "anakin",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 864,
+      "color": "cyan",
+      "blade_len_m": 0.94,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-luke.glb:sword.block",
+          "frames": 20
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-luke.glb:sword.light.b",
+          "frames": 41
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-luke.glb:sword.blocked",
+          "frames": 20
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "anakin",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\anakin.usd",
+      "hilt_key": "anakin",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 864,
+      "color": "cyan",
+      "blade_len_m": 0.94,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-anakin.glb:sword.block",
+          "frames": 21
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-anakin.glb:sword.heavy.a",
+          "frames": 61
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-anakin.glb:sword.blocked",
+          "frames": 16
+        }
+      ],
+      "primary_clip": "combat_guard"
+    },
+    {
+      "name": "obiwan",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\combat_usds\\obiwan.usd",
+      "hilt_key": "obiwan",
+      "real_bf2017_hilt": true,
+      "hilt_verts": 3855,
+      "color": "cyan",
+      "blade_len_m": 0.94,
+      "hilt_to_palm_mm": 0.0,
+      "emitter_gap_mm": 0.0,
+      "quillons": false,
+      "twin_emitters": false,
+      "combat_clips": [
+        {
+          "name": "combat_guard",
+          "src": "clips-obiwan.glb:sword.block",
+          "frames": 29
+        },
+        {
+          "name": "combat_strike",
+          "src": "clips-obiwan.glb:sword.light.b",
+          "frames": 37
+        },
+        {
+          "name": "combat_parry_clash",
+          "src": "clips-obiwan.glb:sword.blocked",
+          "frames": 17
+        }
+      ],
+      "primary_clip": "combat_guard"
+    }
+  ],
+  "duels": [
+    {
+      "name": "TatooineDuel_MaulVsObiWan",
+      "fighters": [
+        "darth_maul",
+        "obiwan"
+      ],
+      "x_off": 0.0,
+      "f2_translate": [
+        1.728,
+        0.0,
+        1.835
+      ],
+      "clash_point": [
+        0.747,
+        0.507,
+        0.039
+      ]
+    },
+    {
+      "name": "ThroneRoom_VaderVsLuke",
+      "fighters": [
+        "darth_vader",
+        "luke_jedi_rotj"
+      ],
+      "x_off": 4.6,
+      "f2_translate": [
+        -0.524,
+        0.0,
+        1.287
+      ],
+      "clash_point": [
+        4.647,
+        1.613,
+        0.725
+      ]
+    },
+    {
+      "name": "TwinSuns_VaderVsObiWan",
+      "fighters": [
+        "darth_vader",
+        "obiwan"
+      ],
+      "x_off": -4.6,
+      "f2_translate": [
+        1.028,
+        0.0,
+        2.521
+      ],
+      "clash_point": [
+        -4.553,
+        0.799,
+        0.725
+      ]
+    }
+  ]
+}

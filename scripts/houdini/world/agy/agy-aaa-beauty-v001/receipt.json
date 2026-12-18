@@ -1,6 +1,6 @@
 {
   "package": "work/agy-aaa-beauty-v001",
-  "status": "PASS_Q3_V5_LOD_NEDO_TRACKS_NE16M_OIDN_DRYRUN_V5_READY",
+  "status": "PASS_Q3_V5_CHAR_PBR_AAA_WIRED_READY_FOR_DRAW",
   "constraints": {
     "hython_husk_launched": false,
     "gpu_used": false,
@@ -37,8 +37,8 @@
       "sha256": "dabd9a06ba0efa6966daf331772aa4bb8b1a209b916b6bcd6d0374759d71be81"
     },
     "rigged_cast_overrides.usda": {
-      "bytes": 26722,
-      "sha256": "e718569959cd982c0b2042017b33c7bd0b02d71ede4e2f8bcd3069543cd43ec2"
+      "bytes": 27063,
+      "sha256": "641782f9cf33c3e7284c4ece9050e45d1f43f320123f7b2f1a50c3575848dd91"
     },
     "stage_manifest.json": {
       "bytes": 2193,
@@ -148,6 +148,7 @@
       "fixes": "Placed at Mos Eisley origin (-1370,61.287,-2340), RegionalRoadContext deactivated; fixed 3 ND_normalmap_float.space + 3 ND_standard_surface -> ND_standard_surface_surfaceshader (0 errors)"
     },
     "nedo_cloth_swaps": "15 references upgraded to work/agy-nedo-cloth-v001/cloth_usds/*.usd + added luke_farmboy_nedo.usd at Lars Homestead (0 bad PS conns)",
+    "character_pbr_aaa_swaps": "38 references across 18 roles upgraded to work/agy-character-pbr-aaa-v001/assets/*_pbr_aaa.usda (189 mtlx_aaa_surface shaders, 0 bad PS conns; bantha/dewback/eopie/ronto kept on rigged_usds to avoid unverified BF2017 rig swap)",
     "ne_16m_bundle": "ne_block_16m_bundle.npz (2501x2001) + ne_block_masks_32m.npz (1251x1001x11), 800m perimeter feather + sigma=2.0 dune apron feather + wadi relief (0 zero-sum verts)",
     "samples_and_oidn": "default --samples 16 + Houdini bin/idenoise.exe -d oidn post-pass",
     "fault_isolation": "continue-on-error per shot (--per-shot-seconds 110, --max-total-seconds 540, max 720)",

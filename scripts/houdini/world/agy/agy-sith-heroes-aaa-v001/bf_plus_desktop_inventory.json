@@ -1,0 +1,1966 @@
+{
+  "schema": "tatooine.bf-plus-desktop-inventory.v1",
+  "note": "No BF+ modded character folders exist directly inside Desktop (C:\\Users\\tilak\\Desktop is empty; C:\\Users\\tilak\\OneDrive\\Desktop has only game .url/.lnk shortcuts including KYBER Launcher on Public Desktop). Owner meant this desktop machine: full BF+ 11.1.02a mod pack resides at D:\\BF2_Mods\\battlefront-plus-11.1.02a and mirrored in FrostyModManager\\Mods\\starwarsbattlefrontii.",
+  "desktop_folders": {
+    "C:\\Users\\tilak\\Desktop": null,
+    "C:\\Users\\tilak\\OneDrive\\Desktop": [
+      "Antigravity.lnk",
+      "Assassin's Creed Black Flag Resynced.url",
+      "Blender 5.2.lnk",
+      "BOMBANANA!.url",
+      "Call of Duty\u00ae.url",
+      "desktop.ini",
+      "ELDEN RING.url",
+      "Hood Warfare 2.url",
+      "Kingdom Come Deliverance II.url",
+      "LEGO\u00ae Batman\u2122 Legacy of the Dark Knight.url",
+      "Lethal Company.url",
+      "Local AI - GPU back to AI.lnk",
+      "Local AI - GPU for Houdini.lnk",
+      "Local AI - Pair phone.lnk",
+      "Local AI - Start DeepSeek.lnk",
+      "Local AI - Start Qwen.lnk",
+      "Local AI - Status.lnk",
+      "Local AI - Stop.lnk",
+      "MECCHA CHAMELEON.url",
+      "One-armed robber.url",
+      "OpenCode.lnk",
+      "PEAK.url",
+      "Resume Claude sessions.lnk",
+      "Scam With Your Friends.url",
+      "Schedule I.url",
+      "STAR WARS\u2122 Battlefront Classic Collection.url",
+      "Ubisoft Connect.lnk"
+    ],
+    "C:\\Users\\Public\\Desktop": [
+      "desktop.ini",
+      "Houdini 22.0.508.lnk",
+      "Houdini Installer.lnk",
+      "KYBER Launcher.lnk"
+    ],
+    "bf_plus_files_directly_on_any_desktop_folder": [],
+    "onedrive_documents_hits": [
+      "C:\\Users\\tilak\\OneDrive\\Documents\\Rockstar Games",
+      "C:\\Users\\tilak\\OneDrive\\Documents\\STAR WARS Battlefront II"
+    ]
+  },
+  "bf_plus_root": "D:\\BF2_Mods\\battlefront-plus-11.1.02a",
+  "bf_plus_counts": {
+    "total_files": 76,
+    "hero_fbmods": 20,
+    "bgr_character_pack_fbmods": 3,
+    "other_files": 53,
+    "total_bytes": 4782587810,
+    "ext_counts": {
+      ".fbmod": 75,
+      ".fbcollection": 1
+    },
+    "reinforcement_fbmods": 22,
+    "skin_pack_fbmods": 9,
+    "vehicle_fbmods": 1,
+    "misc_patch_mode_fbmods_and_collection": 21,
+    "total_character_related_fbmods": 54
+  },
+  "bf_plus_hero_characters": [
+    {
+      "character": "Ahsoka Tano",
+      "file": "Hero_Ahsoka_Tano.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Ahsoka_Tano.fbmod",
+      "bytes": 59595258,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Asajj Ventress",
+      "file": "Hero_Asajj_Ventress.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Asajj_Ventress.fbmod",
+      "bytes": 41691615,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Cal Kestis",
+      "file": "Hero_Cal_Kestis.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Cal_Kestis.fbmod",
+      "bytes": 176968372,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Captain Cardinal",
+      "file": "Hero_Captain_Cardinal.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Captain_Cardinal.fbmod",
+      "bytes": 40573596,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Captain Rex",
+      "file": "Hero_Captain_Rex.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Captain_Rex.fbmod",
+      "bytes": 48079805,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Commander Cody",
+      "file": "Hero_Commander_Cody.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Commander_Cody.fbmod",
+      "bytes": 106393951,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Commander Pyre",
+      "file": "Hero_Commander_Pyre.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Commander_Pyre.fbmod",
+      "bytes": 33073623,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Dagan Gera",
+      "file": "Hero_Dagan_Gera.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Dagan_Gera.fbmod",
+      "bytes": 62202138,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Dengar",
+      "file": "Hero_Dengar.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Dengar.fbmod",
+      "bytes": 30283400,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Din Djarin",
+      "file": "Hero_Din_Djarin.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Din_Djarin.fbmod",
+      "bytes": 57413712,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Grand Admiral Thrawn",
+      "file": "Hero_Grand_Admiral_Thrawn.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Grand_Admiral_Thrawn.fbmod",
+      "bytes": 60919118,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Heroes of the Outer Rim",
+      "file": "Hero_Heroes_of_the_Outer_Rim.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Heroes_of_the_Outer_Rim.fbmod",
+      "bytes": 38516139,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Hunter",
+      "file": "Hero_Hunter.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Hunter.fbmod",
+      "bytes": 34824208,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "IG88",
+      "file": "Hero_IG88.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_IG88.fbmod",
+      "bytes": 47558489,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Jango Fett",
+      "file": "Hero_Jango_Fett.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Jango_Fett.fbmod",
+      "bytes": 59828766,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Maz Kanata",
+      "file": "Hero_Maz_Kanata.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Maz_Kanata.fbmod",
+      "bytes": 80543731,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Merrin",
+      "file": "Hero_Merrin.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Merrin.fbmod",
+      "bytes": 107712176,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Padme Amidala",
+      "file": "Hero_Padme_Amidala.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Padme_Amidala.fbmod",
+      "bytes": 88080182,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Second Sister",
+      "file": "Hero_Second_Sister.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Second_Sister.fbmod",
+      "bytes": 35011745,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    },
+    {
+      "character": "Shriv Suurgav",
+      "file": "Hero_Shriv_Suurgav.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Hero_Shriv_Suurgav.fbmod",
+      "bytes": 48018178,
+      "format": ".fbmod (Frosty Mod, needs Frosty extraction or BF2_Mods overlay export)"
+    }
+  ],
+  "bf_plus_bgr_character_packs": [
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\BGR_Heroes.fbmod",
+      "name": "BGR_Heroes.fbmod",
+      "ext": ".fbmod",
+      "bytes": 1147428
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\BGR_Reinforcements.fbmod",
+      "name": "BGR_Reinforcements.fbmod",
+      "ext": ".fbmod",
+      "bytes": 9963445
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\BGR_Troopers.fbmod",
+      "name": "BGR_Troopers.fbmod",
+      "ext": ".fbmod",
+      "bytes": 468719894
+    }
+  ],
+  "bf_plus_other_files": [
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\BFPlus-CompatibilityPatch-20261011.fbmod",
+      "name": "BFPlus-CompatibilityPatch-20261011.fbmod",
+      "ext": ".fbmod",
+      "bytes": 30161002
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Battlefront Plus.fbcollection",
+      "name": "Battlefront Plus.fbcollection",
+      "ext": ".fbcollection",
+      "bytes": 1047479
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\IOI_Addon_Endor_Ewok_Village_Improved.fbmod",
+      "name": "IOI_Addon_Endor_Ewok_Village_Improved.fbmod",
+      "ext": ".fbmod",
+      "bytes": 50311
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\IOI_Partition_BFP_b93.fbmod",
+      "name": "IOI_Partition_BFP_b93.fbmod",
+      "ext": ".fbmod",
+      "bytes": 43580502
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\KYBER_Anticheat.fbmod",
+      "name": "KYBER_Anticheat.fbmod",
+      "ext": ".fbmod",
+      "bytes": 686691
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\LCSR.fbmod",
+      "name": "LCSR.fbmod",
+      "ext": ".fbmod",
+      "bytes": 5897924
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Mode_ConquestGamemode.fbmod",
+      "name": "Mode_ConquestGamemode.fbmod",
+      "ext": ".fbmod",
+      "bytes": 3398503
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Affectors_Shared_Blueprints.fbmod",
+      "name": "Patch_Affectors_Shared_Blueprints.fbmod",
+      "ext": ".fbmod",
+      "bytes": 224409
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_AudioSystem_StreamPool.fbmod",
+      "name": "Patch_AudioSystem_StreamPool.fbmod",
+      "ext": ".fbmod",
+      "bytes": 10866
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_EwokHuntLighting.fbmod",
+      "name": "Patch_EwokHuntLighting.fbmod",
+      "ext": ".fbmod",
+      "bytes": 47321
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_IOI_Autoplayer_Kits.fbmod",
+      "name": "Patch_IOI_Autoplayer_Kits.fbmod",
+      "ext": ".fbmod",
+      "bytes": 512933
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_KitLimitations.fbmod",
+      "name": "Patch_KitLimitations.fbmod",
+      "ext": ".fbmod",
+      "bytes": 267232
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_No_Crait_TrenchFade.fbmod",
+      "name": "Patch_No_Crait_TrenchFade.fbmod",
+      "ext": ".fbmod",
+      "bytes": 20634
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Purple_Cards.fbmod",
+      "name": "Patch_Purple_Cards.fbmod",
+      "ext": ".fbmod",
+      "bytes": 1497953
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Screens.fbmod",
+      "name": "Patch_Screens.fbmod",
+      "ext": ".fbmod",
+      "bytes": 38761088
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Shared_SoldierBlueprints.fbmod",
+      "name": "Patch_Shared_SoldierBlueprints.fbmod",
+      "ext": ".fbmod",
+      "bytes": 785679
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_UI_Enhancements.fbmod",
+      "name": "Patch_UI_Enhancements.fbmod",
+      "ext": ".fbmod",
+      "bytes": 342971
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_UnlockGroups.fbmod",
+      "name": "Patch_UnlockGroups.fbmod",
+      "ext": ".fbmod",
+      "bytes": 803620
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_VO_Labels_Remake.fbmod",
+      "name": "Patch_VO_Labels_Remake.fbmod",
+      "ext": ".fbmod",
+      "bytes": 93501558
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Aqua_Droid.fbmod",
+      "name": "Reinforcement_Aqua_Droid.fbmod",
+      "ext": ".fbmod",
+      "bytes": 43027807
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Engineer.fbmod",
+      "name": "Reinforcement_Clone_Engineer.fbmod",
+      "ext": ".fbmod",
+      "bytes": 39737305
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Flametrooper.fbmod",
+      "name": "Reinforcement_Clone_Flametrooper.fbmod",
+      "ext": ".fbmod",
+      "bytes": 33333075
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Gunner.fbmod",
+      "name": "Reinforcement_Clone_Gunner.fbmod",
+      "ext": ".fbmod",
+      "bytes": 1057729
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Sharpshooter.fbmod",
+      "name": "Reinforcement_Clone_Sharpshooter.fbmod",
+      "ext": ".fbmod",
+      "bytes": 42073068
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Combat_MagnaGuard.fbmod",
+      "name": "Reinforcement_Combat_MagnaGuard.fbmod",
+      "ext": ".fbmod",
+      "bytes": 111151052
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Combat_Medic.fbmod",
+      "name": "Reinforcement_Combat_Medic.fbmod",
+      "ext": ".fbmod",
+      "bytes": 39591385
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Guavian_Security.fbmod",
+      "name": "Reinforcement_Guavian_Security.fbmod",
+      "ext": ".fbmod",
+      "bytes": 28241011
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Gungan_Warrior.fbmod",
+      "name": "Reinforcement_Gungan_Warrior.fbmod",
+      "ext": ".fbmod",
+      "bytes": 36554259
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Honor_Guard.fbmod",
+      "name": "Reinforcement_Honor_Guard.fbmod",
+      "ext": ".fbmod",
+      "bytes": 16669869
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_MagnaGuard_Protector.fbmod",
+      "name": "Reinforcement_MagnaGuard_Protector.fbmod",
+      "ext": ".fbmod",
+      "bytes": 84579035
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Purge_Trooper_Commander.fbmod",
+      "name": "Reinforcement_Purge_Trooper_Commander.fbmod",
+      "ext": ".fbmod",
+      "bytes": 17310510
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Commando.fbmod",
+      "name": "Reinforcement_Rebel_Commando.fbmod",
+      "ext": ".fbmod",
+      "bytes": 44062507
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Pilot.fbmod",
+      "name": "Reinforcement_Rebel_Pilot.fbmod",
+      "ext": ".fbmod",
+      "bytes": 95311263
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Saboteur.fbmod",
+      "name": "Reinforcement_Rebel_Saboteur.fbmod",
+      "ext": ".fbmod",
+      "bytes": 38740086
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Riot_Control_Trooper.fbmod",
+      "name": "Reinforcement_Riot_Control_Trooper.fbmod",
+      "ext": ".fbmod",
+      "bytes": 10170594
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Royal_Guard.fbmod",
+      "name": "Reinforcement_Royal_Guard.fbmod",
+      "ext": ".fbmod",
+      "bytes": 94417138
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Shock_Trooper.fbmod",
+      "name": "Reinforcement_Shock_Trooper.fbmod",
+      "ext": ".fbmod",
+      "bytes": 10152908
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Smuggler.fbmod",
+      "name": "Reinforcement_Smuggler.fbmod",
+      "ext": ".fbmod",
+      "bytes": 39856235
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Stormtrooper_Commander.fbmod",
+      "name": "Reinforcement_Stormtrooper_Commander.fbmod",
+      "ext": ".fbmod",
+      "bytes": 5191985
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Tactical_Droid.fbmod",
+      "name": "Reinforcement_Tactical_Droid.fbmod",
+      "ext": ".fbmod",
+      "bytes": 19873340
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Viper_Probe_Droid.fbmod",
+      "name": "Reinforcement_Viper_Probe_Droid.fbmod",
+      "ext": ".fbmod",
+      "bytes": 35612501
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\RemoveBadConnectionInputBlocking.fbmod",
+      "name": "RemoveBadConnectionInputBlocking.fbmod",
+      "ext": ".fbmod",
+      "bytes": 21572
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Anakin.fbmod",
+      "name": "Skins_H_Anakin.fbmod",
+      "ext": ".fbmod",
+      "bytes": 45095184
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Leia.fbmod",
+      "name": "Skins_H_Leia.fbmod",
+      "ext": ".fbmod",
+      "bytes": 31441218
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Main.fbmod",
+      "name": "Skins_H_Main.fbmod",
+      "ext": ".fbmod",
+      "bytes": 678579765
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_Ewok_Hunter.fbmod",
+      "name": "Skins_T_Ewok_Hunter.fbmod",
+      "ext": ".fbmod",
+      "bytes": 24214831
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_FirstOrder.fbmod",
+      "name": "Skins_T_FirstOrder.fbmod",
+      "ext": ".fbmod",
+      "bytes": 54064112
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_GalacticEmpire.fbmod",
+      "name": "Skins_T_GalacticEmpire.fbmod",
+      "ext": ".fbmod",
+      "bytes": 296529030
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_GalacticRepublic.fbmod",
+      "name": "Skins_T_GalacticRepublic.fbmod",
+      "ext": ".fbmod",
+      "bytes": 318856945
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_RebellionResistance.fbmod",
+      "name": "Skins_T_RebellionResistance.fbmod",
+      "ext": ".fbmod",
+      "bytes": 77001616
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_Separatists.fbmod",
+      "name": "Skins_T_Separatists.fbmod",
+      "ext": ".fbmod",
+      "bytes": 215530215
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\StateMachine_Improvements_and_Additions.fbmod",
+      "name": "StateMachine_Improvements_and_Additions.fbmod",
+      "ext": ".fbmod",
+      "bytes": 2157595
+    },
+    {
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Vehicle_Expansion.fbmod",
+      "name": "Vehicle_Expansion.fbmod",
+      "ext": ".fbmod",
+      "bytes": 193663420
+    }
+  ],
+  "frosty_mods_dir": "C:\\Users\\tilak\\Downloads\\FrostyModManager\\FrostyModManager\\Mods\\starwarsbattlefrontii",
+  "frosty_mods_total_files": 75,
+  "frosty_mods_extras_not_in_bfp_dir": [
+    {
+      "path": "C:\\Users\\tilak\\Downloads\\FrostyModManager\\FrostyModManager\\Mods\\starwarsbattlefrontii\\Instant Action Overhaul V2.00c.fbmod",
+      "name": "Instant Action Overhaul V2.00c.fbmod",
+      "ext": ".fbmod",
+      "bytes": 122435219
+    }
+  ],
+  "d_bf2_mods_top": [
+    {
+      "name": "ModData",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\ModData"
+    },
+    {
+      "name": "battlefront-plus-11.1.02a",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a"
+    },
+    {
+      "name": "cooked",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\cooked"
+    },
+    {
+      "name": "describe",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\describe"
+    },
+    {
+      "name": "export-overlay",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\export-overlay"
+    },
+    {
+      "name": "iai-1.22",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\iai-1.22"
+    },
+    {
+      "name": "iao-2.00c",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\iao-2.00c"
+    },
+    {
+      "name": "maps-sandbox",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\maps-sandbox"
+    },
+    {
+      "name": "plugins",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\plugins"
+    },
+    {
+      "name": "test",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\test"
+    }
+  ],
+  "d_bf2_mods_export_overlay": {
+    "path": "D:\\BF2_Mods\\export-overlay",
+    "top_entries": [
+      "D:\\BF2_Mods\\export-overlay\\battlefront-plus",
+      "D:\\BF2_Mods\\export-overlay\\iai",
+      "D:\\BF2_Mods\\export-overlay\\iao"
+    ],
+    "total_files_depth3": 894,
+    "ext_counts_depth3": {
+      ".json": 698,
+      ".log": 64,
+      ".jsonl": 63,
+      ".tsv": 34,
+      ".html": 14,
+      ".md": 14,
+      ".txt": 7
+    },
+    "char_hits_sample": [
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_lightsaber_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_lightsaber_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59729
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_lightsaber_obiwan_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_lightsaber_obiwan_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59854
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_weapon_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_weapon_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59655
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_weapon_special_bx_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_hero_weapon_special_bx_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59852
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_anakin_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_anakin_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60138
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_darthvader_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_darthvader_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60214
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_dooku_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_dooku_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60121
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_emperor_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_emperor_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60155
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_ewok_ewok_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_ewok_ewok_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59940
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_grievous_generalgrievous_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_grievous_generalgrievous_ragdoll.json",
+        "ext": ".json",
+        "bytes": 75151
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60157
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60213
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60107
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60160
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_maul_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_maul_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60103
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_rey_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_rey_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60086
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_yoda_yoda_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_yoda_yoda_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59906
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2rp_d_heavy_preq_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2rp_d_heavy_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 71489
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2_d_heavy_preq_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2_d_heavy_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 71451
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bobafett_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bobafett_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60109
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bossk_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bossk_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60067
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_chewbacca_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_chewbacca_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60123
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_droideka_droideka_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_droideka_droideka_ragdoll.json",
+        "ext": ".json",
+        "bytes": 70720
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_finn_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_finn_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60032
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60085
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_gunholstered_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_gunholstered_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60375
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60142
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_iden_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_iden_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60033
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60052
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60107
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60035
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60086
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_phasma_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_phasma_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60066
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_arc_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_arc_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60160
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_bermudacop_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_bermudacop_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60285
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clonecommando_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clonecommando_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60335
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clone_jumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clone_jumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60415
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_deathtrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_deathtrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60319
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_empire_isb_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_empire_isb_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60282
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_ewokrebel_ewok_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_ewokrebel_ewok_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60102
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_flametrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_flametrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60318
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_gunner_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_gunner_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60214
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumpcop_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumpcop_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60234
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60304
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_rebeljumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_rebeljumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60394
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_resistancejumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_resistancejumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60481
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_resistancespy_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_resistancespy_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60341
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_wookiewarrior_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_wookiewarrior_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60190
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_b1_skirmish_d_assault_preq_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_b1_skirmish_d_assault_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 78505
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59501
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_skirmish_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtrooperai_skirmish_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59668
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_b1_d_assault_preq_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_b1_d_assault_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 78469
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_ewok_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_ewok_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59727
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59641
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\gameplay-root\\data\\gameplay_characters_stormtroopershared_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59695
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_lightsaber_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_lightsaber_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59729
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_lightsaber_obiwan_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_lightsaber_obiwan_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59854
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_weapon_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_weapon_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59655
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_weapon_special_bx_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_hero_weapon_special_bx_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59852
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_anakin_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_anakin_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60138
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_darthvader_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_darthvader_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60214
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_dooku_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_dooku_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60121
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_emperor_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_emperor_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60155
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_ewok_ewok_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_ewok_ewok_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59940
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_grievous_generalgrievous_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_grievous_generalgrievous_ragdoll.json",
+        "ext": ".json",
+        "bytes": 75151
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60157
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_kyloren_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60213
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60107
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_luke_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60160
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_maul_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_maul_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60103
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_rey_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_rey_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60086
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_yoda_yoda_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_lightsaber_yoda_yoda_ragdoll.json",
+        "ext": ".json",
+        "bytes": 59906
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2rp_d_heavy_preq_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2rp_d_heavy_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 71489
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2_d_heavy_preq_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_b2_d_heavy_preq_ragdoll.json",
+        "ext": ".json",
+        "bytes": 71451
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bobafett_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bobafett_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60109
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bossk_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_bossk_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60067
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_chewbacca_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_chewbacca_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60123
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_droideka_droideka_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_droideka_droideka_ragdoll.json",
+        "ext": ".json",
+        "bytes": 70720
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_finn_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_finn_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60032
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60085
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_gunholstered_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_gunholstered_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60375
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_hansolo_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60142
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_iden_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_iden_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60033
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60052
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_lando_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60107
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60035
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_sp_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_leia_sp_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60086
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_phasma_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_phasma_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60066
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_arc_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_arc_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60160
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_bermudacop_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_bermudacop_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60285
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clonecommando_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clonecommando_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60335
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clone_jumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_clone_jumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60415
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_deathtrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_deathtrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60319
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_empire_isb_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_empire_isb_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60282
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_ewokrebel_ewok_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_ewokrebel_ewok_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60102
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_flametrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_flametrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60318
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_gunner_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_gunner_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60214
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumpcop_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumpcop_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60234
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_jumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60304
+      },
+      {
+        "path": "D:\\BF2_Mods\\export-overlay\\battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_rebeljumptrooper_humanmale_ragdoll.json",
+        "rel": "battlefront-plus\\hud-root\\data\\gameplay_characters_heroes_specializations_hero_weapon_special_rebeljumptrooper_humanmale_ragdoll.json",
+        "ext": ".json",
+        "bytes": 60394
+      }
+    ]
+  },
+  "d_bf2_mods_cooked_top": [
+    {
+      "name": "battlefront-plus",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\cooked\\battlefront-plus"
+    },
+    {
+      "name": "iao",
+      "is_dir": true,
+      "path": "D:\\BF2_Mods\\cooked\\iao"
+    }
+  ],
+  "c_characters_library": {
+    "path": "C:\\Users\\tilak\\characters-library",
+    "exists": true,
+    "total_files_depth4": 360,
+    "ext_counts_depth4": {
+      ".py": 119,
+      ".glb": 73,
+      ".png": 63,
+      "<none>": 22,
+      ".pyi": 21,
+      ".json": 11,
+      ".txt": 11,
+      ".pyd": 9,
+      ".log": 7,
+      ".exe": 7,
+      ".typed": 4,
+      ".dll": 3,
+      ".tsv": 2,
+      ".pxd": 2,
+      ".bat": 2,
+      ".list": 1,
+      ".cfg": 1,
+      ".ps1": 1,
+      ".out": 1
+    },
+    "top_entries": [
+      "import.log",
+      "v1",
+      "venv",
+      "work"
+    ],
+    "v1_glbs": [
+      {
+        "rel": "bf2017\\crew\\arctrooper.far.glb",
+        "bytes": 140256
+      },
+      {
+        "rel": "bf2017\\crew\\arctrooper.glb",
+        "bytes": 7863728
+      },
+      {
+        "rel": "bf2017\\crew\\arctrooper.lod1.glb",
+        "bytes": 799192
+      },
+      {
+        "rel": "bf2017\\crew\\clonecommando.far.glb",
+        "bytes": 131404
+      },
+      {
+        "rel": "bf2017\\crew\\clonecommando.glb",
+        "bytes": 6558980
+      },
+      {
+        "rel": "bf2017\\crew\\clonecommando.lod1.glb",
+        "bytes": 548048
+      },
+      {
+        "rel": "bf2017\\crew\\cloneheavy.far.glb",
+        "bytes": 149040
+      },
+      {
+        "rel": "bf2017\\crew\\cloneheavy.glb",
+        "bytes": 6578184
+      },
+      {
+        "rel": "bf2017\\crew\\cloneheavy.lod1.glb",
+        "bytes": 643048
+      },
+      {
+        "rel": "bf2017\\crew\\cloneofficer.far.glb",
+        "bytes": 118936
+      },
+      {
+        "rel": "bf2017\\crew\\cloneofficer.glb",
+        "bytes": 6749616
+      },
+      {
+        "rel": "bf2017\\crew\\cloneofficer.lod1.glb",
+        "bytes": 743436
+      },
+      {
+        "rel": "bf2017\\crew\\clonescout.far.glb",
+        "bytes": 78892
+      },
+      {
+        "rel": "bf2017\\crew\\clonescout.glb",
+        "bytes": 676320
+      },
+      {
+        "rel": "bf2017\\crew\\clonescout.lod1.glb",
+        "bytes": 91724
+      },
+      {
+        "rel": "bf2017\\crew\\clonespecialist.far.glb",
+        "bytes": 147584
+      },
+      {
+        "rel": "bf2017\\crew\\clonespecialist.glb",
+        "bytes": 6501948
+      },
+      {
+        "rel": "bf2017\\crew\\clonespecialist.lod1.glb",
+        "bytes": 638996
+      },
+      {
+        "rel": "bf2017\\crew\\honorguard.glb",
+        "bytes": 1571672
+      },
+      {
+        "rel": "bf2017\\crew\\honorguard.lod1.glb",
+        "bytes": 216344
+      },
+      {
+        "rel": "bf2017\\crew\\isbagent.glb",
+        "bytes": 5762284
+      },
+      {
+        "rel": "bf2017\\crew\\isbagent.lod1.glb",
+        "bytes": 382996
+      },
+      {
+        "rel": "bf2017\\crew\\pathfinder.far.glb",
+        "bytes": 120488
+      },
+      {
+        "rel": "bf2017\\crew\\pathfinder.glb",
+        "bytes": 6890556
+      },
+      {
+        "rel": "bf2017\\crew\\pathfinder.lod1.glb",
+        "bytes": 587344
+      },
+      {
+        "rel": "bf2017\\crew\\rockettrooper.far.glb",
+        "bytes": 141544
+      },
+      {
+        "rel": "bf2017\\crew\\rockettrooper.glb",
+        "bytes": 5456792
+      },
+      {
+        "rel": "bf2017\\crew\\rockettrooper.lod1.glb",
+        "bytes": 600340
+      },
+      {
+        "rel": "bf2017\\crew\\shadowtrooper.far.glb",
+        "bytes": 114660
+      },
+      {
+        "rel": "bf2017\\crew\\shadowtrooper.glb",
+        "bytes": 6081352
+      },
+      {
+        "rel": "bf2017\\crew\\shadowtrooper.lod1.glb",
+        "bytes": 403244
+      },
+      {
+        "rel": "bf2017\\crew\\shoretrooperheavy.far.glb",
+        "bytes": 132676
+      },
+      {
+        "rel": "bf2017\\crew\\shoretrooperheavy.glb",
+        "bytes": 4511220
+      },
+      {
+        "rel": "bf2017\\crew\\shoretrooperheavy.lod1.glb",
+        "bytes": 543524
+      },
+      {
+        "rel": "bf2017\\crew\\stormtrooperheavy.far.glb",
+        "bytes": 116576
+      },
+      {
+        "rel": "bf2017\\crew\\stormtrooperheavy.glb",
+        "bytes": 8687744
+      },
+      {
+        "rel": "bf2017\\crew\\stormtrooperheavy.lod1.glb",
+        "bytes": 799080
+      }
+    ],
+    "v1_glb_count": 37
+  },
+  "c_bf2_extract_top": [
+    {
+      "name": "HANDOFF.md",
+      "is_dir": false,
+      "path": "C:\\Users\\tilak\\bf2-extract\\HANDOFF.md"
+    },
+    {
+      "name": "ai",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\ai"
+    },
+    {
+      "name": "animations",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\animations"
+    },
+    {
+      "name": "audio",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\audio"
+    },
+    {
+      "name": "collision",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\collision"
+    },
+    {
+      "name": "combos",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\combos"
+    },
+    {
+      "name": "effects",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\effects"
+    },
+    {
+      "name": "index",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\index"
+    },
+    {
+      "name": "models",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\models"
+    },
+    {
+      "name": "odf",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\odf"
+    },
+    {
+      "name": "scripts",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\scripts"
+    },
+    {
+      "name": "skeletons",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\skeletons"
+    },
+    {
+      "name": "textures",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\textures"
+    },
+    {
+      "name": "tools",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\tools"
+    },
+    {
+      "name": "ui",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\ui"
+    },
+    {
+      "name": "worlds",
+      "is_dir": true,
+      "path": "C:\\Users\\tilak\\bf2-extract\\worlds"
+    }
+  ],
+  "d_bf2_assets_top": [
+    {
+      "name": "README.md",
+      "is_dir": false,
+      "path": "D:\\BF2_Assets\\README.md"
+    },
+    {
+      "name": "_tools",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\_tools"
+    },
+    {
+      "name": "_work",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\_work"
+    },
+    {
+      "name": "cooked",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\cooked"
+    },
+    {
+      "name": "dds",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\dds"
+    },
+    {
+      "name": "derived",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\derived"
+    },
+    {
+      "name": "lighting",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\lighting"
+    },
+    {
+      "name": "maps",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\maps"
+    },
+    {
+      "name": "maps-exact",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\maps-exact"
+    },
+    {
+      "name": "masters",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\masters"
+    },
+    {
+      "name": "native",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\native"
+    },
+    {
+      "name": "native-converted",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\native-converted"
+    },
+    {
+      "name": "preview",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\preview"
+    },
+    {
+      "name": "renders",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\renders"
+    },
+    {
+      "name": "terrain",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\terrain"
+    },
+    {
+      "name": "texlib.jsonl",
+      "is_dir": false,
+      "path": "D:\\BF2_Assets\\texlib.jsonl"
+    },
+    {
+      "name": "texlib_errors.log",
+      "is_dir": false,
+      "path": "D:\\BF2_Assets\\texlib_errors.log"
+    },
+    {
+      "name": "tool",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\tool"
+    },
+    {
+      "name": "ui",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\ui"
+    },
+    {
+      "name": "web",
+      "is_dir": true,
+      "path": "D:\\BF2_Assets\\web"
+    }
+  ],
+  "bf_plus_reinforcements": [
+    {
+      "name": "Aqua Droid",
+      "file": "Reinforcement_Aqua_Droid.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Aqua_Droid.fbmod",
+      "bytes": 43027807,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Clone Engineer",
+      "file": "Reinforcement_Clone_Engineer.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Engineer.fbmod",
+      "bytes": 39737305,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Clone Flametrooper",
+      "file": "Reinforcement_Clone_Flametrooper.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Flametrooper.fbmod",
+      "bytes": 33333075,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Clone Gunner",
+      "file": "Reinforcement_Clone_Gunner.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Gunner.fbmod",
+      "bytes": 1057729,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Clone Sharpshooter",
+      "file": "Reinforcement_Clone_Sharpshooter.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Clone_Sharpshooter.fbmod",
+      "bytes": 42073068,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Combat MagnaGuard",
+      "file": "Reinforcement_Combat_MagnaGuard.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Combat_MagnaGuard.fbmod",
+      "bytes": 111151052,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Combat Medic",
+      "file": "Reinforcement_Combat_Medic.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Combat_Medic.fbmod",
+      "bytes": 39591385,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Guavian Security",
+      "file": "Reinforcement_Guavian_Security.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Guavian_Security.fbmod",
+      "bytes": 28241011,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Gungan Warrior",
+      "file": "Reinforcement_Gungan_Warrior.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Gungan_Warrior.fbmod",
+      "bytes": 36554259,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Honor Guard",
+      "file": "Reinforcement_Honor_Guard.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Honor_Guard.fbmod",
+      "bytes": 16669869,
+      "format": ".fbmod"
+    },
+    {
+      "name": "MagnaGuard Protector",
+      "file": "Reinforcement_MagnaGuard_Protector.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_MagnaGuard_Protector.fbmod",
+      "bytes": 84579035,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Purge Trooper Commander",
+      "file": "Reinforcement_Purge_Trooper_Commander.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Purge_Trooper_Commander.fbmod",
+      "bytes": 17310510,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Rebel Commando",
+      "file": "Reinforcement_Rebel_Commando.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Commando.fbmod",
+      "bytes": 44062507,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Rebel Pilot",
+      "file": "Reinforcement_Rebel_Pilot.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Pilot.fbmod",
+      "bytes": 95311263,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Rebel Saboteur",
+      "file": "Reinforcement_Rebel_Saboteur.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Rebel_Saboteur.fbmod",
+      "bytes": 38740086,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Riot Control Trooper",
+      "file": "Reinforcement_Riot_Control_Trooper.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Riot_Control_Trooper.fbmod",
+      "bytes": 10170594,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Royal Guard",
+      "file": "Reinforcement_Royal_Guard.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Royal_Guard.fbmod",
+      "bytes": 94417138,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Shock Trooper",
+      "file": "Reinforcement_Shock_Trooper.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Shock_Trooper.fbmod",
+      "bytes": 10152908,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Smuggler",
+      "file": "Reinforcement_Smuggler.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Smuggler.fbmod",
+      "bytes": 39856235,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Stormtrooper Commander",
+      "file": "Reinforcement_Stormtrooper_Commander.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Stormtrooper_Commander.fbmod",
+      "bytes": 5191985,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Tactical Droid",
+      "file": "Reinforcement_Tactical_Droid.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Tactical_Droid.fbmod",
+      "bytes": 19873340,
+      "format": ".fbmod"
+    },
+    {
+      "name": "Viper Probe Droid",
+      "file": "Reinforcement_Viper_Probe_Droid.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Reinforcement_Viper_Probe_Droid.fbmod",
+      "bytes": 35612501,
+      "format": ".fbmod"
+    }
+  ],
+  "bf_plus_skin_packs": [
+    {
+      "name": "Skins_H_Anakin.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Anakin.fbmod",
+      "ext": ".fbmod",
+      "bytes": 45095184
+    },
+    {
+      "name": "Skins_H_Leia.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Leia.fbmod",
+      "ext": ".fbmod",
+      "bytes": 31441218
+    },
+    {
+      "name": "Skins_H_Main.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_H_Main.fbmod",
+      "ext": ".fbmod",
+      "bytes": 678579765
+    },
+    {
+      "name": "Skins_T_Ewok_Hunter.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_Ewok_Hunter.fbmod",
+      "ext": ".fbmod",
+      "bytes": 24214831
+    },
+    {
+      "name": "Skins_T_FirstOrder.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_FirstOrder.fbmod",
+      "ext": ".fbmod",
+      "bytes": 54064112
+    },
+    {
+      "name": "Skins_T_GalacticEmpire.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_GalacticEmpire.fbmod",
+      "ext": ".fbmod",
+      "bytes": 296529030
+    },
+    {
+      "name": "Skins_T_GalacticRepublic.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_GalacticRepublic.fbmod",
+      "ext": ".fbmod",
+      "bytes": 318856945
+    },
+    {
+      "name": "Skins_T_RebellionResistance.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_RebellionResistance.fbmod",
+      "ext": ".fbmod",
+      "bytes": 77001616
+    },
+    {
+      "name": "Skins_T_Separatists.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Skins_T_Separatists.fbmod",
+      "ext": ".fbmod",
+      "bytes": 215530215
+    }
+  ],
+  "bf_plus_vehicle_packs": [
+    {
+      "name": "Vehicle_Expansion.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Vehicle_Expansion.fbmod",
+      "ext": ".fbmod",
+      "bytes": 193663420
+    }
+  ],
+  "bf_plus_misc_files": [
+    {
+      "name": "Battlefront Plus.fbcollection",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Battlefront Plus.fbcollection",
+      "ext": ".fbcollection",
+      "bytes": 1047479
+    },
+    {
+      "name": "BFPlus-CompatibilityPatch-20261011.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\BFPlus-CompatibilityPatch-20261011.fbmod",
+      "ext": ".fbmod",
+      "bytes": 30161002
+    },
+    {
+      "name": "IOI_Addon_Endor_Ewok_Village_Improved.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\IOI_Addon_Endor_Ewok_Village_Improved.fbmod",
+      "ext": ".fbmod",
+      "bytes": 50311
+    },
+    {
+      "name": "IOI_Partition_BFP_b93.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\IOI_Partition_BFP_b93.fbmod",
+      "ext": ".fbmod",
+      "bytes": 43580502
+    },
+    {
+      "name": "KYBER_Anticheat.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\KYBER_Anticheat.fbmod",
+      "ext": ".fbmod",
+      "bytes": 686691
+    },
+    {
+      "name": "LCSR.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\LCSR.fbmod",
+      "ext": ".fbmod",
+      "bytes": 5897924
+    },
+    {
+      "name": "Mode_ConquestGamemode.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Mode_ConquestGamemode.fbmod",
+      "ext": ".fbmod",
+      "bytes": 3398503
+    },
+    {
+      "name": "Patch_Affectors_Shared_Blueprints.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Affectors_Shared_Blueprints.fbmod",
+      "ext": ".fbmod",
+      "bytes": 224409
+    },
+    {
+      "name": "Patch_AudioSystem_StreamPool.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_AudioSystem_StreamPool.fbmod",
+      "ext": ".fbmod",
+      "bytes": 10866
+    },
+    {
+      "name": "Patch_EwokHuntLighting.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_EwokHuntLighting.fbmod",
+      "ext": ".fbmod",
+      "bytes": 47321
+    },
+    {
+      "name": "Patch_IOI_Autoplayer_Kits.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_IOI_Autoplayer_Kits.fbmod",
+      "ext": ".fbmod",
+      "bytes": 512933
+    },
+    {
+      "name": "Patch_KitLimitations.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_KitLimitations.fbmod",
+      "ext": ".fbmod",
+      "bytes": 267232
+    },
+    {
+      "name": "Patch_No_Crait_TrenchFade.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_No_Crait_TrenchFade.fbmod",
+      "ext": ".fbmod",
+      "bytes": 20634
+    },
+    {
+      "name": "Patch_Purple_Cards.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Purple_Cards.fbmod",
+      "ext": ".fbmod",
+      "bytes": 1497953
+    },
+    {
+      "name": "Patch_Screens.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Screens.fbmod",
+      "ext": ".fbmod",
+      "bytes": 38761088
+    },
+    {
+      "name": "Patch_Shared_SoldierBlueprints.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_Shared_SoldierBlueprints.fbmod",
+      "ext": ".fbmod",
+      "bytes": 785679
+    },
+    {
+      "name": "Patch_UI_Enhancements.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_UI_Enhancements.fbmod",
+      "ext": ".fbmod",
+      "bytes": 342971
+    },
+    {
+      "name": "Patch_UnlockGroups.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_UnlockGroups.fbmod",
+      "ext": ".fbmod",
+      "bytes": 803620
+    },
+    {
+      "name": "Patch_VO_Labels_Remake.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\Patch_VO_Labels_Remake.fbmod",
+      "ext": ".fbmod",
+      "bytes": 93501558
+    },
+    {
+      "name": "RemoveBadConnectionInputBlocking.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\RemoveBadConnectionInputBlocking.fbmod",
+      "ext": ".fbmod",
+      "bytes": 21572
+    },
+    {
+      "name": "StateMachine_Improvements_and_Additions.fbmod",
+      "path": "D:\\BF2_Mods\\battlefront-plus-11.1.02a\\StateMachine_Improvements_and_Additions.fbmod",
+      "ext": ".fbmod",
+      "bytes": 2157595
+    }
+  ],
+  "d_bf2_mods_cooked_battlefront_plus": {
+    "top": [
+      "hud-screens",
+      "hud-screens-v6",
+      "hud-screens-v8",
+      "instant-action-params.json"
+    ],
+    "ext_counts": {
+      ".json": 7
+    }
+  }
+}

@@ -10,8 +10,8 @@ Addresses all Queue #3 Run #1-#3 telemetry:
   - Shot terrain_10km_pbr_ne_aaa: applies full work/agy-seam-4m-v001/ne_block_16m_bundle.npz (h_after 2501x2001) +
     ne_block_masks_32m.npz (masks_after_u8 1251x1001x11) with smooth perimeter/dune-apron feathering & wadi micro-relief,
     paired with surfaces_pbr_v003.usda (warm Tunisian terracotta pavement [1.22,1.06,0.80] + 450 m macro-geology octave).
-  - Default --samples 16 + Houdini idenoise.exe (Intel OIDN) EXR post-pass before camera.py film develop.
-  - Fault-isolated continue-on-error execution (--per-shot-seconds 110, --max-total-seconds 540, max 720).
+  - Default --samples 6 + Houdini idenoise.exe (Intel OIDN) EXR post-pass before camera.py film develop.
+  - Fault-isolated continue-on-error execution (--per-shot-seconds 190, --max-total-seconds 780, max 1200).
   - Canonical unrounded camera prims directly referenced from pinned sources; f481_fixes.usda strictly scoped to F481 only.
 
 DO NOT launch directly without take_place.py! Use --dry-run on CPU to verify stages, cameras, lights, LOD & conformance.
@@ -435,10 +435,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="Fresh output directory")
     parser.add_argument("--dry-run", action="store_true", help="Build wrappers & verify USD stages without launching husk.exe")
-    parser.add_argument("--samples", type=int, default=16, help="Pixel samples (default 16 + OIDN idenoise)")
+    parser.add_argument("--samples", type=int, default=6, help="Pixel samples (default 6 + OIDN idenoise)")
     parser.add_argument("--threads", type=int, default=16, help="Thread count for USD/Karma husk (-j N and PXR_WORK_THREAD_LIMIT; default 16)")
-    parser.add_argument("--per-shot-seconds", type=float, default=110.0, help="Per-shot subprocess timeout (default 110 s)")
-    parser.add_argument("--max-total-seconds", type=float, default=540.0, help="Hard end-to-end watchdog timeout across all shots (default 540 s, max 720 s)")
+    parser.add_argument("--per-shot-seconds", type=float, default=190.0, help="Per-shot subprocess timeout (default 190 s)")
+    parser.add_argument("--max-total-seconds", type=float, default=780.0, help="Hard end-to-end watchdog timeout across all shots (default 780 s, max 1200 s)")
     parser.add_argument("--no-denoise", action="store_true", help="Disable idenoise.exe OIDN post-pass")
     parser.add_argument("--shots", nargs="*", default=None, help="Optional subset of shot keys")
     args = parser.parse_args()
@@ -447,8 +447,8 @@ def main() -> None:
         parser.error("--threads must be >= 1")
     if args.per_shot_seconds <= 0:
         parser.error("--per-shot-seconds must be > 0")
-    if args.max_total_seconds <= 0 or args.max_total_seconds > 720.0:
-        parser.error("--max-total-seconds must be in (0, 720]")
+    if args.max_total_seconds <= 0 or args.max_total_seconds > 1200.0:
+        parser.error("--max-total-seconds must be in (0, 1200]")
     deadline = monotonic() + args.max_total_seconds
     husk_env = os.environ.copy()
     husk_env["PXR_WORK_THREAD_LIMIT"] = str(args.threads)
@@ -503,7 +503,7 @@ def main() -> None:
             ),
         }
     if "jabba_palace_bastion_aaa" in selected:
-        jp_apron = build_flat_ground_plate(wrappers / "jabba_apron.usdc", -34582.0, -51520.0, 73.25)
+        jp_apron = build_flat_ground_plate(wrappers / "jabba_apron.usdc", -34582.0, -51520.0, 72.90)
         shots["jabba_palace_bastion_aaa"] = {
             "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 35.0, "expect_rot_az": 105.3653,
             "wrapper": write_shot_wrapper(

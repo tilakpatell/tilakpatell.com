@@ -1,0 +1,244 @@
+{
+  "din_djarin": [
+    "a0_mod/gameplay/kits/dindjarin/appearances/meshes/dindjarin_armor_01_mesh",
+    "a0_mod/gameplay/kits/dindjarin/appearances/meshes/dindjarin_body_01_mesh",
+    "a0_mod/gameplay/kits/dindjarin/appearances/meshes/dindjarin_cape_01_cloth_mesh",
+    "a0_mod/gameplay/kits/dindjarin/appearances/meshes/dindjarin_fullcape_01_cloth_mesh",
+    "a0_mod/gameplay/kits/dindjarin/appearances/meshes/dindjarin_jetpack_01_mesh",
+    "a0_mod/gameplay/kits/dindjarin/gameplay/darksaber/mesh/meshp_dindjarin_darksaber_mesh",
+    "a0_mod/gameplay/kits/dindjarin/gameplay/meshes/ambansniper_3p_mesh",
+    "a0_mod/gameplay/kits/dindjarin/gameplay/meshes/ib94_3p_mesh",
+    "a0_mod/gameplay/kits/dindjarin/gameplay/meshes/meshp_dindjarin_whistlingbird_mesh"
+  ],
+  "ahsoka_tano": [
+    "a0_mophead/ahsoka/abilities/sabersgame/meshes/lightsaber_ahsoka_left_meshp_mesh",
+    "a0_mophead/ahsoka/abilities/sabersgame/meshes/lightsaber_ahsoka_right_meshp_mesh",
+    "a0_mophead/ahsoka/appearances/ahsoka_mandalore_01_mesh",
+    "a0_mophead/ahsoka/appearances/ahsoka_padawan_01_mesh",
+    "a0_mophead/ahsoka/appearances/heads_ahsoka_cw_01_mesh"
+  ],
+  "asajj_ventress": [
+    "a0_ventress/abilities/lightsaber/mesh/lightsaberventress_gameplay_meshp_mesh",
+    "a0_ventress/appearances/apprentice/ventress_apprentice_01_body_mesh",
+    "a0_ventress/appearances/apprentice/ventress_apprentice_01_parts_mesh",
+    "a0_ventress/appearances/apprentice/ventress_apprentice_01_skirt_mesh",
+    "a0_ventress/appearances/apprentice/ventress_apprentice_02_cape_mesh",
+    "a0_ventress/appearances/apprentice/ventress_apprentice_02_hood_mesh",
+    "a0_ventress/appearances/assassin/ventress_assassin_belt_01_mesh",
+    "a0_ventress/appearances/assassin/ventress_assassin_body_01_mesh",
+    "a0_ventress/appearances/assassin/ventress_assassin_parts_01_mesh",
+    "a0_ventress/appearances/assassin/ventress_skirt_mesh",
+    "a0_ventress/appearances/heads/ventress_heads_01_mesh",
+    "a0_ventress/appearances/heads/ventress_heads_02_mesh"
+  ],
+  "second_sister": [
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/inquisitor/cal_inquisitor_01_mesh",
+    "a0_mod/gameplay/kits/inquisitor/appearances/meshes/second_sister_01_cape_mesh",
+    "a0_mod/gameplay/kits/inquisitor/appearances/meshes/second_sister_body_mesh",
+    "a0_mod/gameplay/kits/inquisitor/appearances/meshes/second_sister_lightsaber_mesh"
+  ],
+  "dagan_gera": [
+    "a0_mod/appearances/head/dagan_head_mesh",
+    "a0_mod/appearances/robes/dagan_robes_cape_v2_mesh",
+    "a0_mod/appearances/robes/dagan_robes_forcearm_mesh",
+    "a0_mod/appearances/robes/dagan_robes_hair_cloth_02_cloth_mesh",
+    "a0_mod/appearances/robes/dagan_robes_hairtie_mesh",
+    "a0_mod/appearances/robes/dagan_robes_hand_mesh",
+    "a0_mod/appearances/robes/dagan_robes_hooddown_mesh",
+    "a0_mod/appearances/robes/dagan_robes_lowerbody_mesh",
+    "a0_mod/appearances/robes/dagan_robes_upperbody_mesh",
+    "a0_mod/appearances/robes/dagan_robes_vest_mesh",
+    "a0_mod/appearances/robes/dagan_skirt_back_cloth_mesh",
+    "a0_mod/appearances/robes/dagan_skirt_front_cloth_mesh",
+    "a0_mod/kits/abilities/lightsaber/mesh/lightsaber_dagan_meshp_mesh"
+  ],
+  "jango_fett": [
+    "a0_mod/gameplay/kits/jangofett/abilities/westars/jangofett_westars_mesh",
+    "a0_mod/gameplay/kits/jangofett/appearances/jangofett_01_body_mesh",
+    "a0_mod/gameplay/kits/jangofett/appearances/jangofett_01_gloves_mesh",
+    "a0_mod/gameplay/kits/jangofett/appearances/jangofett_01_mesh",
+    "a0_mod/gameplay/kits/jangofett/appearances/jangofett_02_mesh",
+    "characters/heads/heads_jangofett/heads_jangofett_01/heads_jangofett_01_mesh",
+    "characters/heads/heads_jangofett/heads_jangofett_01/heads_jangofett_withcap_01_mesh"
+  ],
+  "grand_admiral_thrawn": [
+    "a0_mod/thrawn/appearance/hair_thrawn_01_mesh",
+    "a0_mod/thrawn/appearance/heads_thrawn_01_mesh",
+    "a0_mod/thrawn/appearance/thrawn_01_mesh",
+    "a0_mod/thrawn/appearance/thrawn_gear_01_mesh",
+    "a0_mod/thrawn/appearance/thrawn_hands_mesh"
+  ],
+  "padme_amidala": [
+    "a0_padme/abilities/elg3a/mesh/padme_elg3a_mesh",
+    "a0_padme/appearances/heads/hair_padme_ep1_handmaiden/padme_handmaiden_hair_mesh",
+    "a0_padme/appearances/heads/hair_padme_ep2_geo/padme_geo_hair_mesh",
+    "a0_padme/appearances/heads/hair_padme_ep2_geo_arena/padme_geo_arena_hair_mesh",
+    "a0_padme/appearances/heads/heads_padme_ep1/heads_padme_ep1_01_mesh",
+    "a0_padme/appearances/heads/heads_padme_ep2/heads_padme_ep2_01_mesh",
+    "a0_padme/appearances/outfits/padme_ep1_handmaiden/padme_handmaiden_body_mesh",
+    "a0_padme/appearances/outfits/padme_ep1_handmaiden/padme_handmaiden_skirt_mesh",
+    "a0_padme/appearances/outfits/padme_ep1_handmaiden/padme_handmaiden_sleeves_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo/padme_geo_body_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo/padme_geo_hands_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo_arena/padme_geo_arena_body_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo_arena/padme_geo_arena_hands_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo_cape/padme_geo_cape_left_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo_cape/padme_geo_cape_main_mesh",
+    "a0_padme/appearances/outfits/padme_ep2_geo_cape/padme_geo_cape_right_mesh"
+  ],
+  "cal_kestis": [
+    "a0_jfo/calkestis/gameplay/kits/calkestis/abilities/buddydroid/mesh/bd1_jedisurvivor_body_legs_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/abilities/buddydroid/mesh/bd1_jedisurvivor_head_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/inquisitor/cal_inquisitor_01_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/jfo/cal_jfo_01_body_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/jfo/cal_jfo_01_hand_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/meshes/cal_02_head_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/meshes/hair_cal_kestis_01_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/meshes/lightsaber_cal_mesh_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/poncho/cal_poncho_01_body_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/poncho/cal_poncho_01_cloth_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/poncho/cal_poncho_01_hood_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/poncho/cal_poncho_02_cloth_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/poncho/cal_poncho_02_hood_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/survivor/cal_survivor_body_03_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/survivor/cal_survivor_hair_01_mesh",
+    "a0_jfo/calkestis/gameplay/kits/calkestis/appearances/survivor/cal_survivor_head_02_mesh",
+    "objects/props/objectsets/kamino/o_kam_armmedical_02_mesh",
+    "objects/props/objectsets/kamino/o_kam_scannermedical_02_mesh"
+  ],
+  "merrin": [
+    "a0_merrin/abilities/lightsaber/mesh/merrin_lightsaber_dagger_meshp_mesh",
+    "a0_merrin/abilities/lightsaber/mesh/merrin_lightsaber_staff_meshp_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_cape_02_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_hair_01_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_hood_02_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_lowerbody_01_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_skirt_back_01_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_skirt_front_01_mesh",
+    "a0_merrin/appearances/fallenorder/merrin_fallenorder_upperbody_01_mesh",
+    "a0_merrin/appearances/head/merrin_head_01_mesh",
+    "a0_merrin/appearances/survivor/merrin_survivor_body_01_mesh",
+    "a0_merrin/appearances/survivor/merrin_survivor_hair_01_mesh",
+    "a0_merrin/appearances/survivor/merrin_survivor_jacket_01_mesh",
+    "a0_merrin/appearances/survivor/merrin_survivor_parts_01_mesh"
+  ],
+  "captain_rex": [
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_01/captainrex_holster_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_01/captainrex_pauldron_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase1_01/captainrex_phase1_body_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase1_01/captainrex_phase1_headgear_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase1_01/captainrex_phase1_helmet_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase1_02/captainrex_phase1_02_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase2_01/captainrex_phase2_body_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase2_01/captainrex_phase2_helmet_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase2_01/captainrex_phase2_pouch_01_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/captainrex_phase2_02/captainrex_phase2_02_mesh",
+    "a0_mod/gameplay/kits/captainrex/appearances/skirtmesh/rex_01_skirt_mesh"
+  ],
+  "commander_cody": [
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_2003_01/cody_2003_01_emissive_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_2003_01/cody_2003_01_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_gloves_05_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_imperial_01/cody_imperial_02_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase1_01/cody_phase1_01_emissive_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase1_01/cody_phase1_01_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase1_02/cody_phase1_02_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase2_01/cody_phase2_01_body_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase2_01/cody_phase2_01_helmet_mesh",
+    "a0_mod/gameplay/kits/commandercody/appearances/cody_phase2_02/cody_phase2_02_mesh"
+  ],
+  "hunter": [
+    "a0_bluenade/hunter/hunter_01/hunter_01_backpack_mesh",
+    "a0_bluenade/hunter/hunter_01/hunter_01_body_mesh",
+    "a0_bluenade/hunter/hunter_01/hunter_01_helmet_mesh",
+    "a0_bluenade/hunter/hunter_01/hunter_01_holster_mesh",
+    "a0_bluenade/hunter/hunter_01/hunter_01_knife_holster_mesh",
+    "a0_bluenade/hunter/hunter_01/hunter_01_knife_mesh"
+  ],
+  "ig88": [
+    "a0_ig88/abilities/dualblasters/mesh/ig88_dlt20a_mesh",
+    "a0_ig88/abilities/dualblasters/mesh/ig88_e11_mesh",
+    "a0_ig88/abilities/scatterblast/mesh/ig88_scatterblast_elde_mesh",
+    "a0_ig88/appearances/ig88_01_bandolier_mesh",
+    "a0_ig88/appearances/ig88_01_mesh"
+  ],
+  "dengar": [
+    "a0_mod/gameplay/kits/dengar/appearances/meshes/dengar_01_mesh",
+    "a0_mod/gameplay/kits/dengar/appearances/meshes/heads_dengar_mp-temp_01_mesh",
+    "a0_mod/gameplay/kits/dengar/kits/abilities/stickybombs/mesh/dengar_stickybombs_meshp_mesh"
+  ],
+  "greedo": [
+    "august_or/kits/greedo/appearances/greedo_01_mesh",
+    "august_or/kits/greedo/appearances/heads_greedo_01_mesh"
+  ],
+  "nien_nunb": [
+    "august_or/kits/niennunb/appearances/niennunb_01_mesh",
+    "characters/heads/heads_sullustan/heads_sullustan_01/heads_sullustan_01_mesh",
+    "characters/heads/heads_sullustan/sp_heads_sullustan_01/sp_heads_sullustan_01_mesh"
+  ],
+  "shriv_suurgav": [
+    "a0_mod/gameplay/kits/shrivsuurgav/appearances/shriv_body_01_mesh",
+    "a0_mod/gameplay/kits/shrivsuurgav/appearances/shriv_body_02_mesh",
+    "a0_mod/gameplay/kits/shrivsuurgav/appearances/shriv_glove_01_mesh",
+    "a0_mod/gameplay/kits/shrivsuurgav/appearances/shriv_head_01_mesh",
+    "a3/gameplay/vehicles/air/xwing_t70/vehicle_air_xwing_t70_a3shriv_landmark_mesh",
+    "a3/gameplay/vehicles/air/xwing_t70/xwing_t70_a3shriv_destroyed_01_mesh",
+    "characters/heads/heads_shriv/heads_shriv_orig/heads_shriv_orig_head_mesh",
+    "characters/hero/shriv/_shared/shriv_glove/shriv_glove_mesh",
+    "characters/hero/shriv/shriv_act2_01/shriv_act2_01_mesh",
+    "characters/hero/shriv/shriv_act3_01/shriv_act3_01_mesh"
+  ],
+  "maz_kanata": [
+    "a0_mod/gameplay/kits/mazkanata/abilities/blaster/dh17_maz_mesh",
+    "a0_mod/gameplay/kits/mazkanata/appearances/body/mazkanata_body_01_mesh",
+    "a0_mod/gameplay/kits/mazkanata/appearances/glasses/mazkanata_glasses_01_mesh",
+    "a0_mod/gameplay/kits/mazkanata/appearances/head/heads_mazkanata_01_mesh"
+  ],
+  "captain_cardinal": [
+    "a0_mod/gameplay/kits/captaincardinal/abilities/f11d/meshes/captaincardinal_f11d_3p_mesh",
+    "a0_mod/gameplay/kits/captaincardinal/appearances/meshes/captaincardinal_02_mesh",
+    "a0_mod/gameplay/kits/captaincardinal/appearances/meshes/captaincardinal_03_cape_mesh"
+  ],
+  "commander_pyre": [
+    "a0_mod/gameplay/kits/commanderpyre/abilities/f11d/mesh/commanderpyre_f11d_3p_mesh",
+    "a0_mod/gameplay/kits/commanderpyre/appearances/meshes/commanderpyre_02_mesh",
+    "a0_mod/gameplay/kits/commanderpyre/appearances/meshes/commanderpyre_02_pauldron_mesh"
+  ],
+  "royal_guard": [
+    "a0_mod/gameplay/kits/royalguard/abilities/pistol/mesh/royalguard_pistol_s195_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/forcepike/forcepike_meshp_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/lightsaber/royalguard_lightsaber_meshp_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/meshes/heads_hammond_01_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/meshes/royal_glass_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/meshes/royalguard_01_cape_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/meshes/royalguard_01_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/meshes/royalguard_01_skirt_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_02/royalguard_02_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_03/royalguard_03_cape_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_03/royalguard_03_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_03/royalguard_03_skirt_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_06/royalguard_06_cape_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_06/royalguard_06_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/royalguard_06/royalguard_06_skirt_mesh",
+    "a0_mod/gameplay/kits/royalguard/appearances/voulge/voulge_meshp_mesh"
+  ],
+  "magnaguard": [
+    "a0_magnastaff/abilities/lightsaber/mesh/magnastaff_pike_meshp_mesh",
+    "a0_mophead/magnamelee/magnaguard/appearances/body/magnastaff_body_01_mesh",
+    "a0_mophead/magnamelee/magnaguard/appearances/cape/magnastaff_cape_01_mesh",
+    "a0_mophead/magnamelee/magnaguard/appearances/emissive/magnastaff_emissive_01_mesh",
+    "a0_mophead/magnamelee/magnaguard/appearances/hood/magnastaff_hood_01_mesh",
+    "a0_mophead/magnarange/magnaguard/appearances/body/magnarange_body_01_mesh",
+    "a0_mophead/magnarange/magnaguard/appearances/cape/magnarange_cape_02_mesh",
+    "a0_mophead/magnarange/magnaguard/appearances/emissive/magnarange_emissive_mesh",
+    "a0_mophead/magnarange/magnaguard/appearances/hood/magnarange_hood_01_mesh"
+  ],
+  "purge_trooper": [
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_gloves_mesh",
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_helmet_mesh",
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_mesh",
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_pauldron_mesh",
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_skirt_mesh",
+    "a0_mod/gameplay/kits/purgetrooper/appearances/purgetroopercommander_01_visor_mesh"
+  ]
+}

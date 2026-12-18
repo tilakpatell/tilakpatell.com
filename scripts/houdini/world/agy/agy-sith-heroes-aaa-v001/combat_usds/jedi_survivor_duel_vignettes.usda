@@ -1,0 +1,102 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    framesPerSecond = 24
+    metersPerUnit = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "TatooineDuel_MaulVsObiWan"
+    {
+        double3 xformOp:translate = (0, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "darth_maul" (
+            prepend references = @./darth_maul.usd@
+        )
+        {
+        }
+
+        def Xform "obiwan" (
+            prepend references = @./obiwan.usd@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (1.7282397226642208, 0, 1.8346319345771336)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def SphereLight "ClashLight"
+        {
+            color3f inputs:color = (1, 0.96, 0.85)
+            float inputs:intensity = 85
+            float inputs:radius = 0.065
+            double3 xformOp:translate = (0.7474200323457649, 0.5070438208269641, 0.03932408680577004)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "ThroneRoom_VaderVsLuke"
+    {
+        double3 xformOp:translate = (4.6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "darth_vader" (
+            prepend references = @./darth_vader.usd@
+        )
+        {
+        }
+
+        def Xform "luke_jedi_rotj" (
+            prepend references = @./luke_jedi_rotj.usd@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (-0.5237556236526221, 0, 1.2868143071184481)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def SphereLight "ClashLight"
+        {
+            color3f inputs:color = (1, 0.96, 0.85)
+            float inputs:intensity = 85
+            float inputs:radius = 0.065
+            double3 xformOp:translate = (0.047481326611451435, 1.6127956476930945, 0.7253740692704835)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+
+    def Xform "TwinSuns_VaderVsObiWan"
+    {
+        double3 xformOp:translate = (-4.6, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "darth_vader" (
+            prepend references = @./darth_vader.usd@
+        )
+        {
+        }
+
+        def Xform "obiwan" (
+            prepend references = @./obiwan.usd@
+        )
+        {
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (1.0283010169299074, 0, 2.520681917041847)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def SphereLight "ClashLight"
+        {
+            color3f inputs:color = (1, 0.96, 0.85)
+            float inputs:intensity = 85
+            float inputs:radius = 0.065
+            double3 xformOp:translate = (0.047481326611451435, 0.7988783910686208, 0.7253740692704835)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+

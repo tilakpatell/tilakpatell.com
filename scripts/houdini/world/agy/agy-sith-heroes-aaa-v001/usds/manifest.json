@@ -1,0 +1,462 @@
+{
+  "schema": "tatooine.sith-heroes-manifest.v1",
+  "total_assets": 18,
+  "elapsed_s": 18.4,
+  "assets": [
+    {
+      "name": "darth_vader",
+      "category": "sith",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\darth_vader.usd",
+      "size_mb": 1.51,
+      "verts": 22998,
+      "tris": 32958,
+      "joints": 250,
+      "height_m": 2.03,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "single",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 250
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 250
+        }
+      ]
+    },
+    {
+      "name": "darth_maul",
+      "category": "sith",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\darth_maul.usd",
+      "size_mb": 1.66,
+      "verts": 24943,
+      "tris": 43374,
+      "joints": 252,
+      "height_m": 1.75,
+      "min_y_m": 0.0,
+      "eye_variant": "sith_yellow",
+      "saber": "dual",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 252
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 252
+        }
+      ]
+    },
+    {
+      "name": "emperor_palpatine",
+      "category": "sith",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\emperor_palpatine.usd",
+      "size_mb": 1.74,
+      "verts": 17910,
+      "tris": 31807,
+      "joints": 248,
+      "height_m": 1.73,
+      "min_y_m": 0.0,
+      "eye_variant": "sith_yellow",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        },
+        {
+          "name": "force_lightning",
+          "frames": 78,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "count_dooku",
+      "category": "sith",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\count_dooku.usd",
+      "size_mb": 2.03,
+      "verts": 35382,
+      "tris": 52761,
+      "joints": 248,
+      "height_m": 1.93,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "single",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 44,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "kylo_ren",
+      "category": "sith",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\kylo_ren.usd",
+      "size_mb": 1.92,
+      "verts": 30507,
+      "tris": 45634,
+      "joints": 248,
+      "height_m": 1.89,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "crossguard",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "general_grievous",
+      "category": "dark_side",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\general_grievous.usd",
+      "size_mb": 1.61,
+      "verts": 20476,
+      "tris": 17881,
+      "joints": 308,
+      "height_m": 2.16,
+      "min_y_m": 0.0,
+      "eye_variant": "sith_yellow",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 308
+        },
+        {
+          "name": "walk",
+          "frames": 52,
+          "joints_matched": 308
+        }
+      ]
+    },
+    {
+      "name": "captain_phasma",
+      "category": "dark_side",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\captain_phasma.usd",
+      "size_mb": 2.02,
+      "verts": 37311,
+      "tris": 46866,
+      "joints": 260,
+      "height_m": 2.0,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ]
+    },
+    {
+      "name": "iden_versio",
+      "category": "dark_side",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\iden_versio.usd",
+      "size_mb": 1.47,
+      "verts": 21042,
+      "tris": 27915,
+      "joints": 258,
+      "height_m": 1.73,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ]
+    },
+    {
+      "name": "death_trooper",
+      "category": "dark_side",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\death_trooper.usd",
+      "size_mb": 2.46,
+      "verts": 51954,
+      "tris": 66575,
+      "joints": 248,
+      "height_m": 1.95,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "scout_trooper",
+      "category": "dark_side",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\scout_trooper.usd",
+      "size_mb": 1.46,
+      "verts": 21493,
+      "tris": 32694,
+      "joints": 248,
+      "height_m": 1.8,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "yoda",
+      "category": "jedi",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\yoda.usd",
+      "size_mb": 1.0,
+      "verts": 11862,
+      "tris": 18828,
+      "joints": 217,
+      "height_m": 0.66,
+      "min_y_m": 0.0,
+      "eye_variant": "yoda_green",
+      "saber": "single",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 217
+        },
+        {
+          "name": "walk",
+          "frames": 36,
+          "joints_matched": 217
+        }
+      ]
+    },
+    {
+      "name": "leia_organa",
+      "category": "hero",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\leia_organa.usd",
+      "size_mb": 1.95,
+      "verts": 33114,
+      "tris": 54211,
+      "joints": 248,
+      "height_m": 1.58,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "luke_jedi_rotj",
+      "category": "jedi",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\luke_jedi_rotj.usd",
+      "size_mb": 1.85,
+      "verts": 30133,
+      "tris": 44536,
+      "joints": 254,
+      "height_m": 1.75,
+      "min_y_m": 0.0,
+      "eye_variant": "jedi_blue",
+      "saber": "single",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 43,
+          "joints_matched": 254
+        }
+      ]
+    },
+    {
+      "name": "lando_calrissian",
+      "category": "hero",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\lando_calrissian.usd",
+      "size_mb": 1.82,
+      "verts": 30679,
+      "tris": 46395,
+      "joints": 250,
+      "height_m": 1.78,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 250
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 250
+        }
+      ]
+    },
+    {
+      "name": "rey",
+      "category": "jedi",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\rey.usd",
+      "size_mb": 2.01,
+      "verts": 32719,
+      "tris": 53082,
+      "joints": 254,
+      "height_m": 1.7,
+      "min_y_m": 0.0,
+      "eye_variant": "hazel",
+      "saber": "single",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ]
+    },
+    {
+      "name": "finn",
+      "category": "hero",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\finn.usd",
+      "size_mb": 2.4,
+      "verts": 43055,
+      "tris": 65319,
+      "joints": 248,
+      "height_m": 1.78,
+      "min_y_m": 0.0,
+      "eye_variant": "dark_brown",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ]
+    },
+    {
+      "name": "b1_battledroid",
+      "category": "droid",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\b1_battledroid.usd",
+      "size_mb": 0.51,
+      "verts": 5959,
+      "tris": 4284,
+      "joints": 107,
+      "height_m": 1.93,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "walk",
+          "frames": 52,
+          "joints_matched": 107
+        },
+        {
+          "name": "run",
+          "frames": 65,
+          "joints_matched": 107
+        }
+      ]
+    },
+    {
+      "name": "b2_superdroid",
+      "category": "droid",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-sith-heroes-aaa-v001\\usds\\b2_superdroid.usd",
+      "size_mb": 1.33,
+      "verts": 31663,
+      "tris": 33620,
+      "joints": 96,
+      "height_m": 1.93,
+      "min_y_m": 0.0,
+      "eye_variant": "none",
+      "saber": "none",
+      "clips": [
+        {
+          "name": "walk",
+          "frames": 52,
+          "joints_matched": 96
+        },
+        {
+          "name": "run",
+          "frames": 65,
+          "joints_matched": 96
+        }
+      ]
+    }
+  ]
+}
