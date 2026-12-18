@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import ErrorBoundary from '../ErrorBoundary';
+import { SheetSkeleton } from '../LoadingSkeleton';
 import { settingsForDialog } from '../../lib/palette';
 import { applyMotion, read } from './settings.js';
 
@@ -26,7 +27,7 @@ export default function SettingsHost() {
   if (!open) return null;
   return (
     <ErrorBoundary fallback={<Shut onClose={close} />}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<SheetSkeleton kind="settings" label="Loading settings" />}>
         <Settings onClose={close} at={open.at} />
       </Suspense>
     </ErrorBoundary>

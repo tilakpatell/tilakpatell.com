@@ -81,6 +81,12 @@ describe('the jump styles', () => {
     expect(rideOf(['hyper'])).toBeNull();
   });
 
+  it('forwards optional tunnel and seed when valid, ignoring invalid values', () => {
+    expect(jumpEvent('hyper', { tunnel: 'hyperspace', seed: 42 }).detail).toMatchObject({ tunnel: 'hyperspace', seed: 42 });
+    expect(jumpEvent('hyper', { tunnel: '', seed: Number.NaN }).detail).not.toHaveProperty('tunnel');
+    expect(jumpEvent('hyper', { tunnel: 123, seed: 'abc' }).detail).not.toHaveProperty('seed');
+  });
+
   it('carry no caption: where it goes and how long are the scene’s alone', () => {
     const d = jumpEvent('hyper', { to: 'Marvel', seconds: 1.8 }).detail;
     expect(d).not.toHaveProperty('to');

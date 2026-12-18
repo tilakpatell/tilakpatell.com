@@ -8,6 +8,7 @@ import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { useCovered, useTouring } from './tour/useTouring';
 import { flownAt } from './worlds/worlds';
 import { fetchUnlocked } from '../theme/themeSheets';
+import { CloseButton } from './ui';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const ACHIEVEMENTS = {
@@ -438,13 +439,26 @@ export function AchievementProvider({ children }) {
   const covered = useCovered();
   const dialogUp = useDialogUp();
   const toast = touring || covered || dialogUp || queue[0]?.holds ? null : queue[0];
+  const toastKey = toast?.key ?? null;
   const toastMs = toast ? (toast.ms ?? (toast.gif ? 7000 : 3800)) : 0;
+  const [paused, setPaused] = useState(false);
+  const remain = useRef(0);
+  const started = useRef(0);
   const shut = useCallback(() => setQueue((q) => q.slice(1)), []);
   useEffect(() => {
-    if (!toast) return undefined;
-    const t = setTimeout(shut, toastMs);
-    return () => clearTimeout(t);
-  }, [toast, toastMs, shut]);
+    setPaused(false);
+    remain.current = toastMs;
+  }, [toastKey, toastMs]);
+  useEffect(() => {
+    if (!toastKey || paused) return undefined;
+    const wait = Math.max(400, remain.current || toastMs);
+    started.current = Date.now();
+    const t = setTimeout(shut, wait);
+    return () => {
+      clearTimeout(t);
+      remain.current = Math.max(0, wait - (Date.now() - started.current));
+    };
+  }, [toastKey, toastMs, paused, shut]);
 
   const value = useMemo(() => ({ unlock, notify, unlocked }), [unlock, notify, unlocked]);
   // In a world the HUD's foot is the prompt, the thumbs and the instruments:
@@ -457,22 +471,28 @@ export function AchievementProvider({ children }) {
   return (
     <AchievementContext.Provider value={value}>
       {children}
-      {/* taps pass through the toast to whatever is under it, except on its own controls */}
+      {/* taps pass through the host outside the card; hovering or focusing the toast pauses its timer */}
       {/* in language mode the toast reads plainly, and sits above the Back to English pill */}
-      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-h)+0.75rem)] items-start' : ''} flex justify-center px-4 [&_.toast_a]:pointer-events-auto [&_.toast_button]:pointer-events-auto`} aria-live="polite" data-in-world={inWorld || undefined}>
+      <div className={`toast-host pointer-events-none fixed inset-x-0 ${inWorld ? 'top-[calc(var(--nav-top,0px)+var(--nav-h)+0.75rem)] items-start' : ''} flex justify-center px-4`} aria-live="polite" data-in-world={inWorld || undefined}>
         {toast && (
           <div
             key={toast.key}
-            className="toast notice ab-keep flex max-w-md items-center gap-3 px-4 py-3"
-            style={{ animationDuration: `${toastMs}ms` }}
+            className="toast notice ab-keep pointer-events-auto flex max-w-md items-center gap-3 px-4 py-3"
+            style={{ animationDuration: `${toastMs}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+            onPointerEnter={() => setPaused(true)}
+            onPointerLeave={() => setPaused(false)}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+            }}
           >
             {toast.icon && (
-              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong text-lg text-accent-text" aria-hidden="true">
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong text-lg text-accent" aria-hidden="true">
                 {toast.icon}
               </span>
             )}
             {toast.kind !== 'note' && (
-              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong">
+              <span className="grid h-9 w-9 flex-none place-items-center rounded-full border border-line-strong" aria-hidden="true">
                 <span className="h-3 w-3 rounded-full" style={{ background: themeId ? THEMES[themeId].swatch : 'var(--accent)' }} />
               </span>
             )}
@@ -485,16 +505,19 @@ export function AchievementProvider({ children }) {
               {toast.gif && Gif && <Gif name={toast.gif} eager />}
             </div>
             {toast.action && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm flex-none"
-                onClick={() => {
-                  shut();
-                  toast.action.run();
-                }}
-              >
-                {toast.action.label}
-              </button>
+              <div className="flex flex-none items-center gap-1">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm flex-none"
+                  onClick={() => {
+                    shut();
+                    toast.action.run();
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+                <CloseButton label="Close notice" onClick={shut} />
+              </div>
             )}
           </div>
         )}

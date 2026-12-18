@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, FRICTION, HELP_BY, REACH, aimFriction, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
+import { mapLength } from '../../../data/hulls';
+import { AIM, ASSIST_BY, FRICTION, HELP_BY, REACH, aimFriction, cycleSubtarget, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -298,6 +299,11 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
       expect(c.assist, hand).toBeGreaterThan(deg(yes));
       expect(c.edge, hand).toBeLessThan(deg(no));
     }
+    // At a TIE's true length on MAP_METRE (7.24 m = 0.1955), a pad at 20 units stays on ASSIST_BY.pad's envelope
+    const tie = helpCone('pad', mapLength('tie'), 20);
+    expect(tie.assist).toBeGreaterThan(deg(2.8));
+    expect(tie.assist).toBeLessThan(deg(3.0));
+    expect(tie.edge).toBeLessThan(deg(6.6));
   });
   it('widens as the target fills the sight for a mouse and a pad, and is never under the hand’s floor', () => {
     for (const hand of Object.keys(HELP_BY)) {
@@ -315,15 +321,16 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
     const c = helpCone('mouse', 0.3, 7);
     expect(c.assist).toBeGreaterThan(deg(2));
     expect(c.assist).toBeLessThan(deg(2.6));
-    expect(c.nudge).toBe(true);
+    expect(c.nudge).toBe(false);
+    expect(c.friction).toBe(false);
   });
-  it('carries friction for a mouse only, in HELP_BY, ASSIST_BY and the cone helpCone gives', () => {
-    for (const [hand, friction] of [['mouse', true], ['pad', false], ['touch', false]]) {
+  it('keeps mouse friction off (1.0) and enables subtle friction for pad and touch', () => {
+    for (const [hand, friction] of [['mouse', false], ['pad', true], ['touch', true]]) {
       expect(HELP_BY[hand].friction, hand).toBe(friction);
       expect(ASSIST_BY[hand].friction, hand).toBe(friction);
       expect(helpCone(hand, 0.3, 15).friction, hand).toBe(friction);
     }
-    expect(helpCone('stylus', 0.3, 15).friction).toBe(true); // (an unknown hand is a mouse's)
+    expect(helpCone('stylus', 0.3, 15).friction).toBe(false); // (an unknown hand is a mouse's)
   });
   it('orders the hands: a thumb more than a pad, a pad more than a mouse; an unknown hand a mouse’s', () => {
     const [m, p, t] = ['mouse', 'pad', 'touch'].map((h) => helpCone(h, 0.3, 15).assist);
@@ -538,7 +545,7 @@ describe('the help by the hand that aims (the living cast’s lane B)', () => {
       expect(c.edge).toBeLessThan(AIM.assistEdge);
       expect(c.edge).toBeGreaterThan(c.assist);
     }
-    expect([ASSIST_BY.mouse.nudge, ASSIST_BY.pad.nudge, ASSIST_BY.touch.nudge]).toEqual([true, true, true]);
+    expect([ASSIST_BY.mouse.nudge, ASSIST_BY.pad.nudge, ASSIST_BY.touch.nudge]).toEqual([false, true, true]);
     // 2° off: a pad bends fully, a mouse part of the way, and not at all by 3°; 4°: a pad part of the way, touch fully
     const n = nose(ship);
     expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.mouse)).toBeGreaterThan(0);
@@ -577,9 +584,13 @@ describe('the help by the hand that aims (the living cast’s lane B)', () => {
     expect(trackNudge(ship, lead, 1, { turn: -right * 0.6, climb: 0 }, true)).toEqual({ turn: 0, climb: 0 });
     const turnOnly = trackNudge(ship, lead, 1, { turn: right * 0.6, climb: 0 }, true);
     expect(turnOnly.climb).toBe(0);
-    expect(turnOnly.turn).toBeCloseTo(free.turn, 12);
-    const light = trackNudge(ship, lead, 1, { turn: right * AIM.gateFull * 0.25, climb: 0 }, true);
-    expect(Math.abs(light.turn)).toBeCloseTo(Math.abs(free.turn) * 0.25, 12);
+    expect(turnOnly.turn).toBeLessThanOrEqual(AIM.gatedMax + 1e-12);
+    expect(turnOnly.turn).toBeCloseTo(AIM.gatedMax, 12);
+    // C1 continuity across trackDead: no step cliff just past the dead zone
+    const justPast = trackNudge(ship, lead, 1, { turn: right * (AIM.trackDead + 0.001), climb: 0 }, true);
+    expect(Math.abs(justPast.turn)).toBeLessThan(1e-4);
+    // Sovereign mouse bypass: always zero nose hijack
+    expect(trackNudge(ship, lead, 1, { turn: right * 0.5, climb: 0.5 }, 'mouse')).toEqual({ turn: 0, climb: 0 });
   });
 });
 
@@ -669,5 +680,28 @@ describe('the aim friction near the lead (aimFriction)', () => {
   });
   it('is scaled by the strength', () => {
     expect(aimFriction(lead, lead, cone, 0.5)).toBeCloseTo(1 - (1 - FRICTION.least) * 0.5, 9);
+  });
+});
+
+describe('capital subsystem lock cycling (cycleSubtarget)', () => {
+  const parts = [
+    { id: 'bridge', kind: 'bridge', hp: 100 },
+    { id: 'hangar', kind: 'hangar', hp: 80 },
+    { id: 'eng1', kind: 'engine', hp: 60 },
+    { id: 'tur1', kind: 'turret', hp: 40 },
+    { id: 'dome1', kind: 'shield-dome', hp: 50 },
+    { id: 'domeDead', kind: 'dome', hp: 0 },
+  ];
+
+  it('cycles live subsystems in priority order and skips destroyed parts', () => {
+    expect(cycleSubtarget(parts, null, 1)).toBe('dome1');
+    expect(cycleSubtarget(parts, 'dome1', 1)).toBe('tur1');
+    expect(cycleSubtarget(parts, 'tur1', 1)).toBe('eng1');
+    expect(cycleSubtarget(parts, 'eng1', 1)).toBe('hangar');
+    expect(cycleSubtarget(parts, 'hangar', 1)).toBe('bridge');
+    expect(cycleSubtarget(parts, 'bridge', 1)).toBe('dome1');
+    expect(cycleSubtarget(parts, 'dome1', -1)).toBe('bridge');
+    expect(cycleSubtarget([{ id: 'x', kind: 'dome', dead: true }], null, 1)).toBeNull();
+    expect(cycleSubtarget([], null, 1)).toBeNull();
   });
 });

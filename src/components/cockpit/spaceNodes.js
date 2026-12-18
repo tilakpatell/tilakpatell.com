@@ -31,6 +31,8 @@ import {
 } from 'three/tsl';
 import { glowSprite, rng } from './kitNodes';
 import { starField, stirOf } from './starField';
+import { loadTunnelVolume } from '../hyperspace3d/tunnelVolume';
+import { tunnelMaterial, tunnelUniformsNodes } from './tunnelVolumeNodes';
 
 // (GLSL’s mod: floored)
 const fmod = (x, y) => x.sub(y.mul(floor(x.div(y))));
@@ -189,9 +191,15 @@ export function planet({ map, radius = 100, sun = [1, 0.3, 0.4], atmosphere = '#
 // holds its light; at the jump they curl round the vanishing point and the
 // mottled blue tunnel opens; a flash on the way out. update() takes the
 // throttle (0…1) and the tunnel (0…1).
+const STREAK_SEG = 8;
+const smooth01 = (x) => {
+  const k = Math.min(1, Math.max(0, x));
+  return k * k * (3 - 2 * k);
+};
+
 function streakMaterial(u) {
   const mat = shaded(MeshBasicNodeMaterial, { side: THREE.DoubleSide, ...additive });
-  const aRow = attribute('aRow', 'vec2'); // x: 0 head, 1 tail; y: side
+  const aRow = attribute('aRow', 'vec2'); // x: 0 head .. 1 tail; y: side (-1..1)
   const aStar = attribute('aStar', 'vec4'); // x: angle, y: radius, z: depth phase, w: size
   const aLook = attribute('aLook', 'vec2'); // x: tint, y: brightness
   // the swirl turns the far end more, so long streaks curve
@@ -207,31 +215,41 @@ function streakMaterial(u) {
   const hide = step(-0.2, hvz);
   mat.vertexNode = Fn(() => {
     const zt = zh.sub(u.uLen);
-    const hv = modelViewMatrix.mul(vec4(at(zh), 1)).toVar();
-    const tv = modelViewMatrix.mul(vec4(at(zt), 1)).toVar();
-    hv.z.assign(min(hv.z, -0.2));
-    tv.z.assign(min(tv.z, -0.2));
-    const hc = cameraProjectionMatrix.mul(hv).toVar();
-    const tc = cameraProjectionMatrix.mul(tv).toVar();
-    const hp = px(hc).toVar();
-    const tp = px(tc).toVar();
-    const dir0 = tp.sub(hp);
+    const f = aRow.x;
+    const z = mix(zh, zt, f);
+    const zA = mix(zh, zt, max(0, f.sub(0.06)));
+    const zB = mix(zh, zt, min(1, f.add(0.06)));
+    const pv = modelViewMatrix.mul(vec4(at(z), 1)).toVar();
+    const av = modelViewMatrix.mul(vec4(at(zA), 1)).toVar();
+    const bv = modelViewMatrix.mul(vec4(at(zB), 1)).toVar();
+    pv.z.assign(min(pv.z, -0.2));
+    av.z.assign(min(av.z, -0.2));
+    bv.z.assign(min(bv.z, -0.2));
+    const pc = cameraProjectionMatrix.mul(pv).toVar();
+    const pp = px(pc).toVar();
+    const pa = px(cameraProjectionMatrix.mul(av));
+    const pb = px(cameraProjectionMatrix.mul(bv));
+    const dir0 = pb.sub(pa);
     const len = length(dir0);
     const dir = select(len.greaterThan(0.001), dir0.div(len), vec2(1, 0)).toVar();
     const side = vec2(dir.y.negate(), dir.x);
     const w = near.mul(near).mul(1.6).add(0.55).mul(aStar.w).mul(u.uPx).toVar();
-    const head = aRow.x.lessThan(0.5);
-    const c = select(head, hc, tc).toVar();
-    const p = select(head, hp.sub(dir.mul(w)), tp.add(dir.mul(w))).add(side.mul(aRow.y).mul(w.add(u.uPx)));
-    return vec4(p.div(u.uView.mul(0.5)).mul(c.w), c.z, c.w);
+    const cap = select(f.lessThan(0.01), w.negate(), select(f.greaterThan(0.99), w, float(0)));
+    const p = pp.add(dir.mul(cap)).add(side.mul(aRow.y).mul(w.add(u.uPx)));
+    return vec4(p.div(u.uView.mul(0.5)).mul(pc.w), pc.z, pc.w);
   })();
   const vAcross = aRow.y.toVarying('vAcross');
   const vF = aRow.x.toVarying('vF');
   // fade in out of the far dark, so nothing pops
   const arrive = float(1).sub(smoothstep(u.uDepth.mul(0.7), u.uDepth, zh.negate()));
   const vGlow = aLook.y.mul(arrive).mul(u.uFade).mul(float(1).sub(hide)).mul(near.mul(0.45).add(0.55)).toVarying('vGlow');
-  const blue = mix(aLook.x.mul(0.25).add(0.12), aLook.x.mul(0.45).add(0.55), u.uTunnel);
-  const vColor = vec3(float(1).sub(blue.mul(0.45)), float(1).sub(blue.mul(0.18)), 1).toVarying('vColor');
+  // real stellar temperature colours (warm gold / white / blue-white) shifting to tunnel blue
+  const warm = vec3(1.0, 0.82, 0.58);
+  const neutral = vec3(1.0, 0.97, 0.94);
+  const cool = vec3(0.74, 0.88, 1.0);
+  const stellar = mix(mix(warm, neutral, smoothstep(0, 0.45, aLook.x)), cool, smoothstep(0.45, 1, aLook.x));
+  const tunnelBlue = mix(vec3(0.48, 0.72, 1.0), vec3(0.72, 0.88, 1.0), aLook.x);
+  const vColor = mix(stellar, tunnelBlue, smoothstep(0, 0.85, u.uTunnel)).toVarying('vColor');
   const a = float(1).sub(smoothstep(0.35, 1, abs(vAcross))).mul(vGlow).mul(mix(1, 0.15, vF.mul(vF)));
   mat.colorNode = vColor.mul(a).mul(1.6);
   mat.opacityNode = a;
@@ -239,40 +257,21 @@ function streakMaterial(u) {
   return mat;
 }
 
-const hash2 = (p) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-const noise2 = (p) => {
-  const i = floor(p);
-  const g = fract(p);
-  const f = g.mul(g).mul(vec2(3).sub(g.mul(2)));
-  return mix(mix(hash2(i), hash2(i.add(vec2(1, 0))), f.x), mix(hash2(i.add(vec2(0, 1))), hash2(i.add(vec2(1, 1))), f.x), f.y);
-};
-
-function tunnelMaterial(u) {
-  const mat = shaded(MeshBasicNodeMaterial, { side: THREE.BackSide, ...additive });
-  const vUv = uv();
-  // round the tunnel (u) and along it (v): long streaks rushing past
-  const p = vec2(vUv.x.mul(48), vUv.y.mul(3).add(u.uScroll));
-  const n = noise2(p.mul(vec2(1, 0.6))).mul(0.6).add(noise2(p.mul(vec2(2.3, 1.1)).add(7)).mul(0.4));
-  const streak = smoothstep(0.45, 0.95, n);
-  const mottle = noise2(vec2(vUv.x.mul(9), vUv.y.mul(0.8).add(u.uScroll.mul(0.3)).add(u.uTime.mul(0.2))));
-  const deep = vec3(0.05, 0.16, 0.55);
-  const bright = vec3(0.7, 0.88, 1.0);
-  const col = mix(deep, bright, streak).mul(mottle.mul(0.9).add(0.55));
-  // round you to far away; it fades only at the very ends
-  const depth = smoothstep(0, 0.03, vUv.y).mul(float(1).sub(smoothstep(0.8, 1, vUv.y)));
-  const a = u.uOn.mul(streak.mul(0.9).add(0.45)).mul(depth);
-  mat.colorNode = col.mul(a);
-  mat.opacityNode = a;
-  mat.uniforms = u;
-  return mat;
-}
-
 const additive = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false };
 
-export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60, seed = 21 } = {}) {
+export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60, seed = 21, level, srgb = false } = {}) {
   const r = rng(seed);
   const group = new THREE.Group();
-  const row = new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]);
+  const row = new Float32Array((STREAK_SEG + 1) * 4);
+  const idx = [];
+  for (let s = 0; s <= STREAK_SEG; s++) {
+    const f = s / STREAK_SEG;
+    row.set([f, -1, f, 1], s * 4);
+    if (s < STREAK_SEG) {
+      const v0 = s * 2;
+      idx.push(v0, v0 + 1, v0 + 2, v0 + 1, v0 + 3, v0 + 2);
+    }
+  }
   const star = new Float32Array(count * 4);
   const look = new Float32Array(count * 2);
   for (let i = 0; i < count; i++) {
@@ -282,8 +281,8 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
-  geo.setIndex([0, 1, 2, 1, 3, 2]);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((STREAK_SEG + 1) * 6), 3));
+  geo.setIndex(idx);
   geo.setAttribute('aStar', new THREE.InstancedBufferAttribute(star, 4));
   geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 2));
   geo.instanceCount = count;
@@ -302,26 +301,24 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
   streaks.renderOrder = 2;
   group.add(streaks);
 
-  // the tunnel: a long open tube down −z, seen from inside
-  const tubeGeo = new THREE.CylinderGeometry(9, 9, depth * 1.6, 64, 1, true);
-  tubeGeo.rotateX(-Math.PI / 2);
-  tubeGeo.translate(0, 0, -depth * 0.8);
-  const tu = { uTime: uniform(0), uOn: uniform(0), uScroll: uniform(0) };
-  const tunnel = new THREE.Mesh(tubeGeo, tunnelMaterial(tu));
+  // the tunnel: a view-centered dome enclosing the cockpit in Houdini Pyro walls
+  const domeGeo = new THREE.SphereGeometry(200, 32, 16);
+  const tu = tunnelUniformsNodes({ srgb });
+  const vol = loadTunnelVolume(tu, level ? { level } : undefined);
+  const tunnel = new THREE.Mesh(domeGeo, tunnelMaterial(tu));
   tunnel.frustumCulled = false;
   tunnel.renderOrder = 1;
   tunnel.visible = false;
   group.add(tunnel);
 
-  // the glow at the vanishing point, as the jump opens
-  const core = glowSprite('#bcd8ff', 90, 0);
+  // subtle halo round the vanishing point's heart
+  const core = glowSprite('#bcd8ff', 22, 0);
   core.position.set(0, 0, -depth * 0.9);
   core.renderOrder = 3;
   group.add(core);
 
   let travel = 0;
   let swirl = 0;
-  let scroll = 0;
   return {
     group,
     // the canvas’s size in drawing-buffer pixels and its pixel ratio
@@ -337,23 +334,26 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
       u.uTravel.value = travel % depth;
       // the eye’s exposure: a dot at rest, long lines when going fast
       u.uLen.value = Math.min(depth * 0.8, v * (0.012 + 0.07 * Math.pow(throttle, 1.5)));
-      if (inTunnel > 0) swirl += dt * 0.9 * inTunnel;
+      if (inTunnel > 0 && inTunnel < 1) swirl = Math.min(1.6, swirl + dt * 0.9 * inTunnel);
+      else if (throttle <= 0 && inTunnel <= 0) swirl = 0;
       u.uSwirl.value = swirl;
       u.uTunnel.value = inTunnel;
-      // (at rest, none: sat, they were a ring of dots round the way ahead)
-      u.uFade.value = shown * stirOf(throttle);
+      // settle streaks smoothly to 0 once inside the tunnel so zero white streaks clutter Pyro clouds
+      const settle = 1 - smooth01((inTunnel - 0.35) / 0.65);
+      u.uFade.value = shown * stirOf(throttle) * settle;
       tunnel.visible = inTunnel > 0.01;
-      scroll += dt * (2 + 10 * inTunnel);
-      tu.uScroll.value = scroll;
       tu.uTime.value = t;
       tu.uOn.value = inTunnel * shown;
-      core.material.opacity = Math.max(inTunnel * 0.9, Math.max(0, throttle - 0.5) * 1.2) * shown;
+      core.material.opacity = Math.max(inTunnel * 0.35, Math.max(0, throttle - 0.5) * 0.55) * shown;
     },
     // the light the jump throws on the cockpit: its colour and how strong
     light(target, { throttle, tunnel: inTunnel }) {
       const k = Math.max(0, throttle - 0.3) * 0.8 + inTunnel * 1.6;
       target.setRGB(0.55 * k, 0.75 * k, 1.25 * k);
       return k;
+    },
+    dispose() {
+      vol.dispose();
     },
   };
 }

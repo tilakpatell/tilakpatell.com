@@ -138,19 +138,32 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
   const draw = (outside, inside, from, to) => {
     const auto = renderer.autoClear;
     const target = renderer.getRenderTarget();
+    const prevFace = renderer.getActiveCubeFace?.() ?? 0;
+    const prevMip = renderer.getActiveMipmapLevel?.() ?? 0;
     const xr = renderer.xr.enabled;
     renderer.xr.enabled = false;
     renderer.autoClear = false;
-    for (let face = from; face < to; face++) {
-      renderer.setRenderTarget(cubeTarget, face);
-      renderer.clear();
-      renderer.render(outside, far.children[face]);
-      renderer.clearDepth();
-      renderer.render(inside, near.children[face]);
+    const reflectors = [];
+    inside.traverse?.((o) => {
+      if (o.visible && (o.isReflector || o.getRenderTarget)) {
+        reflectors.push(o);
+        o.visible = false;
+      }
+    });
+    try {
+      for (let face = from; face < to; face++) {
+        renderer.setRenderTarget(cubeTarget, face);
+        renderer.clear();
+        renderer.render(outside, far.children[face]);
+        renderer.clearDepth();
+        renderer.render(inside, near.children[face]);
+      }
+    } finally {
+      for (const o of reflectors) o.visible = true;
+      renderer.setRenderTarget(target, prevFace, prevMip);
+      renderer.autoClear = auto;
+      renderer.xr.enabled = xr;
     }
-    renderer.setRenderTarget(target);
-    renderer.autoClear = auto;
-    renderer.xr.enabled = xr;
   };
   // all six in: prefiltered, and read through the box it was taken in
   const finish = () => {
@@ -196,10 +209,11 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
       draw(outside, inside, 0, 6);
       return finish();
     },
-    face(outside, inside, at) {
+    face(outside, inside, at, count = 1) {
       if (round.face === 0) begin(at);
-      draw(outside, inside, round.face, round.face + 1);
-      round.face += 1;
+      const next = Math.min(6, round.face + Math.max(1, count));
+      draw(outside, inside, round.face, next);
+      round.face = next;
       if (round.face < 6) return null;
       round.face = 0;
       return finish();

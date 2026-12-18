@@ -8,9 +8,12 @@ import { SHIPS, bundle, fingerprint, gather, loadScene, unbundle, windLikeNormal
 
 // The owner's Star Destroyer as main had it on 17 December (4661aac76): its nodes, every primitive's index
 // and attributes, its instances and its materials and images. The bake adds a second UV set and nothing else.
+// (18 December, #3475: the ILM repaint changed the hull's maps (paint, relief, ORM, ion core and vanes, the
+// galleries' ORM) and the two window colours, and nothing of the shape: every node, index, attribute and instance
+// is the 17 December file's, so destroyerAO.bin and the bake still fit. These are its maps and materials.)
 const OWNER = {
-  'public/models/imperial/star-destroyer.glb': '9e4fe333d977c355cb607089259ec5ecc028a239236798f4f52ba2fd1ed3d6e5',
-  'public/models/imperial/star-destroyer.lo.glb': '3129f1196d97f7aff16a223aeceb31fbe0ae51363dbc3eebb155d47ded274a15',
+  'public/models/imperial/star-destroyer.glb': '6d696a762b6b1fb924f662ff71cbb9cbf617236955454482d0d0906cc2407df8',
+  'public/models/imperial/star-destroyer.lo.glb': '5cbc86efdf8affda276333c6ce64564e2929cf4310c38f0f18121794594cb6aa',
 };
 
 describe('the ships’ light bake', () => {

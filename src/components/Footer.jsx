@@ -7,6 +7,7 @@ import { useOnceVisible } from './uiHooks';
 import { byPath } from './universe/universes';
 import { worldAt } from './worlds/worlds';
 import { useTheme } from '../theme/ThemeProvider';
+import { useView } from './ViewSwitch';
 
 // Marvel rules: there's always a scene after the credits.
 function PostCredits() {
@@ -30,12 +31,13 @@ export default function Footer() {
   // as another site: the owner's yes, the UX audit's question 17. In dark mode
   // the world's own dark is kept, its tint and all)
   const { mode } = useTheme();
+  const { front } = useView();
   const dark = worldAt(pathname) && mode !== 'dark';
   return (
     <footer className={`relative z-10 border-t border-line bg-deep${dark ? ' dark-scope' : ''}`}>
       <div className="shell flex flex-col gap-10 py-12 md:flex-row md:items-end md:justify-between">
         <div className="max-w-sm">
-          <Link to="/" className="wordmark hit-pad inline-block" aria-label="Tilak Patel, home">
+          <Link to={front} className="wordmark hit-pad inline-block" aria-label="Tilak Patel, home">
             <Wordmark />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-muted">
@@ -64,13 +66,13 @@ export default function Footer() {
 
         <div className="flex gap-2">
           <a className="btn btn-ghost w-11 px-0" href={`mailto:${profile.email}`} aria-label="Email">
-            <RiMailLine className="h-5 w-5" />
+            <RiMailLine className="h-5 w-5" aria-hidden="true" />
           </a>
           <a className="btn btn-ghost w-11 px-0" href={profile.github.url} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-            <RiGithubFill className="h-5 w-5" />
+            <RiGithubFill className="h-5 w-5" aria-hidden="true" />
           </a>
           <a className="btn btn-ghost w-11 px-0" href={profile.linkedin.url} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-            <RiLinkedinBoxFill className="h-5 w-5" />
+            <RiLinkedinBoxFill className="h-5 w-5" aria-hidden="true" />
           </a>
         </div>
       </div>

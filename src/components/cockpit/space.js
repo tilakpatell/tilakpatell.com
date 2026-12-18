@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { glowSprite, rng } from './kit';
 import { starField, stirOf } from './starField';
+import { TUNNEL_VOLUME_GLSL, loadTunnelVolume, volumeUniforms } from '../hyperspace3d/tunnelVolume';
+import { TUNNEL_LOOK } from '../hyperspace3d/tunnel';
 
 // A sky: a sphere of stars (points, varied in size and colour) and the
 // nebula behind them (domain-warped noise on the view direction, so it has
@@ -194,8 +196,9 @@ export function planet({ map, radius = 100, sun = [1, 0.3, 0.4], atmosphere = '#
 // holds its light; at the jump they curl round the vanishing point and the
 // mottled blue tunnel opens; a flash on the way out. update() takes the
 // throttle (0…1) and the tunnel (0…1).
+const STREAK_SEG = 8;
 const STREAK_VERT = /* glsl */ `
-attribute vec2 aRow;   // x: 0 head, 1 tail; y: side
+attribute vec2 aRow;   // x: 0 head .. 1 tail; y: side (-1..1)
 attribute vec4 aStar;  // x: angle, y: radius, z: depth phase, w: size
 attribute vec2 aLook;  // x: tint, y: brightness
 uniform float uTravel;
@@ -221,34 +224,44 @@ vec2 px(vec4 c) { return c.xy / c.w * 0.5 * uView; }
 void main() {
   float zh = -mod(aStar.z * uDepth - uTravel, uDepth) - 0.5;
   float zt = zh - uLen;
-  vec3 h = at(zh);
-  vec3 t = at(zt);
-  vec4 hv = modelViewMatrix * vec4(h, 1.0);
-  vec4 tv = modelViewMatrix * vec4(t, 1.0);
+  float f = aRow.x;
+  float z = mix(zh, zt, f);
+  float zA = mix(zh, zt, max(0.0, f - 0.06));
+  float zB = mix(zh, zt, min(1.0, f + 0.06));
+  vec4 hv = modelViewMatrix * vec4(at(zh), 1.0);
   // nothing behind the eye
   float hide = step(-0.2, hv.z);
-  hv.z = min(hv.z, -0.2);
-  tv.z = min(tv.z, -0.2);
-  vec4 hc = projectionMatrix * hv;
-  vec4 tc = projectionMatrix * tv;
-  vec2 hp = px(hc);
-  vec2 tp = px(tc);
-  vec2 dir = tp - hp;
+  vec4 pv = modelViewMatrix * vec4(at(z), 1.0);
+  vec4 av = modelViewMatrix * vec4(at(zA), 1.0);
+  vec4 bv = modelViewMatrix * vec4(at(zB), 1.0);
+  pv.z = min(pv.z, -0.2);
+  av.z = min(av.z, -0.2);
+  bv.z = min(bv.z, -0.2);
+  vec4 pc = projectionMatrix * pv;
+  vec2 pp = px(pc);
+  vec2 pa = px(projectionMatrix * av);
+  vec2 pb = px(projectionMatrix * bv);
+  vec2 dir = pb - pa;
   float len = length(dir);
   dir = len > 0.001 ? dir / len : vec2(1.0, 0.0);
   vec2 side = vec2(-dir.y, dir.x);
   float near = clamp(1.0 + zh / uDepth, 0.0, 1.0);
   float w = (0.55 + 1.6 * near * near) * aStar.w * uPx;
-  vec4 c = aRow.x < 0.5 ? hc : tc;
-  vec2 p = (aRow.x < 0.5 ? hp - dir * w : tp + dir * w) + side * aRow.y * (w + uPx);
+  float cap = f < 0.01 ? -w : f > 0.99 ? w : 0.0;
+  vec2 p = pp + dir * cap + side * aRow.y * (w + uPx);
   vAcross = aRow.y;
-  vF = aRow.x;
+  vF = f;
   // fade in out of the far dark, so nothing pops
   float arrive = 1.0 - smoothstep(uDepth * 0.7, uDepth, -zh);
   vGlow = aLook.y * arrive * uFade * (1.0 - hide) * (0.55 + 0.45 * near);
-  float blue = mix(0.12 + aLook.x * 0.25, 0.55 + aLook.x * 0.45, uTunnel);
-  vColor = vec3(1.0 - 0.45 * blue, 1.0 - 0.18 * blue, 1.0);
-  gl_Position = vec4(p / (0.5 * uView) * c.w, c.z, c.w);
+  // real stellar temperature colours (warm gold / white / blue-white) shifting to tunnel blue
+  vec3 warm = vec3(1.0, 0.82, 0.58);
+  vec3 neutral = vec3(1.0, 0.97, 0.94);
+  vec3 cool = vec3(0.74, 0.88, 1.0);
+  vec3 stellar = mix(mix(warm, neutral, smoothstep(0.0, 0.45, aLook.x)), cool, smoothstep(0.45, 1.0, aLook.x));
+  vec3 tunnelBlue = mix(vec3(0.48, 0.72, 1.0), vec3(0.72, 0.88, 1.0), aLook.x);
+  vColor = mix(stellar, tunnelBlue, smoothstep(0.0, 0.85, uTunnel));
+  gl_Position = vec4(p / (0.5 * uView) * pc.w, pc.z, pc.w);
 }
 `;
 const STREAK_FRAG = /* glsl */ `
@@ -264,49 +277,145 @@ void main() {
 `;
 
 const TUNNEL_VERT = /* glsl */ `
-varying vec2 vUv;
-varying float vZ;
+varying vec3 vDir;
 void main() {
-  vUv = uv;
-  vZ = position.y;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vDir = position;
+  vec4 mv = modelViewMatrix * vec4(position, 0.0);
+  mv.w = 1.0;
+  gl_Position = projectionMatrix * mv;
 }
 `;
 const TUNNEL_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uOn;
-uniform float uScroll;
-varying vec2 vUv;
-varying float vZ;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+uniform float uSrgb;
+uniform float uWind;
+uniform float uTurn;
+uniform float uFlow;
+uniform float uRound;
+uniform vec3 uDeep;
+uniform vec3 uMid;
+uniform vec3 uAzure;
+uniform vec3 uViolet;
+uniform vec3 uPale;
+uniform vec3 uCore;
+varying vec3 vDir;
+
+const float TAU = 6.2831853;
+const float PI = 3.1415927;
+${TUNNEL_VOLUME_GLSL}
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
+float noise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+float cloud(vec3 p) {
+  float a = 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) {
+    sum += a * noise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return sum;
+}
+float cloud3(vec3 p) {
+  float a = 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < 3; i++) {
+    sum += a * noise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return sum / 0.875;
+}
+
 void main() {
-  // round the tunnel (u) and along it (v): long streaks rushing past
-  vec2 p = vec2(vUv.x * 48.0, vUv.y * 3.0 + uScroll);
-  float n = noise(p * vec2(1.0, 0.6)) * 0.6 + noise(p * vec2(2.3, 1.1) + 7.0) * 0.4;
-  float streak = smoothstep(0.45, 0.95, n);
-  float mottle = noise(vec2(vUv.x * 9.0, vUv.y * 0.8 + uScroll * 0.3 + uTime * 0.2));
-  vec3 deep = vec3(0.05, 0.16, 0.55);
-  vec3 bright = vec3(0.7, 0.88, 1.0);
-  vec3 col = mix(deep, bright, streak) * (0.55 + 0.9 * mottle);
-  // round you to far away; it fades only at the very ends
-  float depth = smoothstep(0.0, 0.03, vUv.y) * (1.0 - smoothstep(0.8, 1.0, vUv.y));
-  float a = uOn * (0.45 + 0.9 * streak) * depth;
-  gl_FragColor = vec4(col * a, a);
+  vec3 d = normalize(vDir);
+  float lenXY = length(d.xy);
+  float ang = lenXY > 1e-5 ? atan(d.y, d.x) : 0.0;
+  float r = lenXY / max(-d.z, 0.001);
+  // smooth wrap across the side horizon into dark ultramarine tunnel walls behind you
+  float rWall = min(lenXY / max(abs(d.z), 0.15), 3.2);
+  float ahead = smoothstep(-0.15, 0.25, -d.z);
+  float depth = 0.5 / max(rWall, 0.012);
+  float flow = uTime * uFlow;
+  float turn = ang + depth * uWind + uTime * uTurn;
+  vec2 ring = vec2(cos(turn), sin(turn));
+  float far = smoothstep(2.2, 10.0, depth) * ahead;
+
+  float n;
+  float lit;
+  vec3 c;
+  if (uVolOn > 0.5) {
+    vec4 vol = tunnelVolume(ang, rWall, uTime, uDeep, uMid, uAzure, uViolet, uPale);
+    c = vol.rgb;
+    n = vol.a;
+    lit = smoothstep(0.15, 0.9, dot(vol.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(uPale.g, 1e-3));
+  } else {
+    n = cloud(vec3(ring * 2.2, depth * 1.6 + flow * 0.6));
+    c = mix(uDeep, uMid, smoothstep(0.18, 0.7, n));
+    float w = cloud3(vec3(ring * 4.2 + 3.0, depth * 1.4 + flow * 0.55));
+    float ridge = pow(1.0 - abs(2.0 * w - 1.0), 4.0);
+    lit = ridge * smoothstep(0.3, 0.7, n);
+    float lav = smoothstep(0.55, 0.8, noise(vec3(ring * 1.8 + 11.0, depth * 0.6 + flow * 0.25)));
+    c = mix(c, mix(uAzure, uViolet, lav * 0.75), smoothstep(0.12, 0.55, lit) * 0.85);
+    c = mix(c, uPale, smoothstep(0.5, 0.95, lit) * 0.45);
+  }
+  float d2 = 0.28 / max(rWall, 0.012);
+  float v = cloud3(vec3(ring * 3.2 + 7.0, d2 * 2.4 + flow * 0.9));
+  c += mix(uMid, uAzure, 0.7) * smoothstep(0.58, 0.9, v) * (1.0 - far) * 0.22;
+  float band = pow(0.5 + 0.5 * sin((depth * 0.32 + flow * 0.45) * TAU + n * 2.5), 6.0);
+  c *= 0.88 + 0.24 * band;
+  // looking aft (d.z >= 0): dark ultramarine tunnel walls behind you
+  c = mix(uDeep + c * 0.28, c, ahead);
+  // cockpit linear HDR exposure factor on the tunnel walls before adding the forward heart
+  c *= 0.58;
+  // blazing blue-white heart ahead (-d.z > 0) + subtle violet/blue haze
+  float fwdGate = smoothstep(0.0, 0.18, -d.z);
+  c = mix(c, mix(uMid, uPale, 0.3) * 0.58, far * 0.32);
+  c *= 1.0 + (0.07 / (r + 0.045)) * fwdGate;
+  c += (mix(uPale, uCore, 1.0 - smoothstep(0.0, 0.06, r)) * (0.0016 / (r * r + 0.00045)) + uViolet * 0.58 * exp(-r * r / 0.05) * 0.12) * fwdGate;
+  // clean filmic highlight shoulder so low (no lensPass) never clips flat white
+  vec3 over_ = max(c - 0.62, 0.0);
+  c = min(c, 0.62) + 0.38 * (1.0 - exp(-over_ / 0.38));
+  if (uSrgb > 0.5) c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  gl_FragColor = vec4(c, uOn);
 }
 `;
 
 const additive = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, toneMapped: false };
+const smooth01 = (x) => {
+  const k = Math.min(1, Math.max(0, x));
+  return k * k * (3 - 2 * k);
+};
 
-export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60, seed = 21 } = {}) {
+const toLinear = ([r, g, b]) => {
+  const c = new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace);
+  return new THREE.Vector3(c.r, c.g, c.b);
+};
+
+export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60, seed = 21, level, srgb = false } = {}) {
   const r = rng(seed);
   const group = new THREE.Group();
-  const row = new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]);
+  const row = new Float32Array((STREAK_SEG + 1) * 4);
+  const idx = [];
+  for (let s = 0; s <= STREAK_SEG; s++) {
+    const f = s / STREAK_SEG;
+    row.set([f, -1, f, 1], s * 4);
+    if (s < STREAK_SEG) {
+      const v0 = s * 2;
+      idx.push(v0, v0 + 1, v0 + 2, v0 + 1, v0 + 3, v0 + 2);
+    }
+  }
   const star = new Float32Array(count * 4);
   const look = new Float32Array(count * 2);
   for (let i = 0; i < count; i++) {
@@ -316,8 +425,8 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
   }
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('aRow', new THREE.Float32BufferAttribute(row, 2));
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
-  geo.setIndex([0, 1, 2, 1, 3, 2]);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((STREAK_SEG + 1) * 6), 3));
+  geo.setIndex(idx);
   geo.setAttribute('aStar', new THREE.InstancedBufferAttribute(star, 4));
   geo.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 2));
   geo.instanceCount = count;
@@ -336,26 +445,53 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
   streaks.renderOrder = 2;
   group.add(streaks);
 
-  // the tunnel: a long open tube down −z, seen from inside
-  const tubeGeo = new THREE.CylinderGeometry(9, 9, depth * 1.6, 64, 1, true);
-  tubeGeo.rotateX(-Math.PI / 2);
-  tubeGeo.translate(0, 0, -depth * 0.8);
-  const tu = { uTime: { value: 0 }, uOn: { value: 0 }, uScroll: { value: 0 } };
-  const tunnel = new THREE.Mesh(tubeGeo, new THREE.ShaderMaterial({ vertexShader: TUNNEL_VERT, fragmentShader: TUNNEL_FRAG, uniforms: tu, side: THREE.BackSide, ...additive }));
+  // the tunnel: a view-centered dome enclosing the cockpit in Houdini Pyro walls
+  const domeGeo = new THREE.SphereGeometry(200, 32, 16);
+  const tu = {
+    uTime: { value: 0 },
+    uOn: { value: 0 },
+    uSrgb: { value: srgb ? 1 : 0 },
+    uWind: { value: 0.025 },
+    uTurn: { value: TUNNEL_LOOK.turn },
+    uFlow: { value: TUNNEL_LOOK.flow },
+    uRound: { value: TUNNEL_LOOK.round },
+    uDeep: { value: toLinear(TUNNEL_LOOK.deep) },
+    uMid: { value: toLinear(TUNNEL_LOOK.mid) },
+    uAzure: { value: toLinear(TUNNEL_LOOK.azure) },
+    uViolet: { value: toLinear(TUNNEL_LOOK.violet) },
+    uPale: { value: toLinear(TUNNEL_LOOK.pale) },
+    uCore: { value: toLinear(TUNNEL_LOOK.core) },
+    ...volumeUniforms(),
+  };
+  const vol = loadTunnelVolume(tu, level ? { level } : undefined);
+  const tunnel = new THREE.Mesh(
+    domeGeo,
+    new THREE.ShaderMaterial({
+      vertexShader: TUNNEL_VERT,
+      fragmentShader: TUNNEL_FRAG,
+      uniforms: tu,
+      side: THREE.BackSide,
+      transparent: true,
+      blending: THREE.NormalBlending,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+      fog: false,
+    }),
+  );
   tunnel.frustumCulled = false;
   tunnel.renderOrder = 1;
   tunnel.visible = false;
   group.add(tunnel);
 
-  // the glow at the vanishing point, as the jump opens
-  const core = glowSprite('#bcd8ff', 90, 0);
+  // subtle halo round the vanishing point's heart
+  const core = glowSprite('#bcd8ff', 22, 0);
   core.position.set(0, 0, -depth * 0.9);
   core.renderOrder = 3;
   group.add(core);
 
   let travel = 0;
   let swirl = 0;
-  let scroll = 0;
   return {
     group,
     // the canvas's size in drawing-buffer pixels and its pixel ratio
@@ -371,23 +507,27 @@ export function hyperspace({ count = 1800, depth = 260, inner = 2.5, outer = 60,
       u.uTravel.value = travel % depth;
       // the eye's exposure: a dot at rest, long lines when going fast
       u.uLen.value = Math.min(depth * 0.8, v * (0.012 + 0.07 * Math.pow(throttle, 1.5)));
-      if (inTunnel > 0) swirl += dt * 0.9 * inTunnel;
+      // bound/freeze swirl once inside the tunnel so long cruise never over-winds
+      if (inTunnel > 0 && inTunnel < 1) swirl = Math.min(1.6, swirl + dt * 0.9 * inTunnel);
+      else if (throttle <= 0 && inTunnel <= 0) swirl = 0;
       u.uSwirl.value = swirl;
       u.uTunnel.value = inTunnel;
-      // (at rest, none: sat, they were a ring of dots round the way ahead)
-      u.uFade.value = shown * stirOf(throttle);
+      // settle streaks smoothly to 0 once inside the tunnel so zero white streaks clutter Pyro clouds
+      const settle = 1 - smooth01((inTunnel - 0.35) / 0.65);
+      u.uFade.value = shown * stirOf(throttle) * settle;
       tunnel.visible = inTunnel > 0.01;
-      scroll += dt * (2 + 10 * inTunnel);
-      tu.uScroll.value = scroll;
       tu.uTime.value = t;
       tu.uOn.value = inTunnel * shown;
-      core.material.opacity = Math.max(inTunnel * 0.9, Math.max(0, throttle - 0.5) * 1.2) * shown;
+      core.material.opacity = Math.max(inTunnel * 0.35, Math.max(0, throttle - 0.5) * 0.55) * shown;
     },
     // the light the jump throws on the cockpit: its colour and how strong
     light(target, { throttle, tunnel: inTunnel }) {
       const k = Math.max(0, throttle - 0.3) * 0.8 + inTunnel * 1.6;
       target.setRGB(0.55 * k, 0.75 * k, 1.25 * k);
       return k;
+    },
+    dispose() {
+      vol.dispose();
     },
   };
 }

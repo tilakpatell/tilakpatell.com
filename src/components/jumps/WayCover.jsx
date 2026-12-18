@@ -33,11 +33,13 @@ const GONE_MS = 600;
 const LOOK_MS = 50;
 // ms the carried colour stays once the world's veil is done: its fade (worlds/loadingVeil.css, 0.45 s)
 const VEIL_FADE = 500;
+// safety cap so a stuck DOM can never hold the carried colour forever, while slow worlds finish smoothly
+const CARRIED_MAX = 60000;
 
 // The colour carried on into a slow world's own loading veil (wayCover.js's
 // carriesOn), set on <html> for wayCover.css, till the first of: that world
 // drawn (nothing left DRAWING, and the veil's fade gone), another page, the
-// next cover, or COVER.most.
+// next cover, or CARRIED_MAX.
 let carried = 0;
 const hashPath = () => window.location.hash.replace(/^#/, '').split(/[?#]/)[0] || '/';
 function dropCarried() {
@@ -53,7 +55,7 @@ function carry(colour) {
   root.style.setProperty('--way-carried', colour);
   root.dataset.wayCarried = '';
   const page = hashPath();
-  const until = performance.now() + COVER.most;
+  const until = performance.now() + CARRIED_MAX;
   const look = () => {
     if (hashPath() !== page || performance.now() > until) return dropCarried();
     if (!document.querySelector(DRAWING)) carried = setTimeout(dropCarried, VEIL_FADE);

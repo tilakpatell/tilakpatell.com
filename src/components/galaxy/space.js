@@ -151,16 +151,20 @@ export function aligned(ship, dir) {
 
 // The stick that swings the nose round onto `dir` (a unit vector), the way a
 // pilot would before a jump: turn and pull toward it in the ship's own frame
-// (damped, so the turns' inertia doesn't carry it past), rolling level as it
-// goes. { turn, climb, roll }
+// (damped, with `stop: 0` so easeRate doesn't fight PD damping), banking
+// naturally into lateral turns and rolling level as the yaw error closes.
+// { turn, climb, roll, stop }
 export function steerToward(ship, dir) {
   const q = fromAngles(ship.heading, ship.pitch || 0, ship.bank || 0);
   const b = rotate(conj(q), dir);
   const yaw = Math.atan2(-b[0], -b[2]); // > 0: off to the left
   const tip = Math.atan2(b[1], Math.sqrt(b[0] * b[0] + b[2] * b[2])); // > 0: above the nose
+  const targetBank = clamp(-yaw * 1.35, -0.75, 0.75);
+  const pitchAuthority = Math.max(0.25, Math.abs(Math.cos(ship.pitch || 0)));
   return {
     turn: clamp(-yaw * 2.2 + (ship.rate || 0) * 0.12, -1, 1),
     climb: clamp(tip * 2.2 - (ship.tipRate || 0) * 0.12, -1, 1),
-    roll: clamp(-(ship.bank || 0) * 1.5 * Math.cos(ship.pitch || 0), -1, 1),
+    roll: clamp((targetBank - (ship.bank || 0)) * 2.4 * pitchAuthority, -1, 1),
+    stop: 0,
   };
 }

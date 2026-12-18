@@ -42,7 +42,7 @@ import { audioContext, setSound, setVoicesOn, soundOn, voicesOn } from '../lib/a
 import { useView } from './ViewSwitch';
 import { restartSite } from '../lib/restart';
 import { replayIntro } from '../lib/visit';
-import { openGuide, openParty, openSettings } from '../lib/palette';
+import { nextPaletteIndex, openGuide, openParty, openSettings } from '../lib/palette';
 import { WORDS } from '../lib/words';
 import { TOUR_TIMES, openTour } from '../lib/tour';
 import { byId as universeById } from './universe/universes';
@@ -52,6 +52,7 @@ import { goOrAsk } from './handheld/go';
 import { useMediaQuery } from '../lib/hooks';
 import { useDialog } from '../lib/useDialog';
 import { isMapPath } from '../lib/view';
+import { CloseButton } from './ui';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -215,10 +216,13 @@ export default function CommandPalette({ onClose }) {
     return all;
   }, [fun, mode, navigate, notify, pin, switchTo, toggleMode, universe, unlocked, view]);
 
-  const shown = useMemo(() => {
+  const { shown, total } = useMemo(() => {
     const scored = items.map((it, i) => [score(it, q), i, it]).filter(([s]) => s > 0);
     if (q) scored.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-    return scored.map(([, , it]) => it).slice(0, q ? 40 : 60);
+    return {
+      total: scored.length,
+      shown: scored.map(([, , it]) => it).slice(0, q ? 40 : 60),
+    };
   }, [items, q]);
 
   useEffect(() => setActive(0), [q]);
@@ -235,12 +239,10 @@ export default function CommandPalette({ onClose }) {
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
+    const next = nextPaletteIndex(active, shown.length, e.key);
+    if (next !== null) {
       e.preventDefault();
-      setActive((a) => Math.min(shown.length - 1, a + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((a) => Math.max(0, a - 1));
+      setActive(next);
     } else if (e.key === 'Enter') {
       e.preventDefault();
       run(shown[active]);
@@ -249,10 +251,10 @@ export default function CommandPalette({ onClose }) {
 
   let lastGroup = null;
   return (
-    <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="palette-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       {/* (a press in it, off the field and its ×, keeps focus in the field, so the keys still drive the list) */}
       <div ref={box} className={`palette card${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(e) => e.target.closest('input, button') || e.preventDefault()}>
-        <div className="flex items-center gap-3 border-b border-line px-4">
+        <div className="palette-search flex items-center gap-3 border-b border-line px-4">
           <RiSearchLine className="h-5 w-5 flex-none text-muted" aria-hidden="true" />
           <input
             ref={input}
@@ -269,10 +271,11 @@ export default function CommandPalette({ onClose }) {
             autoComplete="off"
             spellCheck={false}
           />
-          {/* the key that closes it, and on a touch screen the way to */}
-          <button type="button" className="kbd palette-close" onClick={onClose} aria-label="Close (Esc)">
+          {/* Esc key cap on keyboards; house CloseButton (44px) on touch and gamepads */}
+          <button type="button" className="kbd palette-close palette-close-kbd" onClick={onClose} aria-label="Close (Esc)">
             Esc
           </button>
+          <CloseButton className="palette-close-btn" label="Close command palette" onClick={onClose} />
         </div>
         <ul ref={list} id="palette-list" role="listbox" aria-label="Results" className="palette-list">
           {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted">Nothing matches “{q}”. Try a page, a project or a country.</li>}
@@ -294,12 +297,17 @@ export default function CommandPalette({ onClose }) {
                 >
                   <Icon className="h-4 w-4 flex-none text-muted" aria-hidden="true" />
                   <span className={`min-w-0 flex-1 truncate text-ink${it.keep ? ' ab-keep' : ''}`}>{it.label}</span>
-                  {it.hint && <span className="text-fine hidden truncate text-muted sm:block">{it.hint}</span>}
+                  {it.hint && <span className="palette-hint text-fine hidden truncate sm:block">{it.hint}</span>}
                 </div>
               </li>
             );
           })}
         </ul>
+        {total > shown.length && (
+          <p className="palette-count" role="status" aria-live="polite">
+            Showing {shown.length} of {total} results. Type more to narrow it down.
+          </p>
+        )}
         <p className="palette-foot">
           <span className="palette-foot-keys">
             <KeyCap k="↑" /> <KeyCap k="↓" /> to move

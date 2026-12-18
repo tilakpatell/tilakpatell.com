@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDNANCE } from './ordnance';
-import { SEEKER, WARN_TONE, hitAngle, incomingOf, nearestOf, seekerStep, warnStep } from './incoming';
+import { COUNTERMEASURE, SEEKER, WARN_TONE, createCountermeasures, deployCountermeasure, hitAngle, incomingOf, nearestOf, seekerStep, stepCountermeasures, warnStep } from './incoming';
 
 const steps = (m, sees, s, dt = 1 / 60) => {
   const out = [];
@@ -116,5 +116,42 @@ describe('where a hit came from (hitAngle)', () => {
         expect(hitAngle(s, p)).toBeCloseTo(old(s, p), 9);
       }
     }
+  });
+});
+
+describe('chaff/flare countermeasures', () => {
+  it('starts with 3 charges, enforces cooldown, and recharges one charge every 18 s', () => {
+    const cm = createCountermeasures();
+    expect(cm.charges).toBe(COUNTERMEASURE.charges);
+    expect(COUNTERMEASURE.charges).toBe(3);
+    expect(COUNTERMEASURE.recharge).toBe(18);
+    const first = deployCountermeasure(cm, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -10 });
+    expect(first.deployed).toBe(true);
+    expect(cm.charges).toBe(2);
+    expect(cm.active).toHaveLength(1);
+    // blocked by short cooldown
+    expect(deployCountermeasure(cm, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -10 }).deployed).toBe(false);
+    stepCountermeasures(cm, COUNTERMEASURE.cooldown + 0.1);
+    expect(deployCountermeasure(cm, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -10 }).deployed).toBe(true);
+    expect(cm.charges).toBe(1);
+    stepCountermeasures(cm, 18);
+    expect(cm.charges).toBe(2);
+    stepCountermeasures(cm, 18);
+    expect(cm.charges).toBe(3);
+  });
+
+  it('spoofs active enemy seekers within range/cone and leaves out-of-range or nose-on far missiles alone', () => {
+    const cm = createCountermeasures();
+    const rear = { on: true, missile: true, seek: 2.15, at: 'you', x: 0, y: 0, z: 12, lost: 0 };
+    const closeAhead = { on: true, missile: true, seek: 2.15, at: 'you', x: 0, y: 0, z: -5, lost: 0 };
+    const farAhead = { on: true, missile: true, seek: 2.15, at: 'you', x: 0, y: 0, z: -20, lost: 0 };
+    const farRear = { on: true, missile: true, seek: 2.15, at: 'you', x: 0, y: 0, z: 40, lost: 0 };
+    const res = deployCountermeasure(cm, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -10 }, [rear, closeAhead, farAhead, farRear]);
+    expect(res.spoofed).toEqual([rear, closeAhead]);
+    expect(rear.seek).toBe(0);
+    expect(rear.spoofed).toBe(true);
+    expect(closeAhead.seek).toBe(0);
+    expect(farAhead.seek).toBe(2.15);
+    expect(farRear.seek).toBe(2.15);
   });
 });

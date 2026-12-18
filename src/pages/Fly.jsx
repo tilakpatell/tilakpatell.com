@@ -6,6 +6,7 @@ import { capitalOf } from '../lib/land/flight/entry';
 import { LEAVE_FADE } from '../components/expanse/flight/landing';
 import { universePathFor } from '../lib/view';
 import { WorldHost, runtime, useWorld } from '../runtime';
+import { letGo } from '../runtime/look';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
 import { useGroundHarvest } from '../components/universe/places/useGroundHarvest';
 import { isMate } from '../components/universe/online/mates';
@@ -206,7 +207,10 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null, capita
   const mapProps = useMemo(() => ({ spec, source: api, open: mapOpen, onOpenChange: setMapOpen }), [spec, api, mapOpen]);
   // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on. Esc opens it, once
   // nothing else took it (the map's own Esc, on the window's capture, closes the map first; the HUD's Menu its own)
-  const menu = useWorldMenu({ enabled: status === 'on' && !leaving && !rising });
+  const menu = useWorldMenu({ enabled: status === 'on' && !leaving && !rising, lockEscape: !mapOpen });
+  useEffect(() => {
+    if (mapOpen) letGo(document);
+  }, [mapOpen]);
   padUi.current = (type) => {
     if (status !== 'on' || leaving || rising) return;
     const action = flightPadUi(type, { menu: menu.open, map: mapOpen, other: Boolean(document.querySelector('[aria-modal="true"], [data-pad-menu]')) });

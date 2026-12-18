@@ -212,6 +212,8 @@ export async function run(ctx) {
       await ev(() => window.__fl.d.hunters.clear());
     }
   } else ctx.skip(STRIP.length * 3);
+  // (nothing after this asked for, under --only: the drivers below take most of a run, so stop here)
+  if (!['chase-', 'seat-', 'missile-', 'shields-', 'systems-', 'power-', 'wanted', 'hold-', 'jump-', 'destroyed', 'coming-', 'pad-'].some((p) => ctx.want(p))) return;
 
   await ev(() => window.__fl.rest());
   // the pictures the chase block took on 2026-12-17’s run (eight: its weak spot was absent, and an absent state takes

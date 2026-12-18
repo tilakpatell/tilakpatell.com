@@ -126,7 +126,8 @@ export function hostWays(say) {
 }
 
 export function takeWay({ view, to, from, now }) {
-  if (way || !can?.()) return false;
+  if ((way && way.phase !== 'lift') || !can?.()) return false;
+  if (way?.phase === 'lift') endWay();
   way = { id: ++ids, view, to, from, started: now, phase: 'cover' };
   tell();
   return true;

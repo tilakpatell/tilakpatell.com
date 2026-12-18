@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-
 import { RiArrowDownLine, RiArrowUpLine, RiRocketLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { PageContext } from '../../lib/page';
 import { handheld } from '../../lib/handheld';
-import { browserOnline } from '../../lib/stale';
+import { browserOnline, isStale, reloadFresh } from '../../lib/stale';
 import ErrorBoundary from '../ErrorBoundary';
+import { PageSkeleton } from '../LoadingSkeleton';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { FEED, byId, categoryAt, feedState, isFeedMove, nextOf, placeOf } from './feed';
 import './feed.css';
@@ -189,8 +190,8 @@ const FeedPage = memo(function FeedPage({ id, entry, first, context, onMiddle, o
     <div ref={ref} className="feed-page" data-feed-page={id} data-active={context.active || undefined} data-wait={wait || undefined} data-skip={skip || undefined}>
       {!first && <FeedDivider id={id} place={placeOf(entry, id)} />}
       <PageContext.Provider value={context}>
-        <ErrorBoundary key={attempt} fallback={<FeedPageError id={id} onRetry={() => setAttempt((a) => a + 1)} />}>
-          <Suspense fallback={<div className="feed-loading" aria-hidden="true" />}>
+        <ErrorBoundary key={attempt} fallback={(error) => <FeedPageError id={id} stale={isStale(error)} onRetry={() => setAttempt((a) => a + 1)} />}>
+          <Suspense fallback={<PageSkeleton className="feed-loading" label={`Loading ${byId(id).label}`} />}>
             <Page />
             <Mounted id={id} onMount={onMount} />
           </Suspense>
@@ -203,15 +204,15 @@ const FeedPage = memo(function FeedPage({ id, entry, first, context, onMiddle, o
 
 // One page of the feed that didn't load, in its place, with a way to try
 // again (the pages round it carry on).
-function FeedPageError({ id, onRetry }) {
+function FeedPageError({ id, stale, onRetry }) {
   const offline = !browserOnline();
   return (
     <div className="shell feed-error" role="alert">
       <p className="eyebrow">{byId(id).label}</p>
-      <p className="title mt-2">{offline ? 'You’re offline.' : 'This part didn’t load.'}</p>
-      <p className="mt-2 text-muted">{offline ? 'It will once you’re back online.' : 'The rest of the site still works.'}</p>
-      <button type="button" className="btn btn-primary btn-sm mt-4" onClick={onRetry}>
-        Try again
+      <h2 className="title mt-2">{offline ? 'You’re offline.' : stale ? 'The site was just updated.' : 'This part didn’t load.'}</h2>
+      <p className="mt-2 text-muted">{offline ? 'It will once you’re back online.' : stale ? 'Reload to get the latest version.' : 'The rest of the site still works.'}</p>
+      <button type="button" className="btn btn-primary btn-sm mt-4" onClick={stale && !offline ? reloadFresh : onRetry}>
+        {stale && !offline ? 'Reload page' : 'Try again'}
       </button>
     </div>
   );

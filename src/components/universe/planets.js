@@ -292,6 +292,7 @@ const BUILDERS = {
     p.group.add(gate.group, stand(fleet.group, face));
     // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
     p.flare = (k) => (p.flared = k);
+    p.crossing = (camera) => gate.crossing(camera);
     p.tick.push((t, camera, flow = t) => {
       fleet.update(flow, camera);
       gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));

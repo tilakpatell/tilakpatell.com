@@ -112,6 +112,8 @@ async function shootSurface(surface, size, quality) {
         const roots = {};
         for (const r of rows) roots[r.root] = (roots[r.root] ?? 0) + 1;
         report.pictures.push({ surface, state, size, quality, picture: name, plate: plateName, held: before === after, frame: before, sightInPlate: marks, said: says, census: count, roots });
+        // (the report written as it grows: a run stopped by a time limit keeps what it shot)
+        writeFileSync(join(opts.out, 'combat-ui-shots.json'), JSON.stringify(report, null, 2));
         console.log(`${name}  cover ${(count.cover * 100).toFixed(1)}%  mid ${(count.coverMiddle * 100).toFixed(1)}%  panels ${count.panels}  words ${count.words}  sizes ${count.typeSizes.length}${before === after ? '' : '  (a frame was drawn between the picture and its plate)'}`);
       } finally {
         await page.evaluate(() => window.__cu.release());

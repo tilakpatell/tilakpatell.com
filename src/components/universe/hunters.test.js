@@ -1,3 +1,4 @@
+import { mapLength } from '../../data/hulls';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { createHunters } from './hunters';
@@ -114,7 +115,7 @@ describe('the hunters, as bodies for ship contact', () => {
     expect(b.key).toBe(`h:${b.id}`);
     expect(b.kind).toBe('tie');
     expect(b.side).toBe('foe');
-    expect(b.size).toBe(0.3);
+    expect(b.size).toBeCloseTo(mapLength('tie'), 6);
     for (const p of [b.at, b.prev, b.vel]) expect(Object.keys(p).sort()).toEqual(['x', 'y', 'z']);
     hunters.dispose();
   });

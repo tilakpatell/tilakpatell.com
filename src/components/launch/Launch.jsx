@@ -88,6 +88,7 @@ function Run() {
   const [peaked, setPeaked] = useState(false); // the cockpit's flash has come: the arrival waits under its white
   const [cruising, setCruising] = useState(false); // the cockpit's launch flying on in the jump while the map is made
   const [arriveUp, setArriveUp] = useState(false); // the arrival mounted once it's wanted, and kept for its fade
+  const arriveUpRef = useRef(false);
   const map = useMapState();
 
   // a visit had: the next one is a return (index.html)
@@ -117,10 +118,13 @@ function Run() {
       ahead(import('../experience/OpeningCrawl'));
       // (the crew, the biggest part, once the crawl's begun: the tour may yet be skipped)
       ahead(import('../cockpit/load').then((m) => m.preloadCockpit('falcon', { crew: stage === 'crawl' })));
+      ahead(import('../cockpit/Cockpit'));
+      ahead(import('../../runtime/browser'));
+      ahead(import('../hyperspace3d/load').then((m) => m.preloadJump()));
     }
   }, [stage, ways, reduced, greet]);
   useEffect(() => {
-    cover(covers(stage));
+    cover(covers(stage) && !(stage === 'arrive' && arriveUpRef.current && made()));
     if (stage !== 'cockpit') {
       setPeaked(false);
       setCruising(false);
@@ -255,9 +259,12 @@ function Run() {
     },
   };
 
-  const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && !made());
+  const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && map.state !== 'drawing');
   useEffect(() => {
-    if (arriving) setArriveUp(true);
+    if (arriving) {
+      arriveUpRef.current = true;
+      setArriveUp(true);
+    }
   }, [arriving]);
   // (made after the flash, the cockpit's white still up: uncovered under it then, as it is at the
   // flash when it's made by then. The arrival, which had it till now, steps down, and the cover

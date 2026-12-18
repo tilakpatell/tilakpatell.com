@@ -230,6 +230,13 @@ describe('steerToward', () => {
       expect(aligned(s, d), dir.join()).toBeGreaterThan(0.995);
     }
   });
+  it('returns stop: 0, banks naturally into lateral turns, and preserves roll authority at steep pitch', () => {
+    const leftTurn = steerToward({ heading: 0, pitch: 0, bank: 0 }, [-1, 0, 0]);
+    expect(leftTurn.stop).toBe(0);
+    expect(leftTurn.roll).toBeLessThan(0); // (banks left into left turn)
+    const steepPitch = steerToward({ heading: 0, pitch: Math.PI / 2 - 0.01, bank: 0 }, [-1, 0, 0]);
+    expect(Math.abs(steepPitch.roll)).toBeGreaterThan(0.1);
+  });
 });
 
 // The galaxy's ship stepped as galaxy/scene.js steps it (universe/ship.js's

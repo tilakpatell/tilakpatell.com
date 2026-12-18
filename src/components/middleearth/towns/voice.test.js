@@ -46,6 +46,9 @@ describe("the towns' games and toasts, in their speakers' voices", () => {
     expect(nodeVoice(ORTHANC_TALK.felled.nodes.voice)).toBe('saruman');
     expect(nodeVoice(DOOM_TALK.column.nodes.line)).toBe('shagrat');
     expect(nodeVoice(DOOM_TALK.foot.nodes.shire)).toBe('sam');
+    expect(nodeVoice({ who: 'gimli', say: 'What do you do?' })).toBeNull();
+    expect(nodeVoice({ who: 'pippin', say: 'What do you ask him?' })).toBeNull();
+    expect(nodeVoice({ who: 'hama', say: 'Háma waits.', silent: true })).toBeNull();
     expect(voicedNodes(ORTHANC_TALK).map((l) => l.who)).toEqual(['saruman', 'saruman', 'saruman']);
   });
   it('lists a toast’s own line where only part of it is theirs, and each of two speaking in one', () => {
