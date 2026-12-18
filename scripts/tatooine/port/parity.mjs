@@ -42,7 +42,7 @@ const SHOTS = {
 };
 // the Houdini light, as the page's pin
 const PIN = { morning: 'low', noon: 'noon', sunset: 'sunset' };
-const shots = String(arg('shot', 'canyon_walk,mos_eisley_street,aerial_heartland,far,canyon_ground')).split(',');
+const shots = String(arg('shot', 'canyon_walk,mos_eisley_street,aerial_heartland,far,canyon_ground,orbit_canon')).split(',');
 const byHand = Object.fromEntries(String(arg('houdini', '')).split(',').filter((s) => s.includes('=')).map((s) => [s.slice(0, s.indexOf('=')), s.slice(s.indexOf('=') + 1)]));
 
 const slash = (p) => p.replaceAll('\\', '/');
@@ -76,8 +76,20 @@ function whole(dir) {
 }
 
 // the newest frame of the camera at the light, a whole-world frame before a part's test frame
+// tat-planet's orbit frames (render_orbit.py): renders/<date>-planet-orbit*/<shot>-<width>.png, the widest of the newest
+function orbitFrame(name) {
+  const shot = name.slice('orbit_'.length);
+  return readdirSync(RENDERS)
+    .filter((d) => /-planet-orbit/.test(d))
+    .flatMap((d) => [3840, 1920, 960].map((w) => ({ dir: join(RENDERS, d), file: join(RENDERS, d, `${shot}-${w}.png`), w })))
+    .filter((c) => existsSync(c.file))
+    .sort((a, b) => (statSync(b.file).mtimeMs - statSync(a.file).mtimeMs) || (b.w - a.w))
+    .map((c) => ({ dir: c.dir, file: c.file, light: 'orbit' }))[0] ?? null;
+}
+
 function houdiniFrame(name) {
-  if (byHand[name]) return { file: byHand[name], dir: dirname(byHand[name]), light: folderLight(dirname(byHand[name])) };
+  if (byHand[name]) return { file: byHand[name], dir: dirname(byHand[name]), light: name.startsWith('orbit_') ? 'orbit' : folderLight(dirname(byHand[name])) };
+  if (name.startsWith('orbit_')) return orbitFrame(name);
   const key = SHOTS[name] ?? name;
   const match = new RegExp(`^\\d{4}-\\d\\d-\\d\\d-(full-)?${key}(-|$)`);
   return readdirSync(RENDERS)
@@ -123,7 +135,8 @@ async function open(width, height) {
   return { browser, page, log };
 }
 
-const address = (shot, l) => `${site}/#/tatooine?shot=${shot}&q=${quality}&pin=${PIN[l] ?? PIN.morning}&proof`;
+// an orbit shot keeps its own suns (the camera's `suns`): no pin
+const address = (shot, l) => `${site}/#/tatooine?shot=${shot}&q=${quality}${l === 'orbit' ? '' : `&pin=${PIN[l] ?? PIN.morning}`}&proof`;
 
 const summary = [];
 try {

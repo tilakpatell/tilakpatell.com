@@ -277,6 +277,8 @@ def main():
     chart = Chart()
     orbit = orbit_cameras(chart)
     cams.update(orbit)
+    # ?shot=orbit: the canon orbit view (by its own name, before the page's alias of the same word)
+    cams["orbit"] = dict(orbit["orbit_canon"], doc="the canon orbit view (orbit_canon): " + orbit["orbit_canon"]["doc"])
     canon = json.loads(RECIPE.read_text(encoding="utf-8"))["orbit"]["shots"]["canon"]
     start = (canon["eye"][0], canon["eye"][1], canon["eye"][2] * 1000.0, canon["hfovDeg"])
     walk = cams["walk"]
