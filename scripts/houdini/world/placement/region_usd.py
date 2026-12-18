@@ -150,7 +150,8 @@ def take_boulders(R):
     return {k: v[~pick] for k, v in R.items()}, {k: v[pick] for k, v in R.items()}
 
 
-def write_scatter(st, base, B, R):
+def write_scatter(st, base, B, R, slope=None):
+    "slope(x, z) -> degrees; the region's land when not given (tile_usd.py passes the tile's own)."
     """boulder1/2 where stones were taken; talus1/2 as scree patches on slopes over 12 degrees, one a 30 m cell."""
     counts = {}
     if B is not None and B['x'].size:
@@ -167,10 +168,10 @@ def write_scatter(st, base, B, R):
         counts['boulders'] = int(B['x'].size)
     if model_file('talus1') and model_file('talus2'):
         from ground import Ground
-        G = Ground(['land/region'], standin=False)
+        sd = slope or Ground(['land/region'], standin=False).slope_deg
         sel = (R['D'] >= 0.8) & (R['D'] < 3.0)
         x, z = R['x'][sel], R['z'][sel]
-        sl = G.slope_deg(x, z)
+        sl = sd(x, z)
         ok = sl >= TALUS_MIN_SLOPE
         x, z, ix = x[ok], z[ok], np.nonzero(sel)[0][ok]
         cell = np.floor(x / TALUS_CELL_M).astype(np.int64) * 100003 + np.floor(z / TALUS_CELL_M).astype(np.int64)
@@ -189,9 +190,9 @@ def write_scatter(st, base, B, R):
             counts['talus'] = int(ix.size)
     if hero_file('honeycomb'):
         from ground import Ground
-        G = Ground(['land/region'], standin=False)
+        sd = slope or Ground(['land/region'], standin=False).slope_deg
         sel = np.nonzero((R['D'] >= 1.0) & (R['D'] < 3.0))[0]
-        sl = G.slope_deg(R['x'][sel], R['z'][sel])
+        sl = sd(R['x'][sel], R['z'][sel])
         sel = sel[(sl >= HONEY_SLOPE[0]) & (sl <= HONEY_SLOPE[1])]
         cell = np.floor(R['x'][sel] / HONEY_CELL_M).astype(np.int64) * 100003 + np.floor(R['z'][sel] / HONEY_CELL_M).astype(np.int64)
         _, first = np.unique(cell, return_index=True)
