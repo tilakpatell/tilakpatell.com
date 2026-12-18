@@ -19,9 +19,12 @@
 // stays sharp frame after frame where a bilinear read would blur it), then
 // clipped to the box of this frame's 3 × 3 neighbourhood (YCoCg, its mean
 // give or take its spread: what's new, a ship crossing, a bolt, a hit, is
-// taken as it is drawn), and blended in at 1 − TEMPORAL.blend. All of it on
-// light compressed as c / (1 + max(c)), so a hot pixel (a sun's limb, an
-// engine) weighs no more than a lit one and doesn't smear; finite() as the
+// taken as it is drawn), and blended in at 1 − TEMPORAL.blend. When the
+// reprojection barely moved (under STILL.hi texels), the box widens smoothly
+// and the frame blend drops so all eight Halton phases settle into steady
+// stillness; moving pixels snap back to the tight box and full blend. All of
+// it on light compressed as c / (1 + max(c)), so a hot pixel (a sun's limb,
+// an engine) weighs no more than a lit one and doesn't smear; finite() as the
 // grade has it, so a NaN can't enter the history and stay.
 //
 // A camera turned further in one frame than flight turns it (cuts(): a cut,
@@ -41,6 +44,32 @@
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { TEMPORAL, temporalJitter } from './finish';
+
+// Static-pixel relaxation, in texels of reprojected motion: under `lo` a pixel
+// is wholly still (widening its neighbourhood box to `stillBox` σ and dropping
+// its frame blend by `blendScale` so the 8 Halton phases average flat); past
+// `hi` it snaps straight back to the tight `box` σ + [lo, hi] clamp and full
+// blend so moving edges never ghost.
+export const STILL = Object.freeze({ lo: 0.02, hi: 0.35, box: 1.25, stillBox: 2.75, blendScale: 0.45 });
+
+const smoothstep = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+export const stillWeight = (motion) => 1 - smoothstep(STILL.lo, STILL.hi, motion);
+export function resolveBox({ lo, hi, mean, spread, blend = TEMPORAL.blend, motion = 0 }) {
+  const still = stillWeight(motion);
+  const k = STILL.box + (STILL.stillBox - STILL.box) * still;
+  const tightMin = Math.max(lo, mean - spread * STILL.box);
+  const tightMax = Math.min(hi, mean + spread * STILL.box);
+  return {
+    still,
+    k,
+    min: tightMin + (mean - spread * k - tightMin) * still,
+    max: tightMax + (mean + spread * k - tightMax) * still,
+    blend: blend + (blend * STILL.blendScale - blend) * still,
+  };
+}
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
@@ -133,8 +162,11 @@ void main() {
   }
   vec3 mean = m1 / 9.0;
   vec3 spread = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
-  vec3 bmin = max(lo, mean - spread * 1.25);
-  vec3 bmax = min(hi, mean + spread * 1.25);
+  float motion = length((was - vUv) / uTexel);
+  float still = 1.0 - smoothstep(${STILL.lo.toFixed(2)}, ${STILL.hi.toFixed(2)}, motion);
+  float k = mix(${STILL.box.toFixed(2)}, ${STILL.stillBox.toFixed(2)}, still);
+  vec3 bmin = mix(max(lo, mean - spread * ${STILL.box.toFixed(2)}), mean - spread * k, still);
+  vec3 bmax = mix(min(hi, mean + spread * ${STILL.box.toFixed(2)}), mean + spread * k, still);
   vec3 h = toYCoCg(squash(finite(history(was))));
   // clipped toward the box's middle (not clamped per channel, which shifts its hue)
   vec3 mid = 0.5 * (bmax + bmin);
@@ -143,7 +175,8 @@ void main() {
   vec3 a = abs(v / ext);
   float most = max(a.x, max(a.y, a.z));
   if (most > 1.0) h = mid + v / most;
-  vec3 outC = mix(h, c, uBlend);
+  float blend = mix(uBlend, uBlend * ${STILL.blendScale.toFixed(2)}, still);
+  vec3 outC = mix(h, c, blend);
   gl_FragColor = vec4(unsquash(fromYCoCg(outC)), 1.0);
 }`;
 

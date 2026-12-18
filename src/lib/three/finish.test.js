@@ -85,4 +85,15 @@ describe('the finish’s numbers', () => {
       last = rcasStops(s);
     }
   });
+
+  it('keeps Retina MacBooks anti-aliased on High (SMAA at 2×) and Low/Mid (2× MSAA, FSR 1 upscale and cheap temporal resolve)', () => {
+    expect(edgesAt(2, { small: false, cap: Infinity, smaa: true })).toEqual({ samples: 0, smaa: true });
+    for (const [tier, top] of [['mid', 1.5], ['low', 1]]) {
+      const drawn = drawnRatio(top, 0.8);
+      expect(upscaling(drawn, 2)).toBe(true);
+      expect(edgesAt(drawn, { small: true, cap: Infinity, smaa: false })).toEqual({ samples: 2, smaa: false });
+      expect(temporalOn({ cap: Infinity })).toBe(true);
+      expect(temporalCheap({ tier, small: true })).toBe(true);
+    }
+  });
 });

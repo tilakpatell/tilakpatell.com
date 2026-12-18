@@ -41,6 +41,8 @@ import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
 import { findBank, makeBank } from '../../lib/three/bankHook';
+import { rigFoils } from '../../lib/three/foilRig';
+import { createFoilMotion } from '../../lib/flight/foils';
 import { imperialEngines, imperialHull, imperialNozzles } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
@@ -327,7 +329,9 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
 // (the Falcon's grille sits flush in its hull: the plating either side takes its light at a graze, and at the full
 // LIGHT_K it bloomed, so its light is 0.12 of it: engineBank.js; with the light as the thrust, at a third the plating beside it still bloomed)
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { gain: 9 } };
+// (the X-wing's: the films' red-orange, not its file's engine layer's pink: exhaustSpec.js's too; the ships manager on the
+// RTX 5090's frames, 2026-12-17)
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { colour: '#ff6a3c', gain: 9 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
@@ -359,6 +363,10 @@ export const nozzlesOf = (kind) => HERO_NOZZLES[kind] ?? null;
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
 // white (the starburst over each engine): the nozzle's light is the bank's.
 const MOUTH_CARD = { xwing: /^xwingEngineGlowTrans$/ };
+// A ship whose wings open (the X-wing's S-foils: lib/flight/foils.js): today's file split by its wings onto pivots
+// of their own when it is mounted (lib/three/foilRig.js), each nozzle on its wing's pivot, so the bank's glow and
+// light ride with it. The ship's `foils` is the one number, `open`, its wings' motion (want, hold, step).
+const FOILED = new Set(['xwing']);
 const MOUTH_GLOW = 1.8; // (its emissive at full thrust: over the film's white, so it blooms a little; under the starburst's 3.3)
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
@@ -430,6 +438,10 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   // liners. Their exported strengths are independent of the nozzle plume.
   const bells = new Map();
   let parked = false;
+  const foils = FOILED.has(kind) ? createFoilMotion() : null;
+  if (foils) group.userData.foils = foils; // (what lib/flight/foils.js's openOf reads)
+  let rig = null;
+  let lastT = null;
   const glow = () => {
     const k = parked ? 0.15 : 0.5 + 2.8 * throttle; // (past 1 at speed, so it blooms)
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
@@ -445,6 +457,11 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   return {
     length: LENGTH * size, // (map units, nose to tail: its true length, hulls.js through SHIP_SIZE)
     update(t) {
+      if (foils) {
+        foils.step(lastT === null ? 0 : Math.min(0.25, Math.max(0, t - lastT)));
+        lastT = t;
+        rig?.pose(foils.open);
+      }
       mounted?.update?.(t);
       ship.update?.(t);
     },
@@ -461,6 +478,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       mounted?.setLooks?.(looks);
     },
     engines, // (where its exhaust leaves, in BUILT units)
+    foils, // (its wings, where they open: { open, want(to, { quick, delay }), hold(open) }; null for a ship without)
     group,
     pivot,
     setThrottle(k) {
@@ -542,7 +560,12 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: HERO_NOZZLES[kind], ...HERO_BANK[kind] })) : null;
+      if (foils && !rig && !findBank(model)) {
+        rig = rigFoils(model, { inner: (m) => m?.name === 'xwing_wings' }); // (shut, as the file stands, so the bank finds each nozzle's faces where its row says)
+        model.updateMatrixWorld(true);
+      }
+      const rows = rig ? HERO_NOZZLES[kind].map((n) => ({ ...n, node: rig.nodeAt(n.at) })) : HERO_NOZZLES[kind];
+      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: rows, ...HERO_BANK[kind] })) : null;
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {

@@ -2,17 +2,13 @@
 // resting stick reads as zero. Standard mapping: A/Cross 0, B/Circle 1,
 // X/Square 2, Y/Triangle 3, LB 4, RB 5, LT 6, RT 7, Back/View 8, Start 9.
 
+import { padFamily } from '../../lib/input/caps.js';
+
+export { padFamily };
+
 const DEAD = 0.18;
 const axis = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
 const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
-
-// The browser chooses the id string. It can hint at the glyphs to show, but
-// it never decides which button does what; an unknown name gets generic caps.
-export function padFamily(id = '') {
-  if (/dualsense|dualshock|playstation|sony|(?:vendor:\s*|^|\b)054c\b/i.test(id)) return 'playstation';
-  if (/xbox|xinput|microsoft|(?:vendor:\s*|^|\b)045e\b/i.test(id)) return 'xbox';
-  return 'generic';
-}
 
 // (read every frame by every world: the list is walked as it is, where two
 // copies of it a frame were garbage with no pad in sight; a pad's own

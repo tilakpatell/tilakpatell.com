@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ENGINE_KINDS } from '../flight/engineKinds';
-import { GLOW, MOST, bankShader, glowAt, lightAt, taughtNozzles, teachNozzles } from './nozzleGlow';
+import { GLOW, MOST, bankShader, glowAt, lightAt, litByThroat, shownThrough, taughtNozzles, teachNozzles } from './nozzleGlow';
 
 const std = () => ({ vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader });
 
@@ -36,21 +36,57 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
   });
 
   it('lights a face as a disc does: finite at the mouth, the inverse square far off, nought at its reach', () => {
-    const at = (d, along = 1) => lightAt({ d, r: 1, reach: 8, along });
+    const at = (d, along = 1) => lightAt({ d, r: 1, reach: 8, along, depth: 3 });
     expect(at(0)).toBeCloseTo(4);
     expect(at(1)).toBeGreaterThan(at(2));
     expect(at(4) / at(2)).toBeLessThan(0.3); // (near the inverse square, less the window)
     expect(at(8)).toBe(0);
     expect(at(9)).toBe(0);
-    // strongest down the nozzle's axis, still there abeam and behind the mouth
-    expect(at(2, 1)).toBeGreaterThan(at(2, 0));
-    expect(at(2, 0)).toBeGreaterThan(0);
-    expect(at(2, -1)).toBe(at(2, 0));
     let last = Infinity;
     for (let d = 0.1; d <= 8; d += 0.1) {
       expect(at(d)).toBeLessThanOrEqual(last);
       last = at(d);
     }
+  });
+
+  it('lights only what can see the throat through the mouth, and a little round the lip', () => {
+    const at = (d, along) => lightAt({ d, r: 1, reach: 8, along, depth: 3.7 });
+    // down the axis the whole throat shows; off it the bell's wall hides it, fast for a deep bell
+    expect(shownThrough(1, 3.7)).toBeCloseTo(1, 6);
+    expect(shownThrough(Math.cos(0.2), 3.7)).toBeLessThan(0.6);
+    expect(shownThrough(Math.cos(0.6), 3.7)).toBe(0);
+    expect(shownThrough(Math.cos(0.6), 0.5)).toBeGreaterThan(0.3); // (a shallow bell shows it further round)
+    expect(shownThrough(0, 0.5)).toBe(0);
+    expect(shownThrough(-0.5, 0.5)).toBe(0);
+    // beside the mouth and forward of it (the stern's plates, a fighter's wing roots) only the lip's haze reaches
+    expect(at(2, 0)).toBeLessThan(at(2, 1) * 0.08);
+    expect(at(2, 0)).toBeGreaterThan(0);
+    expect(at(3, -0.5)).toBe(0);
+    expect(at(2, -1)).toBe(0);
+  });
+
+  it('lights the bell from its throat: a face that looks at the throat takes it, one that looks out of the mouth does not', () => {
+    const depth = 3.7;
+    // (in nozzle radii: the mouth at 0, the gas leaving down +z, the throat a disc at z −depth)
+    const toAxis = (x) => [-Math.sign(x), 0, 0];
+    // a vane just in front of the throat: its side toward the throat lit, its face toward the mouth dark
+    expect(litByThroat([0.3, 0, -depth + 0.3], [0, 0, -1], depth)).toBeGreaterThan(0.3);
+    expect(litByThroat([0.3, 0, -depth + 0.3], [0, 0, 1], depth)).toBe(0);
+    // the wall, its normal to the axis, brightest half a radius above the throat (closer, it takes it at a graze)
+    // and falling from there to a dark lip
+    let last = Infinity;
+    for (let z = -depth + 0.5; z <= 0; z += 0.25) {
+      const f = litByThroat([1, 0, z], toAxis(1), depth);
+      expect(f).toBeLessThan(last);
+      last = f;
+    }
+    expect(last).toBeLessThan(0.05);
+    expect(litByThroat([1, 0, -depth + 0.5], toAxis(1), depth)).toBeGreaterThan(10 * last);
+    // nothing behind the throat's plane takes its light, and the shares stay under a whole hemisphere's
+    expect(litByThroat([0, 0, -depth - 0.2], [0, 0, 1], depth)).toBe(0);
+    expect(litByThroat([0, 0, -depth + 0.05], [0, 0, -1], depth)).toBeLessThanOrEqual(1);
+    // the same at any size: it is a share of the view, not a distance
+    expect(litByThroat([0.4, 0.2, -2], [0, -0.6, -0.8], depth)).toBeGreaterThan(0);
   });
 
   it('puts the glow and the light into three’s standard shader, and nothing that is a card', () => {
