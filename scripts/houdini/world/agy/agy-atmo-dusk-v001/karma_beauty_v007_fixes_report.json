@@ -1,0 +1,151 @@
+{
+  "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\karma_beauty_v007_fixes.usda",
+  "bytes": 65197,
+  "sha256": "5e0b0cd049b483aab60577e2284d1ce6842fc4caebe92931ad937141c1d36e08",
+  "mtlxIdsVerified": [
+    "ND_clamp_float",
+    "ND_constant_color3",
+    "ND_fractal3d_float",
+    "ND_mix_color3",
+    "ND_mix_float",
+    "ND_multiply_vector3FA",
+    "ND_position_vector3",
+    "ND_standard_surface_surfaceshader"
+  ],
+  "unresolvedAssetPaths": [],
+  "castFixedCount": 47,
+  "districtRefsFixedCount": 91,
+  "rockPrimsReboundCount": 90,
+  "composeChecks": {
+    "lars": {
+      "displacementScale": 0.0,
+      "Dome": {
+        "minY": 122.934,
+        "maxY": 126.459,
+        "sz": [
+          8.2,
+          3.53,
+          7.57
+        ]
+      },
+      "luke_farmboy_nedo": {
+        "minY": 123.341,
+        "maxY": 125.192,
+        "sz": [
+          7.19,
+          1.85,
+          6.96
+        ]
+      },
+      "obiwan_rim": {
+        "minY": 123.356,
+        "maxY": 125.221,
+        "sz": [
+          7.16,
+          1.86,
+          7.27
+        ]
+      },
+      "lars_entry_igloo_bucket": {
+        "minY": 123.133,
+        "maxY": 126.683,
+        "sz": [
+          9.32,
+          3.55,
+          9.57
+        ]
+      },
+      "lars_sunken_courtyard_bucket": {
+        "minY": 118.973,
+        "maxY": 123.45,
+        "sz": [
+          20.78,
+          4.48,
+          20.79
+        ]
+      }
+    },
+    "jabba": {
+      "displacementScale": 0.0,
+      "gamorrean_gate_w": {
+        "minY": 73.262,
+        "maxY": 75.383,
+        "sz": [
+          4.13,
+          2.12,
+          3.78
+        ]
+      },
+      "gamorrean_gate_e": {
+        "minY": 73.262,
+        "maxY": 75.383,
+        "sz": [
+          4.13,
+          2.12,
+          3.78
+        ]
+      },
+      "jabba_cliff_plinth_hero": {
+        "minY": 69.042,
+        "maxY": 99.624,
+        "sz": [
+          123.92,
+          30.58,
+          123.35
+        ]
+      }
+    },
+    "mos_espa": {
+      "displacementScale": 0.0,
+      "anakin_courtyard": {
+        "minY": -97.743,
+        "maxY": -95.812,
+        "sz": [
+          7.24,
+          1.93,
+          7.48
+        ]
+      },
+      "c3po_courtyard": {
+        "minY": -98.287,
+        "maxY": -95.29,
+        "sz": [
+          3.19,
+          3.0,
+          3.19
+        ]
+      },
+      "anakin_podracer_hero": {
+        "minY": -97.605,
+        "maxY": -95.44,
+        "sz": [
+          5.24,
+          2.17,
+          13.5
+        ]
+      },
+      "anakin_tpm_hero": {
+        "minY": -97.655,
+        "maxY": -96.335,
+        "sz": [
+          0.8,
+          1.32,
+          0.37
+        ]
+      },
+      "neighbor_ghorfa_w": {
+        "minY": -97.675,
+        "maxY": -89.757,
+        "sz": [
+          9.08,
+          7.92,
+          17.97
+        ]
+      },
+      "courtyard_tarp_active": false
+    },
+    "terrain_10km": {
+      "displacementScale": 0.0
+    }
+  }
+}

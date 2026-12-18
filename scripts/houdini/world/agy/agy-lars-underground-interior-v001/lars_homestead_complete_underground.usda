@@ -1,0 +1,432 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Shells" (
+        prepend references = @./lars_shells.usd@</lars_shells>
+    )
+    {
+    }
+
+    def "Surface"
+    {
+        def Xform "GarageSkylightHatchRim" (
+            customData = {
+                dictionary tatooine = {
+                    string note = "Propped open beside skylight aperture so desert sunlight pours onto X-34 below"
+                    string role = "open_skylight_hatch"
+                }
+            }
+            prepend references = @../agy-bucket-restore-v001/restored_usds/garagehatch_01.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 18, -74)
+            double3 xformOp:translate = (3.85, 0.25, -15.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_00" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-16, 0, 14)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_01" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 62, 0)
+            double3 xformOp:translate = (-22, 0, -4)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_02" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -40, 0)
+            double3 xformOp:translate = (10, 0, -28)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_03" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 125, 0)
+            double3 xformOp:translate = (28, 0, 12)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_04" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -10, 0)
+            double3 xformOp:translate = (2, 0, 26)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Vaporator_05" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/vaporator_ultra.usd@</vaporator_ultra>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 88, 0)
+            double3 xformOp:translate = (-14, 0, -26)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "WaterTank_Igloo" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/watertank_01.usd@</watertank_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 35, 0)
+            double3 xformOp:translate = (14.6, 0, 4.8)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "HangarVentPipe_W" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/lars_hangarpipe_01.usd@</World>
+        )
+        {
+            float3 xformOp:scale = (0.68, 0.68, 0.68)
+            double3 xformOp:translate = (-3.9, -0.1, -15.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "HangarVentPipe_E" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/lars_hangarpipe_01.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            float3 xformOp:scale = (0.68, 0.68, 0.68)
+            double3 xformOp:translate = (3.9, -0.1, -15.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "ShmiGraves" (
+            prepend references = @../agy-map-districts-v001/hero_models/lars_shmi_graves.usd@</lars_shmi_graves>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 24, 0)
+            double3 xformOp:translate = (-19.5, 0, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "T16_Skyhopper_Full" (
+            customData = {
+                dictionary tatooine = {
+                    double canonHeightM = 10.4
+                    string role = "surface_hero_craft"
+                }
+            }
+            prepend references = @../agy-map-districts-v001/hero_models/t16_skyhopper.usd@</t16_skyhopper>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -132, 0)
+            double3 xformOp:translate = (27, 0, -17.5)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Crate_Igloo_01" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 14, 0)
+            double3 xformOp:translate = (15.4, 0, 3.6)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Crate_Skylight_01" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 72, 0)
+            double3 xformOp:translate = (-3.8, 0, -13.2)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+    }
+
+    def "Courtyard"
+    {
+        def Xform "UncleOwen" (
+            customData = {
+                dictionary tatooine = {
+                    string role = "cast_uncle_owen"
+                }
+            }
+            prepend references = @../../models/person_farmer/person_farmer.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 128, 0)
+            double3 xformOp:translate = (-1.85, -5.6, 1.35)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "LukeStandIn" (
+            customData = {
+                dictionary tatooine = {
+                    string role = "cast_luke_courtyard"
+                }
+            }
+            prepend references = @../../models/person_farmer/person_farmer.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -68, 0)
+            double3 xformOp:translate = (0.45, -5.6, -0.35)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "R5D4" (
+            prepend references = @../agy-map-districts-v001/hero_models/r5d4.usd@</r5d4>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -145, 0)
+            double3 xformOp:translate = (1.85, -5.6, 2.05)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Gonk" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/gonk_bf2017.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -40, 0)
+            double3 xformOp:translate = (3.35, -5.46, -1.85)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "Treadwell" (
+            prepend references = @../agy-bucket-restore-v001/cast_creatures_usds/treadwell.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 35, 0)
+            double3 xformOp:translate = (-3.05, -5.6, -2.55)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "WaterTank_Pit" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/watertank_01.usd@</watertank_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -52, 0)
+            double3 xformOp:translate = (4.35, -5.6, 3.05)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "ImpCrate_01" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 22, 0)
+            double3 xformOp:translate = (-3.85, -5.6, 2.45)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "RustyCrate_01" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 4, 0)
+            double3 xformOp:translate = (-4.05, -5.6, 3.25)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "ImpCrate_02" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -15, 0)
+            double3 xformOp:translate = (3.75, -5.6, 1.85)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+    }
+
+    def "Garage"
+    {
+        def Xform "RollerDoor_Open" (
+            customData = {
+                dictionary tatooine = {
+                    string role = "open_garage_rollerdoor"
+                    double walkableClearanceM = 3.2
+                }
+            }
+            prepend references = @../agy-bucket-restore-v001/restored_usds/lars_rollerdoor_01.usd@</World>
+        )
+        {
+            double3 xformOp:translate = (0, -2.4, -6.45)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate"]
+        }
+
+        def Xform "X34_Landspeeder" (
+            customData = {
+                dictionary tatooine = {
+                    double hoverOffsetM = 0.18
+                    string role = "hero_speeder_under_skylight"
+                }
+            }
+            prepend references = @../agy-map-districts-v001/hero_models/landspeeder_x34.usd@</landspeeder_x34>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 32, 0)
+            double3 xformOp:translate = (0, -5.42, -15.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "T16_Workbench_Model" (
+            customData = {
+                dictionary tatooine = {
+                    string role = "luke_t16_model_1_to_12"
+                }
+            }
+            prepend references = @../agy-map-districts-v001/hero_models/t16_skyhopper.usd@</t16_skyhopper>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -118, 0)
+            float3 xformOp:scale = (0.085, 0.085, 0.085)
+            double3 xformOp:translate = (5.65, -4.66, -14.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "C3PO_ByOilBath" (
+            prepend references = @../agy-map-districts-v001/hero_models/c3po.usd@</c3po>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 68, 0)
+            double3 xformOp:translate = (-2.45, -5.6, -12.35)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "R2D2_BySpeeder" (
+            prepend references = @../agy-map-districts-v001/hero_models/r2d2.usd@</r2d2>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 55, 0)
+            double3 xformOp:translate = (-1.85, -5.6, -13.95)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "PowerGenerator" (
+            prepend references = @../agy-bucket-restore-v001/props_usds/powergenerator_01.usd@</powergenerator_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 20, 0)
+            float3 xformOp:scale = (0.22, 0.22, 0.22)
+            double3 xformOp:translate = (-4.65, -5.6, -20.6)
+            uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "ImpCrate_Bay_01" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 12, 0)
+            double3 xformOp:translate = (4.35, -5.6, -20.3)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "RustyCrate_Bay_02" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/rustycrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -26, 0)
+            double3 xformOp:translate = (3.45, -5.6, -20.8)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "ImpCrate_Bench_03" (
+            prepend references = @../agy-bucket-restore-v001/restored_usds/impcrate_restored.usd@</World>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 85, 0)
+            double3 xformOp:translate = (5.55, -5.6, -10.8)
+            uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateYXZ"]
+        }
+    }
+
+    def Scope "Sky"
+    {
+        def DistantLight "TatooI"
+        {
+            float inputs:angle = 1.1
+            color3f inputs:color = (1, 0.92, 0.78)
+            float inputs:intensity = 4.8
+            float3 xformOp:rotateYXZ = (-64, 22, 0)
+            uniform token[] xformOpOrder = ["xformOp:rotateYXZ"]
+        }
+    }
+
+    def "Lights"
+    {
+        def SphereLight "Stair_01"
+        {
+            color3f inputs:color = (1, 0.76, 0.44)
+            float inputs:intensity = 420
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (8.8, -2.6, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Stair_02"
+        {
+            color3f inputs:color = (1, 0.76, 0.44)
+            float inputs:intensity = 420
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (12.2, -0.8, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Garage_Key"
+        {
+            color3f inputs:color = (1, 0.93, 0.8)
+            float inputs:intensity = 2400
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (0, -1.6, -15.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Garage_Bench"
+        {
+            color3f inputs:color = (1, 0.78, 0.48)
+            float inputs:intensity = 850
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (4.8, -3.5, -14.6)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Garage_OilBath"
+        {
+            color3f inputs:color = (1, 0.78, 0.48)
+            float inputs:intensity = 680
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (-3.8, -3.4, -11.4)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Dining_Pendant"
+        {
+            color3f inputs:color = (1, 0.8, 0.52)
+            float inputs:intensity = 1150
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (-10.8, -2.7, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def SphereLight "Dining_Kitchen"
+        {
+            color3f inputs:color = (1, 0.78, 0.48)
+            float inputs:intensity = 620
+            float inputs:radius = 0.18
+            double3 xformOp:translate = (-14, -3.4, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+

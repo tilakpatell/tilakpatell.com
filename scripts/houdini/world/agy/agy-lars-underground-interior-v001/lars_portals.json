@@ -1,0 +1,479 @@
+{
+  "schema": "tatooine.lars-underground-portals.v1",
+  "units": "m",
+  "upAxis": "Y",
+  "axes": "+X east, +Y up, +Z south",
+  "surfaceY": 0.0,
+  "courtyardFloorY": -5.6,
+  "surfaceCutoutPortalsXZ": {
+    "courtyardRimAperture": {
+      "centerXZ": [
+        0.0,
+        0.0
+      ],
+      "radiusM": 7.95,
+      "polygonXZ": [
+        [
+          7.95,
+          0.0
+        ],
+        [
+          7.797,
+          1.551
+        ],
+        [
+          7.345,
+          3.042
+        ],
+        [
+          6.61,
+          4.417
+        ],
+        [
+          5.621,
+          5.621
+        ],
+        [
+          4.417,
+          6.61
+        ],
+        [
+          3.042,
+          7.345
+        ],
+        [
+          1.551,
+          7.797
+        ],
+        [
+          0.0,
+          7.95
+        ],
+        [
+          -1.551,
+          7.797
+        ],
+        [
+          -3.042,
+          7.345
+        ],
+        [
+          -4.417,
+          6.61
+        ],
+        [
+          -5.621,
+          5.621
+        ],
+        [
+          -6.61,
+          4.417
+        ],
+        [
+          -7.345,
+          3.042
+        ],
+        [
+          -7.797,
+          1.551
+        ],
+        [
+          -7.95,
+          0.0
+        ],
+        [
+          -7.797,
+          -1.551
+        ],
+        [
+          -7.345,
+          -3.042
+        ],
+        [
+          -6.61,
+          -4.417
+        ],
+        [
+          -5.621,
+          -5.621
+        ],
+        [
+          -4.417,
+          -6.61
+        ],
+        [
+          -3.042,
+          -7.345
+        ],
+        [
+          -1.551,
+          -7.797
+        ],
+        [
+          -0.0,
+          -7.95
+        ],
+        [
+          1.551,
+          -7.797
+        ],
+        [
+          3.042,
+          -7.345
+        ],
+        [
+          4.417,
+          -6.61
+        ],
+        [
+          5.621,
+          -5.621
+        ],
+        [
+          6.61,
+          -4.417
+        ],
+        [
+          7.345,
+          -3.042
+        ],
+        [
+          7.797,
+          -1.551
+        ]
+      ],
+      "depthM": 5.6
+    },
+    "iglooStairwellShaft": {
+      "polygonXZ": [
+        [
+          15.8,
+          -1.12
+        ],
+        [
+          19.3,
+          -1.12
+        ],
+        [
+          19.3,
+          1.12
+        ],
+        [
+          15.8,
+          1.12
+        ]
+      ],
+      "topLandingY": 0.0
+    },
+    "garageSkylightHatchAperture": {
+      "centerXZ": [
+        0.0,
+        -15.6
+      ],
+      "radiusM": 2.75,
+      "polygonXZ": [
+        [
+          2.75,
+          -15.6
+        ],
+        [
+          2.656,
+          -14.888
+        ],
+        [
+          2.382,
+          -14.225
+        ],
+        [
+          1.945,
+          -13.655
+        ],
+        [
+          1.375,
+          -13.218
+        ],
+        [
+          0.712,
+          -12.944
+        ],
+        [
+          0.0,
+          -12.85
+        ],
+        [
+          -0.712,
+          -12.944
+        ],
+        [
+          -1.375,
+          -13.218
+        ],
+        [
+          -1.945,
+          -13.655
+        ],
+        [
+          -2.382,
+          -14.225
+        ],
+        [
+          -2.656,
+          -14.888
+        ],
+        [
+          -2.75,
+          -15.6
+        ],
+        [
+          -2.656,
+          -16.312
+        ],
+        [
+          -2.382,
+          -16.975
+        ],
+        [
+          -1.945,
+          -17.545
+        ],
+        [
+          -1.375,
+          -17.982
+        ],
+        [
+          -0.712,
+          -18.256
+        ],
+        [
+          -0.0,
+          -18.35
+        ],
+        [
+          0.712,
+          -18.256
+        ],
+        [
+          1.375,
+          -17.982
+        ],
+        [
+          1.945,
+          -17.545
+        ],
+        [
+          2.382,
+          -16.975
+        ],
+        [
+          2.656,
+          -16.312
+        ]
+      ],
+      "hatchStatus": "propped_open_beside_rim"
+    }
+  },
+  "undergroundDoorways": {
+    "stairwellToCourtyard": {
+      "centerXYZ": [
+        6.25,
+        -5.6,
+        0.0
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "widthM": 2.1,
+      "archHeightM": 2.75
+    },
+    "courtyardToGarage": {
+      "centerXYZ": [
+        0.0,
+        -5.6,
+        -6.25
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ],
+      "widthM": 4.4,
+      "archHeightM": 3.4,
+      "rollerDoor": "OPEN"
+    },
+    "courtyardToDining": {
+      "centerXYZ": [
+        -6.25,
+        -5.6,
+        0.0
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "widthM": 2.3,
+      "archHeightM": 2.83
+    }
+  },
+  "stairSpecs": {
+    "steps": 32,
+    "riseM": 0.175,
+    "treadM": 0.32,
+    "widthM": 2.1,
+    "xStart": 6.25,
+    "xEnd": 16.49,
+    "minHeadroomM": 2.65
+  },
+  "roomsAABB": {
+    "sunkenCourtyard": {
+      "minXYZ": [
+        -6.55,
+        -5.6,
+        -6.55
+      ],
+      "maxXYZ": [
+        6.55,
+        0.0,
+        6.55
+      ]
+    },
+    "lukesGarage": {
+      "minXYZ": [
+        -6.8,
+        -5.6,
+        -22.8
+      ],
+      "maxXYZ": [
+        6.8,
+        -0.1,
+        -6.35
+      ]
+    },
+    "beruDiningVault": {
+      "minXYZ": [
+        -15.4,
+        -5.6,
+        -3.15
+      ],
+      "maxXYZ": [
+        -6.25,
+        -1.8,
+        3.15
+      ]
+    }
+  },
+  "walkthroughWaypointsXYZ": [
+    {
+      "id": "orbit_land_apron",
+      "xyz": [
+        25.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "igloo_threshold",
+      "xyz": [
+        21.5,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "stair_top",
+      "xyz": [
+        16.5,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "stair_mid",
+      "xyz": [
+        11.3,
+        -2.8,
+        0.0
+      ]
+    },
+    {
+      "id": "courtyard_entry_arch",
+      "xyz": [
+        5.5,
+        -5.6,
+        0.0
+      ]
+    },
+    {
+      "id": "courtyard_center",
+      "xyz": [
+        0.0,
+        -5.6,
+        0.0
+      ]
+    },
+    {
+      "id": "garage_archway",
+      "xyz": [
+        0.0,
+        -5.6,
+        -6.5
+      ]
+    },
+    {
+      "id": "garage_x34_skylight",
+      "xyz": [
+        0.0,
+        -5.6,
+        -13.2
+      ]
+    },
+    {
+      "id": "garage_workbench",
+      "xyz": [
+        4.3,
+        -5.6,
+        -14.6
+      ]
+    },
+    {
+      "id": "courtyard_return",
+      "xyz": [
+        -2.5,
+        -5.6,
+        0.0
+      ]
+    },
+    {
+      "id": "dining_archway",
+      "xyz": [
+        -6.5,
+        -5.6,
+        0.0
+      ]
+    },
+    {
+      "id": "dining_bluemilk_table",
+      "xyz": [
+        -9.2,
+        -5.6,
+        0.0
+      ]
+    },
+    {
+      "id": "climb_exit_apron",
+      "xyz": [
+        25.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "collisionStats": {
+    "walkableTris": 105800,
+    "ceilingTris": 32506,
+    "npzPath": "C:\\Users\\tilak\\tatooine-master\\work\\agy-lars-underground-interior-v001\\lars_walkable_collision.npz",
+    "npzBytes": 1380453
+  }
+}

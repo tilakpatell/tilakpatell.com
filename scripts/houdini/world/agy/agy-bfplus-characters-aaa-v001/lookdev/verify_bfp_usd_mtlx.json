@@ -1,0 +1,233 @@
+{
+  "assets": {
+    "ahsoka_tano_pbr_aaa": {
+      "mats": 12,
+      "mtlx": 12,
+      "shaders": 125,
+      "assets": 58,
+      "errors": 0
+    },
+    "arc_trooper_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 85,
+      "assets": 50,
+      "errors": 0
+    },
+    "asajj_ventress_pbr_aaa": {
+      "mats": 13,
+      "mtlx": 13,
+      "shaders": 160,
+      "assets": 84,
+      "errors": 0
+    },
+    "cal_kestis_pbr_aaa": {
+      "mats": 11,
+      "mtlx": 11,
+      "shaders": 141,
+      "assets": 73,
+      "errors": 0
+    },
+    "captain_cardinal_pbr_aaa": {
+      "mats": 6,
+      "mtlx": 6,
+      "shaders": 102,
+      "assets": 60,
+      "errors": 0
+    },
+    "captain_rex_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 119,
+      "assets": 70,
+      "errors": 0
+    },
+    "clone_commando_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 42,
+      "assets": 20,
+      "errors": 0
+    },
+    "commander_cody_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 51,
+      "assets": 30,
+      "errors": 0
+    },
+    "commander_pyre_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 85,
+      "assets": 50,
+      "errors": 0
+    },
+    "dagan_gera_pbr_aaa": {
+      "mats": 16,
+      "mtlx": 16,
+      "shaders": 227,
+      "assets": 124,
+      "errors": 0
+    },
+    "dengar_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 58,
+      "assets": 34,
+      "errors": 0
+    },
+    "din_djarin_pbr_aaa": {
+      "mats": 6,
+      "mtlx": 6,
+      "shaders": 75,
+      "assets": 39,
+      "errors": 0
+    },
+    "grand_admiral_thrawn_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 109,
+      "assets": 62,
+      "errors": 0
+    },
+    "greedo_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 48,
+      "assets": 25,
+      "errors": 0
+    },
+    "honor_guard_pbr_aaa": {
+      "mats": 6,
+      "mtlx": 6,
+      "shaders": 76,
+      "assets": 40,
+      "errors": 0
+    },
+    "hunter_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 85,
+      "assets": 50,
+      "errors": 0
+    },
+    "ig88_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 68,
+      "assets": 40,
+      "errors": 0
+    },
+    "isb_agent_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 51,
+      "assets": 30,
+      "errors": 0
+    },
+    "jango_fett_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 68,
+      "assets": 40,
+      "errors": 0
+    },
+    "magnaguard_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 88,
+      "assets": 47,
+      "errors": 0
+    },
+    "maz_kanata_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 69,
+      "assets": 39,
+      "errors": 0
+    },
+    "merrin_pbr_aaa": {
+      "mats": 11,
+      "mtlx": 11,
+      "shaders": 148,
+      "assets": 80,
+      "errors": 0
+    },
+    "nien_nunb_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 44,
+      "assets": 25,
+      "errors": 0
+    },
+    "padme_amidala_pbr_aaa": {
+      "mats": 10,
+      "mtlx": 10,
+      "shaders": 150,
+      "assets": 81,
+      "errors": 0
+    },
+    "purge_trooper_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 119,
+      "assets": 71,
+      "errors": 0
+    },
+    "rocket_trooper_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 85,
+      "assets": 50,
+      "errors": 0
+    },
+    "royal_guard_pbr_aaa": {
+      "mats": 9,
+      "mtlx": 9,
+      "shaders": 116,
+      "assets": 62,
+      "errors": 0
+    },
+    "second_sister_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 59,
+      "assets": 30,
+      "errors": 0
+    },
+    "shadow_trooper_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 51,
+      "assets": 30,
+      "errors": 0
+    },
+    "shoretrooper_heavy_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 51,
+      "assets": 30,
+      "errors": 0
+    },
+    "shriv_suurgav_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 72,
+      "assets": 42,
+      "errors": 0
+    }
+  },
+  "total_mats": 198,
+  "total_mtlx": 198,
+  "total_shaders": 2827,
+  "total_assets": 1566,
+  "master": {
+    "mats": 198,
+    "shaders": 2827,
+    "assets": 1566,
+    "errors": 0
+  },
+  "error_count": 0,
+  "errors_sample": []
+}

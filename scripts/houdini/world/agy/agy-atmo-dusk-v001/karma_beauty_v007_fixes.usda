@@ -1,0 +1,1776 @@
+#usda 1.0
+(
+    "Surgical non-destructive Karma Beauty v007 override layer (prepared by agy-atmo-dusk-v001). Layer ABOVE existing wrapper sublayers (do NOT modify source worktrees). Fixes hex displacement tears, 47 swung/horizontal rigged cast actors, 91 clobbered Z-up district refs, Lars dome 0.47m wall-lip hover, Mos Espa collapsed grey tarp, and patchy scan boulders."
+    customLayerData = {
+        string authoredBy = "agy-atmo-dusk-v001/build_karma_v007_fixes.py"
+        int castActorsFixed = 47
+        int clobberedDistrictRefsFixed = 91
+        string companionAtmoLayer = "tatooine_orbital_atmosphere_limb.usda"
+        string companionDuskLayer = "tatooine_binary_sunset_dusk.usda"
+        string houdiniVersion = "22.0.508"
+        int patchyRockPrimsRebound = 90
+        string version = "karma_beauty_v007_fixes"
+    }
+    defaultPrim = "World"
+    framesPerSecond = 24
+    metersPerUnit = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def "World"
+{
+    def "Looks"
+    {
+        over "ground_v003_pbr"
+        {
+            custom token outputs:mtlx:displacement
+            token outputs:mtlx:displacement.connect = None
+
+            over "displacement"
+            {
+                custom float inputs:displacement = 0
+                float inputs:displacement.connect = None
+                custom float inputs:scale = 0
+            }
+        }
+
+        def Material "tatooine_ochre_limestone_v007" (
+            customData = {
+                string tat_note = "Clean weathered Tunisian ochre/sandstone limestone replacing patchy white/pink/camo photogrammetry rocks."
+            }
+        )
+        {
+            token outputs:mtlx:surface.connect = </World/Looks/tatooine_ochre_limestone_v007/surface.outputs:out>
+            token outputs:surface.connect = </World/Looks/tatooine_ochre_limestone_v007/preview_surface.outputs:out>
+
+            def NodeGraph "ng_limestone"
+            {
+                color3f outputs:base_color.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/LimestoneColor.outputs:out>
+                float outputs:roughness.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/LimestoneRough.outputs:out>
+
+                def Shader "P"
+                {
+                    uniform token info:id = "ND_position_vector3"
+                    string inputs:space = "world"
+                    vector3f outputs:out
+                }
+
+                def Shader "P_scale"
+                {
+                    uniform token info:id = "ND_multiply_vector3FA"
+                    vector3f inputs:in1.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/P.outputs:out>
+                    float inputs:in2 = 0.42
+                    vector3f outputs:out
+                }
+
+                def Shader "StrataNoise"
+                {
+                    uniform token info:id = "ND_fractal3d_float"
+                    float inputs:amplitude = 1
+                    float inputs:diminish = 0.52
+                    float inputs:lacunarity = 2.1
+                    int inputs:octaves = 4
+                    vector3f inputs:position.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/P_scale.outputs:out>
+                    float outputs:out
+                }
+
+                def Shader "NoiseClamp"
+                {
+                    uniform token info:id = "ND_clamp_float"
+                    float inputs:high = 1
+                    float inputs:in.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/StrataNoise.outputs:out>
+                    float inputs:low = 0
+                    float outputs:out
+                }
+
+                def Shader "OchreLight"
+                {
+                    uniform token info:id = "ND_constant_color3"
+                    color3f inputs:value = (0.44, 0.29, 0.16)
+                    color3f outputs:out
+                }
+
+                def Shader "OchreDark"
+                {
+                    uniform token info:id = "ND_constant_color3"
+                    color3f inputs:value = (0.26, 0.16, 0.09)
+                    color3f outputs:out
+                }
+
+                def Shader "LimestoneColor"
+                {
+                    uniform token info:id = "ND_mix_color3"
+                    color3f inputs:bg.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/OchreDark.outputs:out>
+                    color3f inputs:fg.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/OchreLight.outputs:out>
+                    float inputs:mix.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/NoiseClamp.outputs:out>
+                    color3f outputs:out
+                }
+
+                def Shader "LimestoneRough"
+                {
+                    uniform token info:id = "ND_mix_float"
+                    float inputs:bg = 0.79
+                    float inputs:fg = 0.92
+                    float inputs:mix.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone/NoiseClamp.outputs:out>
+                    float outputs:out
+                }
+            }
+
+            def Shader "surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone.outputs:base_color>
+                float inputs:specular = 0.28
+                float inputs:specular_roughness.connect = </World/Looks/tatooine_ochre_limestone_v007/ng_limestone.outputs:roughness>
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.36, 0.23, 0.13)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.86
+                token outputs:out
+            }
+        }
+    }
+
+    over "Landmarks"
+    {
+        over "LarsHomestead"
+        {
+            over "Dome"
+            {
+                custom double3 xformOp:translate = (-22.650578319281, -0.52, 3.993908086339)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+    }
+
+    over "AAADistrictCast"
+    {
+        over "MosEspa"
+        {
+            over "anakin_courtyard"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "c3po_courtyard"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+            }
+
+            over "protocoldroid_espa"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "r2d2_courtyard"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "gonk_espa"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "r5d4_espa"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "eopie_market"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "townsfolk_neighbor_b"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "townsfolk_neighbor_c"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "JabbaPalace"
+        {
+            over "gamorrean_gate_w"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "gamorrean_gate_e"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "jabba_dais_preview"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            }
+
+            over "bantha_approach"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "jawa_trader"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "ronto_pack"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "LarsHomestead"
+        {
+            over "obiwan_rim"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "luke_farmboy_nedo"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+            }
+
+            over "lars_farmer"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "jawa_sale_01"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "jawa_sale_02"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "r2d2_lineup"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "r5d4_lineup"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "gonk_lineup"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "c3po_lineup"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+            }
+
+            over "eopie_yard"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "KenobiHermitage"
+        {
+            over "obiwan_bench"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+
+            over "eopie_tether"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+            }
+
+            over "r2d2_visitor"
+            {
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+            }
+        }
+    }
+
+    over "MosEisley"
+    {
+        over "AAACast"
+        {
+            over "market_haggle_right"
+            {
+                over "vendor_b"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "customer_farmer"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "customer_c"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "rebelpilot_offduty"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+                }
+            }
+
+            over "jawa_scrap_midleft"
+            {
+                over "jawa_01"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "jawa_02"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "r2d2_sale"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "r5d4_sale"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+                }
+
+                over "gonk_street"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+                }
+
+                over "protocoldroid_street"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+                }
+            }
+
+            over "imperial_patrol_midground"
+            {
+                over "sandtrooper_squadleader"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:scale:canonScale", "xformOp:rotateXYZ"]
+                }
+
+                over "sandtrooper_wing"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "dewback_mount"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "bantha_pack"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "ig11_watcher"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+                }
+            }
+
+            over "cantina_foreground_passersby"
+            {
+                over "townsfolk_a_fixed"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "obiwan_walker"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "passerby_c"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+
+                over "ithorian_patron"
+                {
+                    custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
+                }
+            }
+        }
+    }
+}
+
+over "HomesteadAnchorheadToscheDistrict"
+{
+    over "LarsMoistureFarm"
+    {
+        over "GarageAndUtilityYard"
+        {
+            over "luke_speeder_x34"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "lars_skyhopper"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "shmi_graves_hero"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "lars_eopie"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "JawaDroidSaleHalt"
+        {
+            over "jawa_crawler_halt"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "r2d2_lineup"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "r5d4_lineup"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "c3po_lineup"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "lars_sunken_courtyard_bucket"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "lars_entry_igloo_bucket"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom double3 xformOp:translate = (9.6, -0.32, 9.8)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "CourtyardRimBerm"
+        {
+            over "berm_stone_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_09" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "berm_stone_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+        }
+    }
+
+    over "ToscheStation"
+    {
+        over "pylon_nw"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "pylon_ne"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "pylon_sw"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "pylon_se"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "speeder_01"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "speeder_03"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "speeder_05"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "tosche_skyhopper"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "tosche_mouse_droid"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+
+    over "AnchorheadDistrict"
+    {
+        over "house_01"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "house_02"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "house_03"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "house_04"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "house_05"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "house_06"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "house_07"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "house_08"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "house_09"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "house_10"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+
+    over "BestineDistrict"
+    {
+        over "capitol_dome"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "capitol_tower_w"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "capitol_tower_e"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "plaza_arch_n"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "plaza_arch_s"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "civic_house_w1"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "civic_house_w2"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "civic_house_e1"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "civic_house_e2"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "imperial_lambda_shuttle_bucket"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+
+    over "MosTaike_Outpost"
+    {
+        over "taike_crawler_halt"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+
+    over "MosEntha_TradingTown"
+    {
+        over "entha_house_02"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+}
+
+over "MosEspaDistrict"
+{
+    over "EspaMarketAndWatto"
+    {
+        over "CivicMarketQuarter"
+        {
+            over "dome_nw_01"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "dome_ne_01"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "dome_sw_01"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "dome_se_01"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "WattoJunkshopYard"
+        {
+            over "r2d2_visitor"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "bucket_market_arch_gate"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "bucket_espa_watchtower"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+
+    over "SlaveQuarters_AnakinHome"
+    {
+        over "neighbor_ghorfa_w"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "neighbor_ghorfa_e"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "neighbor_ghorfa_s"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "anakin_tpm_hero"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "anakin_podracer_hero"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom double3 xformOp:translate = (0, 0.05, -25)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+        }
+
+        over "c3po_courtyard"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "swoop_parked_sq"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "courtyard_tarp" (
+            active = false
+        )
+        {
+        }
+    }
+
+    over "GrandArenaApproach"
+    {
+        over "arena_banner_gantry_hero"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "boonta_podracer_grid"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "arena_swoop_pit"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "arena_ronto_vendor"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+
+        over "arena_eopie_vendor"
+        {
+            custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+            custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+        }
+    }
+}
+
+over "JabbaCarkoonDistrict"
+{
+    over "JabbaPalaceApproach"
+    {
+        over "CliffBastionRockPlinth"
+        {
+            over "bastion_rock_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "bastion_rock_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_rock_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_09" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "bastion_talus_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+        }
+
+        over "TerracedCanyonApproach"
+        {
+            over "approach_rock_w_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_w_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_w_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_w_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_w_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale", "xformOp:rotateXYZ"]
+            }
+
+            over "gate_skiff_pad"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "jabba_cliff_plinth_hero"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom double3 xformOp:translate = (0, -2.2, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+            }
+
+            over "r2d2_gate_arrival"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "c3po_gate_arrival"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "mouse_droid_gate"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "eopie_gate_post"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "approach_rock_e_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_e_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_e_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_e_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_w_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_w_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_w_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+
+            over "approach_rock_w_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding = </World/Looks/tatooine_ochre_limestone_v007> (
+                    bindMaterialAs = "strongerThanDescendants"
+                )
+            }
+        }
+    }
+
+    over "GreatPitOfCarkoon"
+    {
+        over "ConcentricMawAndRimDressing"
+        {
+            over "carkoon_rib_beak_hero"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+
+        over "BargeAndSkiffStaging"
+        {
+            over "khetanna_sail_barge"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "prisoner_skiff_01"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "guard_skiff_02"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+
+            over "jabba_barge_deck"
+            {
+                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:rotateXYZ"]
+            }
+        }
+    }
+}
+

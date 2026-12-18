@@ -1,0 +1,130 @@
+{
+  "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-atmo-dusk-v001\\karma_beauty_v007_scene_dressing.usda",
+  "bytes": 150075,
+  "sha256": "ceb2f88d7c441419e7e596ea7b61f5a48f74e5a7a7cc0a086ebf8f9974b57fb9",
+  "resolvedAssetCount": 78,
+  "unresolvedAssetPaths": [],
+  "mtlxIdsVerified": [
+    "ND_clamp_float",
+    "ND_constant_color3",
+    "ND_fractal3d_float",
+    "ND_geompropvalue_vector2",
+    "ND_image_color3",
+    "ND_image_float",
+    "ND_image_vector3",
+    "ND_mix_color3",
+    "ND_mix_float",
+    "ND_mix_vector3",
+    "ND_multiply_float",
+    "ND_multiply_vector3FA",
+    "ND_normalmap_float",
+    "ND_position_vector3",
+    "ND_separate3_color3",
+    "ND_separate3_vector3",
+    "ND_smoothstep_float",
+    "ND_standard_surface_surfaceshader",
+    "ND_tiledimage_float",
+    "ND_tiledimage_vector3"
+  ],
+  "heroBBoxes": {
+    "/World/V007Dressing/JabbaHeroes/jabba_palace_gate_tt8l": {
+      "minY": 72.9,
+      "maxY": 86.9,
+      "sz": [
+        18.02,
+        14.0,
+        1.24
+      ]
+    },
+    "/World/V007Dressing/JabbaHeroes/khetanna_sailbarge_approach": {
+      "minY": 78.2,
+      "maxY": 89.58,
+      "sz": [
+        29.64,
+        11.38,
+        26.15
+      ]
+    },
+    "/World/V007Dressing/JabbaHeroes/skiff_escort_01": {
+      "minY": 75.0,
+      "maxY": 77.64,
+      "sz": [
+        8.45,
+        2.64,
+        9.52
+      ]
+    },
+    "/World/V007Dressing/JabbaHeroes/boba_fett_watch": {
+      "minY": 72.9,
+      "maxY": 75.12,
+      "sz": [
+        2.92,
+        2.22,
+        4.5
+      ]
+    },
+    "/World/V007Dressing/JabbaHeroes/bossk_guard": {
+      "minY": 72.9,
+      "maxY": 75.36,
+      "sz": [
+        2.5,
+        2.46,
+        5.06
+      ]
+    },
+    "/World/V007Dressing/JabbaHeroes/lando_skiff_disguise": {
+      "minY": 72.9,
+      "maxY": 75.25,
+      "sz": [
+        4.65,
+        2.34,
+        3.39
+      ]
+    },
+    "/World/V007Dressing/MosEspaHeroes/espahouse_scan_hero": {
+      "minY": -97.68,
+      "maxY": -89.84,
+      "sz": [
+        14.75,
+        7.84,
+        16.22
+      ]
+    },
+    "/World/V007Dressing/MosEspaHeroes/junkyardhouse_watto": {
+      "minY": -97.68,
+      "maxY": -79.61,
+      "sz": [
+        24.76,
+        18.07,
+        24.76
+      ]
+    },
+    "/World/V007Dressing/MosEspaHeroes/bazaar_dome_market": {
+      "minY": -97.68,
+      "maxY": -78.21,
+      "sz": [
+        37.81,
+        19.47,
+        40.88
+      ]
+    },
+    "/World/V007Dressing/MosEspaHeroes/auctionhouse_plaza": {
+      "minY": -97.68,
+      "maxY": -88.38,
+      "sz": [
+        20.87,
+        9.3,
+        36.7
+      ]
+    },
+    "/World/V007Dressing/MosEspaHeroes/arena_banner_gantry_69m": {
+      "minY": -97.68,
+      "maxY": -28.38,
+      "sz": [
+        275.04,
+        69.3,
+        172.07
+      ]
+    }
+  }
+}
