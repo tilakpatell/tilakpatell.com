@@ -2,12 +2,13 @@
 // stick: a turn is a few degrees a second and is built up to and wound down from, and full speed
 // is minutes away. Pure, no three.js; the scene steps it and hands the result to its own flight.
 //
-//   helmFor({ length, mass }) → { turnMax, turnAccel, speedMax, accel, decel, timeToFull, timeToTurn }
+//   helmFor({ length, mass, flown = false }) → { turnMax, turnAccel, speedMax, accel, decel, timeToFull, timeToTurn }
 //     length in metres, mass in tonnes (estimated from the length when not given: a hull's mass
 //     grows as its volume, MASS_PER_M3 of its length cubed). turnMax and turnAccel in radians a
 //     second and a second squared, speedMax in metres a second, accel and decel in metres a
 //     second squared, timeToFull the seconds from rest to full speed, timeToTurn the seconds to
-//     reach turnMax from a steady course.
+//     reach turnMax from a steady course. `flown`: a capital the player flies (FLOWN, below) turns and
+//     builds its turn faster than its true hull does.
 //   stepHelm(state, input, helm, dt, { engines = 1 }) → state
 //     state: { yawRate, pitchRate, speed } (radians a second, metres a second);
 //     input: { yaw, pitch } in −1 … 1 (the turn asked for, a share of turnMax) and throttle 0 … 1;
@@ -20,18 +21,27 @@
 const REF = { length: 1600, turnMax: (3 * Math.PI) / 180, timeToTurn: 8, speedMax: 220, timeToFull: 150 };
 export const MASS_PER_M3 = 1e-5; // tonnes a cubic metre of the length cubed (1,600 m: 41,000 t)
 
+// A capital the player flies (the Destroyer, the one ship of her hull) turns three times her true rate
+// and builds the turn three times as fast: the owner's ask on #3001 (comment 7819759367, 2026-12-17),
+// "in Star destroyer you can barely even move". `buildLeast`: the least seconds a flown turn takes to build.
+export const FLOWN = { turn: 3, build: 3, buildLeast: 2 };
+
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
-export function helmFor({ length, mass } = {}) {
+export function helmFor({ length, mass, flown = false } = {}) {
   const L = Math.max(100, Number(length) || REF.length);
   const m = Number(mass) > 0 ? Number(mass) : MASS_PER_M3 * L ** 3;
   const refMass = MASS_PER_M3 * REF.length ** 3;
   // a turn is slower the longer the hull (its moment of inertia grows as m·L² against a torque that
   // grows as the drives do, with the length): the turn rate falls as the square root of the length
-  const turnMax = clamp(REF.turnMax * Math.sqrt(REF.length / L), (1 * Math.PI) / 180, (12 * Math.PI) / 180);
+  let turnMax = clamp(REF.turnMax * Math.sqrt(REF.length / L), (1 * Math.PI) / 180, (12 * Math.PI) / 180);
   // and the heavier for its length, the longer it takes to build that turn and to gather way
   const heft = Math.sqrt(m / refMass) * Math.sqrt(REF.length / L) ** 3;
-  const timeToTurn = clamp(REF.timeToTurn * Math.sqrt(L / REF.length) * Math.sqrt(heft), 3, 30);
+  let timeToTurn = clamp(REF.timeToTurn * Math.sqrt(L / REF.length) * Math.sqrt(heft), 3, 30);
+  if (flown) {
+    turnMax = Math.min(turnMax * FLOWN.turn, (12 * Math.PI) / 180);
+    timeToTurn = Math.max(FLOWN.buildLeast, timeToTurn / FLOWN.build);
+  }
   const timeToFull = clamp(REF.timeToFull * Math.sqrt(heft), 60, 600);
   const speedMax = REF.speedMax * Math.min(1.6, Math.sqrt(REF.length / L) ** 0.5);
   return { turnMax, turnAccel: turnMax / timeToTurn, speedMax, accel: speedMax / timeToFull, decel: (speedMax / timeToFull) * 1.5, timeToFull, timeToTurn };
