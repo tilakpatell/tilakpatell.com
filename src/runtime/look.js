@@ -3,6 +3,7 @@
 // trackpad and a phone alike:
 //
 //   createLook({ host, win, onTurn(dx, dy), onButton(which, down), onLock(on),
+//                onLost() (the pointer lost unasked: the browser's Esc, below),
 //                sensitivity, drag, mode, active }) → { attach, detach,
 //                request, release, locked, refused, mode, set(mode), prompt }
 //
@@ -69,6 +70,90 @@ export function senseLook(win = typeof window !== 'undefined' ? window : null) {
   };
 }
 
+// The pointer lost without the page asking for it (2026-12-17, the way
+// through): in a browser the first Esc under pointer lock only lets the
+// pointer go and reaches no page code, so that loss is the press that opens
+// the menu. One tracker a document keeps who held the pointer and whether the
+// page asked for it back; every look, and any world that holds the pointer
+// by hand, hears an unasked loss through it.
+//
+//   lostUnasked({ was, locked, asked, hidden }) → the pointer held, now not, and the page didn't ask (and shows)
+//   letGo(doc) → the page lets the pointer go (a menu opening, a board): no loss to tell
+//   onLost(doc, fn(el)) → unsubscribe: fn hears each unasked loss, `el` what held it
+//   heldBack(doc) → what holds the pointer now, else what lost it unasked last (a menu gives it back to that)
+//   regain(el) → promise: asks for the pointer again (in a click or an Enter; a browser refuses it after Esc), never throws
+export const lostUnasked = ({ was = false, locked = false, asked = false, hidden = false } = {}) => Boolean(was) && !locked && !asked && !hidden;
+
+const trackers = new WeakMap(); // doc → { held, asked, lost, fns, change }: kept while anything watches
+
+function track(doc) {
+  if (!doc) return null;
+  let t = trackers.get(doc);
+  if (t) return t;
+  t = { held: doc.pointerLockElement ?? null, asked: false, lost: null, fns: new Set(), change: null };
+  const tr = t;
+  t.change = () => {
+    const now = doc.pointerLockElement ?? null;
+    if (now) {
+      tr.held = now;
+      tr.asked = false;
+      tr.lost = null;
+      return;
+    }
+    if (!tr.held) return;
+    const el = tr.held;
+    const unasked = lostUnasked({ was: true, locked: false, asked: tr.asked, hidden: Boolean(doc.hidden) });
+    tr.held = null;
+    tr.asked = false;
+    tr.lost = unasked ? el : null;
+    if (unasked) for (const fn of [...tr.fns]) fn(el);
+  };
+  trackers.set(doc, t);
+  doc.addEventListener?.('pointerlockchange', t.change);
+  return t;
+}
+
+export function letGo(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return;
+  // (with nothing held it changes nothing: what lost the pointer unasked is kept for the way back, a lock gained forgets it)
+  const t = trackers.get(doc);
+  if (doc.pointerLockElement) {
+    if (t) t.asked = true;
+    doc.exitPointerLock?.();
+  }
+}
+
+// (the first watcher puts the document's listener on, before its own, so it has read a change first; the last takes it off)
+export function onLost(doc, fn) {
+  const t = track(doc);
+  if (!t) return () => {};
+  t.fns.add(fn);
+  return () => {
+    t.fns.delete(fn);
+    if (t.fns.size || trackers.get(doc) !== t) return;
+    trackers.delete(doc);
+    doc.removeEventListener?.('pointerlockchange', t.change);
+  };
+}
+
+export function heldBack(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return null;
+  const el = doc.pointerLockElement ?? trackers.get(doc)?.lost ?? null;
+  return el && el.isConnected !== false ? el : null;
+}
+
+export function regain(el) {
+  if (!el?.requestPointerLock || el.isConnected === false) return Promise.resolve(false);
+  try {
+    return Promise.resolve(el.requestPointerLock()).then(
+      () => true,
+      () => false,
+    );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
 const clampSpike = (v) => Math.max(-SPIKE, Math.min(SPIKE, v || 0));
 
 export function createLook({
@@ -77,6 +162,7 @@ export function createLook({
   onTurn = () => {},
   onButton = () => {},
   onLock = () => {},
+  onLost: lost = () => {},
   sensitivity = { yaw: 0.0022, pitch: 0.0018 },
   drag: dragSense = { yaw: 0.0055, pitch: 0.0045 },
   mode: start = null,
@@ -91,6 +177,7 @@ export function createLook({
   let dragging = null; // { id, x, y, sx, sy, moved }
   let refused = false; // the browser said no: a still click is the left button, as in drag
   let attached = false;
+  let unLost = () => {};
 
   const isLocked = () => Boolean(doc && host && doc.pointerLockElement === host);
 
@@ -121,7 +208,7 @@ export function createLook({
   }
 
   function release() {
-    if (isLocked()) doc.exitPointerLock?.();
+    if (isLocked()) letGo(doc);
   }
 
   const change = () => {
@@ -221,6 +308,7 @@ export function createLook({
       host.addEventListener('pointerdown', down);
       win?.addEventListener('pointermove', move);
       win?.addEventListener('pointerup', up);
+      unLost = onLost(doc, (el) => el === host && lost()); // (first: the document's tracker reads a change before the look)
       doc?.addEventListener('pointerlockchange', change);
       doc?.addEventListener('pointerlockerror', error);
       locked = isLocked();
@@ -234,6 +322,7 @@ export function createLook({
       win?.removeEventListener('pointerup', up);
       doc?.removeEventListener('pointerlockchange', change);
       doc?.removeEventListener('pointerlockerror', error);
+      unLost();
       locked = false;
       dragging = null;
     },

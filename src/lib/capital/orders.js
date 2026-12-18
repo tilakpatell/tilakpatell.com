@@ -3,7 +3,8 @@
 // same `order`, so the two can never drive two different ships. Pure, no three.js; the scene steps
 // the ship once a frame and draws what it says.
 //
-//   createShip({ length, mass, batteries = layoutFor(length), fighters = 1 }) → ship
+//   createShip({ length, mass, batteries = layoutFor(length), fighters = 1, flown = false }) → ship
+//     (`flown`: the hull the player flies, whose helm is helm.js's flown one)
 //     { helm, motion: { yawRate, pitchRate, speed }, course: { yaw, pitch, throttle }, target,
 //       bay, batteries: { [id]: battery }, attacks (attacks.js's), active: { [attack]: ends },
 //       systems (systems.js's, a battery a system of its own), last: { type, by } | null }
@@ -45,10 +46,10 @@ export const STATION_OF = Object.freeze({ course: 'command', target: 'command', 
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, Number(x) || 0));
 
-export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
+export function createShip({ length, mass, batteries, fighters = 1, flown = false } = {}) {
   const guns = batteries ?? layoutFor(length);
   return {
-    helm: helmFor({ length, mass }),
+    helm: helmFor({ length, mass, flown }),
     motion: { yawRate: 0, pitchRate: 0, speed: 0 },
     course: { yaw: 0, pitch: 0, throttle: 0 },
     target: null,

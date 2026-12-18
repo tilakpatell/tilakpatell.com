@@ -59,7 +59,13 @@ export function mountTurrets(root, gun) {
   const span = new THREE.Box3().setFromObject(barrels);
   const mid = span.getCenter(new THREE.Vector3());
   const [cols, rows] = TURRET.barrels;
-  const mouth = Array.from({ length: cols * rows }, (_, i) => new THREE.Vector3(mid.x + ((i % cols) - (cols - 1) / 2) * ((span.max.x - span.min.x) / cols), mid.y + ((rows - 1) / 2 - Math.floor(i / cols)) * ((span.max.y - span.min.y) / rows), span.min.z));
+  // (where the file names its mouths, Muzzle_0 … Muzzle_7 under its Barrels (scripts/capital-house-metres.mjs), those;
+  // else the grid above, laid on the barrels' box)
+  gun.updateMatrixWorld(true);
+  const named = Array.from({ length: cols * rows }, (_, i) => barrels.getObjectByName(`Muzzle_${i}`));
+  const mouth = named.every(Boolean)
+    ? named.map((m) => m.getWorldPosition(new THREE.Vector3()))
+    : Array.from({ length: cols * rows }, (_, i) => new THREE.Vector3(mid.x + ((i % cols) - (cols - 1) / 2) * ((span.max.x - span.min.x) / cols), mid.y + ((rows - 1) / 2 - Math.floor(i / cols)) * ((span.max.y - span.min.y) / rows), span.min.z));
   let n = 0;
   for (const id of Object.keys(HARDPOINTS)) {
     const mount = turretAt(root, id);

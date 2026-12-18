@@ -20,6 +20,13 @@ describe('a kick', () => {
     expect(j.step(0)).toEqual({ yaw: expect.closeTo(0.3), pitch: expect.closeTo(0.4) });
   });
 
+  it('is drawn whole on the first step after it lands, whatever that step’s length, and falls from there', () => {
+    const k = createKick();
+    k.add(1, 0, 0.4);
+    expect(k.step(0.05).yaw).toBeCloseTo(0.4); // (a late frame does not eat the kick before it is seen)
+    expect(k.step(0.016).yaw).toBeCloseTo(0.4 * Math.exp(-0.016 / KICK_TAU));
+  });
+
   it('is back to rest in about 0.18 s, never swinging past it', () => {
     const k = createKick();
     k.add(-1, 0.5, 0.8);

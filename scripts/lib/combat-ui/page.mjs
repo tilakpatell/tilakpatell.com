@@ -8,13 +8,17 @@
 //              fights’ own) and tried first; a row says which root it hangs from. Roots only name rows: every element
 //              over the picture is read whatever its root, so a surface with roots of its own (a station’s, a world’s)
 //              counts the same way and passes its roots to name them.
-//     read()        → rows, one an element: every element in the page but the scene’s canvas and the boxes that
+//     read()        → rows, one an element (with role, hit, parent, borderRadius and borderStyle: hud-census.mjs): every element in the page but the scene’s canvas and the boxes that
 //                     hold it, whatever root it hangs from (each row says which: `root`, the nearest known HUD root,
 //                     else the nearest element with a class), svg as one row (its words with it)
 //     hold()        stops the page’s frames: requestAnimationFrame queues its callbacks until release(), so the
 //                     scene, the HUD’s writers and the sight drawn in the picture all stand still; the canvas keeps
 //                     its last frame (the dev server’s renderer keeps its drawing buffer under __tpKeepFrames)
-//     release()     lets the queued frames run
+//     release()     lets the queued frames run (holds nest: the frames run at the last release)
+//     step(ms, { each })  the held clock moved on by ms, a frame every `each` ms (1000/60), each frame run with its
+//                   time; performance.now() reads the held time, the HUD’s CSS animations are paused and moved with it,
+//                   so a strip of pictures at named times after a cause is the game’s own frames, never the wall’s.
+//                   Timers (setTimeout) still run on the wall’s time: a state that waits on one is not stepped
 //     plate()       hides every element but the canvas and the boxes that hold it, by one injected style; unplate()
 //                   takes it out
 //     sightMarks()  the marks the flight sight draws in the scene itself (runtime/hud/flight/sightLayer.js’s named
@@ -63,9 +67,21 @@ export function install(opts = {}) {
     for (let e = el; e && e !== document.documentElement; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
     return o;
   };
+  // the box a press reaches: a pad drawn as an absolute ::after past the element (index.css’s .hit-pad), else null
+  const hitOfEl = (el, r) => {
+    const a = getComputedStyle(el, '::after');
+    if (!a.content || a.content === 'none' || a.position !== 'absolute') return null;
+    const px = (v) => (v && v !== 'auto' ? parseFloat(v) || 0 : 0);
+    const [t, ri, b, l] = [a.top, a.right, a.bottom, a.left].map(px);
+    if (t >= 0 && ri >= 0 && b >= 0 && l >= 0) return null;
+    const x = Math.min(r.left, r.left + l);
+    const y = Math.min(r.top, r.top + t);
+    return { x, y, w: Math.max(r.right, r.right - ri) - x, h: Math.max(r.bottom, r.bottom - b) - y };
+  };
   const read = () => {
     const sceneSet = new Set(scenes());
     const rows = [];
+    const index = new Map(); // (an element’s row, for its children’s `parent`)
     for (const el of document.body.querySelectorAll('*')) {
       if (sceneSet.has(el) || holdsScene(el)) continue;
       if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue; // (an svg is one row)
@@ -81,10 +97,18 @@ export function install(opts = {}) {
       const bc = [s.borderTopColor, s.borderRightColor, s.borderBottomColor, s.borderLeftColor].find((c, i) => (parseFloat([s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth][i]) || 0) > 0) ?? s.borderTopColor;
       const anim = el
         .getAnimations()
-        .filter((a) => a.playState === 'running' && !(a.effect?.getComputedTiming?.().iterations === 1 && a.effect.getComputedTiming().progress === null))
+        .filter((a) => (a.playState === 'running' || paused.has(a)) && !(a.effect?.getComputedTiming?.().iterations === 1 && a.effect.getComputedTiming().progress === null))
         .map((a) => a.animationName ?? a.transitionProperty ?? 'animation');
+      let parent = null;
+      for (let p = el.parentElement; p && parent == null; p = p.parentElement) parent = index.get(p) ?? null;
+      index.set(el, rows.length);
       rows.push({
         tag,
+        role: el.getAttribute('role') ?? null,
+        hit: hitOfEl(el, r),
+        parent,
+        borderRadius: s.borderRadius,
+        borderStyle: s.borderTopStyle === s.borderRightStyle && s.borderTopStyle === s.borderBottomStyle && s.borderTopStyle === s.borderLeftStyle ? s.borderTopStyle : [s.borderTopStyle, s.borderRightStyle, s.borderBottomStyle, s.borderLeftStyle].join(' '),
         cls: cls.slice(0, 80),
         root: rootOf(el),
         box: { x: r.left, y: r.top, w: r.width, h: r.height },
@@ -110,21 +134,68 @@ export function install(opts = {}) {
     return rows;
   };
 
-  // the frames held: requestAnimationFrame’s callbacks queued until release()
+  // the frames held: requestAnimationFrame’s callbacks queued until release(). Holds nest (a strip holds across its
+  // pictures, and each picture’s own hold and release sit inside it), and while held the page’s clock is held too:
+  // performance.now() reads the held time, which only step() moves.
   const real = window.requestAnimationFrame.bind(window);
+  const perf = window.performance;
+  const realNow = perf.now.bind(perf);
+  let off = 0; // ms the page’s clock is ahead of the wall’s, after a step: kept, so its time never runs back
   let queue = null;
+  let depth = 0;
+  let vt = null; // the held time
+  const paused = new Set(); // the CSS animations step() paused, to move them with the clock
+  perf.now = () => (vt ?? realNow() + off);
   window.requestAnimationFrame = (cb) => {
-    if (!queue) return real(cb);
+    if (!queue) return real((ts) => cb(ts + off));
     queue.push(cb);
     return -queue.length;
   };
   const hold = () => {
+    depth++;
     queue ??= [];
+    vt ??= realNow() + off;
   };
   const release = () => {
+    depth = Math.max(0, depth - 1);
+    if (depth) return;
+    off = Math.max(off, vt - realNow());
+    vt = null;
+    for (const a of paused) if (a.playState === 'paused') a.play();
+    paused.clear();
     const q = queue ?? [];
     queue = null;
-    for (const cb of q) real(cb);
+    for (const cb of q) real((ts) => cb(ts + off));
+  };
+  // the clock moved on by `ms`, a frame every `each` ms (the last one shorter), each frame the callbacks queued before
+  // it, run with its time; the page’s CSS animations paused and moved with it. Holds first if not held, and stays held
+  // (a strip releases once at its end). → { frames, t }: the frames run and the held time.
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const step = async (ms, { each = 1000 / 60 } = {}) => {
+    if (!depth) hold();
+    let left = ms;
+    let frames = 0;
+    while (left > 1e-6) {
+      const d = Math.min(each, left);
+      left -= d;
+      vt += d;
+      // (a map that draws on demand is asked for its frame, as frames() asks: it queues the runtime’s callback)
+      window.__universe?.().frames?.(1);
+      const q = queue;
+      queue = [];
+      for (const cb of q) cb(vt);
+      frames++;
+      await tick();
+      // (only those on the document's clock: a scroll-driven one has no time to move)
+      for (const a of document.getAnimations()) {
+        if (a.playState === 'running' && a.timeline === document.timeline) {
+          a.pause();
+          paused.add(a);
+        }
+      }
+      for (const a of paused) if (a.playState === 'paused') a.currentTime = (Number(a.currentTime) || 0) + d;
+    }
+    return { frames, t: vt };
   };
 
   const STYLE = 'cu-plate';
@@ -154,5 +225,5 @@ export function install(opts = {}) {
     });
     return on;
   };
-  window.__cu = { read, hold, release, plate, unplate, drawn, sightMarks, roots: ROOTS };
+  window.__cu = { read, hold, release, step, plate, unplate, drawn, sightMarks, roots: ROOTS, held: () => depth };
 }

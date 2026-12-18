@@ -58,10 +58,17 @@ export const CADENCE = {
   _source: 'the every-chip-plays design (2026-10-13): 60 where the chip holds it, an even 30 where it cannot',
 };
 
+// (sorted in a scratch array with one comparator: this runs twice on every
+// drawn frame of every world, and a slice and a fresh comparator each time
+// were garbage on the runtime's path, as dynres.js found for its own)
+const ascending = (a, b) => a - b;
+const scratch = [];
 const median = (xs) => {
-  const s = xs.slice().sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  scratch.length = 0;
+  for (let i = 0; i < xs.length; i++) scratch.push(xs[i]);
+  scratch.sort(ascending);
+  const m = scratch.length >> 1;
+  return scratch.length % 2 ? scratch[m] : (scratch[m - 1] + scratch[m]) / 2;
 };
 
 // the cadences a beat can step through: every beat, an even 60, an even 30
@@ -78,6 +85,8 @@ export function createCadence({ fps = null, budgetMs = CADENCE.budgetMs, slowMs 
   let climbSince = null; // and for a higher one
   let climbedAt = null; // the last climb
   let backoff = 1; // the climb's wait multiplied, after each climb that failed
+  let stepsFor = NaN; // the beat the ladder below was made for
+  let steps = [];
   const ints = []; // the drawn frames' intervals
   const works = []; // and their work, the longer of the main thread's and the chip's
   const push = (xs, x) => {
@@ -97,7 +106,11 @@ export function createCadence({ fps = null, budgetMs = CADENCE.budgetMs, slowMs 
       return every;
     },
     frame(now, { interval = 0, cpuMs = 0, gpuMs = null, floored = false, beatMs = budgetMs } = {}) {
-      const steps = ladder(beatMs);
+      // (the ladder made again only when the display's beat moves)
+      if (beatMs !== stepsFor) {
+        stepsFor = beatMs;
+        steps = ladder(beatMs);
+      }
       if (pinned) {
         // (a pinned 60 is every beat: 60 at the least, and a 120 or 144 Hz
         // screen's own rate where the chip keeps up, the owner's word that
@@ -114,7 +127,13 @@ export function createCadence({ fps = null, budgetMs = CADENCE.budgetMs, slowMs 
       const full = (xs) => xs.length >= window / 2;
       const beat = beatMs > 0 ? beatMs : budgetMs;
       const lower = steps.find((x) => x > every) ?? null;
-      const higher = [...steps].reverse().find((x) => x < every) ?? null;
+      let higher = null;
+      for (let i = steps.length - 1; i >= 0; i--) {
+        if (steps[i] < every) {
+          higher = steps[i];
+          break;
+        }
+      }
       // (a frame the chip draws slowly is the resolution's to fix first; one
       // with no clock to say is the pace's, until it has floored)
       const gpuBound = gpuMs == null || gpuMs >= cpuMs;

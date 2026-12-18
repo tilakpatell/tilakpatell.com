@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIGHTS, actionOf, actionsOf } from './actions';
+import { FIGHTS, PLACES, actionOf, actionsOf } from './actions';
 import { STORE_VERSION, defaults, bindingsOf, clash, rebind, reset, writeStore, readStore } from './remap';
 
 // a small seeded generator, so a property runs the same each time (no new dependency for it)
@@ -78,21 +78,31 @@ describe('a clash', () => {
     expect(clash(bindingsOf('flight', changes), 'flight')).toContainEqual({ hand: 'pad', input: 'rt', actions: ['fire', 'weapon'] });
   });
 
-  it('is found across the maps when one of the two is on both', () => {
-    // (two actions share a key only where their maps differ: the scan is the universe map’s, the gate home on both)
-    const scan = actionOf('flight', 'scan');
-    expect(scan.maps).toEqual(['universe']);
-    const changes = rebind({}, 'flight', 'scan', 'keys', ['KeyU']);
-    // the gate home is on both maps, so U for the scan clashes with it
-    expect(clash(bindingsOf('flight', changes), 'flight').map((c) => c.actions)).toContainEqual(['scan', 'home']);
+  it('tells a chord from its button alone', () => {
+    // (the crew’s power is B, the big one LB with B: no clash)
+    expect(clash(defaults('flight'), 'flight').map((c) => c.input)).not.toContain('b');
+    const b = bindingsOf('flight', rebind({}, 'flight', 'weapon', 'pad', ['b']));
+    expect(clash(b, 'flight')).toContainEqual({ hand: 'pad', input: 'b', actions: ['weapon', 'power'] });
   });
 
-  it('in the defaults is the one the evidence lists, and no other', () => {
-    for (const f of FIGHTS) {
-      const found = clash(defaults(f), f);
-      if (f === 'flight') expect(found).toEqual([{ hand: 'pad', input: 'down', actions: ['scan', 'home'] }]);
-      else expect(found, f).toEqual([]);
-    }
+  it('is found across the maps when one of the two is on both', () => {
+    // (two actions share a key only where their maps differ: the scan is the universe map’s, the jump on both)
+    expect(actionOf('flight', 'scan').maps).toEqual(['universe']);
+    const changes = rebind({}, 'flight', 'scan', 'keys', ['KeyJ']);
+    expect(clash(bindingsOf('flight', changes), 'flight').map((c) => c.actions)).toContainEqual(['jump', 'scan']);
+  });
+
+  it('tells a tap from a hold of the same input, and play from the screen of a loss', () => {
+    // (the pad’s ↓: the scan on a tap, the gate home held; Space: the boost in play, to fly again on a loss)
+    const found = clash(defaults('flight'), 'flight').map((c) => c.input);
+    expect(found).not.toContain('down');
+    expect(found).not.toContain('Space');
+    const held = bindingsOf('flight', rebind({}, 'flight', 'weapon', 'pad', ['down']));
+    expect(clash(held, 'flight').map((c) => c.actions)).toContainEqual(['weapon', 'scan']);
+  });
+
+  it('is none in any place’s defaults', () => {
+    for (const p of PLACES) expect(clash(defaults(p), p), p).toEqual([]);
   });
 });
 

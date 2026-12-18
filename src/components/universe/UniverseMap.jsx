@@ -10,7 +10,7 @@ import { UNIVERSES, byId } from './universes';
 import { useNavigate } from 'react-router-dom';
 import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
-import FootHint from './FootHint';
+import FootHint, { HINT_MS } from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const ShipLift = lazy(() => import('./aboard/ShipLift'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
@@ -43,7 +43,7 @@ import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
-import { CARGO, HOME_WORDS, WAY_HOME } from './words';
+import { CARGO, HOME_WORDS, STATION_ACTS, WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -332,9 +332,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // the keys on foot, for a while after stepping out
   useEffect(() => {
     if (!footHint) return undefined;
-    const t = setTimeout(() => setFootHint(false), 16000);
+    const t = setTimeout(() => setFootHint(false), inStation ? HINT_MS.station : HINT_MS.elsewhere);
     return () => clearTimeout(t);
-  }, [footHint]);
+  }, [footHint, inStation]);
 
   // what the page needs from the map: whether it's drawing, the dive in,
   // Escape and the whole map while flying, and a Rick portal's far side
@@ -402,6 +402,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     view: onFoot ? () => view.current?.swap?.() : () => view.current?.seat?.(),
     viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),
+    autoFire: onFoot ? null : () => view.current?.autoFire?.(), // (the Auto button, beside Fire: N's)
   };
   let jump = null;
   if (!onFoot && hopping) {
@@ -591,11 +592,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </Suspense>
               )}
               {homeIn && inStation && !homeCard && !homeHeld && !homeIn.stepping && (
-                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" onClick={() => view.current?.homePage?.()}>
-                  <span className="universe-wayin-label">{HOME_WORDS.open(byId(homeIn.id)?.label ?? '')}</span>
+                // (one act, one name, its key first: “R Open the page”, as it is wherever it is offered; the station is
+                // where you stand, so not named again: the journey's J2 and J10, 7800143205 on #3001)
+                <button type="button" className="universe-wayin home-wayin" style={{ '--look': homeIn.colour }} aria-keyshortcuts="R" aria-label={HOME_WORDS.open(byId(homeIn.id)?.label ?? '')} onClick={() => view.current?.homePage?.()}>
                   <kbd className="hud-cap map-key universe-wayin-key" aria-hidden="true">
                     R
                   </kbd>
+                  <span className="universe-wayin-label">{STATION_ACTS.page}</span>
                 </button>
               )}
               {homeIn && inStation && (

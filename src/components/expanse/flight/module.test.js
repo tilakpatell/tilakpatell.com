@@ -1043,3 +1043,28 @@ describe('a hosted planet', () => {
     world.dispose();
   });
 });
+
+describe('an addition to a place that was already built', () => {
+  it('moves nothing that stood there: every authored part keeps its spot and its turn with the added parts in', () => {
+    // (the owner's towns are his: a part marked `added`, lib/land/flight/planetTables.js, goes in among what stood)
+    let checked = 0;
+    for (const id of ['tatooine']) {
+      const spec = planetSpecOf(id);
+      for (const l of spec.landmarks) {
+        const added = l.parts.filter((p) => p.added);
+        if (!added.length) continue;
+        const poi = spec.pois.find((p) => p.id === l.at);
+        const was = l.parts.filter((p) => !p.added);
+        const rng = () => seeded(spec.seed ^ (l.id.length * 7919));
+        const key = (s) => `${s.part.url}|${s.x.toFixed(2)}|${s.z.toFixed(2)}|${s.yaw.toFixed(4)}`;
+        const before = settle(poi, was, rng()).map(key);
+        const after = settle(poi, l.parts, rng());
+        expect(after.filter((s) => !s.part.added).map(key)).toEqual(before);
+        // (and every added copy found a place)
+        expect(after.filter((s) => s.part.added)).toHaveLength(added.reduce((n, p) => n + p.count, 0));
+        checked += before.length;
+      }
+    }
+    expect(checked).toBe(98);
+  });
+});

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { letGo } from '../../../runtime/look';
 import { farText } from './finds';
 
 // The list of things to do on a world's ground and, under it, free roam's
@@ -29,7 +30,7 @@ export default function JobBoard({ world, quests = [], jobs = [], at = null, on 
     const at = opened.current;
     const was = document.activeElement;
     const locked = document.pointerLockElement ?? null;
-    document.exitPointerLock?.();
+    letGo(document); // (asked: no menu opens for it, runtime/look.js)
     const el = box.current;
     if (at === 'jobs' && el && head.current) el.scrollTop = head.current.offsetTop - el.firstElementChild.offsetHeight - 8;
     const first = (at === 'jobs' ? el?.querySelector('li[data-job] button:not(:disabled)') : null) ?? el?.querySelector('li button:not(:disabled)') ?? el?.querySelector('.surface-list-close');

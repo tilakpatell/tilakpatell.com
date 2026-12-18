@@ -124,6 +124,19 @@ const DOME = k('GeodesicDome');
 const TOWER = k('Building_L');
 const BASE = k('Base_Large');
 const STRUT = k('MetalSupport');
+// a model of the site's own by its file (public/models/c137/rm/<name>.glb), its longest side `metres`
+const glb = (name, at, yaw, metres, dir = 'models/c137/rm') => ({ kind: 'rock', url: `/${dir}/${name}.glb`, metres, at, yaw, scale: 1 });
+// (the quiver trees the map's Gazorpazorp landing scatters: games/models/quiver-tree.glb, 5.3 m)
+// (Gazorpazorp's boulder: a 4K scan, its scanned ground cut away, bedded a tenth of its height into the ground:
+// models/rm-astra/boulder-red.glb)
+const redStone = (at, yaw, metres) => ({ ...glb('boulder-red', at, yaw, metres, 'models/rm-astra'), y: -0.12 * metres * 0.55 });
+const stones = (n, r, metres, phase = 0) => ring('rock', n, r, 1, phase).map((t, i) => redStone(t.at, t.yaw, metres * (0.85 + (i % 3) * 0.15)));
+// (the spiky rosettes of atlas entry 20, knee to waist high: PlantCatalog's beaked yucca, models/rm-astra/rosette.glb)
+const rosettes = (n, r, phase) => ring('rock', n, r, 1, phase).map((t, i) => glb('rosette', [t.at[0] + ((i * 7) % 5) - 2, t.at[1] + ((i * 3) % 5) - 2], t.yaw * 3, 1.1 + (i % 3) * 0.3, 'models/rm-astra'));
+// (two buttes off the plain: GoochFauxRock's drone scan of a sandstone mesa in Utah, CC BY, its scanned ground cut away,
+// bedded a few metres into the ground: models/rm-astra/mesa.glb; `metres` is its width, about 0.7 of it its height)
+const mesa = (at, yaw, metres) => ({ ...glb('mesa', at, yaw, metres, 'models/rm-astra'), y: -0.03 * metres });
+const quivers = (n, r, phase) => ring('rock', n, r, 1, phase).map((t, i) => glb('quiver-tree', t.at, t.yaw, 4.6 + (i % 3) * 0.7, 'games/models'));
 
 // a town of houses round a square, its trees beyond
 const town = (house, n, r, tree = TREE, scale = 3) => [one('lamp'), ...ring(house, n, r, scale, 0.3), ...ring(tree, n, r * 1.6, 1.4)];
@@ -145,7 +158,13 @@ export const LANDMARKS = {
     temple: [one('lothtemple'), one('stonehead', [30, 10], 2.4), one('ruins', [-28, 16], 0.7)],
     depot: [one('commandpost'), ...ring('impcrate', 8, 60, 1, 0.2), ...ring('empirecrate', 6, 100, 1), ...ring('lamp', 6, 140)],
   },
-  gazorpazorp: { gate: [one(BASE, [0, 0], 0, 4), ...ring(STRUT, 6, 40, 4), ...ring('lamp', 4, 60)], arena: [one('arena'), ...ring('lamp', 6, 90)] },
+  // (the women's gate is the owner's model, as the map's landing stands it, retextured as real stone (models/rm-astra/:
+  // scripts/meshy-rm-worlds.mjs), with a Gazorpian ship parked on the flat
+  // outside; the men's pit a ring of the walkable site's boulders; quiver trees as the landing scatters them)
+  gazorpazorp: {
+    gate: [mesa([100, -96], 0.7, 84), glb('gazorpgate', [0, 0], 0, 16, 'models/rm-astra'), glb('gazorp-ship', [-46, -38], 2.4, 22, 'models/rm-astra'), ...stones(5, 70, 9.5, 0.4), ...stones(4, 48, 4.6, 1.1), ...rosettes(9, 34, 0.15), ...rosettes(7, 62, 0.5), ...quivers(6, 95, 0.2)],
+    arena: [mesa([-92, 88], 2.6, 72), ...stones(10, 16, 4.2), redStone([-26, -8], 0.9, 9.5), ...rosettes(8, 30, 0.3), ...quivers(5, 60, 0.5)],
+  },
   squanch: { venue: [one(TOWER, [0, 0], 0, 5), ...ring(k('House_Cylinder'), 5, 60, 3), ...ring('lamp', 6, 35), one('stall', [20, -20])] },
   birdworld: { nest: [...ring(k('GiantPine_4', 'naturemega'), 7, 45, 2), ...ring('log', 6, 18, 2), one('fire')] },
   gearworld: { monument: [one('statue', [0, 0], 0, 3), ...ring(STRUT, 8, 50, 5), ...ring(k('Roof_Antenna'), 4, 80, 4)] },
