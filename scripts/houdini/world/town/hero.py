@@ -2,6 +2,8 @@
 
     python -I hero.py maps      measure each texture set over its scaled mesh, rebuild it to 4K (models/_bucket/tools)
     hython hero.py usd          one USD a model, scaled to its sourced size, meta.json, credit.json, then current.json
+                                (the plastered ones toned to the film's plaster: TONE, add_tone)
+    hython hero.py place        town/hero.usda: the models set in the town, the plainer houses they stand for off
 
 Decode first: node M/models/_bucket/tools/decode.mjs M/models/_bucket/raw M/models/_bucket/work/dec M/town/work/hero/list.txt
 
@@ -37,6 +39,46 @@ SIZES = {
     'courtyard': (1.0, 'homestead', 'the Lars homestead pit 22 m across, 7 m deep (not the town)'),
 }
 
+# the plastered models' colour held to the plaster measured on the film's Ajim house (recipe 'plaster'), as the houses'
+# scans are (house_look.scan_gain): their own maps run ochre (r/b 2.6 to 3.3 against the walls' 1.4) and darker, so
+# towers, domes and arches read as gold among the houses (town aerial, 18 Dec). 'wall' or 'old' (the domes' older coat).
+TONE = {'dockingbay': 'wall', 'eisleytower': 'wall', 'eisleyarch': 'wall', 'espahouse': 'wall', 'eisleydome': 'old'}
+RECIPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'town.json')
+
+
+def add_tone(st, looks, folder, kind):
+    """A multiply between each material's albedo and its surface that takes the map's mean linear colour to the recipe's
+    plaster chroma and luminance; the preview surface gets the same gain as its texture's scale. Returns the gains."""
+    import numpy as np
+    from PIL import Image
+    from pxr import Gf, Sdf, UsdShade
+    F = Sdf.ValueTypeNames
+    rec = json.load(open(RECIPE, encoding='utf-8'))['plaster']
+    rg, bg = rec[f'{kind}_chroma']
+    G = rec[f'{kind}_lum'] / (0.2126 * rg + 0.7152 + 0.0722 * bg)
+    target = np.array([rg * G, G, bg * G])
+    gains = {}
+    for m in st.GetPrimAtPath(looks).GetChildren():
+        alb, surf = UsdShade.Shader(m.GetChild('albedo')), UsdShade.Shader(m.GetChild('mtlx_surface'))
+        if not alb or not surf:
+            continue
+        im = Image.open(os.path.join(folder, alb.GetInput('file').Get().path)).convert('RGB')
+        im.thumbnail((512, 512))
+        a = np.asarray(im, np.float32) / 255
+        mean = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4).reshape(-1, 3).mean(0)
+        g = [float(x) for x in target / np.maximum(mean, 1e-4)]
+        t = UsdShade.Shader.Define(st, m.GetPath().AppendChild('tone'))
+        t.CreateIdAttr('ND_multiply_color3')
+        t.CreateInput('in1', F.Color3f).ConnectToSource(alb.ConnectableAPI(), 'out')
+        t.CreateInput('in2', F.Color3f).Set(Gf.Vec3f(*g))
+        t.CreateOutput('out', F.Color3f)
+        surf.GetInput('base_color').ConnectToSource(t.ConnectableAPI(), 'out')
+        pv = UsdShade.Shader(m.GetChild('pv_albedo'))
+        if pv:
+            pv.CreateInput('scale', F.Float4).Set(Gf.Vec4f(*g, 1.0))
+        gains[m.GetName()] = dict(kind=kind, mean=[round(float(x), 3) for x in mean], gain=[round(x, 3) for x in g])
+    return gains
+
 
 def glb(n):
     return f'{DEC}/{n}.ultra.glb'
@@ -47,7 +89,14 @@ def next_version():
     vs = sorted(d for d in os.listdir(OUT) if d.startswith('v') and d[1:].isdigit())
     if vs and not os.path.exists(f'{OUT}/{vs[-1]}/meta.json'):
         return vs[-1]
-    return 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    v = 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    if vs:      # a new version starts with the last one's maps, hard-linked (no copy)
+        src, dst = f'{OUT}/{vs[-1]}/textures', f'{OUT}/{v}/textures'
+        os.makedirs(dst, exist_ok=True)
+        for f in os.listdir(src) if os.path.isdir(src) else ():
+            if not os.path.exists(f'{dst}/{f}'):
+                os.link(f'{src}/{f}', f'{dst}/{f}')
+    return v
 
 
 def do_maps():
@@ -131,8 +180,9 @@ def do_usd():
                 UsdShade.MaterialBindingAPI.Apply(me.GetPrim()).Bind(M)
             else:
                 unmat += 1
+        tone = add_tone(st, rootp + '/Looks', out, TONE[n]) if n in TONE else {}
         st.GetRootLayer().Save()
-        rows[n] = dict(role=role, usd=f'{n}.usd', scale=round(s, 4), true_size=why,
+        rows[n] = dict(role=role, usd=f'{n}.usd', scale=round(s, 4), true_size=why, tone=tone,
                        bounds_min_max_m=[[round(float(x), 3) for x in lo], [round(float(x), 3) for x in hi]],
                        size_m=[round(float(x), 3) for x in hi - lo], triangles=int(tris), unbound_meshes=unmat,
                        bucket=f'models/tatooine/{n}.ultra.glb')
