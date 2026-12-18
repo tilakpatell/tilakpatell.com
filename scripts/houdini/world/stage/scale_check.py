@@ -38,8 +38,8 @@ def norm(name):
 def measured(meta):
     """(height, longest) in metres from a model's meta.json, or None."""
     num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-    h = meta.get('heightM') if num(meta.get('heightM')) else (meta.get('height') if num(meta.get('height')) else None)
-    b = meta.get('bounds') or meta.get('boundsM') or meta.get('size')
+    h = next((meta[k] for k in ('heightM', 'height_m', 'height') if num(meta.get(k))), None)
+    b = meta.get('bounds') or meta.get('boundsM') or meta.get('bounds_m') or meta.get('size')
     if isinstance(b, dict):
         if 'min' in b and 'max' in b:
             b = [abs(x - y) for x, y in zip(b['max'], b['min'])]
