@@ -330,6 +330,61 @@ def front_scale(dirs, rc, recipe, salt):
     return np.exp(F["spread"] * np.clip(f.reshape(dirs.shape[:-1]) / F["fbmP95"], -1.0, 1.0))
 
 
+def drift_scale(inside, X, Z, toward_deg, rdp, Wd, seed, reach_m):
+    """The sand's own say in where a fade out of the region ends (areas.fromRegion.wind): a factor on the fade's
+    distance scale (carry reads dist x scale; under 1 the fade runs farther) on the region grid (inside: the region's
+    cells; X, Z: chart metres east and north; toward_deg, rdp: the sand-moving wind's bearing and RDP/DP, dunes'
+    Fryberger numbers). Each cell looks along its own drift up to reach_m: shadow, the most of the region (its mask
+    blurred over edgeM) met upwind, and bank, the most met downwind. lee = rdp x (shadow - bank): +1 downwind of the
+    region (the erg's upwind margin behind bare ground: sand comes in as streamers and small dunes and builds over a
+    fetch of tens of km, so the region's own ground runs on e^leeK farther), -1 upwind of it (the erg banked against
+    the region, its margin close), 0 beside it, the shadow's sides lying along the wind. Where lee > 0 the scale is
+    broken by noise stretched along the mean drift (alongM by acrossM): streamers and bare lanes along the wind, not
+    a front parallel to the region's side. Clipped to [1/maxStretch, maxStretch]; 1 inside. A function of the
+    region grid only, so the same for every window. Returns (scale, lee)."""
+    G = float(X[0, 1] - X[0, 0])
+    soft = ndimage.gaussian_filter(inside.astype(np.float64), Wd["edgeM"] / G, mode="constant")
+    b = np.radians(toward_deg)
+    sx, sz = np.sin(b) / G, np.cos(b) / G            # cells per metre along the drift, east and north
+    H, W = inside.shape
+    rr, cc = np.mgrid[0:H, 0:W].astype(np.float64)
+    shadow, bank = np.zeros((H, W)), np.zeros((H, W))
+    step = max(G, Wd["edgeM"] / 2)
+    for s in np.arange(step, reach_m + step / 2, step):
+        up = ndimage.map_coordinates(soft, [rr - s * sz, cc - s * sx], order=1, mode="constant")
+        dn = ndimage.map_coordinates(soft, [rr + s * sz, cc + s * sx], order=1, mode="constant")
+        np.maximum(shadow, up, out=shadow)
+        np.maximum(bank, dn, out=bank)
+    lee = np.where(inside, 0.0, rdp * (shadow - bank))
+    # the streaks' axes: the drift's mean bearing outside the region, weighted by how steady it is
+    wgt = np.where(inside, 0.0, rdp)
+    bm = math.atan2(float((wgt * np.sin(b)).sum()), float((wgt * np.cos(b)).sum()))
+    along = X * math.sin(bm) + Z * math.cos(bm)
+    across = X * math.cos(bm) - Z * math.sin(bm)
+    S = Wd["streak"]
+    pts = np.stack([along / S["alongM"], across / S["acrossM"], np.full_like(X, 0.37)], -1).reshape(-1, 3)
+    f = noise.fbm(np.ascontiguousarray(pts, np.float64), 1.0, S["octaves"], seed + 983).reshape(X.shape)
+    streak = S["share"] * ss(0.0, 0.5, lee) * np.clip(f / S["fbmP95"], -1.0, 1.0)
+    m = float(Wd["maxStretch"])
+    out = np.clip(np.exp(-Wd["leeK"] * lee + streak), 1.0 / m, m)
+    return np.where(inside, 1.0, out), lee
+
+
+def region_drift(recipe, rc, geo):
+    """drift_scale on a region grid (geo: region_blocks' first value) with the dunes' winds (dunefield inputs: the
+    map's two seasons through Fryberger's drift), or None without rc["wind"] or the dune source."""
+    Wd = rc.get("wind")
+    src = dune_source(recipe) if Wd else None
+    if src is None:
+        return None
+    c, e, n, gx0, gn0, G, P, dirs, inside = geo
+    o = src[2].at_dirs(dirs)
+    H, W = inside.shape
+    X, Z = np.meshgrid(gx0 + np.arange(W) * G, gn0 + np.arange(H) * G)
+    reach = rc["blendM"] * (math.exp(rc["front"]["spread"]) if rc.get("front") else 1.0) * Wd["maxStretch"]
+    return drift_scale(inside, X, Z, o["toward"], o["rdp"], Wd, recipe["map"]["seed"], reach)[0]
+
+
 def region_blocks(recipe, rc, names, blend_m):
     """Region rc["region"]'s fields `names` as means over blocks of rc["cellM"] ('name:std': the spread) (row 0
     south), and the grid they lie on, widened each side by the farthest the fade reaches (blend_m, stretched by
@@ -355,6 +410,8 @@ def region_blocks(recipe, rc, names, blend_m):
                 reg[k * per:(k + 1) * per, i * per:(i + 1) * per] = a
         blocks[name] = reg
     reach = float(blend_m) * (math.exp(rc["front"]["spread"]) if rc.get("front") else 1.0)
+    if rc.get("wind"):
+        reach *= float(rc["wind"]["maxStretch"])
     P = int(math.ceil(reach / G)) + 3
     H, W = nz * per + 2 * P, nx * per + 2 * P
     # block centres: a tile's samples run from its west and north edges, so a block of b samples is centred
@@ -403,9 +460,21 @@ def region_areas(recipe):
     wr[..., JUND], wr[..., CHOTT], wr[..., ERG] = rock, salt, erg
     wr[..., FLATS] = np.clip(1 - rock - salt - erg, 0, 1)
     wr /= np.maximum(wr.sum(-1, keepdims=True), 1e-9)
-    grid, fade = _carry_shares(inside, wr, rc["blendM"] / G, scale=front_scale(dirs, rc, recipe, 2))
+    grid, fade = _carry_shares(inside, wr, rc["blendM"] / G, scale=_scales(front_scale(dirs, rc, recipe, 2),
+                                                                             region_drift(recipe, rc, geo)))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
     log(f"region areas: {rc['region']}, mean weights {dict(zip(AREAS, wr.reshape(-1, len(AREAS)).mean(0).round(2)))}")
+    return out
+
+
+def _scales(*s):
+    """The product of the distance scales given (None: 1), or None if all are None."""
+    s = [x for x in s if x is not None]
+    if not s:
+        return None
+    out = s[0]
+    for x in s[1:]:
+        out = out * x
     return out
 
 
@@ -436,7 +505,8 @@ def region_ground(recipe):
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     k = int(round(rc["lowpassM"] / G))
     v = np.stack([np.clip(ndimage.uniform_filter(B[g], k, mode="nearest"), 0, 1) for g in GROUND], -1)
-    grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False, scale=front_scale(dirs, rc, recipe, 3))
+    grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False,
+                               scale=_scales(front_scale(dirs, rc, recipe, 3), region_drift(recipe, rc, geo)))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
     log(f"region ground: mean shares {dict(zip(GROUND, v.reshape(-1, len(GROUND)).mean(0).round(2)))}")
     return out
@@ -625,7 +695,16 @@ def areas_at(dirs, map_dir, recipe):
         fy, fx, ok = region_read(ra, dirs, recipe)
         if ok.any():
             f = bilinear(ra[7], fy[ok], fx[ok])[..., None]
-            w[ok] = (1 - f) * w[ok] + f * bilinear(ra[6], fy[ok], fx[ok])
+            wm = w[ok]
+            w[ok] = (1 - f) * wm + f * bilinear(ra[6], fy[ok], fx[ok])
+            q = recipe["areas"]["fromRegion"].get("ergThin")
+            if q:
+                # the map's erg thinned to a sand sheet across the fade, (1 - f)^q more: its dunes build with the
+                # fetch from the region's bare ground, and none stands at the region's set-in line (3 km), where
+                # any erg weight drew the dunes' relief cut along the region's straight side
+                moved = (1 - f[:, 0]) * wm[:, ERG] * (1 - (1 - f[:, 0]) ** q)
+                w[ok, ERG] -= moved
+                w[ok, FLATS] += moved
     return w.astype(np.float32)
 
 

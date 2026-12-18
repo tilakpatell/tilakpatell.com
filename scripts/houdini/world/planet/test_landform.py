@@ -368,3 +368,29 @@ def test_region_fades_end_inside_their_grid_and_not_in_a_ruled_line():
         assert float(line.max() - line.min()) > 0.2, (rc["blendM"], line.min(), line.max())
     g = L.region_context(RECIPE, L.Map(MAP))[6]
     assert float(np.abs(np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])).max()) == 0.0
+
+
+def test_drift_scale_runs_the_fade_on_downwind_and_cuts_it_short_upwind():
+    """astra-orch 18 Dec 16:44: the erg's front ran parallel to the region's east side (FAIL). The sand blows east
+    there (drift toward 95-110 deg, RDP/DP 0.9): the erg's upwind margin lies downwind of the region's bare ground
+    and its fade must run farther there, broken along the wind; upwind of the region the erg banks close; beside it
+    (the shadow's sides lie along the wind) the scale is about 1. Inside the region it is 1."""
+    G = 500.0
+    H, W = 200, 240
+    X, Z = np.meshgrid((np.arange(W) - W / 2) * G, (np.arange(H) - H / 2) * G)
+    inside = (np.abs(X) < 15000) & (np.abs(Z) < 20000)
+    Wd = {"leeK": 0.9, "edgeM": 3000, "maxStretch": 3.0,
+          "streak": {"alongM": 20000, "acrossM": 2500, "octaves": 3, "share": 0.8, "fbmP95": 0.29}}
+    s, lee = L.drift_scale(inside, X, Z, np.full((H, W), 90.0), np.full((H, W), 0.9), Wd, 7, 60000.0)
+    assert np.all(s[inside] == 1.0)
+    rows = np.abs(Z[:, 0]) < 15000
+    east = (X[0] > 20000) & (X[0] < 40000)
+    west = (X[0] < -20000) & (X[0] > -40000)
+    north = Z[:, 0] > 30000
+    assert float(lee[np.ix_(rows, east)].mean()) > 0.8 and float(lee[np.ix_(rows, west)].mean()) < -0.8
+    assert float(np.exp(np.log(s[np.ix_(rows, east)]).mean())) < 0.6          # the fade runs ~2x farther downwind
+    assert float(s[np.ix_(rows, west)].min()) > 2.0                           # and is cut short upwind
+    assert abs(float(np.log(s[np.ix_(north, np.abs(X[0]) < 10000)]).mean())) < 0.05
+    e = np.log(s[np.ix_(rows, east)])
+    assert float(e.std(axis=0).mean()) > 1.4 * float(e.std(axis=1).mean())  # streaks: steadier along the wind (a row)
+    assert np.all((s >= 1 / 3.0 - 1e-12) & (s <= 3.0 + 1e-12))
