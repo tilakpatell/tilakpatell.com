@@ -778,12 +778,14 @@ def _table(km, key, s):
     return np.interp(np.clip(s, 0, 1), T["supply"], T[key])
 
 
-def dunes_at(x, z, cell_m, toward_deg, weights, supply, fields):
+def dunes_at(x, z, cell_m, toward_deg, weights, supply, fields, draa=None):
     """The dunes at chart points (x east, z north, metres), a pure function of position (and of the inputs
     there, themselves functions of position). cell_m: the read's footprint (the grid's cell or the pixel),
     toward_deg: the sand's drift bearing (rdp_dp_from_seasons), weights: {kind: weight} (kind_weights),
     supply: 0..1 the share of the ground under sand (the map's sand cover). Returns a dict of arrays:
-    h (metres over the ground: draa + dunes + ripples), draa, small, ripple, slip, crest, interdune."""
+    h (metres over the ground: draa + dunes + ripples), draa, small, ripple, slip, crest, interdune.
+    draa: the draa from elsewhere (draa.field's dict: h, slope, bare, weight, href), read in place of the draa
+    tori; the small dunes ride on them as on the tori's (None: the tori, dunes v001 exactly)."""
     x = np.asarray(x, np.float64)
     z = np.asarray(z, np.float64)
     shape = np.broadcast(x, z).shape
@@ -797,7 +799,7 @@ def dunes_at(x, z, cell_m, toward_deg, weights, supply, fields):
     Mo = fields.meta["model"]
     zero = np.zeros(shape)
     hd, sd, wd, rel, bd = zero.copy(), zero.copy(), zero.copy(), zero.copy(), zero.copy()
-    for k in DRAA:
+    for k in DRAA if draa is None else ():
         w = W[k]
         if k not in fields.kinds or not np.any(w > 0):
             continue
@@ -809,6 +811,12 @@ def dunes_at(x, z, cell_m, toward_deg, weights, supply, fields):
         wd += w
         rel += w * ss(0, Dr["rideFromShare"] * km["h99M"], s[..., 0])
         bd += w * bare
+    if draa is not None:
+        wd = np.broadcast_to(np.asarray(draa["weight"], np.float64), shape).copy()
+        hd = np.broadcast_to(np.asarray(draa["h"], np.float64), shape).copy()
+        sd = np.broadcast_to(np.asarray(draa["slope"], np.float64), shape).copy()
+        bd = np.broadcast_to(np.asarray(draa["bare"], np.float64), shape) * wd
+        rel = ss(0, Dr["rideFromShare"] * np.maximum(np.asarray(draa["href"], np.float64), 1e-3), hd) * wd
     rel = np.where(wd > 0, rel / np.maximum(wd, 1e-9), 1.0)
     bd = np.where(wd > 0, bd / np.maximum(wd, 1e-9), 0.0)
     wdc = np.clip(wd, 0, 1)

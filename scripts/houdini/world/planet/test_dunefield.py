@@ -52,12 +52,16 @@ def test_heartland_is_dunes_v001(env, x0, z0, cell, nx, nz):
     F, I, C = env
     X, Z = np.meshgrid(x0 + np.arange(nx) * cell, z0 + np.arange(nz) * cell)
     M = I.at(X, Z)
-    ref = dunes.dunes_at(X, Z, cell, M["toward"], M["weights"], M["supply"], F)
     d = I.dirs(X, Z)
+    flat = {"toward": M["toward"].ravel(), "supply": M["supply"].ravel(), "weights": {k: np.ravel(v) for k, v in M["weights"].items()}}
+    dr = DF.draa_override(d.reshape(-1, 3), np.full(X.size, cell), flat, I.R)   # draa.py's draa when dunes.json asks
+    dr = None if dr is None else {k: v.reshape(X.shape) for k, v in dr.items()}
+    ref = dunes.dunes_at(X, Z, cell, M["toward"], M["weights"], M["supply"], F, dr)
     assert (C.weights(d)[..., 0] == 1).all()
     got = DF.field_at(d, cell, F, I, charts=C)
+    tol = 1e-9 if dr is None else 1e-6   # draa.py's numpy transcendentals may differ in the last bit with the batch
     for k in ref:
-        assert np.abs(got[k] - ref[k]).max() < 1e-9, (k, np.abs(got[k] - ref[k]).max())
+        assert np.abs(got[k] - ref[k]).max() < tol, (k, np.abs(got[k] - ref[k]).max())
     assert np.ptp(got["h"]) > 1.0
 
 
@@ -185,12 +189,20 @@ def test_no_seam_at_landkm(env):
     p = c * math.cos(th) + math.sin(th) * (math.cos(az) * n + math.sin(az) * e)
     radial = -c * math.sin(th) + math.cos(th) * (math.cos(az) * n + math.sin(az) * e)
     assert I.at_dirs(p[None])["erg"][0] > 0.9
-    s, d = profile(I, p, radial, 15000.0, 25.0)
-    W = C.weights(d)
-    assert W[0, 0] == 1 and W[-1, 0] == 0 and ((W[:, 0] > 0) & (W[:, 0] < 1)).any()
-    D, band, away, rb, ra = seam_steps(F, I, C, d, s, 25.0)
-    assert band <= max(away, math.tan(math.radians(34)) * 25.0), (band, away)
-    assert rb >= 0.5 * ra, (rb, ra)
+    across = np.cross(c * 0 + p, radial)
+    rbs, ras = [], []
+    for off in (0.0, 700.0, 1400.0):    # three profiles 700 m apart: one may run down a draa's corridor (flat)
+        q = p * math.cos(off / I.R) + across * math.sin(off / I.R)
+        s, d = profile(I, q, radial, 15000.0, 25.0)
+        W = C.weights(d)
+        assert W[0, 0] == 1 and W[-1, 0] == 0 and ((W[:, 0] > 0) & (W[:, 0] < 1)).any()
+        D, band, away, rb, ra = seam_steps(F, I, C, d, s, 25.0)
+        assert band <= max(away, math.tan(math.radians(34)) * 25.0), (band, away)
+        # the charts blend only what is read on them: the small dunes (h less draa; draa.py's draa need no chart)
+        sm = D["h"] - D["draa"]
+        rbs.append(np.ptp(sm[np.abs(s) <= C.B / 2]))
+        ras.append(np.ptp(sm[np.abs(s) > C.B / 2]))
+    assert max(rbs) >= 0.5 * max(ras), (rbs, ras)
 
 
 def test_no_seam_at_a_cube_edge(env):

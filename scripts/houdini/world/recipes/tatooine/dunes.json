@@ -403,5 +403,81 @@
     "bandKm": 6,
     "inputBandTexels": 1.0,
     "why": "dunefield.py: within landKm of the region's centre the dunes are dunes v001's on the heartland's chart; elsewhere each cube face's own azimuthal equidistant chart, read so the dunes stand unstretched and turned to the true wind. Charts cross over bandKm (about three draa spacings, so a seam is dunes crossing, not a line); the map's inputs cross between faces over inputBandTexels of the 4096 grid each side of a cube edge (2 km), so the wind's bearing never steps there"
+  },
+  "draa": {
+    "why": "draa.py: the megadunes as phasor noise on the sphere (Tricard and others 2019), so a ridge runs on unbroken for tens to hundreds of km, bends with the drift and forks where two meet, as the Namib's and the Rub' al Khali's linear draa do from orbit; dunes v001's draa tori, hex-tiled at 9 to 10 km, read as speckle from 400 km (M/planet/work/dunes-sheet-3/mixed-400km.png). The kinds' weights are dunes.kind_weights' draa kinds (Fryberger and Dean's regime x the sand's depth)",
+    "method": "phasor",
+    "seed": 4401,
+    "cellShare": 0.8,
+    "meanMag": 0.77,
+    "defectShare": 0.35,
+    "wobbleM": 60000,
+    "spacingWobble": 0.15,
+    "aliasFrom": 0.35,
+    "aliasTo": 0.6,
+    "heightFromSupply": [
+      0.1,
+      0.8
+    ],
+    "kinds": {
+      "linear_draa": {
+        "wavelengthM": 2000,
+        "spacingFromSupply": [
+          0.8,
+          1.2
+        ],
+        "heightM": 120,
+        "floor": 0.25,
+        "sharp": 1.4,
+        "profileMean": 0.3127,
+        "bareBelow": 0.08,
+        "slopeK": 3.7,
+        "seed": 4411,
+        "why": "the Namib's and the Rub' al Khali's linear megadunes: 1.5 to 3 km apart, 50 to 150 m high, sharp crests along the drift, corridors of lag and gravel a third to a half of the spacing (floor 0.25)",
+        "alongM": 7000,
+        "acrossM": 2400,
+        "profileP99": 1.0,
+        "bareMean": 0.3373
+      },
+      "transverse_draa": {
+        "wavelengthM": 2500,
+        "spacingFromSupply": [
+          0.8,
+          1.2
+        ],
+        "heightM": 110,
+        "stossShare": 0.8,
+        "floor": 0.15,
+        "sharp": 1.2,
+        "profileMean": 0.4113,
+        "bareBelow": 0.08,
+        "slopeK": 10.0,
+        "seed": 4421,
+        "why": "compound crescentic megadunes across one wind (eastern Rub' al Khali, the Namib's coast): 2 to 3 km apart, the steep side downwind",
+        "alongM": 6000,
+        "acrossM": 3000,
+        "profileP99": 1.0,
+        "bareMean": 0.3028
+      },
+      "star_draa": {
+        "wavelengthM": 2200,
+        "spacingFromSupply": [
+          0.85,
+          1.15
+        ],
+        "heightM": 250,
+        "floor": 0.45,
+        "sharp": 1.6,
+        "profileMean": 0.1,
+        "bareBelow": 0.06,
+        "slopeK": 6.0,
+        "seed": 4431,
+        "why": "the Grand Erg Oriental's star draa: peaks 1.5 to 3 km apart, 100 to 300 m high (the profile's P99 is 0.65 of heightM), three arms where three wind fields cross",
+        "alongM": 2600,
+        "acrossM": 2600,
+        "profileP99": 0.648,
+        "bareMean": 0.5521
+      }
+    }
   }
 }

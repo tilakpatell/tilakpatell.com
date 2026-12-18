@@ -496,13 +496,34 @@ def field_at(d, cell_m, fields, inputs, recipe_dunes=None, cover=None, I=None, c
             Ic = inputs_for(d[a:b], inputs, cover if cover is None or np.ndim(cover) == 0 else np.asarray(cover).reshape(-1)[a:b])
         else:
             Ic = {k: (v[a:b] if k != "weights" else {kk: vv[a:b] for kk, vv in v.items()}) for k, v in flat.items()}
-        D = _field_chunk(d[a:b], cm[a:b], fields, Ic, charts, draa_only)
+        D = _field_chunk(d[a:b], cm[a:b], fields, Ic, charts, draa_only, draa_override(d[a:b], cm[a:b], Ic, inputs.R, recipe_dunes))
         for key in KEYS:
             out[key][a:b] = D[key]
     return {key: v.reshape(shape) for key, v in out.items()}
 
 
-def _field_chunk(d, cm, fields, I, charts, draa_only):
+_DRAA_S = {}
+
+
+def draa_override(d, cm, I, R, recipe_dunes=None):
+    """The draa from draa.py (phasor noise on the sphere) when dunes.json draa.method is 'phasor', else None (the
+    tori's own draa). One read a point, the same for every chart (it needs none)."""
+    key = id(recipe_dunes)
+    if key not in _DRAA_S:
+        import draa as DR
+        try:
+            S = DR.settings(recipe_dunes)
+        except KeyError:
+            S = None
+        _DRAA_S[key] = S if S and S.get("method") == "phasor" else None
+    S = _DRAA_S[key]
+    if S is None:
+        return None
+    import draa as DR
+    return DR.field(d, cm, I["toward"], I["weights"], I["supply"], R, S)
+
+
+def _field_chunk(d, cm, fields, I, charts, draa_only, draa=None):
     n = d.shape[0]
     Wc = charts.weights(d)
     Wk = {k: np.asarray(v, np.float64).reshape(-1) for k, v in I["weights"].items()}
@@ -516,7 +537,8 @@ def _field_chunk(d, cm, fields, I, charts, draa_only):
         idx = np.flatnonzero(Wc[:, k] > 0)
         x, z = charts.xy(k, d[idx])
         F = fields if k == 0 else ChartFields(fields, charts.jinv(k, d[idx]))
-        D = dunes.dunes_at(x, z, cm[idx], tw[idx], {kk: v[idx] for kk, v in Wk.items()}, sup[idx], F)
+        D = dunes.dunes_at(x, z, cm[idx], tw[idx], {kk: v[idx] for kk, v in Wk.items()}, sup[idx], F,
+                           None if draa is None else {kk: v[idx] for kk, v in draa.items()})
         reads[k] = (idx, D)
     if len(active) == 1:
         return {key: reads[active[0]][1][key] for key in KEYS}
