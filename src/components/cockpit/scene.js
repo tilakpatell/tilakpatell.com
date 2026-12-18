@@ -429,7 +429,7 @@ export function run(canvas, opts) {
     }
     // the launch keeps real time (its sounds are scheduled in it), however
     // slowly the frames come; everything else steps at most 50 ms a frame
-    const real = last ? Math.min(250, now - last) : 16;
+    const real = last ? Math.max(0, Math.min(250, now - last)) : 16;
     const dt = Math.min(0.05, real / 1000);
     last = now;
     clock += dt;
@@ -542,7 +542,7 @@ export function run(canvas, opts) {
       const takes = row.takes?.[L.on ? 1 : 0] ?? 0;
       const snapBoost = L.on && L.t >= 2100 && L.t <= 2900;
       const pace = snapBoost ? 3 : takes;
-      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= pace)) {
+      if (live && liveAt != null && takes > 0 && !(L.revealed && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= pace)) {
         if (!live.turning) liveAt = drawn;
         const got = live.face(outside, inside, rig.getWorldPosition(seat), snapBoost ? 2 : 1);
         if (got) {

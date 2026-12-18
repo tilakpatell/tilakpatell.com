@@ -2924,7 +2924,7 @@ export async function create(canvas, ctx) {
     const shooting = moveBolts(dt) || rounding;
     armory?.update(dt);
     // the speed: dust streaming past, the picture rushing out from the ship
-    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !inTunnel, dt, speedFeel.look.cruise);
+    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !inTunnel, dt, speedFeel.look.cruise);
     dust.update(camera.position, dustAmount, post.ratio);
     // (as much as the visitor's Flight motion blur says, as the universe map's: lib/videoLook.js's flightBlur)
     const flightBlur = !reduced && flying() ? video.flightBlur : 0;

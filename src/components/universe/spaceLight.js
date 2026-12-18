@@ -225,6 +225,11 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const teach = (root) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
+      if (plan.shadow && root !== scene && o.isMesh) {
+        const { cast, receive } = shadowRoles(o.material);
+        o.receiveShadow = receive;
+        if (root.userData?.destroyer) o.castShadow = cast;
+      }
       const opts = aoOf(o.geometry);
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m?.userData?.house && !m?.userData?.picture) continue;

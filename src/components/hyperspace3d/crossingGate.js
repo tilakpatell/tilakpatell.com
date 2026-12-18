@@ -73,14 +73,16 @@ vec3 hyperspaceMouth(vec2 q, float t, float pull, float home) {
   vec3 violet = mix(bViolet, vec3(0.42, 0.08, 0.58), keepGold);
   vec3 heart = mix(bHeart, vec3(1.0, 0.92, 0.76), keepGold);
 
-  vec3 col = mix(deep, mid, smoothstep(0.05, 0.65, cloud));
-  col = mix(col, azure, smoothstep(0.18, 0.78, ridge) * 0.72);
-  col += violet * smoothstep(0.6, 0.92, ridge) * 0.32;
-  col *= 0.35 + 0.65 * smoothstep(0.06, 1.0, r);
-  col += heart * exp(-r * r * 55.0) * 0.95;
-  col += azure * exp(-r * r * 7.5) * 0.42;
-  col += mix(vec3(0.16, 0.4, 0.95), vec3(0.9, 0.5, 0.15), keepGold) * pow(smoothstep(0.76, 1.0, r), 2.8) * (0.35 + 0.45 * pull);
-  return 1.12 * (1.0 - exp(-col * 0.95));
+  vec3 col = mix(deep, mid, smoothstep(0.04, 0.62, cloud));
+  col = mix(col, azure, smoothstep(0.14, 0.74, ridge) * 0.85);
+  col += violet * smoothstep(0.55, 0.9, ridge) * 0.36;
+  col *= 0.58 + 0.42 * smoothstep(0.06, 1.0, r);
+  col += heart * exp(-r * r * 26.0) * 1.15;
+  col += azure * exp(-r * r * 4.8) * 0.58;
+  col += mix(vec3(0.18, 0.45, 0.98), vec3(0.9, 0.5, 0.15), keepGold) * pow(smoothstep(0.72, 1.0, r), 2.5) * (0.42 + 0.48 * pull);
+  col = 1.12 * (1.0 - exp(-col * 1.05));
+  // GATE_FRAG draws with toneMapped: false; sRGB-encode to match Universe's MOUTH_FRAG luminance seamlessly
+  return pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
 }
 
 // the gate’s ring round the mouth (galaxy/gateRing.js's, in the mouth’s radii: its inner

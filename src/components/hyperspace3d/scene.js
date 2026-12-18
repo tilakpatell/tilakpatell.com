@@ -724,7 +724,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
         const tl = way.light(clock, amount);
         const base = cross.key?.intensity ?? 1;
         cross.lightBy?.(tl, base);
-        ship?.lightBy?.(tl, base);
+        ship?.lightBy?.(tl, Math.max(1.8, base * 1.65));
       } else if (!cross && ship?.key) {
         // (the tunnel's light on it, at the level the picture set the key: tunnelStage.js)
         ship.lightBy?.(way.light(clock, 1), ship.key.intensity);
@@ -732,7 +732,7 @@ function play(stage, { entry = false, from = 0, ride = null, tunnel: tunnelName 
     } else if (cross?.hyper && t >= T.jump) {
       const tl = way.light(clock, amount);
       cross.lightBy?.(tl, 1);
-      ship?.lightBy?.(tl, 1);
+      ship?.lightBy?.(tl, 1.8);
     }
     // (the ship last, over all)
     renderer.render(scene, camera);

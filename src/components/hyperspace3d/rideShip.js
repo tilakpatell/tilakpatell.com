@@ -336,22 +336,25 @@ function crossShip(ship, look, crossing) {
   let evading = 0;
   let evadeTo = 0;
   let lastClock = null;
-  // optional tunnel lighting override (lightBy({ key, walls }, base)): lazily added so default scene lights stay unchanged
+  // optional tunnel lighting override (lightBy({ key, walls }, base)): pre-added for Star Wars gate crossings so shaders compile once
   const baseLights = lit.lights.map((l) => [l, l.intensity]);
   const baseEnv = lit.intensity;
   let tunnelLights = null;
   const ensureTunnelLights = () => {
     if (tunnelLights) return tunnelLights;
     const tKey = tunnelKey(look);
+    tKey.intensity = 0;
     const tWalls = [0, 1].map(() => {
       const l = new THREE.DirectionalLight(rgb(look?.azure ?? look?.pale ?? [0.6, 0.8, 1]), 0);
       l.target = holder;
       return l;
     });
-    scene.add(tKey, tKey.target, ...tWalls);
-    tunnelLights = { key: tKey, walls: tWalls };
+    const tHemi = new THREE.HemisphereLight(0x6eb8ff, 0x1a3e9c, 0);
+    scene.add(tKey, tKey.target, ...tWalls, tHemi);
+    tunnelLights = { key: tKey, walls: tWalls, hemi: tHemi };
     return tunnelLights;
   };
+  if (crossing?.name === 'gate' || crossing?.name === 'gatehome') ensureTunnelLights();
 
   return {
     holder,
@@ -375,21 +378,27 @@ function crossShip(ship, look, crossing) {
         scene.environmentIntensity = baseEnv;
         if (tunnelLights) {
           tunnelLights.key.intensity = 0;
+          tunnelLights.hemi.intensity = 0;
           for (const l of tunnelLights.walls) l.intensity = 0;
         }
         return;
       }
       const tl = ensureTunnelLights();
       for (const [l] of baseLights) l.intensity = 0;
-      scene.environmentIntensity = baseEnv * 0.25;
-      if (light.key?.dir) tl.key.position.set(holder.position.x + light.key.dir[0] * 10, holder.position.y + light.key.dir[1] * 10, holder.position.z + light.key.dir[2] * 10);
+      scene.environmentIntensity = baseEnv * 0.72;
+      const keyLevel = light.key?.level ?? 0;
+      tl.hemi.intensity = Math.min(2.6, base * 1.45 * Math.max(0.45, keyLevel));
+      if (light.key?.dir) tl.key.position.set(holder.position.x + light.key.dir[0] * 10, holder.position.y + Math.max(0.35, light.key.dir[1]) * 10, holder.position.z + light.key.dir[2] * 10);
       if (light.key?.colour) tl.key.color.setRGB(light.key.colour[0], light.key.colour[1], light.key.colour[2], THREE.LinearSRGBColorSpace);
-      tl.key.intensity = base * (light.key?.level ?? 0);
+      tl.key.intensity = base * keyLevel;
       tl.walls.forEach((l, i) => {
         const { dir, level, colour } = light.walls?.[i] ?? { dir: [0, 0, -1], level: 0 };
-        l.position.set(holder.position.x + dir[0] * 10, holder.position.y + dir[1] * 10, holder.position.z + dir[2] * 10);
+        // lift and bring wall lights slightly camera-side so upper hull, dish and mandibles catch rich blue hyperspace reflections
+        const wy = Math.max(0.38, dir[1] + 0.35);
+        const wz = i === 0 ? Math.max(0.35, dir[2] + 0.45) : dir[2];
+        l.position.set(holder.position.x + dir[0] * 10, holder.position.y + wy * 10, holder.position.z + wz * 10);
         if (colour) l.color.setRGB(colour[0], colour[1], colour[2], THREE.LinearSRGBColorSpace);
-        l.intensity = base * level;
+        l.intensity = base * 2.15 * level;
       });
     },
     // the ship held where the chase view has it, not flown on into the way out, while the crossing
@@ -465,7 +474,7 @@ function crossShip(ship, look, crossing) {
     dispose() {
       holder.removeFromParent();
       if (tunnelLights) {
-        for (const l of [tunnelLights.key, tunnelLights.key.target, ...tunnelLights.walls]) {
+        for (const l of [tunnelLights.key, tunnelLights.key.target, tunnelLights.hemi, ...tunnelLights.walls]) {
           l.removeFromParent();
           l.dispose?.();
         }

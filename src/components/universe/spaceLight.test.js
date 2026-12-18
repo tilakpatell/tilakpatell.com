@@ -502,6 +502,7 @@ describe('the destroyer on the space light', () => {
     plate.position.set(0, 112, -39);
     model.add(plate, new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial(), 10));
     house.adopt(model);
+    if (detail !== 'low') expect(plate.receiveShadow).toBe(true);
     ship.add(model);
     light.frame();
     return { ...rig, plate, model, own };
@@ -529,6 +530,8 @@ describe('the destroyer on the space light', () => {
     const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
     plate.material.onBeforeCompile(shader, renderer);
     expect(shader.fragmentShader).toContain('min( getShadow( directionalShadowMap[ i ]');
+    expect(shader.fragmentShader).toContain('return slDetailShadow(uDetailDepth');
+    expect(shader.fragmentShader.match(/float getShadow\(/g)).toHaveLength(4);
     expect(shader.fragmentShader).toContain('slEclipse( geometryPosition )');
     expect(shader.vertexShader).toContain('vDetailCoord = uDetailMatrix *');
     const { uDetailMatrix, uDetailDepth } = shader.uniforms;

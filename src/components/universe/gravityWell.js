@@ -37,10 +37,14 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   if (r > 1.0) discard;
-  float ph = fract(r * 4.0 + uT * 0.45);
-  float ring = smoothstep(0.78, 1.0, 1.0 - abs(ph - 0.5) * 2.0);
-  float fade = smoothstep(1.0, 0.6, r) * smoothstep(0.1, 0.3, r);
-  gl_FragColor = vec4(vec3(0.55, 0.72, 1.0), ring * fade * uK);
+  float a = atan(p.y, p.x);
+  // Restrained swirling ionization shear tight round the gate mouth (no flat bullseye rings)
+  float spiral = 0.5 + 0.5 * sin(a * 3.0 - log(r + 0.08) * 6.5 - uT * 2.6);
+  float fine = 0.5 + 0.5 * sin(a * 7.0 - log(r + 0.12) * 11.0 - uT * 4.1);
+  float wisp = pow(spiral, 2.2) * (0.6 + 0.4 * fine);
+  float radial = smoothstep(0.92, 0.28, r) * smoothstep(0.14, 0.34, r);
+  vec3 col = mix(vec3(0.16, 0.42, 0.96), vec3(0.62, 0.84, 1.0), fine * 0.45);
+  gl_FragColor = vec4(col, wisp * radial * uK);
 }`;
 
 const PLAIN_VERT = /* glsl */ `
@@ -148,9 +152,9 @@ export function createGateWell(parent, { reduced = false, rand = Math.random } =
     streakGeo.attributes.position.needsUpdate = true;
     streakGeo.attributes.color.needsUpdate = true;
     streakMat.opacity = wellK;
-    ripple.scale.setScalar(OUTER[1]);
+    ripple.scale.setScalar(OUTER[0] * 0.9);
     rippleMat.uniforms.uT.value = t;
-    rippleMat.uniforms.uK.value = 0.14 * wellK;
+    rippleMat.uniforms.uK.value = 0.09 * wellK;
   }
 
   return {
