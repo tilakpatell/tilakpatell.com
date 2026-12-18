@@ -89,7 +89,7 @@ def write_bindings(path, speeder_prim, speeder_mat, robe):
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.Xform.Define(st, "/World")
     st.SetDefaultPrim(st.GetPrimAtPath("/World"))
-    binds = [("/World/Strip", "strip_blend"), (speeder_prim, speeder_mat), ("/Particles/dust", "dust_volume")]
+    binds = [("/World/Strip", "strip_blend"), (speeder_prim, speeder_mat)]
     if robe:
         binds.append(("/World/Tusken/robe", "robe_cloth"))
     for prim, mat in binds:
@@ -164,7 +164,12 @@ def build(out, T, frames_extra=(), cams=None):
     write_camera(os.path.join(out, "cameras.usda"), cams or {SHOT: C.CAMERA, SHOT + "_wide": C.CAMERA_WIDE})
     write_bindings(os.path.join(out, "bindings.usda"), sp_prim, "proxy_grey" if proxy else "metal_grey", bool(robe))
     sky = os.path.relpath(C.sky_usd(), out).replace("\\", "/")
-    subs = ["./bindings.usda", "./cameras.usda", "./particles/shot.usd", "./speeder.usda", "./walker.usdc", "./figure.usda",
+    # the sky's suns stand at azimuth 180 (+Z, south): behind the prints for a camera looking +Z, so every hollow shows its
+    # unlit far wall and reads as a black hole. The test stage turns the sky 180 deg about Y (suns behind the camera);
+    # develop() turns the view the same way for the air table.
+    with open(os.path.join(out, "sunturn.usda"), "w", newline="\n") as f:
+        f.write('#usda 1.0\n(\n    defaultPrim = "World"\n)\nover "World"\n{\n    over "Sky"\n    {\n        double3 xformOp:rotateXYZ = (0, 180, 0)\n        uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]\n    }\n}\n')
+    subs = ["./bindings.usda", "./sunturn.usda", "./cameras.usda", "./particles/shot.usd", "./speeder.usda", "./walker.usdc", "./figure.usda",
             "./strip.usdc", "./looks.usda", sky]
     with open(os.path.join(out, "stage.usda"), "w", newline="\n") as f:
         f.write('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        '
@@ -241,6 +246,8 @@ def develop(out, camera, W, H, eye_height):
             depth = b.get_pixels(oiio.FLOAT)[..., 0].astype(np.float32)
             break
     view = RF.view_from_camera(os.path.join(out, "render.usda"), "/World/Cameras/" + camera, W, H, eye_height)
+    view["dirs"] = view["dirs"] * np.array([-1.0, 1.0, -1.0])        # the sky was turned 180 deg about Y (sunturn.usda)
+    view["eye"] = np.asarray(view["eye"]) * np.array([-1.0, 1.0, -1.0])
     skyd = aer.sky_dir(C.MASTER, "noon")
     suns = json.load(open(os.path.join(skyd, "suns.json")))
     rgb = px / RENDER_SCALE
