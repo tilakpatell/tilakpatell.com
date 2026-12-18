@@ -1,0 +1,3235 @@
+#usda 1.0
+(
+    defaultPrim = "JabbaCarkoonDistrict"
+    doc = "Jabba's Palace cliff-bastion rock plinth, terraced canyon approach dressing, skiff staging, and Great Pit of Carkoon depressed sand funnel with concentric rib dressing, Sarlacc, sail barge & skiffs."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "JabbaCarkoonDistrict" (
+    customData = {
+        dictionary tatooine = {
+            string author = "agy-map-districts-v001"
+            string coordinateFrame = "unbent chart metres (+X east, +Y radial up, +Z south)"
+            bool doNotDoubleBend = 1
+        }
+    }
+)
+{
+    def Xform "JabbaPalaceApproach" (
+        customData = {
+            dictionary tatooine = {
+                string companionLayer = "placement/work/mgr-land-palace/v002/low-tower-seat.usda (+4.556 m lift)"
+                string groundYSource = "work/agy-landmarks-scene-v001/landmark_grounding_patch.json (t5j_anchor_terrain_m)"
+                string note = "Cliff-bastion rock plinth collar eliminates floating skirts; gate approach aligns to local (3.906, 2.490, 14.550)."
+                string siteId = "jabba_palace"
+                double2 v4OriginEN = (-34582.4, 51519.9)
+            }
+        }
+    )
+    {
+        double3 xformOp:translate = (-34582.4, 73.324, -51519.9)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "CliffBastionRockPlinth"
+        {
+            def Xform "bastion_rock_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 147.3977, 0)
+                float3 xformOp:scale = (3.7606053, 3.7606053, 3.7606053)
+                double3 xformOp:translate = (49.111, -3.385, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 348.9429, 0)
+                float3 xformOp:scale = (3.8180606, 3.8180606, 3.8180606)
+                double3 xformOp:translate = (43.907, -3.436, 7.742)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 12.988189, 0)
+                float3 xformOp:scale = (4.1315746, 4.1315746, 4.1315746)
+                double3 xformOp:translate = (43.622, -3.718, 15.877)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 177.93578, 0)
+                float3 xformOp:scale = (2.9627957, 2.9627957, 2.9627957)
+                double3 xformOp:translate = (40.896, -2.667, 23.611)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 188.2677, 0)
+                float3 xformOp:scale = (4.140635, 4.140635, 4.140635)
+                double3 xformOp:translate = (36.686, -3.727, 30.783)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 46.227562, 0)
+                float3 xformOp:scale = (3.1882029, 3.1882029, 3.1882029)
+                double3 xformOp:translate = (32.108, -2.869, 38.264)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 254.85999, 0)
+                float3 xformOp:scale = (3.8874445, 3.8874445, 3.8874445)
+                double3 xformOp:translate = (23.36, -3.499, 40.46)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_12" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 91.56411, 0)
+                float3 xformOp:scale = (3.0474286, 3.0474286, 3.0474286)
+                double3 xformOp:translate = (-21.647, -2.743, 37.494)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_13" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 97.52734, 0)
+                float3 xformOp:scale = (4.1510634, 4.1510634, 4.1510634)
+                double3 xformOp:translate = (-30.065, -3.736, 35.83)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_14" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 312.91205, 0)
+                float3 xformOp:scale = (4.2164793, 4.2164793, 4.2164793)
+                double3 xformOp:translate = (-33.221, -3.795, 27.876)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_15" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 93.85587, 0)
+                float3 xformOp:scale = (2.669638, 2.669638, 2.669638)
+                double3 xformOp:translate = (-42.579, -2.403, 24.583)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_16" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 44.919456, 0)
+                float3 xformOp:scale = (4.246972, 4.246972, 4.246972)
+                double3 xformOp:translate = (-41.736, -3.822, 15.191)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_17" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 284.75604, 0)
+                float3 xformOp:scale = (2.9971607, 2.9971607, 2.9971607)
+                double3 xformOp:translate = (-43.351, -2.697, 7.644)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_18" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 110.93582, 0)
+                float3 xformOp:scale = (4.3700767, 4.3700767, 4.3700767)
+                double3 xformOp:translate = (-44.584, -3.933, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_19" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 105.14006, 0)
+                float3 xformOp:scale = (2.945378, 2.945378, 2.945378)
+                double3 xformOp:translate = (-47.468, -2.651, -8.37)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_20" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 87.24568, 0)
+                float3 xformOp:scale = (4.3956084, 4.3956084, 4.3956084)
+                double3 xformOp:translate = (-46.913, -3.956, -17.075)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_21" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 70.05451, 0)
+                float3 xformOp:scale = (2.7032924, 2.7032924, 2.7032924)
+                double3 xformOp:translate = (-39.66, -2.433, -22.898)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_22" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 206.21759, 0)
+                float3 xformOp:scale = (3.5380332, 3.5380332, 3.5380332)
+                double3 xformOp:translate = (-35.293, -3.184, -29.614)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_23" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 200.05313, 0)
+                float3 xformOp:scale = (2.884486, 2.884486, 2.884486)
+                double3 xformOp:translate = (-29.437, -2.596, -35.081)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_24" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 350.35513, 0)
+                float3 xformOp:scale = (3.2212152, 3.2212152, 3.2212152)
+                double3 xformOp:translate = (-22.896, -2.899, -39.656)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_25" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 344.54916, 0)
+                float3 xformOp:scale = (2.627237, 2.627237, 2.627237)
+                double3 xformOp:translate = (-16.314, -2.365, -44.822)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_26" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 352.66965, 0)
+                float3 xformOp:scale = (3.301852, 3.301852, 3.301852)
+                double3 xformOp:translate = (-8.814, -2.972, -49.986)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_27" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 60.79254, 0)
+                float3 xformOp:scale = (4.2535977, 4.2535977, 4.2535977)
+                double3 xformOp:translate = (-0, -3.828, -43.84)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_28" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 345.00125, 0)
+                float3 xformOp:scale = (3.8193073, 3.8193073, 3.8193073)
+                double3 xformOp:translate = (8.667, -3.437, -49.154)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_29" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 338.60593, 0)
+                float3 xformOp:scale = (3.7770708, 3.7770708, 3.7770708)
+                double3 xformOp:translate = (15.534, -3.399, -42.679)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_30" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 200.5416, 0)
+                float3 xformOp:scale = (2.9331875, 2.9331875, 2.9331875)
+                double3 xformOp:translate = (22.015, -2.64, -38.132)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_31" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 5.588324, 0)
+                float3 xformOp:scale = (2.6981707, 2.6981707, 2.6981707)
+                double3 xformOp:translate = (28.327, -2.428, -33.759)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_32" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 167.70883, 0)
+                float3 xformOp:scale = (3.7699285, 3.7699285, 3.7699285)
+                double3 xformOp:translate = (35.066, -3.393, -29.424)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_33" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 36.449158, 0)
+                float3 xformOp:scale = (2.6474638, 2.6474638, 2.6474638)
+                double3 xformOp:translate = (41.425, -2.383, -23.917)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_34" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 4.61698, 0)
+                float3 xformOp:scale = (2.8822477, 2.8822477, 2.8822477)
+                double3 xformOp:translate = (44.657, -2.594, -16.254)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_rock_35" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_plinth"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 345.57483, 0)
+                float3 xformOp:scale = (3.7733889, 3.7733889, 3.7733889)
+                double3 xformOp:translate = (42.832, -3.396, -7.552)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                float3 xformOp:scale = (2.2088048, 2.2088048, 2.2088048)
+                double3 xformOp:translate = (56.978, -0.45, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 102.85714, 0)
+                float3 xformOp:scale = (3.1538093, 3.1538093, 3.1538093)
+                double3 xformOp:translate = (53.785, -0.45, 12.276)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 115.71429, 0)
+                float3 xformOp:scale = (2.4884586, 2.4884586, 2.4884586)
+                double3 xformOp:translate = (52.937, -0.45, 25.493)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 128.57143, 0)
+                float3 xformOp:scale = (2.2508318, 2.2508318, 2.2508318)
+                double3 xformOp:translate = (44.412, -0.45, 35.417)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 141.42857, 0)
+                float3 xformOp:scale = (3.2585084, 3.2585084, 3.2585084)
+                double3 xformOp:translate = (35.689, -0.45, 44.753)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 154.28572, 0)
+                float3 xformOp:scale = (3.2993882, 3.2993882, 3.2993882)
+                double3 xformOp:translate = (24.73, -0.45, 51.353)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_09" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 205.71428, 0)
+                float3 xformOp:scale = (3.1324446, 3.1324446, 3.1324446)
+                double3 xformOp:translate = (-24.04, -0.45, 49.919)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_10" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 218.57143, 0)
+                float3 xformOp:scale = (3.045028, 3.045028, 3.045028)
+                double3 xformOp:translate = (-35.429, -0.45, 44.427)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_11" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 231.42857, 0)
+                float3 xformOp:scale = (2.8354514, 2.8354514, 2.8354514)
+                double3 xformOp:translate = (-42.56, -0.45, 33.941)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_12" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 244.28572, 0)
+                float3 xformOp:scale = (2.527841, 2.527841, 2.527841)
+                double3 xformOp:translate = (-52.004, -0.45, 25.044)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_13" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 257.14285, 0)
+                float3 xformOp:scale = (2.2275376, 2.2275376, 2.2275376)
+                double3 xformOp:translate = (-55.886, -0.45, 12.756)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_14" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                float3 xformOp:scale = (3.517684, 3.517684, 3.517684)
+                double3 xformOp:translate = (-56.508, -0.45, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_15" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 282.85715, 0)
+                float3 xformOp:scale = (2.9086046, 2.9086046, 2.9086046)
+                double3 xformOp:translate = (-56.431, -0.45, -12.88)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_16" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 295.7143, 0)
+                float3 xformOp:scale = (3.171025, 3.171025, 3.171025)
+                double3 xformOp:translate = (-53.361, -0.45, -25.697)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_17" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 308.57144, 0)
+                float3 xformOp:scale = (2.7252674, 2.7252674, 2.7252674)
+                double3 xformOp:translate = (-44.606, -0.45, -35.572)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_18" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 321.42856, 0)
+                float3 xformOp:scale = (2.9900594, 2.9900594, 2.9900594)
+                double3 xformOp:translate = (-36.937, -0.45, -46.318)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_19" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 334.2857, 0)
+                float3 xformOp:scale = (2.7199664, 2.7199664, 2.7199664)
+                double3 xformOp:translate = (-24.699, -0.45, -51.288)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_20" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 347.14285, 0)
+                float3 xformOp:scale = (2.4666631, 2.4666631, 2.4666631)
+                double3 xformOp:translate = (-12.22, -0.45, -53.54)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_21" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 360, 0)
+                float3 xformOp:scale = (2.9522376, 2.9522376, 2.9522376)
+                double3 xformOp:translate = (-0, -0.45, -57.615)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_22" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 372.85715, 0)
+                float3 xformOp:scale = (2.828755, 2.828755, 2.828755)
+                double3 xformOp:translate = (13.05, -0.45, -57.177)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_23" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 385.7143, 0)
+                float3 xformOp:scale = (2.97744, 2.97744, 2.97744)
+                double3 xformOp:translate = (24.431, -0.45, -50.731)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_24" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 398.57144, 0)
+                float3 xformOp:scale = (3.546204, 3.546204, 3.546204)
+                double3 xformOp:translate = (34.609, -0.45, -43.398)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_25" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 411.42856, 0)
+                float3 xformOp:scale = (2.6210337, 2.6210337, 2.6210337)
+                double3 xformOp:translate = (45.199, -0.45, -36.045)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_26" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 424.2857, 0)
+                float3 xformOp:scale = (3.3770812, 3.3770812, 3.3770812)
+                double3 xformOp:translate = (51.31, -0.45, -24.71)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "bastion_talus_27" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "cliff_bastion_toe"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 437.14285, 0)
+                float3 xformOp:scale = (3.179836, 3.179836, 3.179836)
+                double3 xformOp:translate = (58.208, -0.45, -13.286)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+        }
+
+        def Xform "TerracedCanyonApproach"
+        {
+            def Xform "approach_rock_w_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 315.86307, 0)
+                float3 xformOp:scale = (2.648647, 2.648647, 2.648647)
+                double3 xformOp:translate = (-6.6, -0.8, 20)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (-2.9, -0.04, 20)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 132.24207, 0)
+                float3 xformOp:scale = (2.1431673, 2.1431673, 2.1431673)
+                double3 xformOp:translate = (14.4, -0.8, 20)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (10.7, -0.04, 20)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_banner_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_02"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_banner"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                float3 xformOp:scale = (2, 2, 2)
+                double3 xformOp:translate = (-3.7, 3.52, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_cage_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "cagehanging"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/cagehanging_02_static.usd@</cagehanging_02_static>
+            )
+            {
+                double3 xformOp:translate = (11.3, 2.6, 21.5)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "approach_rock_w_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 167.43459, 0)
+                float3 xformOp:scale = (1.6676824, 1.6676824, 1.6676824)
+                double3 xformOp:translate = (-6.16, -0.8, 36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (-0.66, -0.04, 36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 212.92978, 0)
+                float3 xformOp:scale = (2.3179567, 2.3179567, 2.3179567)
+                double3 xformOp:translate = (18.44, -0.8, 36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (12.94, -0.04, 36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_w_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 283.35178, 0)
+                float3 xformOp:scale = (2.0418575, 2.0418575, 2.0418575)
+                double3 xformOp:translate = (-2.12, -0.8, 52)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (1.58, -0.04, 52)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 351.79678, 0)
+                float3 xformOp:scale = (2.5603595, 2.5603595, 2.5603595)
+                double3 xformOp:translate = (18.88, -0.8, 52)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (15.18, -0.04, 52)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_banner_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_02"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_banner"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                float3 xformOp:scale = (2, 2, 2)
+                double3 xformOp:translate = (0.78, 3.52, 54)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_cage_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "cagehanging"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/cagehanging_02_static.usd@</cagehanging_02_static>
+            )
+            {
+                double3 xformOp:translate = (15.78, 2.6, 53.5)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "approach_rock_w_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 208.3893, 0)
+                float3 xformOp:scale = (1.8958919, 1.8958919, 1.8958919)
+                double3 xformOp:translate = (-1.68, -0.8, 68)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (3.82, -0.04, 68)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 336.2304, 0)
+                float3 xformOp:scale = (2.4884992, 2.4884992, 2.4884992)
+                double3 xformOp:translate = (22.92, -0.8, 68)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (17.42, -0.04, 68)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_w_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 228.22029, 0)
+                float3 xformOp:scale = (1.8518764, 1.8518764, 1.8518764)
+                double3 xformOp:translate = (2.36, -0.8, 84)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (6.06, -0.04, 84)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 71.34516, 0)
+                float3 xformOp:scale = (1.8551645, 1.8551645, 1.8551645)
+                double3 xformOp:translate = (23.36, -0.8, 84)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (19.66, -0.04, 84)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_banner_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_02"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_banner"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                float3 xformOp:scale = (2, 2, 2)
+                double3 xformOp:translate = (5.26, 3.52, 86)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_cage_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "cagehanging"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/cagehanging_02_static.usd@</cagehanging_02_static>
+            )
+            {
+                double3 xformOp:translate = (20.26, 2.6, 85.5)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "approach_rock_w_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 330.56015, 0)
+                float3 xformOp:scale = (2.1757991, 2.1757991, 2.1757991)
+                double3 xformOp:translate = (2.8, -0.8, 100)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_w_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (8.3, -0.04, 100)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 252.43022, 0)
+                float3 xformOp:scale = (2.4992645, 2.4992645, 2.4992645)
+                double3 xformOp:translate = (27.4, -0.8, 100)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_torch_e_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.04
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_lighting"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                float3 xformOp:scale = (1.5, 1.5, 1.5)
+                double3 xformOp:translate = (21.9, -0.04, 100)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_w_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 292.40585, 0)
+                float3 xformOp:scale = (1.9755205, 1.9755205, 1.9755205)
+                double3 xformOp:translate = (6.84, -0.8, 116)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 72.67537, 0)
+                float3 xformOp:scale = (2.85189, 2.85189, 2.85189)
+                double3 xformOp:translate = (27.84, -0.8, 116)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_w_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 50.66409, 0)
+                float3 xformOp:scale = (2.8997567, 2.8997567, 2.8997567)
+                double3 xformOp:translate = (7.28, -0.8, 132)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/boulder2/boulder2.usd@</boulder2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 142.60121, 0)
+                float3 xformOp:scale = (1.62787, 1.62787, 1.62787)
+                double3 xformOp:translate = (31.88, -0.8, 132)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_w_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 108.347275, 0)
+                float3 xformOp:scale = (2.5963237, 2.5963237, 2.5963237)
+                double3 xformOp:translate = (11.32, -0.8, 148)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "approach_rock_e_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "sandstone_01"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "canyon_approach_rock"
+                    }
+                }
+                prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 145.92453, 0)
+                float3 xformOp:scale = (1.781316, 1.781316, 1.781316)
+                double3 xformOp:translate = (32.32, -0.8, 148)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "gate_crates_w" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_stack"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_stack_01_combined.usd@</pf_box_m_01_stack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 14, 0)
+                double3 xformOp:translate = (-3.2, 0.92, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_crates_e" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_wallstack"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_wallstack_01_combined.usd@</pf_box_m_01_wallstack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 192, 0)
+                double3 xformOp:translate = (10.5, 0.91, 22.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_barrel_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/props/Barrel_01/Barrel_01.usd@</Prop>
+            )
+            {
+                double3 xformOp:translate = (-1.6, -0.03, 20.5)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "gate_barrel_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_03"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/props/barrel_03/barrel_03.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 30, 0)
+                double3 xformOp:translate = (-0.9, -0.03, 20.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_tank_w" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tankwater_03"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tankwater_03.usd@</tankwater_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-7.5, -0.03, 24)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_tank_e" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "watertank_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/watertank_01.usd@</watertank_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (13, -0.03, 24)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_mooring_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "beastmooring_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/beastmooring_01.usd@</beastmooring_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 20, 0)
+                double3 xformOp:translate = (-10, -0.03, 32)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_mooring_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "beastmooring_02"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/beastmooring_02.usd@</beastmooring_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 160, 0)
+                double3 xformOp:translate = (16, -0.03, 34)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_vap_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bf_moisturevaporator_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../models/bf_moisturevaporator_01/bf_moisturevaporator_01.usd@</bf_moisturevaporator_01>
+            )
+            {
+                double3 xformOp:translate = (-16, 0.35, 28)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "gate_vap_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bf_moisturevaporator_02"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../models/bf_moisturevaporator_02/bf_moisturevaporator_02.usd@</bf_moisturevaporator_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (22, 0.61, 30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gate_pipe_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "pipewall_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pipewall_01.usd@</pipewall_01>
+            )
+            {
+                double3 xformOp:translate = (8.8, -0.03, 17.5)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "gate_skiff_pad" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bantha_ii_skiff"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "gate_entry_dressing"
+                    }
+                }
+                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 210, 0)
+                double3 xformOp:translate = (22, 2.6, 48)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "hook_jabba_plinth_hero" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "hero_missing_mesh"
+                        string note = "Bespoke sculpted rock spur plinth mesh to replace boulder collar on final hero pass"
+                        string targetId = "jabba_cliff_bastion_plinth"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                double3 xformOp:translate = (0, 0, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "hook_droids_arrival" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "droid_promote_glb"
+                        string note = "R2-D2 & C-3PO approaching Jabba's gate door"
+                        string targetId = "r2d2_c3po"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 180
+                double3 xformOp:translate = (3.9, 0, 30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "LifeAnchors"
+            {
+                def Xform "gamorrean_l_00" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_gamorrean_guard"
+                            string behavior = "guard_gate_post"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_gamorrean_guard/bf_gamorrean_guard.usd@</bf_gamorrean_guard>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 175, 0)
+                    double3 xformOp:translate = (0.8, -0, 18.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "gamorrean_r_01" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_gamorrean_guard"
+                            string behavior = "guard_gate_post"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_gamorrean_guard/bf_gamorrean_guard.usd@</bf_gamorrean_guard>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 185, 0)
+                    double3 xformOp:translate = (7, -0, 18.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "gonk_service_02" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_gonk"
+                            string behavior = "droid_patrol"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_gonk/bf_gonk.usd@</bf_gonk>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 250, 0)
+                    double3 xformOp:translate = (11.2, -0, 24.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "jawa_courtier_03" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "static_skel0"
+                            string assetKey = "jawa"
+                            string behavior = "scavenge_idle"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 0
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/jawa/jawa.usd@</jawa>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 90, 0)
+                    double3 xformOp:translate = (-5.2, -0, 28)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "bantha_gate_04" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "static_skel0"
+                            string assetKey = "bantha"
+                            string behavior = "beast_moored"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 0
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bantha/bantha.usd@</bantha>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 150, 0)
+                    double3 xformOp:translate = (-12, -0, 34)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "dewback_gate_05" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "static_skel0_anim_separate"
+                            string assetKey = "dewback"
+                            string behavior = "beast_moored"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 0
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/dewback/dewback.usd@</dewback>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 210, 0)
+                    double3 xformOp:translate = (17.5, -0, 36)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "scurrier_gate_06" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_scurrier"
+                            string behavior = "critter_dart"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_scurrier/bf_scurrier.usd@</bf_scurrier>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 60, 0)
+                    double3 xformOp:translate = (2, -0, 40)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+            }
+        }
+    }
+
+    def Xform "GreatPitOfCarkoon" (
+        customData = {
+            dictionary tatooine = {
+                string companionOverlay = "land/work/mgr-land-carkoon/v002/carkoon-w001-overlay.usdc"
+                string groundYSource = "land/work/mgr-land-carkoon/v002/README.md (4 m grade 429.056852 m)"
+                string note = "Concentric organic Maw/rib sand-funnel dressing + Sarlacc at -5.45 m + Khetanna sail barge + twin skiffs."
+                double pitDepthM = 6
+                double rimDiameterM = 22
+                string siteId = "pit_of_carkoon"
+                double2 v4OriginEN = (-6817.1, 40157.8)
+            }
+        }
+    )
+    {
+        double3 xformOp:translate = (-6817.1, 429.057, -40157.8)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "sarlacc_hero" (
+            customData = {
+                dictionary tatooine = {
+                    double animalWorldY = 423.607
+                    string assetCategory = "static"
+                    string assetKey = "sarlacc"
+                    double contactWorldY = 423.057
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "sarlacc_no_dup_with_carkoon_v002"
+                }
+            }
+            prepend references = @../../models/sarlacc/sarlacc.usd@</sarlacc>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 18, 0)
+            double3 xformOp:translate = (0, -5.45, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "ConcentricMawAndRimDressing"
+        {
+            def Xform "inner_rib_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, 90, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (7.8, -2.75, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, 67.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (7.206, -2.75, 2.985)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, 45, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (5.515, -2.75, 5.515)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, 22.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (2.985, -2.75, 7.206)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, 0, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (0, -2.75, 7.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -22.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-2.985, -2.75, 7.206)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -45, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-5.515, -2.75, 5.515)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -67.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-7.206, -2.75, 2.985)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -90, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-7.8, -2.75, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_09" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -112.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-7.206, -2.75, -2.985)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_10" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -135, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-5.515, -2.75, -5.515)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_11" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -157.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-2.985, -2.75, -7.206)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_12" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -180, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (-0, -2.75, -7.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_13" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -202.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (2.985, -2.75, -7.206)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_14" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -225, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (5.515, -2.75, -5.515)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "inner_rib_15" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_inner_rib"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (26, -247.5, 0)
+                float3 xformOp:scale = (1.05, 1.05, 1.05)
+                double3 xformOp:translate = (7.206, -2.75, -2.985)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -0, 0)
+                float3 xformOp:scale = (0.5648175, 0.5648175, 0.5648175)
+                double3 xformOp:translate = (10.916, -0.45, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -20, 0)
+                float3 xformOp:scale = (0.8333461, 0.8333461, 0.8333461)
+                double3 xformOp:translate = (10.955, -0.45, 3.987)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -40, 0)
+                float3 xformOp:scale = (0.71290743, 0.71290743, 0.71290743)
+                double3 xformOp:translate = (9.052, -0.45, 7.596)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -60, 0)
+                float3 xformOp:scale = (0.71604437, 0.71604437, 0.71604437)
+                double3 xformOp:translate = (5.613, -0.45, 9.722)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -80, 0)
+                float3 xformOp:scale = (0.9970756, 0.9970756, 0.9970756)
+                double3 xformOp:translate = (1.96, -0.45, 11.117)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -100, 0)
+                float3 xformOp:scale = (1.0253656, 1.0253656, 1.0253656)
+                double3 xformOp:translate = (-1.943, -0.45, 11.021)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -120, 0)
+                float3 xformOp:scale = (0.673753, 0.673753, 0.673753)
+                double3 xformOp:translate = (-5.898, -0.45, 10.215)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -140, 0)
+                float3 xformOp:scale = (0.82330316, 0.82330316, 0.82330316)
+                double3 xformOp:translate = (-9.083, -0.45, 7.621)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -160, 0)
+                float3 xformOp:scale = (1.0207012, 1.0207012, 1.0207012)
+                double3 xformOp:translate = (-11.446, -0.45, 4.166)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_09" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -180, 0)
+                float3 xformOp:scale = (0.80511075, 0.80511075, 0.80511075)
+                double3 xformOp:translate = (-11.228, -0.45, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_10" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -200, 0)
+                float3 xformOp:scale = (1.0820348, 1.0820348, 1.0820348)
+                double3 xformOp:translate = (-11.033, -0.45, -4.016)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_11" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -220, 0)
+                float3 xformOp:scale = (1.1070148, 1.1070148, 1.1070148)
+                double3 xformOp:translate = (-9.089, -0.45, -7.627)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_12" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -240, 0)
+                float3 xformOp:scale = (0.65335155, 0.65335155, 0.65335155)
+                double3 xformOp:translate = (-5.808, -0.45, -10.059)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_13" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -260, 0)
+                float3 xformOp:scale = (1.113189, 1.113189, 1.113189)
+                double3 xformOp:translate = (-2.067, -0.45, -11.722)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_14" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -280, 0)
+                float3 xformOp:scale = (1.008061, 1.008061, 1.008061)
+                double3 xformOp:translate = (2.012, -0.45, -11.411)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_15" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "boulder1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -300, 0)
+                float3 xformOp:scale = (0.6497634, 0.6497634, 0.6497634)
+                double3 xformOp:translate = (5.854, -0.45, -10.139)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_16" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -320, 0)
+                float3 xformOp:scale = (0.9614832, 0.9614832, 0.9614832)
+                double3 xformOp:translate = (8.504, -0.45, -7.135)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "rim_collar_17" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus1"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "maw_rim_collar"
+                    }
+                }
+                prepend references = @../../models/talus1/talus1.usd@</talus1>
+            )
+            {
+                float3 xformOp:rotateYXZ = (12, -340, 0)
+                float3 xformOp:scale = (0.8735755, 0.8735755, 0.8735755)
+                double3 xformOp:translate = (10.384, -0.45, -3.779)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 137.13568, 0)
+                float3 xformOp:scale = (0.9381089, 0.9381089, 0.9381089)
+                double3 xformOp:translate = (18.102, -0.28, 2.551)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 212.5621, 0)
+                float3 xformOp:scale = (0.9973479, 0.9973479, 0.9973479)
+                double3 xformOp:translate = (14.881, -0.28, 11.635)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 269.55713, 0)
+                float3 xformOp:scale = (0.90259826, 0.90259826, 0.90259826)
+                double3 xformOp:translate = (6.145, -0.28, 15.226)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 343.31058, 0)
+                float3 xformOp:scale = (1.1573733, 1.1573733, 1.1573733)
+                double3 xformOp:translate = (-2.525, -0.28, 17.915)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 334.29092, 0)
+                float3 xformOp:scale = (1.0660135, 1.0660135, 1.0660135)
+                double3 xformOp:translate = (-10.167, -0.28, 13.004)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15.695849, 0)
+                float3 xformOp:scale = (0.8362936, 0.8362936, 0.8362936)
+                double3 xformOp:translate = (-15.172, -0.28, 6.123)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 174.5859, 0)
+                float3 xformOp:scale = (0.70246863, 0.70246863, 0.70246863)
+                double3 xformOp:translate = (-17.497, -0.28, -2.466)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 23.91517, 0)
+                float3 xformOp:scale = (1.1612164, 1.1612164, 1.1612164)
+                double3 xformOp:translate = (-14.839, -0.28, -11.602)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 287.66885, 0)
+                float3 xformOp:scale = (1.1454171, 1.1454171, 1.1454171)
+                double3 xformOp:translate = (-6.508, -0.28, -16.125)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_09" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 135.95917, 0)
+                float3 xformOp:scale = (0.9852157, 0.9852157, 0.9852157)
+                double3 xformOp:translate = (2.516, -0.28, -17.851)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_10" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rock"
+                        string assetKey = "talus2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../models/talus2/talus2.usd@</talus2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 94.565254, 0)
+                float3 xformOp:scale = (0.71231747, 0.71231747, 0.71231747)
+                double3 xformOp:translate = (10.134, -0.28, -12.961)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "outer_drift_11" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "funnel_debris"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 324.5818, 0)
+                float3 xformOp:scale = (1.0957894, 1.0957894, 1.0957894)
+                double3 xformOp:translate = (15.735, -0.28, -6.351)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            }
+
+            def Xform "hook_carkoon_rib_beak" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "hero_missing_mesh"
+                        string note = "Bespoke organic sand-funnel rib collar bridging 11.8 m sarlacc to 22 m funnel rim"
+                        string targetId = "carkoon_rib_beak"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                double3 xformOp:translate = (0, -3.5, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+        }
+
+        def Xform "BargeAndSkiffStaging"
+        {
+            def Xform "khetanna_sail_barge" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "khetanna"
+                        double embedM = 0
+                        double hoverAGL_m = 5.5
+                        string note = "Flanking SE above rim, overlooking execution skiff"
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_vessel"
+                    }
+                }
+                prepend references = @../../models/khetanna/khetanna.usd@</khetanna>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 235, -2.5)
+                double3 xformOp:translate = (26, 5.5, 18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "prisoner_skiff_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bantha_ii_skiff"
+                        double embedM = 0
+                        double hoverAGL_m = 4
+                        string note = "North lip execution skiff aligned over pit throat"
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_vessel"
+                    }
+                }
+                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 110, 1.5)
+                double3 xformOp:translate = (-2.5, 4, -10.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "guard_skiff_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bantha_ii_skiff"
+                        double embedM = 0
+                        double hoverAGL_m = 3.8
+                        string note = "West lip security skiff"
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_vessel"
+                    }
+                }
+                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 42, -1.8)
+                double3 xformOp:translate = (-15.5, 3.8, 8.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "hook_khetanna_deck_cast" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "npc_missing_hero"
+                        string note = "Jabba/Leia/R2-D2 deck staging anchor"
+                        string targetId = "jabba_barge_cast"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 235
+                double3 xformOp:translate = (24, 11.5, 16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "hook_skiff_plank_luke" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "npc_missing_hero"
+                        string note = "Execution plank tip facing pit mouth"
+                        string targetId = "luke_rotj_skiff"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 180
+                double3 xformOp:translate = (-1.5, 4.9, -6.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "LifeAnchors"
+            {
+                def Xform "skiff_guard_01_00" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_gamorrean_guard"
+                            string behavior = "guard_skiff_deck"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_gamorrean_guard/bf_gamorrean_guard.usd@</bf_gamorrean_guard>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 35, 0)
+                    double3 xformOp:translate = (-15.2, 4.65, 7.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+
+                def Xform "skiff_guard_02_01" (
+                    customData = {
+                        dictionary tatooine = {
+                            string assetCategory = "rigged_skel1"
+                            string assetKey = "bf_gamorrean_guard"
+                            string behavior = "guard_skiff_deck"
+                            double embedM = 0
+                            bool isSpawnAnchor = 1
+                            string reseatMode = "raycast_local_y"
+                            bool rigged = 1
+                            string role = "life_anchor"
+                        }
+                    }
+                    prepend references = @../../models/bf_gamorrean_guard/bf_gamorrean_guard.usd@</bf_gamorrean_guard>
+                )
+                {
+                    float3 xformOp:rotateYXZ = (0, 115, 0)
+                    double3 xformOp:translate = (-3, 4.85, -10.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+                }
+            }
+        }
+    }
+}
+

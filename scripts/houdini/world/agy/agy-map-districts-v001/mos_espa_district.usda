@@ -1,0 +1,4553 @@
+#usda 1.0
+(
+    defaultPrim = "MosEspaDistrict"
+    doc = "Mos Espa AAA district set-dressing: market & domed quarters, Watto's junkshop yard, Anakin & Shmi's slave quarters courtyard, Grand Arena approach plaza & banners, vaporators, and rigged NPC/droid anchors."
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "MosEspaDistrict" (
+    customData = {
+        dictionary tatooine = {
+            string author = "agy-map-districts-v001"
+            string coordinateFrame = "unbent chart metres (+X east, +Y radial up, +Z south)"
+            bool doNotDoubleBend = 1
+        }
+    }
+)
+{
+    def Xform "EspaMarketAndWatto" (
+        customData = {
+            dictionary tatooine = {
+                string legacyTownOffsetNote = "town/mos_espa/v001/layout.json uses stale regionX=4090, regionZ=8290; shifted here to v4."
+                string note = "Aligns to /World/EspaDiagnostic/EspaCity [-107255.7, 0, -76612.6]. Additive dressing & Watto yard."
+                string siteId = "mos_espa"
+                string terrainSampleSrc = "near_125m"
+                double2 v4OriginEN = (-107255.7, 76612.6)
+            }
+        }
+    )
+    {
+        double3 xformOp:translate = (-107255.7, -102.981, -76612.6)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "CivicMarketQuarter"
+        {
+            def Xform "garsa_sanctuary" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "garsa_sanctuary"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "landmark_no_dup_if_espacity"
+                        bool suppressWhenEspaCityActive = 1
+                    }
+                }
+                prepend references = @../../town/kit/garsa_sanctuary/garsa_sanctuary.usd@</garsa_sanctuary>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (0, -0.15, -62)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "espa_cityhall" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_cityhall"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "landmark_no_dup_if_espacity"
+                        bool suppressWhenEspaCityActive = 1
+                    }
+                }
+                prepend references = @../../town/kit/espa_cityhall/espa_cityhall.usd@</espa_cityhall>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-60, -0.15, 70)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "dome_nw_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_dome_annex"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 20, 0)
+                double3 xformOp:translate = (-28, -0.15, -34)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "dome_ne_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_dome_annex"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 195, 0)
+                double3 xformOp:translate = (30, -0.15, -30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "dome_sw_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_cell_dome"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 75, 0)
+                double3 xformOp:translate = (-34, -0.15, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "dome_se_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_cell_dome"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 260, 0)
+                double3 xformOp:translate = (36, -0.15, 18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "compound_west" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_compound"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_compound/espa_compound.usd@</espa_compound>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-98, -0.15, -18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "compound_east" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "espa_compound"
+                        double embedM = 0.15
+                        string reseatMode = "raycast_local_y"
+                        string role = "domed_quarter"
+                        bool suppressWhenEspaCityActive = 0
+                    }
+                }
+                prepend references = @../../town/kit/espa_compound/espa_compound.usd@</espa_compound>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (88, -0.15, 28)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+        }
+
+        def Xform "MarketStreetDressing"
+        {
+            def Xform "awning_m01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_a"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (-16, 0.19, -12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "awning_m02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_b"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01b.usd@</awning_market_01b>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 190, 0)
+                double3 xformOp:translate = (18, 0.19, -14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "awning_m03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_g"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01g.usd@</awning_market_01g>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 80, 0)
+                double3 xformOp:translate = (-18, 2.55, 16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "awning_m04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_a"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 265, 0)
+                double3 xformOp:translate = (16, 0.19, 14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "awning_m05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_b"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01b.usd@</awning_market_01b>
+            )
+            {
+                double3 xformOp:translate = (0, 0.19, -34)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "tarp_m01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tarp_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_tarp_01.usd@</moseisley_tarp_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 35, 0)
+                double3 xformOp:translate = (-32, 1.68, -6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "tarp_m02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tarp_m04"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/o_lndmk_moseisley_tarp_m_04.usd@</o_lndmk_moseisley_tarp_m_04>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 210, 0)
+                double3 xformOp:translate = (32, 1.23, -2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_awning"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-12, 0.01, -6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_awning"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (12, 0.01, -6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_a"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_a_01.usd@</stalltable_a_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-12, -0.02, 2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_b"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_b_01.usd@</stalltable_b_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (12, -0.02, 2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_awning"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (-8, 0.01, 14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_a"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_a_01.usd@</stalltable_a_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (8, -0.02, 14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stall_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_b"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_b_01.usd@</stalltable_b_01>
+            )
+            {
+                double3 xformOp:translate = (-4, -0.02, -24)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "stall_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_awning"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+            )
+            {
+                double3 xformOp:translate = (5, 0.01, -24)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "bbq_canopy_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "bbq_canopy"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/bbq_canopy_01.usd@</bbq_canopy_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 225, 0)
+                double3 xformOp:translate = (24, 0.04, 10)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "bbq_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "bbq_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/bbq_01.usd@</bbq_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 225, 0)
+                double3 xformOp:translate = (23, 0, 10.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "display_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "displaymarket_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/displaymarket_01.usd@</displaymarket_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 40, 0)
+                double3 xformOp:translate = (-10.5, -0.02, -5.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "display_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "displaymarket_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/displaymarket_01.usd@</displaymarket_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 310, 0)
+                double3 xformOp:translate = (10.5, -0.02, 1.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "carpet_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "carpet_large"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tat_carpetlarge_01.usd@</tat_carpetlarge_01>
+            )
+            {
+                double3 xformOp:translate = (0, -0.01, -10)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "carpet_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "carpet_med"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tat_carpetmedium_01.usd@</tat_carpetmedium_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-9.5, -0.02, 2.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "carpet_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "carpet_draped"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_carpetdraped_01.usd@</moseisley_carpetdraped_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 18, 0)
+                double3 xformOp:translate = (-15.5, 1.75, -13.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "carpet_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "carpet_rolled"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_carpetrolled_01.usd@</moseisley_carpetrolled_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 35, 0)
+                double3 xformOp:translate = (13.8, 0.02, -5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "clothpole_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_01.usd@</moseisley_clothhangingpole_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 10, 0)
+                double3 xformOp:translate = (-6, 1.26, -18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "clothpole_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 190, 0)
+                double3 xformOp:translate = (6, 1.76, -18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "clothpole_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 85, 0)
+                double3 xformOp:translate = (-24, 1.76, 4)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "clothpole_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "clothpole_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/moseisley_clothhangingpole_01.usd@</moseisley_clothhangingpole_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 275, 0)
+                double3 xformOp:translate = (24, 1.26, -8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "fruit_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "fruit_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/o_tatooinemarket_fruit_01.usd@</o_tatooinemarket_fruit_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 12, 0)
+                double3 xformOp:translate = (-11.8, 0.06, -5.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "fruit_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "fruit_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/o_tatooinemarket_fruit_01.usd@</o_tatooinemarket_fruit_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 88, 0)
+                double3 xformOp:translate = (11.8, 0.06, 2.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "animal_mkt_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "market_animal_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/o_tatooinemarket_animal_01.usd@</o_tatooinemarket_animal_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (22.8, 0.14, 9.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "tankwater_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tankwater_03"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tankwater_03.usd@</tankwater_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (-26, -0.02, -24)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "watertank_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "watertank_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/watertank_01.usd@</watertank_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (26, -0.02, -22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "purifier_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "waterpurifier_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/waterpurifier_01.usd@</waterpurifier_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (-24.5, 0, -23)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vap_mkt_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bf_moisturevaporator_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../models/bf_moisturevaporator_01/bf_moisturevaporator_01.usd@</bf_moisturevaporator_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 22, 0)
+                double3 xformOp:translate = (-42, 0.36, -40)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vap_mkt_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bf_moisturevaporator_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../models/bf_moisturevaporator_02/bf_moisturevaporator_02.usd@</bf_moisturevaporator_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 140, 0)
+                double3 xformOp:translate = (44, 0.62, -38)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vap_mkt_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "vaporator"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../models/vaporator/vaporator.usd@</vaporator>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 70, 0)
+                double3 xformOp:translate = (-48, -0.02, 36)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vap_mkt_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "gx8"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../models/gx8/gx8.usd@</gx8>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 290, 0)
+                double3 xformOp:translate = (50, -0.02, 34)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "mooring_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "beastmooring_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/beastmooring_01.usd@</beastmooring_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-28, -0.02, 16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "mooring_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "beastmooring_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/beastmooring_02.usd@</beastmooring_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 130, 0)
+                double3 xformOp:translate = (29, -0.02, -14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "speeder_mkt_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress_vehicle"
+                        string assetKey = "landspeeder_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 112, 0)
+                double3 xformOp:translate = (-6, -0.05, 30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "speeder_mkt_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress_vehicle"
+                        string assetKey = "landspeeder_03"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/landspeeder_03.usd@</landspeeder_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 250, 0)
+                double3 xformOp:translate = (12, 0, 32)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "table_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tableoutdoor"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tableoutdoor_01.usd@</tableoutdoor_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (21, -0.02, 12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "table_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tableoutdoor"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tableoutdoor_01.usd@</tableoutdoor_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 40, 0)
+                double3 xformOp:translate = (25, -0.02, 12.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stool_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "metal_stool_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/metal_stool_02/metal_stool_02.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (20.3, -0.02, 12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stool_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "metal_stool_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/metal_stool_02/metal_stool_02.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (21.7, -0.02, 12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "stool_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "metal_stool_02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/metal_stool_02/metal_stool_02.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 80, 0)
+                double3 xformOp:translate = (24.4, -0.02, 12.6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "box_stk_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_stack"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_stack_01_combined.usd@</pf_box_m_01_stack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 32, 0)
+                double3 xformOp:translate = (-16.5, 0.93, 8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "box_stk_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_wallstack"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_wallstack_01_combined.usd@</pf_box_m_01_wallstack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 200, 0)
+                double3 xformOp:translate = (15.8, 0.92, -10.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "box_st_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_street"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_street_10_box_m_01_b_combined.usd@</pf_street_10_box_m_01_b_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 55, 0)
+                double3 xformOp:translate = (-20, 0.91, -18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vase_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "ceramic_pot"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/ceramic_pot/ceramic_pot.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 20, 0)
+                double3 xformOp:translate = (-10.2, -0.02, -7.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vase_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "ceramic_vase_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/ceramic_vase_01/ceramic_vase_01.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 70, 0)
+                double3 xformOp:translate = (-10.6, -0.02, -6.7)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vase_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "vase_s01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/vase_s_01.usd@</vase_s_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (10.6, 0, -4.6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vase_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "vase_s02"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/vase_s_02.usd@</vase_s_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 120, 0)
+                double3 xformOp:translate = (10.9, -0.02, -4.3)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "basket_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "wicker_basket"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/wicker_basket_02/wicker_basket_02.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 35, 0)
+                double3 xformOp:translate = (-11, -0.02, 3.3)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "basket_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "wicker_basket"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/wicker_basket_02/wicker_basket_02.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 215, 0)
+                double3 xformOp:translate = (11.2, -0.02, 3.1)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "jug_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "jug_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/jug_01/jug_01.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 60, 0)
+                double3 xformOp:translate = (-9.8, -0.02, 2.9)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "barrel_m01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/Barrel_01/Barrel_01.usd@</Prop>
+            )
+            {
+                double3 xformOp:translate = (-14.8, -0.02, 8.8)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "barrel_m02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_03"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/props/barrel_03/barrel_03.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-14.1, -0.02, 9.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "torch_m01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                double3 xformOp:translate = (-5.5, -0.02, -52)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "torch_m02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                double3 xformOp:translate = (5.5, -0.02, -52)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "torch_m03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                double3 xformOp:translate = (-6, -0.02, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "torch_m04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "torch_s01"
+                        double embedM = 0.02
+                        string reseatMode = "raycast_local_y"
+                        string role = "market_prop"
+                    }
+                }
+                prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+            )
+            {
+                double3 xformOp:translate = (6, -0.02, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+        }
+
+        def Xform "WattoJunkshopYard"
+        {
+            def Xform "watto_shop_building" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "watto_shop"
+                        double embedM = 0.1
+                        string reseatMode = "raycast_local_y"
+                        string role = "landmark_no_dup_if_espacity"
+                    }
+                }
+                prepend references = @../../town/kit/watto_shop/watto_shop.usd@</watto_shop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 145, 0)
+                double3 xformOp:translate = (-880, -0.1, -900)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "yard_wall_n" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "windbreak"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/kit/windbreak/windbreak.usd@</windbreak>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 5, 0)
+                double3 xformOp:translate = (-882, -0.03, -920)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "yard_wall_e" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "windbreak"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/kit/windbreak/windbreak.usd@</windbreak>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 95, 0)
+                double3 xformOp:translate = (-868, -0.03, -912)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "yard_wall_w" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "windbreak"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/kit/windbreak/windbreak.usd@</windbreak>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-896, -0.03, -911)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "yard_wall_s" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "kit"
+                        string assetKey = "windbreak"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/kit/windbreak/windbreak.usd@</windbreak>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 2, 0)
+                double3 xformOp:translate = (-891, -0.03, -901)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "front_awning" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "awning_a"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 145, 0)
+                double3 xformOp:translate = (-875.5, 0.18, -894.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "workbench_stall" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "stall_b"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/stalltable_b_01.usd@</stalltable_b_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 145, 0)
+                double3 xformOp:translate = (-876.2, -0.03, -896)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "podengine_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "podengine"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../models/podengine/podengine.usd@</podengine>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 38, 0)
+                double3 xformOp:translate = (-886, 0.32, -914)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "podengine_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "podengine"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../models/podengine/podengine.usd@</podengine>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 162, 0)
+                double3 xformOp:translate = (-875, 0.32, -915.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "wreck_big_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "junk_wreck_m02"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_junk_05_wreckgeneric_m_02_combined.usd@</pf_junk_05_wreckgeneric_m_02_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 72, 0)
+                double3 xformOp:translate = (-890.5, 1.11, -910)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "wreck_big_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "junk_wreck_m04"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_junk_02_wreckgeneric_m_04_combined.usd@</pf_junk_02_wreckgeneric_m_04_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 118, 0)
+                double3 xformOp:translate = (-877.5, 0.65, -909.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "wreck_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_01.usd@</wreckgeneric_m_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 24, 0)
+                double3 xformOp:translate = (-892.5, 1.41, -916.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "wreck_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "wreck_m03"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/wreckgeneric_m_03.usd@</wreckgeneric_m_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 200, 0)
+                double3 xformOp:translate = (-872, -0.01, -911)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scrap_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "junk_scrap_s01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_junk_04_scrapgeneric_s_01_combined.usd@</pf_junk_04_scrapgeneric_s_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-881.5, 0.35, -907.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scrap_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "junk_scrap_s01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_junk_04_scrapgeneric_s_01_combined.usd@</pf_junk_04_scrapgeneric_s_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 130, 0)
+                double3 xformOp:translate = (-873.5, 0.35, -906.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scrap_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "scrap_s01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/scrapgeneric_s_01.usd@</scrapgeneric_s_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 80, 0)
+                double3 xformOp:translate = (-877, -0.03, -896.9)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scrap_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "scrap_s02"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/scrapgeneric_s_02.usd@</scrapgeneric_s_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 165, 0)
+                double3 xformOp:translate = (-875.4, -0.03, -896.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "cables_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "cableground_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/cableground_01.usd@</cableground_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 25, 0)
+                double3 xformOp:translate = (-882, 0.06, -912)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "panel_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "controlpanel_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/controlpanelsmall_01.usd@</controlpanelsmall_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 145, 0)
+                double3 xformOp:translate = (-876.8, -0.03, -896.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "panel_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "controlpanel_02"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/controlpanelsmall_02.usd@</controlpanelsmall_02>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-883.5, -0.03, -906)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "compressor_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "compressor"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/old_military_compressor/old_military_compressor.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 40, 0)
+                double3 xformOp:translate = (-884.8, -0.03, -905.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "toolbox_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "metal_toolbox"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/metal_toolbox/metal_toolbox.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 10, 0)
+                double3 xformOp:translate = (-875.1, -0.03, -896.1)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "jerrycan_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "metal_jerrycan"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/metal_jerrycan/metal_jerrycan.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 55, 0)
+                double3 xformOp:translate = (-874.6, -0.03, -896.4)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "propane_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "propane_tank"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/propane_tank/propane_tank.usd@</Prop>
+            )
+            {
+                double3 xformOp:translate = (-874.2, -0.03, -896.9)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "crate_stk_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_stack"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_stack_01_combined.usd@</pf_box_m_01_stack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (-888.2, 0.92, -905.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "crate_stk_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "box_wallstack"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/pf_box_m_01_wallstack_01_combined.usd@</pf_box_m_01_wallstack_01_combined>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (-870.8, 0.91, -906.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "mil_crate_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "mil_crate"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/old_military_crate/old_military_crate.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 75, 0)
+                double3 xformOp:translate = (-878.2, -0.03, -913)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "barrel_w01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/Barrel_01/Barrel_01.usd@</Prop>
+            )
+            {
+                double3 xformOp:translate = (-872.5, -0.03, -904.2)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            def Xform "barrel_w02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "prop"
+                        string assetKey = "barrel_03"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/props/barrel_03/barrel_03.usd@</Prop>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 30, 0)
+                double3 xformOp:translate = (-871.9, -0.03, -904.6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vap_watto" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static"
+                        string assetKey = "bf_vaporator_01"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../models/bf_vaporator_01/bf_vaporator_01.usd@</bf_vaporator_01>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 12, 0)
+                double3 xformOp:translate = (-894.5, 0.11, -918)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "tank_watto" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "dress"
+                        string assetKey = "tankwater_03"
+                        double embedM = 0.03
+                        string reseatMode = "raycast_local_y"
+                        string role = "watto_junkyard"
+                    }
+                }
+                prepend references = @../../town/dress/v002/tankwater_03.usd@</tankwater_03>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (-870, -0.03, -917.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "hook_watto_counter" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "npc_missing_hero"
+                        string note = "Toydarian hovering junkdealer Watto (missing mesh -> Meshy/Blender queue)"
+                        string targetId = "watto"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 145
+                double3 xformOp:translate = (-876.5, 1.4, -895.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "hook_pit_droid_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "droid_missing_hero"
+                        string note = "DUM-series pit droid inspecting podengine"
+                        string targetId = "pit_droid"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 25
+                double3 xformOp:translate = (-882.5, 0, -908.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "hook_r2d2_visitor" (
+                customData = {
+                    dictionary tatooine = {
+                        string hookKind = "droid_promote_glb"
+                        string note = "Promote existing GLB models/galaxy/surface/r2d2.glb to USD"
+                        string targetId = "r2d2"
+                    }
+                }
+            )
+            {
+                uniform token purpose = "guide"
+                float xformOp:rotateY = 325
+                double3 xformOp:translate = (-873.5, 0, -893.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+
+        def Xform "LifeAnchors"
+        {
+            def Xform "vendor_west_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_b"
+                        string behavior = "vendor_stall_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_b/person_townsfolk_b.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-10, -0, -6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "vendor_east_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_c"
+                        string behavior = "vendor_stall_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_c/person_townsfolk_c.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (10, -0, 2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "shopper_01_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_farmer"
+                        string behavior = "market_browse"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_farmer/person_farmer.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 15, 0)
+                double3 xformOp:translate = (-2.5, -0, -8.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "shopper_02_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_b"
+                        string behavior = "market_walk"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_b/person_townsfolk_b.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 200, 0)
+                double3 xformOp:translate = (4.2, -0, -11)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "shopper_03_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_c"
+                        string behavior = "market_walk"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_c/person_townsfolk_c.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 340, 0)
+                double3 xformOp:translate = (-6, -0, 12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "cook_bbq_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_farmer"
+                        string behavior = "cook_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_farmer/person_farmer.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (22, -0, 11.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "jawa_trader_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "jawa"
+                        string behavior = "scavenge_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/jawa/jawa.usd@</jawa>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 120, 0)
+                double3 xformOp:translate = (-14, -0, 12)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gonk_mkt_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_gonk"
+                        string behavior = "droid_patrol"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_gonk/bf_gonk.usd@</bf_gonk>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 260, 0)
+                double3 xformOp:translate = (14.5, -0, -3.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "treadwell_watto_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_treadwell"
+                        string behavior = "droid_repair_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_treadwell/bf_treadwell.usd@</bf_treadwell>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-883.5, -0, -911)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "gonk_watto_09" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_gonk"
+                        string behavior = "droid_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_gonk/bf_gonk.usd@</bf_gonk>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (-876, -0, -911.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scurrier_01_10" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_scurrier"
+                        string behavior = "critter_dart"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_scurrier/bf_scurrier.usd@</bf_scurrier>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 75, 0)
+                double3 xformOp:translate = (-3, -0, -16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "dewback_moored_11" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0_anim_separate"
+                        string assetKey = "dewback"
+                        string behavior = "beast_moored"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/dewback/dewback.usd@</dewback>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 130, 0)
+                double3 xformOp:translate = (-28, -0, 18.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "bantha_caravan_12" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "bantha"
+                        string behavior = "beast_moored"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bantha/bantha.usd@</bantha>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 290, 0)
+                double3 xformOp:translate = (31, -0, -16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+        }
+    }
+
+    def Xform "SlaveQuarters_AnakinHome" (
+        customData = {
+            dictionary tatooine = {
+                string groundYSource = "landmarks/work/mgr-landmarks/espa/v002/seats-readback.json (stationSplit A)"
+                string heroId = "anakin_home"
+                string note = "18x14 m Hadada/Ommarsia ghorfa courtyard + backyard podracer assembly bay."
+                string siteId = "mos_espa_slave_quarters"
+                double thresholdFloorY = -97.575242
+                double2 v4OriginEN = (-107539.8, 75864.7)
+            }
+        }
+    )
+    {
+        double3 xformOp:translate = (-107539.8, -97.655242, -75864.7)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "anakin_home_ref" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "anakin_home"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_no_dup_if_espaquarters"
+                    bool suppressWhenEspaQuartersActive = 1
+                }
+            }
+            prepend references = @../../models/anakin_home/anakin_home.usd@</anakin_home>
+        )
+        {
+            uniform token purpose = "proxy"
+            double3 xformOp:translate = (0, -0.05, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "neighbor_ghorfa_w" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "espa_cell_dome"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (-24, -0.02, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "neighbor_ghorfa_e" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "espa_cell_dome"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 270, 0)
+            double3 xformOp:translate = (24, -0.02, -6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "neighbor_annex_s" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "espa_dome_annex"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-18, -0.02, 18)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "courtyard_tarp" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "tarp_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_tarp_01.usd@</moseisley_tarp_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 20, 0)
+            double3 xformOp:translate = (4, 1.68, 12)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "porch_awning" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_a"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-2.5, 0.19, 13.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "courtyard_carpet_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "carpet_large"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/tat_carpetlarge_01.usd@</tat_carpetlarge_01>
+        )
+        {
+            double3 xformOp:translate = (0, -0.01, 13)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "courtyard_carpet_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "carpet_med"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/tat_carpetmedium_01.usd@</tat_carpetmedium_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (5.5, -0.02, 13.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "cloth_line_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-9, 1.76, 14.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "cloth_line_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_01.usd@</moseisley_clothhangingpole_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 175, 0)
+            double3 xformOp:translate = (9, 1.26, 14)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "tea_table" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "tableoutdoor"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/tableoutdoor_01.usd@</tableoutdoor_01>
+        )
+        {
+            double3 xformOp:translate = (1.2, -0.02, 13)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "stool_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "metal_stool_02"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/metal_stool_02/metal_stool_02.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (0.4, -0.02, 13)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "stool_sq_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "metal_stool_02"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/metal_stool_02/metal_stool_02.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 270, 0)
+            double3 xformOp:translate = (2, -0.02, 13)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "water_tank_sq" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "tankwater_03"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/tankwater_03.usd@</tankwater_03>
+        )
+        {
+            double3 xformOp:translate = (-12, -0.02, 11)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "purifier_sq" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "waterpurifier_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/waterpurifier_01.usd@</waterpurifier_01>
+        )
+        {
+            double3 xformOp:translate = (-10.8, 0, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pot_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "ceramic_pot"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/ceramic_pot/ceramic_pot.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-4.2, -0.02, 12.6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "vase_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "ceramic_vase_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/ceramic_vase_01/ceramic_vase_01.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 60, 0)
+            double3 xformOp:translate = (-3.8, -0.02, 12.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "jug_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "jug_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/jug_01/jug_01.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 30, 0)
+            double3 xformOp:translate = (1.3, -0.02, 13.1)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "basket_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "wicker_basket"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/wicker_basket_02/wicker_basket_02.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 80, 0)
+            double3 xformOp:translate = (-4.6, -0.02, 13.1)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "vap_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "gx8"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../models/gx8/gx8.usd@</gx8>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 45, 0)
+            double3 xformOp:translate = (-15.5, -0.02, 15.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "vap_sq_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "vaporator"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../models/vaporator/vaporator.usd@</vaporator>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 220, 0)
+            double3 xformOp:translate = (16.5, -0.02, 15)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_engine_l" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "podengine"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../models/podengine/podengine.usd@</podengine>
+        )
+        {
+            double3 xformOp:translate = (-3.2, 0.33, -19.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pod_engine_r" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "podengine"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../models/podengine/podengine.usd@</podengine>
+        )
+        {
+            double3 xformOp:translate = (3.2, 0.33, -19.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pod_cables" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "cableground_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/cableground_01.usd@</cableground_01>
+        )
+        {
+            double3 xformOp:translate = (0, 0.07, -18)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pod_panel" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "controlpanel_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/controlpanelsmall_01.usd@</controlpanelsmall_01>
+        )
+        {
+            double3 xformOp:translate = (-1.2, -0.02, -15.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pod_compressor" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "compressor"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/old_military_compressor/old_military_compressor.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 270, 0)
+            double3 xformOp:translate = (6.2, -0.02, -16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_toolbox" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "metal_toolbox"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/metal_toolbox/metal_toolbox.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 40, 0)
+            double3 xformOp:translate = (-5.8, -0.02, -16.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_jerrycan" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "metal_jerrycan"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/metal_jerrycan/metal_jerrycan.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-6.2, -0.02, -16)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_crate_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "box_stack"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/pf_box_m_01_stack_01_combined.usd@</pf_box_m_01_stack_01_combined>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 18, 0)
+            double3 xformOp:translate = (7.8, 0.93, -18.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_scrap_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "junk_scrap_s01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/pf_junk_04_scrapgeneric_s_01_combined.usd@</pf_junk_04_scrapgeneric_s_01_combined>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 110, 0)
+            double3 xformOp:translate = (-7.5, 0.36, -19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pod_barrel" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "barrel_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/props/Barrel_01/Barrel_01.usd@</Prop>
+        )
+        {
+            double3 xformOp:translate = (6.8, -0.02, -15.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "torch_sq_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            double3 xformOp:translate = (-3.5, -0.02, 15)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "torch_sq_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "slave_quarters_prop"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            double3 xformOp:translate = (3.5, -0.02, 15)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "hook_shmi_porch" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "npc_missing_hero"
+                    string note = "Shmi Skywalker porch evening talk anchor"
+                    string targetId = "shmi_skywalker"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (0.5, 0, 12.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "hook_anakin_pod" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "npc_missing_hero"
+                    string note = "Young Anakin working on Radon-Ulzer podracer engines"
+                    string targetId = "anakin_tpm"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            float xformOp:rotateY = 180
+            double3 xformOp:translate = (0, 0, -16.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "hook_podracer_cockpit" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "vehicle_missing_hero"
+                    string note = "Needs bespoke Anakin podracer cockpit + energy binder harness connecting twin podengines"
+                    string targetId = "podracer_anakin"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            double3 xformOp:translate = (0, 0, -25)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "hook_c3po_bare" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "droid_promote_glb"
+                    string note = "Promote models/galaxy/surface/c3po.glb (TPM bare-frame variant preferred)"
+                    string targetId = "c3po"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            float xformOp:rotateY = 20
+            double3 xformOp:translate = (-1.6, 0, 12.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LifeAnchors"
+        {
+            def Xform "neighbor_01_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_b"
+                        string behavior = "courtyard_sweep"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_b/person_townsfolk_b.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 70, 0)
+                double3 xformOp:translate = (-12, -0, 16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "neighbor_02_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_c"
+                        string behavior = "courtyard_chat"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_c/person_townsfolk_c.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 290, 0)
+                double3 xformOp:translate = (12.5, -0, 16.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "treadwell_bay_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_treadwell"
+                        string behavior = "droid_repair_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_treadwell/bf_treadwell.usd@</bf_treadwell>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 315, 0)
+                double3 xformOp:translate = (4.5, -0, -17)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "scurrier_sq_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_scurrier"
+                        string behavior = "critter_dart"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_scurrier/bf_scurrier.usd@</bf_scurrier>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 120, 0)
+                double3 xformOp:translate = (-10, -0, 18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+        }
+    }
+
+    def Xform "GrandArenaApproach" (
+        customData = {
+            dictionary tatooine = {
+                string note = "Aligns to /World/EspaDiagnostic/EspaArena. Adds ceremonial approach plaza, banner pylons, spectator stalls & pit-crew bay."
+                string siteId = "mos_espa_grand_arena"
+                string terrainSampleSrc = "near_125m"
+                double2 v4OriginEN = (-104787.8, 77012.6)
+            }
+        }
+    )
+    {
+        double3 xformOp:translate = (-104787.8, -98.579, -77012.6)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "arena_bridge_ref" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "arena_bridge"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/arena_bridge/arena_bridge.usd@</arena_bridge>
+        )
+        {
+            uniform token purpose = "proxy"
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (0, -0.25, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "arena_tower_nw" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "arena_tower"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/arena_tower/arena_tower.usd@</arena_tower>
+        )
+        {
+            uniform token purpose = "proxy"
+            double3 xformOp:translate = (-42, -0.25, -48)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "arena_tower_ne" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "arena_tower"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/arena_tower/arena_tower.usd@</arena_tower>
+        )
+        {
+            uniform token purpose = "proxy"
+            double3 xformOp:translate = (42, -0.25, -48)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "arena_tower_sw" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "arena_tower"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/arena_tower/arena_tower.usd@</arena_tower>
+        )
+        {
+            uniform token purpose = "proxy"
+            double3 xformOp:translate = (-42, -0.25, 48)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "arena_tower_se" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "arena_tower"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/arena_tower/arena_tower.usd@</arena_tower>
+        )
+        {
+            uniform token purpose = "proxy"
+            double3 xformOp:translate = (42, -0.25, 48)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_hangar_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "pit_hangar"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/pit_hangar/pit_hangar.usd@</pit_hangar>
+        )
+        {
+            uniform token purpose = "proxy"
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-58, -0.25, -78)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_hangar_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "pit_hangar"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/pit_hangar/pit_hangar.usd@</pit_hangar>
+        )
+        {
+            uniform token purpose = "proxy"
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-26, -0.25, -78)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_hangar_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "pit_hangar"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/pit_hangar/pit_hangar.usd@</pit_hangar>
+        )
+        {
+            uniform token purpose = "proxy"
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (26, -0.25, -78)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_hangar_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "kit"
+                    string assetKey = "pit_hangar"
+                    double embedM = 0.25
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_no_dup_if_espaarena"
+                    bool suppressWhenEspaArenaActive = 1
+                }
+            }
+            prepend references = @../../town/kit/pit_hangar/pit_hangar.usd@</pit_hangar>
+        )
+        {
+            uniform token purpose = "proxy"
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (58, -0.25, -78)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "banner_pole_n_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-68, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-68, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-65.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-68, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-68, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_00" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-65.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-86, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-86, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-83.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-86, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-86, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-83.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "spec_awning_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_b"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01b.usd@</awning_market_01b>
+        )
+        {
+            double3 xformOp:translate = (-86, 0.19, -19.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_stall_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "stall_awning"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-86, 0.01, -17)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_fruit_n_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "fruit_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/o_tatooinemarket_fruit_01.usd@</o_tatooinemarket_fruit_01>
+        )
+        {
+            double3 xformOp:translate = (-85.5, 0.06, -16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_awning_s_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_a"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-86, 0.19, 19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_bbq_s_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "bbq_canopy"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/bbq_canopy_01.usd@</bbq_canopy_01>
+        )
+        {
+            double3 xformOp:translate = (-86, 0.04, 16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "banner_pole_n_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-104, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-104, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-101.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-104, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-104, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-101.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-122, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-122, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-119.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-122, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-122, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-119.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "spec_awning_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_b"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01b.usd@</awning_market_01b>
+        )
+        {
+            double3 xformOp:translate = (-122, 0.19, -19.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_stall_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "stall_awning"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-122, 0.01, -17)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_fruit_n_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "fruit_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/o_tatooinemarket_fruit_01.usd@</o_tatooinemarket_fruit_01>
+        )
+        {
+            double3 xformOp:translate = (-121.5, 0.06, -16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_awning_s_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_a"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-122, 0.19, 19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_bbq_s_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "bbq_canopy"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/bbq_canopy_01.usd@</bbq_canopy_01>
+        )
+        {
+            double3 xformOp:translate = (-122, 0.04, 16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "banner_pole_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-140, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-140, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-137.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-140, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-140, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-137.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "spec_awning_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_b"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01b.usd@</awning_market_01b>
+        )
+        {
+            double3 xformOp:translate = (-140, 0.19, -19.5)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_stall_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "stall_awning"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/stalltable_01_awning.usd@</stalltable_01_awning>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-140, 0.01, -17)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_fruit_n_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "fruit_01"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/o_tatooinemarket_fruit_01.usd@</o_tatooinemarket_fruit_01>
+        )
+        {
+            double3 xformOp:translate = (-139.5, 0.06, -16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "spec_awning_s_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "awning_a"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_01a.usd@</awning_market_01a>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-140, 0.19, 19)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "spec_bbq_s_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "bbq_canopy"
+                    double embedM = 0.02
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_plaza"
+                }
+            }
+            prepend references = @../../town/dress/v002/bbq_canopy_01.usd@</bbq_canopy_01>
+        )
+        {
+            double3 xformOp:translate = (-140, 0.04, 16.8)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "banner_pole_n_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-158, 3.866, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_n_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-158, 3.8, -11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_n_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-155.5, -0.05, -9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "banner_pole_s_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "clothpole_02"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/moseisley_clothhangingpole_02.usd@</moseisley_clothhangingpole_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            float3 xformOp:scale = (2.2, 2.2, 2.2)
+            double3 xformOp:translate = (-158, 3.866, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "banner_flag_s_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "banner_vert"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_banner"
+                }
+            }
+            prepend references = @../../town/dress/v002/awning_market_hangingcloth_02_a.usd@</awning_market_hangingcloth_02_a>
+        )
+        {
+            float3 xformOp:scale = (1.9, 1.9, 1.9)
+            double3 xformOp:translate = (-158, 3.8, 11.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "torch_ave_s_05" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "torch_s01"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_lighting"
+                }
+            }
+            prepend references = @../../town/dress/v002/torch_s_01.usd@</torch_s_01>
+        )
+        {
+            float3 xformOp:scale = (1.6, 1.6, 1.6)
+            double3 xformOp:translate = (-155.5, -0.05, 9.775)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        }
+
+        def Xform "pit_pod_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "podengine"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../models/podengine/podengine.usd@</podengine>
+        )
+        {
+            double3 xformOp:translate = (-42, 0.32, -58)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_pod_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "podengine"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../models/podengine/podengine.usd@</podengine>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (42, 0.32, -58)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_cables_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "cableground_02"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/cableground_02.usd@</cableground_02>
+        )
+        {
+            double3 xformOp:translate = (-42, 0.13, -52)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_cables_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "cableground_02"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/cableground_02.usd@</cableground_02>
+        )
+        {
+            double3 xformOp:translate = (42, 0.13, -52)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_panel_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "controlpanel_01"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/controlpanelsmall_01.usd@</controlpanelsmall_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (-36, -0.03, -56)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_panel_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "controlpanel_02"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/controlpanelsmall_02.usd@</controlpanelsmall_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 270, 0)
+            double3 xformOp:translate = (36, -0.03, -56)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_comp_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "compressor"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/props/old_military_compressor/old_military_compressor.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 45, 0)
+            double3 xformOp:translate = (-35, -0.03, -60)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_crate_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "box_stack"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/pf_box_m_01_stack_01_combined.usd@</pf_box_m_01_stack_01_combined>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 10, 0)
+            double3 xformOp:translate = (-49, 0.92, -61)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_crate_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "box_wallstack"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/pf_box_m_01_wallstack_01_combined.usd@</pf_box_m_01_wallstack_01_combined>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 190, 0)
+            double3 xformOp:translate = (49, 0.91, -61)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_speeder_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress_vehicle"
+                    string assetKey = "landspeeder_02"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 75, 0)
+            double3 xformOp:translate = (-88, -0.06, -24)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_speeder_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress_vehicle"
+                    string assetKey = "landspeeder_03"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/landspeeder_03.usd@</landspeeder_03>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 285, 0)
+            double3 xformOp:translate = (-96, -0.01, 24)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_tank_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "dress"
+                    string assetKey = "tankwater_03"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/dress/v002/tankwater_03.usd@</tankwater_03>
+        )
+        {
+            double3 xformOp:translate = (-62, -0.03, -56)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_vap_01" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "bf_moisturevaporator_01"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../models/bf_moisturevaporator_01/bf_moisturevaporator_01.usd@</bf_moisturevaporator_01>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 15, 0)
+            double3 xformOp:translate = (-124, 0.35, -22)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_vap_02" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "static"
+                    string assetKey = "bf_moisturevaporator_02"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../models/bf_moisturevaporator_02/bf_moisturevaporator_02.usd@</bf_moisturevaporator_02>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 195, 0)
+            double3 xformOp:translate = (-124, 0.61, 22)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "pit_vap_03" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "vaporator_tall"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+        )
+        {
+            double3 xformOp:translate = (-66, -0.03, -22)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "pit_vap_04" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "prop"
+                    string assetKey = "vaporator_tall"
+                    double embedM = 0.03
+                    string reseatMode = "raycast_local_y"
+                    string role = "arena_pitcrew"
+                }
+            }
+            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (-66, -0.03, 22)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "hook_arena_banner_gantry" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "hero_missing_mesh"
+                    string note = "Grand ornamental podrace banner arch spanning 23 m avenue"
+                    string targetId = "arena_banner_gantry"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (-66, 10, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "hook_boonta_start_grid" (
+            customData = {
+                dictionary tatooine = {
+                    string hookKind = "vehicle_missing_hero"
+                    string note = "Boonta Eve Classic start grid (needs Sebulba & Anakin podracer hero meshes)"
+                    string targetId = "podracer_sebulba"
+                }
+            }
+        )
+        {
+            uniform token purpose = "guide"
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (0, 0.5, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Xform "LifeAnchors"
+        {
+            def Xform "crowd_01_00" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_b"
+                        string behavior = "spectator_cheer"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_b/person_townsfolk_b.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 150, 0)
+                double3 xformOp:translate = (-76, -0, -14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "crowd_02_01" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_c"
+                        string behavior = "spectator_cheer"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_c/person_townsfolk_c.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 20, 0)
+                double3 xformOp:translate = (-82, -0, 14)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "crowd_03_02" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_farmer"
+                        string behavior = "spectator_walk"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_farmer/person_farmer.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 175, 0)
+                double3 xformOp:translate = (-98, -0, -13)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "crowd_04_03" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "person_townsfolk_b"
+                        string behavior = "spectator_walk"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/person_townsfolk_b/person_townsfolk_b.usd@</World>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 355, 0)
+                double3 xformOp:translate = (-104, -0, 13)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "pit_gonk_04" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_gonk"
+                        string behavior = "droid_pit_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_gonk/bf_gonk.usd@</bf_gonk>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 90, 0)
+                double3 xformOp:translate = (-38, -0, -57)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "pit_treadwell_05" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "rigged_skel1"
+                        string assetKey = "bf_treadwell"
+                        string behavior = "droid_repair_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 1
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bf_treadwell/bf_treadwell.usd@</bf_treadwell>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 270, 0)
+                double3 xformOp:translate = (39, -0, -57)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "pit_jawa_06" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "jawa"
+                        string behavior = "scavenge_idle"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/jawa/jawa.usd@</jawa>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 45, 0)
+                double3 xformOp:translate = (-46, -0, -55)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "arena_bantha_07" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0"
+                        string assetKey = "bantha"
+                        string behavior = "beast_moored"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/bantha/bantha.usd@</bantha>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 95, 0)
+                double3 xformOp:translate = (-132, -0, 26)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "arena_dewback_08" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "static_skel0_anim_separate"
+                        string assetKey = "dewback"
+                        string behavior = "beast_moored"
+                        double embedM = 0
+                        bool isSpawnAnchor = 1
+                        string reseatMode = "raycast_local_y"
+                        bool rigged = 0
+                        string role = "life_anchor"
+                    }
+                }
+                prepend references = @../../models/dewback/dewback.usd@</dewback>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 110, 0)
+                double3 xformOp:translate = (-130, -0, -26)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+        }
+    }
+}
+

@@ -1,0 +1,1565 @@
+{
+  "schema": "tatooine.map-55-coverage-audit.v1",
+  "sources": [
+    "landmarks/work/mgr-landmarks/geography-v005/lock-v001/lock.json (55 rows)",
+    "planet/places.json v4 (35 rows)",
+    "town/*/v001/{meta,layout}.json (8 built settlements)",
+    "land/region/v002/places/ (13 1m terrain windows)",
+    "work/agy-landmarks-scene-v001/{landmark_grounding_patch,kenobi_jundland_audit}.json"
+  ],
+  "summary": {
+    "total": 55,
+    "dressed_by_agy": 30,
+    "has_town_usd": 8,
+    "has_region_1m": 13,
+    "has_v4_coords": 35,
+    "road_linked": 24,
+    "biome_region": 14,
+    "placement_unresolved": 5,
+    "stale_town_coords": 7
+  },
+  "riggedStatus": {
+    "skel1_rigged": [
+      "tusken_raider",
+      "bf_gamorrean_guard",
+      "bf_gonk",
+      "bf_treadwell",
+      "bf_scurrier"
+    ],
+    "skel0_static_needs_rig": [
+      "bantha",
+      "dewback (separate anim in dewback-walk-v001)",
+      "jawa",
+      "tusken_female",
+      "person_farmer",
+      "person_townsfolk_a (robe shader bug in f481_fixes.usda)",
+      "person_townsfolk_b",
+      "person_townsfolk_c"
+    ]
+  },
+  "places": [
+    {
+      "id": "anakin_home",
+      "name": "Anakin's home",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/SlaveQuarters_AnakinHome",
+      "roadLinked": false,
+      "missingHeroMeshes": [
+        "podracer_anakin (cockpit/harness)",
+        "c3po (promote GLB)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "anchorhead",
+      "name": "Anchorhead",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.13602,
+        7.99949
+      ],
+      "v4RegionEN": [
+        -38.6,
+        -42372.9
+      ],
+      "v4TerrainSample": {
+        "h_m": 101.035,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.663,
+        "salt": 0.0,
+        "gravel": 0.337,
+        "dunes": 0.027,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": {
+        "things": 121,
+        "rx": -2000.0,
+        "rz": -20000.0
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/AnchorheadDistrict",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "anchorhead_general_store",
+      "name": "Anchorhead general store",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/AnchorheadDistrict/anchor_store",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "arch_canyon",
+      "name": "Arch Canyon",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.3165,
+        6.61233
+      ],
+      "v4RegionEN": [
+        -104668.5,
+        66140.0
+      ],
+      "v4TerrainSample": {
+        "h_m": -67.038,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 1.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/ArchCanyon_RaceCheckpoint",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "bantha_plains",
+      "name": "Bantha Plains",
+      "terrainScope": "global_context_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "beggars_canyon",
+      "name": "Beggar's Canyon",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.16593,
+        7.39432
+      ],
+      "v4RegionEN": [
+        -46302.7,
+        -39505.9
+      ],
+      "v4TerrainSample": {
+        "h_m": 166.822,
+        "src": "near_125m",
+        "rock": 0.153,
+        "sand": 0.847,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.035,
+        "province": "escarpment_badlands"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/BeggarsCanyon_Outpost",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "t16_skyhopper"
+      ],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "ben_kenobi_cave",
+      "name": "Ben Kenobi's cave",
+      "terrainScope": "unchanged_protected_control",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.17409,
+        7.81364
+      ],
+      "v4RegionEN": [
+        -14245.0,
+        -38883.6
+      ],
+      "v4TerrainSample": {
+        "h_m": 85.05,
+        "src": "near_125m",
+        "rock": 1.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "bedded_rock"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/KenobiCave_Jundland",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "ben_kenobi_cave (rock-cut portal)",
+        "eopie"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "ben_kenobi_home",
+      "name": "Ben Kenobi's home",
+      "terrainScope": "global_design_test",
+      "authority": "authored T61 approximate",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.94841,
+        6.32103
+      ],
+      "v4RegionEN": [
+        -127189.3,
+        32853.2
+      ],
+      "v4TerrainSample": {
+        "h_m": -6.141,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.341,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/KenobiHermitage_RockBench",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "ben_kenobi_home (Amghar twin-vault dome hut)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "bens_mesa",
+      "name": "Ben's Mesa",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.35402,
+        6.73692
+      ],
+      "v4RegionEN": [
+        -95229.8,
+        69444.8
+      ],
+      "v4TerrainSample": {
+        "h_m": -72.856,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.031,
+        "salt": 0.0,
+        "gravel": 0.969,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "bestine",
+      "name": "Bestine",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.79892,
+        7.20255
+      ],
+      "v4RegionEN": [
+        -60518.3,
+        18399.8
+      ],
+      "v4TerrainSample": {
+        "h_m": 517.377,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.106,
+        "province": "escarpment_badlands"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": {
+        "things": 2959,
+        "rx": -56353.1,
+        "rz": -147739.9
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/BestineDistrict",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "bomarr_flats",
+      "name": "B\u2019omarr Flats",
+      "terrainScope": "global_context_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "boonta_eve_course",
+      "name": "Boonta Eve course",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/GrandArenaApproach/hook_boonta_start_grid",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "burnt_sandcrawler",
+      "name": "Burnt sandcrawler",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "authored T63 approximate",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "canyon_mouth",
+      "name": "the canyon mouth (step 1)",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.61684,
+        8.06943
+      ],
+      "v4RegionEN": [
+        5280.0,
+        1540.0
+      ],
+      "v4TerrainSample": {
+        "h_m": 170.684,
+        "src": "near_125m",
+        "rock": 0.89,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "bedded_rock"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "land/mouth + placement/mouth-v3.usd (hero mouth)"
+    },
+    {
+      "id": "carnthout",
+      "name": "Carnthout",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "authored T63 approximate",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "darklighter_homestead",
+      "name": "Darklighter homestead",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "authored T63 approximate",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "dune_sea",
+      "name": "the Dune Sea (Northern Dune Sea)",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        35.53708,
+        8.12277
+      ],
+      "v4RegionEN": [
+        9125.3,
+        176908.1
+      ],
+      "v4TerrainSample": {
+        "h_m": -284.777,
+        "src": "global_2km",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 1.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "escape_pod",
+      "name": "the droids' escape pod",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.37236,
+        6.40572
+      ],
+      "v4RegionEN": [
+        -121585.2,
+        -19854.6
+      ],
+      "v4TerrainSample": {
+        "h_m": 34.721,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/EscapePodSite_WesternDuneSea",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "escape_pod (3 m conical pod)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "fort_tusken",
+      "name": "Fort Tusken",
+      "terrainScope": "placement_unresolved",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "freetown",
+      "name": "Freetown (Mos Pelgo)",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        37.22759,
+        8.37423
+      ],
+      "v4RegionEN": [
+        27230.6,
+        331338.2
+      ],
+      "v4TerrainSample": {
+        "h_m": 24.735,
+        "src": "global_2km",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": {
+        "things": 24,
+        "rx": 27230.6,
+        "rz": 331338.2
+      },
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/Freetown_MosPelgo",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "garsas_sanctuary",
+      "name": "Garsa's Sanctuary",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/EspaMarketAndWatto/CivicMarketQuarter/garsa_sanctuary",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "great_chott",
+      "name": "Great Chott salt flat",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        32.86225,
+        8.24951
+      ],
+      "v4RegionEN": [
+        19140.4,
+        -67351.6
+      ],
+      "v4TerrainSample": {
+        "h_m": 98.917,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 1.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "great_mesra_plateau",
+      "name": "Great Mesra Plateau",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.85528,
+        7.79463
+      ],
+      "v4RegionEN": [
+        -15575.6,
+        23328.8
+      ],
+      "v4TerrainSample": {
+        "h_m": -76.347,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.004,
+        "province": "escarpment_badlands"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "hubba_heights",
+      "name": "Hubba Heights",
+      "terrainScope": "global_context_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "hutt_flats",
+      "name": "Hutt Flats",
+      "terrainScope": "global_context_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "jabba_palace",
+      "name": "Jabba's palace",
+      "terrainScope": "global_design_test",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.1633,
+        7.54236
+      ],
+      "v4RegionEN": [
+        -34582.4,
+        51519.9
+      ],
+      "v4TerrainSample": {
+        "h_m": -61.314,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.063,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "jabba_carkoon_district.usda:/JabbaCarkoonDistrict/JabbaPalaceApproach",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "jabba_cliff_bastion_plinth (hero sculpted rock spur)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "jag_crag",
+      "name": "Jag Crag Gorge",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.24452,
+        6.73692
+      ],
+      "v4RegionEN": [
+        -95353.3,
+        59445.0
+      ],
+      "v4TerrainSample": {
+        "h_m": -40.361,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.522,
+        "salt": 0.0,
+        "gravel": 0.478,
+        "dunes": 0.082,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/JagCragGorge_RaceCheckpoint",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "jundland_wastes",
+      "name": "Jundland Wastes",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.44005,
+        6.99294
+      ],
+      "v4RegionEN": [
+        -76743.5,
+        -14235.1
+      ],
+      "v4TerrainSample": {
+        "h_m": 108.922,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 1.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "krayt_graveyard",
+      "name": "Krayt Graveyard",
+      "terrainScope": "placement_unresolved",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "krayt_skeleton",
+      "name": "the krayt skeleton",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.34766,
+        6.53344
+      ],
+      "v4RegionEN": [
+        -111877.1,
+        -22253.8
+      ],
+      "v4TerrainSample": {
+        "h_m": 54.703,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.067,
+        "salt": 0.0,
+        "gravel": 0.933,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/KraytSkeletonSite_WesternDuneSea",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "laguna_caves",
+      "name": "Laguna Caves",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.39195,
+        6.76345
+      ],
+      "v4RegionEN": [
+        -93187.0,
+        72884.3
+      ],
+      "v4TerrainSample": {
+        "h_m": -77.914,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.012,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/LagunaCaves_RaceCheckpoint",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "lake_anre",
+      "name": "Lake Anre (former)",
+      "terrainScope": "global_context_held",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "lars_homestead",
+      "name": "Lars homestead",
+      "terrainScope": "unchanged_protected_control",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.08149,
+        7.77338
+      ],
+      "v4RegionEN": [
+        -17341.6,
+        -47334.1
+      ],
+      "v4TerrainSample": {
+        "h_m": 118.389,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/LarsMoistureFarm",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "lars_shmi_graves",
+        "landspeeder_x34 (promote GLB)",
+        "landspeeder_v35",
+        "r2d2/c3po/r5d4 (promote GLB)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_eisley",
+      "name": "Mos Eisley",
+      "terrainScope": "unchanged_protected_control",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.62847,
+        7.97896
+      ],
+      "v4RegionEN": [
+        -1600.0,
+        2600.0
+      ],
+      "v4TerrainSample": {
+        "h_m": 62.314,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.247,
+        "salt": 0.0,
+        "gravel": 0.753,
+        "dunes": 0.0,
+        "province": "reg"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-town-npcs-aaa-v001"
+    },
+    {
+      "id": "mos_entha",
+      "name": "Mos Entha",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.6474,
+        6.31271
+      ],
+      "v4RegionEN": [
+        -126766.4,
+        96695.9
+      ],
+      "v4TerrainSample": {
+        "h_m": -181.942,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.027,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": {
+        "things": 1274,
+        "rx": null,
+        "rz": null
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/MosEntha_TradingTown",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_espa",
+      "name": "Mos Espa",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.43077,
+        6.5761
+      ],
+      "v4RegionEN": [
+        -107255.7,
+        76612.6
+      ],
+      "v4TerrainSample": {
+        "h_m": -102.981,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.059,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": {
+        "things": 21839,
+        "rx": 4090.0,
+        "rz": 8290.0
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/EspaMarketAndWatto",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_espa_city_hall",
+      "name": "Mos Espa City Hall",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/EspaMarketAndWatto/CivicMarketQuarter/espa_cityhall",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_espa_grand_arena",
+      "name": "Mos Espa Grand Arena",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.43552,
+        6.60879
+      ],
+      "v4RegionEN": [
+        -104787.8,
+        77012.6
+      ],
+      "v4TerrainSample": {
+        "h_m": -98.579,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.031,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/GrandArenaApproach",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "arena_banner_gantry",
+        "podracer_anakin",
+        "podracer_sebulba"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_espa_slave_quarters",
+      "name": "Mos Espa slave quarters",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.42254,
+        6.57247
+      ],
+      "v4RegionEN": [
+        -107539.8,
+        75864.7
+      ],
+      "v4TerrainSample": {
+        "h_m": -99.595,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.129,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "mos_espa_district.usda:/MosEspaDistrict/SlaveQuarters_AnakinHome",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mos_taike",
+      "name": "Mos Taike",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.58548,
+        6.38801
+      ],
+      "v4RegionEN": [
+        -121199.6,
+        90950.4
+      ],
+      "v4TerrainSample": {
+        "h_m": -155.762,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.31,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.055,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": {
+        "things": 73,
+        "rx": null,
+        "rz": null
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/MosTaike_Outpost",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "mospic_high_range",
+      "name": "Mospic High Range",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.2126,
+        6.55302
+      ],
+      "v4RegionEN": [
+        -109276.2,
+        56713.4
+      ],
+      "v4TerrainSample": {
+        "h_m": -47.084,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 1.0,
+        "dunes": 0.0,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "mushroom_mesa",
+      "name": "Mushroom Mesa",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.35395,
+        6.86955
+      ],
+      "v4RegionEN": [
+        -85230.3,
+        69321.9
+      ],
+      "v4TerrainSample": {
+        "h_m": -63.054,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.016,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/MushroomMesa_RaceCheckpoint",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "old_tusken_camp_remains",
+      "name": "Old Tusken camp remains",
+      "terrainScope": "placement_unresolved",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "peli_motto_hangar",
+      "name": "Peli Motto's hangar",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-town-npcs-aaa-v001"
+    },
+    {
+      "id": "pika_oasis",
+      "name": "Pika Oasis",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "authored T63 approximate",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "pit_of_carkoon",
+      "name": "Great Pit of Carkoon",
+      "terrainScope": "global_design_test",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.0397,
+        7.90992
+      ],
+      "v4RegionEN": [
+        -6817.1,
+        40157.8
+      ],
+      "v4TerrainSample": {
+        "h_m": -75.059,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.184,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "jabba_carkoon_district.usda:/JabbaCarkoonDistrict/GreatPitOfCarkoon",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "carkoon_rib_beak (organic funnel collar)"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "pyke_base",
+      "name": "Pyke Base",
+      "terrainScope": "placement_unresolved",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "sandcrawler",
+      "name": "the sandcrawler (A New Hope)",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.52482,
+        6.3865
+      ],
+      "v4RegionEN": [
+        -122834.6,
+        -5909.2
+      ],
+      "v4TerrainSample": {
+        "h_m": 22.672,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/JawaSandcrawlerHalt_ANH",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "the_needles",
+      "name": "The Needles",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.35395,
+        7.20573
+      ],
+      "v4RegionEN": [
+        -60588.4,
+        -22238.5
+      ],
+      "v4TerrainSample": {
+        "h_m": 133.773,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.082,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/TuskenOutpost_Needles",
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "tibidon_carving_station",
+      "name": "Tibidon carving station",
+      "terrainScope": "placement_unresolved",
+      "authority": "named unlocated",
+      "hasV4Coords": false,
+      "v4LatLonDeg": null,
+      "v4RegionEN": null,
+      "v4TerrainSample": null,
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "tosche_station",
+      "name": "Tosche Station",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.11415,
+        7.99813
+      ],
+      "v4RegionEN": [
+        -143.3,
+        -44370.2
+      ],
+      "v4TerrainSample": {
+        "h_m": 117.019,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.071,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": {
+        "things": 5,
+        "rx": 500.0,
+        "rz": -20500.0
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/ToscheStation",
+      "roadLinked": true,
+      "missingHeroMeshes": [
+        "tosche_power_pylon (14 m industrial mast)",
+        "t16_skyhopper"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "tusken_camp_shmi",
+      "name": "the Tusken camp where Shmi was held",
+      "terrainScope": "additive_local_or_reference",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.69098,
+        6.59034
+      ],
+      "v4RegionEN": [
+        -107110.3,
+        9038.9
+      ],
+      "v4TerrainSample": {
+        "h_m": 51.454,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.012,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": true,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": "outlands_camps.usda:/OutlandsCampsDistrict/TuskenCamp_Shmi",
+      "roadLinked": false,
+      "missingHeroMeshes": [
+        "massiff",
+        "bantha_skull_trophy"
+      ],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "wayfar",
+      "name": "Wayfar",
+      "terrainScope": "registered_local_detail_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        32.74633,
+        9.01678
+      ],
+      "v4RegionEN": [
+        78101.3,
+        -77580.4
+      ],
+      "v4TerrainSample": {
+        "h_m": 57.426,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.106,
+        "province": "old_sea_floor"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": {
+        "things": 95,
+        "rx": null,
+        "rz": null
+      },
+      "staleTownCoordsVsV4": true,
+      "agyDistrictPrim": "homestead_anchorhead_tosche.usda:/HomesteadAnchorheadToscheDistrict/Wayfar_SaltPost",
+      "roadLinked": true,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": null
+    },
+    {
+      "id": "western_dune_sea",
+      "name": "Western Dune Sea",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        33.35472,
+        4.30809
+      ],
+      "v4RegionEN": [
+        -281566.7,
+        -17388.9
+      ],
+      "v4TerrainSample": {
+        "h_m": -90.297,
+        "src": "global_2km",
+        "rock": 0.0,
+        "sand": 1.0,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 1.0,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    },
+    {
+      "id": "xelric_draw",
+      "name": "Xelric Draw",
+      "terrainScope": "global_context_held",
+      "authority": "v4 comparison only",
+      "hasV4Coords": true,
+      "v4LatLonDeg": [
+        34.33007,
+        6.47382
+      ],
+      "v4RegionEN": [
+        -115096.8,
+        67527.1
+      ],
+      "v4TerrainSample": {
+        "h_m": -81.356,
+        "src": "near_125m",
+        "rock": 0.0,
+        "sand": 0.263,
+        "salt": 0.0,
+        "gravel": 0.0,
+        "dunes": 0.067,
+        "province": "sand_sea"
+      },
+      "hasRegionV2_1m": false,
+      "existingTownAsset": null,
+      "staleTownCoordsVsV4": false,
+      "agyDistrictPrim": null,
+      "roadLinked": false,
+      "missingHeroMeshes": [],
+      "ownedByOtherSession": "agy-global-biomes-v001"
+    }
+  ]
+}

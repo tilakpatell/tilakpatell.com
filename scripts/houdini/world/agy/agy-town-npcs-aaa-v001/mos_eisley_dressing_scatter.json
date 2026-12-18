@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "generated_by": "Neon AAA Town, Rigged NPCs & Micro-Detail Architect",
+  "purpose": "Mos Eisley AAA set-dressing scatter & conversational NPC clustering recipe replacing sparse empty F481 sightlines.",
+  "coordinate_frame": "plan frame (x east, y up above SurfaceOracle street height, z north); convert to USD via z_usd = -z_north",
+  "ground_oracle": "/World/MosEisley/Ground/street",
+  "material_overrides": {
+    "stucco_shader": "./mos_eisley_weathering_detail.usda#/World/Looks/MosEisley_Stucco_AAA",
+    "awning_shader": "./mos_eisley_weathering_detail.usda#/World/Looks/MosEisley_Awning_Hessian_AAA",
+    "street_roughness_clamp": [0.87, 0.98],
+    "yellow_crate_desaturate": {
+      "target_assets": [
+        "town/dress/v002/pf_box_m_01_stack_01_combined.usd",
+        "town/dress/v002/pf_box_m_01_wallstack_01_combined.usd"
+      ],
+      "saturation_mult": 0.58,
+      "rgb_gain": [0.68, 0.62, 0.52],
+      "roughness_range": [0.78, 0.92]
+    }
+  },
+  "dressing_layers": [
+    {
+      "id": "market_awnings_and_canopies",
+      "density_rule": "1 awning every 5.5-8.0 m along primary market frontage and cantina square; span alleys 3.2-6.0 m wide with sagged catenary cloth",
+      "height_m": [2.7, 3.6],
+      "assets": [
+        "C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01a.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01b.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01c.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_01_awning.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_tarp_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/o_lndmk_moseisley_tarp_m_04.usd"
+      ],
+      "shader_notes": "Bind MosEisley_Awning_Hessian_AAA or town/scans/rough_linen with thin_walled subsurface=0.18, sheen=0.35, wind sway loop 0.04 m @ 0.35 Hz"
+    },
+    {
+      "id": "overhead_power_conduits_and_cables",
+      "density_rule": "2-4 draped catenary cables per street crossing every 9-14 m between opposing domes/parapets (sag 0.35-0.9 m); vertical conduits clamped beside every doorway and wall junction box",
+      "height_m": [3.8, 6.2],
+      "assets": [
+        "C:/Users/tilak/tatooine-master/town/dress/v002/cablessullustelectric_1024_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/cablessullustelectric_512_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_ropes_generic_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/pipewall_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/pipewall_02.usd",
+        "C:/Users/tilak/tatooine-master/town/props/utility_box_01/utility_box_01.usd",
+        "C:/Users/tilak/tatooine-master/town/props/power_box_01/power_box_01.usd"
+      ]
+    },
+    {
+      "id": "moisture_vaporators_and_rooftop_skyline",
+      "density_rule": "Fix F481 open floating railing skyline (467,287)-(605,318): cap every parapet with domes, chimneys, water tanks, condenser units, and 1 GX-8 moisture vaporator per yard/roof corner",
+      "height_m": "roof_datum + 0.0 (sink base 0.04 m into parapet mortar)",
+      "assets": [
+        "C:/Users/tilak/tatooine-master/models/vaporator/vaporator.usd",
+        "C:/Users/tilak/tatooine-master/town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/watertank_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/tankwater_03.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/ventilationunit_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_chimneyrooftop_03.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/o_obj_tat_chimney_02.usd",
+        "C:/Users/tilak/tatooine-master/town/props/exterior_aircon_unit/exterior_aircon_unit.usd"
+      ]
+    },
+    {
+      "id": "market_stalls_and_goods",
+      "density_rule": "Active working frontage on every camera-facing blank wall (esp. F481 centre-right wall near pixel 884,323): place 1 stall + 3-6 clustered jars/baskets/pots + draped carpet under awning shade",
+      "assets": [
+        "C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_a_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_b_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/displaymarket_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_carpetdraped_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/o_tatooinemarket_fruit_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/pf_market_stall_04_vase_s_04_combined.usd",
+        "C:/Users/tilak/tatooine-master/town/props/ceramic_pot/ceramic_pot.usd",
+        "C:/Users/tilak/tatooine-master/town/props/ceramic_vase_01/ceramic_vase_01.usd",
+        "C:/Users/tilak/tatooine-master/town/props/antique_ceramic_vase_01/antique_ceramic_vase_01.usd",
+        "C:/Users/tilak/tatooine-master/town/props/wicker_basket_02/wicker_basket_02.usd",
+        "C:/Users/tilak/tatooine-master/town/props/brass_pot_01/brass_pot_01.usd"
+      ]
+    },
+    {
+      "id": "cargo_barrels_crates_jerrycans_doorway_clutter",
+      "density_rule": "Push every prop within 0.15-0.65 m of wall base inside the 0.85 m basal sand skirt; sink 0.015 m into drifted sand for contact grounding; add worn Aurebesh wall posters/greebles/vents on blank facades",
+      "assets": [
+        "C:/Users/tilak/tatooine-master/town/props/Barrel_01/Barrel_01.usd",
+        "C:/Users/tilak/tatooine-master/town/props/barrel_03/barrel_03.usd",
+        "C:/Users/tilak/tatooine-master/town/props/old_military_crate/old_military_crate.usd",
+        "C:/Users/tilak/tatooine-master/town/props/ammo_box/ammo_box.usd",
+        "C:/Users/tilak/tatooine-master/town/props/metal_jerrycan/metal_jerrycan.usd",
+        "C:/Users/tilak/tatooine-master/town/props/propane_tank/propane_tank.usd",
+        "C:/Users/tilak/tatooine-master/town/props/metal_stool_02/metal_stool_02.usd",
+        "C:/Users/tilak/tatooine-master/town/props/wooden_broom/wooden_broom.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/wallgreeble_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/ventsmall_01.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_wallposter_03.usd",
+        "C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_wallposter_07.usd"
+      ]
+    }
+  ],
+  "conversational_npc_clusters": {
+    "rule": "Ban isolated singletons and backs-to-camera staring at blank walls (F481 defect). Place 2-4 rigged/animated actors in natural semi-circle facing each other, a stall, or a beast/droid, with side-lit 3/4 silhouette readable from camera.",
+    "clusters": [
+      {
+        "id": "market_haggle_foreground_right",
+        "anchor": "in front of market_stall_a under awning shade (replaces isolated blank wall in F481)",
+        "members": [
+          {"role": "vendor", "asset": "person_townsfolk_b (rigged)", "facing": "customer (+165 deg)", "clip": "talk_gesture"},
+          {"role": "customer_1", "asset": "person_farmer (rigged, fixed walk)", "facing": "vendor (-15 deg)", "clip": "idle_stand"},
+          {"role": "customer_2", "asset": "person_townsfolk_c (rigged, fixed eyes)", "facing": "stall jars (+35 deg)", "clip": "talk_gesture"}
+        ],
+        "spacing_m": [0.9, 1.35],
+        "props": ["stalltable_a_01", "ceramic_pot", "wicker_basket_02", "brass_pot_01"]
+      },
+      {
+        "id": "jawa_scrap_inspection_midleft",
+        "anchor": "beside desat crate cluster & parked speeder",
+        "members": [
+          {"role": "jawa_1", "asset": "jawa (rigged via SkinTokens + clips-jawa)", "facing": "droid/crate (+25 deg)", "clip": "idle"},
+          {"role": "jawa_2", "asset": "jawa (rigged via SkinTokens + clips-jawa)", "facing": "jawa_1 (-155 deg)", "clip": "turn.left"},
+          {"role": "gonk", "asset": "bf_gonk v001 (rigged 15j)", "facing": "jawa_1", "clip": "idle_look"}
+        ],
+        "spacing_m": [0.75, 1.2],
+        "props": ["old_military_crate", "metal_jerrycan", "bf_treadwell v001"]
+      },
+      {
+        "id": "imperial_patrol_checkpoint_midground",
+        "anchor": "main street edge framing distant horizon",
+        "members": [
+          {"role": "sandtrooper_lead", "asset": "sandtrooper (rigged + clips-humanoid)", "facing": "townsfolk_a (+60 deg)", "clip": "idle"},
+          {"role": "sandtrooper_wing", "asset": "sandtrooper (rigged + clips-humanoid)", "facing": "3/4 camera (+120 deg)", "clip": "walk"},
+          {"role": "dewback_mount", "asset": "dewback (rigged + clips-dewback)", "facing": "3/4 side-lit (+95 deg)", "clip": "idle.look"}
+        ],
+        "spacing_m": [1.1, 2.2],
+        "props": ["beastmooring_01", "Barrel_01"]
+      },
+      {
+        "id": "cantina_foreground_passersby",
+        "anchor": "clear center lane depth 8-14 m (Obi-Wan role in reference-lucasfilm.jpg)",
+        "members": [
+          {"role": "walker_a", "asset": "person_townsfolk_a (rigged + FIXED robe albedo & eyes!)", "facing": "3/4 towards camera-left (+25 deg)", "clip": "walk"},
+          {"role": "walker_pair_b", "asset": "person_townsfolk_c (rigged, fixed eyes)", "facing": "3/4 away down market alley (-155 deg)", "clip": "walk"}
+        ],
+        "spacing_m": [1.8, 3.4],
+        "props": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "schema": "tatooine.missing-hero-meshes-queue.v1",
+  "promoteExistingGlbFirst": [
+    {
+      "id": "r2d2",
+      "source": "site-models: models/galaxy/surface/r2d2.glb",
+      "sites": [
+        "watto_shop",
+        "lars_homestead",
+        "jabba_palace",
+        "ben_kenobi_home"
+      ]
+    },
+    {
+      "id": "c3po",
+      "source": "site-models: models/galaxy/surface/c3po.glb",
+      "sites": [
+        "anakin_home",
+        "lars_homestead",
+        "jabba_palace",
+        "ben_kenobi_home"
+      ]
+    },
+    {
+      "id": "r5d4",
+      "source": "site-models: models/galaxy/surface/r5.glb",
+      "sites": [
+        "lars_homestead",
+        "sandcrawler"
+      ]
+    },
+    {
+      "id": "landspeeder_x34",
+      "source": "site-models / R2: models/galaxy/surface/landspeeder.ultra.glb",
+      "sites": [
+        "lars_homestead",
+        "tosche_station",
+        "ben_kenobi_home"
+      ]
+    }
+  ],
+  "meshyOrBlenderGenerate": [
+    {
+      "priority": "P0",
+      "id": "ben_kenobi_home",
+      "spec": "Amghar mosque twin-vault whitewashed stone dome hut (7.7x3.7x8.0 m main + 5x2.3x6.0 m wing, rounded buttress)"
+    },
+    {
+      "priority": "P0",
+      "id": "jabba_cliff_bastion_plinth",
+      "spec": "Sculpted stratified sandstone rock spur plinth ~110x28x110 m matching palace skirt & canyon approach terrace"
+    },
+    {
+      "priority": "P0",
+      "id": "carkoon_rib_beak",
+      "spec": "Concentric organic sand-funnel rib collar bridging 11.8 m sarlacc to 22 m Carkoon depression rim"
+    },
+    {
+      "priority": "P0",
+      "id": "escape_pod",
+      "spec": "Scorched Class-6 conical escape pod (3.0 m dia, hatch open, burnt entry streaks)"
+    },
+    {
+      "priority": "P1",
+      "id": "tosche_power_pylon",
+      "spec": "14 m industrial Tatooine power-converter condenser mast & conduit hatch (4x around Tosche)"
+    },
+    {
+      "priority": "P1",
+      "id": "podracer_anakin",
+      "spec": "Radon-Ulzer 620C cockpit + twin engine yoke/energy-binder harness"
+    },
+    {
+      "priority": "P1",
+      "id": "podracer_sebulba",
+      "spec": "Split-X giant podracer + cockpit for Boonta Eve start grid"
+    },
+    {
+      "priority": "P1",
+      "id": "arena_banner_gantry",
+      "spec": "23 m wide ceremonial Mos Espa Grand Arena podrace arch & banners"
+    },
+    {
+      "priority": "P1",
+      "id": "lars_shmi_graves",
+      "spec": "3 weathered rounded adobe/stone grave markers facing twin suns"
+    },
+    {
+      "priority": "P1",
+      "id": "t16_skyhopper",
+      "spec": "10.4 m triangular-wing Incom T-16 Skyhopper (Tosche & Beggar's Canyon)"
+    },
+    {
+      "priority": "P2",
+      "id": "ben_kenobi_cave",
+      "spec": "Jundland rock-cut sandstone cave portal + ledge"
+    },
+    {
+      "priority": "P2",
+      "id": "eopie",
+      "spec": "Rigged quadruped desert pack mount (Kenobi, Lars, Mos Espa)"
+    },
+    {
+      "priority": "P2",
+      "id": "ronto",
+      "spec": "Rigged tall long-necked desert beast of burden"
+    },
+    {
+      "priority": "P2",
+      "id": "massiff",
+      "spec": "Rigged armored reptilian Tusken guard hound"
+    },
+    {
+      "priority": "P2",
+      "id": "watto",
+      "spec": "Rigged Toydarian hovering junkshop owner"
+    },
+    {
+      "priority": "P2",
+      "id": "pit_droid",
+      "spec": "Rigged DUM-series foldable pit droid (Watto + Arena pits)"
+    },
+    {
+      "priority": "P2",
+      "id": "landspeeder_v35",
+      "spec": "Lars family V-35 Courier utility speeder (3 elevated repulsors)"
+    }
+  ]
+}
