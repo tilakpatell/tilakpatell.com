@@ -183,8 +183,58 @@ def author(path, clip, v, frames=C.FRAMES, x0=C.WALKER["x0"], z0=C.WALKER["z"]):
     skel = st.OverridePrim("/World/Tusken/model/Skel")
     UsdSkel.BindingAPI.Apply(skel)
     UsdSkel.BindingAPI(skel).CreateAnimationSourceRel().SetTargets([Sdf.Path("/World/Tusken/model/Anims/loop")])
+    robe = author_robe(st, frames) if os.path.exists(ROBE) else None
     st.GetRootLayer().Save()
-    return path
+    return path, robe
+
+
+ROBE = os.path.join(C.MASTER, "physics", "cloth", "v001", "tusken_robe", "robe.usd")
+ROBE_REMOVED = os.path.join(os.path.dirname(ROBE), "skirt_faces_removed.json")
+
+
+def author_robe(st, frames):
+    """The published cloth robe in place of the body's skirt: the body's skirt faces (skirt_faces_removed.json) are
+    dropped from the body mesh (all its primvars are per vertex, so dropping faces is safe), and the robe's
+    points, sampled from its 1 s loop at the walk clip's time (shot frame f -> robe time (f-1) mod 24, the clip
+    being 30 frames at 30 fps and the robe layer 24 time codes a second), are written per frame as
+    /World/Tusken/robe/skirt with vertex normals. The robe is in the model frame, so it rides /World/Tusken."""
+    from pxr import Gf, Sdf, Usd, UsdGeom, Vt
+    rs = Usd.Stage.Open(ROBE)
+    rm = UsdGeom.Mesh(rs.GetPrimAtPath("/Robe/skirt"))
+    counts = np.array(rm.GetFaceVertexCountsAttr().Get(), np.int32)
+    idx = np.array(rm.GetFaceVertexIndicesAttr().Get(), np.int32)
+    assert (counts == 3).all()
+    tri = idx.reshape(-1, 3)
+    # the body: drop the skirt faces
+    ms = Usd.Stage.Open(MODEL)
+    bm = UsdGeom.Mesh(ms.GetPrimAtPath("/tusken_raider/body"))
+    bidx = np.array(bm.GetFaceVertexIndicesAttr().Get(), np.int32).reshape(-1, 3)
+    drop = np.array(json.load(open(ROBE_REMOVED))["faces"], np.int64)
+    keep = np.ones(len(bidx), bool)
+    keep[drop] = False
+    body = UsdGeom.Mesh(st.OverridePrim("/World/Tusken/model/body"))
+    body.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(int(keep.sum()), 3, np.int32)))
+    body.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.ascontiguousarray(bidx[keep].reshape(-1))))
+    UsdGeom.Xform.Define(st, "/World/Tusken/robe")
+    m = UsdGeom.Mesh.Define(st, "/World/Tusken/robe/skirt")
+    m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(counts))
+    m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(idx))
+    m.CreateSubdivisionSchemeAttr("none")
+    m.CreateDoubleSidedAttr(True)
+    pa, na = m.CreatePointsAttr(), m.CreateNormalsAttr()
+    m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+    src = rm.GetPointsAttr()
+    for f in range(1, frames + 1):
+        P = np.array(src.Get(float((f - 1) % 24)), np.float64)
+        fn = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]])
+        N = np.zeros_like(P)
+        for k in range(3):
+            np.add.at(N, tri[:, k], fn)
+        N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+        pa.Set(Vt.Vec3fArray.FromNumpy(P.astype(np.float32)), float(f))
+        na.Set(Vt.Vec3fArray.FromNumpy(N.astype(np.float32)), float(f))
+    return {"robe": os.path.relpath(ROBE, C.MASTER).replace("\\", "/"), "bodyFacesDropped": int(len(drop)),
+            "bodyFacesKept": int(keep.sum()), "robeFaces": int(len(tri)), "robeTime": "(frame-1) mod 24"}
 
 
 def run(out_dir, frames=C.FRAMES):

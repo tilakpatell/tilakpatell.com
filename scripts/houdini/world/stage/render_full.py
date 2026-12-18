@@ -137,6 +137,7 @@ def main(argv=None):
     ap.add_argument('--off', default='')
     ap.add_argument('--label', default='')
     ap.add_argument('--timeout', type=float, default=14)
+    ap.add_argument('--clay-warn', action='store_true', help='let plain grey looks through, listed as warnings (a run posted as it is)')
     a = ap.parse_args(argv)
     m = a.master
     W, H = [int(v) for v in a.size.lower().split('x')]
@@ -161,7 +162,11 @@ def main(argv=None):
         wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
         # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
         used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
-        subs = ',\n        '.join('@' + os.path.relpath(os.path.join(m, p['path']), out).replace('\\', '/') + '@' for p in used)
+        paths = [os.path.join(m, p['path']) for p in used]
+        # a version's own fixes (fixes.usda, overs written by hand and listed in its report) sit strongest
+        if os.path.exists(os.path.join(vdir, 'fixes.usda')):
+            paths.insert(0, os.path.join(vdir, 'fixes.usda'))
+        subs = ',\n        '.join('@' + os.path.relpath(p, out).replace('\\', '/') + '@' for p in paths)
         with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
             f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        {subs}\n    ]\n)\n')
         top = render.top_layer('stage.usda', 'X', light, W, H).replace('</World/Cameras/X>', f'<{cam}>')
@@ -169,7 +174,8 @@ def main(argv=None):
             f.write(top)
         import looks
         if checked is None:        # the same stage for every shot: checked once a run
-            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m)
+            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m, clay_warn=a.clay_warn)
+            warnings = list(getattr(looks.check, 'warnings', []))
         faults, removed = checked
         faults = list(faults)
         pf = person_fault(os.path.join(out, 'render.usda'), name, cam)
@@ -178,8 +184,8 @@ def main(argv=None):
             faults.append(cf)
         if pf:
             faults.append(pf)
-        json.dump(dict(faults=faults, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
-        row = dict(camera=cam, light=light, lookFaults=faults[:20])
+        json.dump(dict(faults=faults, warnings=warnings, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
+        row = dict(camera=cam, light=light, lookFaults=faults[:20], lookWarnings=warnings[:30])
         if faults:
             render.LOG(f'{name}: not rendered, {len(faults)} look faults: {faults[:5]}')
             summary[name] = dict(row, rendered=False)

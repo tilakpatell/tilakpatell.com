@@ -83,18 +83,40 @@ def write_figure(path):
     st.GetRootLayer().Save()
 
 
-def write_bindings(path, tusken_robe=None):
+def write_bindings(path, speeder_prim, speeder_mat, robe):
     from pxr import Sdf, Usd, UsdGeom, UsdShade
     st = Usd.Stage.CreateNew(path)
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.Xform.Define(st, "/World")
     st.SetDefaultPrim(st.GetPrimAtPath("/World"))
-    for prim, mat in (("/World/Strip", "strip_blend"), ("/World/LandspeederProxy", "proxy_grey")):
+    binds = [("/World/Strip", "strip_blend"), (speeder_prim, speeder_mat), ("/Particles/dust", "dust_volume")]
+    if robe:
+        binds.append(("/World/Tusken/robe", "robe_cloth"))
+    for prim, mat in binds:
         p = st.OverridePrim(prim)
         UsdShade.MaterialBindingAPI.Apply(p)
         UsdShade.MaterialBindingAPI(p).Bind(UsdShade.Material(st.OverridePrim("/World/Looks/" + mat)))
     st.GetRootLayer().Save()
 
+
+def dust_max_density(vdb):
+    """Largest density in the dust VDB of the frame (None when there is no VDB): file -> convert to a volume."""
+    import hou
+    if not os.path.exists(vdb):
+        return None
+    g = hou.node("/obj").createNode("geo", "dustmax")
+    f = g.createNode("file")
+    f.parm("file").set(vdb.replace("\\", "/"))
+    c = g.createNode("convertvdb")
+    c.setInput(0, f)
+    c.parm("conversion").set("volume")
+    c.cook(force=True)
+    best = 0.0
+    for p in c.geometry().prims():
+        if p.type() == hou.primType.Volume:
+            best = max(best, float(np.max(np.frombuffer(p.allVoxelsAsString(), np.float32))))
+    g.destroy()
+    return best
 
 def figure_height(stage_path):
     from pxr import Usd, UsdGeom
@@ -114,8 +136,9 @@ def build(out, T, frames_extra=(), cams=None):
     v, nspd = walker.stride_speed(clip)
     fs = walker.find_footsteps(clip, v, C.FRAMES / C.FPS)
     json.dump(fs, open(os.path.join(out, "footsteps.json"), "w"), indent=1)
-    walker.author(os.path.join(out, "walker.usda"), clip, v)
-    speeder.author(os.path.join(out, "speeder.usda"))
+    _, robe = walker.author(os.path.join(out, "walker.usdc"), clip, v)
+    sp_prim, sp_meta = speeder.author(os.path.join(out, "speeder.usda"))
+    proxy = sp_prim.endswith("Proxy")
     hover = speeder.hover_path()
     log("walker %.3f m/s, %d footsteps; %d hover samples; %.1fs" % (v, len(fs), len(hover), time.time() - t0))
 
@@ -132,12 +155,16 @@ def build(out, T, frames_extra=(), cams=None):
     grids = terrain.heights_at(T, fs, speeder.hover_stamps(), landings)
     sizes = terrain.write_mesh(os.path.join(out, "strip.usdc"), grids)
     log("strip mesh %s; h range %.4f..%.4f; %.1fs" % (json.dumps(sizes), grids["height"].min(), grids["height"].max(), time.time() - t0))
-    looks.build(os.path.join(out, "looks.usda"))
+    dmax = dust_max_density(os.path.join(out, "particles", "vdb", "dust.%04d.vdb" % frame))
+    # density gain: the extinction (per metre) that makes the peak density about 3 optical depths per metre
+    ext = float(np.clip(3.0 / dmax, 1.0, 5000.0)) if dmax else 40.0
+    log("dust max density %.5f -> extinction gain %.1f" % (dmax or 0.0, ext))
+    looks.build(os.path.join(out, "looks.usda"), dust_extinction=ext)
     write_figure(os.path.join(out, "figure.usda"))
     write_camera(os.path.join(out, "cameras.usda"), cams or {SHOT: C.CAMERA, SHOT + "_wide": C.CAMERA_WIDE})
-    write_bindings(os.path.join(out, "bindings.usda"))
+    write_bindings(os.path.join(out, "bindings.usda"), sp_prim, "proxy_grey" if proxy else "metal_grey", bool(robe))
     sky = os.path.relpath(C.sky_usd(), out).replace("\\", "/")
-    subs = ["./bindings.usda", "./cameras.usda", "./particles/shot.usd", "./speeder.usda", "./walker.usda", "./figure.usda",
+    subs = ["./bindings.usda", "./cameras.usda", "./particles/shot.usd", "./speeder.usda", "./walker.usdc", "./figure.usda",
             "./strip.usdc", "./looks.usda", sky]
     with open(os.path.join(out, "stage.usda"), "w", newline="\n") as f:
         f.write('#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        '
@@ -148,7 +175,8 @@ def build(out, T, frames_extra=(), cams=None):
     info = {"time": T, "frame": frame, "speed": v, "footsteps": len(fs),
             "perMaterial": {m: sum(1 for f in fs if f["material"] == m) for m in ("sand", "mud", "gravel", "hardpan")},
             "scalePerson": {"model": "figure_neutral", "heightM": fh, "ok": ok}, "sky": C.sky_version(),
-            "speederProxy": True, "mesh": sizes, "particles": cnt}
+            "speederProxy": proxy, "speeder": sp_meta, "robe": robe, "dustMaxDensity": dmax, "dustExtinctionGain": ext,
+            "bands": C.BANDS, "mesh": sizes, "particles": cnt}
     json.dump(info, open(os.path.join(out, "shot.json"), "w"), indent=1)
     return info
 

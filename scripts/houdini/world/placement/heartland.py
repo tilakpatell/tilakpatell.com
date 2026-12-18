@@ -1,4 +1,4 @@
-﻿"""The film places of the heartland, set on the land at the true sizes of sources/: Mos Espa, Anchorhead,
+"""The film places of the heartland, set on the land at the true sizes of sources/: Mos Espa, Anchorhead,
 Tosche Station, Jabba's palace, the Great Pit of Carkoon, the krayt skeleton, the escape pod, the Tusken camp.
 
     python heartland.py OUT_DIR [--only ID ...] [--flat-test]
@@ -102,6 +102,26 @@ PLACES = {
 }
 
 
+def model_file(name):
+    f = os.path.join(ROOT, 'models', name, 'v001', name + '.usd')
+    return f if os.path.exists(f) else None
+
+
+def hut_model(pid, part, kind):
+    "The bucket's Tusken hide hut (tuskshelter, 5.5 m across) and the chief's tent (tusktent) where they are published."
+    if pid != 'tusken_camp' or kind != 'hut':
+        return None
+    return model_file('tusktent' if part.startswith('the hut where') else 'tuskshelter')
+
+
+def krayt_item(G, cx, cz, facing):
+    "The whole krayt skeleton (models/krayt, 30 m nose to tail) in place of the primitive bones; it lies along `facing`."
+    pts = [local(cx, cz, facing, f, r) for f in np.linspace(-15, 15, 7) for r in (-4, 0, 4)]
+    g = np.array([float(G(p[0], p[1])) for p in pts])
+    return dict(part='krayt skeleton', kind='krayt', x=cx, z=cz, floor=float(g.mean()) - 0.15, low=float(g.min()), up=0.0,
+                yaw=facing, w=30.0, h=6.0, d=8.0, e=1.0, model=model_file('krayt'))
+
+
 def local(cx, cz, facing, fwd, right):
     b = math.radians(facing or 0.0)
     f = np.array([math.sin(b), math.cos(b)])
@@ -188,8 +208,10 @@ def place(pid, G, rng, flat=False):
             floor = float(np.max(g)) - (0.1 if kind in ('house', 'box', 'drum', 'hut') else 0.02)
             items.append(dict(part=part['name'], kind=kind, x=float(p[0]), z=float(p[1]), floor=floor, low=float(np.min(g)), up=up,
                               yaw=yaw, w=w, h=h, d=d, e=float(extra.get('e', 1.0)),
-                              model=VAP if kind == 'vaporator' and os.path.exists(VAP) else None))
+                              model=VAP if kind == 'vaporator' and os.path.exists(VAP) else hut_model(pid, part['name'], kind)))
             taken.append((float(p[0]), float(p[1]), rad))
+    if pid == 'krayt_skeleton' and model_file('krayt'):
+        items = [krayt_item(H, cx, cz, facing)]
     return items, dict(id=pid, placed=True, x=cx, z=cz, facing=facing, items=len(items), source=spec['file'] + '.json',
                        ground=G.sources if not flat else ['flat test datum 0'])
 
