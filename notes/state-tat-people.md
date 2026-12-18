@@ -1,31 +1,96 @@
-# tat-people state
+# tat-people state (hand-over, 18 Dec)
 
-Lane: tat-people (FINISH.md row). Branch claude/tatooine-people, worktree .claude/worktrees/tatooine-people.
+Lane: tat-people, FINISH.md row: a photoreal dressed 1.8 m person in every shot instead of the grey
+scale figure; published models/person_farmer v001 by pointer at 1.80 m (5%); a walk cycle; 3-5
+variants (farmer, townsfolk; Jawa-height check against film); life/scale points at it.
 
-## Known
-- Game parts already on this PC (not the bucket): C:/Users/tilak/Downloads/BF2_Extract/web (export), D:/BF2_Assets (masters). game.mjs reads them.
-- Farmer already dressed and baked on 17 Dec 05:00-06:00: lab/people/game/farmer/{C,E,G}.baked.glb (G = leather vest, preview G.baked.png looks best). 248 joints, T-pose.
-- Scale pointer: life/scale/figure_neutral.usd sublayers figure_neutral/<v>/figure_neutral.usd (defaultPrim World); figure_neutral.json {version, path}. stand_*.usda reference @figure_neutral.usd@. Written by scripts/houdini/world/stage/figure.py; full.py, lineup.py, scale.py read it.
-- Published model layout: models/<name>/{current.json {"version":"v001"}, <name>.usd (sublayers ./v001/<name>.usd), v001/{<name>.usd (usdc), textures/, meta.json, credit.json}}.
-- Blender 5.2 via blender.ps1 from origin/claude/tatooine-assets (queue tool take_place.py), copied to %TEMP%/opencode/blender.ps1.
+## Where
+- Branch claude/tatooine-people, worktree C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-people
+  (pushed, last ac923b105d). Also a copy of this note in the worktree: notes/state-tat-people.md (older).
+- Render worktree: C:/Users/tilak/src/tat-people-render (detached HEAD, synced with sync-branches.sh;
+  holds weather-2's sky/camera.py). Copy people/lookdev.py into it before rendering; re-run
+  `bash C:/Users/tilak/tatooine-master/tools/sync-branches.sh C:/Users/tilak/src/tat-people-render` first.
+- Scripts (all in scripts/houdini/world/people/ on the branch):
+  - game.mjs (one game part to GLB), dress.mjs (parts onto one 248-joint skeleton), bake.mjs (maps 4K/8K,
+    recolour, dust, pores; recipe json) - older, proven.
+  - publish_usd.py (Blender 5.2): drops unskinned meshes, arms down 72 deg, bakes pose, 1.80 m, soles on
+    origin, front +Z, USD with UsdPreviewSurface + MaterialX, meta.json, credit.json; --swap writes pointer;
+    --what text for meta.
+  - publish_walk.py (Blender): game clip on the same skeleton -> <name>_walk.usd (UsdSkel), root travel
+    removed, speed in meta.clips.walk.
+  - lookdev.py (hython): person beside grey figure on sand under sky/v003 rig, husk, develop_frame.
+  - blender.ps1 (queue wrapper; its -- args break in PowerShell - don't use, see gotchas).
+- Recipes: scripts/houdini/world/recipes/tatooine/farmer.json, townsfolk.json.
+- Game files are local (no bucket fetch needed): C:/Users/tilak/Downloads/BF2_Extract/web (models,
+  anims/walrus_humanmale/*.glb clips), D:/BF2_Assets (masters). Parts already brought in:
+  lab/people/game/farmer/*.glb (gitignored), dressed+baked farmer = lab/people/game/farmer/G.baked.glb,
+  townsfolk lab/people/game/townsfolk/{a,b,c}.glb and .baked.glb.
 
-## Done
-- publish_usd.py (Blender: arms down, pose baked, 1.80 m, site frame, USD + preview surface + MaterialX). First run v001 wrong (arms forward, 1.17 m tall): Blender convert_orientation; rewritten to transform itself.
-- lookdev.py (hython) written; render worktree C:/Users/tilak/src/tat-people-render (detached, synced 22:58 UTC, has weather-2 camera.py). Run lookdev from there.
-- models/person_farmer/v001 PUBLISHED (pointer + current.json): 1.80 m, feet 0, +Z front, 32k tris, 9 materials, 4K/8K maps. Fault: hair cards render bald (HairPlanes_M mask); sleeves look stripy.
-- life/scale/figure_neutral.usd + .json -> v002, which sublayers models/person_farmer/person_farmer.usd (v001 = grey mannequin kept).
-- lookdev renders/2026-12-17-people-farmer-lookdev (first good frame 4.6 min at 64 spp; grey figure lay flat: fixed by child reference).
-- Lookdev through life/scale pointer OK (renders/2026-12-17-people-farmer-lookdev). NEWS line posted. Pushed 072d566767.
-- Walk: publish_walk.py on game clip anims/walrus_humanmale/loco_unarmed_walkfwd_v2.glb (74 frames @24, 1.72 m/s). First try had bad bounds (armature parent/root). Rerun detached: %TEMP%/opencode/walk.ps1 -> walk.log, walk-run.out.
-- Townsfolk: lab/people/game/townsfolk/{a,b,c}.glb dressed (heads genmale_01..03; robe+basicrobe / vardos robe / coat+gloves). Recipe recipes/tatooine/townsfolk.json. bake + publish running detached: %TEMP%/opencode/bake3.ps1 -> bake3.out; publishes models/person_townsfolk_{a,b,c}/v001.
-- Detached jobs: use Start-Process (shell bg jobs die on server restart).
-- PTY tip: long commands time out in the shell tool; run via a .ps1 in background.
+## Published (C:/Users/tilak/tatooine-master)
+- models/person_farmer/{current.json v001, person_farmer.usd pointer, v001/{person_farmer.usd, textures/,
+  meta.json, credit.json, person_farmer_walk.usd}}. 1.80 m, 32k tris, 9 materials, all bound.
+- models/person_townsfolk_{a,b,c}/v001 (same layout, 1.80 m). a: genmale_01 head, shirt 02, basic robe,
+  taped boots. b: genmale_02, navy-crewman hair, vardos robe1, trousers, boots. c: genmale_03, shirt 01,
+  vardos coat, trousers, boots, gloves. NOT yet looked at in a render.
+- life/scale/figure_neutral.usd + figure_neutral.json -> v002; v002/figure_neutral.usd sublayers
+  ../../../../models/person_farmer/person_farmer.usd. v001 = old grey mannequin (stage/figure.py).
+  stand_*.usda reference @figure_neutral.usd@ into a child prim, so nothing else changed.
+- renders/2026-12-17-people-farmer-lookdev/frame.png: farmer beside mannequin, 960x540, 64 spp, morning,
+  through the life/scale pointer. Good.
+- NEWS line posted (18 Dec ~02:50 UTC) naming tat-scene.
 
-## Next
-1. probe G.baked.glb in Blender (bounds, bones, materials)
-2. Blender: T-pose to A-pose (arms down), scale to 1.80 m, feet at origin, export USD with UsdPreviewSurface + textures
-3. publish models/person_farmer/v001, then figure_neutral v002 -> it
-4. lookdev frame 960x540, sky/v003 morning, camera.develop_frame (weather-2)
-5. NEWS line; then walk cycle, 3 townsfolk variants
-- After reboot (18 Dec): townsfolk a, b published (models/person_townsfolk_{a,b}/v001, 1.80 m). c bake + publish and the walk (fix: hips held over origin per frame; first walk file still slid 5 m along Z) rerun via %TEMP%/opencode/resume.ps1 -> resume.out.
-- Next: check resume.out; lookdev of a/b/c and walk mid-frame (look.ps1 -Person ...); NEWS line; then DONE.
+## Running in the background
+- Nothing. Last job (resume.ps1) finished: townsfolk c baked+published, walk republished.
+  Output: C:/Users/tilak/AppData/Local/Temp/opencode/resume.out.
+
+## Next steps (in order)
+1. VERIFY the walk: in the last run its bounds are identical at frames 0, 36 and 73
+   ([-0.327,0,-0.555]..[0.183,1.8,0.56]); travel is gone but the legs may not move at all (mid-stride
+   should differ). Render frames 0/18/36/54 of person_farmer_walk.usd (lookdev with a time code, or a
+   hython bbox/joint check). If frozen: in publish_walk.py the per-frame hips correction keys
+   body.location after the clip action - check the clip action is still assigned/slot-bound and that
+   USD export wrote SkelAnimation time samples. The USD bounds' x range (-2.98..1.78) is wrong too
+   (stale extents or a stray prim) - inspect with %TEMP%/opencode/inspect.py.
+2. Lookdev frame of townsfolk a, b, c side by side (look.ps1 -Person models/person_townsfolk_a/...;
+   or extend lookdev.py to take several people). Judge against the bar.
+3. Fix the farmer's faults: hair cards render bald (HairPlanes_M is alpha MASK; opacity in
+   UsdPreviewSurface probably needs opacityThreshold 0.5 set in the exported material, or the alpha
+   texture lost), pale streaks on the sleeves (shirt recolour/dust in farmer.json), 32k tris vs the
+   300k up-close bar (subdivide in publish_usd.py, e.g. one level of Catmull-Clark before export).
+   Republish as v002 and swap the pointer only after a good lookdev.
+4. Jawa-height check against film (Jawas ~1 m beside a 1.8 m person) if a Jawa model exists
+   (film-models says none yet: note it as blocked).
+5. NEWS line for walk + townsfolk (house format: `DD Mon HH:MM UTC | tat-people (opencode) | what |
+   paths | replaces; who`), then `DONE: tat-people` once 1-3 pass.
+6. Docs: docs/worldmaking/people-and-creatures.md has publish_usd/lookdev; add publish_walk and the
+   townsfolk recipe in the same commits. Commit messages end with
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Working mode
+- Do it myself on the API; local worker (Qwen/DeepSeek) is OFF while Houdini renders - don't call it.
+- Run every heavy job through C:/houdini-space/tools/take_place.py: kinds solve (Blender, node bakes)
+  or card --gb 8 (husk). One render at a time. Long jobs detached, then end the turn; never poll.
+- Keep reads small; caveman chat; persisted text in plain prose.
+
+## Gotchas learned
+- The shell tool may be bash or PowerShell depending on session; long foreground commands time out
+  ("opencode-pty request timed out"). Write a .ps1 in %TEMP%/opencode and launch it with
+  Start-Process -WindowStyle Hidden ... -RedirectStandardOutput <file>. Shell background jobs die on a
+  server restart; Start-Process ones survive (not a reboot).
+- Existing launcher scripts in C:/Users/tilak/AppData/Local/Temp/opencode: pub.ps1 (farmer publish),
+  look.ps1 (-Out -Person -Size -Spp; lookdev via take_place card), walk.ps1, bake3.ps1, resume.ps1,
+  inspect.py (hython: prints meshes, bounds, bound materials), joints.mjs (GLB joints/materials/bounds).
+- blender.ps1 called with `-- ...` args fails (PowerShell AmbiguousParameter); call take_place.py
+  directly: `python -I take_place.py tat-people "<what>" <min> solve --log <log> -- blender.exe -b -t 4
+  --python-exit-code 1 --python <script> -- <args>`.
+- baked GLB carries a stray unskinned Icosphere (2 m): drop it or height comes out 1.17 m.
+- Blender USD export convert_orientation adds a root rotateXYZ; instead transform meshes into the site
+  frame (x, z, -y) in Blender, export with convert_orientation False, then set upAxis Y and clear
+  root xform ops.
+- Arms: rotate each upper arm so the shoulder->hand vector equals a target hanging direction
+  (rotation_difference); a fixed-axis turn swung the hands behind the back.
+- lookdev: husk needs driver:parameters:aov:husk:{name,format,multiSampled} on the RenderVar, or the
+  frame is black. Reference figures into a child prim, or their root transform is overwritten
+  (grey mannequin lay flat).
+- husk renders in lux x 2^-13: divide by the rig's customLayerData renderScale before develop_frame.
+- sync-branches.sh conflicted with claude/tatooine-surfaces-2 last run (skipped automatically).
