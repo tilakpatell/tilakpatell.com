@@ -161,7 +161,7 @@ def camera_local(stage, name, seat):
     return eye, inverse, htan, vtan
 
 
-def pick(surface, roads, boxes, camera, source_box, min_depth, max_depth, seat, audit=None):
+def pick(surface, roads, boxes, camera, source_box, min_depth, max_depth, seat, audit=None, accept=None):
     if audit is None:
         audit = Counter()
     lo, hi = source_box
@@ -190,6 +190,10 @@ def pick(surface, roads, boxes, camera, source_box, min_depth, max_depth, seat, 
             center[1] = max(grades) - lo[1]
             box = np.array([[footprint[:, 0].min(), center[1] + lo[1], footprint[:, 1].min()],
                             [footprint[:, 0].max(), center[1] + hi[1], footprint[:, 1].max()]])
+            yaw = math.degrees(math.atan2(forward[0], forward[1]))
+            if accept is not None and not accept(road, center, yaw, box):
+                audit["composition_or_intersection_clearance"] += 1
+                continue
             gap = np.maximum(box[0] - boxes[:, 1], boxes[:, 0] - box[1])
             if np.any(np.all(gap[:, [0, 2]] < 0.8, axis=1) & (gap[:, 1] < 0.25)):
                 audit["insufficient_object_clearance"] += 1
@@ -208,7 +212,6 @@ def pick(surface, roads, boxes, camera, source_box, min_depth, max_depth, seat, 
                    and g > (eye + t * ray)[1] for t in probes):
                 audit["body_ray_hits_ground"] += 1
                 continue
-            yaw = math.degrees(math.atan2(forward[0], forward[1]))
             audit["clear"] += 1
             positions.append((depth, road["id"], center, yaw, lateral, grades, box))
         if positions:
@@ -218,8 +221,8 @@ def pick(surface, roads, boxes, camera, source_box, min_depth, max_depth, seat, 
     return min(positions, key=lambda row: (row[0], abs(row[4]), tuple(row[2])))
 
 
-def verify_pins(master):
-    for name, digest in (*INPUTS.items(), *PINS.values()):
+def verify_pins(master, inputs=None):
+    for name, digest in (*(INPUTS if inputs is None else inputs).items(), *PINS.values()):
         if sha256(master / name) != digest:
             raise ValueError(f"Changed W001 input: {name}")
 
@@ -291,15 +294,16 @@ def write_candidate(master, output):
     return proof
 
 
-def build(master, output):
+def build(master, output, inputs=None, writer=None):
     if os.path.lexists(output):
         raise FileExistsError(output)
-    verify_pins(master)
+    verification_args = (master,) if inputs is None else (master, inputs)
+    verify_pins(*verification_args)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=f".{output.name}-", dir=output.parent) as scratch:
         candidate = Path(scratch)
-        proof = write_candidate(master, candidate)
-        verify_pins(master)
+        proof = (write_candidate if writer is None else writer)(master, candidate)
+        verify_pins(*verification_args)
         if os.path.lexists(output):
             raise FileExistsError(output)
         candidate.rename(output)
