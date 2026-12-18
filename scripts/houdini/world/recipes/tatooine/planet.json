@@ -1726,7 +1726,11 @@
       ]
     },
     "erg": {
-      "what": "the sand seas: linear draa a low orbit sees, transverse dunes with slip faces on them close up, read by position on the land's chart (dunes.py's published tori, Werner's model, will take their place)",
+      "what": "the sand seas: draa a low orbit sees, dunes with slip faces on them close up: dunes v001's published tori (Werner's model) read anywhere by position (dunefield.py); numbers below are erg_relief's stand-in, used only when no dune fields are published",
+      "dunefield": {
+        "why": "the real dunes from the sky (owner, 18 Dec): landform's L1 holds the draa at its nominal cell, a window adds the dunes at its own cell less that draa (dunefield.erg_relief_at); relief is metres of sand over the map's ground, never negative",
+        "kindsKept": 2
+      },
       "sources": [
         "Grand Erg Oriental, Tunisia and Algeria: linear and star draa 1 to 3 km apart, 50 to 150 m high",
         "Algodones (Imperial) dunes, near Yuma: crests 0.1 to 0.5 km apart, 30 to 90 m high",
@@ -1927,6 +1931,11 @@
           "why": "a cone from each channel's mouth where it leaves rock or range, its apex apexShare of length x tan(slope) above the mouth (capped by maxFillM), on soft ground only; fans at 2.8 degrees: the land lane (alluvium.py)"
         },
         "wadi": {
+          "buriedBy": {
+            "why": "a living sand sea buries its wadis (the Grand Erg Oriental's end at its edge): none where the erg's weight and the sand's cover are both high",
+            "ergWeight": [0.2, 0.6],
+            "sandCover": [0.3, 0.8]
+          },
           "headKm2": {
             "L1": 1.0,
             "L2": 0.03

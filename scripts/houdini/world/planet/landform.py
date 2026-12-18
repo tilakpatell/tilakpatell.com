@@ -25,7 +25,8 @@ the detail octaves the level could not hold, the walls redrawn from the level's 
 (cliffs stay cliffs), gullies, salt crust, wadis drawn from the level's lines, then talus and the ground masks,
 every field read at a place pushed by octaves of noise (warp_dirs: outlines get spurs and alcoves, not arcs),
 every one on the window widened by a margin and cut back, so overlapping windows of one chart agree sample for
-sample. The dunes too are a function of position (erg_relief, till dunes.py's published tori are read).
+sample. The dunes too are a function of position (dunefield.erg_relief_at: dunes v001's published tori read
+anywhere; erg_relief's procedural stand-in only when none are published).
 
 COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 can publish one):
   grid      per cube face (cube.py: six faces, equi-angular s, t in -1..1), a level of faceN cells a side is
@@ -1077,6 +1078,26 @@ def land_xz(d, recipe):
     return chart_xy(ch, d)
 
 
+_DUNES = {}
+
+
+def dune_source(recipe):
+    """The planet's dunes (dunefield.py: dunes v001's published tori read anywhere by position) when the recipe's
+    areas.erg.dunefield asks for them and the fields are published: (module, fields, inputs), else None (then
+    erg_relief's procedural stand-in). Loaded once; kindsKept kinds of tori live at a time (56 MB each)."""
+    df = recipe["areas"]["erg"].get("dunefield")
+    if not df:
+        return None
+    key = int(df.get("kindsKept", 2))
+    if key not in _DUNES:
+        import dunefield as DF
+        F = DF.published(keep=key)
+        _DUNES[key] = None if F is None else (DF, F, DF.PlanetInputs())
+        if F is None:
+            log("dunefield: no published dune fields; erg_relief's stand-in")
+    return _DUNES[key]
+
+
 def erg_relief(d, cell, cover, recipe, seed, kind):
     """The erg's relief at directions d (M, 3), a function of position alone (until dunes.py's published tori are
     read here): 'draa', linear megadunes along the sand-moving wind, crests sharp, flanks concave, their spacing
@@ -1254,11 +1275,26 @@ def soft_heights(dirs, cell, lam_lo, base, w, cfloor, masks, recipe, seed, mode)
         P = A_["erg"]["numbers"]
         kind = "draa" if mode == "L1" else "dunes"
         if kind == "draa" or cell <= P["dunes"]["spacingM"] / P["dunes"]["cellsAtLeast"]:
-            rel, inter = erg_relief(d, cell, cover.ravel(), recipe, seed, kind)
+            src = dune_source(recipe)
+            if src is not None:
+                DF, F, I = src
+                rel, inter = DF.erg_relief_at(d, I.l1_cell() if kind == "draa" else cell, cover.ravel(), None, seed, kind, F, I)
+            else:
+                rel, inter = erg_relief(d, cell, cover.ravel(), recipe, seed, kind)
             hk[ERG] = base + rel.reshape(H, W)
             info["interdune"] = inter.reshape(H, W) * ss(0.05, 0.3, w[..., ERG])
     h = sw[..., 0] * hk.get(ERG, base) + sw[..., 1] * hk.get(CHOTT, base) + sw[..., 2] * base
     return h, info
+
+
+def buried(w, masks, Wd):
+    """The share of a wadi the erg's sand buries, 0..1: no wash line runs across a living sand sea (the Grand Erg
+    Oriental's wadis end at its edge, under the dunes), where the erg's weight and the sand's cover are both high."""
+    b = Wd.get("buriedBy")
+    if not b:
+        return 0.0
+    cover = np.clip(np.maximum(masks[..., 1], masks[..., 4]), 0, 1)
+    return ss(*b["ergWeight"], w[..., ERG]) * ss(*b["sandCover"], cover)
 
 
 def wadi_shape(A, Wd):
@@ -1463,7 +1499,7 @@ def level(dirs, cell, parent, areas, recipe, seed, up=None, up_cell=None, band_c
         wdisp = np.full((H, W, 3), 1e6)
         Aline = np.ones((H, W))
     cut, prof, _ = wadi_cut(np.linalg.norm(wdisp, axis=-1), Aline, cell, Wd)
-    hpic = h - cut * np.clip(floorish, 0, 1) * (1 - sinfo["pan"])
+    hpic = h - cut * np.clip(floorish, 0, 1) * (1 - sinfo["pan"]) * (1 - buried(w, m, Wd))
     out.update(hs=hs, wx=wdisp[..., 0], wy=wdisp[..., 1], wz=wdisp[..., 2], wla=np.log10(np.maximum(Aline, 1.0)),
                la=np.log10(np.maximum(A2, 1.0)), fan=fill, interdune=sinfo["interdune"], h=hpic)
     return out
@@ -1626,7 +1662,8 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     h = rn * h_rock + gn * h_rng + soft * h_soft
     # wadis
     Wd = A_["flats"]["numbers"]["wadi"]
-    floorish = np.clip(soft + rn * (1 - ss(0.5, 5, lev["off"])) + gn * (1 - ss(0.5, 5, lev["offg"])), 0, 1) * (1 - sinfo["pan"])
+    floorish = (np.clip(soft + rn * (1 - ss(0.5, 5, lev["off"])) + gn * (1 - ss(0.5, 5, lev["offg"])), 0, 1) * (1 - sinfo["pan"])
+                * (1 - buried(w, masks, Wd)))
     dist = np.linalg.norm(np.stack([lev["wx"], lev["wy"], lev["wz"]], -1), axis=-1)
     Aline = 10 ** lev["wla"]
     cut, prof, width = wadi_cut(dist, Aline, cell, Wd)
