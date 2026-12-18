@@ -9022,12 +9022,12 @@
   "cockpit/frame-paint": {
     "source": "https://ambientcg.com/a/PaintedMetal004",
     "id": "PaintedMetal004",
-    "name": "ambientCG's PaintedMetal004, its colour made grey (the normal and ARM maps as they are), at 2K and 512",
+    "name": "ambientCG’s PaintedMetal004, its colour made grey and its normal and ARM maps saved as lossless WebP, at 1024 and 512",
     "authors": [
       "ambientCG"
     ],
     "license": "CC0 1.0 (public domain), https://docs.ambientcg.com/license/",
-    "as": "the X-wing cockpit's struts, canopy ring and cowl: chipped, rubbed paint"
+    "as": "the X-wing cockpit’s struts, canopy ring and cowl, and the Falcon’s trim: chipped, rubbed paint"
   },
   "gen3d/atlas-thalmere-sailhall": {
     "source": "https://www.meshy.ai",
