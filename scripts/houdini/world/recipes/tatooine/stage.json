@@ -66,7 +66,7 @@
   "lightsNote": "Sun angles as the weather lane's first build (sky/build-quick/<light>/suns.json, 17 December); the weather lane owns them and its sky.usd replaces the stand-in's.",
   "fullShots": {
     "note": "The full stage's extra cameras (stage/full, full.py), ours. 'wall' is placed again by full.py on the land in use: 20 m out from a lit cliff face near wallSearch.centre, square to it.",
-    "mouth_east": {"what": "1.7 m on the floor east of the mouth, looking west across it with the morning sun behind", "eye": [5420, 1500, 1.7], "look": [5250, 1560, 8.0], "focal": 28},
+    "mouth_east": {"what": "1.7 m on the floor east of the mouth, looking west across it with the morning sun behind; moved 18 Dec from (5420, 1500), where the eye sat inside the scanned rocks piled at the cliff foot", "eye": [5360, 1470, 1.7], "look": [5250, 1560, 8.0], "focal": 28},
     "wash_up": {"what": "1.7 m in the wash 250 m inside the mouth, looking on up the canyon", "eye": [5450, 1750, 1.7], "look": [5560, 2000, 15.0], "focal": 28},
     "fan_back": {"what": "6 m up on the mouth's lip, looking back out over the fan and the plain", "eye": [5330, 1600, 6.0], "look": [5150, 1300, 0.0], "focal": 35},
     "aerial_heartland": {"what": "38 km up south of the heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md 18:40), 35 mm, looking north over all of it", "eye": [-14000, -48000, 38000.0], "look": [-14000, 14500, 0.0], "focal": 35},

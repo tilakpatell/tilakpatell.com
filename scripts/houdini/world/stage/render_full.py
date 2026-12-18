@@ -216,6 +216,10 @@ def main(argv=None):
         skip = off | (WIDE_OFF if wide else set())
         # Mos Eisley is 944k prims (2,500 houses of 370 each) and husk takes ~12 min to load it: a ground shot
         # more than 4 km from it cannot see it past the canyon, so it is left out there (18 Dec)
+        # the models' lineup stands 50 m from the canyon cameras (the ship eye was inside its sandcrawler, 18 Dec):
+        # only its own shots see it
+        if not name.startswith('lineup'):
+            skip = skip | {'lineup'}
         eye = eyes.get(cam.rsplit('/', 1)[-1]) if cam.startswith('/World/Cameras/') else None
         if eye and not wide and town_away(eye) > 4000:
             skip = skip | {'town'}
