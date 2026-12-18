@@ -21,7 +21,7 @@ def saturation(rgb):
     return (hi - lo) / hi if hi > 1e-6 else 0.0
 
 
-def check(stage_path, log=print, master=None):
+def check(stage_path, log=print, master=None, clay_warn=False):
     """(faults, stale .rat files removed)."""
     from pxr import Usd, UsdGeom, UsdShade
     st = Usd.Stage.Open(stage_path)
@@ -56,6 +56,10 @@ def check(stage_path, log=print, master=None):
                 if max(v) > 0.9:
                     # plain white: not clay, but no real material either; listed, the frame goes on
                     whites.append(path)
+                elif clay_warn:
+                    # a run posted as it is (v003): listed in the frame's looks.json and the summary, never hidden
+                    whites.append(f'CLAY {path}')
+                    log(f'clay, let through for this run: {path}')
                 else:
                     faults.append(f'clay (plain grey base colour {tuple(round(float(c), 3) for c in v)}): {path}')
     removed = []
@@ -89,6 +93,7 @@ def check(stage_path, log=print, master=None):
         faults += sf
         if unmatched:
             log(f'scale: no row in planet/sizes.json for {", ".join(unmatched)} (not failed)')
+    check.warnings = whites            # plain white and, in a clay_warn run, clay: listed, not failed
     return sorted(set(faults)), removed
 
 

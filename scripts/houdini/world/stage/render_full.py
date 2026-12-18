@@ -137,6 +137,7 @@ def main(argv=None):
     ap.add_argument('--off', default='')
     ap.add_argument('--label', default='')
     ap.add_argument('--timeout', type=float, default=14)
+    ap.add_argument('--clay-warn', action='store_true', help='let plain grey looks through, listed as warnings (a run posted as it is)')
     a = ap.parse_args(argv)
     m = a.master
     W, H = [int(v) for v in a.size.lower().split('x')]
@@ -169,7 +170,8 @@ def main(argv=None):
             f.write(top)
         import looks
         if checked is None:        # the same stage for every shot: checked once a run
-            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m)
+            checked = looks.check(os.path.join(out, 'render.usda'), log=render.LOG, master=m, clay_warn=a.clay_warn)
+            warnings = list(getattr(looks.check, 'warnings', []))
         faults, removed = checked
         faults = list(faults)
         pf = person_fault(os.path.join(out, 'render.usda'), name, cam)
@@ -178,8 +180,8 @@ def main(argv=None):
             faults.append(cf)
         if pf:
             faults.append(pf)
-        json.dump(dict(faults=faults, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
-        row = dict(camera=cam, light=light, lookFaults=faults[:20])
+        json.dump(dict(faults=faults, warnings=warnings, staleRatRemoved=removed), open(os.path.join(out, 'looks.json'), 'w'), indent=1)
+        row = dict(camera=cam, light=light, lookFaults=faults[:20], lookWarnings=warnings[:30])
         if faults:
             render.LOG(f'{name}: not rendered, {len(faults)} look faults: {faults[:5]}')
             summary[name] = dict(row, rendered=False)
