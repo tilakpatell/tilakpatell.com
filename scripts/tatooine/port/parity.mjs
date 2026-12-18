@@ -65,14 +65,19 @@ function frameIn(dir) {
 // frames judged unusable by eye (web-port), never measured against
 const BROKEN = {
   '2026-12-17-walk-morning-surfaces2-v002': 'the camera is under the land: the frame is upside down',
+  '2026-12-17-full-aerial_heartland-gate': 'a flat-shaded slab under an orange band: the render itself is broken',
 };
 
-// a frame of the whole world: its settings.json lists the land, the sky and the town
-function whole(dir) {
+// how current a frame is: on today's sky (sky/current.json) first, then a frame of the whole world (its settings.json
+// lists the land, the sky and the town)
+const SKY = (() => { try { return JSON.parse(readFileSync(join(SHARED, 'sky', 'current.json'), 'utf8')).version; } catch { return null; } })();
+function rank(dir) {
   try {
-    const parts = new Set(JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).parts.map((p) => p.part));
-    return ['land', 'sky', 'town'].every((p) => parts.has(p));
-  } catch { return false; }
+    const parts = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8')).parts ?? [];
+    const names = new Set(parts.map((p) => p.part));
+    const sky = parts.find((p) => p.part === 'sky')?.version;
+    return (sky === SKY ? 2 : 0) + (['land', 'sky', 'town'].every((p) => names.has(p)) ? 1 : 0);
+  } catch { return 0; }
 }
 
 // the newest frame of the camera at the light, a whole-world frame before a part's test frame
@@ -95,9 +100,9 @@ function houdiniFrame(name) {
   return readdirSync(RENDERS)
     .filter((d) => match.test(d) && !BROKEN[d] && !/noplaster|nowalls|before|physics|people|lookdev|site-|parity/.test(d))
     .map((d) => join(RENDERS, d))
-    .map((dir) => ({ dir, file: frameIn(dir), light: folderLight(dir), whole: whole(dir) }))
+    .map((dir) => ({ dir, file: frameIn(dir), light: folderLight(dir), rank: rank(dir) }))
     .filter((c) => c.file && c.light === light)
-    .sort((a, b) => (b.whole - a.whole) || (statSync(b.file).mtimeMs - statSync(a.file).mtimeMs))[0] ?? null;
+    .sort((a, b) => (b.rank - a.rank) || (statSync(b.file).mtimeMs - statSync(a.file).mtimeMs))[0] ?? null;
 }
 
 if (arg('list', false)) {
@@ -144,6 +149,7 @@ try {
   for (const shot of shots) {
     const h = houdiniFrame(shot);
     const l = h?.light ?? light;
+    if (!h) { summary.push({ shot, ready: false, light: l, houdini: null, hook: null, error: `no valid Houdini frame for "${SHOTS[shot] ?? shot}" in ${light}: not shot` }); continue; }
     const dir = join(RENDERS, `${date}-parity-${shot}`);
     mkdirSync(dir, { recursive: true });
     const { browser, page, log } = await open(1920, 1080);
