@@ -1435,7 +1435,7 @@
       "region": "land/region/v002",
       "cellM": 500,
       "lowpassM": 2000,
-      "blendM": 15000,
+      "blendM": 6000,
       "groundBlendM": 8000,
       "ergReliefM": [2, 6]
     },

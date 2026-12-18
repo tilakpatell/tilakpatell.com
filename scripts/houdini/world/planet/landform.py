@@ -496,8 +496,10 @@ def onehot_at(dirs, mp, recipe, cell):
         if r > 0:
             hi = ndimage.binary_dilation(hi, ndimage.generate_binary_structure(2, 1), iterations=r) & bedded
         ids[hi] = CANY
-    ids[bedded & (q["jundland_wastes"] <= 1)] = JUND
-    ids[bedded & (q["xelric_draw"] <= 1)] = CANY
+    # the canon's rock places are rock whatever map v002's province there (the Jundland's heart is its old sea floor,
+    # Xelric Draw its sand sea), salt pans aside
+    ids[(q["jundland_wastes"] <= 1) & (prov != 5)] = JUND
+    ids[(q["xelric_draw"] <= 1) & (prov != 5)] = CANY
     ids[(q["great_chott"] <= F["chottInner"]) & ((prov == 5) | (prov == 7))] = CHOTT
     return ids
 
