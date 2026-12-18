@@ -29,7 +29,7 @@ export async function createRenderer(canvas, { forceWebGL = false } = {}) {
   // the film (filmNode.js) is the only tone map
   renderer.toneMapping = THREE.NoToneMapping
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.shadowMap.type = THREE.PCFShadowMap
   return { renderer, webgpu }
 }
 
