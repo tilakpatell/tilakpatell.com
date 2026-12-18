@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IconGuide } from './icons';
 import ErrorBoundary from './ErrorBoundary';
@@ -34,15 +34,15 @@ export default function Guide() {
   // focus goes back to whatever opened the guide (a panel's own "?" where the
   // corner button is hidden), else to the corner button if it's showing
   const returnTo = useRef(null);
-  const refocus = () => {
+  const refocus = useCallback(() => {
     const shown = (el) => el?.isConnected && el.getClientRects().length > 0;
     const to = shown(returnTo.current) ? returnTo.current : shown(button.current) ? button.current : null;
     to?.focus({ preventScroll: true });
-  };
+  }, []);
   const refocusRef = useRef(refocus);
   useEffect(() => {
     refocusRef.current = refocus;
-  });
+  }, [refocus]);
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -50,10 +50,10 @@ export default function Guide() {
     const at = document.activeElement;
     returnTo.current = at instanceof HTMLElement && at !== document.body && !at.closest('#guide-panel') ? at : null;
   }, [open]);
-  const close = () => {
+  const close = useCallback(() => {
     setOpen(false);
     refocus();
-  };
+  }, [refocus]);
 
   useEffect(() => {
     const onKey = (e) => {

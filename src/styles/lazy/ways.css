@@ -55,4 +55,3 @@
   .me-ways-scrim,
   .me-ways { animation: none; }
 }
-html[data-motion='reduced'] :is(.me-ways-scrim, .me-ways) { animation: none; }

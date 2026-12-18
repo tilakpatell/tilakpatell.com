@@ -118,7 +118,7 @@ export default function Changes() {
       </header>
 
       <section className="shell section-last relative z-10" aria-label="The changes">
-        <div className="relative mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
+        <div className="relative mb-6 flex flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-y-3" role="group" aria-label="Show">
           <Waypoint top="0.4rem" />
           <button type="button" className={chip(kind === 'all')} aria-pressed={kind === 'all'} onClick={() => setKind('all')}>
             All
