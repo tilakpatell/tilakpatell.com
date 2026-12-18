@@ -1,0 +1,126 @@
+/* Live wiring sheet for the single-canvas fight instrument kit (fightDeck.js, FlightHud.jsx): strictly obeys
+   src/runtime/hud/fight/fight.css and RULES.md ("A fight's screen"). Every length uses --fight-u, every colour uses
+   the fight's four roles (--fight-*, --skin-face), zero filter/backdrop-filter/mask/mix-blend-mode/zoom/will-change,
+   zero glass or gradients, one reduced-motion block, and no infinite animations. */
+
+.fight-surface {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease-in;
+}
+.fight-surface[data-on] {
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+
+/* One priority caution line under the sight (76 u below the reticle, clear of the 66 u hit ring). */
+.fight-caution {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--fight-u) * 6);
+  margin-top: calc(var(--fight-u) * 76);
+  translate: -50% 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms ease-in;
+}
+.fight-caution[data-on] {
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+.fight-caution-mark {
+  flex: none;
+  width: calc(var(--fight-u) * 18);
+  height: calc(var(--fight-u) * 18);
+}
+.fight-caution-mark[data-role='warn'] .fight-line { stroke: var(--fight-warn); }
+.fight-caution-mark[data-role='amber'] .fight-line { stroke: var(--fight-amber); }
+.fight-caution-mark .fight-dot { fill: currentColor; stroke: none; }
+.fight-caution-mark[data-role='warn'] .fight-dot { fill: var(--fight-warn); }
+.fight-caution-mark[data-role='amber'] .fight-dot { fill: var(--fight-amber); }
+
+/* Teaching key caps positioned under the right-flank power glyphs (only first 3 uses or 5 s after hand switch). */
+.fight-power-caps {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fight-power-cap {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+/* Returning to calm: framed cluster fades back in over ENTER_MS (150 ms). */
+@media (pointer: fine) and (min-width: 768px) {
+  .universe-map .fc-quiet:not(.fc-foot) .hud-cluster-row {
+    transition: opacity 150ms ease-out, visibility 0s linear 0s;
+  }
+  .universe-map[data-fight-kit] .fc-quiet:not(.fc-foot) .hud-cluster-row {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 400ms ease-in, visibility 0s linear 400ms;
+  }
+}
+
+/* Tablet / coarse pointer: corner framed radar, shields and lamps give way to the single plot above the stick zone;
+   touch buttons in .universe-thumbs remain interactive. */
+@media (pointer: coarse), (max-width: 767px) {
+  .universe-map .fc-quiet:not(.fc-foot) :is(.fc-radar-place, .fc-ship, .fc-lamps) {
+    transition: opacity 150ms ease-out, visibility 0s linear 0s;
+  }
+  .universe-map[data-fight-kit] .fc-quiet:not(.fc-foot) :is(.fc-radar-place, .fc-ship, .fc-lamps) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 400ms ease-in, visibility 0s linear 400ms;
+  }
+}
+
+/* Avoid double-drawing the old CSS conic hit arc or framed warning banner while the fight kit is active. */
+.universe-hud[data-fight-kit] :is(.universe-hitarc, .universe-warn) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Unframe the pick's tag in a fight: wear the skin's face and the nav map's two-layer shadow (first amendment §3.4). */
+.universe-hud[data-fight-kit] .universe-lock-tag {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--skin-face, var(--font-sans));
+  color: var(--fight-full);
+  text-shadow:
+    0 0 calc(var(--fight-u) * 6) rgb(3 4 10 / 0.9),
+    0 var(--fight-u) calc(var(--fight-u) * 2) rgb(3 4 10 / 0.9);
+}
+.universe-hud[data-fight-kit] .universe-lock-dist {
+  color: var(--fight-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-surface,
+  .fight-surface[data-on],
+  .fight-caution,
+  .fight-caution[data-on],
+  .universe-map .fc-quiet:not(.fc-foot) .hud-cluster-row,
+  .universe-map[data-fight-kit] .fc-quiet:not(.fc-foot) .hud-cluster-row,
+  .universe-map .fc-quiet:not(.fc-foot) :is(.fc-radar-place, .fc-ship, .fc-lamps),
+  .universe-map[data-fight-kit] .fc-quiet:not(.fc-foot) :is(.fc-radar-place, .fc-ship, .fc-lamps) {
+    transition: none;
+  }
+}
