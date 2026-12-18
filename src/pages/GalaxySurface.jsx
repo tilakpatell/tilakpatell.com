@@ -529,7 +529,11 @@ function SurfacePage() {
         setHealth(e.value);
       } else if (e.type === 'combat') setCombat(e);
       else if (e.type === 'look') setLooking(e);
-      else if (e.type === 'emote') {
+      // (the pointer lost unasked, the browser's Esc, which no page code hears: what the second Escape did, in one)
+      else if (e.type === 'lookLost') {
+        if (menuOn.current && !document.querySelector('[aria-modal="true"]')) openMenu();
+        else setList(false);
+      } else if (e.type === 'emote') {
         wheelOpen.current = Boolean(e.open);
         setEmote(e);
       }
@@ -633,7 +637,7 @@ function SurfacePage() {
         later('toast', 3200, () => setToast(null));
       }
     },
-    [site, id, sys, unlock, mission, missionKey, flyOut, goUp, navigate, pathname, pay, payOnce, warCarry, effects],
+    [site, id, sys, unlock, mission, missionKey, flyOut, goUp, navigate, pathname, pay, payOnce, warCarry, effects, openMenu],
   );
   const track = (qid) => {
     view.current?.input?.('track', qid);

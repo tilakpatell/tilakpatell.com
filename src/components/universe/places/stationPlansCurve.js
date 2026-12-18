@@ -6,7 +6,7 @@
 // CURVE: { [model]: (hull) → { mouth, rocks } } (stationPlans.js's PLANS takes them in)
 // saucer(h, R, hgt, { color, rim })   a saucer about y: its hull turned from a lens's profile, a rim band
 
-import { LIGHT, PAINT, approach, dish, drum, habBlock, mast, navLight, pipe, pod, tank, turret, windowRing } from './stationParts';
+import { LIGHT, PAINT, dish, drum, habBlock, mast, navLight, pipe, pod, tank, turret, windowRing } from './stationParts';
 import { hangarBay } from './stationHangars';
 import { dome } from './stationPlansWeathered';
 
@@ -37,8 +37,7 @@ export function saucer(h, R, hgt, { color = CREAM, rim = VIOLET } = {}) {
 function hangar(h, at, rot, { paint = CREAM, accent = VIOLET, kind } = {}) {
   let mouth = null;
   h.at(at, rot, (q) => {
-    mouth = hangarBay(q, kind, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent, strip: LIGHT.lime });
-    q.at([0, -5.8, 0.5], null, (m) => approach(m, 17, 9, { light: LIGHT.lime }));
+    mouth = hangarBay(q, kind, { lamp: LIGHT.lime, w: 20, hgt: 9, depth: 22, wall: 3, paint, accent, strip: LIGHT.lime });
     for (const s of [-1, 1]) q.at([s * 12.6, 7.6, -1], null, (m) => navLight(m, s < 0 ? LIGHT.red : LIGHT.green));
     // (a sign over its mouth, lit)
     q.at([0, 8.4, 0.3], null, (m) => m.box('glow', [12, 1.4, 0.12], { bevel: 0, color: times(LIGHT.lime, 0.35) }));

@@ -14,6 +14,7 @@ import Face from './Faces';
 import { WEAPONS } from './weaponTable';
 import { thud } from '../../lib/sfx';
 import { createImpacts } from '../../lib/impact';
+import { fightNow, writeCaption } from '../../runtime/hud/flight/caption.js';
 
 // The ship's comms: what the crew says as you fly, one line at a time with
 // the speaker's face and voice (their own recording where the line has one,
@@ -56,6 +57,7 @@ export default function Comms({ crew, reduced, control }) {
   const alive = useRef(true);
   const n = useRef(0);
   const box = useRef(null);
+  const cap = useRef(null); // (the voice line in a fight: a caption written through here, no commit; runtime/hud/flight/caption.js)
 
   useEffect(() => {
     alive.current = true;
@@ -98,7 +100,14 @@ export default function Comms({ crew, reduced, control }) {
       const speaker = speakerFor(said, crew);
       if (!speaker) continue;
       n.current += 1;
-      setLine({ who, text, n: n.current, speaker });
+      const fight = fightNow(); // (the faces away: a caption, written, the card gone if one is up; else the card)
+      if (fight) {
+        writeCaption(cap.current, { name: speaker.name, color: speaker.color, text });
+        setLine((l) => (l ? null : l));
+      } else {
+        writeCaption(cap.current, null);
+        setLine({ who, text, n: n.current, speaker });
+      }
       const least = clip ? 1200 + text.length * 32 : 1500 + text.length * 42; // time to read it
       const started = performance.now();
       // their own voice: the recording, or the line made in their voice (a
@@ -125,7 +134,10 @@ export default function Comms({ crew, reduced, control }) {
       if (!queue.current.length && alive.current) {
         setLine((l) => (l ? { ...l, out: true } : l));
         await wait(reduced ? 0 : OUT_MS);
-        if (!queue.current.length && alive.current) setLine(null);
+        if (!queue.current.length && alive.current) {
+          setLine((l) => (l ? null : l));
+          writeCaption(cap.current, null);
+        }
       }
     }
     busy.current = false;
@@ -278,6 +290,9 @@ export default function Comms({ crew, reduced, control }) {
   // the frame and the meter by their name move with the voice, --mouth, which useMouth sets on the box)
   return (
     <div ref={box} className="universe-comms" aria-live="polite" data-motion={reduced ? undefined : ''}>
+      <p ref={cap} className="universe-caption" hidden>
+        <span className="universe-caption-who" /> <span className="universe-caption-said" />
+      </p>
       {speaker && (
         <p key={line.n} className="universe-line" style={{ '--who': speaker.color }} data-out={line.out ? '' : undefined}>
           <span className="universe-portrait" aria-hidden="true">

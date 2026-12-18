@@ -11,16 +11,18 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 | `health/` | the rules of the architecture (`RULES.md`), what everything drawn is held to (`GRAPHICS.md`), the one ruler everything made is sized on (`SCALE.md`), the budgets the measure holds (`budgets.json`), the backlog of repairs | you split a file, add an import, wonder what may import what, or are about to draw, generate or review anything in a scene |
 | `health/` | the rules of the architecture (`RULES.md`), the world audit every planet is held to (`WORLD-AUDIT.md`), the budgets the measure holds (`budgets.json`), the backlog of repairs | you split a file, add an import or wonder what may import what |
 | `PICKUP-PROMPT.md` | the prompt that starts a session on a lane | you start a new lane |
+| `ORCHESTRATING.md` | work too large for one session: an orchestrator, managers that write no code, builders that are sessions of their own; where each runs, how they talk, how usage is saved and long work carried | you are asked to run or join several sessions on one ask |
 
 ## How the site is built: the map
 
 | where | what it holds | open it when |
 | --- | --- | --- |
 | `architecture.md` | the map’s index: its eleven parts, what each maps and where its open work is | you need to know how a part of the site fits together, and which part it is in |
-| `architecture/` | the map itself, in twenty parts (`shell`, `front-door`, `universe`, `universe-panes`, `universe-flight`, `universe-aboard`, `engines`, `universe-fight`, `universe-space`, `universe-work`, `universe-home`, `universe-home-stations`, `galaxy`, `worlds`, `cybertron`, `dickansh`, `minecraft`, `rickmorty`, `cutscenes`, `runtime`, `destroyer-tour`, `shared`): the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your part) | the index has named the part |
+| `architecture/` | the map itself, in twenty parts (`shell`, `front-door`, `universe`, `universe-panes`, `universe-flight`, `universe-aboard`, `engines`, `universe-fight`, `saber-fight`, `game-ui`, `universe-space`, `universe-work`, `universe-home`, `universe-home-stations`, `galaxy`, `worlds`, `cybertron`, `dickansh`, `minecraft`, `rickmorty`, `cutscenes`, `runtime`, `destroyer-tour`, `shared`): the site’s pieces, a short entry each, grouped by area and in path order, shared by every session (edit only your part) | the index has named the part |
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it; `stack/lean/` holds a note a proof | you are about to use, upgrade or question a dependency |
 | `asset-manifest.md` | the format of the manifest a world streams its assets from | you add an asset a world streams, or change the loader |
 | `assets/` | where third-party asset kits come from, and their licence | you add a model or texture someone else made |
+| `worldmaking/` | how a planet is made photoreal, step by step, from a 4K master world in Houdini to the website: the steps, who holds which part, a page a part (land, surfaces, models, placement, weather and light, the planet, assembly, port to web); for a new planet, the way in (`make-another-world.md`), the numbers and decisions, the assets, what worlds share, Houdini step by step, running the sessions with templates, and plans for Hoth, Kamino and Coruscant | you make or judge any part of Tatooine’s master world, or start another planet |
 
 ## Why it is so: the dated record
 
@@ -36,7 +38,7 @@ What each folder under `docs/` holds, sorted by what you would come for, and whe
 
 | where | what it holds | open it when |
 | --- | --- | --- |
-| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and thirty-two for lanes (`asset-fidelity`, `black-holes`, `c137`, `cargo-collect`, `crewed-ships`, `desktop-lanes`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `living-cast`, `middle-earth-towns`, `ocean`, `one-picture`, `orbit-planets`, `planet-powers`, `real-galaxy`, `sounds`, `space-exteriors`, `space-light`, `the-road`, `transitions`, `universe-flight`, `universe-space`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and thirty-three for lanes (`asset-fidelity`, `black-holes`, `c137`, `cargo-collect`, `combat-ui`, `crewed-ships`, `desktop-lanes`, `dickansh`, `docks`, `endless-universe`, `engine-floor`, `entry-cutscenes`, `flight-light`, `great-portals`, `hogwarts-grounds`, `home-insides`, `home-worlds`, `invincible-world`, `living-cast`, `middle-earth-towns`, `ocean`, `one-picture`, `orbit-planets`, `planet-powers`, `real-galaxy`, `sounds`, `space-exteriors`, `space-light`, `the-road`, `transitions`, `universe-flight`, `universe-space`, `worlds-hd`): what is left, the checks, the owner’s rules; what landed is in the area’s record under `superpowers/landed/` | you continue work in an area |
 | `superpowers/left/` | what is left, a file a line, a folder a hand-off (`left/<area>/`): where a new line of a hand-off’s “Left” goes, so two pull requests never add at the same place | you read an area’s hand-off, or have something to leave |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
 

@@ -10,7 +10,7 @@ The gain keeps its mechanism, worked out from each scene's white, and aims at `P
 
 ## Consequences
 
-Only the hull's level changes, in every scene that hands it a white: the map, the galaxy and the tour's outside each hand 0.84. A scene whose key still grazes the hull now shows it dimmer, as a photograph would. The paint's hue and its tone layers are untouched.
+Only the hull's level changes, in every scene that hands it a white: the map, the galaxy and the tour's outside each hand 0.84, and the galaxy's surface hands `(exposureOf(site) * sun.intensity) / Math.PI`. A scene whose key still grazes the hull now shows it dimmer, as a photograph would. The paint's hue and its tone layers are untouched.
 
 ## Revisit when
 

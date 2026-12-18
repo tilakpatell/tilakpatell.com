@@ -58,10 +58,7 @@ export default function WorldMenu({ menu, title = '', sub = '', where, only = nu
     return () => window.removeEventListener('keydown', hold, true);
   }, [open]);
 
-  // (open, the mouse is the menu's: a world that locked the pointer to look round has it back)
-  useEffect(() => {
-    if (open && document.pointerLockElement) document.exitPointerLock?.();
-  }, [open]);
+  // (open, the mouse is the menu's: PauseMenu lets a held pointer go as it opens, runtime/look.js's letGo)
 
   const go = (w) => () => {
     closeMenu();
