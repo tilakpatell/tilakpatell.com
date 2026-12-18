@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { Fn, If, Loop, abs, clamp, dFdx, dFdy, distance, dot, exp, float, floor, fract, fwidth, max, metalness, min, mix, mod, normalGeometry, positionGeometry, roughness, select, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { asNode, follow, onColor, wrap } from './hookNodes';
 import { LEVEL } from './hullLevel';
-import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
+import { SCARS, SURFACE, SURFACE_ON, hullState, softOf } from './hullPaint';
 
 export { SCARS, SURFACE, SURFACE_ON, blockTone, fieldTone, scar, setHullLight } from './hullPaint';
 export { HARDPOINTS, turretAt } from './destroyerTurrets';
@@ -58,6 +58,13 @@ const paint = (a, gain) => {
   const eased = max(a, exp(g.sub(LEVEL.knee).div(room).negate()).oneMinus().mul(room).add(LEVEL.knee));
   return select(gain.lessThanEqual(1), a, select(g.lessThanEqual(LEVEL.knee), g, eased));
 };
+// the dark-grey spots, softened (./hullPaint.js's SURFACE.soften and softLum, its twin): order kept, tails brought in
+const soften = (l, a, b) => {
+  const r = l.mul(a.x).div(max(a.y, 1e-4));
+  const under = max(r.oneMinus().mul(a.z).oneMinus(), a.w);
+  const over = min(r.sub(1).mul(b.x).add(1), b.y);
+  return select(a.y.lessThanEqual(0), l, select(r.lessThan(1), under, over).mul(a.y));
+};
 
 // The layer's nodes for one material: what the colour and the variants read.
 function layer(u) {
@@ -71,10 +78,13 @@ function layer(u) {
   const k = cell(q.add(41.9), vec2(...SURFACE.block));
   const sl = cell(q.add(17.5), vec2(...SURFACE.slab));
   // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
-  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(sl.z.mul(SURFACE.slabDepth).mul(hash(sl.xy.add(89.3)).sub(0.5))).add(1), u.layer.mul(0.08));
-  // hairline seam cavity AO only (zero broad charcoal stains, turret soot or reactor bands)
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(sl.z.mul(SURFACE.slabDepth).mul(hash(sl.xy.add(89.3)).sub(0.5))).add(1), u.layer.mul(0.2));
+  // grime: subtle cool charcoal weathering, hairline seam cavity AO, and faint turret/reactor darkening
   const edge = max(seamMask(q, vec2(...SURFACE.field)), seamMask(q.add(17.5), vec2(...SURFACE.slab)));
-  const grime = edge.mul(SURFACE.seamAO).mul(u.layer);
+  const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
+  const turretBand = smoothstep(60, 140, pos.z).mul(smoothstep(420, 520, pos.z).oneMinus()).mul(smoothstep(135, 195, abs(pos.x))).mul(smoothstep(235, 295, abs(pos.x)).oneMinus());
+  const reactorSoot = smoothstep(420, 680, pos.z).mul(smoothstep(220, 340, abs(pos.x)).oneMinus()).mul(0.015);
+  const grime = clamp(smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).add(edge.mul(SURFACE.seamAO)).add(turretBand.mul(0.014).add(reactorSoot).mul(noise(q.div(26)))), 0, 0.09).mul(u.layer);
   // how charred the paint is here: 0 clean, 1 burnt through
   const burn = Fn(() => {
     const s = float(0).toVar();
@@ -102,9 +112,8 @@ function teach(m, own) {
     m,
     (dc) => {
       const raw = dc.rgb;
-      const ml = max(dot(raw, LUMA), 1e-5);
-      const target = mix(float(0.38), float(0.45), smoothstep(0.04, 0.58, ml));
-      const c = mix(raw.div(ml), vec3(0.985, 0.998, 1.018), 0.72).mul(target);
+      const lum0 = max(dot(raw, LUMA), 1e-5);
+      const c = raw.mul(soften(lum0, own.nodes.softA, own.nodes.softB).div(lum0));
       const lum = max(dot(c, LUMA), 1e-5);
       // (its hue as the file has it: the level alone moves)
       const levelled = c.mul(paint(lum, own.nodes.gain).div(lum)).mul(L.tone).mul(L.grime.oneMinus());
@@ -136,7 +145,10 @@ export function plateHull(root, { white = null } = {}) {
       if (m.userData.hullSurface) return m;
       // (the mesh's place in the hull's own metres, whatever the hull is mounted in)
       const own = { uHsFrame: { value: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld) }, uHsOn: SURFACE_ON, uHsLayer: { value: SURFACE.names.test(m0.name ?? '') ? 1 : 0 }, uHsGain: scars.uHsGain, uHsScars: scars.uHsScars, uHsScarCount: scars.uHsScarCount };
-      own.nodes = { frame: uniform(own.uHsFrame.value), on: follow(SURFACE_ON, 'float'), layer: uniform(own.uHsLayer.value), gain: follow(scars.uHsGain, 'float'), scars: uniformArray(scars.uHsScars.value, 'vec4'), count: follow(scars.uHsScarCount, 'int') };
+      const [softA, softB] = softOf(m0.name ?? '');
+      own.uHsSoftA = { value: softA };
+      own.uHsSoftB = { value: softB };
+      own.nodes = { frame: uniform(own.uHsFrame.value), on: follow(SURFACE_ON, 'float'), layer: uniform(own.uHsLayer.value), gain: follow(scars.uHsGain, 'float'), scars: uniformArray(scars.uHsScars.value, 'vec4'), count: follow(scars.uHsScarCount, 'int'), softA: uniform(softA), softB: uniform(softB) };
       Object.defineProperty(own, 'nodes', { enumerable: false });
       teach(m, own);
       Object.defineProperty(m.userData, 'hullSurface', { value: own, enumerable: false, configurable: true });

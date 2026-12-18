@@ -59,6 +59,8 @@ function trimGalleries(root, stride) {
 //   portGlow(key, gain = 1) → the emissive strength for that key light (`gain`: the paint's level beside it,
 //     ./hullLevel.js's paintGain, so a port stays half of the plate it sits in when the hull is brightened)
 //   dimPorts(root, key = KEY, gain = 1) → root, its 'Warm lights' and 'Cool lights' at portGlow(key, gain)
+// the least of destroyerAO.bin's open sky a material takes (light/finish.js's uSlAoFloor; none: all of it)
+export const AO_FLOOR = Object.freeze({ 'Service galleries': 0.28, 'Drive casings': 0.38 });
 export const PORT = Object.freeze({ share: 0.72, albedo: 0.26, names: /^(Warm|Cool) lights$/ });
 export const portGlow = (key = KEY, gain = 1) => (PORT.share * PORT.albedo * Math.max(1, gain) * Math.max(0, key)) / Math.PI;
 export function dimPorts(root, key = KEY, gain = 1) {
@@ -88,11 +90,10 @@ export async function loadDestroyer(file = imperialHull('destroyer').url, { plat
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
   hull.userData.destroyer = true;
-  // (prevent destroyerAO.bin's harsh 0.72..0.93 occlusion on flush greeble boxes from turning parts black)
+  // (destroyerAO.bin's contact shade held off the flush greeble boxes, which it turned charcoal, and only its very
+  // deepest on the plating, so the trenches keep their depth: AO_FLOOR)
   hull.traverse((o) => {
-    for (const m of o.isMesh ? [].concat(o.material) : []) {
-      if (/^(Painted alloy|Service galleries|Drive casings)$/.test(m?.name ?? '')) m.userData.aoFloor = 0.72;
-    }
+    for (const m of o.isMesh ? [].concat(o.material) : []) if (AO_FLOOR[m?.name]) m.userData.aoFloor = AO_FLOOR[m.name];
   });
   const plate = hull.getObjectByName('Hull');
   if (plate) plate.material.userData.destroyer = true;
