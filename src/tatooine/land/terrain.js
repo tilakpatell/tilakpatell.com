@@ -506,6 +506,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
       a.needsUpdate = true
     }
     geometry.instanceCount = count
+    store.trim(LAYERS)
     store.pump()
     stats.nodes = count
     stats.triangles = count * (cells * cells * 2 + cells * 8)

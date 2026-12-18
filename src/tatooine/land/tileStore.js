@@ -35,6 +35,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
   const landCoarse = new Map() // the land's coarsest level, for the planet's tiles over the land
   let coarseReady = null
   const coarseMasks = new Map()
+  let frame = 0
   const listeners = []
   const win = index?.window ?? null
   const chartEdge = Math.PI * PLANET_R
@@ -56,9 +57,15 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     return null
   }
 
+  function get(depth, column, row) {
+    const tile = tiles.get(tileKey(depth, column, row))
+    if (tile) tile.lastFrame = frame
+    return tile ?? null
+  }
+
   const ready = (d, i, j) => {
     const r = resolve(d, i, j)
-    return !r || tiles.has(tileKey(r.d, r.i, r.j))
+    return !r || !!get(r.d, r.i, r.j)
   }
 
   // the land's weight at (x, z): 1 well inside its window, 0 outside, a smooth feather between
@@ -203,6 +210,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       const [i, j] = rest.split('_').map(Number)
       const job = build(Number(d), i, j).then(
         (tile) => {
+          tile.lastFrame = frame
           tiles.set(k, tile)
           heights.set(k, tile.h)
           loading.delete(k)
@@ -222,6 +230,16 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     heights.delete(k)
   }
 
+  function trim(limit) {
+    if (tiles.size > limit) {
+      for (const [key, tile] of tiles) {
+        if (tile.lastFrame < frame - 1) drop(key)
+        if (tiles.size <= limit) break
+      }
+    }
+    frame++
+  }
+
   return {
     exists,
     land: (d, i, j) => !!index?.has(d, i, j),
@@ -230,10 +248,11 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     want,
     pump,
     drop,
+    trim,
     heights,
     loading,
     tiles,
-    get: (d, i, j) => tiles.get(tileKey(d, i, j)) ?? null,
+    get,
     onLoad: (fn) => listeners.push(fn),
     get size() {
       return tiles.size

@@ -16,17 +16,23 @@ import { decodePNG } from './png.js'
 import { MASK_SAMPLES, PLANET_SETS, packSurface, surfaceReader } from './planetSurface.js'
 import { SAMPLES } from './tiles.js'
 
-export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null }) {
+export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null, cacheLimit = 96 }) {
   const t = meta.tiles
   const levels = 1 + Math.max(...String(t.levels).match(/\d+/g).map(Number))
   const have = new Map()
   const pending = new Map()
   const misses = new Map()
+  let batch = 0
   const key = (level, face, row, column) => ((level * 6 + face) * 65536 + row) * 65536 + column
   const paths = coverage && new Map(coverage.map((path) => [key(...path.split(/[/_]/).map(Number)), path]))
   const getTile = (L, face, tj, ti) => {
     const k = key(L, face, tj, ti)
-    if (have.has(k)) return have.get(k)
+    const cached = have.get(k)
+    if (cached) {
+      cached.batch = batch
+      return cached
+    }
+    if (cached === null) return null
     if (paths && !paths.has(k)) return null
     misses.set(k, paths?.get(k) ?? `${L}/${face}/${tj}_${ti}`)
     return null
@@ -55,7 +61,7 @@ export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null }
     ])
     if (!buffer && !paths) return null
     if (buffer?.byteLength !== t.tile ** 2 * 2) throw new Error(`Bad planet height: ${path}`)
-    return { height: new Uint16Array(buffer), material, weather }
+    return { height: new Uint16Array(buffer), material, weather, batch }
   }
   const fetchTile = ([k, path]) => {
     if (!pending.has(k)) {
@@ -86,6 +92,13 @@ export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null }
   }
   const surface = surfaceReader(t.tile, getTile)
   async function tile(rect) {
+    batch++
+    if (have.size > cacheLimit) {
+      for (const [id, value] of have) {
+        if (!value || value.batch < batch - 6) have.delete(id)
+        if (have.size <= cacheLimit) break
+      }
+    }
     const points = new Float64Array(SAMPLES ** 2 * 2)
     for (let row = 0, offset = 0; row < SAMPLES; row++) {
       for (let column = 0; column < SAMPLES; column++) {
