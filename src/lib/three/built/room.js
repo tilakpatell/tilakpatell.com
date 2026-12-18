@@ -114,7 +114,24 @@ export const HOOKS = Object.freeze({
   normal: '#include <normal_fragment_maps>',
   scaled: SCALED,
   end: '#include <lights_fragment_end>',
+  maps: '#include <lights_fragment_maps>',
+  lightmap: 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;',
+  ibl: 'iblIrradiance += getIBLIrradiance( geometryNormal );',
 });
+// (a baked room’s lightmap, ./lightmap.js’s RGBM, is its diffuse fill in place of the cube’s: put where three puts
+// the cube’s, so the highlight’s share is taken from it as from the cube’s; the cube stays the reflection)
+const BAKED = THREE.ShaderChunk.lights_fragment_maps
+  .replace(
+    HOOKS.lightmap,
+    `#ifdef LIGHTMAP_RGBM
+			vec3 lmx_ = lightMapTexel.rgb * lightMapTexel.a;
+			iblIrradiance += lmx_ * lmx_ * ( LIGHTMAP_RGBM * lightMapIntensity );
+			vec3 lightMapIrradiance = vec3( 0.0 );
+		#else
+			${HOOKS.lightmap}
+		#endif`,
+  )
+  .replace(HOOKS.ibl, `#ifndef LIGHTMAP_RGBM\n\t\t\t${HOOKS.ibl}\n\t\t\t#endif`);
 
 const ZONE_OF = new WeakMap();
 function compileHook(shader) {
@@ -127,6 +144,7 @@ function compileHook(shader) {
     .replace(HOOKS.pars, `${PARS}\n${THREE.ShaderChunk.envmap_physical_pars_fragment.replace(UNBOXED, BOXED)}`)
     .replace(HOOKS.rough, `${HOOKS.rough}\n${ROUGH}`)
     .replace(HOOKS.normal, THREE.ShaderChunk.normal_fragment_maps.replace(SCALED, LEAN))
+    .replace(HOOKS.maps, BAKED)
     .replace(HOOKS.end, `${REFLECT}\n${HOOKS.end}`);
 }
 
