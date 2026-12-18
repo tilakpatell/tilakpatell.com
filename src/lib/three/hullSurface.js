@@ -73,6 +73,17 @@ float hsPaint( float a ) {
   if ( g <= ${f(LEVEL.knee)} ) return g;
   return max( a, ${f(LEVEL.knee)} + ${f(LEVEL.ceiling - LEVEL.knee)} * ( 1.0 - exp( -( g - ${f(LEVEL.knee)} ) / ${f(LEVEL.ceiling - LEVEL.knee)} ) ) );
 }
+// hairline seam mask for a staggered course of plates, faded cleanly with fwidth so zero shimmer
+float hsSeam( vec2 q, vec2 size ) {
+  vec2 c = q / size;
+  c.x += 0.5 * mod( floor( c.y ), 2.0 );
+  vec2 w = max( fwidth( c ), vec2( 1e-4 ) );
+  vec2 f = fract( c );
+  vec2 d = min( f, 1.0 - f );
+  vec2 edge = 1.0 - smoothstep( vec2( 0.0 ), max( w * 1.4, vec2( 0.012 ) ), d );
+  float vis = 1.0 - smoothstep( 0.14, 0.45, max( w.x, w.y ) );
+  return max( edge.x, edge.y ) * vis;
+}
 // how charred the paint is here: 0 clean, 1 burnt through
 float hsScar() {
   float s = 0.0;
@@ -87,17 +98,24 @@ float hsScar() {
 }`;
 const FS_COLOUR = `
 float hsRough = 0.0;
+float hsSpecAA = 0.0;
 float hsBurn = 0.0;
 if ( uHsOn > 0.5 ) {
   vec2 hsQ = hsPlane();
   vec3 hsA = hsCell( hsQ, vec2( ${f(SURFACE.field[0])}, ${f(SURFACE.field[1])} ) );
   vec3 hsB = hsCell( hsQ + 7.3, vec2( ${f(SURFACE.plate[0])}, ${f(SURFACE.plate[1])} ) );
   vec3 hsK = hsCell( hsQ + 41.9, vec2( ${f(SURFACE.block[0])}, ${f(SURFACE.block[1])} ) );
+  vec3 hsS = hsCell( hsQ + 17.5, vec2( ${f(SURFACE.slab[0])}, ${f(SURFACE.slab[1])} ) );
   float hsFa = hsHash( hsA.xy ), hsFb = hsHash( hsB.xy + 19.7 );
   float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 ) + hsK.z * ${f(SURFACE.blockDepth)} * ( hsHash( hsK.xy + 53.1 ) - 0.5 );
-  // grime: broad stains, and streaks drawn aft
+  hsTone += hsS.z * ${f(SURFACE.slabDepth)} * ( hsHash( hsS.xy + 89.3 ) - 0.5 );
+  float hsEdge = max( hsSeam( hsQ, vec2( ${f(SURFACE.field[0])}, ${f(SURFACE.field[1])} ) ), hsSeam( hsQ + 17.5, vec2( ${f(SURFACE.slab[0])}, ${f(SURFACE.slab[1])} ) ) );
+  // grime: broad stains, streaks drawn aft, hairline seam cavity AO, and soft turret/reactor soot
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
   hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
+  float hsTurretBand = smoothstep( 60.0, 140.0, vHsPos.z ) * ( 1.0 - smoothstep( 420.0, 520.0, vHsPos.z ) ) * smoothstep( 135.0, 195.0, abs( vHsPos.x ) ) * ( 1.0 - smoothstep( 235.0, 295.0, abs( vHsPos.x ) ) );
+  float hsReactorSoot = smoothstep( 420.0, 680.0, vHsPos.z ) * ( 1.0 - smoothstep( 220.0, 340.0, abs( vHsPos.x ) ) ) * 0.08;
+  hsG = clamp( hsG + hsEdge * ${f(SURFACE.seamAO)} * uHsLayer + ( hsTurretBand * 0.07 + hsReactorSoot ) * hsNoise( hsQ / 26.0 ) * uHsLayer, 0.0, 0.45 );
   hsTone = mix( 1.0, hsTone, uHsLayer ); // (a material taught the level alone keeps its own tone)
   vec3 hsC = diffuseColor.rgb;
   float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
@@ -105,11 +123,14 @@ if ( uHsOn > 0.5 ) {
   hsBurn = hsScar() * uHsLayer;
   hsC = mix( hsC, vec3( 0.022, 0.02, 0.019 ), hsBurn * 0.94 );
   diffuseColor.rgb = hsC;
-  hsRough = hsA.z * ${f(SURFACE.rough[0])} * ( hsHash( hsA.xy + 77.7 ) - 0.5 ) + hsB.z * ${f(SURFACE.rough[1])} * ( hsHash( hsB.xy + 3.3 ) - 0.5 ) + hsG * 0.6;
+  hsRough = hsA.z * ${f(SURFACE.rough[0])} * ( hsHash( hsA.xy + 77.7 ) - 0.5 ) + hsB.z * ${f(SURFACE.rough[1])} * ( hsHash( hsB.xy + 3.3 ) - 0.5 ) + hsG * 0.5;
   hsRough *= uHsLayer;
+  vec3 hsDnX = dFdx( vHsNrm );
+  vec3 hsDnY = dFdy( vHsNrm );
+  hsSpecAA = min( 0.22, ( dot( hsDnX, hsDnX ) + dot( hsDnY, hsDnY ) ) * ${f(SURFACE.specAA)} );
 }`;
 const FS_ROUGH = `
-roughnessFactor = clamp( mix( roughnessFactor + hsRough, 0.95, hsBurn ), 0.28, 1.0 );`;
+roughnessFactor = clamp( mix( roughnessFactor + hsRough + hsSpecAA, 0.95, hsBurn ), 0.38, 1.0 );`;
 const FS_METAL = `
 metalnessFactor *= 1.0 - hsBurn;`;
 

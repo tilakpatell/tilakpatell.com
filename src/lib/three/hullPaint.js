@@ -21,11 +21,15 @@ export const SURFACE = Object.freeze({
   // hull would be one grey: a quarter of the hull long at most, a sixth lighter or darker (the research's ±15 to
   // 30 %, docs/superpowers/left/universe/the-destroyers-hull-outside-hand-over.md's step 2), the level alone
   block: [384, 256],
+  slab: [192, 96], // asymmetrical longitudinal Devastator armor slabs
   blockDepth: 0.36, // ±18 % block to block
+  slabDepth: 0.14, // ±7 % slab to slab
   fieldDepth: 0.2, // ±10 % field to field
   plateDepth: 0.1, // ±5 % plate to plate
+  seamAO: 0.12, // hairline panel-seam cavity AO, faded with fwidth so zero shimmer
   grime: 0.16, // the most the grime takes
   rough: [0.14, 0.06], // a field's and a plate's own roughness, about the map's
+  specAA: 0.45, // derivative normal variance roughness widening (Toksvig specular AA)
   names: /^(Painted alloy|Drive casings)$/, // the whole layer: level, fields, plates, grime, marks
   // the level alone: the galleries' boxes are instanced, so the fields (laid out in the hull's metres) are not drawn
   // on them, but they keep his paint's level beside the plating, as in his viewer, not two stops under it

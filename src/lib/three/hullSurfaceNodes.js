@@ -11,7 +11,7 @@
 //       the layer, once each → how many
 //   HARDPOINTS, turretAt(root, id)   ./destroyerTurrets.js's
 import * as THREE from 'three';
-import { Fn, If, Loop, abs, clamp, distance, dot, exp, float, floor, fract, fwidth, max, metalness, mix, mod, normalGeometry, positionGeometry, roughness, select, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, abs, clamp, dFdx, dFdy, distance, dot, exp, float, floor, fract, fwidth, max, metalness, min, mix, mod, normalGeometry, positionGeometry, roughness, select, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { asNode, follow, onColor, wrap } from './hookNodes';
 import { LEVEL } from './hullLevel';
 import { SCARS, SURFACE, SURFACE_ON, hullState } from './hullPaint';
@@ -40,6 +40,17 @@ const cell = (q, size) => {
   const w = fwidth(c);
   return vec3(floor(c), smoothstep(0.35, 1, max(w.x, w.y)).oneMinus());
 };
+// hairline seam mask for a staggered course of plates, faded cleanly with fwidth so zero shimmer
+const seamMask = (q, size) => {
+  const c0 = q.div(size);
+  const c = vec2(c0.x.add(mod(floor(c0.y), 2).mul(0.5)), c0.y);
+  const w = max(fwidth(c), vec2(1e-4));
+  const f = fract(c);
+  const d = min(f, f.oneMinus());
+  const e = smoothstep(vec2(0), max(w.mul(1.4), vec2(0.012)), d).oneMinus();
+  const vis = smoothstep(0.14, 0.45, max(w.x, w.y)).oneMinus();
+  return max(e.x, e.y).mul(vis);
+};
 // the paint's level against this scene's light (./hullLevel.js's paintLevel, its twin)
 const paint = (a, gain) => {
   const g = a.mul(gain);
@@ -58,11 +69,15 @@ function layer(u) {
   const a = cell(q, vec2(...SURFACE.field));
   const b = cell(q.add(7.3), vec2(...SURFACE.plate));
   const k = cell(q.add(41.9), vec2(...SURFACE.block));
+  const sl = cell(q.add(17.5), vec2(...SURFACE.slab));
   // (a material taught the level alone, `layer` 0, keeps its own tone and roughness and takes no grime or marks)
-  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(1), u.layer);
-  // grime: broad stains, and streaks drawn aft
+  const tone = mix(float(1), a.z.mul(SURFACE.fieldDepth).mul(hash(a.xy).sub(0.5)).add(b.z.mul(SURFACE.plateDepth).mul(hash(b.xy.add(19.7)).sub(0.5))).add(k.z.mul(SURFACE.blockDepth).mul(hash(k.xy.add(53.1)).sub(0.5))).add(sl.z.mul(SURFACE.slabDepth).mul(hash(sl.xy.add(89.3)).sub(0.5))).add(1), u.layer);
+  // grime: broad stains, streaks drawn aft, hairline seam cavity AO, and soft turret/reactor soot
+  const edge = max(seamMask(q, vec2(...SURFACE.field)), seamMask(q.add(17.5), vec2(...SURFACE.slab)));
   const g0 = noise(q.div(vec2(210, 130))).mul(0.6).add(noise(q.div(vec2(140, 9)).add(3.1)).mul(0.4));
-  const grime = smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).mul(u.layer);
+  const turretBand = smoothstep(60, 140, pos.z).mul(smoothstep(420, 520, pos.z).oneMinus()).mul(smoothstep(135, 195, abs(pos.x))).mul(smoothstep(235, 295, abs(pos.x)).oneMinus());
+  const reactorSoot = smoothstep(420, 680, pos.z).mul(smoothstep(220, 340, abs(pos.x)).oneMinus()).mul(0.08);
+  const grime = clamp(smoothstep(0.42, 0.85, g0).mul(SURFACE.grime).add(edge.mul(SURFACE.seamAO)).add(turretBand.mul(0.07).add(reactorSoot).mul(noise(q.div(26)))), 0, 0.45).mul(u.layer);
   // how charred the paint is here: 0 clean, 1 burnt through
   const burn = Fn(() => {
     const s = float(0).toVar();
@@ -76,9 +91,12 @@ function layer(u) {
     });
     return s;
   })();
-  const rough = a.z.mul(SURFACE.rough[0]).mul(hash(a.xy.add(77.7)).sub(0.5)).add(b.z.mul(SURFACE.rough[1]).mul(hash(b.xy.add(3.3)).sub(0.5))).add(grime.mul(0.6));
+  const dnx = dFdx(nrm);
+  const dny = dFdy(nrm);
+  const specAA = min(float(0.22), dot(dnx, dnx).add(dot(dny, dny)).mul(SURFACE.specAA));
+  const rough = a.z.mul(SURFACE.rough[0]).mul(hash(a.xy.add(77.7)).sub(0.5)).add(b.z.mul(SURFACE.rough[1]).mul(hash(b.xy.add(3.3)).sub(0.5))).add(grime.mul(0.5));
   // (each made once in the shader, read by the colour and then by the roughness and metal)
-  return { on, tone, grime, burn: select(on, burn.mul(u.layer), float(0)).toVar('hsBurn'), rough: select(on, rough.mul(u.layer), float(0)).toVar('hsRough') };
+  return { on, tone, grime, burn: select(on, burn.mul(u.layer), float(0)).toVar('hsBurn'), rough: select(on, rough.mul(u.layer).add(specAA), float(0)).toVar('hsRough') };
 }
 
 function teach(m, own) {
@@ -97,7 +115,7 @@ function teach(m, own) {
     own.nodes,
   );
   wrap(m, 'setupVariants', (out) => {
-    roughness.assign(clamp(mix(roughness.add(L.rough), 0.95, L.burn), 0.28, 1));
+    roughness.assign(clamp(mix(roughness.add(L.rough), 0.95, L.burn), 0.38, 1));
     metalness.assign(metalness.mul(L.burn.oneMinus()));
     return out;
   });
