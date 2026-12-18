@@ -13,6 +13,7 @@ import FlatMap from './FlatMap';
 import FootHint, { HINT_MS } from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const ShipLift = lazy(() => import('./aboard/ShipLift'));
+const ShipSwitchBar = lazy(() => import('./aboard/ShipSwitchBar'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
@@ -73,7 +74,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, onShip = null, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -114,8 +115,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [capital, setCapital] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
-  const [aboard, setAboard] = useState(false); // (walking your own ship's decks, aboard/: the way back is its turbolift)
-  const [shipLift, setShipLift] = useState(false);
+  const [aboard, setAboard] = useState(false); // (walking your own ship's interior or decks, aboard/)
+  const [aboardRoom, setAboardRoom] = useState(null);
+  const [shipLift, setShipLift] = useState(null); // null | 'hangar' | 'bridge'
+  const [holoOpen, setHoloOpen] = useState(false);
+  const [tactical, setTactical] = useState(null);
+  const [flagship, setFlagship] = useState(null);
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
@@ -193,7 +198,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar || shipLift || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      frozen: frozen || hangar || Boolean(shipLift) || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
       covered, // (the menu's still over the page: stepped, not drawn, scene.js's underStill)
       drive,
       charting,
@@ -230,20 +235,26 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setOnFoot(true);
         setInStation(e.where === 'station');
         setAboard(Boolean(e.aboard));
+        setAboardRoom(e.room ?? null);
+        setHoloOpen(false);
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
         setInStation(false);
+        setAboard(false);
+        setAboardRoom(null);
         setArrive(null);
         setStall(null);
-        setShipLift(false);
+        setShipLift(null);
+        setHoloOpen(false);
         setHomeIn(null);
         setHomeCard(null);
         setHomeUse(null);
         setHomeSay(null);
       }
+      if (e.type === 'aboardRoom') setAboardRoom(e.room ?? null);
       if (e.type === 'homeWay') setHomeWay(e.on ? { way: e.way, name: e.name, colour: e.colour } : null);
       if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
@@ -252,7 +263,25 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'homeSay') setHomeSay((was) => ({ name: e.name, line: e.line, n: (was?.n ?? 0) + 1 }));
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
-      if (e.type === 'shipLift') setShipLift(true);
+      if (e.type === 'shipLift') {
+        setHoloOpen(false);
+        setShipLift(e.start ?? 'hangar');
+      }
+      if (e.type === 'commandHolo') {
+        setHoloOpen(true);
+        if (e.tactical) setTactical((prev) => ({ ...(prev ?? {}), tactical: e.tactical }));
+      }
+      if (e.type === 'tactical') {
+        setTactical({ tactical: e.tactical, escortActive: e.escortActive ?? 0, escortLastAt: e.escortLastAt ?? -Infinity, now: e.now ?? 0 });
+      }
+      if (e.type === 'flagship') {
+        setFlagship(e.active ? { near: Boolean(e.near), distance: e.distance } : null);
+      }
+      if (e.type === 'launchShip' && e.kind) {
+        setShipLift(null);
+        setHoloOpen(false);
+        onShip?.(e.kind);
+      }
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
@@ -305,6 +334,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
 
   useEffect(() => {
     setOnFoot(false);
+    setInStation(false);
+    setAboard(false);
+    setAboardRoom(null);
+    setShipLift(null);
+    setHoloOpen(false);
+    setStall(null);
+    setArrive(null);
   }, [ship]);
   useEffect(() => {
     setScanPulse(null);
@@ -368,6 +404,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       // (what a touch screen's thumbs gave up to the flight menu: the cockpit's view, and Rick's portal gun)
       seat: () => view.current?.seat?.(),
       portalGun: () => view.current?.portalGun?.(),
+      goStation: (st) => view.current?.goStation?.(st) ?? false,
+      launchEscort: (wing) => view.current?.launchEscort?.(wing) ?? false,
+      launchFromBay: (kind) => view.current?.launchFromBay?.(kind) ?? false,
+      returnToFlagship: (opts) => view.current?.returnToFlagship?.(opts) ?? false,
       // (the generated places: one found from the scene's sectors, one fetched off the main thread, those round the ship)
       place: (id) => view.current?.place?.(id) ?? null,
       fetchPlace: (id) => view.current?.fetchPlace?.(id) ?? Promise.resolve(null),
@@ -629,9 +669,50 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   />
                 </Suspense>
               )}
-              {shipLift && inStation && (
+              {ship && on && !frozen && !hangar && !charting && !shipLift && (aboard || holoOpen || Boolean(flagship)) && (
                 <Suspense fallback={null}>
-                  <ShipLift onLeave={() => setShipLift(false)} />
+                  <ShipSwitchBar
+                    kind={ship}
+                    aboard={aboard}
+                    aboardRoom={aboardRoom}
+                    shipLift={shipLift}
+                    holoOpen={holoOpen}
+                    flagship={flagship}
+                    tactical={tactical?.tactical ?? null}
+                    escortActive={tactical?.escortActive ?? 0}
+                    escortLastAt={tactical?.escortLastAt ?? -Infinity}
+                    now={tactical?.now ?? 0}
+                    onStation={(st) => {
+                      setHoloOpen(false);
+                      view.current?.goStation?.(st);
+                    }}
+                    onSwitchShip={(nextId) => {
+                      setHoloOpen(false);
+                      setShipLift(null);
+                      onShip?.(nextId);
+                    }}
+                    onLaunchShip={(craftKind) => {
+                      setHoloOpen(false);
+                      setShipLift(null);
+                      view.current?.launchFromBay?.(craftKind);
+                    }}
+                    onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
+                    onReturnFlagship={(opts) => view.current?.returnToFlagship?.(opts)}
+                    onCloseHolo={() => setHoloOpen(false)}
+                  />
+                </Suspense>
+              )}
+              {shipLift && (
+                <Suspense fallback={null}>
+                  <ShipLift
+                    start={shipLift}
+                    onLeave={() => setShipLift(null)}
+                    onLaunchShip={(craftKind) => {
+                      setShipLift(null);
+                      view.current?.launchFromBay?.(craftKind);
+                    }}
+                    onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
+                  />
                 </Suspense>
               )}
               {stall && inStation && (

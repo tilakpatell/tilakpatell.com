@@ -401,6 +401,35 @@ describe('createFightDeck and createFlightHud live wiring', () => {
   it('caps surface draws at SURFACE.hz', () => {
     expect(SURFACE.hz).toBe(20);
   });
+
+  it('surfaces a locked tough hostile subsystem name and health % on the caution line and clears on unlock', () => {
+    const deck = createFightDeck({ surfaceFactory: () => ({ resize() {}, draw: () => true }), isPad: () => false });
+    const dom = mockFlightDom();
+    const els = {
+      map: { el: dom.map },
+      root: { el: dom.overlay },
+      fightCanvas: dom.canvas,
+      fightCaution: dom.caution,
+      fightCautionMark: dom.mark,
+      fightCautionCasing: dom.casing,
+      fightCautionLine: dom.line,
+      fightCautionWord: dom.word,
+      fightPowerCaps: dom.capsHost,
+      powersEl: null,
+    };
+    const f = createFrame();
+    f.on = true;
+    f.reticle.on = true;
+    f.reticle.x = 960;
+    f.reticle.y = 540;
+    f.lock = { on: true, name: 'Ventral reactor', tough: true, hp: 0.64, side: 'foe' };
+    deck.update(els, f, 'fight', 100);
+    expect(dom.word.textContent).toBe('Ventral reactor · 64%');
+    f.lock = { on: false, name: '', tough: null, hp: 0, side: 'foe' };
+    deck.update(els, f, 'fight', 200);
+    expect(dom.word.textContent).toBe('');
+    disposeFightSurface(dom.canvas);
+  });
 });
 
 describe('fightDeck.css adheres to the fight sheet rules', () => {

@@ -166,18 +166,26 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     // (built: the kind's, or the one you walk now)
     ready: (k = kind) => Boolean(held.get(k)?.built ?? (k === kind && built)),
     kind: () => kind,
-    start({ star = null, kind: k = kind } = {}) {
+    start({ star = null, kind: k = kind, spot = 'seat' } = {}) {
       if (phase === 'inside' || !choose(k)) return false;
       want();
       if (!built) return false;
       if (star) sunDir.set(star[0], star[1], star[2]).normalize();
       picture?.set({ sunDir });
       built.aim(sunDir);
-      toSpot('seat');
+      toSpot(ship.plan.spots[spot] ? spot : 'seat');
       pitch = 0;
       phase = 'inside';
       note = null;
       show(true);
+      return true;
+    },
+    goTo(spotName) {
+      if (phase !== 'inside' || !spotName || !ship.plan.spots[spotName]) return false;
+      climb = null;
+      toSpot(spotName);
+      pitch = 0;
+      note = null;
       return true;
     },
     frame(dt, input = {}) {
@@ -244,6 +252,9 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       use = null;
       show(false);
       return true;
+    },
+    abort() {
+      return self.leave();
     },
     light(key, fill, ambient) {
       if (phase !== 'inside') return;

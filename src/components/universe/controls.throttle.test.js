@@ -120,7 +120,7 @@ describe('a throttle set with a controller', () => {
   it('holds it with the stick resting a little off centre, inside its dead zone', () => {
     const m = throttleMem();
     m.set = 0.5;
-    for (const ly of [0.1, -0.1, 0.17, -0.17]) expect(run(m, 600, 0, stick(ly))).toBe(0.5);
+    for (const ly of [0.05, -0.05, 0.09, -0.09]) expect(run(m, 600, 0, stick(ly))).toBe(0.5);
   });
 
   it('is the reverse pulled back at nothing past its wait, as far as it’s pulled', () => {

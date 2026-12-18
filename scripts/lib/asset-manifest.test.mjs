@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { GAME, KEPT, bytesOf, diff, freshGalaxy, gameFiles, hashOf, ignoreBlock, onSite, publishedPath, readManifest, writeManifest } from './asset-manifest.mjs';
+import { BAKES, GAME, KEPT, bytesOf, diff, freshGalaxy, gameFiles, hashOf, ignoreBlock, onSite, publishedPath, readManifest, writeManifest } from './asset-manifest.mjs';
 
 const dirs = [];
 const scratch = () => {
@@ -78,6 +78,9 @@ describe('the published assets’ manifest', () => {
     put(pub, 'audio/galaxy/bf2017/step-jog-01.mp3', 'step');
     put(pub, 'audio/galaxy/bf2017/notes.txt', 'not a sound');
     put(pub, 'audio/clips/other.mp3', 'the site’s own');
+    // (a Houdini bake: the atlas goes, its JSON stays committed)
+    put(pub, 'hyperspace/tunnel-256.webp', 'cube');
+    put(pub, 'hyperspace/tunnel-256.json', 'meta');
     // (a ship's baked light: the maps go, the JSON beside them stays committed)
     put(pub, 'ship-light/destroyer/hull-light-1024.webp', 'light');
     put(pub, 'ship-light/destroyer/hull-light.json', 'meta');
@@ -96,6 +99,7 @@ describe('the published assets’ manifest', () => {
     expect(got.map((f) => [f.path, f.tier, f.from])).toEqual([
       ['audio/galaxy/bf2017/step-jog-01.mp3', 'sound', 'audio/galaxy/bf2017/step-jog-01.mp3'],
       ['films/bf2017/planet-hoth-01.webm', 'film', 'films/bf2017/planet-hoth-01.webm'],
+      ['hyperspace/tunnel-256.webp', 'bake', 'hyperspace/tunnel-256.webp'],
       ['models/galaxy/bf2017/clips/humanoid.glb', 'pack', 'models/galaxy/bf2017/clips/humanoid.glb'],
       ['models/galaxy/crew/luke.far.glb', 'crew', 'characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh'],
       ['models/galaxy/crew/luke.glb', 'crew', 'characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh'],
@@ -180,5 +184,13 @@ describe('the published assets’ manifest', () => {
       ['textures/tatooine/sand/height.16.png', 'tatooine'],
       ['textures/tatooine/sand/height.webp', 'tatooine'],
     ]);
+  });
+});
+
+describe('the bakes', () => {
+  it('are a list of folders under public/, one a builder, hyperspace among them', () => {
+    expect(Array.isArray(BAKES)).toBe(true);
+    expect(BAKES).toContain('hyperspace');
+    for (const dir of BAKES) expect(dir).toMatch(/^[a-z0-9][a-z0-9/-]*$/);
   });
 });

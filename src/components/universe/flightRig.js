@@ -54,6 +54,7 @@ import { boostingAt } from './speedLook';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
 import { createFoilWant } from '../../lib/flight/foils';
 import { fightState } from '../../runtime/hud/fightState';
+import { effectiveFeelSettings } from '../../lib/feel/settings';
 
 export { catchUp } from './handling';
 
@@ -142,6 +143,16 @@ export function feelSpeed(feel, ship, input, { pulse = SHIP.pulse, dt, reduced =
 }
 
 export const lensOf = ({ kick = 0, esc = 0, plunge = 0 }) => esc + 4 * kick * (1 - kick * 0.5) + 18 * plunge ** 2;
+
+export const SPEED_FOV_MAX = 5;
+// Subtle boost FOV widen (+0° at cruise → +5° at full boost), suppressed when
+// reduced motion is active or the visitor's feel shake setting is 0.
+export function speedFovKick({ rush = 0, reduced = false, feel = null } = {}) {
+  if (reduced) return 0;
+  if (effectiveFeelSettings(feel ?? undefined, reduced).shake === 0) return 0;
+  const r = clamp01(Number.isFinite(rush) ? rush : 0);
+  return SPEED_FOV_MAX * r * r * (3 - 2 * r);
+}
 
 export const rushOf = (look, blur = 1) => look.blur * blur;
 

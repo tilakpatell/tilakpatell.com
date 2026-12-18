@@ -457,6 +457,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         powerDeniedWas[p.id] = p.denied;
       }
 
+      // locked tough hostile target (e.g. capital shield dome, hangar, engines, bridge, reactor):
+      // surface name and remaining health % on the single cased line when no higher-weight caution holds
+      const subLocked = Boolean(f.lock?.on && f.lock.tough && f.lock.name && f.lock.side !== 'friend');
+      if (subLocked) {
+        const pct = Math.round(clamp(f.lock.hp ?? 0, 0, 1) * 100);
+        setHoldAsk('name', true, `${f.lock.name} · ${pct}%`, nowS);
+      } else {
+        setHoldAsk('name', false, '', nowS);
+      }
+
       pruneAsks(nowS);
 
       // 1) caution line under the sight (76 u below reticle)
@@ -487,6 +497,11 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             }
             writes++;
           }
+        } else if (cautionKey !== '') {
+          cautionKey = '';
+          if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+          if (els.fightCautionWord) els.fightCautionWord.textContent = '';
+          writes++;
         }
       }
 

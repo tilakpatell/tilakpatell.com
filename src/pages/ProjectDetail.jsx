@@ -5,7 +5,7 @@ import PageHeader from '../components/PageHeader';
 import RouteLine from '../components/RouteLine';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { StageSkeleton } from '../components/LoadingSkeleton';
-import { Breakable, Chips, Reveal, Waypoint } from '../components/ui';
+import { Breakable, Bullets, Chips, Waypoint } from '../components/ui';
 import { projects, projectById } from '../data/projects';
 import { PROJECT_STAGES } from '../stages';
 import { ClaudeSpark } from '../stages/ClaudeSpark';
@@ -110,16 +110,7 @@ export default function ProjectDetail() {
                         <h2 id="about-title" className="title">
               What I built
             </h2>
-            {project.bullets && (
-              <ul className="mt-7 grid gap-4">
-                {project.bullets.map((b, n) => (
-                  <Reveal as="li" key={n} delay={n * 50} className="grid grid-cols-[1.25rem_1fr] gap-2 leading-relaxed text-body">
-                    <span className="mt-[0.7em] h-[2px] w-3 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden="true" />
-                    <span>{b}</span>
-                  </Reveal>
-                ))}
-              </ul>
-            )}
+            {project.bullets && <Bullets items={project.bullets} className="mt-7" />}
           </div>
           <aside className="card self-start p-6">
             <p className="label">Stack</p>
@@ -170,7 +161,7 @@ export default function ProjectDetail() {
         </div>
       </section>
 
-      <nav className="shell relative z-10 pb-24" aria-label="More projects">
+      <nav className="shell section-last relative z-10" aria-label="More projects">
         <div className="relative grid gap-4 sm:grid-cols-2">
           <Waypoint top="2rem" />
           <Link to={`/projects/${prev.id}`} className="card card-lift flex flex-col p-5">

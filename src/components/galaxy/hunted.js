@@ -18,6 +18,7 @@
 
 import { FACTIONS as HOME, HUNTER_KINDS, NAMES as HOME_NAMES } from '../universe/hunterRules';
 import { pacedAll } from '../universe/ship';
+import { mapLength } from '../../data/hulls';
 
 export const FACTIONS = {
   empire: HOME.empire,
@@ -38,17 +39,17 @@ export const FACTIONS = {
 
 export const KINDS = {
   ...HUNTER_KINDS,
-  // (at the ship's pace, as the universe map's are: ship.js's PACE)
+  // (at the ship's pace, as the universe map's are: ship.js's PACE; true MAP_METRE lengths from data/hulls.js)
   ...pacedAll({
-    vulture: { size: 0.28, speed: 20, accel: 19, hp: 1, fire: [0.7, 1.4] },
-    trifighter: { size: 0.32, speed: 25, accel: 22, hp: 3, fire: [0.5, 0.95], tail: 0.3 },
-    xwing: { size: 0.36, speed: 21, accel: 18, hp: 3, fire: [0.8, 1.5] },
-    awing: { size: 0.3, speed: 26, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.3 },
-    arc170: { size: 0.46, speed: 19, accel: 16, hp: 4, fire: [0.7, 1.3] },
-    delta7: { size: 0.3, speed: 26, accel: 23, hp: 3, fire: [0.5, 0.9], tail: 0.35 },
+    vulture: { size: mapLength('vulture'), speed: 20, accel: 19, hp: 1, fire: [0.7, 1.4] },
+    trifighter: { size: mapLength('trifighter'), speed: 25, accel: 22, hp: 3, fire: [0.5, 0.95], tail: 0.3 },
+    xwing: { size: mapLength('xwing'), speed: 21, accel: 18, hp: 3, fire: [0.8, 1.5] },
+    awing: { size: mapLength('awing'), speed: 26, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.3 },
+    arc170: { size: mapLength('arc170'), speed: 19, accel: 16, hp: 4, fire: [0.7, 1.3] },
+    delta7: { size: mapLength('delta7'), speed: 26, accel: 23, hp: 3, fire: [0.5, 0.9], tail: 0.35 },
   }),
-  ywing: { ...HUNTER_KINDS.tiebomber, size: 0.42 },
-  redleader: { ...HUNTER_KINDS.tieadvanced, size: 0.36 }, // (Wedge, with the TIE Advanced's numbers)
+  ywing: { ...HUNTER_KINDS.tiebomber, size: mapLength('ywing') },
+  redleader: { ...HUNTER_KINDS.tieadvanced, size: mapLength('xwing') }, // (Wedge, with the TIE Advanced's numbers)
 };
 
 export const NAMES = { ...HOME_NAMES, vulture: 'Vulture droid', trifighter: 'Droid tri-fighter', xwing: 'X-wing', awing: 'A-wing', ywing: 'Y-wing', arc170: 'ARC-170', delta7: 'Jedi starfighter', redleader: 'Wedge Antilles' };

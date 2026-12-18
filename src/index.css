@@ -709,8 +709,9 @@ html[data-handheld] *, html[data-handheld] *::before, html[data-handheld] *::aft
   button.chip:hover { border-color: var(--border-strong); }
   /* (drawn at 28px: it takes a press on 36, a thumb on 44) */
   button.chip::after { content: ''; position: absolute; inset: -5px 0; }
-  /* by touch a pressable chip is a thumb wide however short its word ("All") */
-  @media (pointer: coarse) { button.chip { min-width: 44px; justify-content: center; } button.chip::after { inset: -9px 0; } }
+  /* by touch a pressable chip is a thumb wide (44px) and 36px tall with a 5px
+     pad above and below (46px total), so wrapped rows with a 12px gap never collide */
+  @media (pointer: coarse) { button.chip { min-width: 44px; min-height: 36px; justify-content: center; } button.chip::after { inset: -5px 0; } }
 
   .card {
     position: relative;

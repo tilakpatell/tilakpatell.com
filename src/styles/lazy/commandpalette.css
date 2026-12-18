@@ -12,24 +12,35 @@
   background: var(--scrim);
   animation: fade-in 0.15s ease;
 }
+.palette-search { transition: border-color var(--t-fast) var(--ease-smooth), box-shadow var(--t-fast) var(--ease-smooth); }
+.palette-search:focus-within { border-bottom-color: var(--accent-text); box-shadow: inset 0 -2px 0 var(--accent-text); }
+.palette-search:has(.palette-input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 .palette-input { flex: 1; min-width: 0; height: 58px; border: 0; background: transparent; color: var(--text); font-size: 1rem; outline: none; }
-.palette-input::placeholder { color: var(--muted); }
+.palette-input::placeholder { color: var(--muted); opacity: 1; }
 .palette-list { max-height: min(60dvh, 470px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
-.palette-group { padding: 10px 10px 4px; }
+.palette-group { padding: 10px 10px 4px; color: var(--text-body); }
 .palette-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: min(8px, var(--r-panel)); cursor: pointer; font-size: 0.9375rem; }
 .palette-item[aria-selected='true'] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); }
+.palette-hint { color: var(--muted); }
+.palette-item[aria-selected='true'] .palette-hint,
+.palette-item[aria-selected='true'] svg { color: var(--text-body); }
+.palette-count { padding: 0.45rem 1rem; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
 .palette-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-top: 1px solid var(--border); font-size: var(--fs-xs); color: var(--muted); }
-/* (each key cap level with its words; and by touch the foot goes: it's
-   all keys a thumb hasn't got) */
+/* (each key cap level with its words; and by touch or gamepad the foot goes:
+   it's all keys a thumb or controller hasn't got) */
 .palette-foot-keys { display: inline-flex; align-items: center; gap: 0.3rem; }
-@media (pointer: coarse) { .palette-foot { display: none; } }
-/* Esc, as a key cap that closes it: the palette's one visible way out on a
-   touch screen, where there is no key to press */
-.palette-close { flex: none; cursor: pointer; }
+/* Esc key cap on desktop keyboards; house CloseButton on touch and gamepads */
+.palette-close { position: relative; flex: none; cursor: pointer; }
 .palette-close:hover { border-color: var(--text); }
-/* the cap stays a cap; a thumb gets 44px round it */
-.palette-close { position: relative; }
 .palette-close::after { content: ''; position: absolute; inset: -7px -2px; }
-@media (pointer: coarse) { .palette-close::after { inset: -11px -8px; } }
+.palette-close-btn { display: none; }
+@media (pointer: coarse) {
+  .palette-item { min-height: 44px; padding: 0.65rem 0.75rem; }
+  .palette-foot, .palette-close-kbd { display: none; }
+  .palette-close-btn { display: grid; }
+}
+html[data-pad-navigation] .palette-foot,
+html[data-pad-navigation] .palette-close-kbd { display: none; }
+html[data-pad-navigation] .palette-close-btn { display: grid; }
 /* over the map: the map's dark glass, solid, in either mode (as the tour's card) */
 .palette[data-map] { border-color: var(--border-strong); background: var(--glass-solid); }

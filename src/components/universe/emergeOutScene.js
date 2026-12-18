@@ -92,11 +92,11 @@ export function createEmergeShot({ parent, reduced = false, invalidate = () => {
       });
       return start.ship;
     },
-    ship(ship, dt) {
+    ship(ship, dt, cruise) {
       const out = plan.phase === 'out';
       plan.step(dt);
       if (!out) return { ...ship, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
-      return shipAlong(ship, plan.on ? plan.s : EMERGE_LENGTH, dt); // (its last step at its cruise: the pilot has it from there)
+      return shipAlong(ship, plan.on ? plan.s : EMERGE_LENGTH, dt, cruise); // (its last step at its cruise: the pilot has it from there)
     },
     view(base, ship) {
       if (!plan.on || !ship) return base;
@@ -108,6 +108,7 @@ export function createEmergeShot({ parent, reduced = false, invalidate = () => {
       return plan.take() ? EMERGE_OUT.take : 0;
     },
     frame(dt) {
+      if (!plan.on && plan.coast > 0) plan.step(dt);
       if (after !== null) after += dt;
       // (lit while it’s held, flaring as it comes out and dying down)
       flash = !gate ? 0 : after === null ? 1 : gateFlash(after);
@@ -126,6 +127,12 @@ export function createEmergeShot({ parent, reduced = false, invalidate = () => {
     },
     get on() {
       return plan.on;
+    },
+    get coast() {
+      return plan.coast;
+    },
+    stopCoast() {
+      plan.stopCoast();
     },
     get input() {
       return plan.input;

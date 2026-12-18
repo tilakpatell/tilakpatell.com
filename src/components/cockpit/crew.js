@@ -286,10 +286,13 @@ export function nudge(bone, x = 0, y = 0, z = 0) {
 // game's skeleton, whose bones' own axes are not Meshy's, so a lean is
 // said in the cockpit's directions and means the same on either.
 const pq = new THREE.Quaternion();
+const pqInv = new THREE.Quaternion();
 const dq = new THREE.Quaternion();
 export function nudgeWorld(bone, axis, angle) {
   if (!bone?.parent || Math.abs(angle) < 1e-5) return;
+  bone.parent.updateWorldMatrix(true, false);
   bone.parent.getWorldQuaternion(pq);
   dq.setFromAxisAngle(axis, angle);
-  bone.quaternion.premultiply(pq.clone().invert().multiply(dq).multiply(pq));
+  bone.quaternion.premultiply(pqInv.copy(pq).invert().multiply(dq).multiply(pq));
+  bone.updateWorldMatrix(false, true);
 }

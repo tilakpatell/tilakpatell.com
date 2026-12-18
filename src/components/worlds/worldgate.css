@@ -57,12 +57,12 @@
 .install-bar { height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.12); }
 .install-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-text, #ffd28c); transform-origin: left center; transition: transform 0.2s linear; }
 .install-bar-text { margin-top: 0.35rem; font: 500 var(--fs-xs)/1.3 var(--font-mono); color: var(--muted, rgba(233, 237, 243, 0.78)); }
-.world-gate-error { color: #ffb4a8; }
+.world-gate-error { color: var(--danger); }
 /* a desktop's offer to install a heavy world: the pill and its close */
-.world-gate-pill-row { position: fixed; z-index: var(--z-sheet); right: calc(68px + env(safe-area-inset-right)); bottom: calc(23px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0.25rem; }
+.world-gate-pill-row { position: fixed; z-index: var(--z-sheet); right: calc(68px + env(safe-area-inset-right)); bottom: calc(23px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0.5rem; }
 .world-gate-pill-row .world-gate-pill { position: static; }
-.world-gate-pill-x { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-btn); font-size: 16px; color: rgba(233, 237, 243, 0.8); background: rgba(7, 9, 14, 0.8); }
-.world-gate-pill-x:hover { color: #fff; }
+.world-gate-pill-x { display: grid; place-items: center; min-width: 36px; min-height: 36px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: var(--r-btn); font-size: 16px; color: rgba(233, 237, 243, 0.85); background: rgba(7, 9, 14, 0.88); cursor: pointer; }
+.world-gate-pill-x:hover { color: #fff; background: rgba(20, 24, 34, 0.94); }
 .world-gate-pill-busy { cursor: default; }
 /* on a world's ground by touch, the right thumb's buttons have that corner
    (galaxy/surface/thumbs.css: the jump, the attack and what E does), so the
@@ -71,14 +71,11 @@ body:has(.surface-thumbs) .world-gate-pill-row,
 body:has(.surface-thumbs) .world-gate-pill-busy { right: auto; left: 50%; transform: translateX(-50%); }
 .world-gate-pill-x:focus-visible { outline: 2px solid var(--accent-text, #ffd28c); outline-offset: 2px; }
 /* by touch (a tablet in a world, the gate's own phone ask): every button
-   of the card and the pill is a thumb's 44px; the pill's X keeps its 32px
-   drawing and takes the press on more */
-.world-gate-pill-x { position: relative; }
-.world-gate-pill-x::after { content: ''; position: absolute; inset: -2px; }
+   of the card and the pill is a thumb's 44px with an 8px gap between them */
 @media (pointer: coarse) {
   .world-gate-x { top: 4px; right: 4px; }
   .world-gate-always, .world-gate-pill { min-height: 44px; }
-  .world-gate-pill-x::after { inset: -6px; }
+  .world-gate-pill-x { min-width: 44px; min-height: 44px; }
   .world-gate-pill, .world-gate-pill-row { bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .install-bar > span { transition: none; } }

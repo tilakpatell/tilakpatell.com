@@ -30,6 +30,10 @@ describe('launch timeline', () => {
       expect(flashAt(p, p.peak)).toBe(1);
       expect(flashAt(p, p.end)).toBe(0);
       expect(flashAt(p, (p.peak + p.end) / 2)).toBeGreaterThan(0);
+      // crisp non-blinding flash: opaque (> 0.85) for under 100 ms total
+      let brightMs = 0;
+      for (let t = p.spool; t <= p.end; t += 5) if (flashAt(p, t) > 0.85) brightMs += 5;
+      expect(brightMs).toBeLessThan(100);
     }
   });
 

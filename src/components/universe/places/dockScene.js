@@ -402,9 +402,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (mine !== wanted || gone) return;
         const ship = buildShip(station, { tier, inside: insideOpts });
         if (!ship) return send('fail');
-        const { layout, inside, lamps } = ship;
+        const { layout, inside, lamps, holo = null, holoAnchor = null } = ship;
         scene.add(inside.root, inside.lift, lamps.pool);
-        built = { layout, inside, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: ship.spots, goods: null, goodsRooms: [], crates: ship.solids, nav: createNav(layout), haul: createHaul(), sleds: null, own: true, boardAt: ship.boardAt, stepOut: ship.stepOut, reflect: null, first: null };
+        built = { layout, inside, lamps, holo, holoAnchor, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: ship.spots, goods: null, goodsRooms: [], crates: ship.solids, nav: createNav(layout), haul: createHaul(), sleds: null, own: true, boardAt: ship.boardAt, stepOut: ship.stepOut, reflect: null, first: null };
         makeIndoor(built.look.glow);
         if (!map.visible) ride();
         readyBuild(ship.ready, mine, () => {
@@ -1305,7 +1305,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       if (s?.phase === 'runIn') send('stick');
       return !s;
     },
-    frame(dt, input = {}) {
+    frame(dt, input = {}, tactical = null) {
       if (!this.hides()) return;
       clock += dt;
       send('tick');
@@ -1320,8 +1320,10 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       // scene's fly(), which poses the ship in the map's units after it, the frame it arrives)
       const holds = s.phase === 'inside' ? built.inside.root : built.inside.lift;
       if (model && !built.own && model.group.parent !== holds) lend(holds);
-      if (s.phase === 'inside') walkFrame(dt, input);
-      else {
+      if (s.phase === 'inside') {
+        walkFrame(dt, input);
+        built.holo?.update(dt, tactical);
+      } else {
         built.inside.liftAt(dt, liftLamps(s, clock), liftGoes(s) === 'down' ? 1 : -1);
         lie(); // (squared on the way back to the bay)
         // (in your own ship's turbolift: whoever rides stands and breathes)
@@ -1481,13 +1483,34 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     lead: () => (figure && holder.parent ? holder : null),
     // where you are and which way you face, and the rooms (the checks' and the probe's)
     debug: () => (body && built ? { x: body.x, y: body.y, z: body.z, yaw, room, layout: built.layout, pad: padNow(), boardAt: built.boardAt ?? (built.home ? boardSpot(padNow()) : null), spots: built.spots, sleds: sledsOf(built.haul), folk: built.dress?.folk?.debug() ?? null } : null),
-    put({ x, z, yaw: to = yaw } = {}) {
+    put({ x, z, yaw: to = yaw, room: targetRoom = null } = {}) {
+      if (!body || !built || s?.phase !== 'inside') return false;
+      let tx = x;
+      let tz = z;
+      let tyaw = to;
+      if (targetRoom && (!Number.isFinite(tx) || !Number.isFinite(tz))) {
+        if (targetRoom === 'briefing' && built.holoAnchor) {
+          tx = built.holoAnchor.standX;
+          tz = built.holoAnchor.standZ;
+          tyaw = built.holoAnchor.standYaw;
+        } else if (targetRoom === 'lift' && built.inside?.pieces?.pad) {
+          tx = built.inside.pieces.pad.x;
+          tz = built.inside.pieces.pad.z;
+          tyaw = built.inside.pieces.pad.yaw ?? 0;
+        } else {
+          const r = built.layout.rooms.get(targetRoom);
+          if (!r) return false;
+          tx = r.x;
+          tz = r.z;
+        }
+      }
       // (the room there on the ground, else one on a deck above it: a home station’s upper rooms)
-      const over = () => [...built.layout.rooms.values()].find((r) => built.layout.roomAt(x, r.y, z) === r.id)?.id ?? null;
-      const into = body && built && s?.phase === 'inside' && Number.isFinite(x) && Number.isFinite(z) ? (built.layout.roomAt(x, 0, z) ?? over()) : null;
+      const over = () => [...built.layout.rooms.values()].find((r) => built.layout.roomAt(tx, r.y, tz) === r.id)?.id ?? null;
+      const into = Number.isFinite(tx) && Number.isFinite(tz) ? (built.layout.roomAt(tx, 0, tz) ?? over()) : null;
       if (!into) return false;
       step.cancel();
-      jumpTo({ x, z, room: into, yaw: to });
+      jumpTo({ x: tx, z: tz, room: into, yaw: tyaw });
+      roomAt = clock;
       return true;
     },
     haul({ good, n, way, spot } = {}) {
