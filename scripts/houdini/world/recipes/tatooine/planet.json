@@ -1058,5 +1058,468 @@
     "coverFromM": 1,
     "coverToM": 6,
     "windStepMS": 0.25
+  },
+  "areas": {
+    "what": "landform.py: the ground at any cell (250 m for map v003, 125 m for the horizon, 4 m and 1 m for place windows) from a coarser parent and an area map, by a recipe per area. Numbers ours (tat-planet, 17 December 2026) unless a source is given",
+    "order": [
+      "erg",
+      "jundland",
+      "mesas",
+      "chott",
+      "flats",
+      "ranges",
+      "canyons"
+    ],
+    "fromProvince": {
+      "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
+      "canyonFlowShare": 0.15,
+      "canyonWidenKm": 2,
+      "mesraRim": [
+        0.75,
+        1.05
+      ],
+      "chottInner": 0.9,
+      "blurKm": 6,
+      "helperFaceN": 8192
+    },
+    "levels": {
+      "why": "a level adds only the wavelengths its parent could not hold: from 8 parent cells (the 2 km map: 16 km) down to 2 of its own cells. A finer level stands on the 250 m level (coarseCellM) made over contextKm round it, and adds below 2 coarse cells, so the levels sum to one ground",
+      "mapCellM": 2000,
+      "coarseCellM": 250,
+      "fineBelowM": 100,
+      "contextKm": 64,
+      "hurst": 0.85
+    },
+    "column": {
+      "why": "the land lane's column of beds (scripts/houdini/tatooine/layout.py COLUMN), from the bottom up: thickness m, the slope the bed stands at, hardness, name. A wall needs the run W(z) to climb from a floor to height z; hard beds stand as cliffs, soft ones as slopes. The column repeats down, and is laid so a plateau's top is the upper caprock",
+      "beds": [
+        [
+          130,
+          31,
+          0.15,
+          "lower shale"
+        ],
+        [
+          30,
+          33,
+          0.18,
+          "grey marl"
+        ],
+        [
+          7,
+          74,
+          0.75,
+          "lower ledge"
+        ],
+        [
+          24,
+          34,
+          0.2,
+          "banded marl"
+        ],
+        [
+          14,
+          79,
+          0.85,
+          "middle cliff"
+        ],
+        [
+          3,
+          22,
+          0.3,
+          "parting"
+        ],
+        [
+          5,
+          72,
+          0.7,
+          "upper ledge"
+        ],
+        [
+          33,
+          34,
+          0.15,
+          "gypsum marl"
+        ],
+        [
+          4,
+          66,
+          0.6,
+          "thin ledge"
+        ],
+        [
+          16,
+          38,
+          0.25,
+          "sandy marl"
+        ],
+        [
+          48,
+          82,
+          0.95,
+          "caprock"
+        ],
+        [
+          26,
+          29,
+          0.2,
+          "red shale"
+        ],
+        [
+          8,
+          73,
+          0.75,
+          "red ledge"
+        ],
+        [
+          27,
+          33,
+          0.18,
+          "red marl"
+        ],
+        [
+          40,
+          81,
+          0.95,
+          "upper caprock"
+        ]
+      ],
+      "esplanadeM": 240,
+      "esplanadeAfterBed": 11,
+      "tiltM": 40,
+      "tiltWavelengthM": 40000,
+      "layKm": 10,
+      "source": "the land lane, C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-land-0467a7/scripts/houdini/tatooine/layout.py and README.md"
+    },
+    "talus": {
+      "reposeDeg": 34,
+      "reposeSource": "the land lane's repose",
+      "standsHardness": 0.5,
+      "iterations": 40
+    },
+    "ground": {
+      "rockDegAt": [
+        [
+          4,
+          30
+        ],
+        [
+          125,
+          22
+        ],
+        [
+          250,
+          15
+        ]
+      ],
+      "hardRockLessDeg": 8,
+      "talusReachCells": [
+        1,
+        3
+      ],
+      "channelKm2": {
+        "coarse": 1.0,
+        "fine": 0.05
+      },
+      "chottMarginKm": [
+        0.5,
+        3
+      ]
+    },
+    "rock": {
+      "why": "channels by D8 on the parent and the detail, from a head area A0 = max(a0Km2, 40 cells); floors are the filled ground less d0 (A/A0)^0.3, capped, never rising downstream; every point stands where the column lets a wall climb in its run from the floor of least run (the land lane's 'runs'), the run stretched by rock that is not even (10^(erodSpread fbm)), less half the channel's width 15 m (A/A0)^0.4 and less the distance the walls have retreated (retreatOfHead times the square root of A0, at the top level only). A finer level carves its own heads into the coarser ground with no retreat, never below the coarser floor. runStretch multiplies every run (walls stand steeper than the column's beds alone). Ours: a channel deepens from nothing at its head to the full depth at headTaper[1] times A0, so heads close as V notches and not as round pits",
+      "headCells": 40,
+      "depthExp": 0.3,
+      "widthM": 15,
+      "widthExp": 0.4,
+      "erodWavelengthM": 2400,
+      "bite": [
+        [
+          1600,
+          150
+        ],
+        [
+          420,
+          75
+        ],
+        [
+          130,
+          32
+        ],
+        [
+          48,
+          11
+        ],
+        [
+          15,
+          2.6
+        ]
+      ],
+      "biteSource": "the land lane's rim in plan (layout.py rock(): 420, 130, 48 and 15 m); 1600 m ours",
+      "gullyDepthShare": 0.25,
+      "gullySoftBelow": 0.3,
+      "routeM": 40,
+      "routeWavelengthM": 4000,
+      "routeHurst": 0.6,
+      "routeWhy": "drainage is found on the ground plus this roughness (heights are not changed): the 2 km map read bilinear is planar between its samples, and water on a plane runs in parallel lines",
+      "sandOnRock": 0.15,
+      "lakeM": 5,
+      "smoothCells": 0.75,
+      "retreatSpread": 0.3,
+      "retreatWavelengthM": 900,
+      "gullyMaxSpacingM": 200,
+      "swingCells": 8,
+      "swingAmp": 0.8,
+      "linePasses": 4,
+      "linesWhy": "a channel found on a grid runs in eight directions only: its samples are pulled toward a smooth line through their neighbours along it and swung by swingAmp cells over swingCells, as the land lane smoothed and swung its rivers; the swing's wavelength is at least swingMinM and its amplitude at least swingShare of it, so a fine grid's channels bend as much as a coarse grid's",
+      "headTaper": [
+        1,
+        4
+      ],
+      "swingMinM": 150,
+      "swingShare": 0.12
+    },
+    "erg": {
+      "what": "the sand seas: draa a low orbit sees, with dunes on them close up",
+      "sources": [
+        "Grand Erg Oriental, Tunisia and Algeria: linear and star draa 1 to 3 km apart, 50 to 150 m high",
+        "Algodones (Imperial) dunes, near Yuma: crests 0.1 to 0.5 km apart, 30 to 90 m high",
+        "Werner, B. T. (1995) Eolian dunes: computer simulations and attractor interpretation, Geology 23, 1107-1110"
+      ],
+      "numbers": {
+        "detailM": 20,
+        "draa": {
+          "fromCellM": 100,
+          "sandM": 60,
+          "slabM": 5,
+          "hopCells": 6,
+          "eventsPerCell": 500,
+          "crestM": [
+            40,
+            150
+          ],
+          "meanM": 6000
+        },
+        "dunes": {
+          "minCellM": 8,
+          "slabM": 0.5,
+          "hopCells": 12,
+          "eventsPerCell": 500,
+          "crestM": [
+            5,
+            25
+          ],
+          "reposeDeg": 32,
+          "meanM": 400,
+          "spacingM": [
+            60,
+            200
+          ]
+        },
+        "towardDeg": 70,
+        "towardSource": "near.dunes: planet/wind.json region, from 250 toward 70",
+        "shadowDeg": 15,
+        "reposeDeg": 33,
+        "shadowReachCells": 12,
+        "ps": 0.6,
+        "pns": 0.4,
+        "interdune": {
+          "gravel": 0.5,
+          "pavement": 0.3,
+          "belowCrestShare": 0.15
+        }
+      },
+      "textures": [
+        "sand",
+        "ripples",
+        "lag"
+      ]
+    },
+    "jundland": {
+      "what": "the Jundland Wastes and the badlands: branching canyons with stepped walls, mesas and buttes where walls meet",
+      "sources": [
+        "Sidi Bouhlel canyon ('Star Wars canyon') near Tozeur, Tunisia: canyons 50 to 120 m deep, 50 to 300 m wide",
+        "Death Valley badlands, Zabriskie Point: gullies 20 to 60 m apart, slopes 30 to 45 degrees, drainage density 30 to 200 km/km2 at metre scale"
+      ],
+      "numbers": {
+        "detailM": 60,
+        "a0Km2": 0.3,
+        "d0M": 60,
+        "capM": 250,
+        "retreatOfHead": 0.25,
+        "erodSpread": 0.25,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "retreatOurs": true,
+        "runStretch": 1.0
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "softrock",
+        "rubble",
+        "badlands",
+        "mudstone"
+      ]
+    },
+    "mesas": {
+      "what": "bedded rock broken back into separate mesas and buttes over wide gravel floors",
+      "sources": [
+        "Ong Jemel ('camel neck') near Nefta, Tunisia, beside the Mos Espa set: buttes 30 to 60 m high",
+        "Great Mesra Plateau (Legends, Wookieepedia: Mos Eisley/Legends)",
+        "caprock 5 to 20 m over talus slopes of 30 to 35 degrees (the Colorado Plateau's mesas)"
+      ],
+      "numbers": {
+        "detailM": 40,
+        "a0Km2": 3.0,
+        "d0M": 60,
+        "capM": 250,
+        "retreatOfHead": 0.75,
+        "erodSpread": 0.35,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "runStretch": 1.0
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "outcrop",
+        "rubble",
+        "pavement"
+      ]
+    },
+    "chott": {
+      "what": "the salt pans: a floor flat to centimetres, a shore that follows the ground's contour, a damp margin",
+      "sources": [
+        "Chott el Djerid, Tunisia: about 7,000 km2, flat to centimetres over kilometres, its floor from -17 to +16 m",
+        "salt crust polygons 1 to 3 m across, ridges a few centimetres high (Chott el Djerid; Badwater, Death Valley)"
+      ],
+      "numbers": {
+        "detailM": 6,
+        "floorPercentile": 10,
+        "shoreM": 1.5,
+        "floorNoiseM": 0.02,
+        "crust": {
+          "belowCellM": 4,
+          "cellM": [
+            1,
+            3
+          ],
+          "ridgeM": [
+            0.03,
+            0.08
+          ]
+        },
+        "floorKm": 60,
+        "floorSmoothKm": 20,
+        "floorWhy": "the floor is the floorPercentile of the map's salt-pan heights within floorKm, smoothed over floorSmoothKm, on the map's own grid: every window finds the same floor"
+      },
+      "textures": [
+        "saltcrust",
+        "saltmargin",
+        "hardpan"
+      ]
+    },
+    "flats": {
+      "what": "reg and hamada: bajadas, fans where channels leave steep ground, shallow wadis, desert pavement",
+      "sources": [
+        "Tunisian reg and hamada south of the Chott el Djerid",
+        "Anchorhead and Mos Espa country as filmed: bajadas 1 to 5 degrees, wadis 2 to 10 m deep and 20 to 200 m wide, desert pavement",
+        "fans at 2.8 degrees: the land lane (alluvium.py)"
+      ],
+      "numbers": {
+        "detailM": 5,
+        "fan": {
+          "slopeDeg": 2.8,
+          "steepDeg": 4,
+          "headKm2": 5,
+          "lengthM": 1500,
+          "lengthExp": 0.4,
+          "maxLengthM": 15000,
+          "maxFillM": 60,
+          "most": 300
+        },
+        "wadi": {
+          "headKm2": {
+            "coarse": 1.0,
+            "fine": 0.05
+          },
+          "depthM": [
+            2,
+            8
+          ],
+          "widthM": [
+            20,
+            200
+          ],
+          "braidM": 0.6,
+          "braidWavelengthM": 40
+        }
+      },
+      "textures": [
+        "gravel",
+        "hardpan",
+        "pavement",
+        "lag"
+      ]
+    },
+    "ranges": {
+      "what": "the old ranges: ridged crests over V valleys cut by streams, fans at their fronts",
+      "sources": [
+        "the Mospic High Range (Legends)",
+        "Panamint Range, Death Valley, as the analog: relief 1 to 3 km, slopes 25 to 35 degrees, V valleys, fans at the fronts"
+      ],
+      "numbers": {
+        "detailM": 80,
+        "ridgeShare": 0.9,
+        "ridgeWavelengthM": 8000,
+        "reliefKm": 20,
+        "reliefM": [
+          1000,
+          3000
+        ],
+        "incise": {
+          "passes": 8,
+          "K": 0.02,
+          "m": 0.5,
+          "n": 1.0,
+          "dt": 1.0,
+          "maxCutM": 600
+        },
+        "reliefWhy": "the parent's relief over reliefKm, held to the Panamint's 1 to 3 km: the 2 km map's ranges are broad swells a few hundred metres high, too low to hold the crests the analog has"
+      },
+      "textures": [
+        "outcrop",
+        "rubble",
+        "bedded"
+      ]
+    },
+    "canyons": {
+      "what": "narrow deep canyons through hard beds: Xelric Draw and the trunks the 2 km map drains along",
+      "sources": [
+        "Beggar's Canyon as filmed, Sidi Bouhlel, Tunisia",
+        "slot canyons 5 to 50 m wide, 30 to 150 m deep (Colorado Plateau)"
+      ],
+      "numbers": {
+        "detailM": 50,
+        "a0Km2": 0.15,
+        "d0M": 100,
+        "capM": 300,
+        "retreatOfHead": 0.0875,
+        "erodSpread": 0.25,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "runStretch": 3.0,
+        "runWhy": "ours: the run to each wall is stretched three times, so walls through the column stand as near-vertical slots, as in hard sandstone; with the land lane's column alone a 300 m cut is some 3 km wide"
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "softrock",
+        "rubble",
+        "gravel",
+        "sand"
+      ]
+    }
   }
 }
