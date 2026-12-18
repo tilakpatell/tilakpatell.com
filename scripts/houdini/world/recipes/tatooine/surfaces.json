@@ -181,7 +181,9 @@
    "desert_pavement_fine": [0.34, 0.26, 0.175],
    "limestone_cap": [0.52, 0.43, 0.31],
    "wash_gravel": [0.35, 0.27, 0.185],
-   "salt": [0.74, 0.70, 0.63]
+   "salt": [0.74, 0.70, 0.63],
+   "salt_margin": [0.30, 0.25, 0.19],
+   "saltMarginWhy": "the damp band round a salt pan is brown-grey wet silt, not grey: Chott el Djerid's margins (18 Dec, the first grade came out blue-grey)"
   },
   "broad": {
    "about": "colour at 50-500 m: patches of dark varnished pavement (on old surfaces, by the varnish mask) and of pale wind-laid sand (on swept floors, by deposit), as the Tunisian and Death Valley aerials show them; a smoother rougher sheen on the varnish",
@@ -202,12 +204,14 @@
    "about": "the site's own texture sets (textures/tatooine/ on the R2 bucket, laid out as scans by bucket_sets.py into SCANS/tat_<set>/) at their scanned width, hex-tiled top-down on the land: each set's colour over its own mean moves the palette colour (half luminance, half each channel, by strength), so the measured palette holds; its normal and roughness are used as they are. On each ground tile the first set is the base and each further one comes in by a land mask (mode mix) or multiplies the luminance (mode lum). The rock takes two sets per hardness, block by block",
    "strength": 0.8,
    "normal": 0.8,
+   "gradePx": 2048,
+   "gradeWhy": "grade_sets.py writes each set graded to its tile's palette at this size (18 Dec): with the 8K maps read live, every gate ran out of time",
    "ground": {
-    "desert_pavement": [{"set": "pavement"}, {"set": "gravel", "mask": "gravel"}, {"set": "rubble", "mask": "talus"}, {"set": "hardpan", "mask": "deposit"}],
-    "wash_sand_rippled": [{"set": "sand"}, {"set": "lag", "mask": "silt"}, {"set": "ripples", "mode": "lum", "strength": 0.5, "rotationDeg": [-8, 8]}],
-    "limestone_cap": [{"set": "outcrop"}, {"set": "mudstone", "mask": "fresh"}]
+    "desert_pavement": [{"set": "pavement"}, {"set": "gravel", "mask": "gravel"}, {"set": "rubble", "mask": "talus", "tone": 0.9}, {"set": "hardpan", "mask": "deposit", "tone": 1.12}],
+    "wash_sand_rippled": [{"set": "sand"}, {"set": "lag", "mask": "silt", "tone": 0.85}, {"set": "ripples", "mode": "lum", "strength": 0.5, "rotationDeg": [-8, 8]}],
+    "limestone_cap": [{"set": "outcrop"}, {"set": "mudstone", "mask": "fresh", "tone": 1.05}]
    },
-   "salt": {"crust": "saltcrust", "margin": "saltmargin", "why": "the margin is the damp band round the crust: where the salt mask is between 0 and 1 (4 s (1 - s)), read against the crust's mean so it comes out darker"},
+   "salt": {"crust": "saltcrust", "margin": "saltmargin", "marginTone": 1.0, "why": "the margin is the damp band round the crust: where the salt mask is between 0 and 1 (4 s (1 - s)), read against the crust's mean so it comes out darker"},
    "rock": {"hard": [{"asset": "tat_mudstone", "widthM": 1.8}, {"asset": "tat_bedded", "widthM": 1.83}],
             "soft": [{"asset": "tat_sandstone", "widthM": 2.0}, {"asset": "tat_softrock", "widthM": 2.0}],
             "gentle": {"asset": "tat_badlands", "widthM": 20.0, "slopeDeg": [30, 50], "why": "the soft beds' gentler slopes between the floor and the face are rilled clay, as the badlands of the Tunisian canyons"}},
