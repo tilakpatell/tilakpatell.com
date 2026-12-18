@@ -7,7 +7,7 @@ by stage/full/<newest>/town.usda's MosEisley translate. A camera's USD matrix is
 camera's right, up and back (it looks down -Z), row 3 its position. The stage frame is x east, y up, z = -north, metres,
 the same as the site's world frame (docs/worldmaking/port-to-web.md), so nothing flips here.
 
-Each camera: position, forward, up (unit), focalMm, sensorMm [36, 20.25], vfovDeg, hfovDeg (16:9), near, far, doc.
+Each camera: position, forward, up (unit), matrix (16 numbers for three.js Matrix4.fromArray: the camera-to-world matrix, the USD matrix as written), focalMm, sensorMm [36, 20.25], vfovDeg, hfovDeg (16:9), near, far, doc.
 `paths.orbit_to_ground`: keyframes from 800 km over the anchor down to the canyon walk, for the flight check.
 """
 
@@ -49,12 +49,18 @@ def parse(text, shift=(0.0, 0.0, 0.0)):
         right, up, back = r
         out[m.group("name")] = {
             "position": pos, "forward": [-c for c in back], "up": up, "right": right,
+            "matrix": matrix16(right, up, [-c for c in back], pos),
             "focalMm": f, "sensorMm": [ha, va],
             "vfovDeg": math.degrees(2 * math.atan(va / (2 * f))), "hfovDeg": math.degrees(2 * math.atan(ha / (2 * f))),
             "near": float(clip.group(1)) if clip else 0.1, "far": float(clip.group(2)) if clip else 200000.0,
             "doc": doc.group(1) if doc else "",
         }
     return out
+
+
+def matrix16(right, up, back, pos):
+    """three.js Matrix4.fromArray (column-major): the camera-to-world matrix; a USD camera matrix written out as it is."""
+    return [*right, 0.0, *up, 0.0, *back, 0.0, *pos, 1.0]
 
 
 def unit(v):
@@ -66,7 +72,7 @@ def look(eye, target, focal=28.0):
     f = unit([t - e for t, e in zip(target, eye)])
     right = unit([-f[2], 0, f[0]]) if abs(f[1]) < 0.999 else [1, 0, 0]
     up = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]]
-    return {"position": list(eye), "forward": f, "up": up, "right": right, "focalMm": focal, "sensorMm": [36, 20.25],
+    return {"position": list(eye), "forward": f, "up": up, "right": right, "matrix": matrix16(right, up, [-c for c in f], eye), "focalMm": focal, "sensorMm": [36, 20.25],
             "vfovDeg": math.degrees(2 * math.atan(20.25 / (2 * focal))), "hfovDeg": math.degrees(2 * math.atan(36 / (2 * focal))),
             "near": 0.1, "far": 2.0e7}
 
@@ -94,7 +100,7 @@ def main():
     for h, back, f in ((800e3, 600e3, 35), (200e3, 120e3, 35), (40e3, 25e3, 35), (6e3, 3.5e3, 35), (900, 500, 28), (120, 60, 28)):
         eye = [walk["position"][0] - walk["forward"][0] * back, h + walk["position"][1], walk["position"][2] - walk["forward"][2] * back]
         keys.append(dict(look(eye, tgt, f), heightM=h))
-    keys.append(dict({k: walk[k] for k in ("position", "forward", "up", "right", "focalMm", "sensorMm", "vfovDeg", "hfovDeg", "near", "far")}, heightM=1.7))
+    keys.append(dict({k: walk[k] for k in ("position", "forward", "up", "right", "matrix", "focalMm", "sensorMm", "vfovDeg", "hfovDeg", "near", "far")}, heightM=1.7))
     doc = {
         "frame": "stage frame: x east, y up, z = -north, metres; origin at the region's anchor; USD cameras look down -Z",
         "source": {"stage": str(stage).replace("\\", "/"), "town": "town/street.usda"},
