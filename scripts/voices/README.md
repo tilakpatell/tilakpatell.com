@@ -168,7 +168,8 @@ label to try again.
 
 On the desktop, the jobs run in their own checkout beside the repository
 (`<repo>-voices`). The references and the takes cache are in
-`%LOCALAPPDATA%\voices\` (`VOICES_REFS`, `VOICES_CACHE`), or the Claude
-app's boxed copy of it, which the runner finds too. The TTS venv is at
-`~/.venvs/voices` (`VOICES_PYTHON` for another). The gen3d jobs share the
+`%LOCALAPPDATA%\voices\` (`VOICES_REFS`, `VOICES_CACHE`), the Claude app’s
+boxed copy of it or the main checkout’s `scripts/voices/` folder when
+populated there, all of which the runner finds automatically. The TTS venv is
+at `~/.venvs/voices` (`VOICES_PYTHON` for another). The gen3d jobs share the
 GPU, one job at a time.
