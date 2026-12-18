@@ -47,8 +47,10 @@ COARSE CONTEXT. The rule by which anything reads a level (and by which map v003 
             sum. Inside a tile the sample is read at row fy - (tj*T - P), column fx - (ti*T - P): hs, top, E, U, Ug,
             off, offg and h as cubic B-splines (stored prefiltered: scipy.ndimage.spline_filter, order 3, mode
             nearest; read by map_coordinates order 3, prefilter off), every other field bilinear; off and offg are
-            clipped at 0 after blending. A point is read on its own face only (cube.face_of: the largest axis);
-            tiles do not cross a face's edge, so a face's edge is the one line where a level may step.
+            clipped at 0 after blending. A point is read on every face whose chart, run past the face's edge
+            (s = atan(d.u / d.n) 4/pi, beyond 1 off the face), puts it within B of that face: a face-edge tile's
+            tent falls to 0 a band B past the edge, over the next face, whose ground its apron already holds, so
+            a level blends across a cube edge (and corner) as across any tile edge and never steps there.
   fields    hs soft ground (m), top the plateau, tilt the beds' tilt, relief, cfloor the chott's floor, E the
             ranges' envelope, U / Ug the runs (m of the column's W), off / offg the run above the wall's foot,
             fx..fz / gx..gz the way to the source and wx..wz to the nearest wadi line (m, 3D on the tangent
@@ -1387,15 +1389,23 @@ def sample_level(dirs, name, mp, recipe, seed, fields=None):
     N, T, P, B = sp["faceN"], sp["tile"], sp["apron"], sp["blend"]
     keys = fields or TILE_FIELDS
     rkey = _rkey(recipe, seed, mp)
-    f, s, t = cube.face_of(dirs)
-    fx = (s + 1) * 0.5 * N - 0.5
-    fy = (t + 1) * 0.5 * N - 0.5
     shape = dirs.shape[:-1]
     out = {k: np.zeros(shape) for k in keys}
     wsum = np.zeros(shape)
     nt = N // T
-    for face in np.unique(f):
-        k = f == face
+    for face in range(6):
+        # the point on this face's chart, run past the face's edge where it lies just beyond it: a face-edge tile's
+        # tent falls to 0 a band B past the edge, over the next face, so levels blend across a cube edge as across
+        # any tile edge (the tiles' aprons already hold that ground)
+        n, u, v = cube.FACES[face]
+        dn = dirs @ n
+        ok = dn > 0.5
+        dn = np.where(ok, dn, 1.0)
+        fx = (np.arctan((dirs @ u) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        fy = (np.arctan((dirs @ v) / dn) * 4 / np.pi + 1) * 0.5 * N - 0.5
+        k = ok & (fx > -0.5 - B) & (fx < N - 0.5 + B) & (fy > -0.5 - B) & (fy < N - 0.5 + B)
+        if not k.any():
+            continue
         ti0, ti1 = max(int(np.floor((fx[k].min() - B + 0.5) / T)), 0), min(int(np.floor((fx[k].max() + B + 0.5) / T)), nt - 1)
         tj0, tj1 = max(int(np.floor((fy[k].min() - B + 0.5) / T)), 0), min(int(np.floor((fy[k].max() + B + 0.5) / T)), nt - 1)
         for ti in range(ti0, ti1 + 1):
@@ -1631,23 +1641,43 @@ def make_window(lat, lon, size_km, cell, mp, recipe, seed=None, chart=None, at=(
     return res
 
 
-def face_tile(face, ti, tj, mp, recipe, seed=None):
-    """One tile of the 250 m planet on the cube's own grid (L1's core cells), finished at its own cell."""
+def face_tile(face, ti, tj, mp, recipe, seed=None, halo=0):
+    """One tile of the 250 m planet on the cube's own grid (L1's core cells, plus `halo` cells each side: the P0b
+    blocks are tile 256 with halo 64), finished at the level's nominal cell. Every number a tile's finish picks
+    (its octaves, talus, slopes) comes from that one nominal cell, never from the tile's own spacing, and the tile
+    is made on its grid widened by the margin and cut back, so overlapping tiles and halos agree node for node."""
     seed = recipe["map"]["seed"] if seed is None else seed
     sp = recipe["areas"]["levels"]["tiles"]["L1"]
     N, T = sp["faceN"], sp["tile"]
-    m = recipe["areas"]["levels"]["marginCells"]
+    m = recipe["areas"]["levels"]["marginCells"] + int(halo)
     idx = np.arange(ti * T - m, (ti + 1) * T + m)
     jdx = np.arange(tj * T - m, (tj + 1) * T + m)
     S, Tt = np.meshgrid(-1.0 + (2.0 * idx + 1.0) / N, -1.0 + (2.0 * jdx + 1.0) / N)
     dirs = cube.dirs_of(face, S, Tt)
-    R = recipe["body"]["radiusKm"] * 1000.0
-    res = window_at(dirs, cell_of(dirs, R), mp, recipe, seed)
-    c = slice(m, m + T)
+    res = window_at(dirs, level_cell(recipe, "L1"), mp, recipe, seed)
+    c = slice(m - int(halo), m + T + int(halo))
     for k in ("height", "ground", "bed", "area", "slope", "areas", "masks"):
         res[k] = res[k][c, c]
+    res["aux"] = {k: (v[c, c] if isinstance(v, np.ndarray) and v.ndim >= 2 else v) for k, v in res["aux"].items()}
     res["dirs"] = dirs[c, c]
+    res["index"] = dict(face=int(face), i0=int(ti * T - halo), j0=int(tj * T - halo), faceN=int(N))
     return res
+
+
+def write_block(res, out, recipe):
+    """A face tile's native arrays (row 0 = its first j, column 0 its first i, as cube.py's [face, j, i]) in one
+    block.npz, and block.json: the index, the fields' units and every field's SHA-256, for exact readback."""
+    out.mkdir(parents=True, exist_ok=True)
+    arr = dict(height=res["height"], ground=res["ground"], bed=res["bed"], area=res["area"], areas=res["areas"].astype(np.float32),
+               slope=res["slope"].astype(np.float32), **{f"aux_{k}": np.asarray(v, np.float32) for k, v in res["aux"].items()
+                                                        if isinstance(v, np.ndarray) and v.ndim >= 2})
+    np.savez(out / "block.npz", **arr)
+    meta = dict(index=res["index"], cell=float(res["cell"]), ground=GROUND, areas=AREAS, level=res["level"],
+                units=dict(height="radial m over the datum (R 5232.5 km)", slope="degrees", ground="fractions 0-1 in GROUND order",
+                           areas="weights 0-1 in AREAS order", bed="column bed index (0 off rock)", area="argmax of areas"),
+                sha256={k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest() for k, v in arr.items()},
+                shapes={k: list(v.shape) for k, v in arr.items()}, dtypes={k: str(v.dtype) for k, v in arr.items()})
+    (out / "block.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
 
 
 def shade(h, cell, el=25.0, az=135.0):
@@ -1940,6 +1970,8 @@ def main():
     ft.add_argument("--out", required=True)
     ft.add_argument("--map", default="planet/map/v002")
     ft.add_argument("--recipe", default=str(RECIPE))
+    ft.add_argument("--halo", type=int, default=0, help="cells of halo each side (P0b blocks: 64)")
+    ft.add_argument("--npz", action="store_true", help="write block.npz (native arrays, row 0 = j0) instead of images")
     s = sub.add_parser("sheet")
     s.add_argument("--out", required=True)
     s.add_argument("--map", default="planet/map/v002")
@@ -1953,9 +1985,12 @@ def main():
     mp = Map(a.map)
     if a.cmd == "facetile":
         t = time.time()
-        res = face_tile(a.face, a.ti, a.tj, mp, recipe)
-        res.update(lat=0.0, lon=0.0, x0=0.0)
-        write_window(res, Path(a.out))
+        res = face_tile(a.face, a.ti, a.tj, mp, recipe, halo=a.halo)
+        if a.npz:
+            write_block(res, Path(a.out), recipe)
+        else:
+            res.update(lat=0.0, lon=0.0, x0=0.0)
+            write_window(res, Path(a.out))
         log(f"face tile in {time.time() - t:.1f} s")
         return
     res = make_window(a.lat, a.lon, a.size_km, a.cell, mp, recipe)

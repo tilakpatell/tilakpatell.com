@@ -230,3 +230,50 @@ def test_windows_agree_across_jundland_to_flats():
     area = ra["area"][80:, 120:]
     assert (area == L.JUND).mean() > 0.1 and (area == L.FLATS).mean() > 0.1
     agree(d)
+
+
+@needs_map
+def test_levels_blend_across_a_cube_edge():
+    """L1 read along a parallel across the +X/+Z cube edge (longitude 45 W) in mesas country at 125 m steps: the
+    step at the edge is no bigger than the steps away from it (a level read on its own face only stepped 103 m and
+    142 m here)."""
+    mp = L.Map(MAP)
+    L.QUIET["on"] = True
+    try:
+        for lat in (9.57, 9.60):
+            dl = np.degrees(125.0 / (R * np.cos(np.radians(lat))))
+            lons = -45.0 + dl * (np.arange(-80, 81) + 0.37)
+            d = np.stack([cube.dir_of_latlon(lat, lo) for lo in lons])[None]
+            F, _ = L.sample_level(d, "L1", mp, RECIPE, SEED, fields=["h"])
+            st = np.abs(np.diff(F["h"][0]))
+            k = int(np.nonzero(np.diff(cube.face_of(d[0])[0]))[0][0])
+            away = np.r_[st[:k - 20], st[k + 20:]]
+            print(f"\nlat {lat}: edge step {st[k - 1:k + 2].max():.2f} m, away max {away.max():.2f} m")
+            assert st[k - 1:k + 2].max() <= away.max()
+    finally:
+        L.QUIET["on"] = False
+
+
+@needs_map
+def test_p0b_blocks_agree_at_common_nodes():
+    """mgr-planet's P0b seam case: face 5 blocks (tj 57, ti 15) and (57, 16), core 256 and halo 64 on the 32768
+    lattice, each made with every tile made again: their 384 x 128 common nodes agree in every field (the
+    landform at af4f9ffd4b differed there by 58.8 m P95, 239 m max)."""
+    mp = L.Map(MAP)
+    L.QUIET["on"] = True
+    try:
+        L.clear_tiles()
+        a = L.face_tile(5, 15, 57, mp, RECIPE, SEED, halo=64)
+        L.clear_tiles()
+        b = L.face_tile(5, 16, 57, mp, RECIPE, SEED, halo=64)
+    finally:
+        L.QUIET["on"] = False
+    assert a["index"]["i0"] == 3776 and b["index"]["i0"] == 4032 and a["height"].shape == (384, 384)
+    sa, sb = np.s_[:, 256:], np.s_[:, :128]
+    dh = np.abs(a["height"][sa].astype(np.float64) - b["height"][sb])
+    dg = np.abs(a["ground"][sa].astype(np.float64) - b["ground"][sb])
+    print(f"\nP0b f5 c57 15/16: height ptp {np.ptp(a['height'][sa]):.1f} m, |dh| max {dh.max():.3g} m, "
+          f"ground max {dg.max():.3g}, bed diff {(a['bed'][sa] != b['bed'][sb]).sum()}")
+    assert np.ptp(a["height"][sa]) > 1.0
+    assert dh.max() <= HEIGHT_TOL and dg.max() <= MASK_TOL
+    assert (a["bed"][sa] == b["bed"][sb]).all() and (a["area"][sa] == b["area"][sb]).all()

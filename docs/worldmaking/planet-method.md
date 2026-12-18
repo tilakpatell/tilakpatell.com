@@ -112,9 +112,9 @@ Every number is in the recipe; the tools hold none (the exceptions still in code
 
 ### 7. Area landforms
 
-**Not done yet (18 Dec).** The engine exists and runs; the areas are not yet judged to the bar, and the position-stable levels below are being written, not yet committed.
+**Not done yet (18 Dec).** The engine runs and its levels are position-stable (committed bd8440bef3, cube edges and P0b blocks after it); the areas are not yet judged to the bar.
 
-- **Tool:** `python landform.py window --lat --lon --size-km --cell --out [--tile-folder]`, `landform.py facetile --face --ti --tj --out` (one tile of the 250 m planet) and `landform.py sheet --out`.
+- **Tool:** `python landform.py window --lat --lon --size-km --cell --out [--tile-folder]`, `landform.py facetile --face --ti --tj --out [--halo 64 --npz]` (one tile of the 250 m planet; with `--npz`, a P0b block's native arrays and their SHA-256 in `block.npz` and `block.json`) and `landform.py sheet --out`.
 - **In:** the 2 km map, the area map and `planet.json` `areas`. Every area falls in one of three families. Bedded rock (jundland, mesas, canyons) uses the land lane’s method: a column of hard and soft beds, and every point standing where a wall can climb from the floor of least run. The ranges use the same carving with steep bands under a raised envelope. Soft ground (erg, chott, flats) covers sand, pans, fans and wadis. Then thermal talus, and the land lane’s eleven masks.
 - **The areas and their references** (each with its numbers in the recipe):
 
@@ -130,11 +130,13 @@ Every number is in the recipe; the tools hold none (the exceptions still in code
 
 - **Check:** the sheet’s `stats.json` per area (relief, slope histogram, drainage density, ground shares) against boxes cut from region v002 at 4 m (`areas.reference`). The region has no range, so the ranges are held to the Panamint’s numbers alone. Then frames (step 12).
 - **Time** (first draft, `M/planet/work/landform-sheet-1/`): a 120 km window at 250 m in 1.5 to 28 s; a 4 km window at 4 m in 4 to 36 s.
-- **Failed, fixed (in progress):** the first draft (7640cc727c) read its coarse context per window. Two windows that overlap then disagree, and the site cannot reproduce either (site-planet, BLOCKED, 18 Dec 06:40). The fix is in `landform.py`’s own docstring, “COARSE CONTEXT”:
+- **Failed, fixed:** the first draft (7640cc727c) read its coarse context per window. Two windows that overlap then disagree, and the site cannot reproduce either (site-planet, BLOCKED, 18 Dec 06:40). The fix is in `landform.py`’s own docstring, “COARSE CONTEXT”:
   - everything that drains is made on tiles fixed to the cube’s grid, each with an apron;
   - L1 is about 250 m (32,768 a face, tiles of 256 cells with 64-cell aprons) on the 2 km map, and L2 about 31 m on L1;
   - a point is read by blending the tiles round it under linear tents, so its value depends on where it is, never on who asks;
-  - a window adds only local work, on a grid 48 cells wider, cut back.
+  - a window adds only local work, on a grid 48 cells wider, cut back;
+  - a point near a cube edge is read on every face whose chart, run past its edge, puts it within the blend band, so a level blends across a cube edge as across any tile edge. Read on its own face only, L1 stepped 103 m and 142 m at 45° W in mesas country; blended, 26 m and 21 m, inside the 67 to 126 m steps away from the edge (`test_levels_blend_across_a_cube_edge`);
+  - a face tile picks every number from the level’s nominal cell (250.8 m), never from its own spacing, which varies over the face. mgr-planet’s seam case (face 5, tiles 57/15 and 57/16, core 256, halo 64), each block made in its own process with every tile made again, agrees byte for byte in every field at all 49,152 common nodes, over 463 m of relief (`M/planet/work/p0b-blocks-v001/readback.json`; at af4f9ffd4b it was 58.8 m P95, 239 m at most). A block takes about 6 s cold.
 - **Plan:** fit each area’s 4 m level to region v002’s statistics, judge each area’s sheet beside its references, commit the levels, then make backdrop v002 from them.
 
 ### 8. Dunes
@@ -182,7 +184,7 @@ Every number is in the recipe; the tools hold none (the exceptions still in code
 
   The canyons tile carries 2.1 million stones and 1.35 million plants. The flats tile carries none: the check passes because it asks for instances only where there is rock. That is a gap.
 - **By hand:** the lanes are imported from their own worktrees (`TAT_WEAR_DIR`, `TAT_PHYSICS_DIR`, `TAT_PLACEMENT_DIR` override the defaults), and the surfaces binding is `M/surfaces/binding_mouth-v3.usd`.
-- **Not done yet (18 Dec):** the ground still makes each window with its own coarse context. Tiles agree with each other, through the blend, but not yet with a site that reads v003 by position. That waits on step 7’s levels.
+- **Since bd8440bef3:** `tile.py` calls `landform.make_window`, which now reads the position-stable levels, so its ground agrees with a site that reads v003 by position. Its tent blend of windows stays, for the local work (talus, masks, wear) near a window’s edge. Not yet re-measured in `tile-demo`.
 
 ### 11. Staged publication: map v003
 
