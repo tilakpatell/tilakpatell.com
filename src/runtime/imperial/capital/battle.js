@@ -71,8 +71,8 @@ function wreckOf(foe, blow, bolt) {
 
 export const createBattle = () => ({ foes: [], bolts: [], friends: [], time: 0 });
 
-export function addFriend(battle, { id, kind, at, target }) {
-  const friend = { id, kind, at: [...at], velocity: [0, 0, 0], target, next: 0 };
+export function addFriend(battle, { id, kind, at, target, role = null, wing = null, speed = FRIEND.speed, range = FRIEND.range, every = FRIEND.every, damage = BOLTS.fighter.damage, metres = null, home = null }) {
+  const friend = { id, kind, at: [...at], velocity: [0, 0, 0], target, next: 0, role, wing, speed, range, every, damage, metres, home, phase: (battle.friends.length * 1.37) % (Math.PI * 2) };
   battle.friends.push(friend);
   return friend;
 }
@@ -153,12 +153,13 @@ function crosses(bolt, foe, dt) {
 function strike(bolt, foe) {
   const k = BOLTS[bolt.kind];
   if (k.small && !foe.small) return false;
+  const dmg = bolt.damage ?? k.damage;
   if (k.against === 'shields') {
-    foe.shields = Math.max(0, foe.shields - k.damage);
+    foe.shields = Math.max(0, foe.shields - dmg);
     return true;
   }
-  const through = Math.max(0, k.damage - foe.shields);
-  foe.shields = Math.max(0, foe.shields - k.damage);
+  const through = Math.max(0, dmg - foe.shields);
+  foe.shields = Math.max(0, foe.shields - dmg);
   foe.hull = Math.max(0, foe.hull - through);
   return true;
 }
@@ -248,20 +249,41 @@ export function stepBattle(battle, dt) {
   battle.time += t;
   for (const foe of battle.foes) moveFoe(foe, t, battle.time);
   for (const fr of battle.friends) {
-    const foe = battle.foes.find((f) => f.id === fr.target && f.hull > 0);
+    let foe = battle.foes.find((f) => f.id === fr.target && f.hull > 0);
+    if (!foe && fr.role) {
+      // Autonomous launched wings re-acquire according to their role when a target falls.
+      const wantSmall = fr.role === 'intercept';
+      const wantCap = fr.role === 'strike';
+      foe = nearest(battle, fr.at, (f) => f.hull > 0 && (wantSmall ? f.small : wantCap ? !f.small : true))
+        ?? nearest(battle, fr.at, (f) => f.hull > 0);
+      fr.target = foe?.id ?? null;
+    }
     if (!foe) {
-      fr.velocity = [0, 0, 0];
+      if (fr.home && fr.role) {
+        // Escort orbit around the Star Destroyer once hostiles are cleared.
+        const c = fr.home();
+        const a = (fr.phase ?? 0) + battle.time * 0.24;
+        const r = 680;
+        const goal = [c[0] + Math.cos(a) * r, c[1] + 90 + Math.sin(a * 0.7) * 80, c[2] + Math.sin(a) * r];
+        const d = [goal[0] - fr.at[0], goal[1] - fr.at[1], goal[2] - fr.at[2]];
+        const n = Math.hypot(d[0], d[1], d[2]) || 1;
+        const spd = Math.min(fr.speed ?? FRIEND.speed, n * 1.5);
+        fr.velocity = d.map((v) => (v / n) * spd);
+        for (let i = 0; i < 3; i++) fr.at[i] += fr.velocity[i] * t;
+      } else fr.velocity = [0, 0, 0];
       continue;
     }
     const d = [foe.at[0] - fr.at[0], foe.at[1] - fr.at[1], foe.at[2] - fr.at[2]];
     const n = Math.hypot(d[0], d[1], d[2]) || 1;
-    const far = n > FRIEND.range + foe.radius;
+    const engage = fr.range ?? FRIEND.range;
+    const speed = fr.speed ?? FRIEND.speed;
+    const far = n > engage + foe.radius;
     // closing at its speed, then keeping station on the foe's own way and firing
-    fr.velocity = far ? d.map((v) => (v / n) * FRIEND.speed) : [...foe.velocity];
+    fr.velocity = far ? d.map((v) => (v / n) * speed) : [...foe.velocity];
     for (let i = 0; i < 3; i++) fr.at[i] += fr.velocity[i] * t;
     if (!far && battle.time >= fr.next) {
-      fr.next = battle.time + FRIEND.every;
-      battle.bolts.push({ kind: 'fighter', at: [...fr.at], velocity: d.map((v, i) => (v / n) * BOLTS.fighter.speed + foe.velocity[i]), by: 'ship', flown: 0 });
+      fr.next = battle.time + (fr.every ?? FRIEND.every);
+      battle.bolts.push({ kind: 'fighter', damage: fr.damage ?? BOLTS.fighter.damage, at: [...fr.at], velocity: d.map((v, i) => (v / n) * BOLTS.fighter.speed + foe.velocity[i]), by: 'ship', flown: 0 });
     }
   }
   if (events.some((e) => e.type === 'kill')) battle.foes = battle.foes.filter((f) => f.hull > 0);

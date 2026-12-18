@@ -16,6 +16,9 @@ import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
 import { createBridgeGlass } from './capital/bridgeGlass';
+import { clearOfTable, HOLO_TABLE, holoNear, holoReadout, nextHoloRange } from './capital/holoRules';
+import { createHoloTable } from './capital/holoTable';
+import { createLaunchDeck, launchSummary, orderWingLaunch, selectCraft, stepLaunchDeck, WINGS } from './capital/launchRules';
 import { outsideFor } from './capital/space';
 import { setShip } from './shipState';
 import { bakeTourRoom } from './roomBake';
@@ -100,7 +103,8 @@ export function create(canvas, ctx) {
     setShip(ship);
     setOutside(turned(pose));
   });
-  let glass = null;
+  let glass = null, holo = null;
+  const launchDeck = createLaunchDeck();
   fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
@@ -109,7 +113,7 @@ export function create(canvas, ctx) {
     // (which battle and which of its sides: the address may name them, &system=, &war= and &against=)
     fight.arm(galaxy.foeSide(ctx.system, { war: ctx.war, side: ctx.against }));
   }, () => {});
-  let viaDeck = false, pending = null, said, helm = false, aimed = '', rows = '', attacks = null;
+  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoFocus = 0, aimed = '', rows = '', launchKey = '', attacks = null, launchState = null, holoInfo = null;
   let current, busy = false, drag, active = true, door, entering, held, error;
   // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
   // and those a doorway from it, so a door is walked through and nothing loads
@@ -148,9 +152,10 @@ export function create(canvas, ctx) {
     return moving;
   }
   // a room's walked floor, with the floor of each doorway that stands open (its apron, up to the
-  // door's plane, where it is crossed): the room's own bounds and floor are kept as made
+  // door's plane, where it is crossed) and the bridge tactical holotable pedestal footprint
   function floorOf(room) {
-    if (!room.doors) return room;
+    const keepClear = (x, z) => room.id !== 'bridge' || clearOfTable(x, z);
+    if (!room.doors) return room.id === 'bridge' ? { bounds: room.bounds, walkable: (x, z) => keepClear(x, z) && (!room.walkable || room.walkable(x, z)) } : room;
     let bounds = room.bounds;
     const aprons = [];
     for (const join of JOINS) {
@@ -159,9 +164,9 @@ export function create(canvas, ctx) {
       bounds = widen(bounds, side, join.half);
       aprons.push([side, join.half]);
     }
-    if (!aprons.length) return room;
+    if (!aprons.length && room.id !== 'bridge') return room;
     const [left, right, front, rear] = room.bounds;
-    const own = (x, z) => x >= left && x <= right && z >= front && z <= rear && (!room.walkable || room.walkable(x, z));
+    const own = (x, z) => x >= left && x <= right && z >= front && z <= rear && keepClear(x, z) && (!room.walkable || room.walkable(x, z));
     return { bounds, walkable: (x, z) => aprons.some(([side, half]) => apron(side, half, x, z)) || own(x, z) };
   }
   // the room beyond each open doorway, drawn through it for this frame
@@ -260,16 +265,20 @@ export function create(canvas, ctx) {
   }
   function inform() {
     if (!active) return;
+    const showLaunch = holoMode || current?.id === 'control' || current?.id === 'hangar';
     report({
       busy, door, error, entering,
       room: current?.id, spot: current?.spot,
       destinations: current?.destinations,
       note: current?.note?.() || said || null,
-      helm, duel: current?.fighting?.() ?? false,
+      helm, holoMode, duel: current?.fighting?.() ?? false,
       who: people.who,
       // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
       schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
-      attacks: helm ? attacks : null,
+      attacks: helm || holoMode ? attacks : null,
+      launch: showLaunch ? (launchState ?? launchSummary(launchDeck, watch, fight)) : null,
+      holo: holoMode ? holoInfo : null,
+      craft: launchDeck.selectedCraft,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
@@ -278,6 +287,7 @@ export function create(canvas, ctx) {
     const { x, z } = camera.position;
     // (the hull seen from outside is left by going back aboard)
     if (id === 'exterior') return 'aboard';
+    if (holoMode) return 'holo-off';
     if (current.nearby) {
       // (a hatch that leads to a deck the lift serves is walked: the car is at its door)
       const hatch = current.nearby();
@@ -290,7 +300,7 @@ export function create(canvas, ctx) {
     // (a doorway that is walked has no prompt: the walker goes through it)
     const way = destination(id, x, z, camera.rotation.y, berths);
     if (id === 'hangar' && viaDeck && way === 'flightway') return 'deck';
-    return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y);
+    return (way && (walked(id, way) || byLift(id, way)) ? null : way) ?? stationNear(id, x, z, camera.rotation.y) ?? holoNear(id, x, z, camera.rotation.y);
   }
   function place(index = 0, from) {
     const { id, camera, spots } = current;
@@ -325,15 +335,21 @@ export function create(canvas, ctx) {
       camera.position.z = spot.z;
       camera.rotation.set(0, spot.yaw, 0);
     }
+    const openHoloNow = pending?.holo && id === 'bridge';
     if (!current.draw) watch.stand(pending?.room === id ? pending.station : null);
     helm = false;
+    holoMode = false;
+    holoSaved = null;
     said = null;
     pending = null;
     held = null;
     fit();
-    door = nearby();
-    inform();
-    invalidate();
+    if (openHoloNow) setHoloMode(true);
+    else {
+      door = nearby();
+      inform();
+      invalidate();
+    }
   }
   // A room built and kept: its module, its scans, its scene. One build a room at a time.
   function make(id) {
@@ -402,9 +418,11 @@ export function create(canvas, ctx) {
     dress(current);
     sizePicture();
     arm(current);
-    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js)
+    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js) and on the tactical holotable
     glass?.dispose();
     glass = room.id === 'bridge' ? createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
+    holo?.dispose();
+    holo = room.id === 'bridge' ? createHoloTable({ room, watch, fight, reduced: ctx.reduced }) : null;
   }
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
@@ -471,6 +489,8 @@ export function create(canvas, ctx) {
     show(next);
     watch.stand(null);
     helm = false;
+    holoMode = false;
+    holoSaved = null;
     said = null;
     fit();
     door = nearby();
@@ -523,8 +543,128 @@ export function create(canvas, ctx) {
     inside = null;
     return stand({ ...to });
   }
+  // Focused Tactical Hologram Command Mode on the bridge: camera frames the glowing battle plot
+  // while keeping the bridge windows visible above, and enables command targeting, attacks and launches.
+  function setHoloMode(on) {
+    if (!current || current.id !== 'bridge') return;
+    const next = Boolean(on);
+    if (next === holoMode) return;
+    stop();
+    if (next) {
+      const c = current.camera;
+      holoSaved = { x: c.position.x, y: c.position.y, z: c.position.z, rx: c.rotation.x, ry: c.rotation.y, wasHelm: helm };
+      helm = false;
+      holoMode = true;
+      holoFocus = ctx.reduced ? 1 : 0;
+      watch.stand('command');
+      c.rotation.order = 'YXZ';
+      if (ctx.reduced) {
+        c.position.fromArray(HOLO_TABLE.view.position);
+        c.lookAt(...HOLO_TABLE.view.target);
+      }
+      attacks = attackRows(watch.ship(), watch.now);
+      launchState = launchSummary(launchDeck, watch, fight);
+    } else {
+      holoMode = false;
+      const prev = holoSaved;
+      holoSaved = null;
+      if (prev) {
+        current.camera.position.set(prev.x, prev.y, prev.z);
+        current.camera.rotation.set(prev.rx, prev.ry, 0);
+        if (prev.wasHelm) {
+          helm = true;
+          watch.stand('command');
+        } else watch.stand(null);
+      } else watch.stand(null);
+    }
+    said = null;
+    rows = '';
+    launchKey = '';
+    door = nearby();
+    inform();
+    invalidate();
+  }
+  async function openHolo(on) {
+    if (busy || !active) return;
+    const want = on === undefined ? !holoMode : Boolean(on);
+    if (!want) return setHoloMode(false);
+    if (current?.id === 'sortie') return dockCraft('bridge');
+    if (current?.id !== 'bridge') {
+      pending = { room: 'bridge', x: HOLO_TABLE.stand.x, z: HOLO_TABLE.stand.z, yaw: HOLO_TABLE.stand.yaw, station: 'command', holo: true };
+      planOpen = false;
+      await change('bridge');
+      return;
+    }
+    planOpen = false;
+    setHoloMode(true);
+  }
+  function holoZoom() {
+    if (!holo) return null;
+    const next = nextHoloRange(holo.range);
+    holo.setRange(next);
+    aimed = `Plot range · ${(next / 1000).toFixed(next % 1000 ? 1 : 0)} km`;
+    invalidate();
+    return next;
+  }
+  function launchWing(wingId) {
+    const r = orderWingLaunch(launchDeck, watch, fight, wingId);
+    const label = WINGS[wingId]?.label ?? 'Wing';
+    aimed = r.ok ? `${label} launching from ventral bay (${r.count})` : whyWords(r.why);
+    launchState = launchSummary(launchDeck, watch, fight);
+    launchKey = '';
+    inform();
+    invalidate();
+    return r;
+  }
+  function pickCraft(craftId) {
+    if (!selectCraft(launchDeck, craftId)) return false;
+    watch.launchCraft = launchDeck.selectedCraft;
+    launchState = launchSummary(launchDeck, watch, fight);
+    inform();
+    invalidate();
+    return true;
+  }
+  async function launchPersonal(craftId) {
+    if (busy || !active) return;
+    if (craftId) selectCraft(launchDeck, craftId);
+    watch.launchCraft = launchDeck.selectedCraft;
+    if (current?.id === 'sortie') return;
+    holoMode = false;
+    helm = false;
+    planOpen = false;
+    await change('sortie');
+  }
+  function dockCraft(dest = 'bridge') {
+    if (current?.id !== 'sortie') return jumpTo(dest);
+    return current.dock?.(dest) ?? false;
+  }
+  async function jumpTo(targetId) {
+    if (busy || !active || !targetId) return;
+    if (targetId === 'holo') return openHolo(true);
+    if (targetId === 'sortie') return launchPersonal();
+    if (targetId === 'exterior') {
+      holoMode = false;
+      helm = false;
+      planOpen = false;
+      return current?.id === 'exterior' ? aboard() : outside();
+    }
+    if (current?.id === 'sortie') return dockCraft(targetId === 'hangar' ? 'hangar' : 'bridge');
+    holoMode = false;
+    helm = false;
+    planOpen = false;
+    if (targetId === 'bridge' && current?.id === 'bridge') {
+      current.camera.position.set(0, people.eye(current.floor), -4.4);
+      current.camera.rotation.set(0, 0, 0);
+      watch.stand('command');
+      door = nearby();
+      inform();
+      return invalidate();
+    }
+    await change(targetId);
+  }
   function enter() {
     if (door === 'aboard') return aboard();
+    if (door === 'holo' || door === 'holo-off') return setHoloMode(door === 'holo');
     // (a view may take the prompt itself: the fighter's landing is an order, not a door)
     // the helm is taken where it stands: the player stays on the bridge, their keys the wheel
     if (door === 'helm' || door === 'helm-off') {
@@ -564,6 +704,11 @@ export function create(canvas, ctx) {
   }
   // a boarding player put at a station (lib/capital/stations.js's spawnAt, by the watch)
   function spawn(station) {
+    if (station === 'holo') {
+      watch.stand('command');
+      pending = { room: 'bridge', x: HOLO_TABLE.stand.x, z: HOLO_TABLE.stand.z, yaw: HOLO_TABLE.stand.yaw, station: 'command', holo: true };
+      return change('bridge');
+    }
     const at = watch.spawn(station);
     if (!at || busy) return;
     pending = at;
@@ -611,22 +756,39 @@ export function create(canvas, ctx) {
     }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
+    // H: tactical hologram command mode on the bridge (or toggle back out)
+    if (e.code === 'KeyH' && !e.repeat && (current.id === 'bridge' || holoMode)) return openHolo();
     // V: the other of the two people is walked
-    if (e.code === 'KeyV' && !e.repeat && !helm) return swap();
+    if (e.code === 'KeyV' && !e.repeat && !helm && !holoMode) return swap();
     // O: the ship from outside, and back
-    if (e.code === 'KeyO' && !e.repeat && !helm) return outside();
-    // M: the ship's plan, open and shut (./shipSchematic.js)
-    if (e.code === 'KeyM' && !e.repeat && !helm) return openPlan();
-    // at the helm, T lays the ship's batteries on the next ship of the enemy's line
-    if (helm && e.code === 'KeyT' && !e.repeat) return target();
-    // P lays them on the target's own guns, one after another, to take it apart
-    if (helm && e.code === 'KeyP' && !e.repeat) return part();
-    // and 1 to 5 ready the ship's heavy attacks; G marks the ground under the keel for the last
-    if (helm && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
-    if (helm && e.code === 'KeyG' && !e.repeat) return ground();
-    if (POWER_KEYS[e.code] && !e.repeat) {
+    if (e.code === 'KeyO' && !e.repeat && !helm && !holoMode) return outside();
+    // M or Tab (outside battery turret view): the ship's plan, open and shut (./shipSchematic.js)
+    if ((e.code === 'KeyM' || (e.code === 'Tab' && current.id !== 'battery')) && !e.repeat && !helm && !holoMode) {
+      e.preventDefault();
+      return openPlan();
+    }
+    // At the helm or the bridge tactical hologram: T cycles targets, P cycles enemy guns, 1–5 heavy attacks, G ground target
+    const commanding = helm || holoMode;
+    if (commanding && e.code === 'KeyT' && !e.repeat) return target();
+    if (commanding && e.code === 'KeyP' && !e.repeat) return part();
+    if (holoMode && e.code === 'KeyZ' && !e.repeat) return holoZoom();
+    if ((holoMode || current.id === 'control' || current.id === 'hangar') && e.code === 'KeyL' && !e.repeat) return launchPersonal();
+    if (current.id === 'sortie' && e.code === 'KeyB' && !e.repeat) return dockCraft('bridge');
+    if (commanding && /^Digit[1-5]$/.test(e.code) && !e.repeat) {
+      if (e.shiftKey && e.code === 'Digit1') return launchWing('fighters');
+      if (e.shiftKey && e.code === 'Digit2') return launchWing('interceptors');
+      if (e.shiftKey && e.code === 'Digit3') return launchWing('bombers');
+      return attack(ATTACK_KEYS[e.code]);
+    }
+    if (commanding && e.code === 'KeyG' && !e.repeat) return ground();
+    if (!holoMode && POWER_KEYS[e.code] && !e.repeat) {
       e.preventDefault();
       return power(POWER_KEYS[e.code]);
+    }
+    if (e.code === 'Space' && current.id === 'sortie') {
+      keys.add(e.code);
+      e.preventDefault();
+      return invalidate();
     }
     if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
     keys.add(e.code);
@@ -636,7 +798,7 @@ export function create(canvas, ctx) {
   // where the walker stands in the ship: the room, and the point in the hull's own frame (null in a
   // room with no true place yet)
   const where = () => (current ? { room: current.id, at: current.at ? current.camera.position.toArray().map((v, i) => v + current.at()[i]) : toHull(current.id, current.camera.position.toArray()), turn: current.at ? 0 : turnOf(current.id) } : null);
-  if (ctx.station && watch.spawn(ctx.station)) spawn(ctx.station);
+  if (ctx.station === 'holo' || (ctx.station && watch.spawn(ctx.station))) spawn(ctx.station);
   else change(ctx.entry.room);
   if (import.meta.env.DEV && window.__imperialTour) {
     // (the powers, their state and the eye, for scripts/imperial-force-check.mjs)
@@ -669,11 +831,21 @@ export function create(canvas, ctx) {
       spots: () => current?.spots.map((s) => s.name) ?? [],
       place,
       outside,
+      holo: () => holo,
+      holoMode: () => holoMode,
+      openHolo,
+      holoZoom,
+      launchWing,
+      pickCraft,
+      launchPersonal,
+      dockCraft,
+      jumpTo,
     });
   }
 
   return {
     change, enter, place, power, spawn, swap, outside, openPlan, watch, target, part, attack, ground, where,
+    openHolo, holoZoom, launchWing, pickCraft, launchPersonal, dockCraft, jumpTo,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
@@ -704,6 +876,7 @@ export function create(canvas, ctx) {
       }
       // the ship lives whatever is drawn: stepped once, here
       watch.step(ms / 1000);
+      stepLaunchDeck(launchDeck, watch, fight);
       fight.step(ms / 1000);
       // a fight in the room (the training room's duel) takes the frame while it is on
       const fought = current.fight?.(key, ms / 1000, stick);
@@ -725,6 +898,7 @@ export function create(canvas, ctx) {
         return current.draw(key, ms / 1000, stick);
       }
       const dt = ms / 1000;
+      const snap = holo ? holo.update(dt) : null;
       if (helm) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
@@ -738,12 +912,55 @@ export function create(canvas, ctx) {
           attacks = next;
           inform();
         }
-      } else watch.walk(id, camera.position.x, camera.position.z);
-      const dx = helm ? 0 : key('ArrowRight') - key('ArrowLeft');
-      const dy = helm ? 0 : key('ArrowDown') - key('ArrowUp');
+      } else if (holoMode && snap) {
+        // Smooth camera glide onto the bridge tactical hologram while keeping pointer drag active.
+        if (holoFocus < 1) {
+          holoFocus = Math.min(1, holoFocus + dt * 4.5);
+          const k = 1 - Math.exp(-dt * 10);
+          camera.position.lerp(look.set(...HOLO_TABLE.view.position), k);
+          if (!drag) {
+            const dx0 = HOLO_TABLE.view.target[0] - HOLO_TABLE.view.position[0];
+            const dy0 = HOLO_TABLE.view.target[1] - HOLO_TABLE.view.position[1];
+            const dz0 = HOLO_TABLE.view.target[2] - HOLO_TABLE.view.position[2];
+            const wantPitch = Math.atan2(dy0, Math.hypot(dx0, dz0));
+            const wantYaw = Math.atan2(-dx0, -dz0);
+            camera.rotation.x += (wantPitch - camera.rotation.x) * k;
+            camera.rotation.y += (wantYaw - camera.rotation.y) * k;
+          }
+        }
+        const note = holoReadout(snap) + (aimed ? ` · ${aimed}` : '') + (outWords(watch.ship()) ? ` · ${outWords(watch.ship())}` : '');
+        const next = attackRows(watch.ship(), watch.now);
+        const sum = launchSummary(launchDeck, watch, fight);
+        const key2 = next.map((a) => a.wait).join();
+        const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}`).join(',')}`;
+        if (note !== said || key2 !== rows || lKey !== launchKey) {
+          said = note;
+          rows = key2;
+          launchKey = lKey;
+          attacks = next;
+          launchState = sum;
+          holoInfo = { range: snap.range, target: snap.targetInfo, counts: snap.counts };
+          inform();
+        }
+      } else {
+        watch.walk(id, camera.position.x, camera.position.z);
+        if (id === 'control' || id === 'hangar') {
+          const sum = launchSummary(launchDeck, watch, fight);
+          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}`).join(',')}`;
+          if (lKey !== launchKey || (aimed && aimed !== said)) {
+            launchKey = lKey;
+            launchState = sum;
+            if (aimed) said = aimed;
+            inform();
+          }
+        }
+      }
+      const locked = helm || holoMode;
+      const dx = locked ? 0 : key('ArrowRight') - key('ArrowLeft');
+      const dy = locked ? 0 : key('ArrowDown') - key('ArrowUp');
       if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
-      const x = helm ? 0 : key('KeyD') - key('KeyA') + stick.x;
-      const z = helm ? 0 : key('KeyS') - key('KeyW') + stick.y;
+      const x = locked ? 0 : key('KeyD') - key('KeyA') + stick.x;
+      const z = locked ? 0 : key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
       const run = Boolean(key('ShiftLeft') || key('ShiftRight'));
       look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
@@ -785,7 +1002,7 @@ export function create(canvas, ctx) {
         picture.render();
       } else frame.renderer.render(scene, camera);
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm);
+      return Boolean(moving || dx || dy || changing || opening || current.live || current.air || helm || holoMode);
     },
     dispose() {
       active = false;
@@ -794,6 +1011,7 @@ export function create(canvas, ctx) {
       for (const made of figures.values()) made?.dispose();
       doorView.dispose();
       force?.dispose();
+      holo?.dispose();
       glass?.dispose();
       unstep();
       setShip(null);

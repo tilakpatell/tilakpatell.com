@@ -60,7 +60,7 @@ export default function DeathStarInsidePage() {
     };
   }, [at]);
   const ready = placed === (at ?? '');
-  const station = query.get('station'); // (a capital-ship station to board at: command, gunnery or hangar)
+  const station = query.get('station'); // (a capital-ship station to board at: command, holo, gunnery or hangar)
   const title = destroyer ? 'Aboard the Star Destroyer' : 'Aboard the Death Star';
   const way = wayOut(pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle(title);
@@ -90,7 +90,7 @@ export default function DeathStarInsidePage() {
         <p className="eyebrow">Star Wars · {destroyer ? 'Imperial Star Destroyer' : 'The Death Star'}</p>
         <p className="lead mt-3 max-w-[62ch]">
           {destroyer ? (
-            <>Walk aft from the bridge to the lift. In the corridor, take the B4 hatch to the command deck or C6 to the training room. The deck’s white doorways open as you approach. The amber lifts lead to the corridor and the hangar, where you can board a TIE fighter.</>
+            <>Command the Star Destroyer from her bridge helm or tactical hologram table, track the battle outside in real time, launch TIE squadrons or fly out of the ventral hangar bay yourself, and walk or switch straight between the bridge, gunnery, flight control, training room and hangar.</>
           ) : (
             <>Walk the first Death Star and the second, room by room: the docking bays, the detention block, the core shaft and the throne room. Come aboard as a Rebel in borrowed armour, or serve in the garrison and catch the intruders. Follow the films’ story, or roam the station free.</>
           )}

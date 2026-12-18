@@ -26,6 +26,7 @@
 //   The look (every name above but createFightDraw and FOE_SLEW) is ./fightFx.js's, moved there as it was on
 //   17 December and lent here; this file keeps the frame: the foes' models, their turrets and the hull's own
 
+import { HULLS } from '../../../data/hulls';
 import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
 import { createTurretsAim } from './turretsAim';
@@ -87,9 +88,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
         way.fromArray(foe.velocity);
         if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position)); // (lookAt points +z at it: the bow is −z)
       }
-      // the ship's own squadron, out: the fleet's TIE, each heading the way it flies
+      // the ship's own squadrons, out: TIE fighters, interceptors and bombers at their true hull lengths
       for (const fr of battle.friends) {
-        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: 7.24 });
+        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.24 });
         const { root } = drawn.get(fr.id);
         root.position.fromArray(fr.at);
         way.fromArray(fr.velocity);

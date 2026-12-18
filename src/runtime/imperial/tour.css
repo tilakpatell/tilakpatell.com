@@ -214,3 +214,74 @@
 .imperial-tour[data-hud='thin'] .imperial-schematic text { font-family: var(--hud-num-face, ui-monospace, monospace); font-size: 11px; }
 .imperial-tour[data-hud='thin'] .imperial-schematic-room { fill: none; }
 .imperial-tour[data-hud='thin'] .imperial-schematic-room.is-here { fill: color-mix(in srgb, var(--hud-accent) 14%, transparent); }
+
+/* Command station quick-switch toolbar & hangar launch strip: thin monospaced strips matching the HUD. */
+.imperial-command-bar,
+.imperial-launch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+  pointer-events: auto;
+}
+.imperial-command-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.3rem;
+}
+.imperial-command-sep {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 0.9rem;
+  border-inline-start: 1px solid var(--hud-hairline);
+  opacity: 0.55;
+}
+.imperial-tour .hud-btn:focus-visible {
+  outline: 2px solid var(--hud-accent-0, #6cd0ff);
+  outline-offset: 2px;
+}
+.imperial-tour [aria-disabled='true'] {
+  color: var(--hud-muted);
+  cursor: not-allowed;
+}
+.imperial-launch-fly {
+  color: var(--hud-accent-0, #6cd0ff);
+}
+.imperial-schematic-pick {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .imperial-schematic-pick:hover .imperial-schematic-room {
+    stroke: var(--hud-accent);
+  }
+}
+.imperial-schematic-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.4rem;
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--hud-hairline);
+}
+.imperial-schematic-jump [aria-current='location'] {
+  opacity: 1;
+  box-shadow: inset 0 -1px 0 currentColor;
+}
+@media (pointer: coarse) {
+  .imperial-command-bar .hud-btn,
+  .imperial-launch-bar .hud-btn,
+  .imperial-schematic-jump .hud-btn {
+    min-block-size: 44px;
+    padding-inline: 0.55rem;
+  }
+}
+@media (forced-colors: active) {
+  .imperial-tour [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+  .imperial-command-sep {
+    border-inline-start-color: ButtonText;
+  }
+}
+
