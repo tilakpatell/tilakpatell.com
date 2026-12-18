@@ -5,10 +5,12 @@
 // distances, log-spaced from 10 m to 400 km after a 0). Each pixel's
 // direction picks the table's cell and its distance the step along it, both
 // by the texture's own filtering. The tables are for a camera height; the
-// light swaps in the nearest (in log), as for_frame does.
+// light swaps in the nearest (in log), as for_frame does. Two tables at once:
+// the day mixes the two settings either side of the suns, each turned round to
+// where they stand.
 
 import * as THREE from 'three'
-import { asin, atan, cameraPosition, clamp, float, Fn, log, max, output, positionWorld, select, texture, texture3D, vec2, vec3, vec4 } from 'three/tsl'
+import { asin, atan, cameraPosition, clamp, float, Fn, log, max, mix, output, positionWorld, select, texture, texture3D, uniform, vec2, vec3, vec4 } from 'three/tsl'
 
 export const AZ = 128
 export const EL = 128
@@ -44,45 +46,61 @@ export function readTable(buffer) {
 const ONE = 0x3c00
 
 export function createAerial(exposure) {
+  // two tables (the two settings the day mixes), each turned to the suns;
   // no air until a table comes: nothing added, everything through
-  const ins = new THREE.Data3DTexture(new Uint16Array(AZ * EL * D * 4), D, EL, AZ)
-  const tr = new THREE.DataTexture(new Uint16Array(EL * D * 4).fill(ONE), D, EL, THREE.RGBAFormat, THREE.HalfFloatType)
-  for (const t of [ins, tr]) {
-    t.format = THREE.RGBAFormat
-    t.type = THREE.HalfFloatType
-    t.minFilter = t.magFilter = THREE.LinearFilter
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
-    t.generateMipmaps = false
-    t.needsUpdate = true
+  const slot = () => {
+    const ins = new THREE.Data3DTexture(new Uint16Array(AZ * EL * D * 4), D, EL, AZ)
+    const tr = new THREE.DataTexture(new Uint16Array(EL * D * 4).fill(ONE), D, EL, THREE.RGBAFormat, THREE.HalfFloatType)
+    for (const t of [ins, tr]) {
+      t.format = THREE.RGBAFormat
+      t.type = THREE.HalfFloatType
+      t.minFilter = t.magFilter = THREE.LinearFilter
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
+      t.generateMipmaps = false
+      t.needsUpdate = true
+    }
+    ins.wrapR = THREE.RepeatWrapping
+    return { ins, tr, turn: uniform(0) }
   }
-  ins.wrapR = THREE.RepeatWrapping
+  const slots = [slot(), slot()]
+  // the second table's share of the mix
+  const share = uniform(0)
 
   const node = Fn(() => {
     const ray = positionWorld.sub(cameraPosition)
     const dist = max(ray.length(), 1e-3)
     const d = ray.div(dist)
-    // the table's u round the azimuth from north, clockwise; v down from the zenith
-    const u = atan(d.x, d.z.negate()).div(2 * Math.PI).add(1).fract()
+    // the table's u round the azimuth from north, clockwise, less the table's turn; v down from the zenith
+    const az = atan(d.x, d.z.negate()).div(2 * Math.PI)
     const v = float(0.5).sub(asin(clamp(d.y, -1, 1)).div(Math.PI))
     const k = select(dist.lessThan(FIRST), dist.div(FIRST), float(1).add(log(dist.div(FIRST)).div(RATIO)))
     const x = clamp(k, 0, D - 1).add(0.5).div(D)
-    const L = texture3D(ins, vec3(x, v, u)).rgb
-    const T = texture(tr, vec2(x, v)).rgb
+    const inscatter = (s) => texture3D(s.ins, vec3(x, v, az.sub(s.turn.div(2 * Math.PI)).add(2).fract())).rgb
+    const L = mix(inscatter(slots[0]), inscatter(slots[1]), share)
+    const T = mix(texture(slots[0].tr, vec2(x, v)).rgb, texture(slots[1].tr, vec2(x, v)).rgb, share)
     return vec4(output.rgb.mul(T).add(L.mul(exposure)), output.a)
   })()
 
   return {
     node,
-    /** Put in a table (readTable's parts). */
-    set({ inscatter, transmit }) {
-      ins.image.data = inscatter
-      tr.image.data = transmit
-      ins.needsUpdate = true
-      tr.needsUpdate = true
+    /** Put a table (readTable's parts) in slot i (0 or 1). */
+    set({ inscatter, transmit }, i = 0) {
+      const s = slots[i]
+      s.ins.image.data = inscatter
+      s.tr.image.data = transmit
+      s.ins.needsUpdate = true
+      s.tr.needsUpdate = true
+    },
+    /** The two slots' shares of the air and their turns (radians, clockwise from north). */
+    mix(shares, turns) {
+      share.value = shares[1] / Math.max(shares[0] + shares[1], 1e-9)
+      slots.forEach((s, i) => (s.turn.value = turns[i] ?? 0))
     },
     dispose() {
-      ins.dispose()
-      tr.dispose()
+      for (const s of slots) {
+        s.ins.dispose()
+        s.tr.dispose()
+      }
     },
   }
 }

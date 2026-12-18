@@ -36,10 +36,25 @@ SHARED = Path(os.environ.get("TAT_SHARED", Path.home() / "tatooine-master"))
 PAD_M = 1000.0
 
 
-def load_level(land: Path, man: dict, L: int):
-    """The level's tiles as one raster, row 0 north, and where its first sample sits (x west edge, z north edge)."""
+def clusters(keys):
+    """A level's tiles in groups that touch (8 neighbours), so windows far apart (the heartland's film places) are baked
+    one by one and never as one raster over the whole region."""
+    from scipy.ndimage import label
+
+    txy = np.array([[int(v) for v in k.split("/")[1].split("_")] for k in keys])
+    lo = txy.min(0)
+    grid = np.zeros(tuple(txy.max(0) - lo + 1), bool)
+    grid[txy[:, 0] - lo[0], txy[:, 1] - lo[1]] = True
+    lab, n = label(grid, structure=np.ones((3, 3)))
+    ids = lab[txy[:, 0] - lo[0], txy[:, 1] - lo[1]]
+    return [[k for k, i in zip(keys, ids) if i == j] for j in range(1, n + 1)]
+
+
+def load_level(land: Path, man: dict, L: int, keys=None):
+    """The level's tiles (or the given ones) as one raster, row 0 north, and where its first sample sits (x west edge,
+    z north edge)."""
     root, cells = man["root_m"], man["tile_cells"]
-    keys = [k for k in man["tiles"] if int(k.split("/")[0]) == L]
+    keys = keys if keys is not None else [k for k in man["tiles"] if int(k.split("/")[0]) == L]
     if not keys:
         return None
     txy = np.array([[int(v) for v in k.split("/")[1].split("_")] for k in keys])
@@ -121,39 +136,17 @@ def main():
             "frame": "the chart's: x east, z north; rows north first", "tiles": [], "levels": {}}
     for L in levels:
         t0 = time.time()
-        got = load_level(land, man, L)
-        if got is None:
+        level_keys = [k for k in man["tiles"] if int(k.split("/")[0]) == L]
+        if not level_keys:
             continue
-        ras, x_first, z_first, step, keys, (tx0, ty0) = got
-        keep = None
-        if region is not None and step < 4.0:
-            p = int(PAD_M / step)
-            n0, n1 = ras.shape
-            xs = x_first + (np.arange(-p, n1 + p)) * step
-            zs = z_first - (np.arange(-p, n0 + p)) * step
-            X, Z = np.meshgrid(xs, zs)
-            big = read_at(region, X, Z).astype(np.float32)
-            inner = big[p:p + n0, p:p + n1]
-            big[p:p + n0, p:p + n1] = np.where(np.isnan(ras), inner, ras)
-            ras, keep = big, (p, p + n0, p, p + n1)
-        else:
-            ras = np.where(np.isnan(ras), np.nanmean(ras), ras).astype(np.float32)
-        view, ao, be, bn = bake(ras, step, keep)
-        for k in keys:
-            tx, ty = (int(v) for v in k.split("/")[1].split("_"))
-            r0, c0 = (ty - ty0) * cells, (tx - tx0) * cells
-            sl = (slice(r0, r0 + cells + 1), slice(c0, c0 + cells + 1))
-            px = np.stack([light_data.to8(view[sl], 0, 1), light_data.to8(ao[sl], 0, 1),
-                           light_data.to8(be[sl], -1, 1), light_data.to8(bn[sl], -1, 1)], -1)
-            f = out / "l" / str(L) / f"{tx}_{ty}.png"
-            f.parent.mkdir(parents=True, exist_ok=True)
-            b = BytesIO()
-            Image.fromarray(px, "RGBA").save(b, format="PNG", optimize=True)
-            f.write_bytes(b.getvalue())
-            made["tiles"].append(k)
-        made["levels"][str(L)] = {"step_m": step, "tiles": len(keys), "sky_mean": round(float(view.mean()), 4),
-                                  "ao_mean": round(float(ao.mean()), 4), "seconds": round(time.time() - t0, 1)}
-        log("level", L, "step", step, "tiles", len(keys), f"{time.time() - t0:.0f}s", made["levels"][str(L)])
+        stats = []
+        for group in clusters(level_keys):
+            stats.append(bake_group(land, man, L, group, region, cells, out, made))
+        n = sum(s[0] for s in stats)
+        made["levels"][str(L)] = {"step_m": man["root_m"] / (2 ** L * cells), "tiles": n, "groups": len(stats),
+                                  "sky_mean": round(sum(s[0] * s[1] for s in stats) / n, 4),
+                                  "ao_mean": round(sum(s[0] * s[2] for s in stats) / n, 4), "seconds": round(time.time() - t0, 1)}
+        log("level", L, "tiles", n, "groups", len(stats), f"{time.time() - t0:.0f}s", made["levels"][str(L)])
     out.mkdir(parents=True, exist_ok=True)
     (out / "manifest.json").write_text(json.dumps(made, indent=1))
     if not a.out:
@@ -165,6 +158,38 @@ def main():
         tmp.write_text(json.dumps(wm, indent=1))
         os.replace(tmp, wm_path)
     log(f"{len(made['tiles'])} light tiles under {out}")
+
+
+def bake_group(land, man, L, group, region, cells, out, made):
+    """Bakes one group of a level's tiles and writes their light tiles. Returns (tiles, sky mean, ao mean)."""
+    ras, x_first, z_first, step, keys, (tx0, ty0) = load_level(land, man, L, group)
+    keep = None
+    if region is not None and step < 4.0:
+        p = int(PAD_M / step)
+        n0, n1 = ras.shape
+        xs = x_first + (np.arange(-p, n1 + p)) * step
+        zs = z_first - (np.arange(-p, n0 + p)) * step
+        X, Z = np.meshgrid(xs, zs)
+        big = read_at(region, X, Z).astype(np.float32)
+        inner = big[p:p + n0, p:p + n1]
+        big[p:p + n0, p:p + n1] = np.where(np.isnan(ras), inner, ras)
+        ras, keep = big, (p, p + n0, p, p + n1)
+    else:
+        ras = np.where(np.isnan(ras), np.nanmean(ras), ras).astype(np.float32)
+    view, ao, be, bn = bake(ras, step, keep)
+    for k in keys:
+        tx, ty = (int(v) for v in k.split("/")[1].split("_"))
+        r0, c0 = (ty - ty0) * cells, (tx - tx0) * cells
+        sl = (slice(r0, r0 + cells + 1), slice(c0, c0 + cells + 1))
+        px = np.stack([light_data.to8(view[sl], 0, 1), light_data.to8(ao[sl], 0, 1),
+                       light_data.to8(be[sl], -1, 1), light_data.to8(bn[sl], -1, 1)], -1)
+        f = out / "l" / str(L) / f"{tx}_{ty}.png"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        b = BytesIO()
+        Image.fromarray(px, "RGBA").save(b, format="PNG", optimize=True)
+        f.write_bytes(b.getvalue())
+        made["tiles"].append(k)
+    return len(keys), float(view.mean()), float(ao.mean())
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """Land -> browser tiles: the heartland as a quadtree of 16-bit height tiles, their normals and the masks.
 
-    python scripts/tatooine/port/land_tiles.py [--out <dir>]  (default <shared>/web/land/<region>-<mouth>)
-        [--region <land/region dir>] [--mouth <land/mouth-v3 dir>] [--wear <weathering/out/land/mouth-v3-vNNN>]
+    python scripts/tatooine/port/land_tiles.py [--out <dir>] [--no-publish]  (default <shared>/web/land/<region>-<mouth>)
+        [--region <land/region dir>] [--mouth <land/mouth-v3 dir>]
 
 Reads the published pointers (current.json) of land/region and land/mouth-v3 in the shared folder, so a new version
 of either is ported by running this again. The frame is the land's own (docs/worldmaking/port-to-web.md):
@@ -9,17 +9,23 @@ the chart about lat 33.6, lon 8.0 on the 5,232.5 km sphere, x east, z true north
 metres over the datum, rows north first. Nothing here bends the land; the engine bends the chart onto the sphere
 (site-terrain: src/tatooine/land/curve.js).
 
-The quadtree. Root: a square of 32,768 m centred on the chart's origin. Level L has 2^L tiles a side, each
-256 cells (257 samples, the last row and column shared with the neighbour so tiles agree on a seam to the bit):
-step = 128 / 2^L metres: L5 4 m (the region's own), L7 1 m (the mouth's own), L0 128 m. Region levels are
-L0..L5 over the region's window; the canyon mouth adds L6 (2 m) and L7 (1 m) over its window, brought to the
-region at its border by a feather of FEATHER_M so the two datasets never leave a step.
+The quadtree. Root: a square of root_m metres centred on the chart's origin, the smallest power of two (1,024 m or
+more) holding the region's window: 32,768 m for region v001 (24.6 km), 131,072 m for v002 (the heartland, 56 x 80 km).
+Level L has 2^L tiles a side, each 256 cells (257 samples, the last row and column shared with the neighbour so tiles
+agree on a seam to the bit): step = root_m / 256 / 2^L. The region's own step (4 m) and every coarser level are made over
+the region's window, each a [1 2 1] low-pass of the next finer one. The 1 m windows (the canyon mouth, land/mouth-v3, and
+the region's film places, land/region/<v>/places/<id>) add the 1 m and 2 m levels over their whole tiles, each brought to
+the region at its border by a feather of FEATHER_M so the two never leave a step. The mouth's 0.25 m window near the
+cameras (land/mouth-v3/<v>/near) adds the 0.25 m and 0.5 m levels the same way, feathered into the 1 m land.
 
-    <out>/manifest.json            chart, root, levels, per-tile min/max, the measured seam steps, sha256 of every file
+    <out>/manifest.json            chart, root, levels, per-tile min/max, the windows, the measured seam steps
+    <out>/files.json               the size and sha256 of every file
     <out>/h/<L>/<tx>_<ty>.u16      257*257 little-endian uint16: metres = lo + v * (hi - lo) / 65535 (lo, hi in the manifest)
     <out>/n/<L>/<tx>_<ty>.png      256 x 256 RGB normals (x east, y up, z north) packed (n + 1) / 2, texel k at sample k
-    <out>/m/mouth_s0.png, _s1.png, _d.png     the mouth's masks at 1 m (2048^2): see MASKS
-    <out>/m/region_s0.png, _s1.png, _d.png    the region's masks at 8 m (3072^2)
+    <out>/m/region_<set>.png       the region's masks over the square round its window, at 8 m (v001) or 16 m (v002)
+    <out>/m/mouth_<set>.png        the mouth's masks at 1 m (2048^2); m/near_<set>.png the near window's at 0.25 m
+    <out>/m/place-<id>_<set>.png   each film place's masks at 1 m (2048^2)
+Four masks a PNG (RGBA), the sets in MASKS; manifest.mask_mosaics gives each mosaic's texels, step_m, x0 and north edge z1.
 """
 
 import argparse
@@ -27,6 +33,8 @@ import hashlib
 import json
 import os
 import sys
+import time
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -37,14 +45,16 @@ sys.path.insert(0, str(Path(__file__).parent))
 import web  # noqa: E402
 
 SHARED = Path(os.environ.get("TAT_SHARED", Path.home() / "tatooine-master"))
-ROOT_M = 32768.0
 CELLS = 256
-FEATHER_M = 48.0
+FEATHER_M = 48.0  # a 1 m window into the region
+NEAR_FEATHER_M = 16.0  # the 0.25 m window into the 1 m land (its own last 16 m already ease into it)
+MOSAIC_MAX = 5120  # texels a side of the region's mask mosaic
 # the masks the ground's colour and relief are mixed from: R, G, B, A of each texture (0..1 as 8 bits)
 MASKS = {
     "s0": ["rock", "pavement", "gravel", "sand"],
     "s1": ["silt", "talus", "ledge", "varnish"],
     "d": ["deposit", "fresh", "shelter", "bed"],  # bed: the rock bed's index / 16
+    "s2": ["salt", "flow", "block", "wind"],
 }
 
 
@@ -55,23 +65,17 @@ def pointer(d: Path) -> Path:
     return d
 
 
-def tent(a, s):
-    """Separable tent of half-width s samples, edges extended (s = 1: the identity)."""
-    if s == 1:
-        return a
-    k = np.concatenate([np.arange(1, s + 1), np.arange(s - 1, 0, -1)]).astype(np.float64)
-    k /= k.sum()
-    pad = s - 1
-    out = a.astype(np.float64)
-    for axis in (0, 1):
-        p = np.pad(out, [(pad, pad) if i == axis else (0, 0) for i in range(2)], mode="edge")
-        acc = np.zeros_like(out)
-        for i, w in enumerate(k):
-            sl = [slice(None), slice(None)]
-            sl[axis] = slice(i, i + out.shape[axis])
-            acc += w * p[tuple(sl)]
-        out = acc
-    return out
+def smoothstep(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def down2(g):
+    """The next coarser level: a [1 2 1] / 4 low-pass each way, then every other sample (sample 0 is kept)."""
+    p = np.pad(g, 1, mode="edge")
+    h = (p[:, :-2] + 2 * p[:, 1:-1] + p[:, 2:]) * 0.25
+    v = (h[:-2] + 2 * h[1:-1] + h[2:]) * 0.25
+    return np.ascontiguousarray(v[::2, ::2], dtype=np.float32)
 
 
 def normals(h, step):
@@ -80,20 +84,92 @@ def normals(h, step):
     return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
 
-def stitch(region: Path, name: str, fill=0.0):
-    """The nine 2049^2 tiles as one 6145^2 raster, row 0 north, tile (i, k): i west to east, k south to north."""
-    full = np.full((6145, 6145), fill, np.float32)
-    for i in range(3):
-        for k in range(3):
-            a = np.load(region / "tiles" / f"t_{i}_{k}" / f"{name}.npy", mmap_mode="r")
-            r0, c0 = (2 - k) * 2048, i * 2048
-            full[r0:r0 + 2049, c0:c0 + 2049] = a
-    return full
+def mask_value(nm, v):
+    v = v / 16.0 if nm == "bed" else v
+    return np.round(np.clip(v, 0, 1) * 255).astype(np.uint8)
 
 
-def smoothstep(x):
-    x = np.clip(x, 0, 1)
-    return x * x * (3 - 2 * x)
+class Region:
+    """land/region/<v>: nx x nz tiles of `samples` (corner-aligned, the last row and column shared), t_<i>_<k> with i west
+    to east and k south to north, each row 0 north."""
+
+    def __init__(self, path: Path, meta: dict):
+        t = meta.get("tiles") if isinstance(meta.get("tiles"), dict) else {"nx": 3, "nz": 3, "samples": 2049}
+        self.path, self.nx, self.nz, self.S = path, t["nx"], t["nz"], t["samples"]
+        self.cell = float(meta["cell"])
+        w = meta["window"]
+        self.x0, self.z0 = float(w["x0"]), float(w["z0"])
+        self.sx, self.sz = float(w.get("sizeX", w.get("size"))), float(w.get("sizeZ", w.get("size")))
+        c = self.S - 1
+        assert abs(c * self.cell * self.nx - self.sx) < 1e-6 and abs(c * self.cell * self.nz - self.sz) < 1e-6, "tiles do not fill the window"
+
+    def tile(self, i, k, name):
+        return self.path / "tiles" / f"t_{i}_{k}" / f"{name}.npy"
+
+    def stitch(self, name, fill=0.0):
+        c = self.S - 1
+        full = np.full((self.nz * c + 1, self.nx * c + 1), fill, np.float32)
+        for i in range(self.nx):
+            for k in range(self.nz):
+                f = self.tile(i, k, name)
+                if f.exists():
+                    r0, c0 = (self.nz - 1 - k) * c, i * c
+                    full[r0:r0 + self.S, c0:c0 + self.S] = np.load(f, mmap_mode="r")
+        return full
+
+    def check_seams(self):
+        worst = 0.0
+        for i in range(self.nx):
+            for k in range(self.nz):
+                a = np.load(self.tile(i, k, "height"), mmap_mode="r")
+                if k + 1 < self.nz:
+                    worst = max(worst, float(np.abs(a[0] - np.load(self.tile(i, k + 1, "height"), mmap_mode="r")[-1]).max()))
+                if i + 1 < self.nx:
+                    worst = max(worst, float(np.abs(a[:, -1] - np.load(self.tile(i + 1, k, "height"), mmap_mode="r")[:, 0]).max()))
+        assert worst < 1e-3, f"region tiles disagree across a seam by {worst} m"
+        return worst
+
+
+class Window:
+    """A square window of finer land: <dir>/height.npy and its masks, row 0 north, corner-aligned."""
+
+    def __init__(self, wid, path: Path, meta: dict):
+        w = meta["window"]
+        self.id, self.path = wid, path
+        self.x0, self.z0, self.size, self.cell = float(w["x0"]), float(w["z0"]), float(w["size"]), float(meta["cell"])
+        self.meta_window = w
+        self._h = None
+
+    @property
+    def h(self):
+        if self._h is None:
+            self._h = np.load(self.path / "height.npy").astype(np.float32)
+        return self._h
+
+    def overlaps(self, x0, z0, x1, z1):
+        return self.x0 < x1 and self.x0 + self.size > x0 and self.z0 < z1 and self.z0 + self.size > z0
+
+    def blend(self, B, X, Z, feather):
+        """Lays the window into B (sampled at X, Z), feathered over its last `feather` metres. Returns the disagreement
+        with B along its edge, or None when it does not reach B."""
+        n = self.h.shape[0]
+        mc, mr = (X - self.x0) / self.cell, (self.z0 + self.size - Z) / self.cell
+        inside = (mc >= 0) & (mc <= n - 1) & (mr >= 0) & (mr <= n - 1)
+        if not inside.any():
+            return None
+        at = map_coordinates(self.h, [np.clip(mr, 0, n - 1), np.clip(mc, 0, n - 1)], order=1).astype(np.float32)
+        edge = np.minimum.reduce([X - self.x0, self.x0 + self.size - X, Z - self.z0, self.z0 + self.size - Z])
+        w = np.where(inside, smoothstep(edge / feather), 0.0).astype(np.float32)
+        ring = np.abs(at - B)[inside & (edge < 2 * self.cell)]
+        B *= 1 - w
+        B += at * w
+        return ring
+
+    def masks(self, nm):
+        f = self.path / f"{nm}.npy"
+        n = self.h.shape[0] - 1
+        a = np.load(f, mmap_mode="r") if f.exists() else None
+        return a[:-1, :-1].astype(np.float32) if a is not None and a.shape == self.h.shape else np.zeros((n, n), np.float32)
 
 
 def main():
@@ -101,169 +177,214 @@ def main():
     ap.add_argument("--out", default=None, help="default: <shared>/web/land/<region version>-<mouth version>")
     ap.add_argument("--region", default=str(SHARED / "land" / "region"))
     ap.add_argument("--mouth", default=str(SHARED / "land" / "mouth-v3"))
-    ap.add_argument("--wear", default=None)
+    ap.add_argument("--no-publish", action="store_true", help="write the folder but leave web/manifest.json as it is")
     a = ap.parse_args()
-    region, mouth = pointer(Path(a.region)), pointer(Path(a.mouth))
-    out = Path(a.out) if a.out else web.version_dir("land", f"{region.name}-{mouth.name}")
-    rmeta = json.loads((region / "meta.json").read_text())
-    mmeta = json.loads((mouth / "meta.json").read_text())
-    rw, mw = rmeta["window"], mmeta["window"]
-    assert rw["sizeX"] == 24576.0 and rw["x0"] == -12288.0 and rmeta["cell"] == 4.0
-    assert mw["x0"] == int(mw["x0"]) and mmeta["cell"] == 1.0, "the mouth must sit on whole metres to line up with the 1 m grid"
-    log = lambda *s: print(*s, flush=True)
+    t_start = time.time()
+    log = lambda *s: print(f"[{time.time() - t_start:6.0f}s]", *s, flush=True)
+    region_dir, mouth_dir = pointer(Path(a.region)), pointer(Path(a.mouth))
+    out = Path(a.out) if a.out else web.version_dir("land", f"{region_dir.name}-{mouth_dir.name}")
+    rmeta = json.loads((region_dir / "meta.json").read_text())
+    mmeta = json.loads((mouth_dir / "meta.json").read_text())
+    reg = Region(region_dir, rmeta)
+    mouth = Window("mouth", mouth_dir, mmeta)
+    places = [Window(p["id"], region_dir / "places" / p["id"], p) for p in rmeta.get("places", [])
+              if (region_dir / "places" / p["id"] / "height.npy").exists()]
+    near = None
+    if (mouth_dir / "near" / "meta.json").exists():
+        near = Window("near", mouth_dir / "near", json.loads((mouth_dir / "near" / "meta.json").read_text()))
+    fines = [mouth] + places
+    for w in fines + ([near] if near else []):
+        assert w.x0 == int(w.x0) and w.z0 == int(w.z0), f"{w.id} must sit on whole metres to line up with the 1 m grid"
 
-    log("region", region, "mouth", mouth)
-    RH = stitch(region, "height")
-    # tiles agree on their seams (a south tile's top row is the north tile's bottom row)
-    for k in range(2):
-        for i in range(3):
-            lo = np.load(region / "tiles" / f"t_{i}_{k}" / "height.npy", mmap_mode="r")[0]
-            hi = np.load(region / "tiles" / f"t_{i}_{k + 1}" / "height.npy", mmap_mode="r")[-1]
-            assert np.abs(lo - hi).max() < 1e-3, "region tiles disagree across a seam"
-    MH = np.load(mouth / "height.npy").astype(np.float32)
-    n_m = MH.shape[0]
+    extent = max(abs(reg.x0), abs(reg.x0 + reg.sx), abs(reg.z0), abs(reg.z0 + reg.sz))
+    root = 1024.0
+    while root < 2 * extent:
+        root *= 2
+    level_of = lambda step: int(round(np.log2(root / (CELLS * step))))
+    for s in (reg.cell, 1.0, 0.25):
+        assert abs(root / (CELLS * 2 ** level_of(s)) - s) < 1e-9, f"{s} m is not a level of a {root} m root"
+    log("region", region_dir, f"{reg.nx}x{reg.nz} tiles", "mouth", mouth_dir, "places", len(places), "near", bool(near), "root", root)
+    log("region seams worst", reg.check_seams())
 
-    # the mouth's window in the 1 m grid and a raster of it with a margin to the next whole L6 tile
-    tile1 = CELLS * 2.0  # the L6 tile (512 m): both mouth levels then start on a tile line
-    gx0 = np.floor((mw["x0"] + ROOT_M / 2) / tile1) * tile1 - ROOT_M / 2
-    gz1 = np.ceil((mw["z0"] + mw["size"] + ROOT_M / 2) / tile1) * tile1 - ROOT_M / 2
-    gx1 = np.ceil((mw["x0"] + mw["size"] + ROOT_M / 2) / tile1) * tile1 - ROOT_M / 2
-    gz0 = np.floor((mw["z0"] + ROOT_M / 2) / tile1) * tile1 - ROOT_M / 2
-    nx, nz = int(gx1 - gx0) + 1, int(gz1 - gz0) + 1
-    xs = gx0 + np.arange(nx)
-    zs = gz1 - np.arange(nz)  # row 0 north
-    X, Z = np.meshgrid(xs, zs)
-    # region at (x, z): row = (12288 - z) / 4 from the north edge, col = (x + 12288) / 4
-    reg_up = map_coordinates(RH, [(12288 - Z) / 4, (X + 12288) / 4], order=3, mode="nearest").astype(np.float32)
-    mc, mr = X - mw["x0"], (mw["z0"] + mw["size"]) - Z
-    inside = (mc >= 0) & (mc <= mw["size"]) & (mr >= 0) & (mr <= mw["size"])
-    mouth_at = map_coordinates(MH, [np.clip(mr, 0, n_m - 1), np.clip(mc, 0, n_m - 1)], order=1).astype(np.float32)
-    edge = np.minimum.reduce([mc, mw["size"] - mc, mr, mw["size"] - mr])
-    w = np.where(inside, smoothstep(edge / FEATHER_M), 0.0).astype(np.float32)
-    B = reg_up * (1 - w) + mouth_at * w
-    step_in = np.abs(mouth_at - reg_up)[inside & (edge < 2)]
-    seam = {"mouth_vs_region_at_the_window_edge_m": {"mean": float(step_in.mean()), "max": float(step_in.max())},
-            "feather_m": FEATHER_M}
-    log("mouth window", gx0, gz0, gx1, gz1, "edge disagreement m", seam["mouth_vs_region_at_the_window_edge_m"])
-
-    allh = [float(RH.min()), float(RH.max()), float(B.min()), float(B.max())]
     manifest = {
         "id": f"tatooine-heartland-{rmeta['id']}+{mmeta['id']}",
-        "chart": rmeta["chart"], "root_m": ROOT_M, "tile_cells": CELLS, "samples": CELLS + 1,
+        "chart": rmeta["chart"], "root_m": root, "tile_cells": CELLS, "samples": CELLS + 1,
         "row0": "north", "x": "east", "z": "north, metres of arc from the chart's origin",
-        "region": {"version": region.name, "window": rw}, "mouth": {"version": mouth.name, "window": mw, "grid": [gx0, gz0, gx1, gz1]},
-        "height_range_m": [min(allh), max(allh)], "bits": 16, "levels": [], "tiles": {}, "seams": seam, "files": {},
+        "region": {"version": region_dir.name, "window": {"x0": reg.x0, "z0": reg.z0, "sizeX": reg.sx, "sizeZ": reg.sz}, "cell_m": reg.cell},
+        "mouth": {"version": mouth_dir.name, "window": mouth.meta_window},
+        "places": {w.id: {"window": w.meta_window} for w in places},
+        "near": {"window": near.meta_window, "cell_m": near.cell} if near else None,
+        "bits": 16, "levels": [], "tiles": {}, "seams": {"feather_m": FEATHER_M, "near_feather_m": NEAR_FEATHER_M, "windows": {}},
+        "files": "files.json",
         "normals": "texel k holds the normal at sample k: sample the mosaic at (p / step + 0.5) / texels",
     }
-    sha = hashlib.sha256
+    files = {}
+    lo_hi = [np.inf, -np.inf]
 
     def put(path: Path, data: bytes):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-        manifest["files"][str(path.relative_to(out)).replace("\\", "/")] = [len(data), sha(data).hexdigest()[:16]]
+        files[str(path.relative_to(out)).replace("\\", "/")] = [len(data), hashlib.sha256(data).hexdigest()[:16]]
 
-    def write_level(L, grid, x_first, z_first, step, tiles_xy):
-        """grid: float raster whose sample (r, c) is at x = x_first + c*step, z = z_first - r*step (row 0 north)."""
-        nrm = np.round((normals(grid, step) * 0.5 + 0.5) * 255).astype(np.uint8)
-        tile_m = CELLS * step
-        n_tiles = 2 ** L
+    def png(arr, mode=None):
+        b = BytesIO()
+        Image.fromarray(arr, mode).save(b, format="PNG", compress_level=6)
+        return b.getvalue()
+
+    def tiles_over(L, x0, z0, x1, z1):
+        """Tiles of level L whose square overlaps the box (chart x, z north) inside."""
+        tile_m = root / 2 ** L
+        tx0, tx1 = int(np.floor((x0 + root / 2) / tile_m)), int(np.ceil((x1 + root / 2) / tile_m))
+        ty0, ty1 = int(np.floor((root / 2 - z1) / tile_m)), int(np.ceil((root / 2 - z0) / tile_m))
+        n = 2 ** L
+        return [(tx, ty) for ty in range(max(ty0, 0), min(ty1, n)) for tx in range(max(tx0, 0), min(tx1, n))]
+
+    def write_level(L, grid, x_first, z_first, tiles_xy):
+        """grid: float raster whose sample (r, c) is at x = x_first + c*step, z = z_first - r*step (row 0 north). A tile
+        past the raster's edge takes the edge's samples."""
+        step = root / (CELLS * 2 ** L)
+        H, W = grid.shape
         for tx, ty in tiles_xy:
-            x0 = -ROOT_M / 2 + tx * tile_m
-            z1 = ROOT_M / 2 - ty * tile_m
+            x0 = -root / 2 + tx * CELLS * step
+            z1 = root / 2 - ty * CELLS * step
             c0, r0 = int(round((x0 - x_first) / step)), int(round((z_first - z1) / step))
-            tile = grid[r0:r0 + CELLS + 1, c0:c0 + CELLS + 1]
-            if tile.shape != (CELLS + 1, CELLS + 1):  # at the raster's edge: the last sample goes on
-                tile = np.pad(tile, [(0, CELLS + 1 - tile.shape[0]), (0, CELLS + 1 - tile.shape[1])], mode="edge")
+            rows = np.clip(np.arange(r0 - 1, r0 + CELLS + 2), 0, H - 1)
+            cols = np.clip(np.arange(c0 - 1, c0 + CELLS + 2), 0, W - 1)
+            blk = grid[np.ix_(rows, cols)].astype(np.float64)  # a sample of margin all round, for the normals
+            tile = blk[1:-1, 1:-1]
             lo, hi = float(tile.min()), float(tile.max())
+            lo_hi[0], lo_hi[1] = min(lo_hi[0], lo), max(lo_hi[1], hi)
             q = np.round((tile - lo) / max(hi - lo, 1e-6) * 65535).astype("<u2")
             put(out / "h" / str(L) / f"{tx}_{ty}.u16", q.tobytes())
-            ntile = nrm[r0:r0 + CELLS, c0:c0 + CELLS]
-            if ntile.shape[:2] != (CELLS, CELLS):
-                ntile = np.pad(ntile, [(0, CELLS - ntile.shape[0]), (0, CELLS - ntile.shape[1]), (0, 0)], mode="edge")
-            from io import BytesIO
-            b = BytesIO()
-            Image.fromarray(ntile).save(b, format="PNG", optimize=True)
-            put(out / "n" / str(L) / f"{tx}_{ty}.png", b.getvalue())
+            nrm = np.round((normals(blk, step)[1:CELLS + 1, 1:CELLS + 1] * 0.5 + 0.5) * 255).astype(np.uint8)
+            put(out / "n" / str(L) / f"{tx}_{ty}.png", png(nrm))
             manifest["tiles"][f"{L}/{tx}_{ty}"] = [round(lo, 4), round(hi, 4)]
-        manifest["levels"].append({"level": L, "step_m": step, "tile_m": tile_m, "tiles_per_side": n_tiles, "count": len(tiles_xy)})
 
-    # region levels: L5 4 m (the region's own) and every tent-filtered level above it
-    for L in range(5, -1, -1):
-        stride = 2 ** (5 - L)
-        step = 4.0 * stride
-        g = (tent(RH, stride) if stride > 1 else RH)[::stride, ::stride] if stride > 1 else RH
-        # region window starts at x = -12288, z = 12288
-        tiles = [(tx, ty) for ty in range(2 ** L) for tx in range(2 ** L)
-                 if -ROOT_M / 2 + tx * CELLS * step < 12288 and -ROOT_M / 2 + (tx + 1) * CELLS * step > -12288
-                 and ROOT_M / 2 - ty * CELLS * step > -12288 and ROOT_M / 2 - (ty + 1) * CELLS * step < 12288]
-        # the region does not start on a tile line at the coarse levels: pad the raster with its edge
-        gx_first, gz_first = -12288.0, 12288.0
-        pad_c = int(round((gx_first - (-ROOT_M / 2)) / step)) % CELLS
-        pad_r = int(round(((ROOT_M / 2) - gz_first) / step)) % CELLS
-        if pad_c or pad_r:
-            g = np.pad(g, [(pad_r, CELLS + 1), (pad_c, CELLS + 1)], mode="edge")
-            gx_first -= pad_c * step
-            gz_first += pad_r * step
-        else:
-            g = np.pad(g, [(0, CELLS + 1), (0, CELLS + 1)], mode="edge")
-        write_level(L, g, gx_first, gz_first, step, tiles)
-        log("level", L, "step", step, "tiles", len(tiles))
+    # the region: its own step and every coarser level, on a raster whose first sample sits on level 0's grid
+    Lr = level_of(reg.cell)
+    coarse = root / CELLS
+    gx_first = np.floor((reg.x0 + root / 2) / coarse) * coarse - root / 2
+    gz_first = root / 2 - np.floor((root / 2 - (reg.z0 + reg.sz)) / coarse) * coarse
+    RH = reg.stitch("height")
+    north = reg.z0 + reg.sz
+    pad_c, pad_r = int(round((reg.x0 - gx_first) / reg.cell)), int(round((gz_first - north) / reg.cell))
+    end_r = (-(RH.shape[0] + pad_r - 1)) % 2 ** Lr
+    end_c = (-(RH.shape[1] + pad_c - 1)) % 2 ** Lr
+    g = np.pad(RH, [(pad_r, end_r), (pad_c, end_c)], mode="edge")
+    log("region raster", RH.shape, "padded", g.shape, "first sample", gx_first, gz_first)
+    for L in range(Lr, -1, -1):
+        tiles = tiles_over(L, reg.x0, reg.z0, reg.x0 + reg.sx, north)
+        write_level(L, g, gx_first, gz_first, tiles)
+        log("level", L, "step", root / (CELLS * 2 ** L), "tiles", len(tiles))
+        if L:
+            g = down2(g)
+    del g
 
-    # the mouth's levels: L7 (1 m), L6 (2 m), over its whole-tile window
-    for L, stride in ((7, 1), (6, 2)):
-        step = float(stride)
-        g = (tent(B, stride)[::stride, ::stride] if stride > 1 else B)
-        tile_m = CELLS * step
-        txs = range(int((gx0 + ROOT_M / 2) // tile_m), int(np.ceil((gx1 + ROOT_M / 2) / tile_m)))
-        tys = range(int((ROOT_M / 2 - gz1) // tile_m), int(np.ceil((ROOT_M / 2 - gz0) / tile_m)))
-        g = np.pad(g, [(0, CELLS + 1), (0, CELLS + 1)], mode="edge")
-        write_level(L, g, gx0, gz1, step, [(tx, ty) for ty in tys for tx in txs])
-        log("level", L, "step", step, "tiles", len(manifest["tiles"]))
+    def region_at(X, Z):
+        """The region's land at chart points, cubic, from the part of its raster round them."""
+        rr, cc = (north - Z) / reg.cell, (X - reg.x0) / reg.cell
+        r0 = int(np.clip(np.floor(rr.min()) - 4, 0, RH.shape[0] - 1))
+        r1 = int(np.clip(np.ceil(rr.max()) + 5, r0 + 1, RH.shape[0]))
+        c0 = int(np.clip(np.floor(cc.min()) - 4, 0, RH.shape[1] - 1))
+        c1 = int(np.clip(np.ceil(cc.max()) + 5, c0 + 1, RH.shape[1]))
+        crop = np.ascontiguousarray(RH[r0:r1, c0:c1])
+        return map_coordinates(crop, [rr - r0, cc - c0], order=3, mode="nearest").astype(np.float32)
 
-    # masks as mosaics: the mouth at 1 m, the region at 8 m (3072^2)
-    wear = {}
-    if a.wear:
-        for nm in ("dust", "drift", "streak"):
-            f = Path(a.wear) / f"{nm}.npy"
-            if f.exists():
-                wear[nm] = f
-    def pack(get, size, which):
-        names = MASKS[which]
+    def window_raster(w, step, align):
+        """The land at `step` over w's window grown to whole tiles of `align` metres: the region, then every 1 m window
+        that reaches the box (so two boxes that share a tile agree on it), then w itself when it is finer."""
+        bx0 = np.floor((w.x0 + root / 2) / align) * align - root / 2
+        bx1 = np.ceil((w.x0 + w.size + root / 2) / align) * align - root / 2
+        bz1 = root / 2 - np.floor((root / 2 - (w.z0 + w.size)) / align) * align
+        bz0 = root / 2 - np.ceil((root / 2 - w.z0) / align) * align
+        nx, nz = int(round((bx1 - bx0) / step)) + 1, int(round((bz1 - bz0) / step)) + 1
+        X, Z = np.meshgrid(bx0 + np.arange(nx) * step, bz1 - np.arange(nz) * step)
+        B = region_at(X, Z)
+        for f in fines:
+            if f.overlaps(bx0, bz0, bx1, bz1):
+                ring = f.blend(B, X, Z, FEATHER_M)
+                if f is w and ring is not None and ring.size:
+                    manifest["seams"]["windows"][w.id] = {"vs": "region", "mean_m": round(float(ring.mean()), 4), "max_m": round(float(ring.max()), 4)}
+        if w not in fines:
+            ring = w.blend(B, X, Z, NEAR_FEATHER_M)
+            if ring is not None and ring.size:
+                manifest["seams"]["windows"][w.id] = {"vs": "1 m land", "mean_m": round(float(ring.mean()), 4), "max_m": round(float(ring.max()), 4)}
+        return B, (bx0, bz0, bx1, bz1)
+
+    # the 1 m windows: 1 m and 2 m levels over whole 2 m tiles
+    L1 = level_of(1.0)
+    for w in fines:
+        B, box = window_raster(w, 1.0, CELLS * 2.0)
+        (manifest["mouth"] if w is mouth else manifest["places"][w.id])["grid"] = list(box)
+        write_level(L1, B, box[0], box[3], tiles_over(L1, *box))
+        write_level(L1 - 1, down2(B), box[0], box[3], tiles_over(L1 - 1, *box))
+        log("window", w.id, "box", box, "seam", manifest["seams"]["windows"].get(w.id))
+
+    # the 0.25 m window near the cameras: 0.25 m and 0.5 m levels over whole 0.5 m tiles
+    if near:
+        Ln = level_of(0.25)
+        B, box = window_raster(near, 0.25, CELLS * 0.5)
+        manifest["near"]["grid"] = list(box)
+        write_level(Ln, B, box[0], box[3], tiles_over(Ln, *box))
+        write_level(Ln - 1, down2(B), box[0], box[3], tiles_over(Ln - 1, *box))
+        log("near", "box", box, "seam", manifest["seams"]["windows"].get("near"))
+    del RH
+
+    counts = {}
+    for k in manifest["tiles"]:
+        L = int(k.split("/")[0])
+        counts[L] = counts.get(L, 0) + 1
+    manifest["levels"] = [{"level": L, "step_m": root / (CELLS * 2 ** L), "tile_m": root / 2 ** L, "tiles_per_side": 2 ** L, "count": counts[L]}
+                          for L in sorted(counts)]
+    manifest["height_range_m"] = [round(lo_hi[0], 3), round(lo_hi[1], 3)]
+
+    # masks as mosaics: the region over the square round its window (edge values past it), every window at its own step
+    f = 1
+    side = max(reg.sx, reg.sz)
+    while side / (reg.cell * f) > MOSAIC_MAX:
+        f *= 2
+    step_r = reg.cell * f
+    texels = int(round(side / step_r))
+    pc = int(round((side - reg.sx) / step_r))
+    pr = int(round((side - reg.sz) / step_r))
+    mos = {"region": {"texels": texels, "step_m": step_r, "x0": reg.x0 - (pc // 2) * step_r, "z1": north + (pr // 2) * step_r,
+                      "window": {"x0": reg.x0, "z0": reg.z0, "sizeX": reg.sx, "sizeZ": reg.sz}}}
+    for which, names in MASKS.items():
         chans = []
         for nm in names:
-            v = get(nm)
-            if nm == "bed":
-                v = v / 16.0
-            chans.append(np.round(np.clip(v, 0, 1) * 255).astype(np.uint8))
-        return np.stack(chans, axis=-1)
-
-    def mouth_get(nm):
-        f = mouth / f"{nm}.npy"
-        return np.load(f)[:-1, :-1].astype(np.float32) if f.exists() else np.zeros((n_m - 1, n_m - 1), np.float32)
-
-    def region_get(nm):
-        f = region / "tiles" / "t_0_0" / f"{nm}.npy"
-        if not f.exists():
-            return np.zeros((3072, 3072), np.float32)
-        full = stitch(region, nm)[:-1, :-1]
-        return full.reshape(3072, 2, 3072, 2).mean(axis=(1, 3))
-
-    from io import BytesIO
-    for place, get in (("mouth", mouth_get), ("region", region_get)):
-        for which in MASKS:
-            arr = pack(get, None, which)
-            b = BytesIO()
-            Image.fromarray(arr, "RGBA").save(b, format="PNG", optimize=True)
-            put(out / "m" / f"{place}_{which}.png", b.getvalue())
-        log("masks", place)
+            first = region_dir / "tiles" / "t_0_0" / f"{nm}.npy"
+            if first.exists() and np.load(first, mmap_mode="r").shape == (reg.S, reg.S):  # (v001's flow was two layers)
+                full = reg.stitch(nm)[:-1, :-1]
+                small = full.reshape(full.shape[0] // f, f, full.shape[1] // f, f).mean(axis=(1, 3))
+                del full
+            else:
+                small = np.zeros((int(round(reg.sz / step_r)), int(round(reg.sx / step_r))), np.float32)
+            small = np.pad(small, [(pr // 2, pr - pr // 2), (pc // 2, pc - pc // 2)], mode="edge")
+            chans.append(mask_value(nm, small))
+        put(out / "m" / f"region_{which}.png", png(np.stack(chans, -1), "RGBA"))
+        log("masks region", which)
+    for w in fines + ([near] if near else []):
+        name = w.id if w.id in ("mouth", "near") else f"place-{w.id}"
+        n = w.h.shape[0] - 1
+        for which, names in MASKS.items():
+            put(out / "m" / f"{name}_{which}.png", png(np.stack([mask_value(nm, w.masks(nm)) for nm in names], -1), "RGBA"))
+        row = {"texels": n, "step_m": w.cell, "x0": w.x0, "z1": w.z0 + w.size}
+        if w.id in ("mouth", "near"):
+            mos[w.id] = row
+        else:
+            mos.setdefault("places", {})[w.id] = row
+        w._h = None
+    log("masks windows", len(fines) + bool(near))
     manifest["masks"] = MASKS
-    manifest["mask_mosaics"] = {"mouth": {"texels": n_m - 1, "step_m": 1.0, "x0": mw["x0"], "z1": mw["z0"] + mw["size"]},
-                                "region": {"texels": 3072, "step_m": 8.0, "x0": -12288.0, "z1": 12288.0}}
+    manifest["mask_mosaics"] = mos
+
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
-    total = sum(v[0] for v in manifest["files"].values())
-    if not a.out:
-        web.publish("land", out.name, {"manifest": "manifest.json", "tiles": len(manifest["tiles"]), "bytes": total, "region": region.name, "mouth": mouth.name})
-    log(f"{len(manifest['tiles'])} tiles, {len(manifest['files'])} files, {total / 1e6:.1f} MB under {out}")
+    (out / "files.json").write_text(json.dumps(files, indent=0))
+    total = sum(v[0] for v in files.values())
+    if not a.out and not a.no_publish:
+        web.publish("land", out.name, {"manifest": "manifest.json", "tiles": len(manifest["tiles"]), "bytes": total,
+                                       "region": region_dir.name, "mouth": mouth_dir.name})
+    log(f"{len(manifest['tiles'])} tiles, {len(files)} files, {total / 1e6:.1f} MB under {out}")
 
 
 if __name__ == "__main__":
