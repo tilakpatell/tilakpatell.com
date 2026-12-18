@@ -13,6 +13,7 @@
 import { mapWorld } from '../../astra/planet/mapworld.js'
 import { chart } from './chart.js'
 import { decodePNG } from './png.js'
+import { cubeFootprint } from './planetFootprint.js'
 import { MASK_SAMPLES, PLANET_SETS, packSurface, surfaceReader } from './planetSurface.js'
 import { SAMPLES } from './tiles.js'
 
@@ -37,7 +38,7 @@ export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null, 
     misses.set(k, paths?.get(k) ?? `${L}/${face}/${tj}_${ti}`)
     return null
   }
-  const world = mapWorld({
+  const map = mapWorld({
     R: meta.radiusM,
     tile: t.tile,
     levels,
@@ -47,6 +48,16 @@ export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null, 
     hmax: meta.heightRangeM[1],
     getTile: (level, face, row, column) => getTile(level, face, row, column)?.height,
   })
+  const footprintAt = cubeFootprint(t.tile, getTile)
+  function heightFn(direction, footprint) {
+    const sample = footprintAt(direction, map.levelFor(footprint))
+    if (!sample) return 0
+    const { tiles, offsets, weights } = sample
+    let value = 0
+    for (let tap = 0; tap < 4; tap++) value += tiles[tap].height[offsets[tap]] * weights[tap]
+    return t.heightMinM + value * t.heightStepM
+  }
+  const world = { ...map, heightFn }
   async function image(path) {
     const decoded = await decodePNG(await fetchBytes(path))
     if (decoded.width !== t.tile || decoded.height !== t.tile) throw new Error(`Bad planet footprint: ${path}`)
