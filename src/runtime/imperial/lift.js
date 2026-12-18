@@ -137,6 +137,7 @@ export async function lift(texture, { car, ride }) {
   // has them dead ahead, where the door is).
   const shaft = new T.Group();
   shaft.name = 'lift-shaft';
+  shaft.userData.outside = true;
   const lampGeo = new T.BoxGeometry(1, 1, 1);
   const rungs = [], posts = [];
   for (let i = 0; i < 3; i++) {

@@ -67,6 +67,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   const isReduced = () => (typeof reduced === 'function' ? reduced() : Boolean(reduced ?? prefersReducedMotion()));
   const root = new T.Group();
   root.name = 'bridge-tactical-hologram';
+  root.userData.noLightmap = true;
   root.position.fromArray(HOLO_TABLE.at);
   room.scene.add(root);
 
