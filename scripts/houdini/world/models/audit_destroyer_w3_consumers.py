@@ -1,9 +1,15 @@
 """Inspect the live W001 Destroyer and pin private CPU-only camera witnesses."""
 import argparse
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import stat
+
+if not __debug__:
+    raise RuntimeError("W3 requires Python assertions for its provenance and composition checks")
 
 import numpy as np
 from PIL import Image
@@ -275,12 +281,115 @@ def paint_probe(stage, root, rows, points, placement, samples_path, original_04a
                     "size": [width, height], "color_space": "raw", "roughness_channel": "G"}}
 
 
+def windows_open(path, *, directory, create_new=False):
+    """Open the named entry, without following its reparse point or allowing rename."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = [wintypes.HANDLE]
+    flags = 0x00200000 | (0x02000000 if directory else 0)
+    # CREATE_NEW + OPEN_REPARSE_POINT rejects an existing entry as a file, even
+    # when a link at that name points to a nonexistent destination.
+    access = 0x80 if directory else (0x40000080 if create_new else 0x80000000)
+    disposition = 1 if create_new else 3
+    handle = create(str(path), access, 1, None, disposition, flags, None)
+    if handle == ctypes.c_void_p(-1).value:
+        error_code = ctypes.get_last_error()
+        if create_new and error_code in (80, 183):
+            raise FileExistsError(f"Output already exists: {path}")
+        raise ctypes.WinError(error_code)
+    info = (wintypes.DWORD * 2)()
+    query = kernel.GetFileInformationByHandleEx
+    query.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    if not query(handle, 9, info, ctypes.sizeof(info)):
+        error = ctypes.WinError(ctypes.get_last_error())
+        close(handle)
+        raise error
+    if info[0] & stat.FILE_ATTRIBUTE_REPARSE_POINT or bool(info[0] & stat.FILE_ATTRIBUTE_DIRECTORY) != directory:
+        close(handle)
+        raise RuntimeError(f"Unsafe output entry: {path}")
+    return handle, close
+
+
+@contextmanager
+def output_directory(path, *, create=False):
+    """Hold the output parent chain and reject directory links before opening leaves."""
+    with ExitStack() as stack:
+        fd = None
+        for entry in (*reversed(path.parents), path):
+            if create and entry == path:
+                try:
+                    if fd is None:
+                        entry.mkdir()
+                    else:
+                        os.mkdir(entry.name, dir_fd=fd)
+                except FileExistsError:
+                    pass
+            if os.name == "nt":
+                handle, close = windows_open(entry, directory=True)
+                stack.callback(close, handle)
+            else:
+                name = entry.name if fd is not None else entry
+                fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                stack.callback(os.close, fd)
+        yield fd
+
+
+def output_leaf(out, name):
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or name.endswith("."):
+        raise ValueError(f"Invalid output name: {name}")
+    return out / name
+
+
+def open_output_leaf(path, fd, *, create_new):
+    if os.name == "nt":
+        import msvcrt
+
+        handle, close = windows_open(path, directory=False, create_new=create_new)
+        try:
+            access = os.O_WRONLY if create_new else os.O_RDONLY
+            return msvcrt.open_osfhandle(handle, access | os.O_BINARY)
+        except OSError:
+            close(handle)
+            raise
+    access = os.O_WRONLY | os.O_CREAT | os.O_EXCL if create_new else os.O_RDONLY | os.O_NONBLOCK
+    return os.open(path.name, access | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+
+
+def read_existing(path, fd):
+    with os.fdopen(open_output_leaf(path, fd, create_new=False), "rb") as stream:
+        meta = os.fstat(stream.fileno())
+        if not stat.S_ISREG(meta.st_mode) or meta.st_nlink != 1:
+            raise RuntimeError(f"Unsafe existing output: {path}")
+        return stream.read()
+
+
 def emit(out, name, contents):
-    path = out / name
-    if path.exists():
-        assert path.read_text(encoding="utf-8") == contents, f"Immutable handoff differs: {path}"
-    else:
-        path.write_text(contents, encoding="utf-8", newline="\n")
+    path = output_leaf(out, name)
+    encoded = contents.encode("utf-8")
+    with output_directory(out) as fd:
+        try:
+            meta = os.stat(path if fd is None else path.name, dir_fd=fd, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            attributes = getattr(meta, "st_file_attributes", 0)
+            if not stat.S_ISREG(meta.st_mode) or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise RuntimeError(f"Unsafe output entry: {path}")
+        try:
+            leaf = open_output_leaf(path, fd, create_new=True)
+        except FileExistsError:
+            if read_existing(path, fd) != encoded:
+                raise RuntimeError(f"Immutable handoff differs: {path}")
+        else:
+            with os.fdopen(leaf, "wb") as stream:
+                stream.write(encoded)
     return path
 
 
@@ -289,7 +398,15 @@ def layers(out, paths):
 
 
 def stage_wrapper(out, name, bases, camera=None):
-    output = (out / Path(name).with_suffix(".exr")).as_posix()
+    product = output_leaf(out, Path(name).with_suffix(".exr").name)
+    with output_directory(out) as fd:
+        try:
+            os.stat(product if fd is None else product.name, dir_fd=fd, follow_symlinks=False)
+        except FileNotFoundError:
+            pass
+        else:
+            raise RuntimeError(f"Render product path is already occupied: {product}")
+    output = product.as_posix()
     settings = f"""
 over "Render" {{
     over "frame" {{
@@ -386,6 +503,7 @@ def orbit_patch(out, orbit, ship, placement):
     timeCodesPerSecond = 24
     subLayers = [{layers(out, [orbit])}]
 )
+over "Render" (active = false) {{}}
 over "World" {{
     def Xform "W001Fleet" {{
         def Xform "Destroyer" {{
@@ -415,9 +533,13 @@ def main():
     renders = master / "renders"
     imp = renders / "2026-12-18-mgr-models-imperial"
     consumer = renders / "2026-12-18-world-W001"
-    out = args.out.resolve()
-    if not out.is_relative_to(imp / "W3") or out == imp / "W3":
-        cli.error("--out must be a new or existing private subdirectory under the W3 evidence folder")
+    out = Path(os.path.abspath(args.out))
+    if out.parent != imp / "W3" or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", out.name) is None:
+        cli.error("--out must be a direct private subdirectory of the W3 evidence folder")
+    with output_directory(out.parent):
+        if os.path.lexists(out):
+            with output_directory(out):
+                pass
     pins = json.loads(args.pins.read_text(encoding="utf-8"))
     verify_pins(master, pins)
     ship = imp / "W001/imperial_stardestroyer.usda"
@@ -512,7 +634,8 @@ def main():
     assert focus > 0
     assert all(Path(layer.realPath).resolve().relative_to(master).as_posix() in pins
                for layer in archive_stage.GetUsedLayers() if layer.realPath)
-    out.mkdir(parents=True, exist_ok=True)
+    with output_directory(out, create=True):
+        pass
     camera_path = write_camera(out, model_camera, close_matrix, focus)
     close = stage_wrapper(out, "close-regional.usda", [camera_path, consumer / RENDER], CLOSE)
     neutral_lights = neutral(out, placement)
@@ -523,6 +646,10 @@ def main():
     for label, path in (("close", close), ("neutral", neutral_path), ("optional_orbit", orbit_path)):
         stage = open_masked(path, FLEET, CAMERAS, "/Render", "/World/Sky", "/World/DestroyerW3DiagnosticLights")
         setting = UsdRender.Settings.Get(stage, SETTINGS)
+        if label == "optional_orbit":
+            if stage.GetPrimAtPath("/Render").IsActive() or setting:
+                raise RuntimeError("Orbit witness has live render settings")
+            setting = UsdRender.Settings.Get(orbit, SETTINGS)
         active = str(setting.GetCameraRel().GetTargets()[0])
         _, matrix, opt = optics(stage, active, F1, tuple(setting.GetResolutionAttr().Get()), setting)
         actual = mesh_rows(stage, ASSET, F1)
@@ -578,7 +705,7 @@ def main():
         "action_route": {"life_layer": str(action), "hero_trooper_only": True,
                          "route_points": str(route), "contact_corrected_trajectory": str(contact_route),
                          "destroyer_route_composed_on_host": False},
-        "private_render_products": product_names,
+        "private_render_products": product_names, "orbit_probe_render_disabled": True,
         "materials": {"assignments_equal_W001": actual_bind, "shader_attributes_equal_W001": len(actual_graph),
                       "hull_panel_graph": {k: v for k, v in actual_graph.items() if any(m in k for m in MATERIALS)},
                       "image_dependencies": fingerprints(files)},
