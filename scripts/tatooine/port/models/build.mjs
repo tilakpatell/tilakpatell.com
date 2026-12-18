@@ -42,6 +42,7 @@ const OUT = join(SHARED, 'web', 'models', VERSION)
 const ONLY = args.only ? new RegExp(args.only) : null
 const JOBS = Number(args.jobs ?? 6)
 const BLOCK = 128
+const SKIP = /^mos_eisley\/people\//
 
 export const safe = (key) => key.replace(/[^A-Za-z0-9_.-]+/g, '__')
 const sha = (s) => createHash('sha1').update(s).digest('hex').slice(0, 16)
@@ -132,31 +133,59 @@ const CUTS = [1, 0.25, 0.06, 0.015, 0.004]
 const FLAT_FROM = 2
 const MIN_TRIS = 24
 
+/** The mesh's vertices welded by position alone: `map` from a vertex to its welded one, and their positions. */
+export function shadowOf(pos) {
+  const n = pos.length / 3
+  const seen = new Map()
+  const map = new Uint32Array(n)
+  const keep = []
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}`
+    let j = seen.get(k)
+    if (j === undefined) {
+      j = keep.length
+      seen.set(k, j)
+      keep.push(i)
+    }
+    map[i] = j
+  }
+  const out = new Float32Array(keep.length * 3)
+  keep.forEach((i, j) => out.set(pos.subarray(i * 3, i * 3 + 3), j * 3))
+  return { pos: out, map }
+}
+
 /** Index buffers of each cut for each group, and each cut's error in metres. */
 function cutsOf(geo, groups) {
   const scale = MeshoptSimplifier.getScale(geo.pos, 3)
   const total = groups.reduce((s, g) => s + g.count / 3, 0)
   const out = [{ parts: groups.map((g) => geo.idx.subarray(g.start, g.start + g.count)), error: 0, tris: total }]
+  // the flat cuts carry no uv or normal, so they simplify on the mesh welded by position alone: a scan's
+  // face-varying uv leaves every triangle its own island, which edge collapse cannot touch
+  const shadow = shadowOf(geo.pos)
   for (let ci = 1; ci < CUTS.length; ci++) {
     const prev = out.at(-1)
     if (prev.tris <= MIN_TRIS * 2) break
     const parts = []
     let err = prev.error
-    for (const src of prev.parts) {
+    const flat = ci >= FLAT_FROM
+    const pos = flat ? shadow.pos : geo.pos
+    const from = flat && !prev.flat ? prev.parts.map((p) => p.map((v) => shadow.map[v])) : prev.parts
+    for (const src of from) {
       const target = Math.max(0, Math.floor((src.length * (CUTS[ci] / CUTS[ci - 1])) / 3) * 3)
       if (src.length === 0 || target < 3) {
         parts.push(new Uint32Array(0))
         continue
       }
-      let [ix, e] = MeshoptSimplifier.simplify(src, geo.pos, 3, target, 1, ci >= FLAT_FROM ? ['Prune'] : [])
-      if (ix.length > target * 1.5) [ix, e] = MeshoptSimplifier.simplifySloppy(src, geo.pos, 3, null, target, 1)
+      let [ix, e] = MeshoptSimplifier.simplify(src, pos, 3, target, 1, flat ? ['Prune'] : [])
+      if (ix.length > target * 1.5) [ix, e] = MeshoptSimplifier.simplifySloppy(src, pos, 3, null, target, 1)
       parts.push(ix)
       err = Math.max(err, e * scale)
     }
     const tris = parts.reduce((s, p) => s + p.length / 3, 0)
     if (tris > 0.7 * prev.tris || tris < MIN_TRIS) break
-    out.push({ parts, error: err, tris })
+    out.push({ parts, error: err, tris, flat })
   }
+  out.shadow = shadow
   return out
 }
 
@@ -335,8 +364,8 @@ async function writeCut(file, geo, parts, materials, cap, { color, tone } = {}) 
 
 // a far cut: every group in one primitive, each group's mean colour per vertex, one plain material
 const FAR = { name: 'far', kind: 'far', baseColorFactor: [1, 1, 1, 1], roughnessFactor: 0.92, metallicFactor: 0 }
-async function writeFlat(file, geo, parts, materials, groupMaterial) {
-  const n = geo.pos.length / 3
+async function writeFlat(file, pos, parts, materials, groupMaterial) {
+  const n = pos.length / 3
   const color = new Float32Array(n * 3).fill(0.4)
   for (const [gi, p] of parts.entries()) {
     const mc = await meanColour(materials[groupMaterial[gi]])
@@ -345,7 +374,7 @@ async function writeFlat(file, geo, parts, materials, groupMaterial) {
   const all = new Uint32Array(parts.reduce((s, p) => s + p.length, 0))
   let o = 0
   for (const p of parts) { all.set(p, o); o += p.length }
-  await writeCut(file, { ...geo, groupMaterial: [0] }, [all], [FAR], 0, { color })
+  await writeCut(file, { pos, nrm: vertexNormals(pos, all), uv: null, groupMaterial: [0] }, [all], [FAR], 0, { color })
 }
 
 function groupMaterials(meta) {
@@ -375,7 +404,7 @@ async function buildModel(key, row) {
   const dir = join(OUT, 'm', safe(key))
   const cap = capOf(key, row)
   for (const [i, c] of cuts.entries()) {
-    if (i >= FLAT_FROM) await writeFlat(join(dir, `lod${i}.gltf`), welded, c.parts, g.meta.materials, welded.groupMaterial)
+    if (c.flat) await writeFlat(join(dir, `lod${i}.gltf`), cuts.shadow.pos, c.parts, g.meta.materials, welded.groupMaterial)
     else await writeCut(join(dir, `lod${i}.gltf`), welded, c.parts, g.meta.materials, cap, { tone: g.meta.tone })
   }
   const [lo, hi] = bounds(welded.pos)
@@ -473,7 +502,7 @@ async function buildBatches(models) {
     const key = `batch/houses/${k}`
     const dir = join(OUT, 'm', safe(key))
     for (const [i, c] of cuts.entries()) {
-      if (i >= FLAT_FROM) await writeFlat(join(dir, `lod${i}.gltf`), geo, c.parts, materials, geo.groupMaterial)
+      if (c.flat) await writeFlat(join(dir, `lod${i}.gltf`), cuts.shadow.pos, c.parts, materials, geo.groupMaterial)
       else await writeCut(join(dir, `lod${i}.gltf`), geo, c.parts, materials, 4096)
     }
     const [lo, hi] = bounds(geo.pos)
@@ -554,7 +583,9 @@ async function main() {
   index.stride = STRIDE
   index.frame = 'stage frame: x east, y up, z = -north, metres'
   index.sources = src.sources
-  const all = Object.entries(src.models).filter(([k]) => !ONLY || ONLY.test(k))
+  // the town placement's grey scale figures give way to the walking person (people.js)
+  for (const k of Object.keys(index.models)) if (SKIP.test(k)) delete index.models[k]
+  const all = Object.entries(src.models).filter(([k]) => !SKIP.test(k) && (!ONLY || ONLY.test(k)))
   const instanced = all.filter(([k, r]) => !isBatched(k, r))
   const batched = all.filter(([k, r]) => isBatched(k, r))
   let done = 0
