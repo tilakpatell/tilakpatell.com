@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseIssue, request, summarise } from './runner.mjs';
+import { parseIssue, request, summarise, voicesStore } from './runner.mjs';
 
 describe('the voices runner, jobs from GitHub issues', () => {
   it('reads who to make and the lines asked for ahead', () => {
@@ -16,5 +19,21 @@ describe('the voices runner, jobs from GitHub issues', () => {
     const log = 'erin: no reference yet: python scripts/voices/grab.py --only erin\nrick: qwen, reference rick.wav\nDone: 12 lines, 1 doubtful (cache/takes/report.md).';
     expect(summarise(log, [{ who: 'erin', text: 'x' }])).toEqual({ made: 12, doubtful: 1, noVoice: ['erin'] });
     expect(summarise('Done: 3 lines, 0 doubtful (x)')).toEqual({ made: 3, doubtful: 0, noVoice: [] });
+  });
+  it("falls back to the main checkout's scripts/voices/ when AppData has no refs yet", () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'voices-store-'));
+    try {
+      const base = join(tmp, 'local');
+      const repo = join(tmp, 'repo');
+      mkdirSync(join(base, 'voices'), { recursive: true });
+      mkdirSync(join(repo, 'scripts', 'voices', 'refs'), { recursive: true });
+      writeFileSync(join(repo, 'scripts', 'voices', 'refs', 'rick.wav'), 'wav');
+      expect(voicesStore({ base, repo })).toBe(join(repo, 'scripts', 'voices'));
+      mkdirSync(join(base, 'voices', 'refs'), { recursive: true });
+      writeFileSync(join(base, 'voices', 'refs', 'rick.wav'), 'wav');
+      expect(voicesStore({ base, repo })).toBe(join(base, 'voices'));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

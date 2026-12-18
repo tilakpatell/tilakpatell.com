@@ -28,17 +28,36 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from '../desktop/jobs.mjs';
-import { LOCAL, deps, fresh, git, localDir, normaliseForm, pullRequest, push, sh, slug, tee, workspace } from '../desktop/lib.mjs';
+import { LOCAL, deps, fresh, git, localDir, mainRepo, normaliseForm, pullRequest, push, sh, slug, tee, workspace } from '../desktop/lib.mjs';
 
 export const LABEL = 'voices';
 export const RUNNING = 'voices:running';
 export const FAILED = 'voices:failed';
 // the Python with the TTS engines (scripts/voices/README.md's venv)
 export const PYTHON = process.env.VOICES_PYTHON ?? join(homedir(), '.venvs', 'voices', 'Scripts', 'python.exe');
-// the references (not committed) and the takes cache, outside any checkout:
-// %LOCALAPPDATA%\voices, or the Claude app's boxed copy of it (localDir probes refs/rick.wav
-// so an empty real AppData\Local\voices folder never shadows a populated boxed copy)
-const VOICES = localDir('voices', LOCAL, join('refs', 'rick.wav'));
+
+// Where the references and takes cache live: %LOCALAPPDATA%\voices (or the
+// Claude app's boxed copy via localDir), or the main checkout's scripts/voices/
+// where common.py writes them when run by hand.
+export function voicesStore({ base = LOCAL, repo } = {}) {
+  const probe = join('refs', 'rick.wav');
+  const local = localDir('voices', base, probe);
+  if (existsSync(join(local, probe))) return local;
+  let main = repo ?? null;
+  if (main === null) {
+    try {
+      main = mainRepo();
+    } catch {
+      main = null;
+    }
+  }
+  for (const dir of main ? [join(main, 'scripts', 'voices'), join(`${main}-voices`, 'scripts', 'voices')] : []) {
+    if (existsSync(join(dir, probe))) return dir;
+  }
+  return local;
+}
+
+const VOICES = voicesStore();
 export const STORE = { refs: process.env.VOICES_REFS ?? join(VOICES, 'refs'), cache: process.env.VOICES_CACHE ?? join(VOICES, 'cache') };
 
 const csv = (v) =>
