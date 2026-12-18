@@ -47,8 +47,8 @@ neighbours share them: a tile on its own costs nine windows, a block of tiles ab
 The chart. Near the heartland (within FAR_M of lat 33.6, lon 8.0) a tile is a square of the land's own chart, the
 lattice anchored at land/region v002's south-west corner, the tile's corner on the lattice; farther, a chart about the
 tile's own centre (meta.json "chart" says which; such tiles meet their neighbours only when made in one chart, with
---chart-lat, --chart-lon, --x0, --z0). Lanes are imported from their own folders (TAT_WEAR_DIR, TAT_PHYSICS_DIR,
-TAT_PLACEMENT_DIR override them), never copied.
+--chart-lat, --chart-lon, --x0, --z0). Wear and physics may use TAT_WEAR_DIR and TAT_PHYSICS_DIR.
+Placement resolves from this source tree and verifies its locked inputs before use.
 """
 import argparse
 import hashlib
@@ -56,10 +56,13 @@ import importlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -73,7 +76,11 @@ TREES = Path("C:/Users/tilak/src/tilakpatell.com/.claude/worktrees")
 LANES = dict(
     wear=Path(os.environ.get("TAT_WEAR_DIR", TREES / "tatooine-weathering/scripts/houdini/world/weathering")),
     physics=Path(os.environ.get("TAT_PHYSICS_DIR", TREES / "tatooine-physics/scripts/houdini/world/physics")),
-    placement=Path(os.environ.get("TAT_PLACEMENT_DIR", TREES / "tatooine-placement-fee6e0/scripts/houdini/world/placement")),
+)
+PLACEMENT = HERE.parent / "placement"
+PLACEMENT_LOCK_SHA256 = (
+    "ed1c741d0bc2ab7e33f304c5ccc5f5bc037e20748d4a69f392bf3099fd61e897",
+    "abbc620aa571c3b73dd1bdedd68b029dfbe7e0bb637fa4166cb6385c7b8cfd8e",
 )
 HOUDINI = Path(os.environ.get("TAT_HOUDINI", "C:/Program Files/Side Effects Software/Houdini 22.0.508"))
 SURFACES = MASTER / "surfaces" / "binding_mouth-v3.usd"
@@ -100,6 +107,56 @@ def log(*a):
 
 
 # ------------------------------------------------------------------------------------------- lanes
+def locked_placement_bytes(path, allowed):
+    if path.resolve() != path:
+        raise RuntimeError(f"placement source path differs from its pinned path: {path}")
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise RuntimeError(f"cannot read pinned placement source: {path}") from exc
+    digest = hashlib.sha256(data).hexdigest()
+    if digest not in allowed:
+        raise RuntimeError(f"placement source hash mismatch: {path} ({digest})")
+    return data
+
+
+def placement_source(snapshot=None):
+    lock = PLACEMENT / "source_lock.py"
+    data = locked_placement_bytes(lock, PLACEMENT_LOCK_SHA256)
+    context = {"__file__": str(lock), "__name__": "_placement_source_lock"}
+    exec(compile(data, str(lock), "exec"), context)
+    source = context["verify_source"]()
+    source["lockSha256"] = hashlib.sha256(data).hexdigest()
+    if snapshot is not None:
+        for name, digest in source["checkoutFiles"].items():
+            content = locked_placement_bytes(PLACEMENT.parent / name, (digest,))
+            target = snapshot / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        (snapshot / "placement" / lock.name).write_bytes(data)
+    return source
+
+
+@contextmanager
+def fresh_placement_layer(snapshot):
+    """Use only fresh local imports from the verified source snapshot."""
+    folder = snapshot / "placement"
+    names = {path.stem for path in folder.glob("*.py")}
+    saved = {name: sys.modules.pop(name) for name in names & sys.modules.keys()}
+    old_path = sys.path[:]
+    sys.path.insert(0, str(folder))
+    try:
+        layer = importlib.import_module("tile_layer")
+        for name in names & sys.modules.keys():
+            if Path(sys.modules[name].__file__).resolve() != folder / f"{name}.py":
+                raise RuntimeError(f"placement import resolved outside verified snapshot: {name}")
+        yield layer
+    finally:
+        sys.path[:] = old_path
+        for name in names:
+            sys.modules.pop(name, None)
+        sys.modules.update(saved)
+
 def lane(folder, name):
     """Import module `name` from another lane's folder without letting its module names (causes, tile, ...) and
     ours shadow each other: the lane's own modules are loaded fresh and kept under private names."""
@@ -555,23 +612,27 @@ def anchors_of(meta, opts):
 def step_placement(folder, opts, recipe):
     meta = read_meta(folder)
     x0, z0, cell, n = frame_of(meta)
-    tl = lane(LANES["placement"], "tile_layer")
     H = load(folder, "height")[::-1]                                     # the placement lane's arrays are south first
-    masks = {k: v[::-1] for k in tl.RR.LAND_MASKS if (v := load(folder, k)) is not None}
     A = anchors_of(meta, opts)
-    rocks, plants, pm = tl.layer(H, masks, x0, z0, cell, anchors=A)
+    with TemporaryDirectory(prefix="tile-placement-source-") as scratch:
+        snapshot = Path(scratch)
+        source = placement_source(snapshot)
+        with fresh_placement_layer(snapshot) as layer:
+            masks = {k: v[::-1] for k in layer.RR.LAND_MASKS if (v := load(folder, k)) is not None}
+            rocks, plants, pm = layer.layer(H, masks, x0, z0, cell, anchors=A)
+            protos_dir = layer.PROTOS
     out = Path(folder) / "placement"
     out.mkdir(exist_ok=True)
     np.savez(out / "rocks.npz", **rocks)
     np.savez(out / "plants.npz", **plants)
-    pm.update(tile=str(Path(folder).resolve()), protos=tl.PROTOS)                  # tile_layer.py main's own tile.json
+    pm.update(tile=str(Path(folder).resolve()), protos=protos_dir)                  # tile_layer.py main's own tile.json
     (out / "tile.json").write_text(json.dumps(pm, indent=1, default=float), encoding="utf-8")
-    info = dict(lane=str(LANES["placement"] / "tile_layer.py") + " layer", rocks=pm["rocks"], plants=pm["plants"], seed=pm["seed"],
+    info = dict(sourceSha256=source["sha256"], lane=str(PLACEMENT / "tile_layer.py") + " layer", rocks=pm["rocks"], plants=pm["plants"], seed=pm["seed"],
                 anchors=len(A), anchorEveryM=None if opts.get("anchors") else float(opts.get("anchor_every") or ANCHOR_EVERY),
-                folder="placement", files=["placement/rocks.npz", "placement/plants.npz", "placement/tile.json"], protos=tl.PROTOS)
+                folder="placement", files=["placement/rocks.npz", "placement/plants.npz", "placement/tile.json"], protos=protos_dir)
     if rocks["x"].size:
         info["rockD"] = dict(min=round(float(rocks["D"].min()), 3), p50=round(float(np.median(rocks["D"])), 3), max=round(float(rocks["D"].max()), 3))
-        protos = json.load(open(os.path.join(tl.PROTOS, "protos.json")))["protos"]
+        protos = json.load(open(os.path.join(protos_dir, "protos.json")))["protos"]
         pr = np.asarray(rocks["proto"]).astype(int)
         info["rocksByProto"] = {p["name"]: int((pr == j).sum()) for j, p in enumerate(protos) if (pr == j).any()}
     note(folder, "placement", info)
@@ -597,21 +658,124 @@ def run_pxr(script, *args):
     return r.stdout
 
 
-def step_usd(folder, opts, recipe):
-    folder = Path(folder)
-    pl = folder / "placement.usd"
-    if pl.exists():
-        pl.unlink()
-    t = time.time()
-    counts = json.loads(run_pxr(LANES["placement"] / "tile_usd.py", folder / "placement", pl).strip().splitlines()[-1])
-    tp = round(time.time() - t, 1)
-    info = json.loads(run_pxr(HERE / "tile_usd.py", "build", folder, "--surfaces", SURFACES).strip().splitlines()[-1])
-    info["placementLane"] = str(LANES["placement"] / "tile_usd.py")
-    info["placementCounts"] = counts
-    info["placementSeconds"] = tp
-    note(folder, "usd", info)
-    return info
+# The child checks the exact snapshot and selected receipt before importing any writer code.
+PLACEMENT_USD_CHILD = """
+import hashlib
+import json
+import runpy
+import sys
+from pathlib import Path
 
+script = Path(sys.argv[1])
+expected = json.loads(sys.argv[2])
+lock = script.with_name("source_lock.py")
+if lock.resolve() != lock:
+    raise RuntimeError(f"placement source lock path differs from its pinned path: {lock}")
+data = lock.read_bytes()
+lock_digest = hashlib.sha256(data).hexdigest()
+if lock_digest != expected["lockSha256"]:
+    raise RuntimeError(f"placement source lock hash mismatch: {lock}")
+context = {"__file__": str(lock), "__name__": "_placement_source_lock"}
+exec(compile(data, str(lock), "exec"), context)
+if dict(context["verify_source"](), lockSha256=lock_digest) != expected:
+    raise RuntimeError("placement child source differs from the selected receipt")
+sys.path.insert(0, str(script.parent))
+sys.pycache_prefix = str(script.parent.parent / "empty-pycache")
+writer = runpy.run_path(str(script), run_name="_verified_placement_writer")
+for name in ("region_usd", "usdlib"):
+    if Path(sys.modules[name].__file__).resolve() != script.with_name(f"{name}.py"):
+        raise RuntimeError(f"placement writer import resolved outside verified snapshot: {name}")
+writer["main"](*sys.argv[3:])
+"""
+
+
+def run_placement_usd(snapshot, source, layer, out):
+    script = snapshot / "placement" / "tile_usd.py"
+    expected = json.dumps(source)
+    exe, env = pxr_python()
+    result = subprocess.run(
+        [exe, "-B", "-P", "-c", PLACEMENT_USD_CHILD, str(script), expected, str(layer), str(out)],
+        env=env, capture_output=True, text=True,
+    )
+    if result.returncode:
+        raise RuntimeError(f"placement tile_usd.py failed ({result.returncode}): {result.stderr.strip()}")
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+class TileUsdRollbackError(RuntimeError):
+    pass
+
+
+def publish_tile_usd(folder, staged, backup):
+    """Install a complete staged generation, restoring previous files on a failed replacement."""
+    names = ("placement.usd", "ground.usdc", "tile.usd", "meta.json")
+    for name in names:
+        candidate = staged / name
+        target = folder / name
+        if not candidate.is_file() or candidate.stat().st_size == 0:
+            raise RuntimeError(f"USD writer failed to stage {name}")
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise RuntimeError(f"cannot replace USD output: {target}")
+        if target.exists():
+            os.link(target, backup / name)
+
+    installed = []
+    try:
+        for name in names:
+            os.replace(staged / name, folder / name)
+            installed.append(name)
+    except BaseException as exc:
+        failures = []
+        for name in reversed(installed):
+            try:
+                previous = backup / name
+                if previous.exists():
+                    os.replace(previous, folder / name)
+                else:
+                    (folder / name).unlink()
+            except OSError as rollback:
+                failures.append(str(rollback))
+        if failures:
+            raise TileUsdRollbackError(f"USD rollback incomplete; prior files retained in {backup}: {failures}") from exc
+        raise
+
+
+def step_usd(folder, opts, recipe):
+    folder = Path(folder).resolve()
+    with TemporaryDirectory(prefix="tile-placement-source-") as scratch:
+        snapshot = Path(scratch)
+        source = placement_source(snapshot)
+        lock = folder.with_name(f".{folder.name}.usd-lock")
+        lock.mkdir()
+        preserve_backup = False
+        try:
+            staged = lock / "candidate" / folder.name
+            staged.mkdir(parents=True)
+            backup = lock / "previous"
+            backup.mkdir()
+            shutil.copy2(folder / "meta.json", staged / "meta.json")
+            placement_info = read_meta(staged).get("layers", {}).get("placement", {})
+            if placement_info.get("sourceSha256") != source["sha256"]:
+                raise RuntimeError("placement arrays must be rebuilt with the selected source before USD publication")
+            shutil.copytree(folder / "placement", staged / "placement")
+            for raster in folder.glob("*.npy"):
+                shutil.copy2(raster, staged / raster.name)
+            t = time.time()
+            counts = run_placement_usd(snapshot, source, staged / "placement", staged / "placement.usd")
+            tp = round(time.time() - t, 1)
+            info = json.loads(run_pxr(HERE / "tile_usd.py", "build", staged, "--surfaces", SURFACES).strip().splitlines()[-1])
+            info.update(placementLane=str(PLACEMENT / "tile_usd.py"), sourceSha256=source["sha256"],
+                        placementCounts=counts, placementSeconds=tp)
+            note(staged, "usd", info)
+            try:
+                publish_tile_usd(folder, staged, backup)
+            except TileUsdRollbackError:
+                preserve_backup = True
+                raise
+            return info
+        finally:
+            if not preserve_backup:
+                shutil.rmtree(lock)
 
 # ------------------------------------------------------------------------------------------- the check
 COVER = ["rock", "talus", "gravel", "pavement", "sand", "silt", "deposit", "fresh", "salt"]
@@ -757,6 +921,8 @@ def preview(folder, width=1400):
 
 # ------------------------------------------------------------------------------------------- the tool
 def make(folder, opts, steps=STEPS):
+    if "placement" in steps or "usd" in steps:
+        placement_source()
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     recipe = landform.load_recipe(opts.get("recipe"))
