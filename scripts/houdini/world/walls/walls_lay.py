@@ -190,10 +190,12 @@ def land_sampler(land, tile=None):
         def hall(e, nn):
             e, nn = np.asarray(e, float), np.asarray(nn, float)
             out = np.zeros(e.shape)
-            for t, f in fs:
-                m = (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
+            done = np.zeros(e.shape, bool)
+            for t, f in fs:   # fine tiles come first in heights.json: the first tile that holds a point wins
+                m = ~done & (e >= t['x0']) & (e <= t['x0'] + t['size']) & (nn >= t['z0']) & (nn <= t['z0'] + t['size'])
                 if m.any():
                     out[m] = f(e[m], nn[m])
+                    done |= m
             return out
         return hall
     return land_sampler_one(land, tile)
@@ -473,8 +475,9 @@ def main(argv=None):
     cams = {k: tuple(stage['shots'][k]['eye'][:2]) for k in r.get('cameras', [])}
     if r.get('seedsFrom') == 'places':
         # a region: seeds nearest the named places first (planet/places.json, region metres)
+        ts = json.load(open(os.path.join(land, 'heights.json')))['tiles']
         for q in json.load(open(os.path.join(a.master, 'planet', 'places.json')))['places']:
-            if 'regionX' in q and abs(q['regionX']) < 12288 and abs(q['regionZ']) < 12288:
+            if 'regionX' in q and any(t['x0'] <= q['regionX'] <= t['x0'] + t['size'] and t['z0'] <= q['regionZ'] <= t['z0'] + t['size'] for t in ts):
                 cams[q['id']] = (q['regionX'], q['regionZ'])
 
     pieces = load_kit(a.master)
@@ -492,8 +495,12 @@ def main(argv=None):
             W, window = dict(C=np.zeros((0, 3)), N=np.zeros((0, 3)), A=np.zeros(0), B=np.zeros(0)), None
         skips = [window] + r['heightfield'].get('skip', [])
         if tile == 'all':
-            parts = [field_samples(land, 'tile', r['steepDeg'], skips, t['name'])
-                     for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']]
+            parts, held = [], []
+            for t in json.load(open(os.path.join(land, 'heights.json')))['tiles']:
+                # the first tile that holds a point wins, so each tile leaves out the ones before it
+                parts.append(field_samples(land, 'tile', r['steepDeg'], skips + held, t['name']))
+                held.append([t['x0'], t['z0'], t['x0'] + t['size'], t['z0'] + t['size']])
+                log(f'{t["name"]}: {len(parts[-1]["A"])} steep samples')
             F = {k: np.concatenate([p[k] for p in parts]) for k in ('C', 'N', 'A', 'B')}
         else:
             F = field_samples(land, r['heightfield']['box'], r['steepDeg'], skips, tile)

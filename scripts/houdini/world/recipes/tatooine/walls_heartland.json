@@ -1,9 +1,9 @@
 {
   "world": "tatooine",
-  "note": "The heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md): every cliff of tat-land's heartland land dressed with the long cliff scans (FINISH.md, tat-walls). Same tool as the canyon mouth (walls_lay.py), other numbers. Ours unless a source is named.",
-  "land": "land/heartland",
+  "note": "The heartland (regionX -42..+14 km, regionZ -23..+52 km, FINISH.md): every cliff of land/region v002 (the heartland, with its 13 1 m place windows) dressed with the long cliff scans (FINISH.md, tat-walls). Same tool as the canyon mouth (walls_lay.py), other numbers. Ours unless a source is named.",
+  "land": "land/region",
   "tile": "all",
-  "out": "walls/heartland",
+  "out": "walls/region",
   "steepDeg": 50,
   "voxelM": 1.0,
   "heightfield": {
