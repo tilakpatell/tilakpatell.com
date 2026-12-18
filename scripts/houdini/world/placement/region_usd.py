@@ -51,6 +51,16 @@ def hero_file(name):
     return f if os.path.exists(f) else None
 
 
+def land_pit():
+    "The Lars pit the land cut from placement/sites/homestead_pit.json (land/region/<current>/meta.json pits), or None."
+    try:
+        v = json.load(open(os.path.join(ROOT, 'land/region/current.json')))['version']
+        pits = json.load(open(os.path.join(ROOT, 'land/region', v, 'meta.json'))).get('pits') or []
+    except (OSError, KeyError, ValueError):
+        return None
+    return next((p for p in pits if p.get('site') == 'homestead_pit.json'), None)
+
+
 def write_courtyard(st, base, h):
     """The Lars pit courtyard (town/hero courtyard, 22 m across, floor 7 m under its origin) sunk behind the entrance dome
     (models/homestead), the origin at the rim's ground; records the cut the land must make in sites/homestead_pit.json."""
@@ -71,8 +81,11 @@ def write_courtyard(st, base, h):
                 if best is None or score < best[0]:
                     best = (score, x, z)
         _, cx, cz = best
+        cut = land_pit()
+        if cut:                                                  # the land has cut the pit: the courtyard goes in its cut
+            cx, cz = cut['x'], cut['z']
         ring = G.h(cx + COURTYARD_RIM_R * np.sin(a), cz + COURTYARD_RIM_R * np.cos(a))
-        y = float(np.median(ring))
+        y = float(cut['lipM']) if cut else float(np.median(ring))
         c = UsdGeom.Xform.Define(st, f'{base}/courtyard')
         U.proto_ref(st, f'{base}/courtyard/model', court)
         c.AddTranslateOp().Set(Gf.Vec3d(cx, y + COURTYARD_LIFT_M, -cz))
@@ -157,7 +170,7 @@ def write_scatter(st, base, B, R):
         G = Ground(['land/region'], standin=False)
         sel = (R['D'] >= 0.8) & (R['D'] < 3.0)
         x, z = R['x'][sel], R['z'][sel]
-        sl = np.array([float(G.slope_deg(a, b)) for a, b in zip(x, z)])
+        sl = G.slope_deg(x, z)
         ok = sl >= TALUS_MIN_SLOPE
         x, z, ix = x[ok], z[ok], np.nonzero(sel)[0][ok]
         cell = np.floor(x / TALUS_CELL_M).astype(np.int64) * 100003 + np.floor(z / TALUS_CELL_M).astype(np.int64)
@@ -178,7 +191,7 @@ def write_scatter(st, base, B, R):
         from ground import Ground
         G = Ground(['land/region'], standin=False)
         sel = np.nonzero((R['D'] >= 1.0) & (R['D'] < 3.0))[0]
-        sl = np.array([float(G.slope_deg(R['x'][i], R['z'][i])) for i in sel])
+        sl = G.slope_deg(R['x'][sel], R['z'][sel])
         sel = sel[(sl >= HONEY_SLOPE[0]) & (sl <= HONEY_SLOPE[1])]
         cell = np.floor(R['x'][sel] / HONEY_CELL_M).astype(np.int64) * 100003 + np.floor(R['z'][sel] / HONEY_CELL_M).astype(np.int64)
         _, first = np.unique(cell, return_index=True)

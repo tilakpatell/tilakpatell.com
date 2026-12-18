@@ -53,10 +53,35 @@ class Ground:
 
     def h(self, X, Z):
         """Height at the points (arrays or scalars), the strongest tile that holds each."""
+        return self._sample(X, Z, None)
+
+    def has(self, name):
+        "True when every land tile carries the mask `name` beside its heights."
+        return bool(self.tiles) and all(os.path.exists(os.path.join(os.path.dirname(t['file']), name + '.npy'))
+                                        for t, a, c in self.tiles if t['land'] != 'stage/standin')
+
+    def mask(self, name, X, Z):
+        """The land's own mask `name` (rock, sand, ...) at the points, from the tile that gives the height."""
+        return self._sample(X, Z, name)
+
+    def _array(self, t, a, name):
+        if name is None:
+            return a
+        cache = self.__dict__.setdefault('_masks', {})
+        key = (t['file'], name)
+        if key not in cache:
+            p = os.path.join(os.path.dirname(t['file']), name + '.npy')
+            cache[key] = np.load(p, mmap_mode='r') if os.path.exists(p) else None
+        return cache[key]
+
+    def _sample(self, X, Z, name):
         X = np.asarray(X, float)
         Z = np.asarray(Z, float)
         out = np.full(X.shape, np.nan)
-        for t, a, cell in self.tiles:
+        for t, a0, cell in self.tiles:
+            a = self._array(t, a0, name)
+            if a is None:
+                continue
             m = np.isnan(out) & (X >= t['x0']) & (X <= t['x0'] + t['size']) & (Z >= t['z0']) & (Z <= t['z0'] + t['size'])
             if not m.any():
                 continue

@@ -41,7 +41,9 @@ def write(j, out):
         p = f'{base}/{key}'
         protos, idx, sc = [], [], []
         if L[0]['model']:
-            U.proto_ref(st, p + '/proto', L[0]['model'])     # the bucket models' origin is the ground: no shift
+            pr = U.proto_ref(st, p + '/proto', L[0]['model'])     # the bucket models' origin is the ground: no shift
+            if L[0].get('pivot'):                                 # the palace: its keep's foot to the point
+                pr.AddTranslateOp().Set(Gf.Vec3d(*[-v for v in L[0]['pivot']]))
             sc = np.ones((len(L), 3))
             standin = 0.0
         else:

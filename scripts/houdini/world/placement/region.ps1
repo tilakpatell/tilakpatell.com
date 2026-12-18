@@ -1,4 +1,4 @@
-﻿# The placement of the whole region (not the canyon mouth, which mouth.ps1 lays): Mos Eisley, the homestead and its
+# The placement of the whole region (not the canyon mouth, which mouth.ps1 lays): Mos Eisley, the homestead and its
 # vaporators, the palace and pit records, and rocks and plants everywhere. Heights come from ground.py: land/region and
 # land/mouth-v3 where they exist, the stand-in region elsewhere. Run it again when land/region is published:
 #
@@ -25,6 +25,7 @@ function Step($exe, [string[]]$a) {
 Step $Python @('-u', "$t\town.py", "$w\town")
 Step $Hython @("$t\town_usd.py", "$w\town", "$Out\mos_eisley.usd")
 Step $Python @('-u', "$t\sites_region.py", "$w\sites")
+Step $Python @('-u', "$t\heartland.py", "$w\heartland")
 $rk = @('-u', "$t\rocks_region.py", $Protos, "$w\rocks"); if ($Land) { $rk += @('--land', $Land) } elseif ($Lands) { $rk += @('--lands') + $Lands }
 Step $Python $rk
 Step $Hython @("$t\region_usd.py", $Protos, "$w\rocks", "$w\sites", $Out)
@@ -32,6 +33,5 @@ foreach ($f in 'mos_eisley', 'homestead', 'region') { Step $Hython @("$t\check.p
 
 # the film places of the heartland (Mos Espa, Anchorhead, Tosche Station, the palace, the pit, the krayt skeleton, the
 # escape pod, the Tusken camp): placed only where a land tile holds the centre; the rest get placement\sites\<id>.json
-Step $Python @('-u', "$t\heartland.py", "$w\heartland")
 Step $Hython @("$t\heartland_usd.py", "$w\heartland", $Out)
 
