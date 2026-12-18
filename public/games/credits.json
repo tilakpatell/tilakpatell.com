@@ -9309,5 +9309,19 @@
     ],
     "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
     "as": "two sandstone buttes off Gazorpazorp's plain"
+  },
+  "cloth/nedo": {
+    "source": "https://github.com/zhojyu/nedo",
+    "id": "2026-12-08",
+    "name": "NeDO pretrained LearnedOptimizer weights (commit 7fdfb8c074c44d8257089f992e37cb431ed58933, checkpoints/2026-12-08.pt converted to fp16 NEDW): public/cloth/",
+    "authors": [
+      "Jingyu Zhou",
+      "Chenyang Zhou",
+      "Junjie Cao",
+      "Miles Macklin",
+      "Anka He Chen"
+    ],
+    "license": "Apache-2.0, https://www.apache.org/licenses/LICENSE-2.0",
+    "use": "Live neural cloth solver weights (public/cloth/nedo-2026-12-08.fp16.nedw); container format matches scottstts/NeDO-Web-Sim (Apache-2.0)."
   }
 }
