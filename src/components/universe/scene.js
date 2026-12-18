@@ -360,7 +360,10 @@ import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { HOLD_LINES, holdOff as holdStation } from './holdOff';
-import { bayOf } from '../../data/hulls';
+import { bayOf, hullOf, mapLength } from '../../data/hulls';
+import { cursorSteer } from '../../lib/flight/cursorAim';
+import { fromAngles, rotate as rotVec } from '../../lib/flight/orient';
+import { hullContains, hullHalfBeam } from './capitalRules';
 import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
@@ -1435,7 +1438,19 @@ export async function create(canvas, ctx) {
   // stopped it in open space and let it through the plating.
   const NO_HULLS = [];
   const heldNow = [];
-  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: glanceShip, quiet: GLANCE.quiet }); // (a glance off a hull, as off a world: handling.js)
+  const keepOuts = new Map();
+  const keepOutMeet = (s, normal, opts) => {
+    const m = glanceShip(s, normal, opts);
+    if (!opts.pressed && m.into < SHIP.crash * 0.35) return { ...m, into: 0, ship: { ...m.ship, speed: s.speed, x: m.ship.x + normal[0] * 0.08, y: m.ship.y + normal[1] * 0.08, z: m.ship.z + normal[2] * 0.08 } };
+    return m;
+  };
+  const flownLen = () => (state.kind && hullOf(state.kind) ? mapLength(state.kind) : SHIP.radius * 2 * Math.max(1, hullSize()));
+  const keepOutFor = () => {
+    const r = Math.round(Math.max(SHIP.radius, hullHalfBeam(state.kind, flownLen())) * 20) / 20;
+    let fn = keepOuts.get(r);
+    if (!fn) keepOuts.set(r, (fn = createKeepOut({ radius: r, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: keepOutMeet, quiet: GLANCE.quiet })));
+    return fn;
+  };
   const bigHulls = () => {
     heldNow.length = 0;
     const piece = pieces.shapes;
@@ -3109,9 +3124,14 @@ export async function create(canvas, ctx) {
   const pointOut = { turn: 0, climb: 0 };
   // (the throttle set, the flight settings' Set it: controls.js's setThrottle; let go of with the stick)
   const throttleSet = throttleMem();
+  let hoverAim = null;
+  const combatLive = () => Boolean(hunters?.active || pieces?.destroyerHere || capitalRoam?.count > 0 || (state.lockTarget && sideToYou(state.lockTarget) !== 'friend') || state.clock - (state.hitFromAt ?? -Infinity) < 8 || performance.now() - (state.lastShot ?? -Infinity) < 4000);
+  const combatCanAim = () => flying() && !onFoot() && !state.auto && !state.jump && !state.pending && !state.crash && state.view !== 'map' && !props.frozen && combatLive();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    hoverAim = null;
+    state.mouseFire = false;
     throttleOff(throttleSet);
   };
   const steering = (dt) => {
@@ -3128,8 +3148,13 @@ export async function create(canvas, ctx) {
       else if (!dockPress() && !belowPress()) thingPlay.press(state); // (E's order: a station's bay first, then below at its hatch)
     }
     const boost = (state.boostOn = boostHold.step(state.keys.boost || state.boostBtn || pad?.boost, hands.boost.toggle));
-    // (the hands on the stick, as every map has them: controls.js's steerInput; a power's hand on it, the death ray's heavy, the corkscrew's quick)
-    return steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    if (hoverAim?.active && combatCanAim() && !state.point && !state.stick && !pad && !input.turn && !input.climb && !input.roll) {
+      input.turn = hoverAim.turn;
+      input.climb = hoverAim.climb;
+      input.roll = hoverAim.roll;
+    }
+    return input;
   };
 
   // The crews' ship powers on G and X (powers.js, the galaxy's too: shipPowers.js
@@ -3241,12 +3266,13 @@ export async function create(canvas, ctx) {
     state.lastShot = now;
     traffic?.shock('shots', s); // (the everyday ships near hear it, and the timid turn away)
     state.lastInput = now;
-    const [fx, fz] = forward(s.heading);
-    const ahead = nose(s);
-    // from the ship's own guns (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const q3 = fromAngles(s.heading, s.pitch || 0, s.bank || 0);
+    const ahead = rotVec(q3, [0, 0, -1]);
+    const right = rotVec(q3, [1, 0, 0]);
+    // from the ship's own guns rotated through its full 3D orientation (no flat-XZ wingtip offset when banked)
     const mouth = muzzleOf(state.kind);
     const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
-    shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
+    shotAt.set(s.x + ahead[0] * mouth.ahead + right[0] * side, s.y + ahead[1] * mouth.ahead + right[1] * side, s.z + ahead[2] * mouth.ahead + right[2] * side);
     // through the point the mark is on, whichever mouth it leaves (targeting.js's convergeFrom); then bent onto the
     // lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
     const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist);
@@ -4372,6 +4398,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'interdicted', faction: e.faction });
       }
     } else if (e.type === 'laser') {
+      if (outsized() && e.from && state.ship && !hullContains(state.kind, flownLen(), state.ship, e.from, e.bomb ? 1.2 : 0.35)) return;
       const taken = struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you)
       if (e.by != null && taken > 0) spaceCast.hitYou(e.by); // (the cast notes who hit you: spaceCast.js)
     } else if (e.type === 'shot') emit(e); // (its cannon's sound: Comms.jsx)
@@ -5499,7 +5526,7 @@ export async function create(canvas, ctx) {
     // battle damage: the ship flies on what its systems have left (struck.js, lib/combat/flight/shipDamage.js)
     input.worn = struck.worn();
     if (!input.worn.boost) input.boost = false;
-    if (state.keys.fire || state.fireBtn || state.pad?.fire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
+    if (state.keys.fire || state.fireBtn || state.pad?.fire || state.mouseFire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
@@ -5522,7 +5549,7 @@ export async function create(canvas, ctx) {
       : portalShot.owns
       ? { ship: state.ship, events: [] } // (a great portal's haul has it: pull.js moves it, into the mouth, bumping nothing)
       : step(state.ship, drive, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js; flown on its own hull's numbers, hulls.js, a garage build on the map's)
-    const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
+    const steppedRaw = held.length ? keepOutFor()(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
@@ -7823,7 +7850,9 @@ export async function create(canvas, ctx) {
     heard();
     state.vel = 0;
     const asks = onFoot() && e.pointerType === 'mouse' && looker.mode === 'lock' && !looker.locked && !looker.refused;
-    state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks };
+    const combatFire = e.pointerType === 'mouse' && e.button === 0 && combatCanAim() && !pickSign(x, y) && !pickPhone(x, y) && !pick(x, y);
+    if (combatFire) state.mouseFire = true;
+    state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks, combatFire };
     ctx.invalidate();
   };
   // the pointer at rest: a hand where a drag turns the map; flying (in the seat or behind the ship), a fine cross,
@@ -7868,6 +7897,8 @@ export async function create(canvas, ctx) {
       return;
     }
     if (e.pointerType !== 'mouse') return;
+    hoverAim = combatCanAim() ? cursorSteer(x, y, size.w, size.h, { invert: controls().invert }) : null;
+    if (hoverAim?.active) ctx.invalidate();
     // from the pilot's seat, out toward an edge looks that way
     if (cab && state.view === 'cockpit') {
       const nx = clamp((x - (state.rect.x + state.rect.w / 2)) / (state.rect.w / 2), -1, 1);
@@ -7886,6 +7917,7 @@ export async function create(canvas, ctx) {
   const endDrag = () => {
     state.drag = null;
     state.stick = null;
+    state.mouseFire = false;
     if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
     canvas.style.cursor = restCursor();
@@ -7949,6 +7981,8 @@ export async function create(canvas, ctx) {
   };
   const onLeave = (e) => {
     if (e.pointerType !== 'mouse' || state.drag) return;
+    hoverAim = null;
+    state.mouseFire = false;
     cabLook.ty = cabLook.tp = 0;
     setHover(null);
     setSignHover(null);

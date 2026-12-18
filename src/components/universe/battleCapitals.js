@@ -20,7 +20,40 @@
 import { HULLS, SUBSYSTEMS, TURRETS } from './wars';
 import { ZONE } from './capitalRules';
 import { nearestOn } from '../../lib/combat/hulls';
-import { BATTLE, UP, copy, cross, dist2, dot, len, norm, set, v3, widthOf } from './battleKit';
+import { BATTLE, UP, copy, cross, dist2, dot, len, norm, set, turnToward, v3, widthOf } from './battleKit';
+
+// a turret's seated outboard hemisphere normal and hull side/deck flags
+const turretMount = (cap, l) => {
+  const [lx, ly] = l;
+  const side = Math.abs(lx) > 0.02 ? (lx < 0 ? -1 : 1) : 0;
+  const deck = ly < -0.02 ? -1 : 1;
+  const nl = side ? norm(v3(side, deck * 0.35, 0)) : norm(v3(0, deck, 0.15));
+  const normal = norm(v3(cap.right.x * nl.x + cap.up.x * nl.y + cap.fwd.x * nl.z, cap.right.y * nl.x + cap.up.y * nl.y + cap.fwd.y * nl.z, cap.right.z * nl.x + cap.up.z * nl.y + cap.fwd.z * nl.z));
+  const dir = norm(v3(normal.x * 0.5 + cap.fwd.x * 0.86, normal.y * 0.5 + cap.fwd.y * 0.86, normal.z * 0.5 + cap.fwd.z * 0.86));
+  return { side, deck, normal, dir };
+};
+
+// true when `dir` (unit vector) stays inside a turret's outboard arc and clear of its own hull/keel
+export const turretInArc = (cap, tu, dir, arcCos) => {
+  const T = BATTLE.turret;
+  if (dot(tu.normal, dir) < arcCos) return false;
+  if (tu.side === -1 && dot(cap.right, dir) > T.crossHull) return false;
+  if (tu.side === 1 && dot(cap.right, dir) < -T.crossHull) return false;
+  if (tu.deck === 1 && dot(cap.up, dir) < -T.crossDeck) return false;
+  if (tu.deck === -1 && dot(cap.up, dir) > T.crossDeck) return false;
+  return true;
+};
+
+// two-step projectile lead direction from `from` to moving target `(pos, vel)`
+const leadDir = (from, pos, vel, speed, out) => {
+  const d0 = Math.sqrt(dist2(from, pos));
+  const t0 = Math.min(2.5, d0 / speed);
+  const vx = vel?.x ?? 0, vy = vel?.y ?? 0, vz = vel?.z ?? 0;
+  set(out, pos.x + vx * t0 - from.x, pos.y + vy * t0 - from.y, pos.z + vz * t0 - from.z);
+  const t1 = Math.min(2.5, len(out) / speed);
+  set(out, pos.x + vx * t1 - from.x, pos.y + vy * t1 - from.y, pos.z + vz * t1 - from.z);
+  return norm(out);
+};
 
 // a point on a capital ship's hull, from its own frame (shares of its length) into the battle's
 export const place = (cap, l, o = v3()) => set(o, cap.pos.x + (cap.right.x * l[0] + cap.up.x * l[1] + cap.fwd.x * l[2]) * cap.size, cap.pos.y + (cap.right.y * l[0] + cap.up.y * l[1] + cap.fwd.y * l[2]) * cap.size, cap.pos.z + (cap.right.z * l[0] + cap.up.z * l[1] + cap.fwd.z * l[2]) * cap.size);
@@ -115,6 +148,7 @@ export function layCapitals(k, objectivesOn) {
         subs: [],
         spheres: [],
         turrets: [],
+        flankFlak: [0, 0, 0], // port, spine, starboard cooldown budgets
         props: [], // (what a plan lays by it, moved with it: battleStages.js)
       };
       cap.spheres = (HULLS[c.kind] ?? [[0, 0.1]]).map(([z, r]) => ({ c: place(cap, [0, 0, z]), r: r * c.size }));
@@ -122,7 +156,8 @@ export function layCapitals(k, objectivesOn) {
       // (`pos`, the same point as `at`: a battery's a target a fighter can strafe, battleTactics.js)
       cap.turrets = (TURRETS[c.kind] ?? []).map((l) => {
         const at = place(cap, l);
-        return { num: k.newId(), at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.5]), flak: between([0, 0.6]), hp: BATTLE.turretHp, alive: true, cap, battery: true };
+        const m = turretMount(cap, l);
+        return { num: k.newId(), at, pos: at, r: Math.max(0.35, 0.012 * c.size), turbo: between([0.5, 3.0]), flak: between([0.2, 0.9]), salvoTurbo: 0, salvoTurboWait: 0, salvoFlak: 0, salvoFlakWait: 0, turboAim: null, flakAim: null, hp: BATTLE.turretHp, alive: true, cap, battery: true, ...m };
       });
       if (i === objective) cap.subs = (SUBSYSTEMS[c.kind] ?? []).map((s, n) => ({ id: s.id, num: 3e6 + n, kind: s.kind, phase: s.phase, local: s.at, pos: place(cap, s.at), r: Math.max(0.6, s.r * c.size), hp: s.hp, hpMax: s.hp, dealt: 0, alive: true, cap }));
       b.capitals.push(cap);
@@ -152,58 +187,113 @@ export function placeCapitals(k, layout) {
 export const YOU_CAPITAL = Object.freeze({ size: 6 });
 const aimAt = v3();
 const tmp = v3();
+const leadTmp = v3();
+const spreadDir = (out, base, s, rand) => norm(set(out, base.x + (rand() - 0.5) * s, base.y + (rand() - 0.5) * s, base.z + (rand() - 0.5) * s));
+const nearTmp = v3();
 export function fireBatteries(k, cap, dt) {
   const { b, rand, between } = k;
   if (!cap.alive || cap.dying > 0 || cap.disabled > 0) return;
+  const T = BATTLE.turret;
   const enemy = 1 - cap.team;
+  if (!cap.flankFlak) cap.flankFlak = [0, 0, 0];
+  for (let i = 0; i < 3; i++) cap.flankFlak[i] = Math.max(0, cap.flankFlak[i] - dt);
+  let foes = null;
   for (const tu of cap.turrets) {
     if (!tu.alive) continue;
     tu.turbo -= dt;
     tu.flak -= dt;
-    if (tu.turbo <= 0) {
-      tu.turbo = between([1.2, 2.6]);
-      // (fought as a fleet, battleFleet.js: the focus, every shot meant, or the nearest; else one at random)
-      const aim = k.fleet?.aim(cap, tu);
-      const foes = aim ? null : b.capitals.filter((c) => c.team === enemy && c.alive && c.dying <= 0);
-      // (you, flying a capital ship of the other side: one more of its capital ships to its heavy guns, as likely
-      // as any other; the near miss as wide as for a ship YOU_CAPITAL.size across)
-      const youCapital = !aim && k.youIn() && b.you.capital && b.you.team !== null && b.you.team !== cap.team;
-      if (youCapital && rand() * (foes.length + 1) < 1) {
-        const r = YOU_CAPITAL.size * (rand() < 0.4 ? 0.5 : 0.2);
-        set(aimAt, b.you.pos.x + (rand() - 0.5) * r, b.you.pos.y + (rand() - 0.5) * r, b.you.pos.z + (rand() - 0.5) * r);
-        b.fire(cap.team, tu.at, set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z), 'turbo');
-      } else if (aim || foes.length) {
-        const foe = aim ? aim.foe : foes[Math.floor(rand() * foes.length)];
-        const sp = foe.spheres[Math.floor(rand() * foe.spheres.length)];
-        // somewhere on it, or a near miss
-        const miss = !aim?.focus && rand() < 0.4 ? foe.size * 0.25 : 0;
-        set(aimAt, sp.c.x + (rand() - 0.5) * (sp.r + miss), sp.c.y + (rand() - 0.5) * (sp.r + miss), sp.c.z + (rand() - 0.5) * (sp.r + miss));
-        b.fire(cap.team, tu.at, set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z), 'turbo');
+    if (tu.salvoTurbo > 0) {
+      tu.salvoTurboWait -= dt;
+      if (tu.salvoTurboWait <= 0 && tu.turboAim && turretInArc(cap, tu, tu.turboAim, T.turboArcCos)) {
+        tu.salvoTurbo -= 1;
+        tu.salvoTurboWait = T.turboGap;
+        b.fire(cap.team, tu.at, spreadDir(tmp, tu.turboAim, 0.012, rand), 'turbo');
       }
     }
-    if (tu.flak <= 0) {
-      tu.flak = between([0.35, 0.7]);
-      // point-defence at the nearest of the other side's fighters (or you) close by
-      let near = null;
-      let nd = BATTLE.flak * BATTLE.flak;
-      for (const f of b.fighters) {
-        if (!f.alive || f.team === cap.team) continue;
-        const d = dist2(f.pos, tu.at);
-        if (d < nd) {
-          nd = d;
-          near = f;
+    if (tu.salvoFlak > 0) {
+      tu.salvoFlakWait -= dt;
+      if (tu.salvoFlakWait <= 0 && tu.flakAim && turretInArc(cap, tu, tu.flakAim, T.flakArcCos)) {
+        tu.salvoFlak -= 1;
+        tu.salvoFlakWait = T.flakGap;
+        b.fire(cap.team, tu.at, spreadDir(tmp, tu.flakAim, 0.06, rand), 'flak');
+      }
+    }
+    // 1) Point-defence: slew onto nearest in-arc fighter (or player) and fire staggered 2-3 bolt salvos under flank cap
+    let near = null;
+    let nd = BATTLE.flak * BATTLE.flak;
+    let hasNearDir = false;
+    for (let i = 0; i < b.fighters.length; i++) {
+      const f = b.fighters[i];
+      if (!f.alive || f.team === cap.team) continue;
+      const d = dist2(f.pos, tu.at);
+      if (d >= nd) continue;
+      leadDir(tu.at, f.pos, f.vel, BATTLE.bolts.flak.speed, leadTmp);
+      if (!turretInArc(cap, tu, leadTmp, T.flakArcCos)) continue;
+      nd = d;
+      near = f;
+      copy(nearTmp, leadTmp);
+      hasNearDir = true;
+    }
+    const dy = k.youIn() && b.you.team !== cap.team ? dist2(b.you.pos, tu.at) : Infinity;
+    const youReach = !k.pressure || dy < k.pressure.flak * k.pressure.flak;
+    if (dy < nd && youReach) {
+      leadDir(tu.at, b.you.pos, b.you.vel, BATTLE.bolts.flak.speed, leadTmp);
+      if (turretInArc(cap, tu, leadTmp, T.flakArcCos)) {
+        near = b.you;
+        copy(nearTmp, leadTmp);
+        hasNearDir = true;
+      }
+    }
+    if (near && hasNearDir) {
+      tu.dir = turnToward(tu.dir, nearTmp, T.flakRate * dt);
+      const flank = (tu.side ?? 0) + 1;
+      if (tu.flak <= 0 && tu.salvoFlak <= 0 && cap.flankFlak[flank] <= 0 && dot(tu.dir, nearTmp) >= T.aimCos) {
+        const extra = rand() < 0.35 ? 2 : 1; // 2–3 bolt staggered salvo
+        tu.flak = between(T.flakEvery);
+        tu.salvoFlak = extra;
+        tu.salvoFlakWait = T.flakGap;
+        tu.flakAim = copy(tu.flakAim ?? v3(), nearTmp);
+        cap.flankFlak[flank] = (extra + 1) / T.flakFlankCap;
+        b.fire(cap.team, tu.at, spreadDir(leadTmp, nearTmp, 0.06, rand), 'flak');
+      }
+    }
+    // 2) Heavy turbolasers: slew onto in-arc enemy capital sphere (or player flying a capital)
+    const aim = k.fleet?.aim(cap, tu);
+    const youCapital = !aim && k.youIn() && b.you.capital && b.you.team !== null && b.you.team !== cap.team;
+    let wantTurbo = null;
+    if (aim) {
+      const sp = aim.foe.spheres.find((s) => turretInArc(cap, tu, norm(set(tmp, s.c.x - tu.at.x, s.c.y - tu.at.y, s.c.z - tu.at.z)), T.turboArcCos));
+      if (sp) {
+        const miss = !aim.focus && rand() < 0.35 ? aim.foe.size * 0.2 : 0;
+        set(aimAt, sp.c.x + (rand() - 0.5) * (sp.r + miss), sp.c.y + (rand() - 0.5) * (sp.r + miss), sp.c.z + (rand() - 0.5) * (sp.r + miss));
+        wantTurbo = norm(set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z));
+      }
+    } else {
+      foes ??= b.capitals.filter((c) => c.team === enemy && c.alive && c.dying <= 0);
+      if (youCapital) {
+        leadDir(tu.at, b.you.pos, b.you.vel, BATTLE.bolts.turbo.speed, leadTmp);
+        if (turretInArc(cap, tu, leadTmp, T.turboArcCos)) wantTurbo = copy(tmp, leadTmp);
+      }
+      if (!wantTurbo) {
+        for (const foe of foes) {
+          const sp = foe.spheres.find((s) => turretInArc(cap, tu, norm(set(tmp, s.c.x - tu.at.x, s.c.y - tu.at.y, s.c.z - tu.at.z)), T.turboArcCos));
+          if (sp) {
+            const miss = rand() < 0.35 ? foe.size * 0.2 : 0;
+            set(aimAt, sp.c.x + (rand() - 0.5) * (sp.r + miss), sp.c.y + (rand() - 0.5) * (sp.r + miss), sp.c.z + (rand() - 0.5) * (sp.r + miss));
+            wantTurbo = norm(set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z));
+            break;
+          }
         }
       }
-      // (you, within the difficulty's reach for you: battleDifficulty.js)
-      const dy = k.youIn() && b.you.team !== cap.team ? dist2(b.you.pos, tu.at) : Infinity;
-      const youNear = dy < nd && (!k.pressure || dy < k.pressure.flak * k.pressure.flak);
-      const tp = youNear ? b.you.pos : near?.pos;
-      if (tp) {
-        const s = 0.1;
-        set(tmp, tp.x - tu.at.x, tp.y - tu.at.y, tp.z - tu.at.z);
-        const l = len(tmp);
-        set(tmp, tmp.x / l + (rand() - 0.5) * s, tmp.y / l + (rand() - 0.5) * s, tmp.z / l + (rand() - 0.5) * s);
-        b.fire(cap.team, tu.at, tmp, 'flak');
+    }
+    if (wantTurbo) {
+      if (!near) tu.dir = turnToward(tu.dir, wantTurbo, T.turboRate * dt);
+      if (tu.turbo <= 0 && tu.salvoTurbo <= 0 && turretInArc(cap, tu, wantTurbo, T.turboArcCos) && dot(tu.dir, wantTurbo) >= T.aimCos) {
+        tu.turbo = between(T.turboEvery);
+        tu.salvoTurbo = rand() < 0.4 ? 2 : 1; // 2–3 bolt readable heavy salvo
+        tu.salvoTurboWait = T.turboGap;
+        tu.turboAim = copy(tu.turboAim ?? v3(), wantTurbo);
+        b.fire(cap.team, tu.at, wantTurbo, 'turbo');
       }
     }
   }
@@ -265,6 +355,12 @@ export function turnCapitalBy(cap, axis, angle) {
   const c = Math.cos(angle);
   const sn = Math.sin(angle);
   for (const dir of [cap.fwd, cap.up, cap.right]) norm(rotate(dir, ax, c, sn));
+  for (const tu of cap.turrets) {
+    if (tu.normal) norm(rotate(tu.normal, ax, c, sn));
+    if (tu.dir) norm(rotate(tu.dir, ax, c, sn));
+    if (tu.turboAim) norm(rotate(tu.turboAim, ax, c, sn));
+    if (tu.flakAim) norm(rotate(tu.flakAim, ax, c, sn));
+  }
   const o = cap.pos;
   for (const p of points(cap).slice(1)) {
     set(tmp, p.x - o.x, p.y - o.y, p.z - o.z);
