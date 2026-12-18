@@ -28,6 +28,7 @@ CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
          'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
 WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
+WIDE_OFF = {'stones', 'placement-region', 'lineup', 'context', 'weathering', 'cuts', 'ground-patches'}
 AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0}
 
 
@@ -185,7 +186,10 @@ def main(argv=None):
         spec = shots_json.get(cam.rsplit('/', 1)[-1])
         wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
         # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
-        used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
+        # a wide shot leaves out what it cannot show (stones of 8 cm to 8 m and plants, the lineup, the places'
+        # models, wear): with them husk sat 15 minutes loading the 'far' gate and never rendered (18 Dec)
+        skip = off | (WIDE_OFF if wide else set())
+        used = [p for p in man['parts'] if p.get('path') and p['part'] not in skip and (p.get('on') or (wide and p['part'] == 'sphere'))]
         paths = [os.path.join(m, p['path']) for p in used]
         # a version's own fixes (fixes.usda, overs written by hand and listed in its report) sit strongest
         if os.path.exists(os.path.join(vdir, 'fixes.usda')):
