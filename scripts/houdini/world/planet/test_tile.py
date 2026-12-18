@@ -2,7 +2,7 @@
 
     C:/Users/tilak/houdini-terrain/venv/Scripts/python.exe -I -m pytest scripts/houdini/world/planet/test_tile.py -q -s
 
-Five tiles of the land's chart on the flats south of the heartland, 1 km at 4 m unless said: a; its east and north
+Five tiles of the land's chart in the jundland west of the heartland, 1 km at 4 m unless said: a; its east and north
 neighbours (one edge in common); one of 2 km over a and east; one shifted off the windows' lattice (500 m east, 252 m
 north) over a, east and north. Every field (heights, the eleven masks and dunes, bed, flow, shelter, block, wind, the
 wear, the ground class) is compared over each pair's whole overlap at identical chart positions, within TOL; the
@@ -24,7 +24,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tile  # noqa: E402
 
-SPOT = (32.9468, 8.2997)
+SPOT = (33.5851, 7.6387)                  # jundland: walls, talus, ledges, sand (the demo tile's windows)
 SIZE = 1000.0
 CELL = 4.0
 N = int(SIZE / CELL) + 1
@@ -43,10 +43,13 @@ pytestmark = pytest.mark.skipif(not (tile.MASTER / "planet" / "map" / "v002").ex
 @pytest.fixture(scope="module")
 def tiles(tmp_path_factory):
     root = tmp_path_factory.mktemp("tiles")
-    recipe = tile.landform.load_recipe()
+    snap = root / "planet.json"                     # one recipe for all five, though planet.json is edited meanwhile
+    snap.write_bytes(tile.landform.RECIPE.read_bytes())
+    recipe = tile.landform.load_recipe(snap)
     clat, clon, ox, oz, x0, z0 = tile.place(recipe, CELL, SIZE, *SPOT)
     assert (clat, clon) == tile.ANCHOR
-    base = dict(x0=x0, z0=z0, size_km=SIZE / 1000, cell=CELL, cache=os.environ.get("TAT_TILE_TEST_CACHE", str(tile.CACHE)))
+    base = dict(x0=x0, z0=z0, size_km=SIZE / 1000, cell=CELL, recipe=str(snap),
+                cache=os.environ.get("TAT_TILE_TEST_CACHE", str(tile.CACHE)))
     raster = ("ground", "wear", "physics")
     tile.make(root / "a", base, tile.STEPS)
     tile.make(root / "east", dict(base, x0=x0 + SIZE), raster)                      # neighbours: one edge in common

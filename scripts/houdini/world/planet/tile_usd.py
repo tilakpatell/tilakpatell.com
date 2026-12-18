@@ -144,6 +144,9 @@ def build(folder, surfaces=SURFACES):
     mat.GetPrim().GetReferences().AddReference(str(look_src).replace("\\", "/"), LOOK)
     over = stage.OverridePrim(mesh_path)
     UsdShade.MaterialBindingAPI.Apply(over).Bind(mat)
+    for path, kind in (("/World", "Xform"), ("/World/Looks", "Scope")):     # defined here, whatever the sublayers hold
+        spec = lay.GetPrimAtPath(path)
+        spec.specifier, spec.typeName = Sdf.SpecifierDef, kind
     lay.Save()
     del stage
     return dict(file="tile.usd", ground="ground.usdc", placement="placement.usd" if "./placement.usd" in subs else None, mesh=mesh_path,

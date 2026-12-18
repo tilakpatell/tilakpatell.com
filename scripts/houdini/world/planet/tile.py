@@ -3,10 +3,10 @@
     python tile.py make --lat LAT --lon LON [--size-km 4] [--cell 4] --out DIR [--chart auto|land|own]
     python tile.py make --x0 X0 --z0 Z0 [--chart-lat 33.6 --chart-lon 8.0] [--size-km 4] [--cell 4] --out DIR
         [--steps ground,wear,physics,placement,usd,check,preview] [--seed N] [--map planet/map/v002] [--cache DIR]
-        [--lattice 500] [--halo 96]
+        [--lattice 500] [--halo 96] [--anchor-every 1000 | --anchors="x,z;x,z"]
     python tile.py check DIR          (exit 1, and check.json's failures, when any layer is missing or wrong)
     python tile.py preview DIR
-    python tile.py demo [--root <master>/planet/work/tile-demo] [--jobs 4] [--only erg,chott]
+    python tile.py demo [--root <master>/planet/work/tile-demo] [--jobs 4] [--only erg,chott] [--sheet-only]
 
 The owner's order: every spot on the planet carries the full stack, and a frame with untextured land is refused.
 One square, in the land lane's tile folder form (row 0 north, one .npy a field, meta.json), takes in order:
@@ -20,8 +20,8 @@ One square, in the land lane's tile folder form (row 0 north, one .npy a field, 
   physics    the physics lane's tile_physics.physics_layer (the wear's drift as its sand_cover): ground_class.npy
              (uint8, codes in physics.json and meta.json: sand, dune_sand, gravel, hardpan, salt_crust, mud, rock)
              and physics.json (friction, restitution, rolling, sinkage, emission by class)
-  placement  the placement lane's tile_layer.layer on the tile: placement/{rocks.npz, plants.npz, tile.json}, the
-             lane's own form
+  placement  the placement lane's tile_layer.layer on the tile, its anchors the centres of a 1 km lattice fixed to the
+             chart (or --anchors, a camera): placement/{rocks.npz, plants.npz, tile.json}, the lane's own form
   usd        the placement lane's own tile_usd.py: placement.usd (point instancers of its scanned stones, boulders,
              talus, outcrops and shrubs); then tile_usd.py (this folder): ground.usdc, the ground as one mesh with the
              masks, bed, the wear and the ground class as vertex primvars, and tile.usd, which sublayers both,
@@ -88,6 +88,7 @@ GROUND = list(landform.GROUND)
 WEAR = ("dust", "varnish", "streak", "drift")
 STEPS = ("ground", "wear", "physics", "placement", "usd", "check", "preview")
 ROCKY = ("rock", "talus", "ledge")
+ANCHOR_EVERY = 1000.0                       # the placement lane's anchors: the centres of a chart-fixed lattice of cells
 # one spot an area, where landform's own sheet (landform.py sheet: centres, then feature_centre on the 250 m window)
 # put its 4 m window: planet/work/landform-sheet-1/stats.json
 DEMO = dict(jundland=(33.5851, 7.6387), erg=(33.8772, 8.1299), chott=(33.4414, 8.3057), flats=(32.9468, 8.2997),
@@ -533,13 +534,32 @@ def step_physics(folder, opts, recipe):
     return phys
 
 
+def anchors_of(meta, opts):
+    """Where the placement lane lays its finest stones (it resolves down to 0.7 mm a metre from the nearest anchor, 8 cm
+    at least). Given ones (a camera, a place) win; else the centres of a lattice of ANCHOR_EVERY metres fixed to the
+    chart (from the blend's origin), every one within half a step of the tile, so the detail is the same whatever tile
+    asks, and no point is farther than ANCHOR_EVERY / sqrt 2 from one."""
+    if opts.get("anchors"):
+        return [tuple(map(float, a)) for a in opts["anchors"]]
+    every = float(opts.get("anchor_every") or ANCHOR_EVERY)
+    x0, z0, cell, n = frame_of(meta)
+    size = (n - 1) * cell
+    ox, oz = meta.get("blend", {}).get("origin", (0.0, 0.0))
+    ks = lambda v0, o: np.arange(math.floor((v0 - o) / every) - 1, math.ceil((v0 + size - o) / every) + 1)
+    xs = [ox + (k + 0.5) * every for k in ks(x0, ox)]
+    zs = [oz + (k + 0.5) * every for k in ks(z0, oz)]
+    h = 0.5 * every
+    return [(x, z) for x in xs for z in zs if x0 - h <= x <= x0 + size + h and z0 - h <= z <= z0 + size + h]
+
+
 def step_placement(folder, opts, recipe):
     meta = read_meta(folder)
     x0, z0, cell, n = frame_of(meta)
     tl = lane(LANES["placement"], "tile_layer")
     H = load(folder, "height")[::-1]                                     # the placement lane's arrays are south first
     masks = {k: v[::-1] for k in tl.RR.LAND_MASKS if (v := load(folder, k)) is not None}
-    rocks, plants, pm = tl.layer(H, masks, x0, z0, cell)
+    A = anchors_of(meta, opts)
+    rocks, plants, pm = tl.layer(H, masks, x0, z0, cell, anchors=A)
     out = Path(folder) / "placement"
     out.mkdir(exist_ok=True)
     np.savez(out / "rocks.npz", **rocks)
@@ -547,6 +567,7 @@ def step_placement(folder, opts, recipe):
     pm.update(tile=str(Path(folder).resolve()), protos=tl.PROTOS)                  # tile_layer.py main's own tile.json
     (out / "tile.json").write_text(json.dumps(pm, indent=1, default=float), encoding="utf-8")
     info = dict(lane=str(LANES["placement"] / "tile_layer.py") + " layer", rocks=pm["rocks"], plants=pm["plants"], seed=pm["seed"],
+                anchors=len(A), anchorEveryM=None if opts.get("anchors") else float(opts.get("anchor_every") or ANCHOR_EVERY),
                 folder="placement", files=["placement/rocks.npz", "placement/plants.npz", "placement/tile.json"], protos=tl.PROTOS)
     if rocks["x"].size:
         info["rockD"] = dict(min=round(float(rocks["D"].min()), 3), p50=round(float(np.median(rocks["D"])), 3), max=round(float(rocks["D"].max()), 3))
@@ -691,8 +712,9 @@ def check(folder):
 # ------------------------------------------------------------------------------------------- the preview
 def preview(folder, width=1400):
     """preview.png: the masks' colours (landform's swatches), the wear over them (dust paler, drift sand, the wear's
-    varnish darker), under a sun 25 degrees up from the south-east; rocks dark dots by size, plants olive."""
-    from PIL import Image, ImageDraw
+    varnish darker), under a sun 25 degrees up from the south-east; rocks and plants darken (brown, olive) each pixel
+    by the share of it they cover."""
+    from PIL import Image
     from backdrop import SWATCH
     folder = Path(folder)
     meta = read_meta(folder)
@@ -713,24 +735,23 @@ def preview(folder, width=1400):
         base *= 1 - 0.35 * wear["varnish"] - 0.15 * wear["streak"]
     s = landform.shade(h[::-1], cell * k)[::-1]                          # shade wants rows south first
     lum = np.clip(s / math.sin(math.radians(25)), 0, 2.2) / 2.2
-    img = Image.fromarray(np.clip(base * (0.25 + 1.6 * lum)[..., None], 0, 255).astype(np.uint8))
-    dr = ImageDraw.Draw(img)
+    rgb = base * (0.25 + 1.6 * lum)[..., None]
     px = cell * k
     top = z0 + (n - 1) * cell
-    for pre, col, dmin in (("rocks", (52, 34, 22), 0.5), ("plants", (96, 102, 48), 0.0)):
+    H_, W_ = h.shape
+    for pre, col in (("plants", (86, 92, 44)), ("rocks", (58, 40, 28))):
         p = folder / "placement" / f"{pre}.npz"
         if not p.exists():
             continue
         z = np.load(p)
         if z["x"].size == 0:
             continue
-        X, Z, D = z["x"], z["z"], z["D"]
-        sel = D >= dmin
-        for x, zz, d in zip(X[sel], Z[sel], D[sel]):
-            c, r = (x - x0) / px, (top - zz) / px
-            rad = max(0.5, 0.5 * d / px)
-            dr.ellipse([c - rad, r - rad, c + rad, r + rad], fill=col)
-    img.save(folder / "preview.png")
+        c = np.clip(np.round((z["x"] - x0) / px).astype(np.int64), 0, W_ - 1)
+        r = np.clip(np.round((top - z["z"]) / px).astype(np.int64), 0, H_ - 1)
+        cov = np.bincount(r * W_ + c, weights=np.pi * 0.25 * z["D"] ** 2 / px ** 2, minlength=H_ * W_).reshape(H_, W_)
+        cov = np.clip(cov, 0, 1)[..., None]                               # the share of each pixel they cover
+        rgb = rgb * (1 - cov) + np.array(col, np.float32) * cov
+    Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8)).save(folder / "preview.png")
     return folder / "preview.png"
 
 
@@ -809,13 +830,13 @@ def sheet(root, names):
     return root / "sheet.png"
 
 
-def demo(root, jobs=4, only=None, cache=None):
+def demo(root, jobs=4, only=None, cache=None, make_them=True):
     """One 4 km tile at 4 m an area, as separate processes (`jobs` at a time), then demo.json and sheet.png."""
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     names = [n for n in DEMO if not only or n in only]
     procs, logs, t0 = {}, {}, time.time()
-    todo = list(names)
+    todo = list(names) if make_them else []
     while todo or procs:
         while todo and len(procs) < jobs:
             name = todo.pop(0)
@@ -867,6 +888,8 @@ def main(argv=None):
     m.add_argument("--cache", help=f"where windows are kept (default {CACHE})")
     m.add_argument("--lattice", type=int, help=f"cells between window centres (default {LATTICE})")
     m.add_argument("--halo", type=int, help=f"cells a window is widened by and cut back (default {HALO})")
+    m.add_argument("--anchor-every", type=float, help=f"metres between the placement's anchors (default {ANCHOR_EVERY:g})")
+    m.add_argument("--anchors", help='the placement\'s anchors, chart metres: "x,z;x,z" (use --anchors=... when x is negative)')
     m.add_argument("--steps", default=",".join(STEPS))
     m.add_argument("--out", required=True)
     for c in ("check", "preview"):
@@ -885,10 +908,7 @@ def main(argv=None):
         return 0
     if a.cmd == "demo":
         only = [s.strip() for s in a.only.split(",")] if a.only else None
-        if a.sheet_only:
-            log("wrote", sheet(a.root, [n for n in DEMO if not only or n in only]))
-            return 0
-        return 0 if demo(a.root, a.jobs, only, a.cache) else 1
+        return 0 if demo(a.root, a.jobs, only, a.cache, make_them=not a.sheet_only) else 1
     steps = [s.strip() for s in a.steps.split(",") if s.strip()]
     bad = [s for s in steps if s not in STEPS]
     if bad:
@@ -896,7 +916,8 @@ def main(argv=None):
     if "ground" in steps and (a.lat is None or a.lon is None) and (a.x0 is None or a.z0 is None):
         ap.error("give --lat and --lon, or --x0 and --z0")
     opts = dict(lat=a.lat, lon=a.lon, x0=a.x0, z0=a.z0, chart=a.chart, chart_lat=a.chart_lat, chart_lon=a.chart_lon,
-                size_km=a.size_km, cell=a.cell, seed=a.seed, map=a.map, recipe=a.recipe, cache=a.cache, lattice=a.lattice, halo=a.halo)
+                size_km=a.size_km, cell=a.cell, seed=a.seed, map=a.map, recipe=a.recipe, cache=a.cache, lattice=a.lattice, halo=a.halo,
+                anchor_every=a.anchor_every, anchors=[s.split(",") for s in a.anchors.split(";") if s] if a.anchors else None)
     times, res = make(a.out, opts, steps)
     log("seconds", json.dumps(times))
     return 0 if res is None or res["passed"] else 1
