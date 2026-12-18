@@ -275,8 +275,8 @@ totalEmissiveRadiance *= (1.0 - uBankLayer) * (1.0 - uBankHaze);
     vec3 lit = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)}) * now * ${(GLOW.albedo * THROAT_MEAN).toFixed(4)} * seen;
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
     totalEmissiveRadiance += inner * bankPicture * (hot * now * profile * plateK + (lit + uBankColour * lip * flick) * (1.0 - plateK));
-    // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)
-    totalEmissiveRadiance += inner * vec3(1.0, 0.31, 0.06) * uBankGlow.z * wall * (1.0 - core * 0.6);
+    // the metal's own heat up the wall from the throat: dull orange on chemical drives, cobalt-sapphire on blue ion drives
+    totalEmissiveRadiance += inner * mix(vec3(1.0, 0.31, 0.06), vec3(0.08, 0.34, 0.92), smoothstep(0.0, 0.35, uBankColour.b - uBankColour.r)) * uBankGlow.z * wall * (1.0 - core * 0.6);
   }
 }
 `;
