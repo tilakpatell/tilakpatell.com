@@ -13,6 +13,8 @@
 //                  streak, drift. A mask not given is 0.
 //   ao             occlusion, 0..1 (optional)
 //   distance       metres from the camera (optional; from cameraPosition otherwise)
+//   relief         optional: ({ top, layer, height }) -> top shifted by parallax (site-terrain's
+//                  land/relief.js groundRelief); every loose-ground read then sees the strongest set stand
 // assets: loadGroundAssets()'s, or the last loaded.
 //
 // What it draws, in order (each from a cause, as the binding):
@@ -125,7 +127,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   const m = maskOf(ctx.masks)
   const dist = ctx.distance ?? P.sub(cameraPosition).length()
   const north = P.z.negate()
-  let top = vec2(P.x, north)
+  const flatTop = vec2(P.x, north)
+  let top = flatTop
   const { textures, stats } = assets.land
   const layers = assets.land.layers
   const L = (set) => layers.indexOf(set)
@@ -246,7 +249,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   const rip = (recipe.detail.ground.wash_sand_rippled ?? []).find((ly) => ly.mode === 'lum')
   if (rip && L(setName(rip)) >= 0) {
     const ri = int(L(setName(rip)))
-    const rtaps = hexTaps(top.div(st(setName(rip)).metres), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8] })
+    const rw = st(setName(rip)).metres
+    const rtaps = hexTaps(top.div(rw), { seed: 101, rotationDeg: rip.rotationDeg ?? [-8, 8], grad: gTop.map((g) => g.div(rw)) })
     const rl = lum(hexSample(rtaps, textures.colorh, ri).rgb).div(st(setName(rip)).meanLum)
     const k2 = rl.sub(1).mul(rip.strength ?? 0.5).add(1)
     gcol = gcol.mul(mix(float(1), k2, share.wash_sand_rippled.mul(salt.oneMinus())))
@@ -260,7 +264,7 @@ export function groundMaterial(ctx = {}, assets = current) {
     const s = M.strength ?? recipe.macro?.strength ?? 0.55
     const comp = 'xyzw'
     const aerial = (ch, widthM, turnDeg = 0, seed = 0) => {
-      const uv = turn(top.div(widthM), turnDeg)
+      const uv = turn(flatTop.div(widthM), turnDeg)
       const v = q.slots > 1 ? hexSample(hexTaps(uv, { seed }), M.texture) : texture(M.texture, uv)
       return v[comp[ch.index]].div(ch.meanLum).sub(1).mul(s).add(1)
     }

@@ -76,7 +76,7 @@ export async function createPortGround({ renderer, quality = 'high' }) {
       const w = await packedPNG(`${sbase}/wear/${name}.png`).catch(() => null)
       if (w) grids.unshift({ textures: { w }, channels: { w: WEAR_CHANNELS }, frame })
     }
-    const steps = 0
+    const steps = RELIEF_STEPS[quality] ?? 16
     const relief = (ctx) =>
       steps
         ? groundRelief({
