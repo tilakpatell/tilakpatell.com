@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDuel, fightStep, view, winner, PACE, STEP, HITSTOP, createClock, frames } from './sevenFormsFight.js';
+import { createDuel, fightStep, view, winner, PACE, STEP, HITSTOP, PERFECT_PARRY, createClock, frames } from './sevenFormsFight.js';
 import { MOTION } from './sevenFormsMotion.js';
 import { FINISH } from './sevenFormsFinish.js';
 import { createBrain, think, idleControls } from './sevenFormsAi.js';
@@ -365,5 +365,63 @@ describe('one clock (review point 9)', () => {
     frames(duel, clock, 0.05, () => [idle, idle]);
     expect(duel.time).toBeGreaterThan(0.04);
     expect(HITSTOP.parry).toBeGreaterThan(0);
+  });
+});
+
+describe('Jedi: Survivor combo chains, ~180 ms perfect parry and posture-break stagger finishers', () => {
+  it('chains a grounded 3-strike light combo into a buffered heavy stance-breaker cleave (4-strike sequence)', () => {
+    const duel = createDuel({ a: { who: 'vader', pos: [0, 0] }, b: { pos: [0, 1.5], hp: 400 } });
+    const moves = [];
+    run(
+      duel,
+      () => {
+        const me = duel.f[0];
+        me.stamina = 100;
+        if (moves.length < 3) return both({ ...idle, light: me.state === 'idle' || (me.state === 'attack' && !me.queued && me.edgeDone) });
+        if (moves.length === 3 && me.state === 'attack' && me.edgeDone) return both({ ...idle, heavy: true });
+        return both();
+      },
+      4.5,
+      (_, ev) => {
+        for (const e of ev) if (e.type === 'strike' && e.by === 0) moves.push(e.move);
+      },
+    );
+    expect(moves.slice(0, 4)).toEqual(['W2A', 'CS', 'OH', 'HH']);
+  });
+
+  it('rewards a <=180 ms timed player perfect parry and shatters low enemy posture into a stagger finisher window', () => {
+    const duel = createDuel({ a: { pos: [0, 0], hp: 200 }, b: { who: 'vader', pos: [0, 1.4], hp: 200 } });
+    // Bring opponent's posture to 28 (with posture delay active) so a <=180 ms timed parry shatters posture to 0 and opens a stagger finisher
+    duel.f[1].posture = 28;
+    duel.f[1].postureT = 2;
+    fightStep(duel, both(idle, { ...idle, heavy: true }), DT);
+    let parryEvent = null;
+    let postureAtParry = null;
+    let brokenAtParry = false;
+    let stateAtParry = null;
+    run(
+      duel,
+      () => {
+        const v = view(duel.f[1]);
+        return both({ ...idle, block: v.attacking && v.timeToHit < PERFECT_PARRY * 0.5 }, idle);
+      },
+      1.8,
+      (_, ev) => {
+        const p = ev.find((e) => e.type === 'parry');
+        if (p && !parryEvent) {
+          parryEvent = p;
+          postureAtParry = duel.f[1].posture;
+          brokenAtParry = duel.f[1].broken;
+          stateAtParry = duel.f[1].state;
+        }
+      },
+    );
+    expect(parryEvent).toBeTruthy();
+    expect(parryEvent.perfect).toBe(true);
+    expect(parryEvent.broken).toBe(true);
+    expect(postureAtParry).toBe(0);
+    expect(brokenAtParry).toBe(true);
+    expect(stateAtParry).toBe('stagger');
+    expect(HITSTOP.parry).toBeGreaterThanOrEqual(0.05);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
-import { GRIP, gripWorld, handOf, poseHand } from './saberGrip';
+import { GRIP, gripSocket, gripWorld, handOf, poseHand } from './saberGrip';
 
 // a right hand laid flat, palm down: the wrist at the origin, fingers out along +x, the index toward -z
 function rightHand() {
@@ -69,5 +69,20 @@ describe('a hand on the hilt', () => {
     bones.RightHand.updateMatrixWorld(true);
     const t = gripWorld(h);
     expect(t.dir.x).toBeCloseTo(-Math.cos(c), 5);
+  });
+
+  it('seats the barrel flush inside the closed palm and places the emitter strictly along the barrel axis', () => {
+    const bones = rightHand();
+    const h = handOf(bones, 'Right');
+    poseHand(h, 1);
+    bones.RightHand.updateMatrixWorld(true);
+    const sock = gripSocket(h, 0.135);
+    // palm depth is seated within the closed fist envelope (< 0.2 * L, no floating gap)
+    expect(GRIP.depth).toBeLessThanOrEqual(0.2);
+    expect(GRIP.depth * h.L).toBeLessThan(0.02);
+    // emitter sits strictly forward along dir by gripOffset with zero orthogonal drift
+    const delta = sock.emitter.clone().sub(sock.at);
+    expect(delta.length()).toBeCloseTo(0.135, 6);
+    expect(delta.normalize().dot(sock.dir)).toBeCloseTo(1, 6);
   });
 });
