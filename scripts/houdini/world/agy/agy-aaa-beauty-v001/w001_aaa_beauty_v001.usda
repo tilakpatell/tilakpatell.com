@@ -1,0 +1,94 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "Unified Queue #3 AAA Tatooine Beauty Stage (W001 + all agy-* upgrades). Note: district layers + grounding_overrides use unbent chart metres; render Shots 3-5 via w001_aaa_beauty_districts_flat_v001.usda to avoid spherical sagitta mismatch against stitch-v003.usdc."
+    endTimeCode = 481
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    subLayers = [
+        @C:/Users/tilak/tatooine-master/work/agy-landmarks-scene-v001/f481_fixes.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-landmarks-scene-v001/grounding_overrides.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/rigged_cast_overrides.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/mos_eisley_dressing_instances.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/mos_eisley_weathering_detail.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-map-districts-v001/mos_espa_district.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-map-districts-v001/jabba_carkoon_district.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-map-districts-v001/homestead_anchorhead_tosche.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-map-districts-v001/outlands_camps.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-map-districts-v001/regional_roads_and_tracks.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-global-biomes-v001/biome_scatter_rules.usda@,
+        @C:/Users/tilak/tatooine-master/work/agy-land-fix-v001/t35-east-land-f481.usdc@,
+        @C:/Users/tilak/tatooine-master/work/agy-accel-v001/surfaces_pbr_v003.usda@,
+        @C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/diagnostic-terrain-v002/f481.usda@
+    ]
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+over "World"
+{
+    def Scope "AAABeautyCameras"
+    {
+        def Camera "f481_mos_eisley_street_aaa" (
+            "Exact F481 framing (-1250.015, 62.328, -2250.027) with +165 deg blue sky, dressing & rigged clusters."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 32
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (-0.11557620264856945, 0, 0.9932986164197233, 0), (-0.01031528698695882, 0.9999460756792407, -0.0012002450013271066, 0), (-0.9932450534665217, -0.010384880051619886, -0.11556997028034569, 0), (-1250.015, 62.328, -2250.027, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "terrain_10km_pbr_ne_aaa" (
+            "10 km oblique over repaired C1 NE cap t_5/6_8/9 (404.750 m bypass) + surfaces_pbr_v003.usda."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 28
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.9805806756909201, -0, 0.19611613513818402, 0), (0.10393617135840469, 0.8480147872338459, -0.5196808567920235, 0), (-0.16630938261233127, 0.5299725659246289, 0.8315469130616564, 0), (3000, 10000, -34000, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "mos_espa_anakin_watto_aaa" (
+            "Anakin & Shmi quarters courtyard, rigged Anakin/C-3PO/R2-D2/Eopie & tarp awnings (flat chart Y=-97.66)."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 28
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.7926239891046001, 0, -0.6097107608496923, 0), (-0.04449074134482732, 0.9973341184798808, -0.05783796374827552, 0), (0.6080853441997254, 0.07297024130396693, 0.790510947459643, 0), (-107524.5, -94.2, -75838.5, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "jabba_palace_bastion_aaa" (
+            "Jabba's Palace exterior + bastion rock plinth + +4.556 m tower lift + Gamorrean gate guards & Ronto."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 32
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.866622456874169, -0, 0.49896444486694574, 0), (0.02943142525311207, 0.9982588682342106, -0.05111773859751044, 0), (-0.4980956820219884, 0.058985014976288094, 0.8651135529855588, 0), (-34618, 88.5, -51442, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+
+        def Camera "lars_homestead_aaa" (
+            "Above-ground Lars dome/courtyard rim (+4.35 m eye) + vaporator array, Obi-Wan, Jawas, R2-D2, C-3PO."
+        )
+        {
+            float2 clippingRange = (0.1, 400000)
+            float focalLength = 28
+            float horizontalAperture = 36
+            float verticalAperture = 20.25
+            matrix4d xformOp:transform = ( (0.7893522173763263, -0, 0.6139406135149205, 0), (0.048311264010750365, 0.996899098634533, -0.062114482299536186, 0), (-0.6120368442281563, 0.07869045140076283, 0.7869045140076296, 0), (-17392, 127.8, 47378, 1) )
+            uniform token[] xformOpOrder = ["xformOp:transform"]
+        }
+    }
+}
+

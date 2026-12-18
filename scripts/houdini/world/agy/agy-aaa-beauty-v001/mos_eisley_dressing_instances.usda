@@ -1,0 +1,566 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "All 44 verified Mos Eisley AAA set-dressing assets instantiated in /World/MosEisley/AAADressing (Mos Eisley local frame: +X east, +Y up above flat street Y=0.0, +Z south). Wall coordinates derived from town/town.usd houses around F481 camera (120.0, 1.04, 90.0): left=house_e131s083(131,82.9)/e144s085(143.8,84.7), right=house_e153s100(153,99.8)."
+    framesPerSecond = 24
+    metersPerUnit = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def "World"
+{
+    def "MosEisley"
+    {
+        over "prop_04_bantha_ii_skiff" (
+            "Grounded floating F481 skyline skiff from Y=2.50 m to hover-pad Y=0.55 m."
+        )
+        {
+            float xformOp:rotateY = 18
+            double3 xformOp:translate = (163.5, 0.55, 89.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+
+        def Scope "AAADressing"
+        {
+            def Scope "market_awnings_and_canopies"
+            {
+                def Xform "awning_market_01a_00" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01a.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    double3 xformOp:translate = (131.5, 3.1, 86.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Xform "awning_market_01b_01" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01b.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    float xformOp:rotateY = 6
+                    double3 xformOp:translate = (138.2, 3.05, 86.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "awning_market_01c_02" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01c.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    float xformOp:rotateY = -4
+                    double3 xformOp:translate = (144.8, 3.15, 87.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "stalltable_01_awning_03" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_01_awning.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    float xformOp:rotateY = 180
+                    double3 xformOp:translate = (149.2, 2.95, 96.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "moseisley_tarp_01_04" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_tarp_01.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    float xformOp:rotateY = 90
+                    float3 xformOp:scale = (1.15, 1.15, 1.15)
+                    double3 xformOp:translate = (136, 3.45, 91.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+                }
+
+                def Xform "o_lndmk_moseisley_tarp_m_04_05" (
+                    "scatter_group=market_awnings_and_canopies"
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/o_lndmk_moseisley_tarp_m_04.usd@
+                )
+                {
+                    rel material:binding = </World/Looks/MosEisley_Awning_Hessian_AAA> (
+                        bindMaterialAs = "strongerThanDescendants"
+                    )
+                    float xformOp:rotateY = -82
+                    double3 xformOp:translate = (147, 3.55, 91.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+
+            def Scope "overhead_power_conduits_and_cables"
+            {
+                def Xform "cablessullustelectric_1024_01_00" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/cablessullustelectric_1024_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 90
+                    double3 xformOp:translate = (130, 4.4, 91.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "cablessullustelectric_512_01_01" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/cablessullustelectric_512_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 86
+                    double3 xformOp:translate = (139, 4.25, 91.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "moseisley_ropes_generic_01_02" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_ropes_generic_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 92
+                    double3 xformOp:translate = (148.5, 4.6, 92.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "pipewall_01_03" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/pipewall_01.usd@
+                )
+                {
+                    double3 xformOp:translate = (131.2, 2, 85.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Xform "pipewall_02_04" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/pipewall_02.usd@
+                )
+                {
+                    double3 xformOp:translate = (143.9, 2.1, 86.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Xform "utility_box_01_05" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/utility_box_01/utility_box_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 180
+                    double3 xformOp:translate = (150.6, 1.4, 98.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "power_box_01_06" (
+                    "scatter_group=overhead_power_conduits_and_cables"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/power_box_01/power_box_01.usd@
+                )
+                {
+                    double3 xformOp:translate = (131.6, 1.35, 85.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+            }
+
+            def Scope "moisture_vaporators_and_rooftop_skyline"
+            {
+                def Xform "vaporator_00" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/models/vaporator/vaporator.usd@
+                )
+                {
+                    float xformOp:rotateY = 22
+                    double3 xformOp:translate = (156.8, -0.04, 96.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "vaporator_tegnemaskin_01" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@
+                )
+                {
+                    float xformOp:rotateY = -15
+                    double3 xformOp:translate = (133, -0.04, 85.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "watertank_01_02" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/watertank_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 35
+                    double3 xformOp:translate = (143.8, 4.25, 85.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "tankwater_03_03" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/tankwater_03.usd@
+                )
+                {
+                    float xformOp:rotateY = -40
+                    double3 xformOp:translate = (152.9, 4.4, 99.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ventilationunit_01_04" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/ventilationunit_01.usd@
+                )
+                {
+                    double3 xformOp:translate = (144.8, 4.3, 84.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Xform "moseisley_chimneyrooftop_03_05" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_chimneyrooftop_03.usd@
+                )
+                {
+                    float xformOp:rotateY = 12
+                    double3 xformOp:translate = (131.4, 4.6, 83.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "o_obj_tat_chimney_02_06" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/o_obj_tat_chimney_02.usd@
+                )
+                {
+                    float xformOp:rotateY = 85
+                    double3 xformOp:translate = (153.8, 4.5, 98.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "exterior_aircon_unit_07" (
+                    "scatter_group=moisture_vaporators_and_rooftop_skyline"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/exterior_aircon_unit/exterior_aircon_unit.usd@
+                )
+                {
+                    double3 xformOp:translate = (143, 3.1, 86.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+            }
+
+            def Scope "market_stalls_and_goods"
+            {
+                def Xform "stalltable_a_01_00" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_a_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 178
+                    double3 xformOp:translate = (148.6, -0.015351667404174804, 96.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "stalltable_b_01_01" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/stalltable_b_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 6
+                    double3 xformOp:translate = (138, -0.015351667404174804, 86.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "displaymarket_01_02" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/displaymarket_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 170
+                    double3 xformOp:translate = (145.6, -0.011433258056640624, 96.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "moseisley_carpetdraped_01_03" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_carpetdraped_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 176
+                    double3 xformOp:translate = (147.8, 0.005, 95.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "o_tatooinemarket_fruit_01_04" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/o_tatooinemarket_fruit_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 15
+                    double3 xformOp:translate = (148.6, 0.86, 96.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "pf_market_stall_04_vase_s_04_combined_05" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/pf_market_stall_04_vase_s_04_combined.usd@
+                )
+                {
+                    float xformOp:rotateY = -20
+                    double3 xformOp:translate = (138.2, 0.85, 86.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ceramic_pot_06" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/ceramic_pot/ceramic_pot.usd@
+                )
+                {
+                    float xformOp:rotateY = 42
+                    double3 xformOp:translate = (146.9, -0.015, 96.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ceramic_vase_01_07" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/ceramic_vase_01/ceramic_vase_01.usd@
+                )
+                {
+                    float xformOp:rotateY = -30
+                    double3 xformOp:translate = (147.3, -0.015, 96.7)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "antique_ceramic_vase_01_08" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/antique_ceramic_vase_01/antique_ceramic_vase_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 110
+                    double3 xformOp:translate = (149.8, -0.015, 96.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "wicker_basket_02_09" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/wicker_basket_02/wicker_basket_02.usd@
+                )
+                {
+                    float xformOp:rotateY = 65
+                    double3 xformOp:translate = (146.5, -0.015, 95.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "brass_pot_01_10" (
+                    "scatter_group=market_stalls_and_goods"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/brass_pot_01/brass_pot_01.usd@
+                )
+                {
+                    float xformOp:rotateY = -50
+                    double3 xformOp:translate = (149.3, -0.015, 96.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+
+            def Scope "cargo_barrels_crates_jerrycans_doorway_clutter"
+            {
+                def Xform "Barrel_01_00" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/Barrel_01/Barrel_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 18
+                    double3 xformOp:translate = (132.4, -0.015, 86.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "barrel_03_01" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/barrel_03/barrel_03.usd@
+                )
+                {
+                    float xformOp:rotateY = 140
+                    double3 xformOp:translate = (133.1, -0.015, 86.5)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "old_military_crate_02" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/old_military_crate/old_military_crate.usd@
+                )
+                {
+                    float xformOp:rotateY = -25
+                    double3 xformOp:translate = (143.6, -0.015, 95.7)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ammo_box_03" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/ammo_box/ammo_box.usd@
+                )
+                {
+                    float xformOp:rotateY = 12
+                    double3 xformOp:translate = (144.3, -0.015, 96)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "metal_jerrycan_04" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/metal_jerrycan/metal_jerrycan.usd@
+                )
+                {
+                    float xformOp:rotateY = 48
+                    double3 xformOp:translate = (134.8, -0.015, 86.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "propane_tank_05" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/propane_tank/propane_tank.usd@
+                )
+                {
+                    float xformOp:rotateY = -10
+                    double3 xformOp:translate = (151.1, -0.015, 97.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "metal_stool_02_06" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/metal_stool_02/metal_stool_02.usd@
+                )
+                {
+                    float xformOp:rotateY = 25
+                    double3 xformOp:translate = (147.9, -0.015, 94.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "wooden_broom_07" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/wooden_broom/wooden_broom.usd@
+                )
+                {
+                    float xformOp:rotateY = -32
+                    double3 xformOp:translate = (131.9, -0.015, 85.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "wallgreeble_01_08" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/wallgreeble_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 180
+                    double3 xformOp:translate = (152.2, 2.25, 98.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ventsmall_01_09" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/ventsmall_01.usd@
+                )
+                {
+                    double3 xformOp:translate = (144.2, 2.6, 86.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+
+                def Xform "moseisley_wallposter_03_10" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_wallposter_03.usd@
+                )
+                {
+                    float xformOp:rotateY = 180
+                    double3 xformOp:translate = (151.6, 1.75, 98.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "moseisley_wallposter_07_11" (
+                    "scatter_group=cargo_barrels_crates_jerrycans_doorway_clutter"
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_wallposter_07.usd@
+                )
+                {
+                    double3 xformOp:translate = (132.6, 1.8, 85.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate"]
+                }
+            }
+
+            def Scope "skyline_and_foreground_extras"
+            {
+                def Xform "skyline_vaporator_r" (
+                    prepend references = @C:/Users/tilak/tatooine-master/models/vaporator/vaporator.usd@
+                )
+                {
+                    float xformOp:rotateY = -38
+                    float3 xformOp:scale = (1.05, 1.05, 1.05)
+                    double3 xformOp:translate = (160.2, -0.04, 93.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+                }
+
+                def Xform "skyline_tank_far" (
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/watertank_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 110
+                    float3 xformOp:scale = (1.1, 1.1, 1.1)
+                    double3 xformOp:translate = (162.5, 3.8, 86.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:scale"]
+                }
+
+                def Xform "skyline_chimney_mid" (
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/moseisley_chimneyrooftop_03.usd@
+                )
+                {
+                    float xformOp:rotateY = 45
+                    double3 xformOp:translate = (158.8, 4.1, 97.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "mid_crate_dark_01" (
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/old_military_crate/old_military_crate.usd@
+                )
+                {
+                    float xformOp:rotateY = 14
+                    double3 xformOp:translate = (141.2, -0.015, 95.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "mid_barrel_cluster_01" (
+                    prepend references = @C:/Users/tilak/tatooine-master/town/props/Barrel_01/Barrel_01.usd@
+                )
+                {
+                    float xformOp:rotateY = 62
+                    double3 xformOp:translate = (150.4, -0.015, 96.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "left_awning_near" (
+                    prepend references = @C:/Users/tilak/tatooine-master/town/dress/v002/awning_market_01a.usd@
+                )
+                {
+                    float xformOp:rotateY = 2
+                    double3 xformOp:translate = (127, 3.15, 86)
+                    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+        }
+    }
+
+    over "Looks"
+    {
+        over "MosEisley_Awning_Hessian_AAA"
+        {
+        }
+    }
+}
+

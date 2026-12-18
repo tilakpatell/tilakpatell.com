@@ -1,0 +1,477 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    doc = "Replaces static F481 actors with UsdSkel rigged & posed conversational clusters from work/agy-town-npcs-aaa-v001/rigged_usds/*.usd (all grounded minY=0, 3/4 side-lit facing). Also populates hero district casts at Mos Espa (Anakin/Watto), Jabba's Palace, Lars Homestead, and Kenobi Hermitage."
+    framesPerSecond = 24
+    metersPerUnit = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def "World"
+{
+    def "MosEisley"
+    {
+        over "prop_00_person_farmer" (
+            active = false
+        )
+        {
+        }
+
+        over "prop_01_person_townsfolk_a" (
+            active = false
+        )
+        {
+        }
+
+        over "prop_02_person_townsfolk_b" (
+            active = false
+        )
+        {
+        }
+
+        over "prop_03_person_townsfolk_c" (
+            active = false
+        )
+        {
+        }
+
+        over "Town"
+        {
+            over "W001Crowd"
+            {
+                over "Dewback" (
+                    active = false
+                )
+                {
+                }
+
+                over "Jawa" (
+                    active = false
+                )
+                {
+                }
+            }
+        }
+
+        def Scope "AAACast"
+        {
+            def Scope "market_haggle_right"
+            {
+                def Xform "vendor_b" (
+                    "vendor facing customer"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_b.usd@
+                )
+                {
+                    float xformOp:rotateY = 165
+                    double3 xformOp:translate = (146.9, 0, 95.3)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "customer_farmer" (
+                    "customer facing vendor"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_farmer.usd@
+                )
+                {
+                    float xformOp:rotateY = -15
+                    double3 xformOp:translate = (146, 0, 94.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "customer_c" (
+                    "browsing stall jars"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+                )
+                {
+                    float xformOp:rotateY = 35
+                    double3 xformOp:translate = (148.1, 0, 94.7)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "rebelpilot_offduty" (
+                    "cantina-bound pilot"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/rebelpilot.usd@
+                )
+                {
+                    float xformOp:rotateY = -110
+                    double3 xformOp:translate = (149.4, 0.0002, 93.7)
+                    uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+
+            def Scope "jawa_scrap_midleft"
+            {
+                def Xform "jawa_01" (
+                    "inspecting crates"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                )
+                {
+                    float xformOp:rotateY = 25
+                    double3 xformOp:translate = (134.8, 0, 88.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "jawa_02" (
+                    "facing jawa_01"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+                )
+                {
+                    float xformOp:rotateY = -155
+                    double3 xformOp:translate = (135.7, 0, 88.9)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "r2d2_sale" (
+                    "beside jawas"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/r2d2.usd@
+                )
+                {
+                    float xformOp:rotateY = 70
+                    double3 xformOp:translate = (134.1, 0, 89.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "c3po_street" (
+                    "C-3PO walking with R2-D2"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
+                )
+                {
+                    float xformOp:rotateY = 115
+                    double3 xformOp:translate = (133.4, 0, 89.7)
+                    uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+
+            def Scope "imperial_patrol_midground"
+            {
+                def Xform "sandtrooper_lead" (
+                    "3/4 facing townsfolk"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/stormtrooper_patrol.usd@
+                )
+                {
+                    float xformOp:rotateY = 115
+                    double3 xformOp:translate = (140.5, 0, 92.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "sandtrooper_wing" (
+                    "patrol wingman"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/stormtrooper_patrol.usd@
+                )
+                {
+                    float xformOp:rotateY = 145
+                    double3 xformOp:translate = (142.1, 0, 93.4)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "dewback_mount" (
+                    "3/4 side-lit profile"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/dewback.usd@
+                )
+                {
+                    float xformOp:rotateY = 95
+                    double3 xformOp:translate = (138.8, 0, 91.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "bantha_pack" (
+                    "heavy caravan beast"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/bantha.usd@
+                )
+                {
+                    float xformOp:rotateY = -85
+                    double3 xformOp:translate = (145.4, 0, 89.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ig11_watcher" (
+                    "IG-11 sentry by market crates"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/ig11.usd@
+                )
+                {
+                    float xformOp:rotateY = -135
+                    double3 xformOp:translate = (144.2, -0.0003, 95.1)
+                    uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+
+            def Scope "cantina_foreground_passersby"
+            {
+                def Xform "townsfolk_a_fixed" (
+                    "clean albedo, 3/4 to camera"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_a.usd@
+                )
+                {
+                    float xformOp:rotateY = 145
+                    double3 xformOp:translate = (129.4, 0, 88.2)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "obiwan_walker" (
+                    "hero hooded silhouette"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+                )
+                {
+                    float xformOp:rotateY = 160
+                    double3 xformOp:translate = (131.8, 0, 91.1)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "passerby_c" (
+                    "walking down alley"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+                )
+                {
+                    float xformOp:rotateY = -135
+                    double3 xformOp:translate = (132.9, 0, 93.8)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+
+                def Xform "ithorian_patron" (
+                    "scaled Ithorian Hammerhead alien"
+                    prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/ithorian.usd@
+                )
+                {
+                    float xformOp:rotateY = 120
+                    double3 xformOp:translate = (137, 0, 87.6)
+                    uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+                }
+            }
+        }
+    }
+
+    def Scope "AAADistrictCast"
+    {
+        def Scope "MosEspa"
+        {
+            def Xform "anakin_courtyard" (
+                "Anakin in slave quarters"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/anakin.usd@
+            )
+            {
+                float xformOp:rotateY = 35
+                double3 xformOp:translate = (-107539.2, -97.66, -75856.2)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "c3po_courtyard" (
+                "C-3PO scaled to 1.75 m"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
+            )
+            {
+                float xformOp:rotateY = -45
+                double3 xformOp:translate = (-107537.9, -97.66, -75856.6)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "r2d2_courtyard" (
+                "R2-D2 beside Anakin"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/r2d2.usd@
+            )
+            {
+                float xformOp:rotateY = 60
+                double3 xformOp:translate = (-107540.7, -97.66, -75855.7)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "eopie_market" (
+                "tethered Eopie"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/eopie.usd@
+            )
+            {
+                float xformOp:rotateY = -110
+                double3 xformOp:translate = (-107532.5, -97.66, -75853.5)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "townsfolk_neighbor_b" (
+                "neighbor conversing"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_b.usd@
+            )
+            {
+                float xformOp:rotateY = -145
+                double3 xformOp:translate = (-107534, -97.66, -75857.2)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "townsfolk_neighbor_c" (
+                "neighbor conversing"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_townsfolk_c.usd@
+            )
+            {
+                float xformOp:rotateY = 35
+                double3 xformOp:translate = (-107535.1, -97.66, -75856.4)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+
+        def Scope "JabbaPalace"
+        {
+            def Xform "gamorrean_gate_w" (
+                "gate guard west"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/bf_gamorrean_guard.usd@
+            )
+            {
+                float xformOp:rotateY = 165
+                double3 xformOp:translate = (-34586.5, 73.324, -51500.5)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "gamorrean_gate_e" (
+                "gate guard east"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/bf_gamorrean_guard.usd@
+            )
+            {
+                float xformOp:rotateY = -165
+                double3 xformOp:translate = (-34578, 73.324, -51500.5)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "jabba_dais_preview" (
+                "Jabba rigged reference (interior dais anchor)"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jabba.usd@
+            )
+            {
+                double3 xformOp:translate = (-34582.4, 73.324, -51519.9)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate"]
+            }
+
+            def Xform "bantha_approach" (
+                "approach caravan"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/bantha.usd@
+            )
+            {
+                float xformOp:rotateY = 40
+                double3 xformOp:translate = (-34592, 73.324, -51492)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "jawa_trader" (
+                "trading at gate"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+            )
+            {
+                float xformOp:rotateY = -120
+                double3 xformOp:translate = (-34588.8, 73.324, -51491.5)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "ronto_pack" (
+                "towering Ronto silhouette"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/ronto.usd@
+            )
+            {
+                float xformOp:rotateY = -135
+                double3 xformOp:translate = (-34572, 73.3239, -51486)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+
+        def Scope "LarsHomestead"
+        {
+            def Xform "obiwan_rim" (
+                "near dome rim"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+            )
+            {
+                float xformOp:rotateY = 140
+                double3 xformOp:translate = (-17368, 123.4535, 47348.5)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "lars_farmer" (
+                "Owen stand-in"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/person_farmer.usd@
+            )
+            {
+                float xformOp:rotateY = -40
+                double3 xformOp:translate = (-17369.5, 123.4535, 47349.8)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "jawa_sale_01" (
+                "droid sale line"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+            )
+            {
+                float xformOp:rotateY = -100
+                double3 xformOp:translate = (-17362.5, 123.4535, 47353)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "jawa_sale_02" (
+                "droid sale line"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/jawa.usd@
+            )
+            {
+                float xformOp:rotateY = -120
+                double3 xformOp:translate = (-17361.4, 123.4535, 47353.9)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "r2d2_lineup" (
+                "for sale beside vaporator"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/r2d2.usd@
+            )
+            {
+                float xformOp:rotateY = 35
+                double3 xformOp:translate = (-17364, 123.4535, 47354.5)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "c3po_lineup" (
+                "C-3PO scaled 1.75 m"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/c3po.usd@
+            )
+            {
+                float xformOp:rotateY = 25
+                double3 xformOp:translate = (-17365.4, 123.4535, 47354.2)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "eopie_yard" (
+                "homestead yard"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/eopie.usd@
+            )
+            {
+                float xformOp:rotateY = -80
+                double3 xformOp:translate = (-17356, 123.4535, 47345)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+
+        def Scope "KenobiHermitage"
+        {
+            def Xform "obiwan_bench" (
+                "overlooking canyon/sand"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/obiwan.usd@
+            )
+            {
+                float xformOp:rotateY = 125
+                double3 xformOp:translate = (-115396.5, 65.92, -30429)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "eopie_tether" (
+                "beside hermitage"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/eopie.usd@
+            )
+            {
+                float xformOp:rotateY = 95
+                double3 xformOp:translate = (-115401.2, 65.92, -30432.5)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+
+            def Xform "r2d2_visitor" (
+                "visiting Ben"
+                prepend references = @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/rigged_usds/r2d2.usd@
+            )
+            {
+                float xformOp:rotateY = -55
+                double3 xformOp:translate = (-115395.2, 65.92, -30428.1)
+                uniform token[] xformOpOrder = ["xformOp:translate:groundSnap", "xformOp:rotateXYZ", "xformOp:translate", "xformOp:rotateY"]
+            }
+        }
+    }
+}
+
