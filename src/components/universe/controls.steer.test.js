@@ -22,9 +22,13 @@ describe('steerInput', () => {
     expect(out.climb).toBe(1);
   });
 
-  it('lets an arrow key have its way back from a mouse drag at once', () => {
+  it('clears a mouse drag aim only when an arrow key opposes that axis, and banks gently into pointer turns', () => {
     const point = { yaw: 0.4, pitch: 0.2, held: true, left: 0 };
-    steerInput(hands({ keys: { right: true }, point }));
+    const same = steerInput(hands({ keys: { right: true }, point }));
+    expect(point.yaw).toBe(0.4);
+    expect(point.pitch).toBe(0.2);
+    expect(same.roll).toBeGreaterThan(0);
+    steerInput(hands({ keys: { left: true }, point }));
     expect(point.yaw).toBe(0);
     expect(point.pitch).toBe(0.2);
   });
