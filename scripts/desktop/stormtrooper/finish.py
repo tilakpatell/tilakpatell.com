@@ -191,7 +191,7 @@ def main(output):
         root.RemoveProperty("xformOp:rotateXYZ")
         xform.GetXformOpOrderAttr().Clear()
         root.SetCustomDataByKey("sourceAsset", "models/galaxy/bf2017/crew/stormtrooper.glb")
-        root.SetCustomDataByKey("frontAxis", "+Z")
+        root.SetCustomDataByKey("frontAxis", "-Z")
         stage.GetRootLayer().Save()
 
 

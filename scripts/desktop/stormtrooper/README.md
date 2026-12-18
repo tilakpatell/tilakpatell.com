@@ -15,6 +15,6 @@ python scripts/desktop/stormtrooper/audit.py $output
 
 `$output` is the package folder. `$ktx` and `$blender` are the installed executable paths. The two USDCs require only the nine PNGs under `source/`. The audit relocates the package and checks every face, material assignment and UV against the decoded GLTF. It also checks the skin, shader connections and a nested USD instance.
 
-Reference `/Stormtrooper` at unit scale using +Y up and +Z forward. Use `trooper-standing.usdc` for static placement. Use `trooper-rigged.usdc` for retargeting and update extents for animation clips. This is the standard trooper. The sandtrooper checkpoint costume uses a different source asset.
+Reference `/Stormtrooper` at unit scale using +Y up and -Z forward. The audit checks the front-axis metadata on both USDs and evaluates each rigged foot-to-toe direction in stage space at rest. Use `trooper-standing.usdc` for static placement. Use `trooper-rigged.usdc` for retargeting and update extents for animation clips. This is the standard trooper. The sandtrooper checkpoint costume uses a different source asset.
 
 The audit does not render. Judge the Karma appearance when the shared W001 render can include it.
