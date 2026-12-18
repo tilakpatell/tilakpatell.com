@@ -81,6 +81,9 @@ describe('the published assets’ manifest', () => {
     // (a Houdini bake: the atlas goes, its JSON stays committed)
     put(pub, 'hyperspace/tunnel-256.webp', 'cube');
     put(pub, 'hyperspace/tunnel-256.json', 'meta');
+    // (a ship's baked light: the maps go, the JSON beside them stays committed)
+    put(pub, 'ship-light/destroyer/hull-light-1024.webp', 'light');
+    put(pub, 'ship-light/destroyer/hull-light.json', 'meta');
     put(pub, 'textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2', 'sky');
     put(pub, 'textures/galaxy/bf2017/light/hoth/sunny.lut33.png', 'lut');
     // (the classic surface's 17³ and probes stay committed)
@@ -103,6 +106,7 @@ describe('the published assets’ manifest', () => {
       ['models/galaxy/crew/luke.lod1.glb', 'crew', 'characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh'],
       ['models/galaxy/surface/hilt.glb', 'surface', 'gameplay/hilt_mesh'],
       ['models/galaxy/surface/hilt.ultra.glb', 'ultra', 'gameplay/hilt_mesh'],
+      ['ship-light/destroyer/hull-light-1024.webp', 'light', 'ship-light/destroyer/hull-light-1024.webp'],
       ['textures/galaxy/bf2017/light/hoth/sunny.lut33.png', 'picture', 'textures/galaxy/bf2017/light/hoth/sunny.lut33.png'],
       ['textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2', 'picture', 'textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2'],
     ]);

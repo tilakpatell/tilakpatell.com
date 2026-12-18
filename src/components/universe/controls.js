@@ -344,12 +344,12 @@ export function steerInput({ keys, ease, point = null, pointOut, ship = null, cl
 // reading, its name there → what the scene does, as the key does): the
 // bumpers the targets (Q and T), Y the next weapon (R), B the crew's power
 // (G), the pad's cross the jump (J, up), the scan (Z, down), the other seat
-// (V, left) and the nav map (M, right), and Start the flight menu (Esc's,
+// (V, left) and the nav map (M, View: the map everywhere, lib/input's table), and Start the flight menu (Esc's,
 // opened and shut: the scene's poll hears it while the menu holds the map).
 // X is taken (cargo/padAct.js: what E does). PAD_CAPS (lib/padInUse.js's, so
 // the runtime's HUD reads it too): what the HUD and the help call each.
 // (RB is read as a tap or a hold, holdTap below: a tap the next target, on its release; held, what's on you)
-export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
+export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', back: 'map', start: 'menu' });
 
 // The target button (the next target's key, the pad's RB, the touch Target button), lane 2's slice 4: let go before
 // TARGET_HOLD seconds it's a tap, the next target, said on its release; held that long it's what's on you (targeting.js's

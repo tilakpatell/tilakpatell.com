@@ -14,7 +14,7 @@
 //   --under <dir>                                only files under public/<dir>
 
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readGltf, boundsOf } from './scale/glb.mjs';
 import { canonical, declarationOf, judge, ranked } from './scale/rule.mjs';
@@ -57,7 +57,8 @@ function* glbs(dir) {
 const files = named.length ? named.map((f) => join(ROOT, f)) : [...glbs(under ? join(PUBLIC, under) : PUBLIC)];
 const rows = [];
 for (const path of files) {
-  const file = relative(PUBLIC, path).startsWith('..') ? relative(ROOT, path) : relative(PUBLIC, path);
+  // (forward slashes, as the table's rows are written, whatever the machine's own)
+  const file = (relative(PUBLIC, path).startsWith('..') ? relative(ROOT, path) : relative(PUBLIC, path)).split(sep).join('/');
   const decl = declarationOf(DECLARED, file);
   let bounds = null;
   let error = null;

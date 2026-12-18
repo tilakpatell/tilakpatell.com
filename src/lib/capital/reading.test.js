@@ -24,6 +24,26 @@ describe('what the UI reads of the ship', () => {
     expect(r.ship.speed).toEqual({ value: 0, max: ship.helm.speedMax });
   });
 
+  it('gives the hull as one meter of its sections together, apart from the systems', () => {
+    const hull = { health: (id) => ({ 'section-fore': 1, 'section-mid': 0.5, 'section-aft': 0 })[id], broken: () => ['section-aft'] };
+    const r = read(base({ hull, sections: ['section-aft', 'section-mid', 'section-fore'], ship: damage(ship0(), 'sensors', 50) }));
+    expect(r.ship.hull).toEqual({ value: 1.5, max: 3 });
+    expect(read(base()).ship.hull).toEqual({ value: 0, max: 0 });
+  });
+
+  it('gives the throttle and the pitch ordered beside the turn ordered', () => {
+    const ship = order(ship0(), { type: 'course', by: 'officer', yaw: -0.25, pitch: 0.5, throttle: 0.75 }, 0).ship;
+    const r = read(base({ ship }));
+    expect(r.ship.ordered).toEqual({ turn: -0.25 * ship.helm.turnMax, pitch: 0.5 * ship.helm.turnMax, throttle: 0.75 });
+    expect(r.ship.turn.ordered).toBe(r.ship.ordered.turn);
+  });
+
+  it('gives the last order given: its type, who gave it and when', () => {
+    expect(read(base()).ship.last).toBe(null);
+    const ship = order(ship0(), { type: 'course', by: 'officer', yaw: 0, pitch: 0, throttle: 1 }, 7).ship;
+    expect(read(base({ ship })).ship.last).toEqual({ type: 'course', by: 'officer', at: 7 });
+  });
+
   it('gives each system as a meter and one state from its list', () => {
     const ship = damage(damage(ship0(), 'sensors', 30), 'hangar', 1000);
     const r = read(base({ ship }));
@@ -113,10 +133,10 @@ describe('what the UI reads of the bay, the attacks, the engagement and the orde
   it('gives each heavy attack ready or its seconds to wait, and its refusal’s code', () => {
     const r = read(base());
     expect(Object.keys(r.attacks).sort()).toEqual(Object.keys(ATTACKS).sort());
-    expect(r.attacks.broadside).toMatchObject({ ready: false, wait: 0, why: 'target' });
+    expect(r.attacks.broadside).toMatchObject({ ready: false, wait: { value: 0, max: ATTACKS.broadside.cooldown }, why: 'target' });
     expect(r.attacks.squadrons).toMatchObject({ ready: true, why: null });
     const ship = order(ship0(), { type: 'attack', by: 'officer', id: 'squadrons' }, 10).ship;
-    expect(read(base({ ship, now: 20 })).attacks.squadrons).toMatchObject({ ready: false, wait: ATTACKS.squadrons.cooldown - 10, why: 'cooldown' });
+    expect(read(base({ ship, now: 20 })).attacks.squadrons).toMatchObject({ ready: false, wait: { value: ATTACKS.squadrons.cooldown - 10, max: ATTACKS.squadrons.cooldown }, why: 'cooldown' });
   });
 
   it('gives the phase, the objective with the id it points at, and the end with its cause', () => {

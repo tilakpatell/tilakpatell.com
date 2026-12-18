@@ -1,53 +1,41 @@
-ON-FOOT LANE: HAND-OVER, 2026-12-15
-WHAT THE LANE IS FOR (the owner's words)
-- "On the ground when playing as characters we also can't really move our views and use our mouse"
-- "Rick and Morty should both be playing like gta 6 the other npc should be working and you can switch"
-- "all characters should have weapons (Vader session is working and he has a light saber and so does luke)"
-MERGED
-- #2464 the audit (docs/research/2026-12-14-a-person-on-foot-audit.md); #2482 the sky as the light on foot;
-  #2538 the walker's shadow; #2560 drawn figures take the sky's light (lib/three/toonSky.js).
-- #2583 LIVE FIX, one camera on foot everywhere: lib/footCamera.js (pointer lock and look, the wheel to
-  first person, the view kept off what is behind, speed and invert in Settings > On foot
-  (universe/menu/FootLook.jsx), the tablet's look pad (runtime/hud/LookPad.jsx)). Callers: the
-  flight's walk (expanse/flight/module.js), universe/footScene.js, places/dockScene.js. The Curve is
-  flown only, it has no ground.
-OPEN
-- #2611 LIVE FIX, no crew member walks as the faceless mannequin: universe/bodyTries.js (own body, the
-  site's committed figure, a trooper's committed light cut; each miss to console.error; a test that
-  every crew member ends on a carried file). With the captain.
-- claude/on-foot-arms: the pair (lib/pair.js; landing.js mate/swapPair; walker.js mate(); footScene's
-  mate takes cover and keeps out of doorways) and every character armed (lib/arms/carry.js; hand.js's
-  SWUNG and armOf: Luke's saber in the owner's BLADE_SLOT, Artoo's arc from his body (footArc.js);
-  footScene's swingAt; the flight's walker arms each their own, only Rick's portal opens a portal).
-  Its pull request goes up once its five checks are green on today's main (the pair was #2587,
-  closed during the freeze). claude/on-foot-pair is folded into it: delete that branch once it lands.
-AGREED WITH OTHER LANES
-- Rick and Morty lane: the green portal is Rick's alone; anyone else fires their own weapon, and the
-  way back is the ship (G near it). Calling the ship down past 150 m (hold G) is proposed, NOT built.
-- Vader lane (session_01HdSkfB4DLuTUWoUaNjnZ6p): one saber system. Its src/lib/combat/sevenFormsFight.js
-  (createDuel, fightStep; ctl { light, heavy, special, push, block, dodge, form, wx, wz, run, dx, dz })
-  drives a saber once it is on main. Inputs agreed: F/click light, held heavy, right mouse block, Q
-  special, the scene's S.lock picks the foe. Hook: footScene.js's swingAt for a 'saber'. Told the
-  orchestrator plainly: full stroke clips only on the 2017 game's rig; Vader's deck is the aboard lane's.
-- Asset lane (session_01HdSkfDXoLL6dLktPoc5EnZ): it serves the bucket's crew bodies and checks the
-  manifest; bodyTries.test.js checks only that every crew member's last body is carried.
-- Ships lane: footScene's ship sizes read shipLength (foot.js), not 0.26 x PARKED, once theirs lands.
-NEXT
-1. The pair and the weapons' pull request (above), then wire sevenFormsFight into swingAt for sabers.
-2. The ship called down for a walker far from it (hold G past 150 m), as proposed to the R&M lane.
-3. The lit path for the cartoon worlds' figures (toonSky is the start: the picture's adopt calls it).
-FAULT LIST (open)
-- The on-foot camera cuts the lead at the knee and the prompts sit over them (audit, point 5): the
-  C-137 frames still show "Enter Dimension C-137" over Rick.
-- scene.js's AmbientLight is still on under the sky; ground and rocks take the sky at 0.35 and 0.3
-  while a figure takes it whole (footScene.js createGround, createRocks).
-- No contact shadow under the regulars in a station (places/homeFolk.js).
-- Low's grounding pair (evidence/on-foot/grounding/albuquerque-feet-low-*) predates Low's shadow map.
-- snapTo and toonSky have tests and no Lean proof.
-- The flight's HUD heading stays 000 on foot as the walker turns.
-- Morty can step out of frame behind the camera while following on a generated planet (his spot is
-  0.8 m back and 1.4 m aside; seen at the edge of the frame at 960x540).
-LEARNED
-- A probe script left in scripts/ is linted (eslint . reads dotfiles): keep probes in the scratchpad.
-- page.addInitScript's function runs in the page: never reference `process` inside it; pass values in.
-- shared.md sits at the 64 KB one-read limit: a new lib entry goes in the part that uses it.
+ON-FOOT LANE: HAND-OVER, 2026-12-15 (stopped by the owner's usage limit)
+DONE (on main): #2560 sky light on drawn figures; #2583 one camera on foot (mouse look, wheel, settings,
+  tablet pad); #2611 no crew member walks as the mannequin (universe/bodyTries.js).
+OPEN PULL REQUESTS
+- #2631 claude/on-foot-arms: the pair (lib/pair.js) and every character armed (lib/arms/carry.js, SWUNG,
+  Luke's BLADE_SLOT, Artoo's arc). Main (with #2611) merged in locally, head pushed; its last local run had
+  ONE failing test, src/components/universe/places/dockHangarScene.test.js ("holds the ship at the door's
+  field..."): not yet looked at; first job is to see whether it fails on main too, then hand the head over.
+- #2651 claude/on-foot-strokes: the owner's Seven Forms strokes on every blade (lib/three/strokes.js,
+  universe/footStrokes.js; clips public/models/duel/*.bin, credited per ruling). Stacked on #2631. Since its
+  last green run: bindRestOf (rest from the skin's bind pose) and a merge of main with resolved conflicts
+  (landing.js, footScene.js, universe-cast.md, universe-fight.md). Needs merge of the arms head, one full
+  check run, then the head to the captain.
+BRANCHES, NO PR
+- claude/on-foot-duel (stacked on strokes): src/components/universe/duel/ duelPose, duelFigure, duelRun,
+  duelControls, all tested (11). In no scene yet. Commit says "Docs: none".
+- claude/on-foot-pair: folded into on-foot-arms; delete once #2631 lands.
+LEFT, IN ORDER
+1. Stances by carried weapon: a figure holding a saber stands and walks in the saber's guard (gunplay.js
+   stanceFor/weaponClassOf; the 2017 rig has stances, Meshy figures use the duel's Sword_Parry idle).
+2. The strokes (#2651) green and landed.
+3. The duel on the ground: footScene.js, Luke (a saber carrier) against Vader driven by duelRun with
+   sevenFormsAi; inputs agreed with the Vader lane: F/click light, held heavy (duelControls.createStrike),
+   right mouse block, Q special, Space dodge, 1-7 form, S.lock picks the foe. Who turns up is the living
+   cast's (HANDOFF-living-cast.md): Vader's arrival through its encounter rules, not a table of our own.
+   Events -> sounds and sparks; blades as light at true scale.
+4. Vader's model and the deck: owner ruled the Seven Forms Vader GLB comes in (evidence/seven-forms
+   vader_glb.txt + vader_bin.txt on claude/wizardly-heisenberg-pmemhp; duelist GLB only in the owner's
+   artifact 7b904add-...). Normal pipeline (served cuts, skins audit, model-faults); check bind pose,
+   weights mid-stroke, textures at High and Low. Credit row in src/data/modelCredits.json "Vader model
+   from the owner's Seven Forms duel game; source and licence to be filled in by the owner", using the
+   asset lane's pending state (session_01HdSkfDXoLL6dLktPoc5EnZ, don't change the test yourself), plus a
+   "left" entry. Deck = places/dockScene.js walking the Star Destroyer (universe/aboard/). Then the grouped
+   sheet "duel, High" / "duel, Low".
+5. After #2631 lands: grouped sheet of the pair and the weapons under docs/superpowers/evidence/on-foot/.
+6. Ship called down for a far walker (hold G past 150 m), proposed to the R&M lane, not built.
+FAULTS (open): camera cuts the lead at the knee and prompts sit over them; scene.js AmbientLight under the
+  sky; no contact shadow in stations (homeFolk.js); Low grounding pair predates Low's shadow map; HUD
+  heading stays 000 on foot; Morty can leave the frame while following.
+LEARNED: probes never in scripts/ (eslint reads dotfiles); addInitScript runs in the page (no `process`);
+  shared.md is at its 64 KB limit; rigs are measured from their bind pose, not their current stride.

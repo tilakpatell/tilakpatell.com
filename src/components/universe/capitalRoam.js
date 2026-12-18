@@ -3,8 +3,11 @@
 // too"). Who comes is a side of one of the galaxy's own battles (galaxy/capitalFoes.js's foeSide: its
 // flagship and escorts, each at its true length and with its own guns); each is drawn as its own model
 // (capitalFoes.js's loadFoe, handed in: a kind whose model does not load does not come, and nothing is
-// built in its place). They close to a stand-off on your beam and fire from the gun of theirs nearest
-// you (lib/capital/attackFlown.js's standOffAt and capitalAttack), their bolts the galaxy's (handed in);
+// built in its place). They come as a line laid by its ships' true lengths and widths (./roamLine.js,
+// lib/capital/line.js's layLine: a kind with no parts row does not come), its guide closing to a
+// stand-off on your beam and the rest keeping their places in the line as it comes round with you, and
+// fire from the gun of theirs nearest you (lib/capital/attackFlown.js's standOffAt and capitalAttack),
+// their bolts the galaxy's (handed in);
 // a bolt that reaches where it was led and finds your hull there (your body's radius: scene.js's flownR)
 // hurts you. Your shots bring them down: a hull is a capsule along its length, a hit takes one of its
 // hit points, and the last one goes up as a fireball.
@@ -25,6 +28,7 @@
 import * as THREE from 'three';
 import { capitalAttack, standOffAt } from '../../lib/capital/attackFlown';
 import { MAP_METRE } from '../../data/hulls';
+import { frameToward, lineAgainst, placeIn } from './roamLine';
 
 export const ROAM = Object.freeze({
   first: 20,
@@ -73,26 +77,28 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
 
   const bring = async (kind, ship) => {
     const line = side(sideAgainst(kind));
-    const pick = line.ships.slice(0, ROAM.most);
-    if (!pick.length) return;
+    // (the side's largest first, so the most that come are its heaviest it can lay: a flagship with no parts row yet stays away, the next comes in her place)
+    const laid = lineAgainst([...line.ships].sort((a, b) => (b.metres ?? 0) - (a.metres ?? 0)), { seed: `${kind}:${n}`, range: ROAM.attack.range / MAP_METRE }).slice(0, ROAM.most);
+    if (!laid.length) return;
     coming = true;
-    const made = await Promise.all(pick.map((s) => load(s.kind).catch(() => null)));
+    const made = await Promise.all(laid.map((s) => load(s.kind).catch(() => null)));
     coming = false;
-    pick.forEach((s, i) => {
+    // (the line's guide out on your beam at the fighting range, the line facing you)
+    const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading);
+    const guideAt = [ship.x - fz * ROAM.attack.range * 0.9, ship.y, ship.z + fx * ROAM.attack.range * 0.9];
+    const frame = frameToward(guideAt, [ship.x, ship.y, ship.z]);
+    laid.forEach((s, i) => {
       const model = made[i];
       if (!model) return; // (no model, no ship: nothing built in its place)
       const len = s.metres * MAP_METRE;
-      const along = (i - (pick.length - 1) / 2) * len * 1.4;
-      const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading);
-      const sx = -fz, sz = fx; // (your beam, the right)
-      const out = (i % 2 ? -1 : 1) * ROAM.attack.range * 0.9;
-      const at = { x: ship.x + sx * out + fx * along, y: ship.y, z: ship.z + sz * out + fz * along };
+      const p = placeIn(s, frame, guideAt);
+      const at = { x: p.at[0], y: p.at[1], z: p.at[2] };
       model.scale.setScalar(len);
       model.position.set(at.x, at.y, at.z);
-      model.rotation.set(0, ship.heading, 0);
+      model.rotation.set(0, p.yaw, 0);
       parent.add(model);
       const id = `cr:${++n}`;
-      foes.push({ id, kind: s.kind, name: s.name, at, len, model, hp: hpOf(s.metres), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, slot: along });
+      foes.push({ id, kind: s.kind, name: s.name, at, len, model, hp: hpOf(s.metres), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, laid: s });
       events.push({ type: 'arrive', kind: s.kind });
     });
   };
@@ -135,14 +141,22 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       // close to where each stands off, broadside on, level with you
       const fx = -Math.sin(ship.heading), fz = -Math.cos(ship.heading);
       const flown = { at: [ship.x, ship.y, ship.z], velocity: [fx * (ship.speed ?? 0), 0, fz * (ship.speed ?? 0)], radius, side: [-fz, 0, fx] };
+      // (the line's guide to its stand-off on your beam, the line's frame facing you; each ship to its place in it)
+      const guide = foes.find((f) => f.laid.guide) ?? foes[0];
+      const [gx0, gy0, gz0] = standOffAt({ at: [guide.at.x, guide.at.y, guide.at.z] }, flown, ROAM.attack);
+      const frame = frameToward([gx0, gy0, gz0], [ship.x, ship.y, ship.z]);
+      // (the line's own origin: where the one standing off on your beam is, less its place in the line)
+      const o = guide.laid.offset;
+      const origin = [gx0, gy0, gz0].map((v, k) => v - (frame.across[k] * o[0] + frame.toward[k] * o[1] + frame.up[k] * o[2]));
+      const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
       for (const f of foes) {
-        const [tx, ty, tz] = standOffAt({ at: [f.at.x, f.at.y, f.at.z] }, flown, ROAM.attack);
-        const gx = tx + fx * f.slot - f.at.x, gy = ty - f.at.y, gz = tz + fz * f.slot - f.at.z;
+        const p = placeIn(f.laid, frame, origin);
+        const gx = p.at[0] - f.at.x, gy = p.at[1] - f.at.y, gz = p.at[2] - f.at.z;
         const d = Math.hypot(gx, gy, gz);
         const step = Math.min(d, (ROAM.closing + Math.max(0, ship.speed ?? 0)) * dt);
         if (d > 1e-6) (f.at.x += (gx / d) * step), (f.at.y += (gy / d) * step), (f.at.z += (gz / d) * step);
         f.model.position.set(f.at.x, f.at.y, f.at.z);
-        f.model.rotation.y += (ship.heading - f.model.rotation.y) * Math.min(1, dt * 0.4);
+        f.model.rotation.y = turn(f.model.rotation.y, p.yaw, Math.min(1, dt * 0.4));
       }
       const shots = capitalAttack(
         foes.map((f) => ({ id: f.id, at: [f.at.x, f.at.y, f.at.z], guns: gunsAt(f), get wait() { return f.wait; }, set wait(x) { f.wait = x; } })),

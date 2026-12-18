@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as padAct from './padAct';
 import { PAD_ACT, createPadAct } from './padAct';
 
 describe('a pad’s button for E', () => {
@@ -20,11 +21,7 @@ describe('a pad’s button for E', () => {
 });
 
 describe('a pad’s button for a jettison', () => {
-  it('is Back/View, on the press, and none of the flight’s or E’s', async () => {
-    const { PAD_DUMP, createPadAct: make } = await import('./padAct');
-    expect(PAD_DUMP).toEqual({ button: 'back', cap: 'View' });
-    const a = make(PAD_DUMP.button);
-    expect([a.pressed({ back: true }), a.pressed({ back: true }), a.pressed({ back: false }), a.pressed({ back: true, x: true })]).toEqual([true, false, false, true]);
-    expect(['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start', 'up', 'down', 'left', 'right']).not.toContain(PAD_DUMP.button);
+  it('is none: the jettison is K held, and View is the map', () => {
+    expect(padAct).not.toHaveProperty('PAD_DUMP');
   });
 });

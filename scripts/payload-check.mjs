@@ -1,9 +1,10 @@
-/* global window */
+/* global window, document */
 // What a route downloads before and just after its first frame, so a change
 // to what loads when has a before and an after of the same measurement:
 //
 //   node scripts/payload-check.mjs [--route /] [--seconds 12] [--quality high]
 //     [--visit return|first] [--top 15] [--json lab/payload/<name>.json] [--url http://127.0.0.1:4173] [--chromium /path]
+//     [--gpu]
 //
 // It serves dist/ with `vite preview` (build first: `npm run build`) unless
 // --url names a server, opens the route in headless Chromium at 1280 × 720 as
@@ -13,8 +14,13 @@
 // every response by type (JavaScript, GLB, images, the rest), both as the
 // bytes that came over the wire and unpacked (what the brief's sizes and
 // Vite's build report say: a chunk's 321 kB is 109 kB gzipped), lists the biggest, the JavaScript chunks with when each arrived,
-// and the first contentful paint. Headless Chromium draws in software, so
-// the times are this machine's; the bytes are everyone's.
+// and the first contentful paint. It also times the first frame a visitor
+// can use (a world's box marked data-gl="on" with nothing still drawing
+// behind a veil, `src/components/jumps/wayCover.js`'s DRAWING) and counts
+// the bytes that came before the paint and before that frame. Headless
+// Chromium draws in software unless --gpu asks for the machine's own card,
+// so the times are this machine's; the bytes are everyone's. With no
+// --chromium or CHROMIUM it uses Playwright's own browser.
 //
 // On main before the front door's payload work (2026-10-06, `/`, high, 12 s):
 //   assets 7.2 MB (GLB 3.6 MB, images 3.4 MB) in 293 requests; JavaScript
@@ -83,8 +89,8 @@ if (!base) {
 }
 
 const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => `/opt/pw-browsers/${n}/chrome-linux/chrome`).find(existsSync);
-if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
+const gl = args.gpu ? ['--enable-gpu', '--use-angle=default', '--enable-gpu-rasterization'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: [...gl, '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(([q, fresh]) => {
   if (!fresh) {
@@ -96,6 +102,16 @@ await ctx.addInitScript(([q, fresh]) => {
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) if (e.name === 'first-contentful-paint') window.__fcp = e.startTime;
   }).observe({ type: 'paint', buffered: true });
+  // the first frame a visitor can use: a world's box drawn, nothing behind a veil
+  window.__flyable = null;
+  const look = () => {
+    if (window.__flyable != null) return;
+    const on = document.querySelector('[data-gl="on"]');
+    const drawing = document.querySelector('main [data-gl="loading"], main [data-fresh], main .loading-veil:not(.is-done)');
+    if (on && !drawing) window.__flyable = window.performance.now();
+    else window.requestAnimationFrame(look);
+  };
+  window.requestAnimationFrame(look);
 }, [quality, first]);
 const page = await ctx.newPage();
 // the bytes over the wire, from the DevTools protocol (Playwright's own
@@ -132,7 +148,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text
 
 await page.goto(`${base}/?quality=${quality}#${route}`, { waitUntil: 'commit', timeout: 120000 });
 await page.waitForTimeout(seconds * 1000);
-const fcp = await page.evaluate(() => window.__fcp);
+const { fcp, flyable } = await page.evaluate(() => ({ fcp: window.__fcp, flyable: window.__flyable }));
 await browser.close();
 server?.kill();
 
@@ -158,6 +174,12 @@ for (const r of done) {
   // as they came, then)
   if (!r.raw) r.raw = r.bytes ?? 0;
 }
+// the page's clock starts at its navigation; the protocol's at the first
+// request, in seconds of its own: line them up by the document's request
+const doc = [...byId.values()].find((r) => r.type === 'Document');
+const pageAt = (ms) => (ms == null || !doc ? null : (doc.start - t0) + ms / 1000);
+const fcpAt = pageAt(fcp);
+const flyAt = pageAt(flyable);
 const sum = (list) => list.reduce((s, r) => s + (r.bytes ?? 0), 0);
 const sumRaw = (list) => list.reduce((s, r) => s + (r.raw ?? 0), 0);
 const kinds = {};
@@ -180,6 +202,11 @@ const report = {
   seconds,
   viewport: [1280, 720],
   fcpMs: fcp == null ? null : Math.round(fcp),
+  flyableMs: flyable == null ? null : Math.round(flyable),
+  gpu: Boolean(args.gpu),
+  // over the wire, every response finished before the paint and before the first usable frame
+  beforePaint: fcpAt == null ? null : sum(done.filter((r) => r.at <= fcpAt)),
+  beforeFlyable: flyAt == null ? null : sum(done.filter((r) => r.at <= flyAt)),
   // bytes: over the wire; raw: unpacked
   assets: { bytes: sum(assets), raw: sumRaw(assets), requests: assets.length },
   js: { bytes: sum(js), raw: sumRaw(js), chunks: js.length },
@@ -190,7 +217,8 @@ const report = {
 };
 
 console.log(`${route} on ${quality}, a ${first ? 'first' : 'returning'} visit, first ${seconds} s, 1280 × 720`);
-console.log(`first contentful paint ${report.fcpMs ?? '?'} ms`);
+console.log(`first contentful paint ${report.fcpMs ?? '?'} ms, ${report.beforePaint == null ? '?' : MB(report.beforePaint)} before it`);
+console.log(`first usable frame ${report.flyableMs ?? 'none'}${report.flyableMs == null ? ` in ${seconds} s` : ` ms, ${MB(report.beforeFlyable)} before it`} (${report.gpu ? 'the card' : 'software GL'})`);
 console.log(`assets ${MB(report.assets.bytes)} in ${report.assets.requests} requests; JavaScript ${MB(report.js.bytes)} over the wire, ${MB(report.js.raw)} unpacked, in ${report.js.chunks} chunks`);
 console.log('         wire  unpacked');
 for (const [k, v] of Object.entries(kinds).sort((a, b) => b[1].bytes - a[1].bytes)) console.log(`  ${k.padEnd(6)} ${MB(v.bytes).padStart(9)} ${MB(v.raw).padStart(9)}  ${String(v.requests).padStart(4)} requests`);

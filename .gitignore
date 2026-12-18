@@ -56,7 +56,9 @@ scripts/voices/**/__pycache__/
 scripts/gen3d/cache/
 scripts/motion/cache/
 scripts/motion/__pycache__/
+scripts/stamps/__pycache__/
 scripts/asteroid-bake/__pycache__/
+scripts/houdini/world/planet/__pycache__/
 # what the AI tests leave to look at: the render tier's PNGs, the nightly's results (CI keeps them as artifacts)
 scripts/ai-e2e/render/out/
 scripts/ai-e2e/results/
@@ -78173,5 +78175,9 @@ scripts/twin-parity/out/
 # the Rust ports’ build folders (lane X2: scripts/wasm-build.mjs writes the .wasm into src/lib/wasm/<name>/)
 /wasm/*/target
 /tmp
+# the soldiers' library, copied from the private bucket to be checked or brought in (docs/assets/characters.md): never committed
+/characters/library/
 # ESLint's cache (CI keeps it between runs: docs/stack/build.md)
 .eslintcache
+scripts/houdini/world/sky/__pycache__/
+scripts/houdini/world/**/__pycache__/

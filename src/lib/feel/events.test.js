@@ -7,7 +7,7 @@ const FULL = { shake: 1, flash: 1, pause: 1, rumble: 1, reduced: false };
 describe('what is felt: one table', () => {
   it('has a row for every kind, and a kind for every row', () => {
     expect(Object.keys(TABLE).sort()).toEqual([...KINDS].sort());
-    for (const k of ['shieldsStruck', 'hullStruck', 'systemOut', 'shieldsGone', 'critical', 'missileOn', 'blastNear', 'shotLands', 'kill', 'lost', 'parry', 'perfectParry', 'guardBroken', 'hitOnYou', 'finisher', 'sectionLost', 'heavyBolt', 'fighterLaunched']) expect(KINDS).toContain(k);
+    for (const k of ['shieldsStruck', 'hullStruck', 'systemOut', 'shieldsGone', 'critical', 'missileOn', 'blastNear', 'shotLands', 'kill', 'lost', 'parry', 'perfectParry', 'guardBroken', 'hitOnYou', 'finisher', 'sectionLost', 'heavyBolt', 'fighterLaunched', 'sheetConfirm', 'sheetRefuse']) expect(KINDS).toContain(k);
   });
 
   it('refuses a kind it does not know', () => {
@@ -64,14 +64,16 @@ describe('what is felt: one table', () => {
 
   it('gives the design’s numbers where it has them (§5, §7.5)', () => {
     const shield = feelOf('shieldsStruck', 1, FULL);
-    expect(shield.kick).toEqual({ deg: 0.15, at: 'hit' });
+    expect(shield.kick).toEqual({ deg: 0.25, at: 'hit' }); // (0.1° + 0.15° × weight: the manager’s floor, 7800276851)
+    expect(feelOf('shieldsStruck', 0, FULL).kick.deg).toBeCloseTo(0.1);
     expect(shield.rumble.ms).toBe(40);
     expect(shield.film).toBe(null);
     const hull = feelOf('hullStruck', 1, FULL);
-    expect(hull.kick).toEqual({ deg: 0.4, at: 'hit' });
+    expect(hull.kick).toEqual({ deg: 0.65, at: 'hit' }); // (0.25° + 0.4° × weight)
+    expect(feelOf('hullStruck', 0, FULL).kick.deg).toBeCloseTo(0.25);
     expect(hull.rumble.ms).toBe(80);
     expect(hull.film).toEqual({ ev: -0.15, ms: 80, vignette: 0 });
-    expect(feelOf('hullStruck', 0.5, FULL).kick.deg).toBeCloseTo(0.2);
+    expect(feelOf('hullStruck', 0.5, FULL).kick.deg).toBeCloseTo(0.45);
     expect(feelOf('systemOut', 1, FULL).rumble.ms).toBe(1000);
     expect(feelOf('shieldsGone', 1, FULL).rumble.pulses).toBe(2);
     expect(feelOf('critical', 1, FULL).film.vignette).toBeCloseTo(0.06);
@@ -137,5 +139,26 @@ describe('what is felt: one table', () => {
 
   it('takes no settings as every channel full and motion as it is', () => {
     expect(feelOf('kill', 0.5)).toEqual(feelOf('kill', 0.5, FULL));
+  });
+});
+
+describe('a kill’s weight by the target’s size', () => {
+  it('is nought for a fighter (size 1, or none said), one from size 4, a line between', async () => {
+    const { bySize } = await import('./events.js');
+    expect([bySize(1), bySize(undefined), bySize(0.3), bySize(2.5), bySize(4), bySize(40)]).toEqual([0, 0, 0, 0.5, 1, 1]);
+    expect(feelOf('kill', bySize(1), FULL).pause).toBe(60); // (as HITSTOP.kill was)
+    expect(feelOf('kill', bySize(4), FULL).pause).toBe(100);
+  });
+});
+
+describe('a controller on a sheet', () => {
+  it('confirms with a light, short tick and refuses with two firmer ones, and nothing else', () => {
+    const yes = feelOf('sheetConfirm', 1, FULL);
+    const no = feelOf('sheetRefuse', 1, FULL);
+    for (const f of [yes, no]) expect([f.shake, f.kick.deg, f.pause, f.film, f.slow.ms]).toEqual([0, 0, 0, null, 0]);
+    expect(yes.rumble.pulses).toBe(1);
+    expect(yes.rumble.ms).toBeLessThanOrEqual(30);
+    expect(no.rumble.pulses).toBe(2);
+    expect(no.rumble.strong).toBeGreaterThan(yes.rumble.strong);
   });
 });

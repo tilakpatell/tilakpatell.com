@@ -1,4 +1,4 @@
-// lib/combat/shipParts.js's rows for the seven capital kinds the galaxy's battles field beside the Star
+// lib/combat/shipParts.js's rows for the eight capital kinds the galaxy's battles field beside the Star
 // Destroyer (the hull table's lengths, #2857), each in sections so a capital ship takes damage, and breaks,
 // a section at a time. Every box is read off the ship's own model (models/galaxy/<kind>.glb, as
 // components/galaxy/models.js loads it) in the hull's unit frame (nose +z, port +x, 1 long, its box's middle
@@ -191,7 +191,46 @@ const hammerhead = capital({
   body: [-0.261, -0.249, -0.5, 0.261, 0.249, 0.5],
 });
 
-export const CAPITALS = { venator, lucrehulk, munificent, providence, interdictor, acclamator, hammerhead };
+// the Mon Calamari cruiser (MC80 Liberty, 1,200 m; one hull mesh and its engine modules): broadest a quarter
+// aft, tapering to the bow; the bridge the spine's ridge aft, nine bells under the stern's overhang (the
+// engine modules' nozzles, each seen from astern), and the guns the site's kit stands on her
+// (components/galaxy/capitalKitMounts.js, held to it by its test): gun-<n> is the n-th of gunsOf('moncal'),
+// turned into this frame from the fight's (x, y, z) as (−x, y, −z), its box the kit gun's own width
+const MC_KIT = 'the site\'s gun kit as components/galaxy/capitalKitMounts.js stands it';
+const MC_KIND = { 'heavy-twin': 'heavy', 'point-defence': 'defence', 'ion-cannon': 'ion' };
+// the fight frame's mounts, in gunsOf('moncal')'s order: [x, y, z, gun, size]
+export const MONCAL_GUNS = [
+  [-0.0137, 0.0433, -0.1705, 'heavy-twin', 0.0167], [0.012, 0.0445, -0.2118, 'heavy-twin', 0.0167],
+  [-0.092023, 0.008231, 0.017477, 'heavy-twin', 0.0167], [0.094928, 0.008327, 0.030206, 'heavy-twin', 0.0167],
+  [-0.0959, 0.0064, 0.2083, 'heavy-twin', 0.0167], [0.0999, 0.0031, 0.2338, 'heavy-twin', 0.0167],
+  [-0.0207, 0.0125, -0.396, 'point-defence', 0.0042], [0.0115, 0.0392, -0.2735, 'point-defence', 0.0042],
+  [-0.0465, 0.0319, -0.144, 'point-defence', 0.0042], [0.1016, 0.0079, -0.0558, 'point-defence', 0.0042],
+  [-0.1371, 0.0026, 0.0543, 'point-defence', 0.0042], [0.1443, 0.0029, 0.1629, 'point-defence', 0.0042],
+  [-0.0035, 0.0599, 0.2704, 'point-defence', 0.0042], [0.0098, 0.056, 0.3677, 'point-defence', 0.0042],
+  [0.007759, 0.048805, 0.141242, 'ion-cannon', 0.0117], [0, 0.0593, 0.3, 'ion-cannon', 0.0117],
+];
+const moncal = capital({
+  file: 'models/galaxy/moncal.glb',
+  nose: 0,
+  sections: thirds([-0.192, -0.063, -0.5, 0.192, 0.063, -0.167], [-0.192, -0.058, -0.167, 0.192, 0.063, 0.167], [-0.088, -0.058, 0.167, 0.089, 0.047, 0.5]),
+  bridge: part('bridge', 'bridge', [-0.012, 0.05, -0.361, 0.01, 0.063, -0.191], 'glass', 'the spine\'s ridge aft, the tallest cluster seen from above'),
+  shields: [1, -1].map((s) => part(`shield-${s > 0 ? 'port' : 'starboard'}`, 'shield', box([r3(s * 0.03), 0.058, -0.05], [0.02, 0.008, 0.02]), 'shield-emitter', `the dorsal crown amidships, ${BY_HAND}`)),
+  engines: bells([
+    [0.003, -0.002, 0.026, 0.026, -0.339],
+    [0.03, -0.022, 0.033, 0.033, -0.284], [-0.022, -0.022, 0.033, 0.033, -0.284],
+    [0.052, -0.017, 0.021, 0.021, -0.257], [-0.052, -0.017, 0.021, 0.021, -0.257],
+    [0.056, -0.038, 0.018, 0.018, -0.282], [-0.056, -0.038, 0.018, 0.018, -0.282],
+    [0.073, -0.012, 0.021, 0.021, -0.246], [-0.075, -0.012, 0.021, 0.021, -0.246],
+  ], ['centre', 'port-1', 'starboard-1', 'port-2', 'starboard-2', 'port-lower', 'starboard-lower', 'port-3', 'starboard-3'],
+  'a nozzle of the engine modules (M_MC80_Engine_Module_01 to 04), the first face a ray from astern meets'),
+  hangars: [1, -1].map((s) => hangar(`hangar-${s > 0 ? 'port' : 'starboard'}`, box([r3(s * 0.185), 0, -0.15], [0.006, 0.03, 0.1]), [s, 0, 0], `the flank at her broadest, ${BY_HAND}`)),
+  sensors: part('sensors', 'sensors', box([0, 0.03, 0.36], [0.03, 0.006, 0.04]), 'panel', `the bow's crown, ${BY_HAND}`),
+  tractor: part('tractor', 'tractor', box([0, -0.05, 0.1], [0.03, 0.006, 0.03]), 'panel', `the keel forward, ${BY_HAND}`),
+  batteries: MONCAL_GUNS.map(([x, y, z, gun, size], n) => battery(`gun-${n}`, [r3(-x), y, r3(-z)], MC_KIND[gun], MC_KIT, r3(size / 1.6))),
+  body: [-0.192, -0.063, -0.5, 0.192, 0.063, 0.5],
+});
+
+export const CAPITALS = { venator, lucrehulk, munificent, providence, interdictor, acclamator, hammerhead, moncal };
 
 export const CAPITAL_FIT = {
   venator: { tris: 4000, fit: 0.975 },
@@ -201,4 +240,5 @@ export const CAPITAL_FIT = {
   interdictor: { tris: 2500, fit: 0.975 },
   acclamator: { tris: 1500, fit: 0.974 },
   hammerhead: { tris: 4000, fit: 0.981 },
+  moncal: { tris: 1500, fit: 0.972 },
 };

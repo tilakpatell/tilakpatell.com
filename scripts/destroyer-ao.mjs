@@ -34,9 +34,10 @@ export function hullSignature(root) {
 
 // Each part in the file's metre frame. A box in a trench and one on the
 // bridge have the same vertices but quite different views of the sky.
-function placed(mesh) {
+export function placed(mesh) {
   const { position, normal } = mesh.geometry.attributes;
-  const ids = mesh.geometry.index.array;
+  // (a mesh with no index draws its corners in order)
+  const ids = mesh.geometry.index?.array ?? Uint32Array.from({ length: position.count }, (_, i) => i);
   const copies = mesh.isInstancedMesh ? mesh.count : 1;
   const positions = new Float32Array(copies * position.count * 3);
   const normals = new Float32Array(positions.length);
