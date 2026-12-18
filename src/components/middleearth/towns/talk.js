@@ -17,8 +17,14 @@ export function personVoice(id) {
 
 // Whose voice a conversation's line is said in: whoever says it, or its
 // `voice` where the words in it are someone else's (the narrator, quoting
-// Gollum; the Voice of Saruman, who is Saruman).
-export const nodeVoice = (node) => node?.voice ?? node?.who ?? null;
+// Gollum; the Voice of Saruman, who is Saruman). Choice prompts ("What do you
+// do?") and explicitly silent nodes are read on screen, never spoken aloud.
+const PROMPT = /^What do you (do|say|ask him)\?$/i;
+export function nodeVoice(node) {
+  if (!node || node.silent) return null;
+  if (!node.voice && typeof node.say === 'string' && PROMPT.test(node.say.trim())) return null;
+  return node.voice ?? node.who ?? null;
+}
 
 export const talkNode = (convo, talk) => convo.nodes[talk.at] ?? null;
 

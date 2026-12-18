@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // who has a voice to make (Artoo and Chewie don't speak Basic, and 'comms'
 // is anybody on the radio)
-export const VOICED = ['rick', 'morty', 'luke', 'han', 'walt', 'jesse', 'hank'];
+export const VOICED = ['rick', 'morty', 'luke', 'han', 'walt', 'jesse', 'hank', 'vader', 'piett'];
 // and the worlds' speakers with a voice of their own (common.py keeps the same list)
 const WORLD_VOICED = [
   'gandalf', 'aragorn', 'sam', 'frodo', 'galadriel', 'boromir', 'pippin', 'gimli', 'saruman', 'gollum', 'elrond', 'merry',
@@ -45,16 +45,31 @@ export function unrecorded(sources, lineId) {
 // { who, say } nodes, made in the speaker's voice (voiceOf) when it's one of
 // `voices`, saying what's said aloud (spoken: the quoted part of a line that
 // mixes in narration), with the id the site looks it up by: the line as shown.
+// Where a story quotes its speech (the towns and the Citadel: at least three
+// quarters of its character nodes carry curly quotes), an unquoted node is
+// narration or a choice prompt ("What do you do?", "Háma waits...") and is
+// left silent unless it names a `voice`.
 export function conversationLines(sources, { lineId, voiceOf, spoken }, voices) {
   const found = new Map();
-  const walk = (v) => {
-    if (Array.isArray(v)) return v.forEach(walk);
-    if (!v || typeof v !== 'object') return undefined;
-    const voice = typeof v.who === 'string' && typeof v.say === 'string' ? voiceOf(v.who) : null;
-    if (voice && voices.includes(voice)) found.set(lineId(voice, v.say), { id: lineId(voice, v.say), who: voice, text: spoken(v.say) });
-    return Object.values(v).forEach(walk);
-  };
-  sources.forEach(walk);
+  for (const src of sources) {
+    const nodes = [];
+    const walk = (v) => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (!v || typeof v !== 'object') return undefined;
+      if (typeof v.who === 'string' && typeof v.say === 'string' && voiceOf(v.who)) nodes.push(v);
+      return Object.values(v).forEach(walk);
+    };
+    walk(src);
+    const quoted = nodes.filter((n) => n.say.includes('“')).length;
+    const quoting = nodes.length > 0 && quoted / nodes.length >= 0.75;
+    for (const v of nodes) {
+      if (v.silent) continue;
+      if (quoting && !v.say.includes('“') && !v.voice) continue;
+      const voice = voiceOf(v.voice ?? v.who);
+      const said = spoken(v.say);
+      if (voice && voices.includes(voice) && said) found.set(lineId(voice, v.say), { id: lineId(voice, v.say), who: voice, text: said });
+    }
+  }
   return [...found.values()];
 }
 

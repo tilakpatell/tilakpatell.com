@@ -23,6 +23,7 @@ import PointsChip from './hud/PointsChip';
 import Feast from './hud/Feast';
 import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
+import { hogwartsVoice } from './voicelines';
 import { openParty } from '../../lib/palette';
 import LoadingVeil from '../worlds/LoadingVeil';
 import { usePrepareWait } from '../worlds/usePrepareWait';
@@ -204,7 +205,7 @@ export default function HogwartsWorld() {
       if (!e.on) setAsk(null);
     } else if (e.type === 'line' && e.text) {
       // (queued: one line read after another)
-      const line = { name: e.name, text: e.text, key: `${Date.now()}-${lines.current.length}` };
+      const line = { who: e.who ?? null, name: e.name, text: e.text, key: `${Date.now()}-${lines.current.length}` };
       if (saying.current) lines.current.push(line);
       else {
         saying.current = line;
@@ -603,14 +604,14 @@ export default function HogwartsWorld() {
           <div className="hp-stack">
             {ask != null && <SortingCard q={ask} tall={portrait} onAnswer={(i) => api()?.answer(i)} />}
             {sorted && ask == null && <SortingCard result={sorted} />}
-            {caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />}
+            {caption && <Bubble key={caption.key} voice={hogwartsVoice(caption.who, caption.name)} name={caption.name} line={caption.text} className="hp-said" />}
             {wandFull && wand && <WandCard wand={wand} size="full" />}
           </div>
         ) : (
-          caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />
+          caption && <Bubble key={caption.key} voice={hogwartsVoice(caption.who, caption.name)} name={caption.name} line={caption.text} className="hp-said" />
         )}
         {word && <WordCard ask={word} onSay={(text) => api()?.word(text)} onClose={() => setWord(null)} />}
-        {said && <Bubble key={said.key} ref={onBubble} className="hogwarts-bubble" name={said.name} line={said.line} />}
+        {said && <Bubble key={said.key} ref={onBubble} className="hogwarts-bubble" voice={hogwartsVoice(null, said.name)} name={said.name} line={said.line} />}
         {choices && (
           <div className="hogwarts-choices" role="group" aria-label={choices.title}>
             <p className="hogwarts-choices-title">{choices.title}</p>
