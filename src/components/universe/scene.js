@@ -5551,11 +5551,11 @@ export async function create(canvas, ctx) {
     // (the Destroyer's wheel and throttle a course order to the one ship, her turns its motion: ships/flownHelm.js)
     const aligning = state.jump?.phase === 'align';
     const rawHull = state.build ? null : hullFlight(state.kind);
-    const stepHull = aligning && rawHull?.capital
+    const alignHull = aligning && rawHull?.capital
       ? { ...rawHull, helm: null, turn: Math.max(rawHull.turn, 1.5 / Math.max(0.3, state.stats?.core?.agility ?? 1)), roll: Math.max(rawHull.roll, 1.8 / Math.max(0.3, state.stats?.core?.agility ?? 1)) }
-      : rawHull;
+      : null;
     const held1 = !aligning && input && !state.build && holdsOne(state.kind) && rawHull?.helm ? (flownHelm ??= createFlownHelm()).drive(input, dt * state.catchUp, { agility: helmAgility(input, rawHull.helm) }) : null;
-    const drive = input && !state.build ? { ...input, hull: stepHull, ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
+    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const ran = approach && !flight && !jumpRun.launching ? approachStep(approach, state.ship, dt * state.catchUp) : null; // (E's run in owns the motion, as the portal's pull does)
