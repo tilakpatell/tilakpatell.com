@@ -13,4 +13,6 @@ Its sections, as each is learnt:
 - **How long it took**, on which machine.
 - **What failed, and why**, with a before and after.
 
-Nothing here yet. Its session writes this page over whole.
+### Mos Eisley seats in W001
+
+`python scripts/houdini/world/people/w001_crowd.py MASTER OUTPUT` uses OpenUSD, NumPy and SciPy to seat supplied actors along the pinned town plan. It samples the authored street and town quads at each footprint, keeps the road centre clear, and tests the camera-to-body sightline against composed ground and object bounds. The result is `crowd.usda` and its source and placement record, `placement.json`. Sublayer the crowd inside the flat regional or inhabited composition. [W001 results](../superpowers/landed/living-cast/2026-12-18-mos-eisley-w001-actor-seats.md).
