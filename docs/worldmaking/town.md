@@ -1,6 +1,6 @@
 # The town: Mos Eisley's houses and first street
 
-Part of [making a world](README.md). Held by `tat-town`, who writes it as the work is done. Tools: `scripts/houdini/world/town/`. Numbers: `scripts/houdini/world/recipes/tatooine/town.json`. Shared data: `tatooine-master/town/`.
+Part of [making a world](README.md). Mos Eisley internals are held by `mgr-town`. Tools: `scripts/houdini/world/town/`. Numbers: `scripts/houdini/world/recipes/tatooine/town.json`. Shared data: `tatooine-master/town/`.
 
 ## What goes in
 
@@ -64,6 +64,14 @@ Settings that matter:
 - Wear's plaster layer is not in `street.usda`: it puts displacement on every house's plaster, all 3,818 houses, and ran the 5090 out of memory at 960x540.
 
 - **Sky in a scan (18 Dec).** The espahouse is a photo scan of a real house, and about 7% of its albedo is sky the scan projected onto the roof's edges. In the town it read as blue-white sheets on the roofs. `hero.py desky` paints the sky out: light texels where blue leads red, grown into the blown-out whites beside them, filled push-pull from the plaster around, with the map's own grain put back. The result is written under a new name (`*_albedo_nosky.jpg`) so Karma's old `.rat` cache is not used. The tone is measured again; hero v003.
+
+## District circulation
+
+`plan.py` keeps the film district, wreck and staged camera coordinates, then adds paths and courts around the larger town. The arrival spine connects the south gate and checkpoint to first-district streets. Six courts distinguish market loading, caravan, freight, salvage and relay activity. Peripheral streets stop at useful frontage and forecourts, leaving wider gaps between groups of buildings at the town edge. The plan's bay bearings run clockwise from north. Bay 94 uses its explicit east gate point and the other bay routes reach exterior forecourts. The published town transform is `(-1370, 61.287, -2340)` m in USD XYZ.
+
+Generate a candidate with `python -I scripts/houdini/world/town/plan.py --out <isolated-directory>`. Compare its gate, market, courts and bay approaches to the baseline with a 0.5 m plan grid clipped by houses, walls, wreck and conservative bay radii. Erode the walkable region by 1.5 m and look within 1 m on each axis of every fixed candidate approach point for cells that connect to the town gate. Repeat generation and compare hashes. On the same 29 candidate-selected exterior targets, the baseline reaches 7 and the 18 Dec layout reaches 29, including all 24 bay approaches. It trims 56 endpoints on 48 grid streets and clears 130 of 3,893 lots, retaining 3,763 exact house records. The independent check found 2,987 retained-pavement cells at 0.5 m resolution that lost gate connectivity. No sampled non-grid centerline point lost its connection. Evidence lives in `town/work/mgr-town-layout-checks/` under the master data root.
+
+A candidate stage uses its own plans, pinned terrain and the 35 mm v013 aerial camera. Rebuild plan-dependent shells, casting, hero placement, life, coat and roof layers, ground and masks, then fittings and street composition. Check the 100 roof references dependent on cleared lots and the 35 dressing origin proximity hits in the candidate audit. Rebuilding hero and life placement can change transforms through placement order. Compare surviving instance transforms and collision bounds after rebuilding. The existing north-market stall table occupies the proposed crossing and leaves at most 1.21 m on either side in a conservative bounds check. Re-seat the grouped fittings and test the joined path against the resulting mesh. Bay exterior connectivity leaves the shell openings, descent and integrated terrain cut as separate physical checks. Compare a dressed aerial, street and docking view against film and Ajim location references before publishing.
 
 ## What comes out
 

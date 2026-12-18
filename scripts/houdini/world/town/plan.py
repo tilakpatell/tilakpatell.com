@@ -709,6 +709,189 @@ def infill(town, box, key, district, keep=0.6, step=4.0):
     return n
 
 
+# Exterior XZ radius bounds measured from the hero/v003 and dress/v002 assets.
+# The recipe's plan radius selects the game shell family; it is not its mesh radius.
+def bay_wall_radius(bay):
+    if bay['id'] == 'bay-94':
+        return 29.50
+    return 35.10 if bay['radius'] >= 24 else 17.60
+
+
+def road_spans(line, width):
+    """Convex pieces of a round-ended road, including the turns."""
+    r = width / 2
+    for a, b in zip(line, line[1:]):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        if dx or dz:
+            yield rect(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
+                       math.hypot(dx, dz), width, math.degrees(math.atan2(dz, dx)))
+    for p in line:
+        yield circle(p, r)
+
+
+def nearest_on_segment(p, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length2 = dx * dx + dz * dz
+    if not length2:
+        return a
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / length2))
+    return a[0] + t * dx, a[1] + t * dz
+
+
+def finish_grid_edges(town, removed, approaches):
+    """Stop peripheral streets past their last frontage, yard or forecourt."""
+    protected = [a['join'] for a in approaches]
+    protected.extend(p for st in town.streets if not st['id'].startswith('grid-') for p in st['line'])
+    protected.extend(p for sq in town.squares for p in sq['outline'])
+    for st in town.streets:
+        if not st['id'].startswith('grid-'):
+            continue
+        line = st['line']
+        for reverse in (False, True):
+            pts = line[::-1] if reverse else line
+            if math.dist(pts[0], WRECK) < 420:
+                continue
+            path = Line(pts)
+            tail = min(93.0, path.length - 24.0)
+            clearance = st['width'] / 2 + 11.0
+            available = 0.0
+            for d in range(0, max(0, math.floor(tail)), 2):
+                x, z = path.at(d)
+                if any(math.dist((x, z), p) < 10.0 for p in protected):
+                    break
+                local = {i for cell in town.cells(x - clearance, z - clearance, x + clearance, z + clearance)
+                         for i in town.hgrid.get(cell, ()) if i not in removed}
+                if any(math.dist((x, z), town.houses[i]['at']) < clearance for i in local):
+                    break
+                available = d
+            if available >= 12.0:
+                trimmed = [r2([path.at(available)])[0]]
+                trimmed.extend(p for t, p in zip(path.s, pts) if t > available)
+                line = trimmed[::-1] if reverse else trimmed
+        st['line'] = line
+
+
+def shape_layout(town):
+    """Join the existing quarters, reserve working yards and clear bay approaches."""
+    # The arch beside the western junction and the east salvage court's corner house
+    # have individual hero replacements in the town's staged assets.
+    hero_lots = {'house-w211n019', 'house-e245n311'}
+    fixed = {i for i, h in enumerate(town.houses)
+             if h['district'] == 'first' or h['id'] in hero_lots or not h['id'].startswith(('house-', 'wall-'))}
+    removed = set()
+    wreck = town.keep_polys[-1]
+
+    def house_hits(polys):
+        hits = set()
+        for poly in polys:
+            xs, zs = zip(*poly)
+            nearby = {i for cell in town.cells(min(xs), min(zs), max(xs), max(zs))
+                      for i in town.hgrid.get(cell, ())}
+            hits.update(i for i in nearby if sat_overlap(poly, town.houses[i]['footprint'], 0.0))
+        return hits
+
+    def clear_route(line, width):
+        for a, b in zip(line, line[1:]):
+            if any(seg_dist(*bay['centre'], *a, *b) < bay_wall_radius(bay) + width / 2 + 0.05 for bay in town.bays):
+                return None
+        spans = list(road_spans(line, width + 0.08))
+        if any(sat_overlap(poly, wreck, 0.0) for poly in spans):
+            return None
+        hits = house_hits(spans)
+        return None if hits & fixed else hits
+
+    def add_route(name, line, width, *, district='rest'):
+        line = r2(line)
+        hits = clear_route(line, width)
+        if hits is None:
+            return False
+        town.add_street(name, line, width, district)
+        removed.update(hits)
+        return True
+
+    routes = [
+        ('north-market-passage', [(7.72, 14), (18, 14)], 4.5, 'first'),
+        ('south-arrival', [(15, -150), (20, -185), (21, -225), (30, -260), (47, -287)], 10, 'rest'),
+        ('harbor-road', [(15, -150), (-29, -143), (-82, -138), (-129, -130), (-177, -115),
+                         (-209, -94), (-220, -47), (-214, -15), (-225, 8), (-197, 7),
+                         (-175, 25), (-153, 23), (-132, 18)], 10, 'rest'),
+        ('freight-bay-link', [(-214, -15), (-197, -27), (-179, -40), (-171.15, -50.0)], 7, 'rest'),
+        ('western-bay-road', [(-225, 8), (-242, 17), (-250, 46), (-252, 77),
+                              (-246, 107), (-225, 123), (-203.4, 117.9)], 8, 'rest'),
+        ('east-market-road', [(132, 6), (149, 9), (171, 19), (193, 44), (210, 76), (221, 111)], 8, 'rest'),
+    ]
+    for name, line, width, district in routes:
+        if not add_route(name, line, width, district=district):
+            raise ValueError(f'Cannot reserve {name} without hitting a protected landmark')
+
+    yards = [
+        ('south caravan court', rect((-10, -153), 40, 24, 7)),
+        ('north relay court', rect((-268, 650), 48, 29, 16)),
+        ('west freight court', rect((-672, 193), 53, 26, 14)),
+        ('east salvage court', rect((228, 287), 66, 24, 14)),
+        ('harbor freight yard', rect((-205, -19), 28, 24, 73)),
+        ('east market loading court', rect((180, 22), 26, 18, 45)),
+    ]
+    for name, poly in yards:
+        hits = house_hits([poly])
+        if hits & fixed or sat_overlap(poly, wreck, 0.0):
+            raise ValueError(f'Cannot reserve {name} without hitting a protected landmark')
+        removed.update(hits)
+        town.squares.append(dict(name=name, outline=r2(poly)))
+
+    # The short clipped stubs at these bays run into the walls or end in a yard.
+    # Use a street with a continuation into the town instead.
+    through_roads = {
+        'bay-94': ('bay-lane', 'north-west'),
+        'bay-02': ('freight-bay-link', 'harbor-road'),
+        'bay-04': ('lane-2', 'road-0-0'),
+        'bay-05': ('ring-4', 'grid-11', 'grid-13'),
+        'bay-17': ('western-bay-road',),
+        'bay-21': ('ring-3-2', 'ring-3-1', 'ring-4'),
+    }
+    approaches = []
+    roads = [(st['id'], a, b) for st in town.streets for a, b in zip(st['line'], st['line'][1:])]
+    for bay in town.bays:
+        cx, cz = bay['centre']
+        width = 4.5 if bay['id'] == 'bay-94' else 6.0
+        radius = bay_wall_radius(bay) + width / 2 + 0.5
+        options = []
+        if bay['id'] == 'bay-94':
+            # As built: the low opening is at 0.05° north of east, per the hero mesh section.
+            # The forecourt can reach its flank without claiming clearance into the pit.
+            gate = 89.95
+            offsets = (0, 2, 4, 6, -2, -4, -6)
+        else:
+            gate = bay['gate']['facing']
+            offsets = (0, -12, 12, -24, 24, -36, 36, -54, 54, -75, 75, -105, 105, 180)
+        for offset in offsets:
+            bearing = gate + offset
+            angle = math.radians(bearing)
+            at = r2([(cx + math.sin(angle) * radius, cz + math.cos(angle) * radius)])[0]
+            for name, a, b in roads:
+                if bay['id'] in through_roads and name not in through_roads[bay['id']]:
+                    continue
+                end = nearest_on_segment(at, a, b)
+                dist = math.dist(at, end)
+                if dist <= 72:
+                    options.append((dist + abs(offset) * 0.55, abs(offset), name, end, at, bearing % 360))
+        for _, _, name, end, at, bearing in sorted(options):
+            # The proof target remains on the outside of the conservative bay wall.
+            line = [at, end]
+            if math.dist(at, end) < 0.5:
+                continue
+            if add_route(f'{bay["id"]}-forecourt', line, width, district=bay['district']):
+                approaches.append(dict(bay=bay['id'], at=at, bearing=round(bearing, 1), connects=name, join=r2([end])[0]))
+                break
+
+    finish_grid_edges(town, removed, approaches)
+    missing = {bay['id'] for bay in town.bays} - {a['bay'] for a in approaches}
+    if missing:
+        raise ValueError(f'Cannot reserve exterior approaches for {", ".join(sorted(missing))}')
+    town.houses = [h for i, h in enumerate(town.houses) if i not in removed]
+    return approaches
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=r'C:\Users\tilak\tatooine-master\town')
@@ -755,6 +938,9 @@ def main(argv=None):
         h['footprint'] = r2(h['footprint'])
         h['at'] = [round(v, 2) for v in centroid(h['footprint'])]
 
+    if not a.first_only:
+        approaches = shape_layout(town)
+
     # cameras (heights are above the ground under the eye and the target; grey.py and the
     # renders put them on the ground)
     cams = [
@@ -790,6 +976,8 @@ def main(argv=None):
         },
         streets=town.streets, squares=town.squares, houses=town.houses, bays=town.bays, places=town.places, cameras=cams,
     )
+    if not a.first_only:
+        plan['approaches'] = approaches
     os.makedirs(a.out, exist_ok=True)
     tmp = os.path.join(a.out, 'plan.json.new')
     with open(tmp, 'w') as f:
