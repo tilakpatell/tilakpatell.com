@@ -93,6 +93,9 @@ def main():
     for alias, src in aliases.items():
         if src in cams:
             cams[alias] = dict(cams[src], doc=cams[src]["doc"])
+    # every shot is judged at tat-scene's default light unless it names its own; the page pins it (?shot= without &pin=)
+    for c in cams.values():
+        c.setdefault("light", "morning")
     walk = cams["walk"]
     ground = walk["position"][1] - 1.7
     tgt = [walk["position"][0] + walk["forward"][0] * 400, ground, walk["position"][2] + walk["forward"][2] * 400]

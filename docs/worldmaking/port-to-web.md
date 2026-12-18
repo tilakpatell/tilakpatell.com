@@ -27,8 +27,11 @@ World frame = the Houdini stage frame: x east, y up, z = -north, metres, origin 
 | camera (film look) | sky/camera.py on claude/tatooine-weather-2 | `camera_pack.py` (done) | `web/camera/v003/develop.json`; JavaScript twin `src/tatooine/port/develop.js`, tested against Python |
 | sky | sky v003: suns, dome, 5 air tables a setting | `sky_pack.py` (done) | `web/sky/v003/<setting>/`: suns, SH9, dome, air tables as half floats |
 | land | land/region v001 (4 m, 24.6 km), mouth-v3 v003 (1 m, 0.25 m near) | `land_tiles.py` (done) | `web/land/v001-v003/`: a quadtree of 16-bit tiles, L0 128 m to L7 1 m, normals, masks |
-| surfaces | 21 texture sets in the bucket, binding v004 | next | the lane's material reads sets from the bucket (KTX2) |
-| walls, town, models, placement, people | published parts, USD | next (glTF, KTX2, instance buffers) | the old `public/models/tatooine` set |
+| surfaces | 21 texture sets in the bucket, binding v005 | `surfaces/` (site-materials) | `web/surfaces/v001/`: the sets as KTX2, the binding's rock column and recipe, the wear masks |
+| land light | land/region, mouth-v3 | `land/` (site-terrain) | `web/land-light/v001-v003/` |
+| planet | planet/map v002 | `planet/` (site-terrain) | `web/planet/v002/` |
+| walls, town, models, placement | published parts, USD | `models/` (site-models: placements.py, meshes.py, build.mjs) | building `web/models/v001/` (glTF with meshopt, KTX2, instances in 512 m cells) |
+| people | person_farmer v001 (static) | site-models | not yet |
 | physics | stamps, presets, collision | later | none |
 
 ## Cameras (`cameras.py`)
@@ -54,5 +57,13 @@ The film look of `camera.py` is ported so that a real-time frame is developed by
 
 ## The parity check
 
-`scripts/tatooine/port/parity.mjs` takes a shot camera, shoots the page at `#/tatooine?shot=<name>&proof` at 1920 x 1080 in headless Chrome on WebGPU, puts the Houdini frame of the same camera beside it (`renders/<date>-parity-<shot>/{houdini,site,diff}.jpg`) and writes `notes/parity.md`: SSIM, mean R/G and R/B, saturation, the luminance histogram, the texel density and the GPU frame time at 1440p, the biggest gaps first.
+`scripts/tatooine/port/parity.mjs` takes the shot cameras (by default canyon_walk, mos_eisley_street, aerial_heartland, far and canyon_ground), finds the Houdini frame of each, shoots the page at `#/tatooine?shot=<name>&pin=<light>&proof` at 1920 x 1080 in headless Chrome on WebGPU with the page's buttons and credits hidden, puts the two side by side (`renders/<date>-parity-<shot>/{houdini,site,diff}.jpg`) and writes `notes/parity.md` with the biggest gaps first, each naming the lane that owns it.
+
+- **The Houdini frame** is the newest one of that camera at the asked light (morning by default) in `renders/<date>-[full-]<camera>[-<light>]-*/frame.png`. A frame of the whole world (its `settings.json` lists the land, the sky and the town) wins over a part's test frame; frames judged broken by eye are listed in the script's `BROKEN` with the reason. `--list` prints the choice without opening a browser; `--houdini shot=path` overrides it.
+- **The light** is the Houdini frame's: the page is pinned to it (morning is the page's `low`).
+- **Measured** (`parity_metrics.py`) at the smaller of the two sizes, so neither frame is enlarged: SSIM on luminance, R/G, R/B, saturation, the luminance median and 5th and 95th percentiles and the histogram's distance, and detail (mean gradient and Laplacian variance, site over Houdini). Where Houdini left its `depth.npy`, the colour is measured on the sky and the land apart, so a sky gap goes to the light lane and a land gap to the materials lane.
+- **Frame time**: 4 seconds at 2560 x 1440 on the first shot, from requestAnimationFrame and the median of the page's own `gpuMs`.
+- The reading by eye below `<!-- reading -->` in `notes/parity.md` is kept when the script runs again.
+
+Each exported camera carries `light` (the shot's light, morning unless the shot names another), so `?shot=<name>` without a `pin` shows the shot at its own light.
 
