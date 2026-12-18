@@ -2,6 +2,10 @@
 
     python -I hero.py maps      measure each texture set over its scaled mesh, rebuild it to 4K (models/_bucket/tools)
     hython hero.py usd          one USD a model, scaled to its sourced size, meta.json, credit.json, then current.json
+                                (the plastered ones toned to the film's plaster: TONE, add_tone)
+    hython hero.py place        town/hero.usda: the models set in the town, the plainer houses they stand for off
+    python hero.py desky [name] a new version: the sky baked into a photo scan's albedo painted out (DESKY: espahouse),
+                                its tone measured again, hero.usda pointed at it (pxr and PIL only, no Houdini licence)
 
 Decode first: node M/models/_bucket/tools/decode.mjs M/models/_bucket/raw M/models/_bucket/work/dec M/town/work/hero/list.txt
 
@@ -37,6 +41,46 @@ SIZES = {
     'courtyard': (1.0, 'homestead', 'the Lars homestead pit 22 m across, 7 m deep (not the town)'),
 }
 
+# the plastered models' colour held to the plaster measured on the film's Ajim house (recipe 'plaster'), as the houses'
+# scans are (house_look.scan_gain): their own maps run ochre (r/b 2.6 to 3.3 against the walls' 1.4) and darker, so
+# towers, domes and arches read as gold among the houses (town aerial, 18 Dec). 'wall' or 'old' (the domes' older coat).
+TONE = {'dockingbay': 'wall', 'eisleytower': 'wall', 'eisleyarch': 'wall', 'espahouse': 'wall', 'eisleydome': 'old'}
+RECIPE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'recipes', 'tatooine', 'town.json')
+
+
+def add_tone(st, looks, folder, kind):
+    """A multiply between each material's albedo and its surface that takes the map's mean linear colour to the recipe's
+    plaster chroma and luminance; the preview surface gets the same gain as its texture's scale. Returns the gains."""
+    import numpy as np
+    from PIL import Image
+    from pxr import Gf, Sdf, UsdShade
+    F = Sdf.ValueTypeNames
+    rec = json.load(open(RECIPE, encoding='utf-8'))['plaster']
+    rg, bg = rec[f'{kind}_chroma']
+    G = rec[f'{kind}_lum'] / (0.2126 * rg + 0.7152 + 0.0722 * bg)
+    target = np.array([rg * G, G, bg * G])
+    gains = {}
+    for m in st.GetPrimAtPath(looks).GetChildren():
+        alb, surf = UsdShade.Shader(m.GetChild('albedo')), UsdShade.Shader(m.GetChild('mtlx_surface'))
+        if not alb or not surf:
+            continue
+        im = Image.open(os.path.join(folder, alb.GetInput('file').Get().path)).convert('RGB')
+        im.thumbnail((512, 512))
+        a = np.asarray(im, np.float32) / 255
+        mean = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4).reshape(-1, 3).mean(0)
+        g = [float(x) for x in target / np.maximum(mean, 1e-4)]
+        t = UsdShade.Shader.Define(st, m.GetPath().AppendChild('tone'))
+        t.CreateIdAttr('ND_multiply_color3')
+        t.CreateInput('in1', F.Color3f).ConnectToSource(alb.ConnectableAPI(), 'out')
+        t.CreateInput('in2', F.Color3f).Set(Gf.Vec3f(*g))
+        t.CreateOutput('out', F.Color3f)
+        surf.GetInput('base_color').ConnectToSource(t.ConnectableAPI(), 'out')
+        pv = UsdShade.Shader(m.GetChild('pv_albedo'))
+        if pv:
+            pv.CreateInput('scale', F.Float4).Set(Gf.Vec4f(*g, 1.0))
+        gains[m.GetName()] = dict(kind=kind, mean=[round(float(x), 3) for x in mean], gain=[round(x, 3) for x in g])
+    return gains
+
 
 def glb(n):
     return f'{DEC}/{n}.ultra.glb'
@@ -47,7 +91,14 @@ def next_version():
     vs = sorted(d for d in os.listdir(OUT) if d.startswith('v') and d[1:].isdigit())
     if vs and not os.path.exists(f'{OUT}/{vs[-1]}/meta.json'):
         return vs[-1]
-    return 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    v = 'v%03d' % (1 + (int(vs[-1][1:]) if vs else 0))
+    if vs:      # a new version starts with the last one's maps, hard-linked (no copy)
+        src, dst = f'{OUT}/{vs[-1]}/textures', f'{OUT}/{v}/textures'
+        os.makedirs(dst, exist_ok=True)
+        for f in os.listdir(src) if os.path.isdir(src) else ():
+            if not os.path.exists(f'{dst}/{f}'):
+                os.link(f'{src}/{f}', f'{dst}/{f}')
+    return v
 
 
 def do_maps():
@@ -61,6 +112,120 @@ def do_maps():
     tex = f'{OUT}/{next_version()}/textures'
     os.makedirs(tex, exist_ok=True)
     prep.build(st, tex, f'{WORK}/manifest.json')
+
+
+def sky_mask(a):
+    """Sky baked into a scan's albedo (sRGB 0..1): light texels where blue leads red, grown into the blown-out whites
+    and pale fringes that touch them, then widened by 3 texels for the seam."""
+    import numpy as np
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    v, lo = a.max(-1), a.min(-1)
+    m = (b > r + 0.04) & (b >= g - 0.01) & (v > 0.35)
+    grow = ((v > 0.8) & (v - lo < 0.14)) | ((b > r - 0.02) & (v > 0.5))
+
+    def dilate(x, k):
+        out = x.copy()
+        for dy in range(-k, k + 1):
+            for dx in range(-k, k + 1):
+                out |= np.roll(np.roll(x, dy, 0), dx, 1)
+        return out
+    for _ in range(12):
+        n = m | (dilate(m, 2) & grow)
+        if n.sum() == m.sum():
+            break
+        m = n
+    return dilate(m, 3)
+
+
+def fill_masked(img, known):
+    """Push-pull: the masked texels from the known ones around them, coarse to fine, smoothed at each level."""
+    import numpy as np
+    h, w = known.shape
+    if known.all():
+        return img
+    if min(h, w) <= 2 or not known.any():
+        mean = img[known].mean(0) if known.any() else img.reshape(-1, img.shape[-1]).mean(0)
+        return np.where(known[..., None], img, mean)
+    H, W = (h + 1) // 2 * 2, (w + 1) // 2 * 2
+    ip = np.pad(img, ((0, H - h), (0, W - w), (0, 0)), mode='edge')
+    kp = np.pad(known, ((0, H - h), (0, W - w)), mode='constant')
+    kw = kp.astype(np.float32)
+    s = (ip * kw[..., None]).reshape(H // 2, 2, W // 2, 2, -1).sum((1, 3))
+    n = kw.reshape(H // 2, 2, W // 2, 2).sum((1, 3))
+    small = fill_masked(s / np.maximum(n, 1e-6)[..., None], n > 0)
+    up = np.repeat(np.repeat(small, 2, 0), 2, 1)[:h, :w]
+    up = (up + np.roll(up, 1, 0) + np.roll(up, -1, 0) + np.roll(up, 1, 1) + np.roll(up, -1, 1)) / 5
+    return np.where(known[..., None], img, up)
+
+
+def desky_image(src, dst):
+    """Writes src's albedo with its baked sky painted out: the fill from the texels around, plus the map's own grain
+    (its high-pass, borrowed from a known patch 97 texels away). Returns the share of texels changed."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(Image.open(src).convert('RGB'), np.float32) / 255
+    sky = sky_mask(a)
+    filled = fill_masked(a, ~sky)
+    k = 9
+    blur = a.copy()
+    for ax in (0, 1):
+        blur = sum(np.roll(blur, s, ax) for s in range(-k, k + 1)) / (2 * k + 1)
+    grain = a - blur
+    for off in ((97, 0), (0, 97), (-97, 0), (0, -97)):
+        ok = ~np.roll(sky, off, (0, 1))
+        sh = np.roll(grain, off, (0, 1))
+        use = sky & ok
+        filled[use] += sh[use]
+        sky = sky & ~use
+        if not sky.any():
+            break
+    out = np.clip(filled, 0, 1)
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8)).save(dst, quality=95)
+    return float(sky_mask(a).mean())
+
+
+DESKY = ('espahouse',)   # photo scans with sky in their albedo (blue-white sheets on roofs, town bays frame, 18 Dec)
+
+
+def do_desky(names):
+    """A new version: each named model's albedo with the sky painted out (new file names, so no stale .rat), its tone
+    measured again; the other models copied; hero.usda pointed at it. pxr and PIL only (no Houdini licence)."""
+    import shutil
+    from pxr import Sdf, Usd, UsdShade
+    cur = json.load(open(f'{OUT}/current.json', encoding='utf-8'))['version']
+    v = next_version()
+    dst = f'{OUT}/{v}'
+    meta = json.load(open(f'{OUT}/{cur}/meta.json', encoding='utf-8'))
+    for f in os.listdir(f'{OUT}/{cur}'):
+        if f.endswith('.usd') or f == 'credit.json':
+            shutil.copy2(f'{OUT}/{cur}/{f}', f'{dst}/{f}')
+    for n in names:
+        st = Usd.Stage.Open(f'{dst}/{n}.usd')
+        done = {}
+        for p in st.Traverse():
+            sh = UsdShade.Shader(p)
+            fi = sh.GetInput('file') if sh else None
+            if not fi or not fi.Get() or '_albedo' not in fi.Get().path:
+                continue
+            old = fi.Get().path
+            if old not in done:
+                new = old.replace('_albedo.', '_albedo_nosky.')
+                done[old] = (new, desky_image(f'{dst}/{old}', f'{dst}/{new}'))
+            fi.Set(Sdf.AssetPath(done[old][0]))
+        kind = TONE.get(n)
+        if kind:
+            meta['models'][n]['tone'] = add_tone(st, st.GetDefaultPrim().GetPath().AppendChild('Looks'), dst, kind)
+        st.GetRootLayer().Save()
+        meta['models'][n]['desky'] = {o: dict(file=nf, changed=round(c, 4)) for o, (nf, c) in done.items()}
+        print(n, meta['models'][n]['desky'], meta['models'][n].get('tone'), flush=True)
+    meta.update(version=v, made=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+                desky=f'{cur} with the sky painted out of {", ".join(names)} (hero.py desky)')
+    json.dump(meta, open(f'{dst}/meta.json', 'w', encoding='utf-8'), indent=1)
+    json.dump({'version': v}, open(f'{OUT}/current.json', 'w', encoding='utf-8'))
+    hu = f'{MASTER}/town/hero.usda'
+    s = open(hu, encoding='utf-8').read()
+    open(hu, 'w', encoding='utf-8', newline='\n').write(s.replace(f'@hero/{cur}/', f'@hero/{v}/'))
+    print(f'{dst}: {", ".join(names)} without sky; hero.usda -> {v}', flush=True)
 
 
 FORCE = {'dockingbay': 'plaster', 'honeycomb': 'rock'}   # sets the bucket tools class wrongly
@@ -131,8 +296,9 @@ def do_usd():
                 UsdShade.MaterialBindingAPI.Apply(me.GetPrim()).Bind(M)
             else:
                 unmat += 1
+        tone = add_tone(st, rootp + '/Looks', out, TONE[n]) if n in TONE else {}
         st.GetRootLayer().Save()
-        rows[n] = dict(role=role, usd=f'{n}.usd', scale=round(s, 4), true_size=why,
+        rows[n] = dict(role=role, usd=f'{n}.usd', scale=round(s, 4), true_size=why, tone=tone,
                        bounds_min_max_m=[[round(float(x), 3) for x in lo], [round(float(x), 3) for x in hi]],
                        size_m=[round(float(x), 3) for x in hi - lo], triangles=int(tris), unbound_meshes=unmat,
                        bucket=f'models/tatooine/{n}.ultra.glb')
@@ -387,5 +553,7 @@ if __name__ == '__main__':
         do_usd()
     elif step == 'place':
         do_place()
+    elif step == 'desky':
+        do_desky(sys.argv[2:] or list(DESKY))
     else:
         sys.exit(__doc__)
