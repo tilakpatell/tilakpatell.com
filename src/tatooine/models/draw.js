@@ -13,7 +13,9 @@
 // material drawn (site-materials' modelMaterial; until it lands, a
 // MeshStandardNodeMaterial with the glTF's own maps). The fade is added to
 // whatever it returns. `origin()` gives the camera-relative origin the scene
-// is drawn about (site-light's); instance matrices are written relative to it.
+// is drawn about (site-light's); instance matrices are written relative to it,
+// so the group hangs in the scene, not under the rebased root. The camera is
+// read in the stage frame (`cameraRebased`: it is already moved by -origin).
 
 import * as THREE from 'three/webgpu'
 import { attribute, float, hash, screenCoordinate, select } from 'three/tsl'
@@ -69,7 +71,7 @@ function sphereOutside(frustum, x, y, z, r) {
   return false
 }
 
-export function createModels({ scene, renderer, base, quality = 'high', material = defaultMaterial, origin = () => [0, 0, 0], radius = R_PLANET, castShadow = true }) {
+export function createModels({ scene, renderer, base, quality = 'high', material = defaultMaterial, origin = () => [0, 0, 0], radius = R_PLANET, castShadow = true, cameraRebased = false }) {
   const q = QUALITY[quality] ?? QUALITY.high
   const root = base.replace(/\/?$/, '/')
   const group = new THREE.Group()
@@ -242,13 +244,15 @@ export function createModels({ scene, renderer, base, quality = 'high', material
     const fovY = THREE.MathUtils.degToRad(camera.fov)
     // the camera in the stage frame (the scene is drawn about origin())
     const [ox, oy, oz] = origin()
-    const cam = camera.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(ox, oy, oz))
+    const cam = camera.getWorldPosition(new THREE.Vector3())
+    if (cameraRebased) cam.add(new THREE.Vector3(ox, oy, oz))
     const key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(1)},${camera.quaternion.toArray().map((v) => v.toFixed(4))},${height},${camera.fov},${ox},${oz}`
     if (key === viewKey) return
     viewKey = key
     camera.updateMatrixWorld()
     // the frustum in the stage frame: the camera's view moved back by the origin
-    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(new THREE.Matrix4().makeTranslation(-ox, -oy, -oz))
+    pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    if (cameraRebased) pv.multiply(new THREE.Matrix4().makeTranslation(-ox, -oy, -oz))
     frustum.setFromProjectionMatrix(pv)
 
     // each model's ranges at scale 1 for this view; the furthest any model reaches sets which cells stream

@@ -127,7 +127,7 @@ async function land() {
 }
 
 const modelsBase = q.get('models') ?? (await url('models', ''))
-const models = createModels({ scene, renderer, base: modelsBase, quality, origin: () => origin })
+const models = createModels({ scene, renderer, base: modelsBase, quality, origin: () => origin, cameraRebased: true })
 const hud = document.getElementById('hud')
 const ready = Promise.all([q.get('land') === '0' ? null : land(), models.ready])
 

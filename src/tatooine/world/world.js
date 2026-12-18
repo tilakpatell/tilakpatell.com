@@ -12,11 +12,13 @@ import { layersOf } from '../land/surfaces.js'
 import { readInstances } from '../land/instances.js'
 import { placeProps } from '../land/props.js'
 import { createProps } from '../land/propsDraw.js'
+import { createModels } from '../models/draw.js'
+import { url as portUrl } from '../port/source.js'
 import { createTatooineLight, portBase } from '../sky/nodeLight.js'
 import { fly, lookDirection, walk, WALK } from './view.js'
 import { createMeter, createRenderer } from './renderer.js'
 import { createPost } from './post.js'
-import { drawRebased } from './origin.js'
+import { drawRebased, originFor } from './origin.js'
 import { loadShots, shotCamera, yawPitch } from './shots.js'
 import { standInGround } from './standInGround.js'
 import { createPortGround } from '../land/portGround.js'
@@ -86,7 +88,15 @@ export async function createTatooineWorld({ canvas, view }) {
   // Houdini placed them when its land carries an instance list (instances.js), else props.js
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-  const props = ground.classes
+  // what the Houdini world stands on the land (web/models, src/tatooine/models/); the old props only without it
+  const models = await portUrl('models', '')
+    .then(async (b) => {
+      const m = createModels({ scene, renderer, base: b, quality: view.quality, origin: () => originFor([camera.position.x, camera.position.y, camera.position.z]) })
+      await m.ready
+      return m
+    })
+    .catch((e) => (console.warn('tatooine: the models', e?.message ?? e), null))
+  const props = !models && ground.classes
     ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
 
@@ -193,6 +203,9 @@ export async function createTatooineWorld({ canvas, view }) {
     get fps() {
       return meter.fps
     },
+    get models() {
+      return models?.stats() ?? null
+    },
     get gpuMs() {
       return meter.gpuMs
     },
@@ -202,6 +215,7 @@ export async function createTatooineWorld({ canvas, view }) {
     place()
     hook.patches = groundUpdate(camera)
     props?.update(camera)
+    models?.update(camera, canvas.height)
     draw()
     return canvas.toDataURL(type)
   }
@@ -224,6 +238,7 @@ export async function createTatooineWorld({ canvas, view }) {
     life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = groundUpdate(camera)
     props?.update(camera)
+    models?.update(camera, canvas.height)
     draw()
     meter.frame(now)
     hook.frames++
@@ -241,6 +256,7 @@ export async function createTatooineWorld({ canvas, view }) {
       window.removeEventListener('pointerup', release)
       life?.dispose()
       props?.dispose()
+      models?.dispose()
       light.dispose()
       drawn.dispose()
       post.dispose()
