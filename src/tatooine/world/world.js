@@ -69,8 +69,9 @@ export async function createTatooineWorld({ canvas, view }) {
   if (view.shot && !shot) console.warn(`tatooine: no shot camera '${view.shot}'`)
   const pinName = view.pin ?? (shot ? { morning: 'low', noon: 'noon', sunset: 'sunset' }[shot.light] : null)
 
-  const light = createTatooineLight({ scene, root, quality: view.quality, pinName })
+  const light = createTatooineLight({ scene, root, quality: view.quality, pinName, csm: true })
   light.applyAir(drawn.mesh.material, { ground: true })
+  light.setGround(tatooineHeight)
   const loadLife = LIFE['../life/draw.js']
   const life = loadLife
     ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
@@ -84,7 +85,7 @@ export async function createTatooineWorld({ canvas, view }) {
     ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
 
-  const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film })
+  const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
@@ -172,11 +173,15 @@ export async function createTatooineWorld({ canvas, view }) {
     shot: shot ? view.shot : null,
     shotsFrom: shots?.from ?? null,
     temporal: post.temporal,
+    ao: post.ao,
     get surfaces() {
       return surfaces
     },
     get dome() {
       return light.dome
+    },
+    get air() {
+      return light.air
     },
     get fps() {
       return meter.fps
