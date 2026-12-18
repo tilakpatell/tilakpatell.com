@@ -201,6 +201,9 @@ export async function createTatooineWorld({ canvas, view }) {
     get gpuMs() {
       return meter.gpuMs
     },
+    get ground() {
+      return port ? { ...port.stats } : null
+    },
   }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {

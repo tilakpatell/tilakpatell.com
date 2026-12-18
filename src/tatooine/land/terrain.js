@@ -36,7 +36,7 @@ import { curveEye, curved, curvedNormal, curvePoint, setCurveEye } from './curve
 import { PLANET_R } from './chart.js'
 import { CELLS, MORPH_A, MORPH_B, SAMPLES, dataLevelOf, heightFrom, normalFrom, selectNodes, tileKey } from './tiles.js'
 import { plainGround } from './plainGround.js'
-import { bilinearLoad, packedArray, packedTexture } from './texelReads.js'
+import { bilinearLoad, packedArray, packedTexture, unpack } from './texelReads.js'
 
 export const QUALITY = {
   ultra: { cells: 32, layers: 512, finest: 22, uploads: 12, detail: true },
@@ -88,7 +88,10 @@ const crD = (t) => {
 }
 const W = ['x', 'y', 'z', 'w']
 
-export function createTerrain({ renderer, store, quality = 'ultra', masks = null, material = null }) {
+// a mask tile: 129² samples (every other height sample) of its packed sets stacked top to bottom (maskTiles.sets: four names each)
+export const MASK_SAMPLES = 129
+
+export function createTerrain({ renderer, store, quality = 'ultra', masks = null, maskTiles = null, material = null }) {
   const Q = QUALITY[quality] ?? QUALITY.ultra
   const cells = Q.cells
   // WebGPU's default limit is 256 layers; a device asked for more (requiredLimits) gives more
@@ -110,6 +113,10 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     openSky[q] = 255; openSky[q + 1] = 255; openSky[q + 2] = 128; openSky[q + 3] = 128
   }
   const openTex = packedTexture(openSky, SAMPLES, SAMPLES)
+  // the masks, when the land's tiles carry them (manifest.mask_tiles): no masks where a tile has none
+  const maskSets = maskTiles?.sets.length ?? 0
+  const maskArr = maskTiles ? packedArray(MASK_SAMPLES, MASK_SAMPLES * maskSets, LAYERS) : null
+  const noMasks = maskTiles ? packedTexture(new Uint8Array(MASK_SAMPLES * MASK_SAMPLES * maskSets * 4), MASK_SAMPLES, MASK_SAMPLES * maskSets) : null
 
   const layerOf = new Map() // tileKey → layer
   const keyOf = new Array(LAYERS).fill(null)
@@ -143,6 +150,11 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     if (tile.light?.length === SAMPLES * SAMPLES * 4) lt = packedTexture(tile.light, SAMPLES, SAMPLES)
     renderer.copyTextureToTexture(lt, lightArr, null, tmpPos)
     if (lt !== openTex) lt.dispose()
+    if (maskArr) {
+      const m = tile.masks?.length === MASK_SAMPLES * MASK_SAMPLES * maskSets * 4 ? packedTexture(tile.masks, MASK_SAMPLES, MASK_SAMPLES * maskSets) : noMasks
+      renderer.copyTextureToTexture(m, maskArr, null, tmpPos)
+      if (m !== noMasks) m.dispose()
+    }
     layerOf.set(key, layer)
     keyOf[layer] = key
     lastUsed[layer] = frame
@@ -286,6 +298,34 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   const be = light.z.mul(2).sub(1), bn = light.w.mul(2).sub(1)
   const bent = normalize(vec3(be, max(float(1).sub(be.mul(be)).sub(bn.mul(bn)), 0.0001).sqrt(), bn.negate()))
   const normalWorld = curvedNormal(normalFlat, positionFlat)
+
+  // the masks from the finest tiles in (the detail pair where there is one), morphed as the vertices are
+  let tileMasks = null
+  if (maskArr) {
+    const maskAt = (t, uv, k) => {
+      // uv in the tile's height samples; the mask's samples are every other one
+      const p = uv.mul(0.5)
+      const f = p.sub(floor(p))
+      const i0 = clamp(floor(p), 0, MASK_SAMPLES - 1), i1 = clamp(floor(p).add(1), 0, MASK_SAMPLES - 1)
+      const L = int(t.x.add(0.5))
+      const at = (x, y) => unpack(textureLoad(maskArr, ivec2(int(x), int(y).add(k * MASK_SAMPLES))).depth(L).x)
+      return mix(mix(at(i0.x, i0.y), at(i1.x, i0.y), f.x), mix(at(i0.x, i1.y), at(i1.x, i1.y), f.x), f.y)
+    }
+    // each set its own branch: the parent's tile is read only where the vertex has begun to morph
+    tileMasks = { masks: {}, inside: float(1) }
+    maskTiles.sets.forEach((names, k) => {
+      const v = Fn(() => {
+        const r = maskAt(vD, fuvD, k).toVar()
+        If(vRel.w.greaterThan(0.002), () => {
+          r.assign(mix(r, maskAt(vE, fuvE, k), vRel.w))
+        })
+        return r
+      })()
+      names.forEach((name, c) => {
+        if (name) tileMasks.masks[name] = v['xyzw'[c]]
+      })
+    })
+  }
   const distanceNode = length(vec3(fRel.x, s.x.sub(curveEye.y), fRel.y))
 
   const ctx = {
@@ -294,7 +334,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     normalFlat,
     slope: normalFlat.y.acos(),
     height: s.x,
-    masks: masks?.nodes(positionFlat) ?? {},
+    masks: masks?.nodes(positionFlat, tileMasks) ?? tileMasks?.masks ?? {},
     uvMetres: positionFlat.xz,
     ao: light.y,
     skyVisibility: light.x,
@@ -381,6 +421,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     if (!inited) {
       renderer.initTexture(heightArr)
       renderer.initTexture(lightArr)
+      if (maskArr) renderer.initTexture(maskArr)
       inited = true
     }
     camera.updateMatrixWorld()
@@ -496,6 +537,8 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     heightArr.dispose()
     lightArr.dispose()
     openTex.dispose()
+    maskArr?.dispose()
+    noMasks?.dispose()
   }
 
   return { mesh, update, heightAt, normalAt, ctx, stats, dispose, material: mat }

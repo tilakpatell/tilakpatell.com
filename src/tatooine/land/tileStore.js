@@ -6,6 +6,7 @@
 //     index        landIndex(manifest) (./tiles.js), or null for the planet alone
 //     landBytes(file) → Promise<ArrayBuffer>        a height tile, 'h/<L>/<tx>_<ty>.u16' of the land's export
 //     lightBytes(file) → Promise<any | null>         its light tile, decoded by the caller (null: none)
+//     maskBytes(file) → Promise<any | null>          its mask tile, 'mt/<L>/<tx>_<ty>.png' decoded by the caller (null: none)
 //     planet       planetSource(…) (./planetTiles.js), or null
 //     planetMax    the finest data level made from the planet map (its 125 m cells: level 10)
 //   → {
@@ -13,7 +14,7 @@
 //       land(d, i, j)         that tile is the land's export (not made from the planet map)
 //       resolve(d, i, j)      the finest tile to read for that square: { d, i, j } of a level ≤ d that exists
 //       ready(d, i, j)        resolve(d, i, j) is in (or there is nothing to wait for)
-//       get(d, i, j)          the tile in: { h: Float32Array (257² metres, row 0 north), light, lo, hi }
+//       get(d, i, j)          the tile in: { h: Float32Array (257² metres, row 0 north), light, masks, lo, hi }
 //       want(d, i, j)         ask for it (and every tile it waits on); call each frame for what is needed
 //       pump()                start the next fetches, nearest asked first
 //       heights               Map tileKey → Float32Array, for heightFrom (./tiles.js)
@@ -25,7 +26,7 @@ import { PLANET_R } from './chart.js'
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 
-export function createTileStore({ index = null, landBytes, lightBytes = async () => null, planet = null, planetMax = 10, feather = 600, concurrency = 6 }) {
+export function createTileStore({ index = null, landBytes, lightBytes = async () => null, maskBytes = async () => null, planet = null, planetMax = 10, feather = 600, concurrency = 6 }) {
   const tiles = new Map() // key → tile
   const heights = new Map() // key → Float32Array
   const loading = new Map() // key → Promise
@@ -96,11 +97,16 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
   async function build(d, i, j) {
     const t = tileRect(d, i, j)
     const land = index?.get(d, i, j)
-    let h, light = null
+    let h, light = null, masks = null
     if (land) {
-      const [buf, lt] = await Promise.all([landBytes(`h/${land.file}.u16`), lightBytes(`l/${land.file}.png`).catch(() => null)])
+      const [buf, lt, mt] = await Promise.all([
+        landBytes(`h/${land.file}.u16`),
+        lightBytes(`l/${land.file}.png`).catch(() => null),
+        maskBytes(`mt/${land.file}.png`).catch(() => null),
+      ])
       h = decodeHeights(buf, land.lo, land.hi)
       light = lt
+      masks = mt
       if (planet && !wholeInside(t)) {
         const far = await planet.heights(samplePoints(t), t.step)
         for (let r = 0, q = 0; r < SAMPLES; r++) {
@@ -128,7 +134,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       if (h[q] < lo) lo = h[q]
       if (h[q] > hi) hi = h[q]
     }
-    return { d, i, j, h, light, lo, hi, rect: t }
+    return { d, i, j, h, light, masks, lo, hi, rect: t }
   }
 
   function want(d, i, j, priority = 0) {

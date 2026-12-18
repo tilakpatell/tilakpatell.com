@@ -53,6 +53,22 @@ describe('the tile store', () => {
     expect(store.ready(17, i * 4, j * 4)).toBe(true)
   })
 
+  it('brings each land tile’s mask tile by its own file, and none to the planet’s', async () => {
+    const asked = []
+    const maskBytes = async (file) => (asked.push(file), new Uint8Array(4))
+    const store = createTileStore({ index, landBytes, maskBytes, planet: flatPlanet(0) })
+    const [i, j] = tileAt(15, 0, 0)
+    const [pi, pj] = tileAt(10, 9e5, 0)
+    store.want(15, i, j)
+    store.want(10, pi, pj)
+    await settle(store)
+    expect(asked).toEqual([`mt/${index.file(15, i, j)}.png`])
+    expect(store.get(15, i, j).masks).toHaveLength(4)
+    expect(store.get(10, pi, pj).masks).toBeNull()
+    expect(store.land(15, i, j)).toBe(true)
+    expect(store.land(10, pi, pj)).toBe(false)
+  })
+
   it('lays the land into the planet’s coarse tiles over the window', async () => {
     const store = createTileStore({ index, landBytes, planet: flatPlanet(-50) })
     const [i, j] = tileAt(10, 0, 0)

@@ -35,6 +35,7 @@ async function pngBytes(href) {
   return r.ok ? decodePNG(await r.arrayBuffer()) : null
 }
 const lightBytes = async (file) => (await pngBytes(await url('land-light', file)))?.data ?? null
+const maskBytes = async (file) => (await pngBytes(await url('land', file)))?.data ?? null
 async function packedPNG(href) {
   const p = await pngBytes(href)
   return p ? packedTexture(p.data, p.width, p.height) : null
@@ -44,20 +45,25 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   if (!(await has('land'))) return null
   const landMan = await json('land', 'manifest.json')
   const index = landIndex(landMan)
-  const [withLight, withPlanet, withSurfaces] = await Promise.all([has('land-light'), has('planet'), has('surfaces')])
+  const [light, withPlanet, withSurfaces] = await Promise.all([part('land-light').catch(() => null), has('planet'), has('surfaces')])
+  const lightMan = light?.for === (await part('land')).path ? await json('land-light', 'manifest.json').catch(() => null) : null
+  const lit = new Set(lightMan?.land_id === landMan.id ? lightMan?.tiles : [])
   const planet = withPlanet
     ? planetSource({ meta: await json('planet', 'meta.json'), fetchBytes: (p) => bytes('planet', p).catch(() => null) })
     : null
   const store = createTileStore({
     index,
     landBytes: (f) => bytes('land', f),
-    lightBytes: withLight ? lightBytes : async () => null,
+    lightBytes: async (file) => lit.has(file.slice(2, -4)) ? lightBytes(file) : null,
+    maskBytes: landMan.mask_tiles ? maskBytes : async () => null,
     planet,
   })
 
-  // the land's masks (the near window's 0.25 m over the mouth's 1 m over the region's 8 m) and the wear's, as groundMaterial reads them
+  // the land's masks, as groundMaterial reads them: in its tiles (mask_tiles), else its mosaics (the near window's
+  // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either
+  const maskTiles = landMan.mask_tiles ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) } : null
   const grids = []
-  const mos = landMan.mask_mosaics ?? {}
+  const mos = maskTiles ? {} : landMan.mask_mosaics ?? {}
   for (const place of ['near', 'mouth', 'region']) {
     const m = mos[place]
     if (!m) continue
@@ -91,9 +97,9 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   }
   const masks = {
     // by textureLoad: the material's sets need the stage's samplers
-    nodes: (p) => layeredMasks(grids.map((g) => gridMasksLoad(g, p.x, p.z))),
+    nodes: (p, tiles) => layeredMasks([...grids.map((g) => gridMasksLoad(g, p.x, p.z)), ...(tiles ? [tiles] : [])]),
   }
-  const terrain = createTerrain({ renderer, store, quality, masks, material })
+  const terrain = createTerrain({ renderer, store, quality, masks, maskTiles, material })
 
   const sample = (x, z, out = [0, 0, 0, 0]) => {
     out[0] = terrain.heightAt(x, z)
