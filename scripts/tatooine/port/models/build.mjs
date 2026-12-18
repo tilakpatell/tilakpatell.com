@@ -124,14 +124,16 @@ export function vertexNormals(pos, idx) {
   return out
 }
 
-// The cuts: the fraction of the published triangles each keeps. Each is
-// simplified from the one before, its error measured, not bounded: a piece
-// that cannot reach its count by collapsing edges (a scan's thousand loose
-// shards) is clustered instead. From the third cut on a model is drawn far
-// away and flat: one primitive, each material's mean colour per vertex.
-const CUTS = [1, 0.25, 0.06, 0.015, 0.004]
-const FLAT_FROM = 2
-const MIN_TRIS = 24
+// The cuts, by the error each may take in metres (a cut is drawn while its
+// error covers under a pixel, lod.js). Each is simplified from the one before,
+// bounded by its error; a cut that saves under 30 % is skipped. From 15 cm on
+// a model is seen too far for its maps: one primitive, each material's mean
+// colour per vertex, simplified on the mesh welded by position alone (the
+// flat cuts carry no uv or normal, and a scan's face-varying uv leaves every
+// triangle its own island, which edge collapse cannot touch).
+const CUTS = [0.003, 0.012, 0.05, 0.15, 0.5, 2, 8]
+const FLAT_AT = 0.15
+const MIN_TRIS = 12
 
 /** The mesh's vertices welded by position alone: `map` from a vertex to its welded one, and their positions. */
 export function shadowOf(pos) {
@@ -156,34 +158,30 @@ export function shadowOf(pos) {
 
 /** Index buffers of each cut for each group, and each cut's error in metres. */
 function cutsOf(geo, groups) {
-  const scale = MeshoptSimplifier.getScale(geo.pos, 3)
   const total = groups.reduce((s, g) => s + g.count / 3, 0)
   const out = [{ parts: groups.map((g) => geo.idx.subarray(g.start, g.start + g.count)), error: 0, tris: total }]
-  // the flat cuts carry no uv or normal, so they simplify on the mesh welded by position alone: a scan's
-  // face-varying uv leaves every triangle its own island, which edge collapse cannot touch
   const shadow = shadowOf(geo.pos)
-  for (let ci = 1; ci < CUTS.length; ci++) {
+  for (const limit of CUTS) {
     const prev = out.at(-1)
     if (prev.tris <= MIN_TRIS * 2) break
-    const parts = []
-    let err = prev.error
-    const flat = ci >= FLAT_FROM
+    const flat = limit >= FLAT_AT
     const pos = flat ? shadow.pos : geo.pos
     const from = flat && !prev.flat ? prev.parts.map((p) => p.map((v) => shadow.map[v])) : prev.parts
+    const parts = []
+    let err = prev.error
     for (const src of from) {
-      const target = Math.max(0, Math.floor((src.length * (CUTS[ci] / CUTS[ci - 1])) / 3) * 3)
-      if (src.length === 0 || target < 3) {
+      if (src.length < 3) {
         parts.push(new Uint32Array(0))
         continue
       }
-      let [ix, e] = MeshoptSimplifier.simplify(src, pos, 3, target, 1, flat ? ['Prune'] : [])
-      if (ix.length > target * 1.5) [ix, e] = MeshoptSimplifier.simplifySloppy(src, pos, 3, null, target, 1)
+      const [ix, e] = MeshoptSimplifier.simplify(src, pos, 3, 0, limit, flat ? ['ErrorAbsolute', 'Prune'] : ['ErrorAbsolute'])
       parts.push(ix)
-      err = Math.max(err, e * scale)
+      err = Math.max(err, e)
     }
     const tris = parts.reduce((s, p) => s + p.length / 3, 0)
-    if (tris > 0.7 * prev.tris || tris < MIN_TRIS) break
-    out.push({ parts, error: err, tris, flat })
+    if (tris < MIN_TRIS) break
+    if (tris > 0.7 * prev.tris && !(flat && !prev.flat)) continue
+    out.push({ parts, error: Math.max(err, limit * 0.5), tris, flat })
   }
   out.shadow = shadow
   return out
@@ -390,7 +388,8 @@ function bounds(pos) {
 }
 
 // map size by how a model is seen: heroes and film models close up get 4K, scatter and tiled maps 2K
-const capOf = (key, row) => (row.count > 2000 || /^(models\/(sandstone|cap|talus|boulder)|region\/plants)/.test(key) ? 2048 : 4096)
+// (the game's palaces bring hundreds of small maps each, seen from hundreds of metres: 1K)
+const capOf = (key, row) => (/^models\/bf_jabba_palace/.test(key) ? 1024 : row.count > 2000 || /^(models\/(sandstone|cap|talus|boulder)|region\/plants)/.test(key) ? 2048 : 4096)
 
 async function buildModel(key, row) {
   const g = readGeo(key)
@@ -410,7 +409,7 @@ async function buildModel(key, row) {
   const [lo, hi] = bounds(welded.pos)
   return {
     dir: `m/${safe(key)}`,
-    cuts: cuts.map((c, i) => ({ file: `m/${safe(key)}/lod${i}.gltf`, tris: c.tris, error: c.error })),
+    cuts: cuts.map((c, i) => ({ file: `m/${safe(key)}/lod${i}.gltf`, tris: c.tris, error: c.error, ...(c.flat ? { flat: true } : {}) })),
     bounds: [lo, hi],
     radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2,
     materials: g.meta.materials.map(materialSig),
@@ -463,8 +462,21 @@ async function buildBatches(models) {
       const c = new Float32Array(n * 3)
       for (let i = 0; i < n; i++) c.set(tone, i * 3)
       C.push(c)
+      const uvs = U.at(-1)
+      const scaled = new Uint8Array(n)
       g.meta.groups.forEach((gr) => {
-        const mat = g.meta.materials[gr.material]
+        // each house projects the same scans at its own scale: baked into its uv, so the town's houses share
+        // one material a set of maps and a block is a few draws, not one a house
+        const own = g.meta.materials[gr.material]
+        const s = own.textures?.color?.projected
+        const mat = s ? { name: own.name, kind: own.kind, textures: { color: { file: own.textures.color.file } }, baseColorFactor: own.baseColorFactor, roughnessFactor: own.roughnessFactor, metallicFactor: own.metallicFactor } : own
+        if (s) for (let i = gr.start; i < gr.start + gr.count; i++) {
+          const v = w.idx[i]
+          if (scaled[v]) continue
+          scaled[v] = 1
+          uvs[v * 2] *= s
+          uvs[v * 2 + 1] *= s
+        }
         const sig = materialSig(mat)
         if (!byMat.has(sig)) { byMat.set(sig, []); materials.push(mat) }
         const ix = w.idx.subarray(gr.start, gr.start + gr.count)
@@ -511,7 +523,7 @@ async function buildBatches(models) {
       houses: b.items.map((x) => x.key),
       origin: [ox, 0, oz],
       dir: `m/${safe(key)}`,
-      cuts: cuts.map((c, i) => ({ file: `m/${safe(key)}/lod${i}.gltf`, tris: c.tris, error: c.error })),
+      cuts: cuts.map((c, i) => ({ file: `m/${safe(key)}/lod${i}.gltf`, tris: c.tris, error: c.error, ...(c.flat ? { flat: true } : {}) })),
       bounds: [lo, hi],
       radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2,
       materials: materials.map(materialSig),

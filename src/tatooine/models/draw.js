@@ -152,7 +152,8 @@ export function createModels({ scene, renderer, base, quality = 'high', material
       const mesh = new THREE.InstancedMesh(g, m, cap)
       mesh.instanceMatrix = matrices
       mesh.frustumCulled = false
-      mesh.castShadow = castShadow && !model.scatter
+      // far cuts cast no shadow: the cascades reach a few hundred metres and the far cuts start past them
+      mesh.castShadow = castShadow && !model.scatter && !model.info.cuts[i].flat
       mesh.receiveShadow = true
       mesh.name = `${model.key}#${i}`
       group.add(mesh)

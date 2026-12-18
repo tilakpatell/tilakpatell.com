@@ -90,7 +90,7 @@ export async function createTatooineWorld({ canvas, view }) {
   const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
   // what the Houdini world stands on the land (web/models, src/tatooine/models/); the old props only without it
-  const models = await portUrl('models', '')
+  const models = /[?&]models=0/.test(location.hash) ? null : await portUrl('models', '')
     .then(async (b) => {
       const m = createModels({ scene, renderer, base: b, quality: view.quality, origin: () => originFor([camera.position.x, camera.position.y, camera.position.z]) })
       await m.ready
