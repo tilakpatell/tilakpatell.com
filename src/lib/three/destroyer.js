@@ -88,6 +88,12 @@ export async function loadDestroyer(file = imperialHull('destroyer').url, { plat
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
   hull.userData.destroyer = true;
+  // (prevent destroyerAO.bin's harsh 0.72..0.93 occlusion on flush greeble boxes from turning parts black)
+  hull.traverse((o) => {
+    for (const m of o.isMesh ? [].concat(o.material) : []) {
+      if (/^(Painted alloy|Service galleries|Drive casings)$/.test(m?.name ?? '')) m.userData.aoFloor = 0.72;
+    }
+  });
   const plate = hull.getObjectByName('Hull');
   if (plate) plate.material.userData.destroyer = true;
   return hull;

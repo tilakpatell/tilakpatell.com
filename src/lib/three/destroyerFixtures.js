@@ -65,9 +65,9 @@ export function mountDestroyerFixtures(root) {
   group.name = FIXTURES.name;
 
   // Matte recessed steel framing + ceiling bulkheads (dielectric paint, no metal wash)
-  const bulkheadMat = mat('Hangar bulkhead', { color: 0x222832, roughness: 0.68, metalness: 0.06 });
-  const ribMat = mat('Hangar ribs', { color: 0x4a5462, roughness: 0.56, metalness: 0.06 });
-  const bezelMat = mat('Tractor bezel', { color: 0x2b323d, roughness: 0.48, metalness: 0.30 });
+  const bulkheadMat = mat('Hangar bulkhead', { color: 0x3d4654, roughness: 0.62, metalness: 0.04 });
+  const ribMat = mat('Hangar ribs', { color: 0x8e99a8, roughness: 0.52, metalness: 0.04 });
+  const bezelMat = mat('Tractor bezel', { color: 0x6d7785, roughness: 0.48, metalness: 0.12 });
 
   // Clinical Imperial 6800 K cool-white overhead light banks + crisp ice-blue control galleries & tractor eyes
   const warmBankMat = mat('Hangar warm bank', { color: 0x363d48, emissive: 0xf2f7ff, emissiveIntensity: 2.65, roughness: 0.22, metalness: 0 });

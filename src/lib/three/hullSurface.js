@@ -110,15 +110,16 @@ if ( uHsOn > 0.5 ) {
   float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 ) + hsK.z * ${f(SURFACE.blockDepth)} * ( hsHash( hsK.xy + 53.1 ) - 0.5 );
   hsTone += hsS.z * ${f(SURFACE.slabDepth)} * ( hsHash( hsS.xy + 89.3 ) - 0.5 );
   float hsEdge = max( hsSeam( hsQ, vec2( ${f(SURFACE.field[0])}, ${f(SURFACE.field[1])} ) ), hsSeam( hsQ + 17.5, vec2( ${f(SURFACE.slab[0])}, ${f(SURFACE.slab[1])} ) ) );
-  // grime: broad stains, streaks drawn aft, hairline seam cavity AO, and soft turret/reactor soot
-  float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
-  hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)} * uHsLayer;
-  float hsTurretBand = smoothstep( 60.0, 140.0, vHsPos.z ) * ( 1.0 - smoothstep( 420.0, 520.0, vHsPos.z ) ) * smoothstep( 135.0, 195.0, abs( vHsPos.x ) ) * ( 1.0 - smoothstep( 235.0, 295.0, abs( vHsPos.x ) ) );
-  float hsReactorSoot = smoothstep( 420.0, 680.0, vHsPos.z ) * ( 1.0 - smoothstep( 220.0, 340.0, abs( vHsPos.x ) ) ) * 0.025;
-  hsG = clamp( hsG + hsEdge * ${f(SURFACE.seamAO)} * uHsLayer + ( hsTurretBand * 0.022 + hsReactorSoot ) * hsNoise( hsQ / 26.0 ) * uHsLayer, 0.0, 0.14 );
-  // authentic ILM airbrush stencil subtlety (~+/-3-4.5%): never dark checkerboard floor tiles
-  hsTone = mix( 1.0, hsTone, uHsLayer * 0.24 );
+  // hairline seam cavity AO only (zero broad charcoal stains, turret soot or reactor bands)
+  float hsG = hsEdge * ${f(SURFACE.seamAO)} * uHsLayer;
+  // whisper-fine ILM airbrush monolith variation (~+/-1.5-2.5%), never dark slabs or floor tiles
+  hsTone = mix( 1.0, hsTone, uHsLayer * 0.08 );
   vec3 hsC = diffuseColor.rgb;
+  // unify dark baked COLOR_0 (min 0.016) and instanced gallery colors (min 0.114) into one monolithic
+  // Floquil Reefer White / Light Gull Grey band (~[0.36..0.44] linear) with strict B >= G >= R balance
+  float hsMl = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
+  float hsTarget = mix( 0.38, 0.45, smoothstep( 0.04, 0.58, hsMl ) );
+  hsC = mix( hsC / hsMl, vec3( 0.985, 0.998, 1.018 ), 0.72 ) * hsTarget;
   float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
   hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG ); // (its hue as the file has it: the level alone moves)
   hsBurn = hsScar() * uHsLayer;
