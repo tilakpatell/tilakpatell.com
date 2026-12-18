@@ -35,9 +35,18 @@ export function createPeople({ scene, url, spots, heightAt = null, origin = () =
   const gl = loader ?? new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
   const ready = gl.loadAsync(url).then((gltf) => {
-    const box = new THREE.Box3().setFromObject(gltf.scene)
+    // measured in the bind pose: a skinned mesh's own bounds read bones not yet posed (a giant or a speck)
+    const box = new THREE.Box3()
+    gltf.scene.updateMatrixWorld(true)
+    gltf.scene.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.computeBoundingBox()
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))
+    })
     const scale = height / Math.max(1e-3, box.max.y - box.min.y)
-    const walk = gltf.animations.find((a) => clip.test(a.name)) ?? gltf.animations[0] ?? null
+    const found = gltf.animations.find((a) => clip.test(a.name)) ?? null
+    // the clip turns the joints; only the hips move (the clips' sockets sit elsewhere on this body)
+    const walk = found && clip.test(found.name) && new THREE.AnimationClip(found.name, found.duration, found.tracks.filter((t) => t.name.endsWith('.quaternion') || t.name === 'Hips.position'))
     for (const [i, spot] of spots.entries()) {
       const body = cloneSkinned(gltf.scene)
       body.scale.setScalar(scale)

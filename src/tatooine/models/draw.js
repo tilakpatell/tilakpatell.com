@@ -178,6 +178,8 @@ export function createModels({ scene, renderer, base, quality = 'high', material
         if (!model) continue
         // decode once, sorted into 64 m sub-blocks so a block out of view or out of reach costs one test
         const mats = new Float32Array(count * 16)
+        const [blo, bhi] = model.info.bounds
+        const bc = [(blo[0] + bhi[0]) / 2, (blo[1] + bhi[1]) / 2, (blo[2] + bhi[2]) / 2]
         const pos = new Float32Array(count * 3)
         const scale = new Float32Array(count)
         const rand = new Float32Array(count)
@@ -185,7 +187,11 @@ export function createModels({ scene, renderer, base, quality = 'high', material
         for (let i = 0; i < count; i++) {
           readRecord(view, start + i, rec)
           composeInto(mats, i * 16, rec)
-          pos.set(rec.p, i * 3)
+          // the instance stands for its bounds' centre, not its pivot (a town block's pivot is its corner)
+          const e = mats.subarray(i * 16, i * 16 + 16)
+          pos[i * 3] = e[0] * bc[0] + e[4] * bc[1] + e[8] * bc[2] + e[12]
+          pos[i * 3 + 1] = e[1] * bc[0] + e[5] * bc[1] + e[9] * bc[2] + e[13]
+          pos[i * 3 + 2] = e[2] * bc[0] + e[6] * bc[1] + e[10] * bc[2] + e[14]
           scale[i] = Math.max(Math.abs(rec.s[0]), Math.abs(rec.s[1]), Math.abs(rec.s[2]))
           rand[i] = ((Math.imul(rec.seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) % 65536) / 65536
           blockOf[i] = (Math.floor(rec.p[0] / BLOCK) & 0xffff) * 65536 + (Math.floor(rec.p[2] / BLOCK) & 0xffff)
@@ -292,6 +298,8 @@ export function createModels({ scene, renderer, base, quality = 'high', material
       let cut = model.cuts[i]
       if (cut.state !== 'ready') {
         loadCut(model, i)
+        // the coarsest cut is small: it stands in while the asked one comes
+        loadCut(model, model.cuts.length - 1)
         // until the cut is in, the nearest cut that is
         let best = -1
         for (let k = 0; k < model.cuts.length; k++) if (model.cuts[k].state === 'ready' && (best < 0 || Math.abs(k - i) < Math.abs(best - i))) best = k
@@ -376,7 +384,9 @@ export function createModels({ scene, renderer, base, quality = 'high', material
       mesh.count = 0
       mesh.visible = false
     }
-    lastStats = { instances, draws, triangles, top: [...byModel].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => [k, Math.round(t / 1e3) + 'k']), cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
+    const byCut = [0, 0, 0, 0, 0]
+    for (const l of lists.values()) byCut[l.model.cuts.indexOf(l.cut)] += l.items.length / 6
+    lastStats = { instances, draws, triangles, byCut, eye: [cam.x, cam.y, cam.z].map(Math.round), fov: camera.fov, height, top: [...byModel].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => [k, Math.round(t / 1e3) + 'k']), cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
   }
 
   // the walker's shapes within `r` of x, z, in the stage frame (collide.js pushOut takes them)

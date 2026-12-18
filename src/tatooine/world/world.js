@@ -98,7 +98,7 @@ export async function createTatooineWorld({ canvas, view }) {
     })
     .catch((e) => (console.warn('tatooine: the models', e?.message ?? e), null))
   // the person for scale before each shot camera, walking (tat-people's farmer)
-  const people = models
+  const people = models && !/[?&]people=0/.test(location.hash)
     ? await portUrl('models', 'people/spots.json')
         .then(async (u) => {
           const s = await (await fetch(u)).json()
@@ -255,7 +255,7 @@ export async function createTatooineWorld({ canvas, view }) {
     draw()
     meter.frame(now)
     hook.frames++
-    hook.ready = hook.frames > 2
+    hook.ready = hook.frames > 2 && !(models?.pending() > 0)
   })
 
   return {
