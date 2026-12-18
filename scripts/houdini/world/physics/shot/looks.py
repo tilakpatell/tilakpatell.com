@@ -28,7 +28,7 @@ def _copy_inputs(src, dst):
             d.SetColorSpace(cs)
 
 
-def build(path, surfaces_usda=None):
+def build(path, surfaces_usda=None, dust_extinction=40.0):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     surfaces_usda = surfaces_usda or os.path.join(C.MASTER, "surfaces", "surfaces.usda")
     src = Usd.Stage.Open(surfaces_usda)
@@ -85,7 +85,7 @@ def build(path, surfaces_usda=None):
         res["rough"] = dsep
         return res
 
-    def surface(mat, color_node, color_out, rough_node, rough_out, rough_const=None):
+    def surface(mat, color_node, color_out, rough_node, rough_out, rough_const=None, coat=None):
         s = shader(mat, "surface", "ND_standard_surface_surfaceshader")
         s.CreateInput("base", F).Set(1.0)
         connect(s, "base_color", C3, color_node, color_out)
@@ -95,6 +95,12 @@ def build(path, surfaces_usda=None):
             s.CreateInput("specular_roughness", F).Set(rough_const)
         else:
             connect(s, "specular_roughness", F, rough_node, rough_out)
+        if coat is not None:                                  # a thin wet sheen: a clear coat, as a weight node or a number
+            if isinstance(coat, tuple):
+                connect(s, "coat", F, coat[0], coat[1])
+            else:
+                s.CreateInput("coat", F).Set(float(coat))
+            s.CreateInput("coat_roughness", F).Set(0.12)
         so = s.CreateOutput("out", Sdf.ValueTypeNames.Token)
         mat.CreateSurfaceOutput("mtlx").ConnectToSource(so)
 
@@ -151,7 +157,8 @@ def build(path, surfaces_usda=None):
     r12 = fnode("ND_add_float", "r12", (r1, "out"), (r2, "out"))
     r123 = fnode("ND_add_float", "r123", (r12, "out"), (r3, "out"))
     rall = fnode("ND_add_float", "rough_blend", (r123, "out"), (r4, "out"))
-    surface(mat, sall, "out", rall, "out")
+    coat = fnode("ND_multiply_float", "coat_mud", (w["w_mud"], "out"), C.MUD_COAT)
+    surface(mat, sall, "out", rall, "out", coat=(coat, "out"))
 
     # ---- the mud look on its own
     mud = UsdShade.Material.Define(st, "/World/Looks/mud_wet_sand")
@@ -160,7 +167,7 @@ def build(path, surfaces_usda=None):
     uv2 = base_nodes(mud)
     h2 = hexes(mud, uv2, "sand", C.LOOK_OF_BAND["sand"])
     am = cnode("ND_multiply_color3FA", "albedo_mud", h2["albedo"], C.MUD_ALBEDO)
-    surface(mud, am, "out", None, None, rough_const=C.MUD_ROUGHNESS)
+    surface(mud, am, "out", None, None, rough_const=C.MUD_ROUGHNESS, coat=C.MUD_COAT)
 
     # ---- plain grey for the speeder proxy
     px = UsdShade.Material.Define(st, "/World/Looks/proxy_grey")
@@ -169,5 +176,34 @@ def build(path, surfaces_usda=None):
     ps.CreateInput("diffuseColor", C3).Set(Gf.Vec3f(0.45, 0.45, 0.47))
     ps.CreateInput("roughness", F).Set(0.5)
     px.CreateSurfaceOutput().ConnectToSource(ps.CreateOutput("surface", Sdf.ValueTypeNames.Token))
+    mg = UsdShade.Material.Define(st, "/World/Looks/metal_grey")      # the speeder: plain grey metal
+    ms = UsdShade.Shader.Define(st, "/World/Looks/metal_grey/surface")
+    ms.CreateIdAttr("ND_standard_surface_surfaceshader")
+    ms.CreateInput("base", F).Set(0.8)
+    ms.CreateInput("base_color", C3).Set(Gf.Vec3f(0.55, 0.56, 0.58))
+    ms.CreateInput("metalness", F).Set(0.85)
+    ms.CreateInput("specular_roughness", F).Set(0.35)
+    mg.CreateSurfaceOutput("mtlx").ConnectToSource(ms.CreateOutput("out", Sdf.ValueTypeNames.Token))
+    rc = UsdShade.Material.Define(st, "/World/Looks/robe_cloth")        # the cloth robe: plain linen, no texture
+    rs = UsdShade.Shader.Define(st, "/World/Looks/robe_cloth/surface")
+    rs.CreateIdAttr("ND_standard_surface_surfaceshader")
+    rs.CreateInput("base", F).Set(1.0)
+    rs.CreateInput("base_color", C3).Set(Gf.Vec3f(0.34, 0.25, 0.17))
+    rs.CreateInput("specular_roughness", F).Set(0.85)
+    rc.CreateSurfaceOutput("mtlx").ConnectToSource(rs.CreateOutput("out", Sdf.ValueTypeNames.Token))
+
+    # the dust: a participating medium (Henyey-Greenstein scatter, light sand colour); the VDB's density field
+    # multiplies this extinction (per metre), so the extinction is the density gain
+    dv = UsdShade.Material.Define(st, "/World/Looks/dust_volume")
+    vd = UsdShade.Shader.Define(st, "/World/Looks/dust_volume/vdf")
+    vd.CreateIdAttr("ND_anisotropic_vdf")
+    vd.CreateInput("albedo", C3).Set(Gf.Vec3f(0.82, 0.70, 0.52))
+    vd.CreateInput("extinction", C3).Set(Gf.Vec3f(dust_extinction, dust_extinction, dust_extinction))
+    vd.CreateInput("anisotropy", F).Set(0.3)
+    vd.CreateOutput("out", Sdf.ValueTypeNames.Token)
+    vs = UsdShade.Shader.Define(st, "/World/Looks/dust_volume/volume")
+    vs.CreateIdAttr("ND_volume")
+    vs.CreateInput("vdf", Sdf.ValueTypeNames.Token).ConnectToSource(vd.ConnectableAPI(), "out")
+    dv.CreateVolumeOutput("mtlx").ConnectToSource(vs.CreateOutput("out", Sdf.ValueTypeNames.Token))
     st.GetRootLayer().Save()
     return path

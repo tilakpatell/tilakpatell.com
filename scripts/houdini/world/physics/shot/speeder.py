@@ -69,26 +69,93 @@ def hover_stamps(frames=C.FRAMES):
              "material": "any", "side": "R", "t": h["t"]} for h in hover_path(frames)]
 
 
+GLB_DIR = os.path.join(C.MASTER, "models", "_bucket", "work", "dec", "glb", "models", "galaxy", "bf2017", "levels", "tatooine", "meshes")
+GLB_NAME = "landspeeder_02_mesh.lod0.glb"      # the plain hull (landspeeder_03 has a second part and 2.5x the faces)
+
+
+def glb_mesh(length=C.SPEEDER["size"][0], base=C.SPEEDER["hover"]):
+    """The bucket's landspeeder_02 glb (KHR-quantised: its Node transform dequantises it) as world-metre points,
+    turned so its length (the glb's Z, forward) runs along +X, scaled to `length`, its lowest point at `base`.
+    Returns (P, N, counts, indices, meta) or None when the glb does not load."""
+    from pxr import Gf, Usd, UsdGeom
+    path = os.path.join(GLB_DIR, GLB_NAME)
+    try:
+        st = Usd.Stage.Open(path)
+        meshes = [p for p in st.Traverse() if p.IsA(UsdGeom.Mesh)]
+        P_all, idx_all, off = [], [], 0
+        for pr in meshes:
+            m = UsdGeom.Mesh(pr)
+            M = UsdGeom.Xformable(pr).ComputeLocalToWorldTransform(0)
+            P = np.array(m.GetPointsAttr().Get(), float)
+            A = np.array([[M[r][c] for c in range(3)] for r in range(3)])      # row-vector convention: p' = p A + t
+            t = np.array([M[3][c] for c in range(3)])
+            W = P @ A + t
+            fvc = np.array(m.GetFaceVertexCountsAttr().Get())
+            assert (fvc == 3).all()
+            P_all.append(W)
+            idx_all.append(np.array(m.GetFaceVertexIndicesAttr().Get(), np.int64) + off)
+            off += len(P)
+        W = np.concatenate(P_all)
+        I = np.concatenate(idx_all)
+    except Exception as e:                                                       # noqa: BLE001
+        print("speeder glb failed:", str(e)[:200])
+        return None
+    raw = W.max(0) - W.min(0)
+    s = length / raw[2]
+    W = W - np.array([(W[:, 0].min() + W[:, 0].max()) / 2, W[:, 1].min(), (W[:, 2].min() + W[:, 2].max()) / 2])
+    W = W * s
+    W = np.stack([W[:, 2], W[:, 1] + base, -W[:, 0]], axis=1)                    # +Z (forward) -> +X (travel)
+    tri = I.reshape(-1, 3)
+    fn = np.cross(W[tri[:, 1]] - W[tri[:, 0]], W[tri[:, 2]] - W[tri[:, 0]])
+    N = np.zeros_like(W)
+    for k in range(3):
+        np.add.at(N, tri[:, k], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    ext = W.max(0) - W.min(0)
+    meta = {"source": os.path.relpath(path, C.MASTER).replace("\\", "/"), "note": "bucket glb (not a published model); also tried landspeeder_03, which has a second part and 2.5x the faces",
+            "rawExtentGlbUnits": [round(float(v), 3) for v in raw], "scaleToMetres": float(s), "lengthM": float(ext[0]),
+            "widthM": float(ext[2]), "heightM": float(ext[1]), "baseOverGroundM": float(W[:, 1].min()), "faces": int(len(tri)),
+            "axes": "glb +Z (forward) -> world +X, base at hover height", "look": "plain grey metal (the glb textures are not used)"}
+    return W.astype(np.float32), N.astype(np.float32), np.full(len(tri), 3, np.int32), I.astype(np.int32), meta
+
+
 def author(path, frames=C.FRAMES):
+    """/World/Landspeeder from the bucket glb (meta.json beside the layer records its scale), or, if the glb does
+    not load, /World/LandspeederProxy, the grey rounded box. Returns (prim path, meta dict)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade, Vt
+    g = glb_mesh()
     st = Usd.Stage.CreateNew(path)
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(st, 1.0)
     st.SetTimeCodesPerSecond(C.FPS)
     st.SetStartTimeCode(1)
     st.SetEndTimeCode(frames)
-    xf = UsdGeom.Xform.Define(st, "/World/LandspeederProxy")
+    name = "/World/Landspeeder" if g is not None else "/World/LandspeederProxy"
+    xf = UsdGeom.Xform.Define(st, name)
     st.SetDefaultPrim(st.GetPrimAtPath("/World"))
     op = xf.AddTranslateOp()
+    dy = 0.0 if g is not None else C.SPEEDER["hover"] + C.SPEEDER["size"][2] / 2.0
     for f in range(1, frames + 1):
-        op.Set(Gf.Vec3d(x_at((f - 1) / C.FPS), C.SPEEDER["hover"] + C.SPEEDER["size"][2] / 2.0, C.SPEEDER["z"]), float(f))
-    P, N, Q = rounded_box((C.SPEEDER["size"][0], C.SPEEDER["size"][2], C.SPEEDER["size"][1]))
-    m = UsdGeom.Mesh.Define(st, "/World/LandspeederProxy/body")
-    m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
-    m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(Q), 4, np.int32)))
-    m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(Q.reshape(-1)))
+        op.Set(Gf.Vec3d(x_at((f - 1) / C.FPS), dy, C.SPEEDER["z"]), float(f))
+    if g is not None:
+        P, N, counts, idx, meta = g
+        m = UsdGeom.Mesh.Define(st, name + "/body")
+        m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
+        m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(counts))
+        m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(idx))
+    else:
+        P, N, Q = rounded_box((C.SPEEDER["size"][0], C.SPEEDER["size"][2], C.SPEEDER["size"][1]))
+        m = UsdGeom.Mesh.Define(st, name + "/body")
+        m.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(P))
+        m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(Q), 4, np.int32)))
+        m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(Q.reshape(-1)))
+        meta = {"source": "PROXY: grey rounded box, neither glb loaded", "lengthM": C.SPEEDER["size"][0]}
     m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(N))
     m.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
     m.CreateSubdivisionSchemeAttr("none")
+    m.CreateDoubleSidedAttr(True)
     st.GetRootLayer().Save()
-    return path
+    import json
+    with open(os.path.join(os.path.dirname(path), "meta.json"), "w") as f:
+        json.dump(meta, f, indent=1)
+    return name, meta
