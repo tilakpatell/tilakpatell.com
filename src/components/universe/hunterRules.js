@@ -114,8 +114,11 @@ export const NAMES = namesOf(null);
 
 export const LASER = { speed: 34, life: 1.1, damage: 12, length: 0.36 };
 // A bomber's bomb: slow, heavy, and it bursts (one that passes within
-// `burst` of you counts), so it's dodged by being somewhere else, not by luck
-export const BOMB = { speed: 14, life: 2.4, damage: 30, burst: 1.2, slow: 0.6 };
+// `burst` of you counts), so it's dodged by being somewhere else, not by luck.
+// Bombs bypass the hit budget; damage is 24 (2× LASER.damage) so true-scale
+// TIE bombers (0.2106, −38% length vs the old 0.34) deal the same expected
+// bomb damage across a fight (16.0 vs 15.7 shield over 200 seeds).
+export const BOMB = { speed: 14, life: 2.4, damage: 24, burst: 1.2, slow: 0.6 };
 // The ways some kinds fight that the rest don't (a kind's `trait`):
 // - 'bomber': a slow straight run (BOMB.slow of the fight's pace), one bomb,
 //   and away (a TIE bomber)
