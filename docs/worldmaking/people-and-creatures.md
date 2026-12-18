@@ -48,6 +48,10 @@ One line on the coordination issue moves each model (the orchestrator's decision
 - Its size: `node scripts/scale-check.mjs <file>` against its row.
 - Its picture: three views in neutral light (`node scripts/glb-shot.mjs`), and 100% crops beside the reference, judged by the Tatooine manager.
 
+### Mos Eisley seats in W001
+
+`python scripts/houdini/world/people/w001_crowd.py MASTER OUTPUT` uses OpenUSD, NumPy and SciPy to seat supplied actors along the pinned town plan. It samples the authored street and town quads at each footprint, keeps the road centre clear, and tests the camera-to-body sightline against composed ground and object bounds. The result is `crowd.usda` and its source and placement record, `placement.json`. Sublayer the crowd inside the flat regional or inhabited composition. [W001 results](../superpowers/landed/living-cast/2026-12-18-mos-eisley-w001-actor-seats.md).
+
 ## What was there before, and what was wrong (17 December 2026)
 
 Three sets of animal bodies stood on `main`: the galaxy surface's (512 maps, 10k triangles, all but the bantha static), the 2017 game's bantha and dewback (the right design, a clean skeleton and clips, 1,024 maps), and generated ones (`public/models/gen3d/tatooine-*`: 4K maps and 300k triangles, but every one fitted to 1.9 m on its longest side, so the bantha stood 1.33 m tall against its true 2.5 m, and the dewback was a generic lizard). The generated aliens in `public/models/galaxy/crew/` carry one colour map and a centimetre rig with its 0.01 left on the root. The audit's pictures and verdicts are in the coordination issue (comment 7801505190).
