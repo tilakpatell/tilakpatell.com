@@ -257,9 +257,20 @@ def member_of(name):
 
 def verify_enclosing(name, limit, supervisor_pid):
     """Read the enclosing Job policy and verify both warden and its supervisor."""
+    if not supervisor_pid:
+        raise JobError("a live enclosing supervisor is required")
+    return _verify_membership(name, limit, supervisor_pid)
+
+
+def verify_current(name, limit):
+    """Check policy and membership when the parent operates outside this nested Job."""
+    return _verify_membership(name, limit, None)
+
+
+def _verify_membership(name, limit, supervisor_pid):
     _need_windows()
-    if not name or not supervisor_pid:
-        raise JobError("an enclosing Job and its live supervisor are required")
+    if not name:
+        raise JobError("a named enclosing Job is required")
     h = _check(_k.OpenJobObjectW(JOB_OBJECT_QUERY, False, name), "OpenJobObjectW(enclosing)")
     parent = None
     try:
@@ -271,15 +282,18 @@ def verify_enclosing(name, limit, supervisor_pid):
             raise JobError("enclosing Job does not enforce the required limits")
         if not 0 < info.JobMemoryLimit <= limit:
             raise JobError("enclosing Job cap exceeds the admitted all-in cap")
-        parent = _check(_k.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, supervisor_pid),
-                        "OpenProcess(enclosing supervisor)")
-        if _k.WaitForSingleObject(parent, 0) != WAIT_TIMEOUT:
-            raise JobError("enclosing supervisor is not live")
-        for proc in (_k.GetCurrentProcess(), parent):
+        processes = [_k.GetCurrentProcess()]
+        if supervisor_pid is not None:
+            parent = _check(_k.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, False, supervisor_pid),
+                            "OpenProcess(enclosing supervisor)")
+            if _k.WaitForSingleObject(parent, 0) != WAIT_TIMEOUT:
+                raise JobError("enclosing supervisor is not live")
+            processes.append(parent)
+        for proc in processes:
             member = W.BOOL()
             _check(_k.IsProcessInJob(proc, h, ctypes.byref(member)), "IsProcessInJob(enclosing)")
             if not member.value:
-                raise JobError("warden and its supervisor must both be enclosed")
+                raise JobError("required process is outside the enclosing Job")
         return int(info.JobMemoryLimit)
     finally:
         if parent:

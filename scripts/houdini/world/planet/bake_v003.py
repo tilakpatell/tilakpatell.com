@@ -90,6 +90,8 @@ import contextlib
 import hashlib
 import hmac
 import importlib
+import importlib.util
+from importlib.machinery import PathFinder
 import io
 import json
 import math
@@ -103,6 +105,7 @@ import tarfile
 import threading
 import time
 import traceback
+import types
 from collections import deque
 from pathlib import Path
 
@@ -111,12 +114,44 @@ os.environ.update(WORKER_ENV)                  # before numpy: OpenBLAS sizes it
 
 np = None
 v003 = None
+approved_inventory = None
 
 
-def load_science():
+class ApprovedImports:
+    """Pin actual file-based science imports within the reviewed private checkout."""
+    def find_spec(self, fullname, path=None, target=None):
+        spec = PathFinder.find_spec(fullname, path, target)
+        if spec is not None and spec.origin is not None:
+            source = Path(spec.origin)
+            system = Path(sys.base_prefix)
+            stdlib = (_under(source, system / "Lib") and not _under(source, system / "Lib" / "site-packages"))
+            if not stdlib and not _under(source, system / "DLLs"):
+                approved_inventory.require_files([source])
+        return spec
+
+
+def load_science(t):
     """Load science only in an already admitted role inside the verified Job."""
     global np, v003
     if np is None:
+        # Only this isolated interpreter receives the inventory's science paths.
+        site = Path(sys.base_prefix) / "Lib" / "site-packages"
+        for source in (HERE, site):
+            bake_preflight.checked_path(source, directory=True)
+        cache = Path(t["work"]) / "runs" / t["run"] / ".source-only"
+        if os.path.lexists(cache):
+            refuse("source-only bytecode prefix already exists")
+        sys.pycache_prefix = str(cache)
+        sys.path[:0] = [str(HERE), str(site)]
+        sys.meta_path[sys.meta_path.index(PathFinder)] = ApprovedImports()
+        for name in ("numpy", "scipy", "numba", "llvmlite", "v003", "cube", "landform",
+                     "publish_v003", "backdrop", "causes", "noise", "places", "dunes", "PIL"):
+            if name in sys.modules:
+                refuse(f"science dependency loaded before admission: {name}")
+            spec = importlib.util.find_spec(name)
+            if spec is None or spec.origin is None:
+                refuse(f"science dependency missing: {name}")
+            approved_inventory.require_files([spec.origin])
         np = importlib.import_module("numpy")
         v003 = importlib.import_module("v003")
         if v003.TILE != TILE or tuple(v003.FILES) != FILE_ORDER:
@@ -124,15 +159,34 @@ def load_science():
 
 HERE = Path(__file__).resolve().parent
 CODE_ROOT = HERE.parent                                      # scripts/houdini/world, or a snapshot's
-sys.path.insert(0, str(HERE))
-import jobcap  # noqa: E402
-import bake_lane_guard as lane_guard  # noqa: E402
+
+
+def pinned_sibling(name, expected):
+    path = HERE / f"{name}.py"
+    if name in sys.modules or path.is_symlink() or path.is_junction() or path.resolve() != path:
+        raise RuntimeError(f"unsafe safety dependency {name}")
+    with path.open("rb") as stream:
+        raw = stream.read((32 << 10) + 1)
+    if len(raw) > 32 << 10 or hashlib.sha256(raw).hexdigest() != expected:
+        raise RuntimeError(f"safety dependency digest mismatch: {name}")
+    module = types.ModuleType(name)
+    module.__file__ = str(path)
+    sys.modules[name] = module
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
+jobcap = pinned_sibling("jobcap", "41a4586e23091dbd66c6d2ba647db996e4717d6fd725fbf80194a23e86a97282")
+lane_guard = pinned_sibling("bake_lane_guard", "54d4c42f297301b379aba3b5d17f8cfeb53089a6bed5ed781aca2bdc4d6db24f")
+bake_containment = pinned_sibling("bake_containment", "1adbb867c98393c33014fc9cac926a48377a49934dc003035cb87113a478fa3a")
+bake_preflight = pinned_sibling("bake_preflight", "a3e5e0fd59b1524a5ee7ab89dc4089a7d5767d1aa6000b447164112c3f54f70d")
 
 MASTER = Path("C:/Users/tilak/tatooine-master")             # fixed: nothing in the environment moves it
 MAP_PARENT = MASTER / "planet" / "map"
 WORK_PARENT = MASTER / "planet" / "work"
 RENDER_STATE = MASTER / "notes" / "orders" / "render-state.json"
 NEWS = MASTER / "NEWS.md"
+APPROVED_CLOSURE = MASTER / "notes" / "orders" / "v003-bake-closure.json"
 OUT = MAP_PARENT / "v003-bake"
 WORK = WORK_PARENT / "v003-bake"
 ROOT_NAME = re.compile(r"^v003-bake(?:-[A-Za-z0-9][A-Za-z0-9._-]{0,63})?$")
@@ -184,6 +238,10 @@ class Refused(Exception):
 
 class Stop(Exception):
     """A predicate of the admission was lost while running."""
+
+
+class HeadroomLost(Exception):
+    """The host no longer covers the live reservation and residual floors."""
 
 
 def refuse(msg):
@@ -334,11 +392,11 @@ def _split_news(line):
     return (parts[1].strip(), parts[2]) if len(parts) == 3 else (None, line)
 
 
-def is_release(epoch, line):
-    """Recognize the exact affirmative owner record for this epoch."""
+def is_release(epoch, line, pins):
+    """Recognize the exact affirmative owner record for this closure."""
     author, body = _split_news(line)
     return (author in {"astra-orch", "astra-orch (codex astra)"}
-            and body == f"Approve v003 bake under CPU_OPEN {epoch}.")
+            and body == bake_preflight.release_text(epoch, *pins))
 
 
 def newer_epoch(epoch, line):
@@ -369,7 +427,7 @@ def news_records(stream, start, size):
         offset = next_offset
 
 
-def find_release(epoch):
+def find_release(epoch, pins):
     """The last astra-orch release of `epoch` in NEWS.md, streamed: (release, offset to watch from). Refuses when there
     is none, or a line names a newer epoch, or astra-orch takes it back after the release."""
     try:
@@ -386,8 +444,9 @@ def find_release(epoch):
                 r = revoked(epoch, line)
                 if r:
                     back = r
-                elif is_release(epoch, line):
-                    rel = dict(offset=off, length=len(raw), sha256=hashlib.sha256(raw).hexdigest(), line=line[:300])
+                elif is_release(epoch, line, pins):
+                    rel = dict(offset=off, length=len(raw), sha256=hashlib.sha256(raw).hexdigest(),
+                               line=line[:480], pins=list(pins))
                     back = None
             if os.fstat(stream.fileno()).st_size != size:
                 refuse("NEWS changed during bake admission")
@@ -421,6 +480,9 @@ class NewsWatch:
                 raw = f.read(self.rel["length"])
                 if hashlib.sha256(raw).hexdigest() != self.rel["sha256"]:
                     return "the release line is no longer in NEWS.md"
+                if not raw.endswith(b"\n") or not is_release(
+                        self.epoch, raw.decode("utf-8").rstrip("\r\n"), self.rel["pins"]):
+                    return "NEWS no longer contains the exact affirmative release"
                 for _, _, nxt, line in news_records(f, self.pos, size):
                     self.pos = nxt
                     r = newer_epoch(self.epoch, line) or revoked(self.epoch, line)
@@ -433,7 +495,7 @@ class NewsWatch:
         return None
 
 
-def admit(epoch, cap_mb):
+def admit(epoch, cap_mb, pins):
     """The whole admission of a command (see the module's doc): a dict the warden keeps, or Refused."""
     if not epoch:
         refuse("--epoch is required: the exact epoch astra-orch released")
@@ -447,7 +509,7 @@ def admit(epoch, cap_mb):
     if restricted(s):
         refuse(f"render-state's reason or scope is restricted: {s['reason'][:160]}")
     try:
-        rel, pos = find_release(epoch)
+        rel, pos = find_release(epoch, pins)
     except Refused as e:
         if says_hold(s):
             refuse(f"render-state says HOLD and {e}")
@@ -499,14 +561,9 @@ def approved(p, parent, what):
     given = Path(p)
     if not given.is_absolute():
         given = Path.cwd() / given
-    real = Path(os.path.realpath(given))
-    par = Path(os.path.realpath(parent))
-    if real.parent != par or not ROOT_NAME.match(real.name):
-        refuse(f"{what} {real} is not a v003-bake* folder directly in {par} (the bake's private roots only)")
-    for q in (given, real):
-        if q.exists() and (q.is_symlink() or q.is_junction()):
-            refuse(f"{what} {q} is a link")
-    return real
+    if not ROOT_NAME.fullmatch(given.name):
+        refuse(f"{what} {given} is outside the bake's private root scope")
+    return bake_preflight.private_root(given, parent, "v003-bake")
 
 
 def roots(out, work):
@@ -539,13 +596,17 @@ def root_locks(*rs):
     held = []
     try:
         for r in rs:
-            r.mkdir(parents=True, exist_ok=True)
-            fd = os.open(str(r / ".bake.lock"), os.O_RDWR | os.O_CREAT)
+            path = r / ".bake.lock"
+            bake_preflight.checked_path(r, directory=True)
+            if os.path.lexists(path):
+                bake_preflight.checked_path(path)
+            fd = os.open(str(path), os.O_RDWR | os.O_CREAT)
             try:
+                bake_preflight.lock_identity(path, fd)
                 _lock(fd)
-            except OSError:
+            except BaseException:
                 os.close(fd)
-                refuse(f"{r} is held by another bake command (its .bake.lock)")
+                raise
             held.append((r, fd))
         yield
     finally:
@@ -683,21 +744,18 @@ def commit_tile(root, ledger, key, L, face, tj, ti, coded, rec, check=None):
     had = {kind: finals[kind].exists() for kind in FILE_ORDER}
     j = dict(jid=jid, tile=name7(face, ti, tj, L), level=L, face=face, tj=tj, ti=ti, generation=key,
              stage=sd.relative_to(root).as_posix(), new=new, had=had, t=utc())
-    if check is not None:
-        check()
-    atomic_write_json(root / "journal" / f"{jid}.json", j)
-    for n, kind in enumerate(FILE_ORDER, 1):
-        finals[kind].parent.mkdir(parents=True, exist_ok=True)
-        if had[kind]:
-            os.replace(finals[kind], sd / f"old.{kind}")
-        os.replace(sd / f"new.{kind}", finals[kind])
+    def replaced(n):
         if REPLACE_HOOK is not None:
             REPLACE_HOOK(n, j)
-    if check is not None:
-        check()
-    off = ledger.append(dict(rec, tile=j["tile"], level=L, face=face, tj=tj, ti=ti, files=new,
-                             bytes=int(sum(size.values())), generation=key, journal=jid))
-    finish(root, j)
+
+    def committed():
+        return ledger.append(dict(rec, tile=j["tile"], level=L, face=face, tj=tj, ti=ti, files=new,
+                                  bytes=int(sum(size.values())), generation=key, journal=jid))
+
+    off = bake_containment.replace_group(
+        FILE_ORDER, sd, finals, had, lambda: atomic_write_json(root / "journal" / f"{jid}.json", j),
+        committed, lambda: finish(root, j), check or (lambda: None), replaced,
+    )
     return new, size, off
 
 
@@ -709,6 +767,32 @@ def finish(root, j):
     with contextlib.suppress(OSError):
         sd.rmdir()
     (Path(root) / "journal" / f"{j['jid']}.json").unlink(missing_ok=True)
+
+
+def validate_journal(root, file, record):
+    key, jid = record["generation"], record["jid"]
+    level, face, tj, ti = (record[k] for k in ("level", "face", "tj", "ti"))
+    if (not isinstance(key, str) or re.fullmatch(r"[0-9a-f]{64}", key) is None
+            or not all(type(x) is int for x in (level, face, tj, ti))
+            or not 0 <= level <= L7 or not 0 <= face < 6
+            or not (0 <= tj < 2**level and 0 <= ti < 2**level)
+            or not isinstance(jid, str)
+            or re.fullmatch(rf"{level}_{face}_{tj}_{ti}-[0-9]+-[0-9a-f]{{8}}", jid) is None
+            or file.name != f"{jid}.json" or record["stage"] != f"stage/{key[:16]}/{jid}"
+            or record["tile"] != name7(face, ti, tj, level)
+            or set(record["new"]) != set(FILE_ORDER) or set(record["had"]) != set(FILE_ORDER)):
+        refuse(f"invalid private recovery journal: {file.name}")
+    stage = root / record["stage"]
+    if os.path.lexists(stage):
+        bake_preflight.checked_path(stage, directory=True)
+    for kind in FILE_ORDER:
+        if (type(record["had"][kind]) is not bool or not isinstance(record["new"][kind], str)
+                or re.fullmatch(r"[0-9a-f]{64}", record["new"][kind]) is None):
+            refuse(f"invalid recovery channel pin: {kind}")
+        for path in (stage / f"new.{kind}", stage / f"old.{kind}",
+                     root / v003.tile_name(level, face, tj, ti, kind)):
+            if os.path.lexists(path):
+                bake_preflight.checked_path(path)
 
 
 def rollback(root, j):
@@ -729,35 +813,50 @@ def rollback(root, j):
     return restored, removed
 
 
-def recover(root, ledger):
+def recover(root, ledger, check=lambda: None):
     """Every journal left by a killed writer: finished if its line is in the ledger, else rolled back; stages with no
     journal removed. Runs under the root's lock, before anything else writes."""
     root = Path(root)
     jd = root / "journal"
     pend = {}
     if jd.exists():
+        bake_preflight.checked_path(jd, directory=True)
         for p in jd.glob(".*.part"):
+            check()
+            bake_preflight.checked_path(p)
             p.unlink()
         for p in sorted(jd.glob("*.json")):
+            check()
+            bake_preflight.checked_path(p)
             j = read_json(p, JOURNAL_MAX, f"journal {p.name}")
+            validate_journal(root, p, j)
             pend[j["jid"]] = j
     out = dict(forward=[], rolledBack=[])
     if pend:
-        done = {r.get("journal") for _, r in ledger.records() if r is not None and r.get("journal") in pend}
+        done = {r["journal"]: r for _, r in ledger.records() if r is not None and r.get("journal") in pend}
         for jid, j in pend.items():
+            check()
             if jid in done:
+                seal = done[jid]
+                if (seal.get("generation") != j["generation"] or seal.get("tile") != j["tile"]
+                        or seal.get("files") != j["new"] or not is_done(root, seal, j["generation"])):
+                    refuse(f"private recovered seal differs from journal or tile bytes: {jid}")
                 finish(root, j)
                 out["forward"].append(j["tile"])
                 ledger.append(dict(event="recovered", t=utc(), tile=j["tile"], jid=jid))
             else:
+                bake_preflight.checked_path(root / j["stage"], directory=True)
                 restored, removed = rollback(root, j)
                 out["rolledBack"].append(j["tile"])
                 ledger.append(dict(event="rollback", t=utc(), tile=j["tile"], jid=jid, restored=restored, removed=removed))
                 log(f"rolled back {j['tile']}: restored {restored}, removed {removed}")
     st = root / "stage"
     if st.exists():
+        bake_preflight.checked_path(st, directory=True)
         for d in st.glob("*/*"):
             if d.is_dir() and d.name not in pend:
+                check()
+                bake_preflight.checked_path(d, directory=True)
                 shutil.rmtree(d)
     return out
 
@@ -942,11 +1041,12 @@ def patch_state(work, key):
     return m
 
 
-def prep_region(work, key, box_only=False):
+def prep_region(work, key, check, box_only=False):
     """box.json (the set-in box and its tiles) and, unless box_only, patch.npz/.json: the box's tiles generated, the
     region's box means, publish_v003.region_patch on them. Both name the generation."""
     import publish_v003 as P
     rd = region_dir(work)
+    check()
     rd.mkdir(parents=True, exist_ok=True)
     recipe = P.load_recipe()
     rb = P.RegionBox()
@@ -965,6 +1065,7 @@ def prep_region(work, key, box_only=False):
     patch = P.region_patch(rd, recipe, tiles=tiles)
     tmp = rd / ".patch.part.npz"
     np.savez(tmp, i0=patch["i0"], j0=patch["j0"], pub=patch["pub"], source=patch["source"], inside=patch["inside"], bed=patch["bed"])
+    check()
     os.replace(tmp, rd / "patch.npz")
     m = dict(what="region v002 set in on the box (publish_v003.region_patch), taken by position by every tile meeting it",
              generation=key, sha256=sha256(rd / "patch.npz"), box=bj["box"], tiles=bj["tiles"], region=r,
@@ -1103,14 +1204,9 @@ def child_env():
     return env
 
 
-def pycache_dir(rdir):
-    """Children compile into the run's own folder: no bytecode from outside the run is ever loaded."""
-    return Path(rdir) / "pyc"
-
-
 def child_argv(role, t, extra=()):
     rdir = Path(t["work"]) / "runs" / t["run"]
-    return [sys.executable, "-I", "-u", "-X", f"pycache_prefix={pycache_dir(rdir)}", str(CHILD_SCRIPT), role,
+    return [sys.executable, "-I", "-S", "-B", "-u", str(CHILD_SCRIPT), role,
             "--nonce", t["nonce"], "--epoch", t["epoch"], "--ticket", str(rdir / "ticket.json"), *extra]
 
 
@@ -1139,13 +1235,14 @@ def verify_outer(t):
         raise jobcap.JobError("enclosing Job cap changed after admission")
 
 
-def admit_child(a, role):
+def admit_child(a, role, inventory):
     """A child runs only with its warden's ticket (nonce and epoch), inside the ticket's job, on a state that still
     admits the epoch."""
     if not a.nonce or not a.ticket or not a.epoch:
         refuse(f"{role} runs only inside a supervisor's job (--nonce, --ticket, --epoch); the commands to run are "
                "run, plan, prep-region, coarsen, verify and snapshot")
-    tp = Path(os.path.realpath(a.ticket))
+    tp = Path(a.ticket)
+    bake_preflight.checked_path(tp)
     if tp.name != "ticket.json" or tp.parent.parent.name != "runs":
         refuse(f"{tp} is not a run's ticket")
     work = approved(tp.parent.parent.parent, WORK_PARENT, "the ticket's work root")
@@ -1159,11 +1256,88 @@ def admit_child(a, role):
     approved(t["out"], MAP_PARENT, "the ticket's out root")
     if not jobcap.member_of(t.get("job")):
         refuse(f"{role} is not inside the supervisor's job {t.get('job')}")
-    watch = NewsWatch(t["epoch"], t["release"], t["newsPos"])
+    release = t.get("release")
+    if not isinstance(release, dict) or release.get("pins") != list(inventory.pins):
+        refuse("the ticket has no release for the current closure")
+    offset, length = release.get("offset"), release.get("length")
+    digest = release.get("sha256")
+    if (type(offset) is not int or type(length) is not int or not 0 <= offset < NEWS_MAX
+            or not 0 < length <= NEWS_LINE_MAX or offset + length > NEWS_MAX
+            or not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+        refuse("the ticket's release record is malformed")
+    if (type(t.get("cap")) is not int or not 0 < t["cap"] <= lane_guard.POLICY["per_lane_GiB"] * GiB
+            or type(t.get("jobLimit")) is not int or not 0 < t["jobLimit"] < t["cap"]
+            or type(t.get("hardDeadline")) not in (int, float) or not math.isfinite(t["hardDeadline"])
+            or not time.monotonic() < t["hardDeadline"] <= time.monotonic() + DEADLINE_MAX_MIN * 60):
+        refuse("the ticket's cap or deadline is invalid")
+    try:
+        if role == "supervise":
+            if t.get("wardenPid") != os.getppid():
+                refuse("the supervisor's actual parent is not its ticketed warden")
+            actual_limit = jobcap.verify_current(t["job"], t["jobLimit"])
+        else:
+            actual_limit = jobcap.verify_enclosing(t["job"], t["jobLimit"], os.getppid())
+    except jobcap.JobError as exc:
+        refuse(f"the child Job failed verification: {exc}")
+    if actual_limit != t["jobLimit"]:
+        refuse("the child Job's cap differs from its ticket")
+    watch = NewsWatch(t["epoch"], release, offset + length)
     r = child_lost(t, watch)
     if r:
         refuse(r)
     return t, watch
+
+
+def production_inventory(epoch):
+    if not (sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode):
+        refuse("production requires the exact isolated interpreter flags -I -S -B")
+    if any(k.upper().startswith(("TAT_", "BAKE_")) for k in os.environ):
+        refuse("production paths cannot be set through environment overrides")
+    if not epoch or not EPOCH.fullmatch(epoch):
+        refuse("an explicit valid release epoch is required")
+    roots_ = dict(checkout=HERE.parents[3], python=Path(sys.base_prefix), assets=MASTER)
+    families = {"runtime", "native", "code", "map", "flow", "wind", "recipe", "region"}
+    inventory = bake_preflight.read_manifest(APPROVED_CLOSURE, epoch, "planet-v003-production", roots_, families)
+    inventory.require_files([Path(sys.executable), Path(__file__).absolute(), *(
+        HERE / f"{name}.py" for name in ("jobcap", "bake_lane_guard", "bake_containment", "bake_preflight"))])
+    return inventory
+
+
+def authority_check(t, watch):
+    reason = child_lost(t, watch) or headroom_lost()
+    if reason:
+        raise Stop(reason)
+    if time.monotonic() >= t["hardDeadline"]:
+        raise TimeoutError("the supervised deadline passed")
+
+
+def prepublish(t, watch):
+    authority_check(t, watch)
+    roots(t["out"], t["work"])
+    approved_inventory.unchanged(lambda: authority_check(t, watch))
+    authority_check(t, watch)
+
+
+def require_science_inputs(t):
+    import publish_v003 as publisher
+
+    heights = t["args"].get("heights_from")
+    if heights:
+        heights = Path(heights)
+        bake_preflight.checked_path(heights, directory=True)
+    files, dirs = Maker.inputs(heights)
+    approved_inventory.require_files(Path(p).absolute() for p in files)
+    for root in dirs:
+        meta = Path(root) / "meta.json"
+        approved_inventory.require_files([meta])
+        tiles = read_json(meta, META_MAX, "region input")["tiles"]
+        nx, nz = tiles["nx"], tiles["nz"]
+        if type(nx) is not int or type(nz) is not int or not 0 < nx * nz <= 256 or min(nx, nz) < 1:
+            refuse("region source tile extent is invalid")
+        approved_inventory.require_files(
+            Path(root) / "tiles" / f"t_{i}_{j}" / f"{field}.npy"
+            for i in range(nx) for j in range(nz) for field in ("height", "bed", *publisher.GROUND)
+        )
 
 
 class Guard(threading.Thread):
@@ -1190,12 +1364,7 @@ class Guard(threading.Thread):
     def before_child(self):
         """The admission again, now: state, NEWS, the host's headroom for what the job may still grow to."""
         self.check()
-        r = child_lost(self.t, self.mine)
-        if r is None:
-            r = headroom_lost()
-        if r:
-            self.reason = r
-            raise Stop(r)
+        prepublish(self.t, self.mine)
 
 
 def spawn_child(t, G, role, logname, extra=()):
@@ -1256,9 +1425,7 @@ def run_closure(t):
 
 def worker_role(t, a, watch):
     def before_commit():
-        reason = child_lost(t, watch) or headroom_lost()
-        if reason:
-            raise Stop(reason)
+        prepublish(t, watch)
 
     out, work = Path(t["out"]), Path(t["work"])
     key = a.generation
@@ -1346,7 +1513,7 @@ def prep_role(t, a, watch):
     if r:
         log(f"prep-region not begun: {r}")
         return EXIT_STOPPED
-    prep_region(t["work"], a.generation, box_only=a.box_only)
+    prep_region(t["work"], a.generation, lambda: prepublish(t, watch), box_only=a.box_only)
     bad = closure_drift(cl, set())
     if bad:
         (region_dir(t["work"]) / "patch.json").unlink(missing_ok=True)
@@ -1368,7 +1535,8 @@ def coarsen_role(t, a, watch):
         ledger.append(dict(event="fail", t=utc(), what="coarsen", error=f"closure: {bad[:5]}"))
         return EXIT_PIN
     try:
-        res = coarsen_pass(out, a.generation, ledger, lambda: child_lost(t, watch))
+        res = coarsen_pass(out, a.generation, ledger, lambda: child_lost(t, watch),
+                           check=lambda: prepublish(t, watch))
     except Stop as e:
         ledger.append(dict(event="stopped", t=utc(), what="coarsen", reason=str(e)))
         return EXIT_STOPPED
@@ -1385,7 +1553,9 @@ def coarsen_role(t, a, watch):
 
 def verify_role(t, a, watch):
     v = t["args"]
-    rep = verify(t["out"], v.get("chunk") or 4, v.get("face"), v.get("ti"), v.get("tj"), t["work"])
+    require_no_pending(t["out"])
+    rep = verify(t["out"], v.get("chunk") or 4, v.get("face"), v.get("ti"), v.get("tj"), t["work"],
+                 check=lambda: prepublish(t, watch))
     print(json.dumps(dict(passes=rep["passes"], fails=rep["fails"][:20], setInEdge=rep["setInEdge"][:10], tiles=rep["tiles"],
                           levels=rep["levels"], joinPairs=rep["joinPairs"], height=rep["joinWorst"].get("height")), indent=1))
     return EXIT_OK if rep["passes"] else EXIT_FAILED
@@ -1450,6 +1620,7 @@ def make_patch(t, G, out, work, key, meta):
         if rc != 0 or st is None:
             raise RuntimeError(f"prep-region exited {rc}; no tile made")
     meta["regionPatch"] = dict(sha256=st["sha256"], recorded=utc())
+    G.before_child()
     atomic_write_json(Path(out) / "bake.json", meta)
     return meta
 
@@ -1496,9 +1667,9 @@ def sup_run(t, G, tiles=None, label="run"):
     if not a.get("resume"):
         require_no_pending(out)
     key, cl = probe(t, G)
-    meta = ensure_generation(out, work, cl, key, "resume" if a.get("resume") else "new")
     G.before_child()
-    rec = recover(out, ledger) if a.get("resume") else dict(forward=[], rolledBack=[])
+    meta = ensure_generation(out, work, cl, key, "resume" if a.get("resume") else "new")
+    rec = recover(out, ledger, G.before_child) if a.get("resume") else dict(forward=[], rolledBack=[])
     tiles = tiles if tiles is not None else select_tiles(a)
     index, bad = ledger.index()
     todo, skipped, redo = [], 0, []
@@ -1619,8 +1790,8 @@ def supervise_role(t, a, watch):
 
 
 # ------------------------------------------------------------------------------------------- the warden
-def ward(cmd, a):
-    adm = admit(a.epoch, a.cap)
+def ward(cmd, a, inventory):
+    adm = admit(a.epoch, a.cap, inventory.pins)
     outer_pid = os.getppid()
     try:
         outer_limit = jobcap.verify_enclosing(a.outer_job, adm["cap"], outer_pid)
@@ -1634,8 +1805,15 @@ def ward(cmd, a):
             refuse(f"{r / 'UNDRAINED'}: an earlier command could not prove its tree dead; look, then remove it by hand")
     if cmd == "verify" and a.chunk is not None and not 1 <= a.chunk <= 4:
         refuse("--chunk must be 1..4")
+    t0 = time.monotonic()
+    deadline = t0 + a.deadline_min * 60.0
+    guard_ticket = dict(epoch=adm["epoch"], cap=adm["cap"], outerJob=a.outer_job,
+                        outerPid=outer_pid, outerLimit=outer_limit, hardDeadline=deadline)
+    nw = NewsWatch(adm["epoch"], adm["release"], adm["newsPos"])
     TIMELINE.clear()
     with lane_guard.lane_lease(WORK_PARENT) as lease, root_locks(out, work):
+        inventory.verify(lambda: authority_check(guard_ticket, nw))
+        authority_check(guard_ticket, nw)
         run = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + f"-{os.getpid()}-{secrets.token_hex(2)}"
         rdir = work / "runs" / run
         rdir.mkdir(parents=True)
@@ -1644,13 +1822,13 @@ def ward(cmd, a):
         t = dict(what="a bake command's ticket: its children run only with this nonce and epoch, inside this job",
                  run=run, nonce=nonce, epoch=adm["epoch"], release=adm["release"], newsPos=adm["newsPos"],
                  job=f"Local\\tat-bake-{nonce}", command=cmd, args=args, out=str(out), work=str(work), cap=adm["cap"],
-                 outerJob=a.outer_job, outerPid=outer_pid, outerLimit=outer_limit,
-                 jobLimit=adm["jobLimit"], deadlineMin=a.deadline_min, created=utc())
+                 outerJob=a.outer_job, outerPid=outer_pid, outerLimit=outer_limit, wardenPid=os.getpid(),
+                 jobLimit=adm["jobLimit"], deadlineMin=a.deadline_min, hardDeadline=deadline, created=utc())
         atomic_write_json(rdir / "ticket.json", t)
         status = dict(run=run, command=cmd, epoch=adm["epoch"], release=adm["release"]["line"], capMB=round(adm["cap"] / MiB),
                       jobLimitMB=round(adm["jobLimit"] / MiB), hostAtAdmission=adm["host"], started=utc())
         log(f"{cmd} {run}: admitted under {adm['epoch']}, cap {status['capMB']} MB (job {status['jobLimitMB']} MB)")
-        job, sup, code, reason, t0 = None, None, EXIT_FAILED, None, time.monotonic()
+        job, sup, code, reason = None, None, EXIT_FAILED, None
         try:
             lease.arm(run)
             job = jobcap.Job(adm["jobLimit"], t["job"])
@@ -1662,14 +1840,17 @@ def ward(cmd, a):
                     reason = child_lost(t, nw) or headroom_lost()
                     if reason:
                         raise Stop(reason)
-                before_resume()
-                sup = job.spawn(argv, stdout=lf, env=env, cwd=str(HERE), before_resume=before_resume)
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError("the supervised deadline passed before resume")
+                sup = bake_containment.start(job, argv, before_resume, stdout=lf, env=env, cwd=str(HERE))
             finally:
                 lf.close()
             status["supervisorPid"] = sup.pid
-            code, reason = watch(sup, job, adm, t, t0 + a.deadline_min * 60.0)
+            code, reason = watch(sup, job, adm, t, deadline)
         except Stop as e:
             code, reason = EXIT_STOPPED, str(e)
+        except TimeoutError as e:
+            code, reason = EXIT_DEADLINE, str(e)
         except KeyboardInterrupt:
             code, reason = EXIT_INTERRUPTED, "interrupted in the warden (Ctrl+C)"
         except jobcap.JobError as e:
@@ -1679,22 +1860,9 @@ def ward(cmd, a):
         finally:
             zero, left, peak = True, [], None
             if job is not None and job.h:
-                with contextlib.suppress(jobcap.JobError):
-                    job.terminate(code or EXIT_FAILED)
-                TIMELINE.append(("terminate", job.name, time.monotonic()))
-                try:
-                    zero = job.wait_zero(DRAIN_S)
-                    left = [] if zero else job.pids()
-                    peak = job.peak()
-                except jobcap.JobError as e:
-                    zero, left = False, [f"cannot ask the job: {e}"]
-                TIMELINE.append(("zero" if zero else "undrained", job.name, time.monotonic()))
-            if zero and job is not None:
-                try:
-                    lease.release_after_zero(job)
-                    job.close()
-                except (lane_guard.GateError, jobcap.JobError, OSError) as e:
-                    zero, left = False, [f"cannot verify lane release: {e}"]
+                zero, left, peak = bake_containment.drain(
+                    job, lease, DRAIN_S, code, lambda event, name: TIMELINE.append((event, name, time.monotonic())),
+                )
             res = None
             if (rdir / "result.json").exists():
                 with contextlib.suppress(Refused):
@@ -1703,11 +1871,14 @@ def ward(cmd, a):
                 code = EXIT_FAILED
                 reason = "the supervisor exited 0 without a complete result"
             if code == EXIT_OK:
-                lost = child_lost(t, nw)
-                if lost:
-                    code, reason = EXIT_STOPPED, lost
-                elif (lost := headroom_lost()):
-                    code, reason = EXIT_HEADROOM, lost
+                try:
+                    prepublish(t, nw)
+                except TimeoutError as exc:
+                    code, reason = EXIT_DEADLINE, str(exc)
+                except Stop as exc:
+                    code, reason = EXIT_STOPPED, str(exc)
+                except (bake_preflight.PreflightError, OSError) as exc:
+                    code, reason = EXIT_PIN, str(exc)
             if not zero:
                 for r in (out, work):
                     atomic_write_json(r / "UNDRAINED", dict(run=run, job=t["job"], left=left, t=utc()))
@@ -1732,24 +1903,26 @@ def ward(cmd, a):
 
 def watch(sup, job, adm, t, deadline):
     nw = NewsWatch(adm["epoch"], adm["release"], adm["newsPos"])
-    while True:
+    def tick():
         if WARDEN_TICK is not None:
             WARDEN_TICK(dict(job=job, sup=sup, ticket=t))
-        rc = sup.poll()
+
+    def check():
         r = child_lost(t, nw)
         if r:
-            return EXIT_STOPPED, r
+            raise Stop(r)
         r = headroom_lost()
         if r:
-            return EXIT_HEADROOM, r
-        if rc is not None:
-            return (rc if rc in STATUS and rc != EXIT_UNDRAINED else EXIT_FAILED), None
+            raise HeadroomLost(r)
         own = jobcap.own_commit()[0]
         if own > WARDEN_RESERVE_MB * MiB:
-            return EXIT_FAILED, f"the warden's own commit {round(own / MiB)} MB is over its {WARDEN_RESERVE_MB} MB reserve"
-        if time.monotonic() > deadline:
-            return EXIT_DEADLINE, f"the deadline ({t['deadlineMin']} min) passed"
-        time.sleep(POLL_S)
+            refuse(f"the warden's own commit {round(own / MiB)} MB is over its {WARDEN_RESERVE_MB} MB reserve")
+
+    try:
+        rc = bake_containment.monitor(sup, check, deadline, POLL_S, tick)
+    except HeadroomLost as exc:
+        return EXIT_HEADROOM, str(exc)
+    return (rc if rc in STATUS and rc != EXIT_UNDRAINED else EXIT_FAILED), None
 
 
 # ------------------------------------------------------------------------------------------- coarser levels
@@ -1774,7 +1947,7 @@ def read_raw_checked(root, L, face, tj, ti, files):
     return raw
 
 
-def coarsen_pass(out, key, ledger, lost=None):
+def coarsen_pass(out, key, ledger, lost=None, check=None):
     """Each level-L tile whose four children are this generation's, from L = 6 down to 0; one is remade when its
     children's files change. Holds only the ledger's offsets; reads the children's bytes checked against it."""
     index, _ = ledger.index()
@@ -1804,6 +1977,8 @@ def coarsen_pass(out, key, ledger, lost=None):
             raw = [[read_raw_checked(out, L + 1, f, 2 * tj + a_, 2 * ti + b, kids[2 * a_ + b]["files"]) for b in (0, 1)]
                    for a_ in (0, 1)]
             def before_commit():
+                if check is not None:
+                    check()
                 if lost is not None and (reason := lost()):
                     raise Stop(reason)
 
@@ -1896,7 +2071,7 @@ def set_in_edge(dec, jn, name, patch, k=BAND):
                 others=rest[0])
 
 
-def verify(out, chunk=4, face=None, ti=None, tj=None, work=None):
+def verify(out, chunk=4, face=None, ti=None, tj=None, work=None, check=None):
     """Re-hash, decode, coarse against children, joins chunk by chunk (C x C tiles and their neighbours decoded at
     once, C <= 4); lists kept to FAILS_KEPT. <out>/verify.json."""
     import publish_v003 as P
@@ -2023,6 +2198,9 @@ def verify(out, chunk=4, face=None, ti=None, tj=None, work=None):
                         f"the steps inside its own two tiles within {BAND} samples) carries the region patch exactly on the "
                         "samples it sets in and the chunk's other joins pass. localFlags lists the per-join test's flags, "
                         "for reading: on sparse channels (silt, deposit, ledge) a feature along a join trips it without a seam")
+    if check is not None:
+        check()
+        require_no_pending(out)
     atomic_write_json(out / "verify.json", rep)
     return rep
 
@@ -2265,21 +2443,26 @@ def parser():
 
 
 def main(argv=None):
+    global approved_inventory
     try:
         a = parser().parse_args(argv)
     except SystemExit as e:
         return EXIT_OK if e.code in (0, None) else EXIT_REFUSED
     try:
+        approved_inventory = production_inventory(a.epoch)
         if a.cmd in ("supervise", "worker", "probe") or a.nonce is not None or a.ticket is not None:
             if a.cmd not in ROLES:
                 refuse(f"{a.cmd} is a command, never a child")
-            t, watch_ = admit_child(a, a.cmd)
-            load_science()
+            t, watch_ = admit_child(a, a.cmd, approved_inventory)
+            approved_inventory.verify(lambda: authority_check(t, watch_))
+            prepublish(t, watch_)
+            load_science(t)
+            require_science_inputs(t)
             return ROLES[a.cmd](t, a, watch_)
         if getattr(a, "workers", 1) < 1 or getattr(a, "batch", 1) < 1:
             refuse("--workers and --batch must be at least 1")
-        return ward(a.cmd, a)
-    except (Refused, lane_guard.GateError) as e:
+        return ward(a.cmd, a, approved_inventory)
+    except (Refused, lane_guard.GateError, bake_preflight.PreflightError, OSError, ValueError, Stop) as e:
         print(f"refused: {e}", flush=True)
         return EXIT_REFUSED
 
