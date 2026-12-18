@@ -10,25 +10,24 @@
   "suns": [
     {
       "name": "Tatoo I",
-      "temperatureK": 5900,
-      "angularRadiusDeg": 0.33,
-      "illuminanceAboveAirLux": 118000,
-      "_source": "src/tatooine/sky/suns.js: a G star a little cooler than ours, a touch larger in the sky"
+      "temperatureK": 5860,
+      "angularRadiusDeg": 0.265,
+      "illuminanceAboveAirLux": 63750,
+      "_source": "G1V (Legends: Tatoo I/Legends, after the A New Hope novelization and The Essential Atlas), 5,860 K from Pecaut and Mamajek 2013 (ApJS 208, 9); disc 0.53 deg, a G star at 1 au (ours: no source gives an absolute size; both discs equal as in A New Hope); half of one Earth Sun's 127,500 lux (ours). sources/light-and-colour.json, research 17 Dec"
     },
     {
       "name": "Tatoo II",
-      "temperatureK": 4600,
-      "angularRadiusDeg": 0.24,
-      "illuminanceAboveAirLux": 36000,
-      "_source": "src/tatooine/sky/suns.js: a K star, orange"
+      "temperatureK": 5770,
+      "angularRadiusDeg": 0.265,
+      "illuminanceAboveAirLux": 63750,
+      "_source": "G2V (Legends), 5,770 K (Pecaut and Mamajek 2013, the Sun's 5,772 K); equal disc and output (ours, after A New Hope's equal discs). The 4,600 K K star of the site's suns.js is in no source: the films' red lower sun at sunset is a G star seen through 1.5 to 3 deg of dusty air. sources/light-and-colour.json"
     }
   ],
   "binary": {
-    "separationDeg": 2.6,
-    "positionAngleDeg": 28,
-    "_note": "Tatoo II leads Tatoo I along the daily path, so it sets first; the separation swings 1.6 to 3.6 degrees over a 37-day cycle (suns.js); the master frames use its mean"
-  },
-  "air": {
+    "separationDeg": 2.1,
+    "positionAngleDeg": 12,
+    "_note": "Tatoo II leads Tatoo I along the daily path, so it sets first. Separation: 1.5 deg in A New Hope's sunset and 2.7 deg in Return of the Jedi's (2.9 and 5.1 disc diameters, film, x 0.53 deg); the master frames use their mean, 2.1. The line between them is the ecliptic, tilted from the daily path by the axial tilt (12 deg): at sunset it stands 53.5 deg below the horizontal, as the film's 53 deg. sources/light-and-colour.json"
+  },  "air": {
     "rayleigh": {
       "seaLevelPer550nmPerM": 13.558e-6,
       "spectralExponent": 4.08,
@@ -40,8 +39,9 @@
       "aod550": 0.12,
       "angstrom": 0.35,
       "scaleHeightM": 2000,
-      "singleScatteringAlbedo": { "440": 0.92, "550": 0.955, "675": 0.97, "870": 0.98 },
-      "asymmetry": { "440": 0.75, "675": 0.72, "870": 0.71 },
+      "singleScatteringAlbedo": { "440": 0.90, "550": 0.945, "675": 0.96, "870": 0.97 },
+      "asymmetry": { "440": 0.76, "550": 0.752, "675": 0.74, "870": 0.74 },
+      "_measured": "single scattering albedo and asymmetry from AERONET: Tamanrasset (Guirado et al. 2014, Table 6) and 14 North African and Arabian sites at 550 nm (Kim et al. 2011, ACP 11, 10733), via sources/light-and-colour.json",
       "_note": "aod550 here is the default; each setting takes its weather's",
       "_source": "Desert dust over North Africa and Arabia, from AERONET: Dubovik et al. 2002, J. Atmos. Sci. 59, 590 (Solar Village, Bahrain, Cape Verde: single scattering albedo 0.92 to 0.93 at 440 nm, 0.97 to 0.99 past 670 nm, asymmetry 0.73 to 0.75 at 440); Holben et al. 2001 (annual mean optical depth at 500 nm 0.2 to 0.4 over the Sahel and Sahara rim, Angstrom exponent 0.2 to 0.5 in dust); scale height from CALIPSO dust profiles over the Sahara, most of the load under 3 to 5 km (Liu et al. 2008, JGR 113, D07207)"
     },
@@ -52,15 +52,15 @@
       "_source": "a standard 300 DU column; Chappuis band cross-section after Serdyuchenko et al. 2014, Atmos. Meas. Tech. 7, 625 (peak about 5.2e-21 cm2 near 602 nm)"
     },
     "groundAlbedo": {
-      "400": 0.17,
-      "450": 0.22,
-      "500": 0.29,
-      "550": 0.37,
-      "600": 0.45,
-      "650": 0.5,
-      "700": 0.53,
-      "750": 0.55,
-      "_source": "reddish desert sand, the shape of the USGS splib07a spectra of iron-stained dune sand (Kokaly et al. 2017, USGS Data Series 1035); its visible mean about 0.4, as the site's GROUND_MEAN_ALBEDO 0.49 for paler ground"
+      "400": 0.05,
+      "450": 0.065,
+      "500": 0.1,
+      "550": 0.18,
+      "600": 0.3,
+      "650": 0.38,
+      "700": 0.43,
+      "750": 0.46,
+      "_source": "Sentinel-2 L2A reflectance of the sand-covered ground at the filming places (Grand Erg, Ksar Ghilane, Tozeur flat, Dahar plain; median of 8 clear scenes, Mar to Nov 2026), research 17 Dec, sources/light-and-colour.json. The earlier table (USGS iron-stained dune sand, 0.17 to 0.55) was 1.5 to 3 times too bright and too blue"
     }
   },
   "weather": {
@@ -77,6 +77,8 @@
   "declinationDeg": -6,
   "camera": {
     "whiteBalanceK": 5500,
+    "meterEvComp": { "morning": 0.0, "noon": 0.0, "sunset": -1.5 },
+    "_meterEvComp": "stops against the incident meter, by setting (ours): at sunset the meter reads mostly the sky (4.2 of 4.7 klux on the clear-day solve), and the metered frame looks like an overcast day; a photographer gives 1 to 2 stops less to hold the light's colour. -1.5 was judged on the walk frames of 17 December (renders/2026-12-17-five-sunset-ev-1.5.jpg)",
     "whiteBalanceMethod": "Bradford adaptation from the daylight locus at 5,500 K to D65: a camera's Daylight preset",
     "meter": "incident: EV100 = log2(E x 100 / 250), E the illuminance on a level card, the ISO 2720 incident constant C = 250",
     "tone": "photographic: identity to 0.75, a shoulder to white 3.5 stops over middle grey, on the largest channel; then sRGB (camera.py)",

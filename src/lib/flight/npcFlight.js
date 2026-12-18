@@ -180,7 +180,13 @@ export function steer(f, p, v, dt) {
     }
     for (let i = 0; i < 3; i++) f.p[i] += f.nose[i] * f.speed * h;
   }
-  f.tv = [v[0], v[1], v[2]];
+  // (its own copy, made at seat(), written in place: a new array a ship a
+  // frame was the traffic's biggest garbage)
+  if (f.tv) {
+    f.tv[0] = v[0];
+    f.tv[1] = v[1];
+    f.tv[2] = v[2];
+  } else f.tv = [v[0], v[1], v[2]];
   levelTop(f);
   return f;
 }

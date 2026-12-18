@@ -4,7 +4,8 @@ Part of [making a world](README.md). Held by `tat-weather`, who writes it as the
 
 ## What goes in
 
-- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the site (`src/tatooine/sky/suns.js`): Tatoo I is 5,900 K, 0.33° in radius and 118 klux; Tatoo II is 4,600 K, 0.24° and 36 klux, 2.6° from Tatoo I and setting first.
+- **The suns.** For each sun: its temperature, its angular radius, and its illuminance above the air. For a binary, how far apart the two stand and at what position angle. Tatooine's come from the research of 17 December (`sources/light-and-colour.json`): two near-equal G stars, Tatoo I G1V at 5,860 K and Tatoo II G2V at 5,770 K (Legends classes, temperatures from Pecaut and Mamajek 2013), each 0.53° across and 63,750 lux above the air (together one Earth Sun; ours), 2.1° apart (the mean of A New Hope's 1.5° and Return of the Jedi's 2.7°), Tatoo II leading and setting first. The line between them is the ecliptic, 12° (the axial tilt) from the daily path, so at sunset it stands 53.5° below the horizontal, as in the film (53°). Until 17 December the sky used the site's `suns.js`: a 5,900 K sun with a 4,600 K K star, which no source has. The films' red lower sun at sunset is the same kind of star seen through more dusty air.
+- **The ground's albedo** under the sky (for the light it throws back into the air, and the blown sand's colour): Sentinel-2 reflectance of the sand-covered ground at the filming places, 0.05 at 400 nm to 0.46 at 750 nm. The earlier table was 1.5 to 3 times too bright.
 - **The planet.** Its radius (5,232 km), the latitude, the axial tilt, and the declination of the day the frames are taken.
 - **The air**, each number with its source in the recipe:
   - molecules: Rayleigh scattering of a 1-bar dry air (Bucholtz 1995), with a scale height of 8 km;
@@ -28,7 +29,10 @@ Python is the terrain venv's (numpy, numba, scipy); hython is Houdini 22's. On t
 | 5 | `hython sky/calibrate.py …` | grey ball, chrome ball and chart in each light, measured | 1 min a light at 960 x 540 |
 | 6 | `hython sky/airboards.py --master … --settings …` | the air's test card: grey and white boards at 1, 5, 20 and 60 km, the same size in the frame, measured against the sky beside them | 15 s a light |
 | 7 | `python sky/streamers.py --camera <a shot's settings.json> --seed … --out sky/sand/<shot>.npz` | blown sand for a shot: the grains in the air at one moment (below) | 10 to 60 s |
-| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only | 20 to 60 s a frame at 960 x 540 |
+| 8 | `hython sky/shots.py --master … --shots … --settings …` | the scene's five shots, rendered, with air added and developed. `--hide <prim>` switches off a prim in that render only. `--stage` and `--tile` take another land version | 20 to 60 s a frame at 960 x 540 |
+| 9 | `python sky/shade.py --tile mouth-v2 --fine 2 --out <staging>`, `streamers.py --shot … --tile … --wind planet/wind.json`, `hython sky/sand_usd.py <npz> <usdc>` | the land's shade in the air, and each shot's sand as a USD layer, for a land version | 2 min, 1 to 2 min a shot |
+| 10 | `python sky/publish.py --master … --version v00N --from-sky … --staging … --tile …` | publishes `sky/v00N/` whole, then the pointers (below) | 10 s |
+| 11 | `hython sky/redevelop.py <renders/folder>`; `python sky/sand_frame.py --from <scene folder> --out <folder>` | a scene frame with the published air and shade; the same shot rendered with the published sand | 10 s; 1 to 3 min at 960 x 540 |
 
 How the sky is solved (`atmosphere.py`):
 
@@ -66,6 +70,18 @@ What the walk shot shows: the walk camera stands on a desert pavement (gravel 0.
 - `<setting>/dome.exr`, `<setting>/suns.json`, `<setting>/aerial-<setting>-<height>m.npz`.
 - **Units.** A DistantLight's intensity is its disc's radiance, measured in Karma XPU: a white card square to a light of intensity 1 and 0.53° returns 2.13e-5, its solid angle over π. So intensity is the illuminance over the disc's solid angle. Every light carries an exposure of −13, so a render holds cd/m² × 2⁻¹³. Karma clamps indirect samples at a colour limit of 10, and absolute values (a noon sky is thousands of cd/m²) made the first frames 200 times too dark.
 - **To use it**: sublayer `sky.usd` and pick a setting, as `stage/tatooine.usda` does. Develop with `camera.develop(rgb / 2**-13, levelLux)`, where `levelLux` is in the setting's `suns.json`.
+
+### Published by version (from 17 December, sky `v002`)
+
+The sky is published the way the plan asks of every shared part: a whole new folder, then the pointers. `publish.py` (plain Python, the USD written as text, so it needs no Houdini) does it.
+
+- `sky/<version>/` is written complete under a temporary name (`sky/_making-<version>/`) and renamed once whole. It is never written again; `publish.py` refuses a version that exists.
+- In it, for each setting: `dome.exr`, `suns.json`, the air tables `aerial-<setting>-<h>m.npz` (hard links to the same files, so they cost no disk), and `shade-<tile>.npz`, the land's shade in the air over the land version named. Beside them: `rigs/<setting>.usda`, `sky.usd` (all three settings as the variant set), `sand/<shot>.usdc` and `.json`, and `meta.json`, which lists all of it and how to use each.
+- `sky/sky.usd` is now a pointer: a small text USD that only sublayers `./<version>/sky.usd`. Every stage that sublayers `sky/sky.usd` moves over at once. `sky/current.json` names the version for the tools that read the tables. Both are written beside and renamed over (`os.replace`), retried for a minute if a render holds the file.
+- The textures sit in a new folder for each version, so Karma's `.rat` copies beside them are new too and never stale.
+- **The light rigs** (`rigs/morning.usda`, `noon.usda`, `sunset.usda`): one setting each, `/World/Sky` with `Dome`, `TatooI` and `TatooII` and no variant set, for a render layer that wants one light only. Tatoo II's negative blue at sunset is clipped to 0 before its colour is formed.
+- **The air for a frame**: `apply_aerial.for_frame(master, setting, cameraHeightM)` returns the table nearest the camera's height (in log), the shade map and where they came from. Then `apply(rgb, depth, dirs, cos, table, cam_pos=eye, shade=shade)`. Without `cam_pos` and `shade` the air in a canyon's shadow is lit as open air, which is what the scene's frames did until now.
+- **A scene frame developed again** without the card: `hython sky/redevelop.py <renders/folder> --tile mouth-v2` reads the scene's `frame.exr`, `depth.npy` and `settings.json`, adds the published air with the land's shade, develops with the one camera and writes `frame-air.png`, `.jpg` (quality 92) and `.json` into `<folder>-air/`, since the render folder is its maker's.
 
 ## The camera (`camera.py`)
 
@@ -136,12 +152,76 @@ Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colou
 - **Grains under the drawn ground.** The ground as it renders stands 6 to 37 cm above the land's raster (`height.npy`). Grains now bounce off the surfaces lane's patch where it reaches (`streamers.py --ground-patch surfaces/ground/<shot>`) and off the raster beyond it.
 - **Before and after**, the calibration beside photographs: `renders/2026-12-17-calib-clear-960b/beside-photos.jpg` (ACES 2.0) and `beside-photos-v2.jpg` (the photographic response).
 
+## The film look (17 December, the owner: "the colors need work")
+
+The owner saw the canyon frames as one pale beige-grey, like clay. Measured on the ground of the five `-land2-colour` frames (CIE L*, chroma C*, median over land pixels) against the reference photographs of the filming places (`refs/<shot>/`, 20 photographs, the graded Tamerza one left out):
+
+| | shadows (L* 5th pct) | median L* | highlights (L* 95th) | median C* | a*, b* |
+| --- | --- | --- | --- | --- | --- |
+| reference photographs | 18 | 55 | 75 | 19 | 6, 18 |
+| our frames, plain response | 33 | 56 | 81 | 7 | 3, 6 |
+| our frames, film look | 24 | 54 | 77 | 18 | 9, 15 |
+
+The shadows were lifted by 15 L*, and the colour was at a third of the photographs'. A camera's own picture style and a film print both do more than the plain response: an S-shaped tone round middle grey and more colour. So `camera.develop` now goes through `film_view` by default (the plain `photo_view` stays, as `view_fn=camera.photo_view`):
+
+1. On each pixel's largest channel, a power in exposure round middle grey: 1.8 below it (deeper shadows), 0.85 above (pale rock stays off white). Middle grey stays at sRGB 118 and greys stay grey (`test_camera.py`).
+2. The photographic shoulder, as before.
+3. Chroma ×2.6 in Oklab, full on the earth colours (about 70° of Oklab hue) and a third of it on the blue of open shade, falling off in the deepest shadows and near white, and rolled off softly at 0.10 Oklab chroma, about the most the photographs hold.
+
+**The meter where the camera stands** (`camera.meter_lux(suns, lit)`, `apply_aerial.lit_at(shade, eye)`). In the sun it reads the setting's level light as before. A camera in the land's shade (the walk shot in the morning, 50 m deep in the east wall's shade) reads the geometric mean of the sunlit level and the sky alone, as a photographer in a canyon's shade exposes between the two: +0.66 stop at walk, so the floor keeps its detail and the lit walls do not burn.
+
+What it cannot fix: the grade raises the colour that is there. Where the material is one colour (the stand-in region, the floor), the frame is one colour, only warmer. Variation between sand, gravel, beds and varnish is the surfaces lane's.
+
+Frames (960 x 540, morning, the scene's renders developed again): `renders/2026-12-17-<shot>-morning-land2-colour-film/frame-film.{png,jpg}` for walk, ground, wall, over and far; before: the scene's `renders/2026-12-17-<shot>-morning-land2-colour/frame.jpg`.
+
+**Changed the same evening.** The research (`sources/light-and-colour.json`) measured the real ground at the filming places as more saturated (0.5 to 0.9) than the films show (0.04 to 0.29): the films' grades take colour out. So the colour belongs in the materials, and the film look's chroma came down to ×1.8; the toe and shoulder stay.
+
+**And again.** The noon frames showed the canyon floor mint-green. The render itself is olive there, linear (1, 0.96, 0.48) under suns of (1, 0.85, 0.68): the material is greener than red, in every light, so it is the surfaces lane's (real Tunisian sand is R > G > B). The colour gain had made it worse, so it now works only on the earth hues, 30 to 90° of Oklab hue (red-brown to ochre), with no gain on greens or on the blue of shade.
+
+**Bounce light** is Karma's own: four diffuse bounces in every render (`karma:global:diffuselimit 4`), off materials with their measured albedo, and the dome holds the light the ground throws back into the air (solved over the measured ground albedo since `v003`). Nothing is added by hand: a fill light would light the shade twice.
+
+## Sky `v003`: the sourced suns and a sunset that reads as one (17 December)
+
+- The two suns as sourced (see "What goes in"), the measured ground albedo, and AERONET's dust. Solved with `make_sky.py` (2.5 min a setting on four threads), the air tables again (15 tables, 7 min), the sand again (its colour follows the ground's albedo). The shade maps are v002's: Tatoo I's path did not change.
+- Level light: morning 31.3 klux (suns 19.3), noon 101 klux (82.6), sunset 3.3 klux (the suns 0.25). At sunset the suns' beams are red (Tatoo I G/R 0.49, B/R 0.07 at 4°; Tatoo II 0.36 and 0.005 at 2.3°), the sky toward them warm and away from them blue.
+- **The sunset exposure.** The incident meter at sunset reads almost only the sky, so a metered frame looks like an overcast day: the owner's "walk_sunset doesn't read as sunset". `sky.json`'s `camera.meterEvComp` gives each setting a compensation (sunset −1.5 stops, ours), which `publish.py` copies into each `suns.json` and `camera.meter_lux` applies. `camera.develop_frame(rgb, suns, lit)` is the one call for a frame.
+- The test's sky colour bound changed with the dust: Earth's sky light is B/R 1.24 under the measured, blue-absorbing dust (the research's own model gives 1.1 at AOD 0.12).
+- Frames, 960 x 540: `renders/2026-12-17-{walk,over}-{sunset,morning}-sky3/frame.{png,jpg}`. Before: the scene's `renders/2026-12-17-full-walk_sunset/` and `renders/2026-12-17-walk-sunset-film/` (the old K star; the floor read green-cyan because a sky solved over the old pale ground lit it).
+
+## Land version 2 (sky `v002`, 17 December)
+
+What went in: `land/mouth-v2` (the floor lifted so it drains out of the mouth), the scene's v2 cameras (`stage/v2/cameras.usda`, the same eye and look as `recipes/tatooine/stage.json`, stood on the new heights), `planet/wind.json` version 2, and the surfaces lane's v2 ground patches (`surfaces/ground-v2/<shot>`).
+
+**The air.** The tables themselves depend only on the camera's height, not on the land, so they did not change. What depends on the land is the shade in the air, made again over v2 on a 2 m grid (it was 4 m): `python sky/shade.py --master … --tile mouth-v2 --fine 2 --out <staging>`, 2 minutes for the three settings on four threads. Where it puts the shade's top, against the ground:
+
+| shot | morning | noon | sunset |
+| --- | --- | --- | --- |
+| walk (floor 105.9 m) | 156.5 m: the floor is 50 m deep in the east wall's shade | 102.5 m: lit | 110.5 m: shaded 4.6 m deep |
+| wall (camera 165.1 m) | 161.8 m: lit, the face looks south-east | 158.7 m: lit | 181.7 m: shaded, the sun is behind the scarp |
+
+At the five shots' distances (the farthest land in `walk`, `ground` and `wall` is under 1 km, in `over` under 2 km) clear air takes away 2 to 8% of the land's light, so the scene's frames developed again with the shade (`redevelop.py`) are within a few levels of those without. That is right for a clear desert, with a visual range of about 53 km; only `far` and the step-2 `horizon` lean on the air. Before and after: `renders/2026-12-17-<shot>-morning-land2/frame.jpg` (the scene's, no shade) and `renders/2026-12-17-<shot>-morning-land2-air/frame-air.jpg` (sky v002).
+
+**The camera.** Nothing changed: the incident meter on the setting's level light, Daylight 5,500 K, the photographic tone. Measured on the v2 frames, sunlit slopes facing the morning sun receive about twice the level card's light, so pale limestone lands near the shoulder, and the floor in the east wall's shade reads blue-grey. That is how an incident-metered photograph of the place looks. The flat, waxy look of the walls and floor in these frames comes from the stand-in materials and the forms, not from the light.
+
+**Blown sand.** `streamers.py --tile mouth-v2 --shot <shot> --wind planet/wind.json --place canyon_mouth --ground-patch surfaces/ground-v2/<shot>`. The gust at 1 m comes from wind.json's 14 m/s gusts at 10 m, down the log profile over a 1 mm pavement: 10.5 m/s, u* 0.61 m/s. The land's wind map over the walk view blows toward 68°, 2° from wind.json's "from 250". Hops: 5.6 cm at the median, 16 cm at the 90th percentile, 34 cm at the 99th; grains move at 4.75 m/s.
+
+| shot | grains drawn | points kept | nearest | card, with and without the sand |
+| --- | --- | --- | --- | --- |
+| walk | 1.95 M | 600 k | 4.4 m | 9.87 GiB, 9.84 GiB |
+| ground | 1.83 M | 600 k | 1.2 m | 16.97 GiB, 16.88 GiB |
+| wall | 0.87 M | 600 k | 27 m | not rendered |
+
+- **Keeping the card free.** At most 600,000 points a shot (`--max-points`). Grains nearer than twice the merge distance (8 m) are kept whole, because merged near grains read as glitter; when a low camera has more than 60% of the budget within that ring, the ring shrinks until it holds 60%. The far grains are thinned at random and each kept one grows by 1/√(share kept), so the area they cover holds. The sand adds about 0.1 GiB to the frame and 2 to 3 s at 960 x 540.
+- **Rendered** with `sand_frame.py`: the scene's own stage for the shot, the published sand layer over it, a 1/250 s shutter: `renders/2026-12-17-walk-morning-sand2/frame.jpg` and `renders/2026-12-17-ground-morning-sand2/frame.jpg` (960 x 540, 64 samples), after a 480 x 270 gate. In `walk` the floor is in shade and the sand barely shows (1.2% of pixels change by more than 6 levels, all low on the floor). In `ground` it shows as a low, fine veil along the floor 3 to 10 m away and across the figure's lower legs (5.3% of pixels). At 960 x 540 a grain is a twentieth of a pixel, so the veil is all that can show. It needs judging at 3840 x 2160, at noon and against a photograph of saltation.
+
 ## Left
 
 - The noon sky leans lavender where cameras render it cyan-blue; the sunset sky is pale. Both may be the camera's hue (camera profiles turn blue toward cyan), or the physics (dust absorbing blue, the red ground). This is to measure against a sky photographed with a chart.
 - Whether sunset frames take −1.5 stops as part of the one camera response. That needs a desert sunset photographed with a meter reading.
 - The land's shade on the air is built for Tatoo I only. Tatoo II, about a quarter of the direct light in the morning, needs its own map and its own share of the air's single scattering.
-- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. Clip it in `sky_usd.py` before the lights are made.
+- Tatoo II's sunset colour has a negative blue (−6 lux): a red so deep it is outside Rec.709. `publish.py` clips it to 0 from sky `v002`; `sky_usd.py` still does not.
+- The scene's `stage/render.py` adds the air without the land's shade and reads the unversioned `sky/<setting>/`. It should take `apply_aerial.for_frame` and pass `cam_pos` and `shade`.
+- Blown sand at noon and at 3840 x 2160; dust lifted off the floor as a thin, ground-hugging haze (a volume) for windy settings; the sand for `people` and `ship` once they have ground patches.
 - Thin cloud: `cirrus.py` and the recipe's `cirrus` section draw a layer of ice at 9.5 km into each frame's sky, pixel by pixel. It is written but not yet judged: its first sky views developed black (wrong units, since mended), and none has been looked at since.
 - A test card for two suns: a pole, the grey and chrome balls and a wall, rendered with each sun alone and both, to measure the two shadows, their softness and the bands lit by one sun.
 - Blown sand, the dust devil and the wall of dust (a Pyro solve), heat shimmer and the mirage, night, and weather as a system.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, HELP_BY, REACH, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
+import { AIM, ASSIST_BY, FRICTION, HELP_BY, REACH, aimFriction, helpCone, leadQuality, solve, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -311,11 +311,19 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
     }
     expect(helpCone('touch', 0.3, 7).assist).toBeCloseTo(ASSIST_BY.touch.assist, 9);
   });
-  it('gives a mouse onto a fighter at the range the fight is flown about its own width, where it had 0.7°', () => {
+  it('gives a mouse onto a fighter at the range the fight is flown a little over its own width, where it had 0.7°', () => {
     const c = helpCone('mouse', 0.3, 7);
-    expect(c.assist).toBeGreaterThan(deg(1.4));
-    expect(c.assist).toBeLessThan(deg(2));
-    expect(c.nudge).toBe(false);
+    expect(c.assist).toBeGreaterThan(deg(2));
+    expect(c.assist).toBeLessThan(deg(2.6));
+    expect(c.nudge).toBe(true);
+  });
+  it('carries friction for a mouse only, in HELP_BY, ASSIST_BY and the cone helpCone gives', () => {
+    for (const [hand, friction] of [['mouse', true], ['pad', false], ['touch', false]]) {
+      expect(HELP_BY[hand].friction, hand).toBe(friction);
+      expect(ASSIST_BY[hand].friction, hand).toBe(friction);
+      expect(helpCone(hand, 0.3, 15).friction, hand).toBe(friction);
+    }
+    expect(helpCone('stylus', 0.3, 15).friction).toBe(true); // (an unknown hand is a mouse's)
   });
   it('orders the hands: a thumb more than a pad, a pad more than a mouse; an unknown hand a mouse’s', () => {
     const [m, p, t] = ['mouse', 'pad', 'touch'].map((h) => helpCone(h, 0.3, 15).assist);
@@ -522,7 +530,7 @@ describe('the help by the hand that aims (the living cast’s lane B)', () => {
   const unitTo = (p) => dirTo(ship, p);
 
   it('gives a mouse a bend no wider than a fighter looks, a pad more, touch more again, and none of them the old 8°', () => {
-    expect(ASSIST_BY.mouse.edge).toBeLessThanOrEqual((1.5 * Math.PI) / 180 + 1e-9);
+    expect(ASSIST_BY.mouse.edge).toBeLessThanOrEqual((2.6 * Math.PI) / 180 + 1e-9);
     expect(ASSIST_BY.mouse.assist).toBeLessThan(ASSIST_BY.pad.assist);
     expect(ASSIST_BY.pad.assist).toBeLessThan(ASSIST_BY.touch.assist);
     for (const c of Object.values(ASSIST_BY)) {
@@ -530,10 +538,12 @@ describe('the help by the hand that aims (the living cast’s lane B)', () => {
       expect(c.edge).toBeLessThan(AIM.assistEdge);
       expect(c.edge).toBeGreaterThan(c.assist);
     }
-    expect([ASSIST_BY.mouse.nudge, ASSIST_BY.pad.nudge, ASSIST_BY.touch.nudge]).toEqual([false, true, true]);
-    // 2° off: a pad bends fully, a mouse not at all; 4°: a pad part of the way, touch fully
+    expect([ASSIST_BY.mouse.nudge, ASSIST_BY.pad.nudge, ASSIST_BY.touch.nudge]).toEqual([true, true, true]);
+    // 2° off: a pad bends fully, a mouse part of the way, and not at all by 3°; 4°: a pad part of the way, touch fully
     const n = nose(ship);
-    expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.mouse)).toBe(0);
+    expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.mouse)).toBeGreaterThan(0);
+    expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.mouse)).toBeLessThan(1);
+    expect(assistAmount(n, unitTo(off(3)), 1, ASSIST_BY.mouse)).toBe(0);
     expect(assistAmount(n, unitTo(off(2)), 1, ASSIST_BY.pad)).toBe(1);
     expect(assistAmount(n, unitTo(off(4)), 1, ASSIST_BY.pad)).toBeGreaterThan(0);
     expect(assistAmount(n, unitTo(off(4)), 1, ASSIST_BY.pad)).toBeLessThan(1);
@@ -631,5 +641,33 @@ describe('what’s on you', () => {
     const cands = [at('a', 0, -10)];
     const lock = { id: 'a', out: 0 };
     expect(track(ship, cands, lock, 1 / 60, { cycle: 'threat' })).toBe(lock);
+  });
+});
+
+describe('the aim friction near the lead (aimFriction)', () => {
+  const lead = [0, 0, -1];
+  const at = (deg) => [Math.sin((deg * Math.PI) / 180), 0, -Math.cos((deg * Math.PI) / 180)];
+  const cone = { assist: 0.02, edge: 0.045, nudge: true };
+  it('is 1 with no strength, however close the nose is to the lead', () => {
+    expect(aimFriction(lead, lead, cone, 0)).toBe(1);
+    expect(aimFriction(lead, lead, cone, -1)).toBe(1);
+  });
+  it('is the least on the lead itself', () => {
+    expect(aimFriction(lead, lead, cone)).toBeCloseTo(FRICTION.least, 9);
+    expect(aimFriction(lead, lead, null)).toBeCloseTo(FRICTION.least, 9);
+  });
+  it('is 1 at and beyond FRICTION.reach times the cone’s edge', () => {
+    const edge = (cone.edge * FRICTION.reach * 180) / Math.PI;
+    expect(aimFriction(at(edge), lead, cone)).toBe(1);
+    expect(aimFriction(at(edge * 2), lead, cone)).toBe(1);
+  });
+  it('rises monotonically from the lead to the edge', () => {
+    const edge = (cone.edge * FRICTION.reach * 180) / Math.PI;
+    const f = [0, 0.2, 0.4, 0.6, 0.8].map((k) => aimFriction(at(edge * k), lead, cone));
+    for (let i = 1; i < f.length; i++) expect(f[i]).toBeGreaterThan(f[i - 1]);
+    expect(f[f.length - 1]).toBeLessThan(1);
+  });
+  it('is scaled by the strength', () => {
+    expect(aimFriction(lead, lead, cone, 0.5)).toBeCloseTo(1 - (1 - FRICTION.least) * 0.5, 9);
   });
 });
