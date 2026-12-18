@@ -36,5 +36,12 @@
 .myworlds-name { overflow: hidden; font-weight: 650; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 .myworlds-name-input { width: 100%; max-width: 22rem; font-weight: 650; }
 .myworlds-meta { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; margin-top: 0.2rem; font-size: 0.85rem; }
-.myworlds-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.myworlds-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.myworlds-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.myworlds-confirm-note { font-size: var(--fs-xs); line-height: 1.4; }
+.myworlds-danger { border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); color: var(--danger); }
+.myworlds-danger:hover { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); }
+.myworlds-danger:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
+.myworlds-import-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-top: 0.75rem; padding: 0.85rem 1rem; border: 1px solid var(--danger); border-radius: var(--r-panel); background: var(--surface); color: var(--text); }
+.myworlds-phone-note { flex: 1 1 18rem; max-width: var(--measure); font-size: var(--fs-sm); line-height: 1.5; }
 .myworlds-empty { margin-top: 0.5rem; }

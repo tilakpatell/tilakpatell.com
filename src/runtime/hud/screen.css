@@ -13,7 +13,7 @@
 :where(.hud-screen-box[data-type='text'][style*='text-align: right'], .hud-screen-box[data-type='text'][style*='text-align:right']):not(hud-none):not(hud-nil) { justify-content: flex-end; }
 :where(.hud-screen-shape, .hud-screen-icon, .hud-screen-film):not(hud-none):not(hud-nil) { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* a cell is a button with nothing of a button's own look: its widget draws it */
-:where(.hud-screen-cell):not(hud-none):not(hud-nil) { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:where(.hud-screen-cell):not(hud-none):not(hud-nil) { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 :where(.hud-screen-label):not(hud-none):not(hud-nil) { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-family: var(--font-bf-hud, inherit); font-weight: 700; letter-spacing: 0.04em; }
 /* the game's highlight layers ("Selected…") show on the focused or hovered cell only */
 :where(.hud-screen-cell [data-id*='Selected']):not(hud-none):not(hud-nil) { opacity: 0; transition: opacity var(--t-fast, 120ms) ease; }
