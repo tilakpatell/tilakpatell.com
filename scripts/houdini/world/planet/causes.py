@@ -336,7 +336,8 @@ def ghost_halo(N):
     every cube edge: with smooth inputs and a solid-body wind 2.8 to 3.2 times a face's interior jump at the same
     slope (4.9 to 6.8 at the corners), wherever the edges lie (three cubes turned against the planet); read here,
     1.3 to 1.8 (corners 1.2 to 1.9), and a uniform field still stays exactly uniform.
-    Returns (cells (6 (N + 2)^2, 4) int32, weights (same, 4) float32), for haloed_read."""
+    Returns (cells (6 (N + 2)^2, 4) int32, weights (same, 4) float32, ring: the haloed cells off the faces, int64),
+    for haloed_read."""
     import cube
     c = cube.centres(N)
     e = 1.0 + 1.0 / N
@@ -358,7 +359,9 @@ def ghost_halo(N):
         wts[f] = np.stack([(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay], -1)
         cells[f, 1:-1, 1:-1, :] = (f * N * N + own)[..., None]
         wts[f, 1:-1, 1:-1, :] = (1.0, 0.0, 0.0, 0.0)
-    return cells.reshape(-1, 4), wts.reshape(-1, 4)
+    border = np.ones((6, M, M), bool)
+    border[:, 1:-1, 1:-1] = False
+    return cells.reshape(-1, 4), wts.reshape(-1, 4), np.nonzero(border.ravel())[0]
 
 
 @njit(cache=True, parallel=True)
@@ -373,7 +376,10 @@ def _halo_read(x, cells, wts):
 def haloed_read(x, halo):
     """The haloed copy of a field on the cube's N-grid: halo is halo_index's array or ghost_halo's (cells, weights)."""
     if isinstance(halo, tuple):
-        return _halo_read(x, halo[0], halo[1])
+        cells, wts, ring = halo
+        out = x[cells[:, 0]]  # a face's own cells read themselves (weight 1); only the ring off the faces mixes four
+        out[ring] = _halo_read(x, cells[ring], wts[ring])
+        return out
     return x[halo]
 
 

@@ -64,9 +64,12 @@ def _solid_body(d):
 
 
 def test_the_ghost_halo_reads_a_faces_own_cells_exactly():
-    cells, wts = causes.ghost_halo(N)
+    cells, wts, ring = causes.ghost_halo(N)
     M = N + 2
     own = np.arange(6 * M * M).reshape(6, M, M)[:, 1:-1, 1:-1].ravel()
+    assert len(ring) + len(own) == 6 * M * M and not np.isin(ring, own).any()
+    x = np.random.default_rng(3).random(6 * N * N).astype(np.float32)
+    assert np.array_equal(causes.haloed_read(x, (cells, wts, ring)), causes._halo_read(x, cells, wts))
     assert np.array_equal(cells[own, 0], np.arange(6 * N * N)) and np.all(wts[own, 0] == 1) and np.all(wts[own, 1:] == 0)
     assert np.allclose(wts.sum(1), 1, atol=1e-6) and cells.min() >= 0 and cells.max() < 6 * N * N
 
