@@ -46,6 +46,9 @@ export const ELEVATE = Object.freeze([
   // GPU's 8-bit filter, so every machine draws the ground collision reads (docs/decisions/2026-12-16-one-world-
   // per-seed.md). No CPU height moves: no ground version. Its frame time on the RTX 5090 is still to be taken.
   'exact-taps',
+  // `gullies` (2026-12-17, the owner's decision on generated worlds): the relief's water-cut gullies only where the
+  // ground falls, so a plain carries none. It moves the ground: TERRAIN_VERSION went to 14 with it.
+  'gullies',
 ]);
 
 // (a page that set its own list first keeps it: the proof pages and the judge)

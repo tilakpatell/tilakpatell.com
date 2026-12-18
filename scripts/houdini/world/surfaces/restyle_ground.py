@@ -12,7 +12,7 @@ sys.path.insert(0, HERE)
 import ground_usd  # noqa: E402
 import publish_ground  # noqa: E402
 
-KEEP = ('height.npy', 'albedo.png', 'rough.png', 'which.png', 'surfaces.npy', 'ground.json', 'repeat.json', 'repeat.png', 'preview.png')
+KEEP = ('height.npy', 'albedo.png', 'rough.png', 'which.png', 'which_b.png', 'surfaces.npy', 'ground.json', 'repeat.json', 'repeat.png', 'preview.png')
 
 
 def main():

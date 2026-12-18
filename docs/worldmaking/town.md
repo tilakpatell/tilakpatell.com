@@ -50,6 +50,14 @@ Settings that matter:
 - A plan house outside the cameras' sight becomes the game's own house (Battlefront II 2017, `tatooine_01`) when one of its size (within 15% on both sides) and roof kind exists (recipe `bucket_houses`): the 02a to 02j houses, the domes, house 01a, 03a, 04, the junkyard house. It is turned to the footprint's longest edge, re-textured with our 8K plaster scans (the game's maps are 128 to 512 px and are not used).
 - Every docking bay is the game's own: the Falcon's bay (`dockingbay_01`, 62 m, floor 8.56 m down) where the plan's bay is 24 m in radius or more, otherwise the round pit (`moseisley_dockingbay_01a`, 35 m, 13.1 m deep). The ground's pit takes the piece's radius and is cut 0.4 m deeper than its floor; plan houses within the piece and 1.5 m are not built.
 
+## Round 4: the bucket's hero models and Tatooine textures
+
+- `hero.py` (`maps`, `fix`, `usd`, `place`) takes the bucket's `models/tatooine/*.ultra.glb` (decoded by the models lane's `decode.mjs`, maps rebuilt to 4K by `prep`/`remat`) to `town/hero/vNNN/`, each scaled once to its sourced size: Docking Bay 94 50 m across (the file is 42 m), towers 15 m (20 m), the Mos Espa house 10 m (14 m); the dome compound, arch house, stall, tanks and junk are already in the town's ranges. honeycomb (an outcrop) and courtyard (the homestead's pit) are converted, not placed.
+- `town/hero.usda` sits over `town.usd`: Docking Bay 94 in a 6 m pit (recipe `bays.hero`; `make_houses.bay_specs` cuts the pit and builds no game bay there), towers and dome compounds on the street camera's skyline, arch and domed houses in place of plainer plan houses of their size, stalls, junk and tanks every 34 m along every street, clear of houses, doors and bays. The houses they stand for are switched off in the layer; every model is an instance.
+- `bucket_textures.py` brings `textures/tatooine/{adobe,stucco,paintedmetal,baremetal}` in at 4K (PNG and EXR, Karma reads no WebP). `house_look.py` takes stucco as the plaster coat and adobe as the mud behind broken plaster; blast doors take painted metal, shutters and the fittings' pipes bare metal.
+- `material_audit.py` checks every visible mesh of `street.usda` and writes `notes/material-audit.md`. Kit pieces with an untextured material (glass aside) are left out of the dressing (`dress.untextured`).
+- Wear's plaster layer is not in `street.usda`: it puts displacement on every house's plaster, all 3,818 houses, and ran the 5090 out of memory at 960x540.
+
 ## What comes out
 
 | what | where |

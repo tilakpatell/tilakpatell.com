@@ -55,9 +55,13 @@ SURFACES = [
     # name, masks that call it, the angle of its tiling in degrees ('wind': the patch's mean wind)
     ('wash_sand_rippled', ('sand', 'silt'), 'wind'),
     # near the cameras the pavement is the fine one: stones of 15 mm and more are placement's
-    ('desert_pavement_fine', ('pavement', 'gravel', 'deposit'), 23.0),
+    ('desert_pavement_fine', ('pavement',), 23.0),
     ('limestone_cap', ('rock', 'ledge', 'talus'), 61.0),
+    # the wash's gravel from a scan (scan_tile.py): its own pebbles and relief; it and the fine pavement
+    # meet by height where both masks hold, so pebbles stand out of the pavement and sand fills the lows
+    ('wash_gravel', ('gravel', 'deposit'), 107.0),
 ]
+CHANNELS = 'RGBA'            # which.png: R sand, G pavement, B cap, A gravel
 DETAIL_CELLS = 0.75          # the patch keeps the tiles blurred by this many cells; the material adds the rest
 WARP_M = 0.35                # each tiling's bend, metres
 SWELL_SIGMA_M = 0.3          # a tile's swell over about a metre is taken off (a few modes over 4 m repeat with the tile)
@@ -76,9 +80,12 @@ def cameras(path):
 
 
 def land(shared, tile='mouth'):
+    """A land version's finest tile: its folder (where height.npy and the masks lie), meta and window.
+    Versioned lands (current.json) name their tiles' files in heights.json, finest first."""
     d = os.path.join(shared, 'land', tile)
-    meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
     hj = json.load(open(os.path.join(d, 'heights.json'), encoding='utf-8'))['tiles'][0]
+    d = os.path.join(d, os.path.dirname(hj.get('file', 'height.npy')))
+    meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
     return d, meta, hj
 
 
@@ -94,8 +101,9 @@ def window(pos, fwd, size, ahead):
 
 def land_sample(a, hj, E, N, order):
     """A land grid (row 0 north, corner-aligned 1 m) at points east E, north N."""
-    c = E - hj['x0']
-    r = (hj['z0'] + hj['size']) - N
+    cell = hj['size'] / (hj.get('samples', hj['size'] + 1) - 1)        # 1 m on the tile, 0.25 m on a near tile
+    c = (E - hj['x0']) / cell
+    r = ((hj['z0'] + hj['size']) - N) / cell
     return ndimage.map_coordinates(a, [r.ravel(), c.ravel()], order=order, mode='nearest').reshape(E.shape).astype(np.float32)
 
 
@@ -326,7 +334,7 @@ def make(shot, cam, a, shared):
     acc_h = np.zeros((n, n), np.float32)
     acc_a = np.zeros((n, n, 3), np.float32)
     acc_r = np.zeros((n, n), np.float32)
-    which = np.zeros((n, n, 3), np.float32)
+    which = np.zeros((n, n, len(CHANNELS)), np.float32)
     score_max = np.full((n, n), -1e9, np.float32)
     layers = []
     layout = []
@@ -346,7 +354,7 @@ def make(shot, cam, a, shared):
         st_name = f'st_{name}.npy'
         layout.append({'name': name, 'thetaDeg': round(math.degrees(th), 2), 'tileM': s['tileM'], 'texels': s['px'],
                        'st': st_name, 'detail': os.path.relpath(s['detailDir'], shared).replace('\\', '/'),
-                       'detailHeightRangeM': s['detail']['heightRangeM'], 'swellRmsM': round(s['swellRmsM'], 5), 'channel': 'RGB'[[L[0] for L in SURFACES].index(name)]})
+                       'detailHeightRangeM': s['detail']['heightRangeM'], 'swellRmsM': round(s['swellRmsM'], 5), 'channel': CHANNELS[[L[0] for L in SURFACES].index(name)]})
         sts.append((st_name, tile_st(Er[::4, ::4], Nr[::4, ::4], th, WE[::4, ::4].astype(np.float64), WN[::4, ::4].astype(np.float64), s['tileM'], s['px'])))
         del WE, WN
         sc = oh + lift * (masks[name] - 0.5) * 2
@@ -377,7 +385,10 @@ def make(shot, cam, a, shared):
     lib.write_albedo(out, np.clip(alb, 0, 1))
     lib.write_rough(out, rough)
     lib.commit()                                                # albedo and roughness, published together
-    Image.fromarray((np.clip(which, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'which.png'))
+    wq = (np.clip(which, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(np.ascontiguousarray(wq[..., :3])).save(os.path.join(out, 'which.png'))
+    # the fourth surface in a file of its own (red): a PNG's alpha is premultiplied by the texture reader
+    Image.fromarray(np.ascontiguousarray(np.repeat(wq[..., 3:4], 3, -1))).save(os.path.join(out, 'which_b.png'))
     share = {L[0]: round(float(which[..., k].mean()), 3) for k, L in enumerate(SURFACES)}
     info = {'shot': shot, 'tile': a.tile, 'eastM': e0, 'northM': n0, 'sizeM': a.size, 'cellM': a.cell, 'samples': n,
             'grid': 'row 0 north, column 0 west, corner-aligned; heights in metres, the region datum',

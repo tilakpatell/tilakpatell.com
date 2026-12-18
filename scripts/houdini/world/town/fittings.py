@@ -70,6 +70,7 @@ class Writer:
         elif scale != 1.0:
             p.AddScaleOp().Set(Gf.Vec3f(scale, scale, scale))
         p.GetPrim().GetReferences().AddReference(ptr.replace('\\', '/'))
+        return p.GetPrim()
 
     def mesh(self, tag, P, faces, st, mat):
         m = UsdGeom.Mesh.Define(self.st, self.name(tag))
@@ -91,13 +92,15 @@ class Writer:
         path = f'/World/Looks/fit_{kind}'
         g = L.Graph(self.st, path)
         stv = g.node('ND_geompropvalue_vector2', L.F2, name='st', geomprop=(L.S, 'st'))
-        scan, size = {'metal': ('rusty_metal_shutter', 1.9), 'cloth': ('hessian_230', 0.27), 'wood': ('weathered_planks', 2.0)}[kind]
+        # metal: the bucket's bare metal set (textures/tatooine/baremetal, 4K, bucket_textures.py)
+        scan, size = {'metal': ('tat_baremetal', 1.5), 'cloth': ('hessian_230', 0.27), 'wood': ('weathered_planks', 2.0)}[kind]
         ext = '8k' if kind != 'cloth' else '4k'
         uv = L.mul(g, stv, (1 / size, 1 / size))
-        c = g.node('ND_image_color3', L.C3, file=(L.A, Sdf.AssetPath(f'{M}/scans/{scan}/{scan}_diff_{ext}.jpg')), texcoord=uv,
+        cf, rf = L.scan_file(scan, 'diff', ext), L.scan_file(scan, 'rough', ext)
+        c = g.node('ND_image_color3', L.C3, file=(L.A, Sdf.AssetPath(cf)), texcoord=uv,
                    uaddressmode=(L.S, 'periodic'), vaddressmode=(L.S, 'periodic'))
         c.sh.GetInput('file').GetAttr().SetColorSpace('srgb_texture')
-        r = g.node('ND_image_float', L.F, file=(L.A, Sdf.AssetPath(f'{M}/scans/{scan}/{scan}_rough_{ext}.jpg')), texcoord=uv,
+        r = g.node('ND_image_float', L.F, file=(L.A, Sdf.AssetPath(rf)), texcoord=uv,
                    uaddressmode=(L.S, 'periodic'), vaddressmode=(L.S, 'periodic'))
         if kind == 'cloth':
             cl = rec['cloth']

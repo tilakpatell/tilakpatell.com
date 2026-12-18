@@ -23,7 +23,7 @@
 //       pod:     { on, x, y, z, name }: your cargo pod, its tag where it is or an arrow at the edge (the universe's),
 //       nav:     { on, x, y, z, r, way, name, dist, text },
 //       the parts round the overlay, each the scene's but the target's, null where it's left as it is:
-//       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; kills;
+//       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; autoFire (assisted fire is on: the AUTO lamp); kills;
 //       alt: { on, alt (−1…1 of the ceiling), moving }; wanted: { on, stars, word, search, bounty };
 //       damage: the ship's four systems, each 1 → 0 ({ engines, wings, guns, shields }: lib/combat/flight/shipDamage.js's
 //         record, the scene's own, read not copied), for the lamps; null on foot;
@@ -104,6 +104,7 @@ export function createFrame() {
     nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null, hush: false },
     cluster: null,
     speed: null,
+    autoFire: false,
     kills: null,
     damage: null,
     target: null,

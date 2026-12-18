@@ -9,6 +9,20 @@
   "desert_pavement": ["File:Desert pavement with varnish.jpg", "File:Desert Pavement Mojave 2000.jpg", "File:Desert pavement 2.jpg"]
  },
  "surfaces": {
+  "wash_gravel": {
+   "what": "The wash floor's gravel and pebbles, rounded by floods, with sand between: a photogrammetry scan at its scanned size.",
+   "generator": "scan",
+   "scan": "dry_river_pebbles",
+   "scanDir": "~/houdini-terrain/scans/dry_river_pebbles",
+   "disp": "disp.png",
+   "widthM": 2.0,
+   "tileM": 4.0,
+   "texelsPerM": 1024,
+   "heightRangeM": 0.06,
+   "palette": [0.35, 0.27, 0.185],
+   "roughness": [0.75, 0.95],
+   "source": "Poly Haven dry_river_pebbles (CC0, 2.0 m scanned); the manager's 'next-surfaces' list for the wash; height range ours (pebbles of 1-6 cm half buried); colour the palette's pavement-to-sand, warm grey-tan of Tunisian wadi gravel (refs Sidi Bouhlel 1, Adrar reg)"
+  },
   "wash_sand_rippled": {
    "what": "Medium quartz-carbonate sand on a wash floor, wind-rippled, a few granules in the troughs.",
    "generator": "ripples",
@@ -70,7 +84,11 @@
   },
   "desert_pavement_fine": {
    "what": "Close-packed small clasts in a silt skin, under the placement lane's larger stones near the cameras: dense fine pavement, coarser pavement and bare silt in patches.",
-   "generator": "pavement_dense",
+   "generator": "scan",
+    "generatorWas": "pavement_dense (17 Dec): an even mosaic, 32% flat; replaced by the site's bucket set pavement (rocks_ground_03 at 8K with a 16-bit height), the owner's order of 17 Dec 23:30 UTC",
+    "scan": "tat_pavement", "scanDir": "~/houdini-terrain/scans/tat_pavement", "disp": "disp.png",
+    "widthM": 3.0, "tileM": 3.0, "texelsPerM": 1365, "heightRangeM": 0.05,
+    "palette": [0.34, 0.26, 0.175], "scanRoughness": [0.7, 0.95],
    "look": {"tiling": "hex", "rotationDeg": [0, 360], "falloff": 0.15},
    "scans": ["rock_surface", "worn_rock_natural_01", "rock_boulder_dry"],
    "silt": "sand_01",
@@ -138,11 +156,11 @@
    "gypsum marl": {"albedo": [0.44, 0.37, 0.28], "source": "ours: gypsum makes the marl paler"},
    "thin ledge": {"albedo": [0.39, 0.27, 0.16], "source": "ours"},
    "sandy marl": {"albedo": [0.42, 0.30, 0.19], "source": "ours"},
-   "caprock": {"albedo": [0.42, 0.35, 0.26], "source": "the guide (manager, 17 Dec 11:09 UTC): the scanned limestone boulder namaqualand_boulder_02 measured linear; pale limestone caps as at the filming places"},
+   "caprock": {"albedo": [0.50, 0.42, 0.31], "source": "the guide (manager, 17 Dec 11:09 UTC): the scanned limestone boulder namaqualand_boulder_02 measured linear; pale limestone caps as at the filming places"},
    "red shale": {"albedo": [0.34, 0.19, 0.12], "source": "ours: iron-stained shale"},
    "red ledge": {"albedo": [0.40, 0.24, 0.14], "source": "ours"},
    "red marl": {"albedo": [0.38, 0.22, 0.14], "source": "ours"},
-   "upper caprock": {"albedo": [0.42, 0.35, 0.26], "source": "as caprock"}
+   "upper caprock": {"albedo": [0.50, 0.42, 0.31], "source": "as caprock"}
   },
   "laminae": {
    "soft": {"medianM": 0.12, "sigma": 0.7, "minM": 0.08, "maxM": 0.6, "tone": 0.07, "source": "ours: marl and shale laminae of centimetres to decimetres, read on a face as bands"},
@@ -157,11 +175,12 @@
   "varnishWhy": "the owner's order of 17 Dec: colour at three scales, the macro from the land's causes (varnish, fresh rock); the weathering lane adds streaks on top",
   "freshGain": 1.25,
   "palette": {
-   "about": "linear albedo means each ground tile is brought to in the material (gain = this over the tile's measured mean): the owner's order of 17 Dec, Tatooine warm tan and ochre; chroma from the sunlit terrain of the refs photographs (Tamaghza, Tunisia 4032/4037/4040, Sidi Bouhlel 1, Adrar Reg: red over green 1.35-1.5, red over blue 1.9-2.6 as photographed, about 1.3 and 1.8 as albedo once the low sun's warmth is taken off), luminance from the measured reflectances",
-   "wash_sand_rippled": [0.48, 0.32, 0.19],
-   "desert_pavement": [0.34, 0.24, 0.15],
-   "desert_pavement_fine": [0.32, 0.235, 0.155],
-   "limestone_cap": [0.44, 0.35, 0.24],
+   "about": "linear albedo means each ground tile is brought to in the material (gain = this over the tile's measured mean): the owner's order of 17 Dec, Tatooine warm tan and ochre; chroma from the sunlit terrain of the refs photographs (Tamaghza, Tunisia 4032/4037/4040, Sidi Bouhlel 1, Adrar Reg: red over green 1.35-1.5, red over blue 1.9-2.6 as photographed, about 1.3 and 1.8 as albedo once the low sun's warmth is taken off), luminance from the measured reflectances, raised a step on 17 Dec 22:20 to the bf2017 game textures and the films' pale cream caps (notes/colour-check.md)",
+   "wash_sand_rippled": [0.50, 0.37, 0.24],
+   "desert_pavement": [0.36, 0.27, 0.18],
+   "desert_pavement_fine": [0.34, 0.26, 0.175],
+   "limestone_cap": [0.52, 0.43, 0.31],
+   "wash_gravel": [0.35, 0.27, 0.185],
    "salt": [0.74, 0.70, 0.63]
   },
   "broad": {
@@ -178,6 +197,21 @@
    "second": {"asset": "dirt_aerial_03", "widthM": 25.0, "turnDeg": 31.0, "why": "one aerial scan alone showed its 20 m repeat as a grid from 2 km (17 Dec far gate); a second at another width and turned, multiplied, repeats only where the two meet again"},
    "third": {"asset": "aerial_rocks_02", "widthM": 50.0, "turnDeg": -53.0},
    "strength": 0.55
+  },
+  "detail": {
+   "about": "the site's own texture sets (textures/tatooine/ on the R2 bucket, laid out as scans by bucket_sets.py into SCANS/tat_<set>/) at their scanned width, hex-tiled top-down on the land: each set's colour over its own mean moves the palette colour (half luminance, half each channel, by strength), so the measured palette holds; its normal and roughness are used as they are. On each ground tile the first set is the base and each further one comes in by a land mask (mode mix) or multiplies the luminance (mode lum). The rock takes two sets per hardness, block by block",
+   "strength": 0.8,
+   "normal": 0.8,
+   "ground": {
+    "desert_pavement": [{"set": "pavement"}, {"set": "gravel", "mask": "gravel"}, {"set": "rubble", "mask": "talus"}, {"set": "hardpan", "mask": "deposit"}],
+    "wash_sand_rippled": [{"set": "sand"}, {"set": "lag", "mask": "silt"}, {"set": "ripples", "mode": "lum", "strength": 0.5, "rotationDeg": [-8, 8]}],
+    "limestone_cap": [{"set": "outcrop"}, {"set": "mudstone", "mask": "fresh"}]
+   },
+   "salt": {"crust": "saltcrust", "margin": "saltmargin", "why": "the margin is the damp band round the crust: where the salt mask is between 0 and 1 (4 s (1 - s)), read against the crust's mean so it comes out darker"},
+   "rock": {"hard": [{"asset": "tat_mudstone", "widthM": 1.8}, {"asset": "tat_bedded", "widthM": 1.83}],
+            "soft": [{"asset": "tat_sandstone", "widthM": 2.0}, {"asset": "tat_softrock", "widthM": 2.0}],
+            "gentle": {"asset": "tat_badlands", "widthM": 20.0, "slopeDeg": [30, 50], "why": "the soft beds' gentler slopes between the floor and the face are rilled clay, as the badlands of the Tunisian canyons"}},
+   "source": "textures/tatooine/ (the site's R2 bucket, the owner's order of 17 Dec 23:30 UTC): CC0 Poly Haven scans made into the site's sets; widths from public/textures/tatooine/index.json"
   },
   "jointBlockM": 1.3,
   "jointBlockWhy": "joints in bedded limestone about a bed thick (0.6-2.2 m, the cap recipe): the scan is shifted block by block",

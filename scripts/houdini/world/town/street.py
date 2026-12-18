@@ -395,9 +395,10 @@ def main():
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
     UsdGeom.SetStageMetersPerUnit(st, 1.0)
     trv = json.load(open(f'{MASTER}/weathering/traces/street/current.json'))['version']
-    # wear's plaster layer (cracks, runnels, dust, chips) joins the houses' plaster looks by shader name
-    plaster = ['../weathering/out/town/plaster.usda'] if os.path.exists(f'{MASTER}/weathering/out/town/plaster.usda') else []
-    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', *plaster, 'fittings/fittings.usd',
+    # wear's plaster layer (weathering/out/town/plaster.usda v002) is left out: it adds displacement to every house's
+    # plaster, all 3,818, which ran the 5090 out of memory at 960x540 (renders/2026-12-17-street-morning-town-v004)
+    hero = ['hero.usda'] if os.path.exists(f'{M}/hero.usda') else []
+    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', *hero,
                                        'town.usd', 'ground/street/street_ground.usd']
     world = UsdGeom.Xform.Define(st, '/World')
     st.SetDefaultPrim(world.GetPrim())

@@ -58,6 +58,7 @@
   "bays": {
     "why": "the game's own docking bays at their true size: the Falcon's bay (dockingbay_01: 62 m across, its floor 8.56 m below the street, as placed in the level) for plan bays of 24 m radius and more, the round pit (moseisley_dockingbay_01a: 35 m across, 13.1 m deep, rim at street level) for the rest. Plan houses within the piece's radius and 1.5 m are not built",
     "large_from_radius": 24.0,
+    "hero": {"bay-94": {"model": "dockingbay", "pit_radius": 24.4, "depth": 6.0, "why": "Docking Bay 94 as the bucket's dockingbay.ultra model at 50 m across (planet/sizes.json docking_bay_94), its floor on a pit 6 m deep, its outer wall just inside the pit's edge (town/hero, hero.py)"}},
     "large": {"pieces": ["dockingbay_01_mesh", "dockingbay_01_floor_mesh", "dockingbay_01_interior_a_mesh", "dockingbay_01_floor_landingpad_mesh"], "radius": 31.0, "depth": 8.56, "y": -8.56},
     "small": {"pieces": ["moseisley_dockingbay_01a_mesh"], "radius": 17.6, "depth": 13.14, "y": 0.0}
   },
