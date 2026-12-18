@@ -50,17 +50,29 @@ def read_exr(path):
 
 def without_suns(a):
     """The dome as the sky alone: the suns' discs overflow the half-float EXR (inf) or burn far above the sky, and the browser
-    lights with them as lamps. Those pixels (grown by a few) take the mean of the sky round them."""
-    from scipy.ndimage import binary_dilation, uniform_filter
+    lights with them as lamps. Those pixels (grown by a few) are filled along their own row of elevation, from the sky on
+    either side of the patch (in log radiance): the sky changes least along a row, and a low sun's patch reaches the horizon,
+    so a fill from all round (a window's mean, or Laplace) draws the dark ground up into the aureole and leaves a hole in it
+    (morning v003's overflow is about 17 degrees across)."""
+    from scipy.ndimage import binary_dilation
 
-    finite = np.where(np.isfinite(a), a, 0)
+    finite = np.where(np.isfinite(a), a, 0).astype(np.float64)
     bad = ~np.isfinite(a).all(-1) | (finite.max(-1) > 40000)
     bad = binary_dilation(bad, iterations=8)
-    good = (~bad)[..., None].astype(np.float32)
-    clean = finite * good
-    k = 41
-    fill = uniform_filter(clean, size=(k, k, 1), mode="wrap") / np.maximum(uniform_filter(good, size=(k, k, 1), mode="wrap"), 1e-6)
-    return np.where(bad[..., None], fill, finite).astype(np.float32), int(bad.sum())
+    w = bad.shape[1]
+    for y in np.nonzero(bad.any(1))[0]:
+        row, gap = finite[y], bad[y]
+        if gap.all():
+            continue
+        shift = int(np.argmin(gap))  # roll a good pixel to the front, so the row's patches never wrap
+        r, g = np.roll(row, -shift, 0), np.roll(gap, -shift)
+        x = np.arange(w)
+        xp = np.append(x[~g], w)  # the first pixel again, one turn on
+        logs = np.log(np.maximum(r[~g], 1e-6))
+        logs = np.vstack([logs, logs[:1]])
+        r[g] = np.exp(np.stack([np.interp(x[g], xp, logs[:, c]) for c in range(r.shape[1])], -1))
+        finite[y] = np.roll(r, shift, 0)
+    return finite.astype(np.float32), int(bad.sum())
 
 
 def dome_dirs(h, w):
@@ -81,8 +93,16 @@ def sh9(rad, d, dw):
     return np.einsum("hwc,hwk,hw->kc", rad, basis, dw)
 
 
+HALF_MAX = 65504.0
+
+
 def f16(a):
-    return np.ascontiguousarray(a.astype("<f2")).tobytes()
+    """Half floats, clipped to the largest finite half (a low sun's inscatter near the sun overflows it: inf on the page)."""
+    return np.ascontiguousarray(np.clip(a, -HALF_MAX, HALF_MAX).astype("<f2")).tobytes()
+
+
+def over_half(a):
+    return int((np.abs(a) > HALF_MAX).sum())
 
 
 def main():
@@ -122,7 +142,7 @@ def main():
                     + np.asarray(dist, "<f4").tobytes())
             (o / f"air-{hm}m.f16").write_bytes(blob)
             tables[hm] = {"heightM": float(hm), "file": f"air-{hm}m.f16", "distances": int(len(dist)), "farM": float(dist[-1]),
-                          "transmitAzSpread": spread, "bytes": len(blob)}
+                          "transmitAzSpread": spread, "bytes": len(blob), "inscatterClippedToHalf": over_half(insz)}
         doc = {
             "version": cur["version"], "setting": setting, "suns": suns["suns"], "levelLux": meta["settings"][setting]["levelLux"],
             "skyOnLevelLux": suns.get("skyOnLevelLux"), "sunsOnLevelLux": suns.get("sunsOnLevelLux"), "meterEvComp": suns.get("meterEvComp"),
