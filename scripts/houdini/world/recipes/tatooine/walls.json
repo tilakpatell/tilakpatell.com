@@ -19,7 +19,7 @@
     "walk",
     "wall"
   ],
-  "nearM": 45,
+  "nearM": 150,
   "nearNote": "within this of a camera the near rock faces (2-5 mm texels) are tried before the long cliffs (5-7 mm texels)",
   "tiers": [
     {
@@ -103,5 +103,14 @@
     "tallMinM": 90,
     "note": "hard beds (limestone caps, sandstone ledges) take the blocky limestone and sandstone; soft beds that stand steep where the canyon cuts them take the thin-bedded scans; the 296 m Al Khubayb scan only where one face stands over tallMinM"
   },
-  "seed": 1977
+  "seed": 1977,
+  "nearFit": {
+    "frontPercentile": 98,
+    "proudM": 0.15,
+    "offFaceM": 1.5,
+    "minCover": 0.6,
+    "gapShare": 0.0,
+    "rowJitter": 0.2,
+    "note": "orchestrator 18 Dec, full v003 wall shot: the land face showed through as smooth wax between the scans. Within nearM of a camera the scans stand in front of 98% of the face, 0.15 m proud, and no seed is left bare"
+  }
 }
