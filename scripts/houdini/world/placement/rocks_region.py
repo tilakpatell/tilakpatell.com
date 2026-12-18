@@ -94,6 +94,9 @@ def derived_masks(H, cell, z0):
                 deposit=(0.6 * gravel).astype(np.float32))
 
 
+LAND_MASKS = ('rock', 'talus', 'gravel', 'sand', 'silt', 'pavement', 'salt', 'ledge', 'flow', 'deposit')
+
+
 def windows(G, win_m, cell=4.0, margin=8):
     """Yield (tile, core box) over every land tile at once, one win_m square at a time, so a region
     of any size never holds more than one window's grid. The tile carries `margin` cells round its core
@@ -118,13 +121,33 @@ def windows(G, win_m, cell=4.0, margin=8):
             if np.isnan(H).all():
                 continue
             H = np.nan_to_num(H, nan=float(np.nanmin(H)))
-            yield Tile(H, derived_masks(H, cell, z0), x0, z0, cell, dict(source='windowed')), (cx0, cz0, cx1, cz1)
+            own = [k for k in LAND_MASKS if G.has(k)]
+            if own:
+                XX, ZZ = np.meshgrid(X, z0 + np.arange(n) * cell)
+                masks = {k: np.nan_to_num(G.mask(k, XX, ZZ), nan=0.0).astype(np.float32) for k in own}
+                src = 'windowed, the land\'s own masks'
+            else:
+                masks = derived_masks(H, cell, z0)
+                src = 'windowed, masks derived from height'
+            yield Tile(H, masks, x0, z0, cell, dict(source=src)), (cx0, cz0, cx1, cz1)
 
 
-def anchors():
+def anchors(G=None):
+    "The places, the town and the cameras: within the 24 km region, or on any land tile of G when given."
     pl = json.load(open(os.path.join(ROOT, 'planet/places.json')))
     half = pl['region']['sizeM'] / 2
-    pts = [(p['regionX'], p['regionZ']) for p in pl['places'] if abs(p['regionX']) <= half and abs(p['regionZ']) <= half]
+    pts = [(p['regionX'], p['regionZ']) for p in pl['places']
+           if (G.covered(p['regionX'], p['regionZ']) if G is not None else abs(p['regionX']) <= half and abs(p['regionZ']) <= half)]
+    if G is not None:
+        for f in os.listdir(os.path.join(ROOT, 'sources')):
+            if f.endswith('.json'):
+                try:
+                    st = json.load(open(os.path.join(ROOT, 'sources', f), encoding='utf-8')).get('stands')
+                    x, z = float(st['x_east_m']), float(st['z_north_m'])
+                except Exception:
+                    continue
+                if G.covered(x, z):
+                    pts.append((x, z))
     plan = json.load(open(os.path.join(ROOT, 'town/plan.json')))
     ox, on = plan['origin']['region']
     pts.append((ox, on))
@@ -272,6 +295,26 @@ def outside(S, excl):
     return {k: v[ok] for k, v in S.items()}
 
 
+def built_boxes(pad=15.0):
+    "A box round each built place heartland.py laid (placement/sites/<id>.json, placed): no stones under its houses."
+    out = []
+    d = os.path.join(ROOT, 'placement/work/region/heartland')
+    if not os.path.isdir(d):
+        return out
+    for f in os.listdir(d):
+        if not f.endswith('.json'):
+            continue
+        j = json.load(open(os.path.join(d, f)))
+        it = [i for i in j.get('items', []) if i.get('kind') in ('house', 'box', 'drum', 'hut')]
+        if not it:
+            continue
+        x = np.array([i['x'] for i in it])
+        z = np.array([i['z'] for i in it])
+        r = max(max(i['w'], i['d']) for i in it) / 2 + pad
+        out.append((x.min() - r, z.min() - r, x.max() + r, z.max() + r))
+    return out
+
+
 def inside(S, box, G):
     "Keep what lies in the window's core (half-open, so two windows never both take a point) and on land."
     x0, z0, x1, z1 = box
@@ -304,6 +347,8 @@ def main():
         G = Ground(a.lands, standin=False)
         if not G.tiles:
             raise SystemExit('no land tiles in ' + ' '.join(a.lands))
+        A = anchors(G)
+        excl += built_boxes()
         rl, pl = [], []
         for T, box in windows(G, a.window):
             S = outside(build_rocks(T, protos, R, rng, A, excl), excl)
@@ -315,6 +360,7 @@ def main():
                 pl.append(P_)
             print(f'window {box[0]:.0f},{box[1]:.0f}: stones {S["x"].size} plants {P_["x"].size}', flush=True)
         rocks = {k: np.concatenate([r[k] for r in rl]) for k in rl[0]}
+        rocks['base'] = G.h(rocks['x'], rocks['z'])          # the drawn ground (the 1 m place tiles too), not the 4 m window
         n_rocks = int(rocks['x'].size)
         if n_rocks > 6_000_000:
             raise SystemExit(f'{n_rocks} stones: too many, raise PX_M')
@@ -332,6 +378,7 @@ def main():
             for j in tr.query_ball_point((plants['x'][i], plants['z'][i]), R['plants']['spacingCrowns'] * plants['D'][i]):
                 taken[j] = True
         plants = {k: v[kept] for k, v in plants.items()}
+        plants['base'] = G.h(plants['x'], plants['z'])
         np.savez(os.path.join(a.out, 'plants.npz'), **plants)
         T = Tile(np.zeros((2, 2), np.float32), {}, 0, 0, 4.0, dict(source=' + '.join(a.lands) + ' (windowed, heights only: masks derived)'))
     else:

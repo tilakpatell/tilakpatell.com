@@ -108,10 +108,28 @@ def model_file(name):
 
 
 def hut_model(pid, part, kind):
-    "The bucket's Tusken hide hut (tuskshelter, 5.5 m across) and the chief's tent (tusktent) where they are published."
+    """The published model for a part: the Tusken hide hut (tuskshelter, 5.5 m across) and the chief's tent (tusktent),
+    the Sarlacc (models/sarlacc) in the pit's mouth."""
+    if pid == 'pit_of_carkoon' and part.startswith('the mouth'):
+        return model_file('sarlacc')
     if pid != 'tusken_camp' or kind != 'hut':
         return None
     return model_file('tusktent' if part.startswith('the hut where') else 'tuskshelter')
+
+
+# Jabba's palace (models/bf_jabba_palace, film size): its keep's centre and foot in the model's own frame, and the
+# bearing of its great gate from the keep (measured on the model's palace_02_bd and doorentrancepalace_03 meshes)
+PALACE_KEEP = (11.6, 2.7, 44.2)
+PALACE_GATE_BEARING = -14.5
+
+
+def palace_item(G, cx, cz, facing):
+    "The whole palace model in place of the primitive drums: keep on the centre, gate toward `facing`."
+    a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+    g = np.array([float(G(cx + 27 * math.sin(t), cz + 27 * math.cos(t))) for t in a] + [float(G(cx, cz))])
+    return dict(part='palace (model)', kind='palace', x=cx, z=cz, floor=float(np.median(g)) - 0.3, low=float(g.min()), up=0.0,
+                yaw=180.0 + facing - PALACE_GATE_BEARING, w=59.0, h=57.0, d=59.0, e=1.0, model=model_file('bf_jabba_palace'),
+                pivot=list(PALACE_KEEP))
 
 
 def krayt_item(G, cx, cz, facing):
@@ -212,6 +230,8 @@ def place(pid, G, rng, flat=False):
             taken.append((float(p[0]), float(p[1]), rad))
     if pid == 'krayt_skeleton' and model_file('krayt'):
         items = [krayt_item(H, cx, cz, facing)]
+    if pid == 'jabba_palace' and model_file('bf_jabba_palace'):
+        items = [i for i in items if i['kind'] == 'disc'] + [palace_item(H, cx, cz, facing)]
     return items, dict(id=pid, placed=True, x=cx, z=cz, facing=facing, items=len(items), source=spec['file'] + '.json',
                        ground=G.sources if not flat else ['flat test datum 0'])
 
