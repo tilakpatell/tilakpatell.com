@@ -410,7 +410,7 @@ def make(place, patches, dry=False):
 
             def img(map_, cs):
                 f_ = Sdf.AssetPath(os.path.join(d_, map_).replace('\\', '/'))
-                im_ = node(f'{nm}_{map_.split(".")[0]}', 'ND_hextiledimage_color3', C, file=(Sdf.ValueTypeNames.Asset, f_),
+                im_ = node(f'{nm}_map_{map_.split(".")[0]}', 'ND_hextiledimage_color3', C, file=(Sdf.ValueTypeNames.Asset, f_),
                            falloffcontrast=(F, 0.6), lumacoeffs=(C, (0.0, 0.0, 0.0)), **hexargs)
                 stage.GetPrimAtPath(im_.GetPath()).GetAttribute('inputs:file').SetColorSpace(cs)
                 return im_

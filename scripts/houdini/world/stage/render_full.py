@@ -20,6 +20,7 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+RECIPE = os.path.join(HERE, '..', 'recipes', 'tatooine', 'stage.json')
 sys.path.insert(0, HERE)
 import render  # noqa: E402
 
@@ -28,7 +29,31 @@ CANYON = ['walk', 'ground', 'wall', 'over', 'far', 'people', 'ship', 'horizon', 
 EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
          'town_street': ('/World/MosEisley/Cameras/street', 'morning'), 'town_40m': ('/World/MosEisley/Cameras/town_40m', 'morning')}
 WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
+WIDE_OFF = {'stones', 'placement-region', 'lineup', 'context', 'weathering', 'cuts', 'ground-patches'}
 AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0}
+
+
+def town_away(eye):
+    """Metres from a shot's eye (east, north, up) to Mos Eisley's region origin, across the ground."""
+    o = json.load(open(RECIPE))['town']['origin']
+    return float(np.hypot(eye[0] - o[0], eye[1] - o[1]))
+
+
+def camera_eyes(vdir):
+    """{camera name: (east, north)} for the cameras a version writes itself (cameras, lineup and context
+    layers), each layer opened on its own: the town's are left out, they look at the town."""
+    from pxr import Usd, UsdGeom
+    eyes = {}
+    for layer in ('cameras.usda', 'lineup.usda', 'context.usda'):
+        p = os.path.join(vdir, layer)
+        if not os.path.exists(p):
+            continue
+        st = Usd.Stage.Open(p, Usd.Stage.LoadNone)
+        for prim in st.TraverseAll():
+            if prim.IsA(UsdGeom.Camera):
+                t = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(0).ExtractTranslation()
+                eyes[prim.GetName()] = (t[0], -t[2])
+    return eyes
 
 
 def shot_list(names):
@@ -77,6 +102,30 @@ def person_fault(stage_path, name, cam):
     path = '/World/Lineup/person' if name.startswith('lineup') else f'/World/Scale/{key}'
     st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(path)]))
     return scale_check.person(st, key, path)
+
+
+FLAT_STD = 0.02       # a developed frame whose luminance spread is under this is a plain picture, not a frame
+ONE_COLOUR = 0.80     # nor one whose single colour (quantised to 1/8 a channel) covers this share
+FLAT_DETAIL = 0.005   # nor one with no detail between neighbouring pixels (the 17 Dec aerial gate: 0.001; real frames 0.03)
+
+
+def flat_frame(png):
+    """None for a real frame, else why it is refused (a flat plane, a sky with one band: 17 Dec aerial gate)."""
+    from PIL import Image
+    a = np.asarray(Image.open(png).convert('RGB'), np.float64) / 255.0
+    lum = a @ np.array([0.2126, 0.7152, 0.0722])
+    if lum.std() < FLAT_STD:
+        return f'flat frame: luminance std {lum.std():.4f} < {FLAT_STD}'
+    # a band of sky over a plain plane has spread across the frame but none between neighbours
+    detail = np.abs(np.diff(lum, axis=1)).mean() + np.abs(np.diff(lum, axis=0)).mean()
+    if detail < FLAT_DETAIL:
+        return f'flat frame: neighbour detail {detail:.4f} < {FLAT_DETAIL} (real frames 0.03 to 0.04)'
+    q = (a * 7.999).astype(np.int32)                 # one colour: 1/8 a channel
+    keys = q[..., 0] * 64 + q[..., 1] * 8 + q[..., 2]
+    share = np.bincount(keys.ravel()).max() / keys.size
+    if share > ONE_COLOUR:
+        return f'flat frame: one colour covers {share:.0%} of it'
+    return None
 
 
 def husk_memory(log_path):
@@ -155,13 +204,22 @@ def main(argv=None):
     shots_json = json.load(open(os.path.join(vdir, 'shots.json')))
     env = dict(os.environ, HOUDINI_MAXTHREADS='4', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
     checked = None
+    eyes = camera_eyes(vdir)
     for name, cam, light in shot_list(a.shots):
         out = os.path.join(m, 'renders', f'{day}-full-{name}' + (f'-{a.label}' if a.label else ''))
         os.makedirs(out, exist_ok=True)
         spec = shots_json.get(cam.rsplit('/', 1)[-1])
         wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
         # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
-        used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
+        # a wide shot leaves out what it cannot show (stones of 8 cm to 8 m and plants, the lineup, the places'
+        # models, wear): with them husk sat 15 minutes loading the 'far' gate and never rendered (18 Dec)
+        skip = off | (WIDE_OFF if wide else set())
+        # Mos Eisley is 944k prims (2,500 houses of 370 each) and husk takes ~12 min to load it: a ground shot
+        # more than 4 km from it cannot see it past the canyon, so it is left out there (18 Dec)
+        eye = eyes.get(cam.rsplit('/', 1)[-1]) if cam.startswith('/World/Cameras/') else None
+        if eye and not wide and town_away(eye) > 4000:
+            skip = skip | {'town'}
+        used = [p for p in man['parts'] if p.get('path') and p['part'] not in skip and (p.get('on') or (wide and p['part'] == 'sphere'))]
         paths = [os.path.join(m, p['path']) for p in used]
         # a version's own fixes (fixes.usda, overs written by hand and listed in its report) sit strongest
         if os.path.exists(os.path.join(vdir, 'fixes.usda')):
@@ -199,7 +257,7 @@ def main(argv=None):
         with open(log_path, 'w') as lg:
             p = subprocess.Popen(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
             try:
-                code = p.wait(timeout=a.timeout * 60)
+                code = p.wait(timeout=(max(a.timeout, 30) if "town" not in skip else a.timeout) * 60)
             except subprocess.TimeoutExpired:
                 subprocess.call(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 code = 124
@@ -215,6 +273,16 @@ def main(argv=None):
         dev = render.develop(os.path.join(out, 'frame.exr'), os.path.join(out, 'frame.png'), m, light,
                              depth_npy=os.path.join(out, 'depth.npy'), view=view, sky=sky)
         mem = husk_memory(log_path)
+        flat = flat_frame(os.path.join(out, 'frame.png'))
+        if flat:
+            render.LOG(f'{name}: REFUSED, {flat}')
+            for ext in ('png', 'jpg'):
+                p = os.path.join(out, f'frame.{ext}')
+                if os.path.exists(p):
+                    os.replace(p, os.path.join(out, f'frame-refused.{ext}'))
+            summary[name] = dict(row, rendered=False, refused=flat, seconds=round(secs))
+            json.dump(summary, open(summary_path, 'w'), indent=1)
+            continue
         if name.startswith('lineup') and os.path.exists(os.path.join(vdir, 'lineup_labels.json')):
             draw_labels([os.path.join(out, 'frame.png'), os.path.join(out, 'frame.jpg')], json.load(open(os.path.join(vdir, 'lineup_labels.json'))), view, W, H)
         horizon = None

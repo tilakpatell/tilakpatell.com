@@ -344,6 +344,8 @@ def main(argv=None):
                 f'        double3 xformOp:translate = ({t["origin"][0]}, {oy:.3f}, {-t["origin"][1]})',
                 '        uniform token[] xformOpOrder = ["xformOp:translate"]',
                 '        over "Scale" (active = false)', '        {', '        }',
+                # the town's own 120 km far plane: the region land and the planet are the far ground here
+                '        over "Ground"', '        {', '            over "far" (active = false)', '            {', '            }', '        }',
                 '        over "Cameras"', '        {', '            def Camera "town_40m"', '            {',
                 f'                float focalLength = {c["focal"]}', '                float horizontalAperture = 36', '                float verticalAperture = 20.25',
                 '                float2 clippingRange = (0.1, 200000)',
