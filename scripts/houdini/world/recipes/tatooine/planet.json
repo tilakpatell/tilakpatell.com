@@ -1430,6 +1430,15 @@
       "ranges",
       "canyons"
     ],
+    "fromRegion": {
+      "why": "region v002's kinds end in straight lines at its edge where the map's areas do not go on from them (the rock plateau against the erg to its north): round the region its own ground, read as the areas (rock, ledge and talus jundland, salt chott, sand the erg where it stands in dunes (its height spread over 500 m within ergReliefM), else flats as a sand sheet: region v002's sand blocks spread 0.1 to 0.7 m), is carried out and faded into the map's areas over blendM",
+      "region": "land/region/v002",
+      "cellM": 500,
+      "lowpassM": 2000,
+      "blendM": 15000,
+      "groundBlendM": 8000,
+      "ergReliefM": [2, 6]
+    },
     "fromProvince": {
       "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
       "canyonFlowShare": 0.15,

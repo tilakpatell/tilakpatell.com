@@ -9,6 +9,7 @@ flats.
 
 The window tests read map v002 (C:/Users/tilak/tatooine-master/planet/map/v002) and are skipped without it.
 """
+import copy
 import os
 import sys
 from pathlib import Path
@@ -132,9 +133,10 @@ LARS = (3000.0, -3600.0)
 FRONT = (33.2777, 7.5889)
 
 
-def windows(chart, size_km, cell, at_a, at_b, cold=False):
+def windows(chart, size_km, cell, at_a, at_b, cold=False, recipe=None):
     """Two make_window calls on one chart, centred at at_a and at_b (metres east, north); cold: every tile made
     again for the second."""
+    RECIPE = recipe or globals()["RECIPE"]
     mp = L.Map(MAP)
     L.QUIET["on"] = True
     try:
@@ -236,9 +238,12 @@ def test_lars_1m_windows_agree():
 @needs_map
 def test_windows_agree_across_jundland_to_flats():
     """Two 4 m windows of 1.6 km over the front where jundland's rock meets the flats: both areas in the overlap,
-    and the overlap the same in both."""
+    and the overlap the same in both. On the map's own areas: the front lies 12 km off region v002, where the
+    region's kinds (areas.fromRegion) take over."""
+    rec = copy.deepcopy(RECIPE)
+    rec["areas"].pop("fromRegion", None)
     chart = L.Chart(*FRONT, R)
-    ra, rb = windows(chart, 1.6, 4.0, (0.0, 0.0), (480.0, 320.0))
+    ra, rb = windows(chart, 1.6, 4.0, (0.0, 0.0), (480.0, 320.0), recipe=rec)
     d = differences(ra, rb)
     report("jundland to flats 4 m", d)
     area = ra["area"][80:, 120:]
