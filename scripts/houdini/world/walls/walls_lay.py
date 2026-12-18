@@ -256,7 +256,8 @@ def rng_for(seed, *xs):
 
 
 def lay(S, pieces, beds, recipe, cams, hland=None):
-    fit = recipe['fit']
+    fit = fit_far = recipe['fit']
+    fit_near = dict(fit_far, **recipe.get('nearFit', {}))
     C0, N0, A0 = S['C'], S['N'], S['A']
     Bi0 = np.rint(S['B']).astype(int)
     hard = {b['index'] for b in beds if b['kind'] == 'hard'}
@@ -296,6 +297,8 @@ def lay(S, pieces, beds, recipe, cams, hland=None):
             continue
         s = C0[si]
         near_cam = dcam[si] < recipe['nearM']
+        # by a camera the scans stand in front of every bump of the land's own face (nearFit), so no smooth land shows through
+        fit = fit_near if near_cam else fit_far
         rg = rng_for(recipe['seed'], s[0], s[1], s[2])
         I = around(s, 60.0)
         C, A, Bi, nh = C0[I], A0[I], Bi0[I], nh0[I]
