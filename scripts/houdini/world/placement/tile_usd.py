@@ -65,9 +65,9 @@ def main(layer_dir, out, root=None):
             counts[p['name']] = int(sel.sum())
         counts.update(RU.write_scatter(st, base, B, R0, slope=slope_fn(meta['tile'])))
     if PLN['x'].size:
-        shrub = os.path.join(RU.ROOT, 'models/scrub-01/scrub-01.usd')
+        shrub = U.model_path('scrub-01')
         p0 = f'{base}/plants/shrub'
-        if os.path.exists(shrub):
+        if shrub:
             lo, hi, bc = U.bottom_centre(shrub)
             U.proto_ref(st, p0, shrub).AddTranslateOp().Set(RU.Gf.Vec3d(*(-bc)))
             scale, standin = PLN['D'] / max(hi[0] - lo[0], hi[2] - lo[2]), 0.0

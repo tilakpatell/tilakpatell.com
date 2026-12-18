@@ -103,8 +103,17 @@ PLACES = {
 
 
 def model_file(name):
-    f = os.path.join(ROOT, 'models', name, 'v001', name + '.usd')
-    return f if os.path.exists(f) else None
+    """models/<name>/<current.json version>/<name>.usd (plain Python here: no pxr), else a top-level or v001 copy."""
+    base = os.path.join(ROOT, 'models', name)
+    try:
+        v = json.load(open(os.path.join(base, 'current.json')))['version']
+    except (OSError, KeyError, ValueError):
+        v = 'v001'
+    for c in (os.path.join(base, v, name + '.usd'), os.path.join(base, name + '.usd'),
+              os.path.join(base, 'v001', name + '.usd')):
+        if os.path.exists(c):
+            return c
+    return None
 
 
 def hut_model(pid, part, kind):

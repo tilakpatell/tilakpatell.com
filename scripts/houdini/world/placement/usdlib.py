@@ -10,6 +10,24 @@ import numpy as np
 from pxr import Gf, Sdf, Tf, Usd, UsdGeom, UsdShade, Vt
 
 
+ROOT = r'C:/Users/tilak/tatooine-master'
+
+
+def model_path(name):
+    """The published model's file: models/<name>/<current.json version>/<name>.usd, else a top-level or v001 copy."""
+    base = os.path.join(ROOT, 'models', name)
+    try:
+        import json
+        v = json.load(open(os.path.join(base, 'current.json')))['version']
+    except (OSError, KeyError, ValueError):
+        v = 'v001'
+    for c in (os.path.join(base, v, name + '.usd'), os.path.join(base, name + '.usd'),
+              os.path.join(base, 'v001', name + '.usd')):
+        if os.path.exists(c):
+            return c
+    return None
+
+
 def stage(path_tmp):
     st = Usd.Stage.CreateNew(path_tmp)
     UsdGeom.SetStageUpAxis(st, UsdGeom.Tokens.y)
