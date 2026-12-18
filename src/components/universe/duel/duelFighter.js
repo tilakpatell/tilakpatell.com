@@ -11,8 +11,9 @@
 //     its facing follows the rules' on a spring (TURN_HALF_LIFE): never snapped round in a frame
 //   turnToward(yaw, spin, target, dt, halfLife) → [yaw, spin] a frame of that spring, pure
 //   applyPose(bones, pose, hips) sets each bone's rotation and the hips' height (the game's applyPose)
-//   fighter.grip(out) → out { at, dir, palm }: its hands closed on the hilt (the right fully, the left relaxed)
-//     and where the hilt is held and the way its blade points (lib/three/saberGrip.js), after pose()
+//   fighter.grip(out, leftClose?) → out { at, dir, palm }: right hand closed on the hilt, left hand closed by
+//     its two-handed grip weight (0.28 relaxed … 1 closed on lower barrel), after pose()
+//   fighter.offGrip(out) → out { at, dir, palm }: left hand closed on an off-hand hilt for dual-wield stance
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -98,11 +99,16 @@ export async function loadFighter(kind, { base = import.meta.env.BASE_URL } = {}
       else [yaw, spin] = turnToward(yaw, spin, f.yaw, dt);
       root.rotation.y = yaw;
     },
-    grip(out) {
+    grip(out, leftClose = 0.35) {
       poseHand(hands.right, 1);
-      poseHand(hands.left, 0.35);
+      poseHand(hands.left, Math.min(1, Math.max(0.25, leftClose)));
       root.updateMatrixWorld(true);
       return hands.right ? gripWorld(hands.right, out) : null;
+    },
+    offGrip(out) {
+      poseHand(hands.left, 1);
+      root.updateMatrixWorld(true);
+      return hands.left ? gripWorld(hands.left, out) : null;
     },
     source: () => poser.source(),
     offset: () => poser.offset(),
