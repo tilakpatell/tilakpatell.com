@@ -45,4 +45,19 @@ describe('the LB chord', () => {
     expect(c.step(null)).toEqual({ says: [], reading: null });
     expect(c.step(pad()).says).toEqual([]);
   });
+
+  it('triggers countermeasure, subtarget and wingOrder under LB while masking those buttons from plain presses', () => {
+    const c = createChord();
+    c.step(pad({ lb: true }));
+    const cm = c.step(pad({ lb: true, y: true }));
+    expect(cm.says).toEqual(['countermeasure']);
+    expect(cm.reading.y).toBe(false);
+    const sub = c.step(pad({ lb: true, y: false, rb: true }));
+    expect(sub.says).toEqual(['subtarget']);
+    expect(sub.reading.rb).toBe(false);
+    const wing = c.step(pad({ lb: true, rb: false, right: true }));
+    expect(wing.says).toEqual(['wingOrder']);
+    expect(wing.reading.right).toBe(false);
+    expect(c.step(pad()).says).toEqual([]);
+  });
 });

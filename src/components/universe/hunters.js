@@ -83,6 +83,7 @@ export { FACTIONS, HUNTER_KINDS, NAMES };
 // with cause, its scorch drawn on its model, its name on the lock
 const ION_LIGHT = [1.2, 3.2, 6.5];
 const MISSILE_LIGHT = [6.5, 3.4, 1.2];
+const DECOY_LIGHT = [8.5, 5.2, 1.8];
 
 export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null, cast = null, detail = 'high', camera = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
@@ -149,8 +150,16 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
   // an ion bolt is the ion cannons' pale blue, a missile's a hot white-orange, whoever fired it
   const ionMat = boltMaterials(new THREE.Color(...ION_LIGHT));
   const missileMat = boltMaterials(new THREE.Color(...MISSILE_LIGHT));
+  const decoyMat = boltMaterials(new THREE.Color(...DECOY_LIGHT));
   const beams = hunt.lasers.map(() => {
     const m = new THREE.Mesh(laserGeo, firstMat);
+    m.visible = false;
+    m.frustumCulled = false;
+    parent.add(m);
+    return m;
+  });
+  const decoys = Array.from({ length: 4 }, () => {
+    const m = new THREE.Mesh(laserGeo, decoyMat);
     m.visible = false;
     m.frustumCulled = false;
     parent.add(m);
@@ -352,6 +361,18 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         else m.scale.set(1, 1, 1);
         m.lookAt(parent.localToWorld(look.set(l.x + l.vx, l.y + l.vy, l.z + l.vz)));
       });
+      const activeDecoys = hunt.countermeasures?.active ?? [];
+      for (let i = 0; i < decoys.length; i++) {
+        const d = activeDecoys[i];
+        const m = decoys[i];
+        m.visible = Boolean(d);
+        if (!d) continue;
+        m.position.set(d.x, d.y, d.z);
+        const fade = Math.max(0.25, Math.min(1, d.life / 2.2));
+        const pulse = 7.5 * fade * (0.88 + 0.12 * Math.sin(d.life * 28));
+        m.scale.set(pulse, pulse, 0.45 * fade);
+        m.lookAt(parent.localToWorld(look.set(d.x + (d.vx || 0), d.y + (d.vy || 0), d.z + (d.vz || 1))));
+      }
       return events;
     },
 
@@ -367,12 +388,17 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     pull: (at, r, speed, secs, daze) => hunt.pull(at, r, speed, secs, daze),
     breakOff: () => hunt.breakOff(),
     swallow: (at, r) => hunt.swallow(at, r),
+    deployCountermeasure: (pos, vel) => hunt.deployCountermeasure(pos, vel),
+    get countermeasures() {
+      return hunt.countermeasures;
+    },
 
     // everyone gone at once (you were shot down, or changed ship)
     clear() {
       for (const h of [...shown]) give(h);
       hunt.clear();
       for (const m of beams) m.visible = false;
+      for (const m of decoys) m.visible = false;
       smoke.clear();
       wreck.clear();
     },
@@ -380,9 +406,10 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
     // the broken pieces still hot, for the light pool beside the blasts' (wreckage.js's glows: it adds to `into`)
     wreckGlows: (into) => wreck.glows(into),
 
-    // the bolts in flight, for the light they throw: { at, colour } (lib/three/fx/hitFx.js)
+    // the bolts and countermeasure flares in flight, for the light they throw: { at, colour } (lib/three/fx/hitFx.js)
     *bolts() {
       for (const l of hunt.lasers) if (l.on) yield { at: l, colour: l.ion ? ION_LIGHT : l.missile ? MISSILE_LIGHT : factions[l.faction]?.laser ?? null };
+      for (const d of hunt.countermeasures?.active ?? []) yield { at: d, colour: DECOY_LIGHT };
     },
     get count() {
       return hunt.count;
@@ -421,8 +448,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
       this.clear();
       for (const list of Object.values(pool)) for (const m of list) drop(m);
       laserGeo.dispose();
-      for (const m of [...Object.values(laserMats), ionMat, missileMat].flat()) m.dispose();
+      for (const m of [...Object.values(laserMats), ionMat, missileMat, decoyMat].flat()) m.dispose();
       for (const m of beams) m.removeFromParent();
+      for (const m of decoys) m.removeFromParent();
       flashes.dispose();
       wreck.dispose();
       smoke.dispose();

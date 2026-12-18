@@ -212,4 +212,23 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     expect([s2.aim(dir, ship, 1), far.hot]).toEqual([dir, false]);
     expect(ASSIST_BY.touch.assist).toBeGreaterThan((2 * Math.PI) / 180);
   });
+
+  it('cycles live capital subsystems onto manual lock via cycleSubtarget', () => {
+    const st = fresh();
+    const sight = createSight(st);
+    const parts = [
+      { id: 'bridge-1', kind: 'bridge', name: 'Command bridge', at: { x: 0, y: 4, z: -60 }, vel: { x: 0, y: 0, z: 0 }, size: 2 },
+      { id: 'dome-1', kind: 'dome', name: 'Port shield dome', at: { x: -3, y: 5, z: -60 }, vel: { x: 0, y: 0, z: 0 }, size: 1.5 },
+      { id: 'tur-1', kind: 'turret', name: 'Battery 1', at: { x: 2, y: 2, z: -55 }, vel: { x: 0, y: 0, z: 0 }, size: 1 },
+    ];
+    const fighter = T('tie-1', 0, 0, -30);
+    sight.update(ship, [fighter, ...parts], DT, by('mouse'));
+    expect(st.lock?.id).toBe('tie-1');
+    const first = sight.cycleSubtarget(parts, 1);
+    expect(first?.id).toBe('dome-1');
+    expect(st.lock).toEqual({ id: 'dome-1', manual: true, out: 0 });
+    expect(sight.cycleSubtarget(parts, 1)?.id).toBe('tur-1');
+    expect(sight.cycleSubtarget(parts, 1)?.id).toBe('bridge-1');
+    expect(sight.cycleSubtarget(parts, -1)?.id).toBe('tur-1');
+  });
 });

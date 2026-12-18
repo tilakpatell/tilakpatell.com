@@ -303,6 +303,7 @@ import { createFriends } from '../../lib/combat/flight/friends';
 import { rockCrash, speedAfter } from '../../lib/combat/flight/debris';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { autoFireWants } from '../../lib/combat/flight/autoFire';
+import { countermeasureNote, nextMuzzle, nextWingOrder, shipVelocity as flareVelocity, subtargetNote } from '../../lib/combat/flight/tacticalControls';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
 import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
@@ -3157,6 +3158,9 @@ export async function create(canvas, ctx) {
     else if (does === 'scan') scan();
     else if (does === 'seat') vKey();
     else if (does === 'map') mapKey();
+    else if (does === 'countermeasure') triggerCountermeasure();
+    else if (does === 'subtarget') triggerSubtarget(1);
+    else if (does === 'wingOrder') triggerWingOrder();
   };
 
   const takeover = () => {
@@ -3380,6 +3384,35 @@ export async function create(canvas, ctx) {
   const toggleAutoFire = () => {
     state.autoFire = !state.autoFire;
     state.note = { text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off', until: wall() + 2 };
+    ctx.invalidate();
+  };
+  const muzzleAt = { x: 0, y: 0, z: 0 };
+  const cmVel = { x: 0, y: 0, z: 0 };
+  const triggerCountermeasure = () => {
+    if (!hunters || !flying() || onFoot() || state.crash) return;
+    const res = hunters.deployCountermeasure(state.ship, flareVelocity(state.ship, cmVel));
+    if (res.spoofed.length) state.shakenUntil = state.clock + SHAKEN_FOR;
+    state.note = { text: countermeasureNote(res, hunters.countermeasures), until: wall() + 2 };
+    ctx.invalidate();
+  };
+  const triggerSubtarget = (dir = 1) => {
+    if (!flying() || onFoot()) return;
+    const parts = [...(pieces?.destroyerHere ? pieces.targets : []), ...siegeTargets(state.ship), ...removerTargets(state.ship)];
+    const picked = sight.cycleSubtarget(parts, dir);
+    if (picked && state.shown && !document.hidden) lockSound();
+    state.note = { text: subtargetNote(picked), until: wall() + 2 };
+    ctx.invalidate();
+  };
+  const triggerWingOrder = () => {
+    if (!flying() || onFoot()) return;
+    if (!wingmen?.active) {
+      state.note = { text: 'No wingmen on wing', until: wall() + 2 };
+      ctx.invalidate();
+      return;
+    }
+    const next = nextWingOrder(wingmen.tactic?.kind ?? null, state.lockTarget);
+    wingmen.order(next.kind, next.targetId);
+    state.note = { text: next.label, until: wall() + 2 };
     ctx.invalidate();
   };
   // change weapons: R (Shift+R back), 1 2 3, or the phone's button
@@ -5864,6 +5897,7 @@ export async function create(canvas, ctx) {
     foeBuf.push(...(skirmishes?.active ? skirmishes.targets : []), ...(npcs?.targets ?? []), ...events.targets, ...capitalCands, ...siegeCands);
     if (meteors.count || mines.count) foeBuf.push(...meteors.targets, ...mines.targets);
     shotReach(arms().weapon, ship, sightIn); // (the line picked: its shot's speed and life)
+    sightIn.muzzle = nextMuzzle(ship, muzzleOf(state.kind), -state.side, muzzleAt);
     sightIn.quiet = state.view === 'map'; // (no lock drawn there, no tick)
     if (sight.update(ship, cands, dt, sightIn) && state.shown && !document.hidden) lockSound();
     stepLauncher(state.missile, ship, arms().weapon, state.lockTarget, dt);
@@ -7764,6 +7798,27 @@ export async function create(canvas, ctx) {
       toggleAutoFire();
       return;
     }
+    if (key === 'y' && !onFoot()) {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerCountermeasure();
+      return;
+    }
+    if (key === ']' && !onFoot()) {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerSubtarget(e.shiftKey ? -1 : 1);
+      return;
+    }
+    if (key === '6' && !onFoot()) {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      triggerWingOrder();
+      return;
+    }
     if (key === 'q' || (key === 't' && e.shiftKey)) {
       // the target before, round the nose (Q, or Shift+T)
       e.preventDefault();
@@ -8747,6 +8802,10 @@ export async function create(canvas, ctx) {
     autoFire() {
       heard();
       if (!onFoot()) toggleAutoFire();
+    },
+    countermeasure() {
+      heard();
+      if (!onFoot()) triggerCountermeasure();
     },
     // the phone's weapon button: on to the next
     weapon() {
