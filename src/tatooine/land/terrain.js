@@ -27,7 +27,7 @@ import {
 } from 'three'
 import { MeshStandardNodeMaterial } from 'three/webgpu'
 import {
-  attribute, clamp, float, floor, int, ivec2, length, max, mix, normalize, texture, textureLoad,
+  Fn, If, attribute, clamp, float, floor, int, ivec2, length, max, mix, normalize, texture, textureLoad,
   transformNormalToView, varying, vec2, vec3, vec4,
 } from 'three/tsl'
 import { curveEye, curved, curvedNormal, curvePoint, setCurveEye } from './curve.js'
@@ -254,9 +254,14 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   const fRel = vec2(vRel.x, vRel.z)
   const fA = vA, fB = vB
   const fuvA = fRel.sub(fA.yz).div(fA.w), fuvB = fRel.sub(fB.yz).div(fB.w)
-  const sA = heightSlopeCR(fA.x, fuvA.x, fuvA.y, fA.w)
-  const sB = heightSlopeCR(fB.x, fuvB.x, fuvB.y, fB.w)
-  const s = mix(sA, sB, vRel.w)
+  // the parent's tile is read only where the vertex has begun to morph
+  const s = Fn(() => {
+    const r = heightSlopeCR(fA.x, fuvA.x, fuvA.y, fA.w).toVar()
+    If(vRel.w.greaterThan(0.002), () => {
+      r.assign(mix(r, heightSlopeCR(fB.x, fuvB.x, fuvB.y, fB.w), vRel.w))
+    })
+    return r
+  })()
   const normalFlat = normalize(vec3(s.y.negate(), 1, s.z.negate()))
   const positionFlat = vec3(fRel.x.add(curveEye.x), s.x, fRel.y.add(curveEye.z))
   const lightAt = (t, uv) => texture(lightArr, uv.add(0.5).div(SAMPLES)).depth(int(t.x.add(0.5)))

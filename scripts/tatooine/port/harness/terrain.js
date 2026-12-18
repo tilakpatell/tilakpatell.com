@@ -10,8 +10,14 @@
 //
 // window.__terrain__: { ready, stats, gpuMs, fps, snap() → PNG data URL, heightAt(x, z), camera }
 
-import { DirectionalLight, HemisphereLight, ImageBitmapLoader, PerspectiveCamera, Scene, Texture, Color, ACESFilmicToneMapping, Vector3 } from 'three'
+import {
+  ACESFilmicToneMapping, Color, DataArrayTexture, DirectionalLight, HemisphereLight, ImageBitmapLoader, LinearFilter,
+  LinearMipmapLinearFilter, NoColorSpace, PerspectiveCamera, RGBAFormat, RepeatWrapping, SRGBColorSpace, Scene, Texture,
+  UnsignedByteType, Vector3,
+} from 'three'
 import { WebGPURenderer } from 'three/webgpu'
+import { float } from 'three/tsl'
+import { standinGround } from '../../../../src/tatooine/land/standinGround.js'
 import { createTileStore } from '../../../../src/tatooine/land/tileStore.js'
 import { landIndex } from '../../../../src/tatooine/land/tiles.js'
 import { planetSource } from '../../../../src/tatooine/land/planetTiles.js'
@@ -87,7 +93,8 @@ async function main() {
   sun.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el))
   scene.add(sun, new HemisphereLight(0xa8c4e8, 0x8a6a4a, 0.9))
 
-  const terrain = createTerrain({ renderer, store, quality: q.get('q') ?? 'ultra', masks })
+  const material = q.get('tex') ? await standin(q.get('tex'), Number(q.get('texpx') ?? 2048)) : null
+  const terrain = createTerrain({ renderer, store, quality: q.get('q') ?? 'ultra', masks, material })
   scene.add(terrain.mesh)
 
   // the camera: a shot of the cameras part, x,y,z,yaw,pitch, or orbit
@@ -162,6 +169,58 @@ async function main() {
 nodes ${s.nodes}  tris ${(s.triangles / 1e6).toFixed(2)} M  tiles ${s.tiles}  layers ${s.layers}  waiting ${s.waiting}  loading ${s.loading}
 eye ${camera.position.toArray().map((v) => v.toFixed(1)).join(', ')}  ground ${terrain.heightAt(camera.position.x, camera.position.z)?.toFixed?.(2)}`
   })
+}
+
+// the stand-in material's sets, read from the bucket's textures/tatooine into three array textures
+const SETS = [
+  { name: 'ripples', tile: 3, depth: 0.03, albedo: [0.5, 0.37, 0.24], weight: (m) => m.sand ?? float(0) },
+  { name: 'gravel', tile: 2, depth: 0.06, albedo: [0.38, 0.29, 0.21], weight: (m) => (m.gravel ?? float(0)).add((m.talus ?? float(0)).mul(0.6)) },
+  { name: 'pavement', tile: 2, depth: 0.035, albedo: [0.33, 0.25, 0.18], weight: (m) => m.pavement ?? float(0) },
+  { name: 'sandstone', tile: 4, depth: 0.1, albedo: [0.42, 0.3, 0.2], weight: (m) => (m.rock ?? float(0)).add(m.ledge ?? float(0)) },
+  { name: 'hardpan', tile: 3, depth: 0.02, albedo: [0.47, 0.37, 0.27], weight: (m) => float(1).sub((m.sand ?? float(0)).add(m.gravel ?? float(0)).add(m.pavement ?? float(0)).add(m.rock ?? float(0))).max(0.02).add(m.silt ?? float(0)) },
+]
+
+async function standin(texUrl, px) {
+  const canvas = new OffscreenCanvas(px, px)
+  const g = canvas.getContext('2d', { willReadFrequently: true })
+  const pixels = async (set, map) => {
+    const blob = await get(`${texUrl}/${set}/${map}.webp`, 'blob')
+    const bmp = await createImageBitmap(blob, { resizeWidth: px, resizeHeight: px, resizeQuality: 'high', colorSpaceConversion: 'none' })
+    g.drawImage(bmp, 0, 0)
+    return g.getImageData(0, 0, px, px).data
+  }
+  const n = SETS.length, size = px * px * 4
+  const color = new Uint8Array(size * n), nh = new Uint8Array(size * n), arm = new Uint8Array(size * n)
+  const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+  for (let k = 0; k < n; k++) {
+    const [c, nm, h, a] = await Promise.all(['color', 'normal', 'height', 'arm'].map((m) => pixels(SETS[k].name, m)))
+    color.set(c, k * size)
+    arm.set(a, k * size)
+    const o = k * size
+    let mr = 0, mg = 0, mb = 0
+    for (let q = 0; q < size; q += 4) {
+      nh[o + q] = nm[q]; nh[o + q + 1] = nm[q + 1]; nh[o + q + 2] = nm[q + 2]; nh[o + q + 3] = h[q]
+      if ((q & 1023) === 0) {
+        mr += lin(c[q]); mg += lin(c[q + 1]); mb += lin(c[q + 2])
+      }
+    }
+    const cnt = size / 1024
+    SETS[k].tint = [SETS[k].albedo[0] / (mr / cnt), SETS[k].albedo[1] / (mg / cnt), SETS[k].albedo[2] / (mb / cnt)]
+  }
+  const arr = (data, srgb) => {
+    const t = new DataArrayTexture(data, px, px, n)
+    t.format = RGBAFormat
+    t.type = UnsignedByteType
+    t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace
+    t.wrapS = t.wrapT = RepeatWrapping
+    t.minFilter = LinearMipmapLinearFilter
+    t.magFilter = LinearFilter
+    t.generateMipmaps = true
+    t.anisotropy = 8
+    t.needsUpdate = true
+    return t
+  }
+  return standinGround({ color: arr(color, true), nh: arr(nh, false), arm: arr(arm, false), sets: SETS })
 }
 
 main().catch((e) => {
