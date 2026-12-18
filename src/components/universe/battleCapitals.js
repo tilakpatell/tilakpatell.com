@@ -261,12 +261,14 @@ export function fireBatteries(k, cap, dt) {
     const aim = k.fleet?.aim(cap, tu);
     const youCapital = !aim && k.youIn() && b.you.capital && b.you.team !== null && b.you.team !== cap.team;
     let wantTurbo = null;
+    let turboFoe = null;
+    let turboSp = null;
     if (aim) {
       const sp = aim.foe.spheres.find((s) => turretInArc(cap, tu, norm(set(tmp, s.c.x - tu.at.x, s.c.y - tu.at.y, s.c.z - tu.at.z)), T.turboArcCos));
       if (sp) {
-        const miss = !aim.focus && rand() < 0.35 ? aim.foe.size * 0.2 : 0;
-        set(aimAt, sp.c.x + (rand() - 0.5) * (sp.r + miss), sp.c.y + (rand() - 0.5) * (sp.r + miss), sp.c.z + (rand() - 0.5) * (sp.r + miss));
-        wantTurbo = norm(set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z));
+        turboFoe = aim.foe;
+        turboSp = sp;
+        wantTurbo = tmp;
       }
     } else {
       foes ??= b.capitals.filter((c) => c.team === enemy && c.alive && c.dying <= 0);
@@ -278,9 +280,9 @@ export function fireBatteries(k, cap, dt) {
         for (const foe of foes) {
           const sp = foe.spheres.find((s) => turretInArc(cap, tu, norm(set(tmp, s.c.x - tu.at.x, s.c.y - tu.at.y, s.c.z - tu.at.z)), T.turboArcCos));
           if (sp) {
-            const miss = rand() < 0.35 ? foe.size * 0.2 : 0;
-            set(aimAt, sp.c.x + (rand() - 0.5) * (sp.r + miss), sp.c.y + (rand() - 0.5) * (sp.r + miss), sp.c.z + (rand() - 0.5) * (sp.r + miss));
-            wantTurbo = norm(set(tmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z));
+            turboFoe = foe;
+            turboSp = sp;
+            wantTurbo = tmp;
             break;
           }
         }
@@ -288,12 +290,19 @@ export function fireBatteries(k, cap, dt) {
     }
     if (wantTurbo) {
       if (!near) tu.dir = turnToward(tu.dir, wantTurbo, T.turboRate * dt);
-      if (tu.turbo <= 0 && tu.salvoTurbo <= 0 && turretInArc(cap, tu, wantTurbo, T.turboArcCos) && dot(tu.dir, wantTurbo) >= T.aimCos) {
+      if (tu.turbo <= 0 && tu.salvoTurbo <= 0 && dot(tu.dir, wantTurbo) >= T.aimCos) {
+        let shotDir = wantTurbo;
+        if (turboSp && turboFoe) {
+          const miss = !aim?.focus && rand() < 0.35 ? turboFoe.size * 0.2 : 0;
+          set(aimAt, turboSp.c.x + (rand() - 0.5) * (turboSp.r + miss), turboSp.c.y + (rand() - 0.5) * (turboSp.r + miss), turboSp.c.z + (rand() - 0.5) * (turboSp.r + miss));
+          const scattered = norm(set(leadTmp, aimAt.x - tu.at.x, aimAt.y - tu.at.y, aimAt.z - tu.at.z));
+          if (turretInArc(cap, tu, scattered, T.turboArcCos)) shotDir = scattered;
+        }
         tu.turbo = between(T.turboEvery);
         tu.salvoTurbo = rand() < 0.4 ? 2 : 1; // 2–3 bolt readable heavy salvo
         tu.salvoTurboWait = T.turboGap;
-        tu.turboAim = copy(tu.turboAim ?? v3(), wantTurbo);
-        b.fire(cap.team, tu.at, wantTurbo, 'turbo');
+        tu.turboAim = copy(tu.turboAim ?? v3(), shotDir);
+        b.fire(cap.team, tu.at, shotDir, 'turbo');
       }
     }
   }
