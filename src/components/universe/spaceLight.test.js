@@ -614,4 +614,64 @@ describe('a blast by the ship', () => {
     expect([c.at.x, c.at.y, c.at.z].every(Number.isFinite)).toBe(true);
     expect(Math.hypot(c.at.x, c.at.y, c.at.z)).toBeCloseTo(0.28, 9);
   });
+
+  it('leaves non-finite positions alone so the light pool drops them, and reuses an output slot in place', () => {
+    const bad = { x: NaN, y: 0, z: 0 };
+    expect(blastLight({ at: bad, size: 0.2, colour: [1, 1, 1], strength: 4 }, hull).at).toBe(bad);
+    const slot = { at: { x: 0, y: 0, z: 0 }, colour: null, strength: 0, reach: 0 };
+    const got = blastLight({ at: { x: 0.09, y: 0, z: 0 }, size: 0.2, colour: [1, 0.5, 0.2], strength: 4 }, hull, slot);
+    expect(got).toBe(slot);
+    expect(got.at.x).toBeCloseTo(0.28, 9);
+    const far = blastLight({ at: { x: 1.2, y: 0.3, z: -0.4 }, size: 0.2, colour: [1, 1, 1], strength: 2 }, hull, slot);
+    expect(far).toBe(slot);
+    expect([far.at.x, far.at.y, far.at.z]).toEqual([1.2, 0.3, -0.4]);
+  });
+
+  it('clamps a blast beside the ship in the map’s own frame on Low and High', () => {
+    for (const detail of ['low', 'high']) {
+      const blast = { at: new THREE.Vector3(400.02, 0, -900), size: 0.2, colour: [1, 0.6, 0.3], strength: 4 };
+      const glowsSpy = { glows: (into) => ((into.length = 0), into.push(blast), into) };
+      const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+      const scene = new THREE.Scene();
+      const map2 = new THREE.Group();
+      map2.position.set(-2 * 400, 0, -2 * -895);
+      map2.scale.setScalar(2);
+      const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.05, 1e6);
+      scene.add(map2, key, camera);
+      const hero = new THREE.Group();
+      hero.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial()));
+      hero.position.set(400, 0, -900);
+      map2.add(hero);
+      map2.updateMatrixWorld(true);
+      const space = createSpaceLight({
+        renderer: fakeRenderer(),
+        scene,
+        map: map2,
+        camera,
+        house: fakeHouse(),
+        key,
+        ambient: null,
+        sky: null,
+        detail,
+        hero: () => hero,
+        hide: () => [],
+        worlds: { near: () => [], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70' },
+        engine: () => ({ plume: null, colour: '#8fd0ff' }),
+        blasts: glowsSpy,
+        reflect: null,
+      });
+      space.frame({ yaw: 0 });
+      space.draw(() => {});
+      const pl = map2.children.find((o) => o.isPointLight && o.intensity > 0);
+      expect(pl).toBeTruthy();
+      const shipR = Math.hypot(1, 0.5, 2); // (half-diagonal of the 2x1x4 box in map2 space)
+      expect(pl.position.distanceTo(hero.position)).toBeCloseTo(shipR + blast.size, 6);
+      // (a second frame with the blast right at the ship's centre still stays finite and clamped)
+      blast.at.copy(hero.position);
+      space.draw(() => {});
+      expect(pl.position.distanceTo(hero.position)).toBeCloseTo(shipR + blast.size, 6);
+      expect(pl.position.toArray().every(Number.isFinite)).toBe(true);
+      space.dispose();
+    }
+  });
 });

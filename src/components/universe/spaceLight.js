@@ -121,17 +121,42 @@ export const BLAST = Object.freeze({ k: 1.5, reach: 6 });
 // (2026-12-17: a 7 m kill a metre off the cruiser lit it at 11 times the star, a bigger one 67 times, and Low, with no
 // other light to share the frame, drew the hull white). Further off than that, where it is and as strong. `hull`: the
 // ship's sphere in the pool's frame ({ at, r }), or null.
-export function blastLight(g, hull) {
-  const c = { at: g.at, colour: g.colour, strength: BLAST.k * g.strength * g.size * g.size, reach: BLAST.reach * g.size };
-  if (!hull) return c;
-  const least = g.size + hull.r;
-  const dx = g.at.x - hull.at.x;
-  const dy = g.at.y - hull.at.y;
-  const dz = g.at.z - hull.at.z;
-  const d = Math.hypot(dx, dy, dz);
-  if (d >= least) return c;
-  const k = d > 1e-9 ? least / d : 0;
-  c.at = d > 1e-9 ? { x: hull.at.x + dx * k, y: hull.at.y + dy * k, z: hull.at.z + dz * k } : { x: hull.at.x, y: hull.at.y + least, z: hull.at.z };
+export function blastLight(g, hull, out = null) {
+  const c = out ?? { at: g.at, colour: g.colour, strength: 0, reach: 0 };
+  c.colour = g.colour;
+  c.strength = BLAST.k * g.strength * g.size * g.size;
+  c.reach = BLAST.reach * g.size;
+  let ax = g.at.x;
+  let ay = g.at.y;
+  let az = g.at.z;
+  let moved = false;
+  if (hull) {
+    const least = g.size + hull.r;
+    const dx = ax - hull.at.x;
+    const dy = ay - hull.at.y;
+    const dz = az - hull.at.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (Number.isFinite(d) && d < least) {
+      moved = true;
+      if (d > 1e-9) {
+        const k = least / d;
+        ax = hull.at.x + dx * k;
+        ay = hull.at.y + dy * k;
+        az = hull.at.z + dz * k;
+      } else {
+        ax = hull.at.x;
+        ay = hull.at.y + least;
+        az = hull.at.z;
+      }
+    }
+  }
+  if (out) {
+    c.at.x = ax;
+    c.at.y = ay;
+    c.at.z = az;
+  } else {
+    c.at = moved ? { x: ax, y: ay, z: az } : g.at;
+  }
   return c;
 }
 
@@ -242,6 +267,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
   const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
+  const blastLights = []; // (reused each frame: zero per-frame allocations in draw())
 
   // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
@@ -520,7 +546,11 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
             hullNow.r = (b.r * (chain.getMaxScaleOnAxis() || 1)) / mapScale;
             hull = hullNow;
           }
-          for (const g of blasts.glows(glows)) candidates.push(blastLight(g, hull));
+          const list = blasts.glows(glows);
+          for (let i = 0; i < list.length; i++) {
+            const c = (blastLights[i] ??= { at: { x: 0, y: 0, z: 0 }, colour: null, strength: 0, reach: 0 });
+            candidates.push(blastLight(list[i], hull, c));
+          }
         }
         if (shining && glints) glints(candidates); // (bolts in flight and hits' flashes, in the pool's own units: lib/three/fx/hitFx.js)
         placeNow(map, eyeAt.set(0, 0, 0), eyeAt); // (the map's place now: the camera's, in its axes, is its inverse)
