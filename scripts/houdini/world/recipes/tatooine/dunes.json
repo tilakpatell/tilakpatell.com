@@ -63,7 +63,8 @@
       "why": "one wind, little sand: crescents with horns downwind on a bare floor (Werner's barchans)",
       "floorM": 0.6,
       "flankCells": 2.0,
-      "stossHalfAngleDeg": 30
+      "stossHalfAngleDeg": 85,
+      "stossLateral": 2.0
     },
     "transverse_small": {
       "N": 1024,
@@ -117,7 +118,7 @@
       "floorM": 0.2,
       "flankCells": 2.0,
       "reposeDeg": 32.5,
-      "stossHalfAngleDeg": 60
+      "stossHalfAngleDeg": 75
     },
     "linear_small": {
       "N": 1024,

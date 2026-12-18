@@ -290,15 +290,16 @@ def _stoss_ramp(h, t, oc, orr, od):
     return R
 
 
-def stoss_ramp(h, cell, stoss_deg, blur_cells=2.5, half_angle_deg=75.0):
+def stoss_ramp(h, cell, stoss_deg, blur_cells=2.5, half_angle_deg=75.0, lateral=1.0):
     """_stoss_ramp with its offsets, then the sand it adds smoothed (the envelope of cones from a ragged crest
-    leaves creases along the wind) while what was there stays as it was."""
+    leaves creases along the wind) while what was there stays as it was. lateral > 1 makes the cone an
+    elliptic one, steeper across the wind by that factor: a barchan's back long and its flanks steeper."""
     from scipy import ndimage
     t = math.tan(math.radians(stoss_deg)) * cell
     rmax = int(math.ceil((h.max() - h.min()) / max(t, 1e-9))) + 1
     rmax = min(rmax, h.shape[0] // 2 - 1)
     dy, dx = np.mgrid[-rmax:rmax + 1, 1:rmax + 1]
-    dist = np.hypot(dx, dy)
+    dist = np.hypot(dx, lateral * dy)
     keep = (dist <= rmax) & (np.abs(dy) <= np.tan(np.radians(half_angle_deg)) * dx)
     order = np.argsort(dist[keep], kind="stable")
     oc = dx[keep][order].astype(np.int64)
@@ -475,7 +476,8 @@ def build_kind(name, K, model, M, out, N=None, steps_scale=1.0, reuse=False):
     h = keep_crests(hs.astype(np.float64) * info["slabM"], info["slabM"], K["smoothCells"], K.get("flankCells", K["smoothCells"]))
     h = np.maximum(h - h.min() - K.get("floorM", 0.0), 0.0)
     if K.get("stossDeg"):
-        h = stoss_ramp(h, cell, K["stossDeg"], half_angle_deg=K.get("stossHalfAngleDeg", 60.0))
+        h = stoss_ramp(h, cell, K["stossDeg"], half_angle_deg=K.get("stossHalfAngleDeg", 75.0),
+                       lateral=K.get("stossLateral", 1.0))
     h = (h - h.min()) * K["heightGain"]
     step = K["heightStepM"]
     q = np.clip(np.round(h / step), 0, 65535).astype(np.uint16)
@@ -494,7 +496,7 @@ def build_kind(name, K, model, M, out, N=None, steps_scale=1.0, reuse=False):
              "winds": K["winds"], "spreadDeg": K["spreadDeg"], "supplySlabs": K["supplySlabs"], "steps": steps,
              "seed": K["seed"], "L": K["L"], "ps": K["ps"], "pns": K["pns"], "reposeSlabs": K["reposeSlabs"],
              "seasonSteps": K["seasonSteps"], "smoothCells": K["smoothCells"], "flankCells": K.get("flankCells", K["smoothCells"]), "floorM": K.get("floorM", 0.0), "stossDeg": K.get("stossDeg"),
-             "stossHalfAngleDeg": K.get("stossHalfAngleDeg", 60.0),
+             "stossHalfAngleDeg": K.get("stossHalfAngleDeg", 75.0), "stossLateral": K.get("stossLateral", 1.0),
              "hexM": K["hexM"], "jitterDeg": K["jitterDeg"], "salt": K["salt"],
              "h99M": float(np.percentile(h, 99)), "meanM": float(h.mean()),
              "levels": int(math.log2(N)) + 1,
@@ -1048,8 +1050,8 @@ def sheet_mixed(F, out, px, mapdir, workdir, recipe_planet, centre=(28500.0, 154
     # spots: the deepest erg, a thin-sand margin, and where linear weighs most
     Wk = I["weights"]
     sand_cov = I["supply"]
-    spots = {}
-    ij = np.unravel_index(np.argmax(I["erg"] * (sand_cov > 0.5)), X.shape)
+    spots = {"centre": (px // 2, px // 2)}
+    ij = np.unravel_index(np.argmax(I["erg"] * (sand_cov > 0.5) * (Wk["linear_draa"] + Wk["star_draa"])), X.shape)
     spots["erg"] = ij
     m = (sand_cov > 0.15) & (sand_cov < 0.45) & (Wk["barchan_small"] > 0.3)
     if m.any():
