@@ -149,7 +149,12 @@
       "bodyM": 22,
       "bodySource": "ours, from aerial photographs of the Tunisian canyons (Sidi Bouhlel, Tamerza): lee drifts along a scarp foot come as separate bodies some tens of metres long, with bare rock between",
       "minObstacleM": 0.2,
-      "minObstacleSource": "ours: a bump lower than about the saltation layer's height (0.1 to 0.3 m, Bagnold 1941) traps no drift of its own; the first 0.2 m of every lee is not filled"
+      "minObstacleSource": "ours: a bump lower than about the saltation layer's height (0.1 to 0.3 m, Bagnold 1941) traps no drift of its own; the first 0.2 m of every lee is not filled",
+      "slipShiftM": 1.2,
+      "slipPasses": 3,
+      "slipSource": "ours: a drift's lee face stands at repose while its windward ramp stays gentle: three passes carry each body 1.2 m downwind with repose between, so the lee steepens at 32 degrees and the upwind edge flattens (Bagnold 1941; Tsoar 1983)",
+      "featherM": 3.0,
+      "featherSource": "ours: a body's edge thins over about 3 m rather than ending in a step, so it reads as sand lying on rock, not a cut block"
     },
     "walls": {
       "dustNy": [0.5, 0.8],

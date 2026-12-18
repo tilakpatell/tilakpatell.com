@@ -230,6 +230,18 @@ def shifted(A, dr, dc):
             + fr * ((1 - fc) * take(ir + 1, ic) + fc * take(ir + 1, ic + 1)))
 
 
+def feather(D, keep, cells, power=0.8):
+    """Taper a body's depth from its core to zero over `cells` cells outside its edge.
+    Returns the new depth and the mask of every cell that keeps any sand."""
+    core = keep.copy()
+    a = core.astype(np.float32)
+    layer = core
+    for i in range(1, cells + 1):
+        layer = dilate(layer) & ~core
+        a[layer] = (1.0 - i / (cells + 1.0)) ** power
+    return (D * a).astype(np.float32), a > 0
+
+
 # ================================================================ grid meshes
 
 def grid_mesh(X, Z, T, keep, ring, Tn=None):
@@ -394,9 +406,17 @@ def drift(master, rs, land, patches, walls, toward, seed):
     lump = (0.7 + 0.3 * place_noise(X, Z, 3.0, seed + 23, 2)) * bodies
     D = np.maximum(D - d["minObstacleM"], 0)
     D = d["maxM"] * np.tanh(D / d["maxM"]) * supply * (1 - 0.8 * flood) * lump
-    T = repose(g, g + D, cell, math.tan(math.radians(d["reposeDeg"])))
+    # slip face: carry the body downwind a little, a few times, reposing between, so
+    # its lee face stands steep at repose while its windward edge stays a gentle ramp
+    rp = math.tan(math.radians(d["reposeDeg"]))
+    sr, sc = wz * d["slipShiftM"] / cell, wx * d["slipShiftM"] / cell
+    for _ in range(int(d.get("slipPasses", 0))):
+        D = shifted(D, sr, sc)
+        D = np.maximum(repose(g, g + D, cell, rp) - g, 0).astype(np.float32)
+    T = repose(g, g + D, cell, rp)
     D = (T - g).astype(np.float32)
     keep = clustered(D >= d["minM"], 3)
+    D, keep = feather(D, keep, int(round(d.get("featherM", 0.0) / cell)))
     ring = dilate(keep) & ~keep
     T = np.where(keep, g + D, g - d["sinkM"]).astype(np.float32)
     m = grid_mesh(X, Z, T, keep, ring, Tn=g + np.where(keep, D, 0))
@@ -835,7 +855,9 @@ def kit_piece(master, rs, kit_id, version, seed, model=False):
             mm["w"] = wear_on_mesh(mm["P"], mm["counts"], mm["idx"], {}, rs["walls"], seed, outward=(0.0, 1.0, 0.0) if model else (0.0, 0.0, 1.0),
                                    catch=[c * tall for c in rk["streakCatchM2"]], top_inflow=rk["topInflowM2"])
             meshes.append(mm)
-    m, w = meshes[0], meshes[0]["w"]
+    m = meshes[0]
+    # stats over every mesh of the piece, not only the first (a palace has many)
+    w = {k: np.concatenate([mm["w"][k] for mm in meshes]) for k in ("varnish", "streak", "dust")}
     out = os.path.join(master, "weathering", "out", "models" if model else "kit", kit_id, version)
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "piece.usda")
@@ -880,7 +902,8 @@ def kit_piece(master, rs, kit_id, version, seed, model=False):
                                     "clean": os.path.relpath(src, out).replace("\\", "/"),
                                     "frame": "the piece's own: y up; laid upright with a turn about y only"}}
     lay.Save()
-    stats = dict(id=kit_id, clean=kv, points=len(m["P"]), varnishMean=round(float(w["varnish"].mean()), 3),
+    stats = dict(id=kit_id, clean=kv, points=int(sum(len(mm["P"]) for mm in meshes)), meshes=len(meshes),
+                 varnishMean=round(float(w["varnish"].mean()), 3),
                  streakShare=round(float((w["streak"] > 0.5).mean()), 4), dustShare=round(float((w["dust"] > 0.5).mean()), 4))
     json.dump(stats, open(os.path.join(out, "meta.json"), "w"), indent=1)
     log(f"kit {kit_id}: {stats} -> {path}")
