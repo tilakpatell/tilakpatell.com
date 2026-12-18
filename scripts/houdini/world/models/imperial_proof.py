@@ -44,7 +44,53 @@ def check_frame(path, size=SIZE):
     return {"luminance_p01": low, "luminance_p99": high}
 
 
-def build_stage(stage_path, model_path, model_name, sky_path, angle_indices):
+def write_float_dome(source, output):
+    import numpy as np
+    import OpenEXR
+
+    rgb = np.load(source, allow_pickle=False)
+    if rgb.ndim != 3 or rgb.shape[2] != 3 or rgb.dtype != np.float32 or not np.isfinite(rgb).all():
+        raise ValueError(f"{source}: expected finite float32 RGB")
+    # OpenEXR can silently scramble non-contiguous per-channel views.
+    OpenEXR.File({"compression": OpenEXR.ZIP_COMPRESSION},
+                 {"RGB": np.ascontiguousarray(rgb)}).write(str(output))
+    pixels = OpenEXR.File(str(output)).channels()["RGB"].pixels
+    if pixels.dtype != np.float32 or not np.array_equal(rgb, pixels):
+        raise ValueError(f"{output}: float dome did not round-trip")
+
+
+def develop_frame(raw, output, clipping, size=SIZE):
+    import numpy as np
+    import OpenEXR
+    from PIL import Image
+
+    exr = OpenEXR.File(str(raw), separate_channels=True)
+    channels = {name: channel.pixels for part in exr.parts for name, channel in part.channels.items()}
+    required = ("R", "G", "B", "A", "depth.Z")
+    if any(name not in channels for name in required):
+        raise ValueError(f"{raw}: missing beauty or camera depth, found {list(channels)}")
+    rgb = np.stack([channels[name] for name in "RGB"], axis=-1).astype(np.float32)
+    depth = channels["depth.Z"]
+    near, far = clipping
+    hull = np.isfinite(depth) & (depth >= near) & (depth < far)
+    bad = ~np.isfinite(rgb).all(axis=-1) | ~np.isfinite(channels["A"])
+    if not hull.any():
+        raise ValueError(f"{raw}: camera depth does not show the model")
+    if bad.any():
+        raise ValueError(f"{raw}: {int(bad.sum())} nonfinite beauty pixels, "
+                         f"{int((bad & hull).sum())} on the model")
+    y, x = np.nonzero(hull)
+    box = [int(x.min()), int(y.min()), int(x.max()) + 1, int(y.max()) + 1]
+    if box[0] == 0 or box[1] == 0 or box[2] == size[0] or box[3] == size[1]:
+        raise ValueError(f"{raw}: model touches frame edge, depth bounds {box}")
+    linear = np.clip(rgb, 0, 1)
+    srgb = np.where(linear <= 0.0031308, 12.92 * linear, 1.055 * linear ** (1 / 2.4) - 0.055)
+    Image.fromarray((srgb * 255 + 0.5).astype(np.uint8)).save(output)
+    return {"nonfinite_beauty_pixels": 0, "model_pixels": int(hull.sum()),
+            "model_bounds_px": box, **check_frame(output, size)}
+
+
+def build_stage(stage_path, model_path, model_name, sky_path, angle_indices, dome_override=None):
     from pxr import Gf, Usd, UsdGeom, UsdLux, UsdRender, Sdf
 
     source = Usd.Stage.Open(str(model_path))
@@ -59,6 +105,10 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices):
     if not all(UsdLux.LightAPI(stage.GetPrimAtPath(f"/World/Sky/{light}"))
                for light in ("Dome", "TatooI", "TatooII")):
         raise ValueError(f"Published dome or suns missing in {sky_path}")
+    dome = UsdLux.DomeLight.Get(stage, "/World/Sky/Dome")
+    texture = dome.GetTextureFileAttr()
+    if dome_override is not None:
+        texture.Set(Sdf.AssetPath(dome_override.as_posix()))
     world = UsdGeom.Xform.Define(stage, "/World")
     stage.SetDefaultPrim(world.GetPrim())
     UsdGeom.SetStageMetersPerUnit(stage, 1)
@@ -76,13 +126,15 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices):
         raise ValueError(f"Invalid model bounds for {model_path}")
 
     camera = UsdGeom.Camera.Define(stage, "/World/Camera")
-    camera.CreateFocalLengthAttr(35)
+    destroyer = model_name == "imperial_stardestroyer"
+    camera.CreateFocalLengthAttr(64 if destroyer else 35)
     camera.CreateHorizontalApertureAttr(36)
     camera.CreateVerticalApertureAttr(20.25)
     distance = radius * 1.05 / math.sin(math.atan(10.125 / 35))
-    camera.CreateClippingRangeAttr(Gf.Vec2f(distance / 500, distance * 4))
+    clipping = Gf.Vec2f(distance / 500, distance * 4)
+    camera.CreateClippingRangeAttr(clipping)
     transform = camera.MakeMatrixXform()
-    elevation = math.radians(-16 if model_name == "imperial_stardestroyer" else 16)
+    elevation = math.radians(-16 if destroyer else 16)
     for frame in angle_indices:
         azimuth = math.radians(AZIMUTHS[frame - 1])
         direction = Gf.Vec3d(math.sin(azimuth) * math.cos(elevation), math.sin(elevation),
@@ -93,11 +145,32 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices):
     settings = UsdRender.Settings.Define(stage, SETTINGS)
     settings.CreateResolutionAttr(Gf.Vec2i(*SIZE))
     settings.CreateCameraRel().SetTargets([camera.GetPath()])
-    settings.GetPrim().CreateAttribute("karma:global:pathtracedsamples", Sdf.ValueTypeNames.Int).Set(12)
+    settings.GetPrim().CreateAttribute("karma:global:pathtracedsamples", Sdf.ValueTypeNames.Int).Set(16)
+    product = UsdRender.Product.Define(stage, f"{SETTINGS}/product")
+    settings.CreateProductsRel().SetTargets([product.GetPath()])
+    beauty = UsdRender.Var.Define(stage, f"{SETTINGS}/vars/C")
+    beauty.CreateSourceNameAttr("C.*[LO]")
+    beauty.CreateSourceTypeAttr("lpe")
+    beauty.CreateDataTypeAttr("color4f")
+    for name, value_type, value in (
+        ("aov:name", Sdf.ValueTypeNames.String, "C"),
+        ("aov:husk:name", Sdf.ValueTypeNames.String, "C"),
+        ("aov:husk:format", Sdf.ValueTypeNames.Token, "color4f"),
+        ("aov:husk:multiSampled", Sdf.ValueTypeNames.Bool, True),
+    ):
+        beauty.GetPrim().CreateAttribute(f"driver:parameters:{name}", value_type).Set(value)
+    depth = UsdRender.Var.Define(stage, f"{SETTINGS}/vars/depth")
+    depth.CreateSourceNameAttr("Pz")
+    depth.CreateSourceTypeAttr("raw")
+    depth.CreateDataTypeAttr("float")
+    depth.GetPrim().CreateAttribute("driver:parameters:aov:name", Sdf.ValueTypeNames.String).Set("depth")
+    product.CreateOrderedVarsRel().SetTargets([beauty.GetPath(), depth.GetPath()])
     stage.SetStartTimeCode(min(angle_indices))
     stage.SetEndTimeCode(max(angle_indices))
     stage.GetRootLayer().Save()
-    return {"model_prim": str(asset_prim.GetPath()), "bounds_m": list(bounds.GetSize())}
+    return {"model_prim": str(asset_prim.GetPath()), "bounds_m": list(bounds.GetSize()),
+            "dome": texture.Get().resolvedPath, "camera_clip_m": list(clipping),
+            "focal_length_mm": camera.GetFocalLengthAttr().Get()}
 
 
 def render(args):
@@ -109,19 +182,26 @@ def render(args):
     frame_indices = sorted(set(args.view))
     output.mkdir(parents=False, exist_ok=False)
 
+    dome_source = dome_override = None
+    if args.float_dome:
+        dome_source = (root / "sky" / "build-v003" / args.light / "dome.npy").resolve(strict=True)
+        dome_override = output / "dome-float.exr"
+        write_float_dome(dome_source, dome_override)
     stage_path = output / "look.usda"
-    proof = build_stage(stage_path, model_path, args.model, sky_path, frame_indices)
-    proof.update(model=str(model_path), sky=str(sky_path), resolution=SIZE, frames={})
+    proof = build_stage(stage_path, model_path, args.model, sky_path, frame_indices, dome_override)
+    proof.update(model=str(model_path), sky=str(sky_path), resolution=SIZE,
+                 dome_source=str(dome_source) if dome_source else None, frames={})
     for frame in frame_indices:
-        candidate = output / f"candidate-{frame}.png"
+        raw = output / f"frame-{frame}.exr"
         subprocess.run([str(husk), "-R", "BRAY_HdKarma", "-s", SETTINGS, "-j", "4",
                         "--frame", str(frame), "--frame-count", "1",
-                        "-o", str(candidate), str(stage_path)], check=True)
-        measured = check_frame(candidate)
+                        "-o", str(raw), str(stage_path)], check=True)
+        candidate = output / f"candidate-{frame}.png"
+        measured = develop_frame(raw, candidate, proof["camera_clip_m"])
         accepted = output / f"frame-{frame}.png"
         candidate.replace(accepted)
         proof["frames"][str(frame)] = {
-            "file": accepted.name, "azimuth_deg": AZIMUTHS[frame - 1],
+            "file": accepted.name, "raw_file": raw.name, "azimuth_deg": AZIMUTHS[frame - 1],
             "elevation_deg": -16 if args.model == "imperial_stardestroyer" else 16, **measured,
         }
     (output / "provenance.json").write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
@@ -137,6 +217,8 @@ def main():
     run.add_argument("--houdini-bin", type=Path, required=True)
     run.add_argument("--model", choices=MODELS, required=True)
     run.add_argument("--light", choices=("morning", "noon", "sunset"), default="morning")
+    run.add_argument("--float-dome", action="store_true",
+                     help="use a private full-float copy of the selected measured dome")
     run.add_argument("--view", action="append", choices=range(1, 5), type=int, required=True)
     check = modes.add_parser("check")
     check.add_argument("path", type=Path)
