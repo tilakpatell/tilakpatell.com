@@ -123,41 +123,61 @@ export function vertexNormals(pos, idx) {
   return out
 }
 
-// The cuts: the fraction of triangles each keeps and the error it may take
-// (relative to the model's size); the finest is the model as published.
-const CUTS = [
-  { ratio: 1, error: 0 },
-  { ratio: 0.25, error: 0.004 },
-  { ratio: 0.06, error: 0.02 },
-  { ratio: 0.015, error: 0.08 },
-]
+// The cuts: the fraction of the published triangles each keeps. Each is
+// simplified from the one before, its error measured, not bounded: a piece
+// that cannot reach its count by collapsing edges (a scan's thousand loose
+// shards) is clustered instead. From the third cut on a model is drawn far
+// away and flat: one primitive, each material's mean colour per vertex.
+const CUTS = [1, 0.25, 0.06, 0.015, 0.004]
+const FLAT_FROM = 2
+const MIN_TRIS = 24
 
 /** Index buffers of each cut for each group, and each cut's error in metres. */
 function cutsOf(geo, groups) {
   const scale = MeshoptSimplifier.getScale(geo.pos, 3)
-  const out = []
-  for (const [ci, cut] of CUTS.entries()) {
+  const total = groups.reduce((s, g) => s + g.count / 3, 0)
+  const out = [{ parts: groups.map((g) => geo.idx.subarray(g.start, g.start + g.count)), error: 0, tris: total }]
+  for (let ci = 1; ci < CUTS.length; ci++) {
+    const prev = out.at(-1)
+    if (prev.tris <= MIN_TRIS * 2) break
     const parts = []
-    let err = 0
-    for (const g of groups) {
-      const src = geo.idx.subarray(g.start, g.start + g.count)
-      if (ci === 0) {
-        parts.push(src)
+    let err = prev.error
+    for (const src of prev.parts) {
+      const target = Math.max(0, Math.floor((src.length * (CUTS[ci] / CUTS[ci - 1])) / 3) * 3)
+      if (src.length === 0 || target < 3) {
+        parts.push(new Uint32Array(0))
         continue
       }
-      const target = Math.max(3, Math.floor((g.count * cut.ratio) / 3) * 3)
-      const [ix, e] = MeshoptSimplifier.simplify(src, geo.pos, 3, target, cut.error, [])
+      let [ix, e] = MeshoptSimplifier.simplify(src, geo.pos, 3, target, 1, ci >= FLAT_FROM ? ['Prune'] : [])
+      if (ix.length > target * 1.5) [ix, e] = MeshoptSimplifier.simplifySloppy(src, geo.pos, 3, null, target, 1)
       parts.push(ix)
       err = Math.max(err, e * scale)
     }
     const tris = parts.reduce((s, p) => s + p.length / 3, 0)
-    // a cut that saved little is not worth a file
-    if (ci > 0 && tris > 0.7 * (out.at(-1)?.tris ?? Infinity)) continue
+    if (tris > 0.7 * prev.tris || tris < MIN_TRIS) break
     out.push({ parts, error: err, tris })
   }
   return out
 }
 
+// ---- a material's mean colour, for the flat far cuts ----
+
+const means = new Map()
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+async function meanColour(m) {
+  const f = m.textures?.color?.file
+  const factor = m.baseColorFactor ?? [1, 1, 1, 1]
+  if (!f || !existsSync(f)) return factor.slice(0, 3)
+  if (!means.has(f)) {
+    means.set(f, sharp(f, { limitInputPixels: false }).resize(64, 64, { fit: 'fill' }).removeAlpha().raw().toBuffer().then((px) => {
+      const acc = [0, 0, 0]
+      for (let i = 0; i < px.length; i += 3) for (let k = 0; k < 3; k++) acc[k] += toLinear(px[i + k] / 255)
+      return acc.map((v) => v / (px.length / 3))
+    }).catch(() => [0.5, 0.45, 0.4]))
+  }
+  const mc = await means.get(f)
+  return mc.map((v, k) => v * factor[k])
+}
 // ---- textures ----
 
 const texJobs = new Map() // file|role|cap -> { hash, file, role, cap }
@@ -313,6 +333,21 @@ async function writeCut(file, geo, parts, materials, cap, { color, tone } = {}) 
   writeFileSync(file, JSON.stringify(json))
 }
 
+// a far cut: every group in one primitive, each group's mean colour per vertex, one plain material
+const FAR = { name: 'far', kind: 'far', baseColorFactor: [1, 1, 1, 1], roughnessFactor: 0.92, metallicFactor: 0 }
+async function writeFlat(file, geo, parts, materials, groupMaterial) {
+  const n = geo.pos.length / 3
+  const color = new Float32Array(n * 3).fill(0.4)
+  for (const [gi, p] of parts.entries()) {
+    const mc = await meanColour(materials[groupMaterial[gi]])
+    for (const v of p) color.set(mc, v * 3)
+  }
+  const all = new Uint32Array(parts.reduce((s, p) => s + p.length, 0))
+  let o = 0
+  for (const p of parts) { all.set(p, o); o += p.length }
+  await writeCut(file, { ...geo, groupMaterial: [0] }, [all], [FAR], 0, { color })
+}
+
 function groupMaterials(meta) {
   return meta.groups.map((g) => g.material)
 }
@@ -339,7 +374,10 @@ async function buildModel(key, row) {
   const cuts = cutsOf(welded, groups)
   const dir = join(OUT, 'm', safe(key))
   const cap = capOf(key, row)
-  for (const [i, c] of cuts.entries()) await writeCut(join(dir, `lod${i}.gltf`), welded, c.parts, g.meta.materials, cap, { tone: g.meta.tone })
+  for (const [i, c] of cuts.entries()) {
+    if (i >= FLAT_FROM) await writeFlat(join(dir, `lod${i}.gltf`), welded, c.parts, g.meta.materials, welded.groupMaterial)
+    else await writeCut(join(dir, `lod${i}.gltf`), welded, c.parts, g.meta.materials, cap, { tone: g.meta.tone })
+  }
   const [lo, hi] = bounds(welded.pos)
   return {
     dir: `m/${safe(key)}`,
@@ -431,11 +469,13 @@ async function buildBatches(models) {
     for (const a of all) { idx.set(a, o); o += a.length }
     geo.idx = idx
     geo.groupMaterial = sigs.map((_, i) => i)
-    const color = cat(C)
     const cuts = cutsOf(geo, groups)
     const key = `batch/houses/${k}`
     const dir = join(OUT, 'm', safe(key))
-    for (const [i, c] of cuts.entries()) await writeCut(join(dir, `lod${i}.gltf`), geo, c.parts, materials, 4096, { color })
+    for (const [i, c] of cuts.entries()) {
+      if (i >= FLAT_FROM) await writeFlat(join(dir, `lod${i}.gltf`), geo, c.parts, materials, geo.groupMaterial)
+      else await writeCut(join(dir, `lod${i}.gltf`), geo, c.parts, materials, 4096)
+    }
     const [lo, hi] = bounds(geo.pos)
     out[key] = {
       batch: true,

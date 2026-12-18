@@ -59,6 +59,7 @@ export function defaultMaterial(src) {
   m.side = src.side
   m.transparent = false
   m.alphaTest = src.alphaTest
+  m.vertexColors = src.vertexColors
   m.name = src.name
   return m
 }
@@ -340,6 +341,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
     // write the lists into the instanced meshes, relative to the origin and dropped onto the curved land
     const seen = new Set()
     let draws = 0, triangles = 0
+    const byModel = new Map()
     for (const l of lists.values()) {
       const n = l.items.length / 6
       const cut = ensureCapacity(l.model, l.model.cuts.indexOf(l.cut), n)
@@ -360,7 +362,9 @@ export function createModels({ scene, renderer, base, quality = 'high', material
         m.count = n
         m.visible = n > 0
         draws++
-        triangles += ((m.geometry.index?.count ?? 0) / 3) * n
+        const t = ((m.geometry.index?.count ?? 0) / 3) * n
+        triangles += t
+        byModel.set(l.model.key, (byModel.get(l.model.key) ?? 0) + t)
       }
       seen.add(cut)
     }
@@ -368,7 +372,7 @@ export function createModels({ scene, renderer, base, quality = 'high', material
       mesh.count = 0
       mesh.visible = false
     }
-    lastStats = { instances, draws, triangles, cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
+    lastStats = { instances, draws, triangles, top: [...byModel].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, t]) => [k, Math.round(t / 1e3) + 'k']), cells: [...cells.values()].filter((c) => c.state === 'ready').length, loadingCells: [...cells.values()].filter((c) => c.state === 'loading').length }
   }
 
   // the walker's shapes within `r` of x, z, in the stage frame (collide.js pushOut takes them)
