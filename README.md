@@ -1,7 +1,9 @@
 # Tatooine Globe Preview
 
-Download `globe.html` and open it in your browser. The globe works offline with its embedded texture. Drag to rotate, or use the arrow keys. Scroll, pinch, or use the zoom buttons. Choose a location from **Explore a place** or select a marker on the globe. **Overview** returns to the starting view.
+Download `globe.html` and open the saved file in your browser. It works offline with its maps embedded. Drag to rotate the globe and use the zoom controls. Select a named place or region and choose Local map to inspect detail. Use Fit region to reset the local view and Back to globe to return. Zoom out in Jundland to see samples beyond the proposed outline. The proposed outposts remain named selections outside the regional list.
 
-The separate `tatooine.jpg` is the 4096 × 2048 equirectangular texture used by the globe. North is up, east is right, longitude 0° is centered, and the ±180° edges meet at the antimeridian.
+This snapshot combines v4 and early v5 geography. Measured terrain samples, design estimates and proposed sites are shown separately. Open sample edges leave the full extent unresolved. Fine and coarse readings can overlap at transitions.
 
-Texture by the Tatooine project, derived from the full six-face v002 terrain atlas. Rock, sand, salt and gravel coverage drives the physical-mask palette, with registered elevation relief. The texture retains source coverage discontinuities and uses no external imagery. The globe overlays approximate authored locations for exploration. This is a visual preview without collision, navigation or flight data.
+`tatooine.jpg` is the separate 4096 × 2048 globe texture from the Tatooine project’s full v002 terrain atlas. Colors derive from rock, sand, salt and gravel coverage with elevation relief. North is up, east is right and longitude 0° is centered, with the seam at ±180°.
+
+Visual reference only. Gameplay, navigation, collision and active placements are outside this preview.
