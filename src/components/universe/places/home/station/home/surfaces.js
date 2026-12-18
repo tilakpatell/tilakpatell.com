@@ -23,7 +23,12 @@ export function surfaces(ctx) {
   const { L, T } = ctx,
     rs = L.roomSet;
   const M = (ctx.M = {
-    hangar: rs('hCream', 'hSlate', 0xbdb5a4, { wallTile: 4, floorTile: 4 }),
+    // (the bay in the kit's hangar finishes, as a hangar is: a steel deck of plates with tread, hatches and wear, and
+    // structural wall panels in his cream; the lobby's polished slate and panelled cream, laid over a 72 by 104 m
+    // room, read as a mirror of every lamp and a grid of tiles)
+    // (its deck worn steel, rough as one walked and flown over is: the kit's plates are painted at 0.26 to 0.42, a
+    // polished deck the mirror all but owns; 1.8 times that, 0.47 to 0.76, keeps their scuffs and spread)
+    hangar: rs('wall', 'deck', 0xbdb5a4, { wallTile: 4, floorTile: 4, wall: { color: 0xd6cfbf }, floor: { roughness: 1.8 } }),
     lobby: rs('hPlaster', 'hTravertine', 0xffffff, { wallTile: 4, floorTile: 3, ceil: 'hCoffer' }),
     atrium: rs('hPlaster', 'hTravertine', 0xffffff, { wallTile: 4, floorTile: 3, ceil: 'hCoffer' }),
     cantina: rs('hGlaze', 'hParquet', 0x4a3a2c, { wallTile: 2.4, floorTile: 2.4 }),

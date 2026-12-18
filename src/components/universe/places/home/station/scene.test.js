@@ -69,6 +69,21 @@ describe('the floor’s mirror in the dock', () => {
   });
 });
 
+describe('what a station’s scene keeps moving of its own', () => {
+  it('is made once the station is built, from its ctx, and stepped with who walks', async () => {
+    const f = fake();
+    const steps = [];
+    const own = vi.fn(({ ctx }) => ({ update: (dt, me) => steps.push([dt, me, ctx]) }));
+    const { scene } = sceneOf({ stage: host(), staging: f.staging, own });
+    scene.update(0.016, { x: 1 });
+    expect(steps).toEqual([]);
+    await scene.ready;
+    expect(own).toHaveBeenCalledTimes(1);
+    scene.update(0.02, { x: 2 });
+    expect(steps).toEqual([[0.02, { x: 2 }, f.made[0].ctx]]);
+  });
+});
+
 describe('a station that fails to build', () => {
   it('says so, is taken out of the dock, and its scene is still ready', async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {});

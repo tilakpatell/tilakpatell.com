@@ -1,0 +1,10 @@
+# The maps’ fight shakes move onto the feel table
+
+**The maps’ fight shakes move onto the feel table** (2026-12-17, `claude/combat-ui-felt`, stacked on `claude/combat-ui-feel`). The combat UI’s design, §5 and §8 (`docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md` (owed by #3315)): every shake a fight sets by hand on the two maps is now one call with a kind and a weight, and a controller in use rumbles.
+
+- **The sites.** 25 lines in `src/components/universe/scene.js` and 10 in `src/components/galaxy/scene.js`, each `state.shake = Math.max(state.shake, felt('<kind>', <weight>))`, with one import and one helper (`createFelt`, `src/lib/feel/felt.js`, tested) beside each map’s feel. The 18 shakes that are a world’s and not a fight’s (a gate, a scrape, a jump, a dock, a landing) are as they were.
+- **The same strength.** Each site’s kind and weight give its shake of before within 0.05 (`felt.test.js` holds every site, and reads both scenes for their calls). Two kinds were added for that, `crash` (a rock, a body, a ram) and `glance` (a glance off one, a bump), and three lines retuned (`hullStruck`’s and `hitOnYou`’s shake from nought, `blastNear`’s to 1 at full, `kill`’s pause from 60).
+- **The pauses.** `HITSTOP` (`src/components/universe/flightRig.js`) reads the table: a kill 60 ms, a crash 90, as before, and each map still holds its pause where it did.
+- **What is new for a player.** A pad in use (`lib/padInUse.js`) rumbles at each site, read only as an event plays (`padsInUse`, `src/lib/feel/rumble.js`); a mate’s kill shakes and does not rumble. Its strength is read from one place, `src/lib/feel/settings.js` (1 until the settings page sets it). A real pad’s rumble is owed to the owner’s desk.
+- **Reduced motion.** Every one of the 35 sites was guarded today; the guard on the line itself is now `felt`’s, so a visitor with motion reduced still has no shake and now feels the rumble. The 10 sites inside a guarded block (more than the shake under it) stay inside it, so they give no rumble with motion reduced.
+- **Measured.** `src/lib/feel/` 42 tests; the two maps’ folders, 1,090 files and 11,612 tests, green.

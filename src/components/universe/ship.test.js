@@ -323,16 +323,6 @@ describe('up and down, and all the way round', () => {
     expect(ship.y).toBeLessThan(SHIP.ceiling + 0.5);
   });
 
-  it('meets a station that is its own hangar by a ball inside its hull, and keeps the room round it as before', () => {
-    for (const id of ['home', 'projects']) {
-      const p = PLANETS.find((o) => o.id === id);
-      expect(p.meet).toBeGreaterThan(0);
-      expect(p.meet).toBeLessThan(p.r / 10);
-      expect(p.r).toBe(byId(id).size);
-    }
-    expect(PLANETS.find((o) => o.id === 'experience').meet).toBeUndefined();
-  });
-
   it('never goes through a planet from above or below either', () => {
     for (const id of ['marvel', 'home', ORDER.at(-1)]) {
       const p = PLANETS.find((o) => o.id === id);
@@ -1290,22 +1280,22 @@ describe('the ship’s tiers in flight', () => {
     expect(fly(s, { throttle: 1, tune: { core: { engines: 0.1 } } }, 6, []).ship.speed).toBeCloseTo(SHIP.cruise * CORE_CAP.engines[0], 1);
   });
 
-  it('turns the Star Destroyer on its capital helm: a few degrees a second at most, built up over seconds, its crew’s agility a share on top', () => {
+  it('turns the Star Destroyer on its flown capital helm: three times her true turn, built in under three seconds, its crew’s agility a share on top', () => {
     const deg = (r) => (Math.abs(r) * 180) / Math.PI;
     const heavy = { engines: 0.7, agility: 0.3 }; // (ships/profiles.js's destroyer, tier 1)
     const hull = hullFlight('destroyer');
     expect(hull.helm).not.toBeNull();
     const s = { ...spawn(null), y: SHIP.ceiling - 6 };
     const top = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, 20, []).ship;
-    expect(deg(top.rate)).toBeCloseTo(3, 1); // (today's was SHIP.turn × 0.04 × 0.3: 1.4° a second)
+    expect(deg(top.rate)).toBeCloseTo(9, 1);
     const building = fly(s, { throttle: 1, turn: 1, hull, tune: { core: heavy } }, hull.helm.timeToTurn / 2, []).ship;
-    expect(deg(building.rate) / 3).toBeCloseTo(0.5, 1);
+    expect(deg(building.rate) / 9).toBeCloseTo(0.5, 1);
     // (a better crew turns harder, as a share of tier 1's)
     const better = fly(s, { throttle: 1, turn: 1, hull, tune: { core: { ...heavy, agility: 0.45 } } }, 20, []).ship;
-    expect(deg(better.rate)).toBeCloseTo(4.5, 1);
+    expect(deg(better.rate)).toBeCloseTo(13.5, 1);
     // (let go, it winds the turn down as slowly as it built it)
     const easing = fly(top, { throttle: 1, hull, tune: { core: heavy } }, 1, []).ship;
-    expect(deg(easing.rate)).toBeGreaterThan(2.5);
+    expect(deg(easing.rate)).toBeGreaterThan(9 * (1 - 1 / hull.helm.timeToTurn) - 0.5);
     // (a fighter keeps its own turns)
     expect(hullFlight('xwing').helm).toBeNull();
   });

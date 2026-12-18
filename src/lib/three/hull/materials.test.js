@@ -114,4 +114,38 @@ describe('the hull’s materials', () => {
     expect(Object.keys(g.attributes).sort()).toEqual(['color', 'normal', 'position', 'uv']);
     expect(g.boundingSphere.radius).toBeGreaterThan(0);
   });
+
+  it('keeps a pane’s room as it was without cells, and draws a band’s cells as panes with them', async () => {
+    const { createHash } = await import('node:crypto');
+    // (the room's fragment as main had it on 2026-12-17, before the cells: the gate's, wrecks' and mines' rooms)
+    expect(createHash('sha256').update(ROOM_FRAG).digest('hex')).toBe('ff00e43231b915aa45a8db528430fea2723f04d863d1b192b9214db42c85de00');
+    const plain = { vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <color_pars_fragment>\n#include <color_fragment>' };
+    new RoomMaterial().onBeforeCompile(plain);
+    expect(plain.fragmentShader).not.toContain('ROOM_CELLS');
+    const rows = new RoomMaterial({ cells: { pane: [2.6, 1.5], cell: [3.5, 3.5], lit: 0.62 } });
+    const shader = { vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <color_pars_fragment>\n#include <color_fragment>' };
+    rows.clone().onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('ROOM_CELLS');
+    expect(rows.clone().customProgramCacheKey()).toBe('hull-room-cells');
+    expect(new RoomMaterial().customProgramCacheKey()).toBe('hull-room');
+  });
+
+  it('keeps every other hull’s shader as it was, and reads a station’s maps coarser far off and its weathering by its length, when asked', async () => {
+    const { createHash } = await import('node:crypto');
+    const compiled = (m) => {
+      const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+      m.onBeforeCompile(shader);
+      return shader;
+    };
+    const hash = (s) => createHash('sha256').update(`${s.vertexShader}\n//--\n${s.fragmentShader}`).digest('hex');
+    // (main's, 2026-12-17: the gate's, the wrecks', the mines' and the lattice's hulls)
+    expect(hash(compiled(new HullMaterial()))).toBe('94c0b66fc0427100b5692b3e4b4ccc85ac53ee35e8ba64e9b6fcbfcb81de0dc7');
+    expect(hash(compiled(new HullMaterial({ fine: 6 })))).toBe('703641a3abd7ef2aa3879796b850e366d87af4f56e7b927b7acec37184bc916e');
+    expect(new HullMaterial().customProgramCacheKey()).toBe('hull-grime');
+    const station = new HullMaterial({ fine: 6, macro: 13.7, place: 1 / 1860 }).clone();
+    const s = compiled(station);
+    expect(s.fragmentShader).toContain('macroUv');
+    expect(s.vertexShader).toContain(`vHullAt = position * ${(1 / 1860).toExponential(6)};`);
+    expect(station.customProgramCacheKey()).toBe(`hull-grime-fine-6-macro-13.7-at-${(1 / 1860).toExponential(6)}`);
+  });
 });

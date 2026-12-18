@@ -180,7 +180,7 @@ it('slots change size smoothly with their steps, from the larger share to the sm
   }
 });
 
-it('marches fewer steps near at the pace’s softer steps, and breathes on the clock it is given', () => {
+it('keeps a slotted cloud’s steps at the pace’s softer steps, and breathes on the clock it is given', () => {
   const { n } = made('high');
   n.add({ ...VEIL, at: [0, 0, -1500] });
   n.update(cam([0, 0, 0], [0, 0, -1]), 12.5);
@@ -188,7 +188,55 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
   expect(clouds(n).material.uniforms.uTime.value).toBe(12.5);
   n.setLevel(4);
   n.update(cam([0, 0, 0], [0, 0, -1]));
-  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
+  expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
+});
+
+it('sheds the pace’s step from a slotted cloud’s pixels, at the cost of the steps it used to shed, in the slot it has', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    const row = nebulaBudget(tier);
+    const { n } = made(tier);
+    n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
+    const camera = cam([0, 0, 0], [0, 0, -1]);
+    const r = { getRenderTarget: () => ({ width: 1280, height: 720, depthTexture: { isDepthTexture: true } }), getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, getClearAlpha: () => 1, getClearColor: (c) => c, setClearColor() {}, clear() {}, render() {}, autoClear: false, xr: { enabled: false }, shadowMap: { autoUpdate: true }, info: { autoReset: true } };
+    const at = (step) => {
+      n.setLevel(step);
+      n.update(camera);
+      clouds(n).onBeforeRender(r, null, camera);
+      const u = clouds(n).material.uniforms;
+      return { steps: attr(n, 'aSteps', 0)[0], w: u.uMarch0.value.image.width, h: u.uMarch0.value.image.height, used: u.uMarchUsed0.value.clone() };
+    };
+    const whole = at(0);
+    expect(whole.used.toArray()).toEqual([whole.w, whole.h]);
+    for (const step of [1, 2, 3, 4, 3, 0]) {
+      const now = at(step);
+      // (the same steps and the same slot: nothing that slices the gas anew)
+      expect(now.steps).toBe(row.nearSteps);
+      expect([now.w, now.h]).toEqual([whole.w, whole.h]);
+      // (its pixels × its steps what the step's fewer steps cost, to the rounding of a pixel)
+      const work = (now.used.x * now.used.y * row.nearSteps) / (whole.w * whole.h * nebulaAtStep(row, step).nearSteps);
+      expect(Math.abs(work - 1)).toBeLessThan(0.03);
+    }
+    n.dispose();
+  }
+});
+
+it('marches a slot in a corner of the target it has when the pace’s sharpness takes the frame down, never one made again', () => {
+  const { n } = made('high');
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
+  const camera = cam([0, 0, 0], [0, 0, -1]);
+  const base = { getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, getClearAlpha: () => 1, getClearColor: (c) => c, setClearColor() {}, clear() {}, render() {}, autoClear: false, xr: { enabled: false }, shadowMap: { autoUpdate: true }, info: { autoReset: true } };
+  const seen = [];
+  for (const k of [1, 0.85, 0.72, 0.85, 1]) {
+    n.update(camera);
+    const frame = { width: Math.round(1280 * k), height: Math.round(720 * k), depthTexture: { isDepthTexture: true } };
+    clouds(n).onBeforeRender({ ...base, getRenderTarget: () => frame }, null, camera);
+    const u = clouds(n).material.uniforms;
+    seen.push({ texture: u.uMarch0.value, w: u.uMarch0.value.image.width, used: u.uMarchUsed0.value.x, want: Math.round(frame.width * slotShare(nebulaBudget('high'), nebulaBudget('high').nearSteps)) });
+  }
+  expect(new Set(seen.map((s) => s.texture)).size).toBe(1);
+  expect(new Set(seen.map((s) => s.w)).size).toBe(1);
+  for (const s of seen) expect(s.used).toBe(s.want);
+  n.dispose();
 });
 
 it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the current quality step', form => {
@@ -208,8 +256,9 @@ it.each(['cloud', 'shell', 'nursery'])('paces the %s volume by distance and the 
     expect(samples(15)).toBe(row.farSteps);
     n.setLevel(4);
     const reduced = nebulaAtStep(row, 4);
-    expect(samples(1)).toBe(reduced.nearSteps);
-    expect(samples(4)).toBe(reduced.nearSteps);
+    // (a slotted cloud keeps its steps whatever the step: the step comes off its slot's pixels, rules.js's slotFit)
+    expect(samples(1)).toBe(row.nearSteps);
+    expect(samples(4)).toBe(row.nearSteps);
     expect(samples(15)).toBe(reduced.farSteps);
     expect(clouds(n).material.fragmentShader).not.toContain('steps = max(steps,');
     n.dispose();

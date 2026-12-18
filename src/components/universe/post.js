@@ -104,6 +104,19 @@
 // scene is drawn at the canvas's own pixels (lib/three/finish's edgesAt).
 // maxSamples caps it (the visitor's video settings), and glowing(on) takes
 // the bloom off and back.
+//
+// And a temporal resolve, the universe map's (createPost's `temporal`, off by
+// default, so the galaxy's, the Curve's and Cybertron's picture is as it
+// was): lib/three/temporalResolve.js, the scene drawn a sub-pixel apart each
+// frame and averaged over the frames by its depth and the camera (and, inside
+// the flown ship's bounds, that ship's own frame: follow()), so a hull's lips
+// and trench lines thinner than a pixel hold still as the camera turns. After
+// the scene, its occlusion, the shafts and the black hole's trace; before the
+// cockpit (drawn over it unjittered), the bloom and the grade (and the hit's
+// red wash, which is the grade's). At every level with the visitor's
+// anti-aliasing on (lib/three/finish's temporalOn), its history read more
+// cheaply on Mid, Low and a small screen (temporalCheap); its history goes on
+// a resize, a cut, a cap of 0 and another scene drawn in the first's place.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -116,7 +129,8 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
 import { setSpatialScale } from '../../lib/three/mipBias';
-import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
+import { RCAS_STOPS, drawnRatio, edgesAt, rcasStops, samplesAt, temporalCheap, temporalOn, upscaling } from '../../lib/three/finish';
+import { createTemporalResolve, jittered } from '../../lib/three/temporalResolve';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { budget } from '../../lib/device';
 import { precompile } from '../../lib/three/renderer';
@@ -519,7 +533,6 @@ const FINAL = {
       q.x *= uAspect;
       c *= 1.0 - min(uVignette + uRush * ${(RUSH.vignette / RUSH.full).toFixed(3)}, ${RUSH.darkest.toFixed(3)}) * smoothstep(0.35 - uRush * ${(RUSH.close / RUSH.full).toFixed(3)}, 1.1, length(q) * 1.25);
       // a hit: the edges flash red
-      c = mix(c, vec3(1.0, 0.12, 0.08), uHit * 0.4 * smoothstep(0.45, 1.15, length(q) * 1.3));
       // the dither: under a step of the 8 bits it's written at, so a dark
       // gradient's steps don't show as bands
       c += (noise(vec2(17.0, 31.0)) - 0.5) / 255.0;
@@ -583,7 +596,7 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false, temporal = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -630,6 +643,22 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const holePass = hole ? new HoleTracePass() : null;
   if (holePass) composer.addPass(holePass);
   let viewing = false; // (another scene drawn in the first's place: no hole in it)
+  // the temporal resolve (lib/three/temporalResolve.js), for a scene that asks: the scene's pass jittered by it
+  const resolve = temporal ? createTemporalResolve({ cheap: temporalCheap({ tier: budget().tier, small }) }) : null;
+  if (resolve) {
+    resolve.camera = camera;
+    jittered(main, resolve);
+    composer.addPass(resolve);
+  }
+  // (on as lib/three/finish's temporalOn has it, and not while another scene is drawn in the first's place)
+  let temporalHeld = false; // (held off by a check, for its before: holdTemporal())
+  const syncTemporal = () => {
+    if (!resolve) return;
+    const want = !viewing && !temporalHeld && temporalOn({ cap: samplesCap });
+    if (want && !resolve.enabled) resolve.reset();
+    resolve.enabled = want;
+  };
+  syncTemporal();
   // whatever's drawn over the scene (the cockpit), with a fresh depth
   const over = new OverPass(scene, camera, cover);
   over.enabled = false;
@@ -819,7 +848,24 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       main.scene = s ?? scene;
       main.camera = cam ?? camera;
       viewing = Boolean(s);
+      if (resolve) resolve.camera = main.camera;
       syncOcclusion();
+      syncTemporal();
+    },
+    // the object the camera follows (the flown ship), or null: inside its bounds the temporal resolve reprojects
+    // in its own frame. The same object again is no change; remeasure: its bounds again (a finer cut mounted)
+    follow(object, { remeasure = false } = {}) {
+      resolve?.follow(object);
+      if (remeasure) resolve?.remeasure();
+    },
+    // the temporal resolve's history dropped (a cut: the camera put somewhere new)
+    resetHistory() {
+      resolve?.reset();
+    },
+    // (for a check: the temporal resolve held off, so the same build measures its before; false lets it be)
+    holdTemporal(off) {
+      temporalHeld = Boolean(off);
+      syncTemporal();
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {
@@ -924,9 +970,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       u.uHazeW.value = Math.max(1e-4, width);
       u.uTime.value = t % 1000;
     },
-    // a laser hit's red flash, 0…1
+    // a hit, 0…1: the fringe it adds is the scene's (aberrationFor); it no longer reddens the picture (the owner, 2026-12-17)
     hit(k) {
       grade.uniforms.uHit.value = k;
+    },
+    // the vignette drawn in by k over the chain's own 0.3 (uVignette's value above): the fight's critical state's,
+    // lib/feel/film.js
+    vignette(k) {
+      grade.uniforms.uVignette.value = 0.3 + k;
     },
     // film grain, 0 for none (lib/three/noise's grainFor)
     grain(k) {
@@ -1050,6 +1101,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       if (cap === samplesCap) return;
       samplesCap = cap;
       at.ratio = 0;
+      syncTemporal();
     },
     // the finish's shaders made before the first frame, as the composer's
     // are (lib/three/renderer's precompilePasses makes them for the canvas):
@@ -1065,11 +1117,12 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
       if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
       if (shaftsPass) stage.add(new THREE.Mesh(quad, shaftsPass.material)); // (and the shafts' march, off till a star's on the frame)
+      if (resolve) stage.add(new THREE.Mesh(quad, resolve.material)); // (and the temporal resolve)
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)
     get finish() {
-      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap, smaa: Boolean(smaaPass?.enabled) };
+      return { up: Boolean(grade.up), samples: composer.renderTarget1.samples, cap: samplesCap, smaa: Boolean(smaaPass?.enabled), ...(resolve ? { temporal: resolve.enabled } : null) };
     },
     dispose() {
       composer.dispose();
@@ -1078,6 +1131,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       shaftsPass?.dispose();
       occlusion?.dispose();
       smaaPass?.dispose();
+      resolve?.dispose();
       bloom.dispose();
       grade.material.dispose();
       grade.easu?.dispose();
