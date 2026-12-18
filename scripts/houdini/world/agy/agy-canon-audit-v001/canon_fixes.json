@@ -1,0 +1,335 @@
+{
+  "schema": "tatooine.canon-fixes.v1",
+  "audit_date": "2026-12-18",
+  "mandate": "Owner 18 Dec 18:45:35 UTC: Make sure everything is accurate to the actual source.",
+  "source_hierarchy": [
+    "films_as_seen (ANH, TPM, AOTC, ROTJ)",
+    "live_action_series",
+    "starwars_databank_and_official_books",
+    "legends",
+    "real_filming_locations",
+    "project_ours"
+  ],
+  "scale_tolerance_pct": 5.0,
+  "studio_plates_audit": [
+    {
+      "id": "ben_kenobi_home",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\kenobi_hermitage_studio_model_1797619495678.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "current_defects": [
+        "Single stepped/ribbed wedding-cake dome instead of twin parallel smooth barrel vaults (Amghar Mosque, Ajim Djerba).",
+        "Industrial exterior iron pipework, gauges, and vents bolted onto adobe walls.",
+        "Heavy riveted steel blast door instead of plain rectangular recessed dark-wood plank door (1.0x1.9 m).",
+        "Sharp flat square diorama slab base."
+      ],
+      "target_dimensions_m": {
+        "roof_footprint": [13.0, 8.0],
+        "front_width": 7.7,
+        "parapet_height": 2.8,
+        "twin_vault_crown_height": 3.7,
+        "lower_wing": [5.0, 2.3, 6.0],
+        "rounded_buttress": [1.5, 1.9, 2.5],
+        "door": [1.0, 1.9],
+        "fit_mode": "span",
+        "fit_m": 13.0
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic museum-grade ILM architectural miniature of Ben Kenobi's desert house from Star Wars: A New Hope (1977), exact replica of the real Amghar Mosque near Ajim, Djerba, Tunisia, 3/4 front hero view on seamless light neutral grey studio backdrop with soft diffused daylight. Rectangular battered rubble-stone main block (7.7 m wide, 2.8 m wall height) with softly rounded corners, topped strictly by TWO parallel low smooth plastered barrel vaults (twin rounded humps rising to 3.7 m over a flat parapet, NO stepped dome, NO ribbed tiers). Attached lower flat-roofed rectangular wing (5x2.3x6 m) on the left/west side and one thick rounded battered corner buttress (1.5x1.9x2.5 m). Deeply recessed plain rectangular dark weathered plank wooden doorway (1.0x1.9 m, NO steel blast door, NO metal bulkhead) and two tiny narrow pointed-slit high window openings. Weathered flaky off-white limewash plaster over rubble masonry with dusty grey-brown splash staining along the lower 1 m. Zero exterior industrial pipes, zero gauges, zero sci-fi antennas, zero copper tubing, zero square base plinth. Ultra-sharp PBR micro-texture, natural plaster cracks and chipped edges, centered with generous studio margins.",
+      "optional_1997_se_variant_note": "If owner chooses 1997 Special Edition cliffside hut instead of 1977 Amghar Mosque: single SMOOTH un-ribbed hemispherical limewashed dome over low battered stone walls with one small smooth cylindrical side dome annex, recessed plain dark arch vestibule, perched on rocky bluff—still zero wedding-cake steps and zero heavy exterior pipes."
+    },
+    {
+      "id": "escape_pod",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\escape_pod_studio_3_4_front_v2_1797619507836.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "current_defects": [
+        "Wide bright orange belly stripe not on the 1977 Tantive IV Class-6 escape pod.",
+        "Aft end renders as a ribbed turbine gear ring instead of beveled aft hull with 8 flared rectangular flaps framing 4 circular thruster bells.",
+        "launch_meshy_7.py fits height=3.4 m instead of canon 4.0 m length x 2.6 m aft diameter (-15% along long axis)."
+      ],
+      "target_dimensions_m": {
+        "length": 4.0,
+        "aft_diameter": 2.6,
+        "interior_standing_height_min": 2.0,
+        "fit_mode": "length",
+        "fit_m": 4.0
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic 1977 ILM studio filming miniature of the Tantive IV Class-6 escape pod from Star Wars: A New Hope, exact 3/4 front-side view lying horizontally on a seamless light neutral grey studio sweep, soft diffused key light. Compact blunt truncated conical survival capsule (4.0 m long, 2.6 m aft diameter, smooth slightly stepped bucket-cone silhouette inspired by ILM's stacked paint-bucket prop). Flat circular forward docking bulkhead cap with subtle concentric hatch seam, ONE recessed circular beveled dark glass porthole window near the forward upper bevel, crisp industrial panel lines and subtle recessed greeble bands running aft. Aft tail section features a clean beveled heatshield rim with 8 slightly flared flat rectangular maneuvering/airbrake flaps encircling 4 distinct circular metallic thruster nozzle bells recessed into the rear face (NO ribbed turbine gear drum). Paint scheme strictly weathered utilitarian off-white and light battleship grey with subtle muted dark-grey/taupe identification panels, fine sand-blast pitting, brownish-rust grime, and heavy charcoal-black atmospheric re-entry soot streaks fanning aft from the nose—ZERO bright orange stripe, zero red stripe, zero neon decals. Ultra-crisp studio photography."
+    },
+    {
+      "id": "t16_skyhopper",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\t16_skyhopper_miniature_3quarter_1797619497683.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "current_defects": [
+        "Sloped X-Wing/fighter-jet canopy with red stripe instead of Colin Cantwell narrow triangular/pyramidal cockpit with recessed dark slit viewport and central vertical dividing strut.",
+        "Twin nose laser cannons instead of single forward ventral pneumatic cannon.",
+        "Broad rectangular Lambda-like dorsal fin & chunky wide lower wings instead of slender 120-degree inverted-Y tri-wings.",
+        "Oversized wide ski-like landing gear skids below the fuselage.",
+        "planet/sizes.json:235 misread Databank 10.4 m HEIGHT as LENGTH; launch_meshy_7.py fit span=10.4 instead of height=10.4 m."
+      ],
+      "target_dimensions_m": {
+        "height": 10.4,
+        "length": 5.2,
+        "fit_mode": "height",
+        "fit_m": 10.4
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic 1977 ILM Colin Cantwell studio miniature of the Incom T-16 Skyhopper from Star Wars: A New Hope, exact 3/4 front-side airborne/neutral pose on a seamless light neutral grey studio backdrop with soft even lighting. Tall slender inverted-Y tri-wing silhouette (10.4 m tall, 5.2 m fuselage length—dramatically taller than long!). Narrow elongated sharply faceted triangular-prism central fuselage tapering to a crisp angular nose cone. Distinctive pyramidal cockpit housing near the front with very small recessed flat dark tinted slit viewport windows bisected straight down the center by the knife-edge dorsal spine (NO wide sloped fighter-jet glass bubble canopy, NO X-Wing windscreen). Three VERY long, slender, sharply tapered trapezoidal airfoil wings arranged at exact 120-degree symmetry: one towering tall thin vertical dorsal fin soaring upward, two long slender downward-angled lower wings. Single slender forward-pointing ventral pneumatic cannon barrel mounted centrally beneath the nose (NO twin side laser cannons). Compact circular dual ion engine vents at rear tail. Small tucked minimal landing pads (NO giant chunky ski skids). Sun-faded matte off-white and light cool-grey weathered hull panels with delicate muted dusty-ochre/slate-grey technical markings (NO bright red racing stripe), fine Tatooine dust grime, subtle panel chipping. Museum studio model photography."
+    },
+    {
+      "id": "carkoon_rib_beak",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\sarlacc_mouth_centerpiece_studio_1797619494689.jpg",
+      "score": "CANON PASS",
+      "severity": "P3_OPTIONAL_POLISH",
+      "current_defects": [
+        "Canon pass on geometry, teeth tiers, nested crater, and 1997 SE central beak.",
+        "Minor polish: outer sand base has a sharp cookie-cutter circular edge (sink seamlessly into DEM pit) and tentacles could extend further (3-5 m) up the funnel slope with more asymmetric organic tooth irregularity."
+      ],
+      "target_dimensions_m": {
+        "pit_rim_diameter": 22.0,
+        "pit_depth": 6.0,
+        "mouth_diameter": 3.0,
+        "tentacle_length_range": [3.0, 5.0],
+        "fit_mode": "span",
+        "fit_m": 22.0
+      },
+      "replacement_nano_banana_2_prompt": "Optional polish only (current plate already CANON PASS): Photorealistic film-grade miniature of the Sarlacc inside the Great Pit of Carkoon from Return of the Jedi (1997 Special Edition), high 3/4 overhead view on neutral grey backdrop. Deep wind-rippled desert sand funnel sloping gently down at 32 degrees with feathered natural sandy perimeter (NO thick sharp cookie-cutter cake disc rim). At the center bottom, a tight 3.0 m fleshy dull-purplish-pink puckered maw coated in wet slime and stuck sand, lined with irregular concentric asymmetric tiers of hundreds of sharp inward-curving pale yellow-white spear teeth. Rising from the dark throat is the articulated dark-horn hooked beaked tongue lined with inner serrations. 8 thick tapering leathery ridged tan-brown tentacles (3-5 m long, banded darker brown) sprawl organically outward and upward across the lower sand funnel slope, plus finer fleshy feelers around the lip. Buttercup Valley Yuma sunlight aesthetic."
+    },
+    {
+      "id": "tosche_power_pylon",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\tosche_pylon_tower_studio_1797619513025.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "current_defects": [
+        "Literally a real-world Earth high-voltage electrical transmission pylon: open steel angle-iron lattice, ceramic bell-disc insulators, twin pole-mounted cylindrical oil transformers, yellow/black Earth OSHA caution stripes, hexagonal poured concrete pad.",
+        "Contradicts sources/tosche_station.json: power leaves Tosche via UNDERGROUND conduits to Anchorhead and moisture farms, NOT overhead Earth power lines."
+      ],
+      "target_dimensions_m": {
+        "height": 12.0,
+        "base_width": 3.0,
+        "fit_mode": "height",
+        "fit_m": 12.0
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic Star Wars studio prop miniature of a Tatooine industrial fusion-reactor cooling condenser mast for Tosche Station (matching A New Hope GX-8 moisture vaporator & Ralph McQuarrie/ILM desert utilitarian design), full vertical 3/4 view on seamless light neutral grey studio backdrop. Solid battered cylindrical-and-octagonal weathered durasteel vertical tower column (12 m tall, ~2.8 m flared base skirt) built from stacked bolted armored segments, radial heat-sink louver fin banks, recessed vertical condensation intake grilles, armored coolant pressure domes, bulbous cylindrical receiver pods flanking a flared mid-section collar, tapered stub antenna sensor array at the apex, and weathered pourstone/sandstone buried anchor plinth with heavy armored underground conduit collar pipes entering the ground. Matte sun-bleached warm light-grey, faded chalky beige, oxidized gunmetal, and rust-streaked sand-blasted metal. STRICTLY ZERO overhead power crossarms, ZERO ceramic disc insulators, ZERO Earth cylindrical oil transformers, ZERO open lattice steel utility truss, ZERO yellow-and-black hazard stripes, ZERO hanging wires. Authentic 1977 used-universe Star Wars silhouette."
+    },
+    {
+      "id": "arena_banner_gantry",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\mos_espa_podrace_archway_miniature_1797619517338.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P1",
+      "current_defects": [
+        "TPM sandstone/banner aesthetic is strong, BUT outer span=27.6 m minus wide battered pylons leaves only ~12-15 m inner clear opening—far too narrow for Mos Espa Grand Arena starting grid (70 m track width; 18 m long x 4-5 m wide podracers racing 3-6 abreast).",
+        "Missing elevated Starters' Box perched on top of the bridge joining the two 18 m towers (replaced by thin pedestrian guardrail)."
+      ],
+      "target_dimensions_m": {
+        "track_width_clear_m": 70.0,
+        "bridge_outer_width_m": 82.0,
+        "clear_height_m": 12.0,
+        "tower_height_m": 18.0,
+        "bridge_depth_m": 8.0,
+        "fit_mode": "span",
+        "fit_m": 70.0
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic ILM architectural miniature of the Boonta Eve Classic Start/Finish Bridge & Starters' Box at the Mos Espa Grand Arena from Star Wars: The Phantom Menace (1999), wide 3/4 straight-on studio view on seamless light neutral grey backdrop. VERY WIDE monumental horizontal span: two sturdy battered carved ochre-sandstone viewing towers (18 m tall, ~6 m wide) positioned extremely far apart flanking an enormous wide clear horizontal racing opening (over 5:1 clear width-to-height ratio, ~70 m clear track span, 12 m clear vertical headroom underneath) easily fitting six wide twin-engine podracers side by side with massive clearance. Spanning cleanly between the towers is a chunky weathered durasteel-and-ditanium girder box-bridge carrying an enclosed cantilevered Starters' Box control deck at the center top with narrow dark slit observation windows, sun canopies, subtle antennae, and rusted structural ribs (NO thin pedestrian footbridge railing). Hanging neatly from the underside of the high bridge girder are spaced faded tattered cloth racing banners in dusty terracotta red, faded ochre yellow, and muted slate blue-teal. Sandrock pitting, carved relief motifs, wind-blown dust weathering, desert-blasted dark grey steel. Crisp studio model lighting."
+    },
+    {
+      "id": "lars_shmi_graves",
+      "plate": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\tatooine_lars_gravesite_markers_prop_1797619516342.jpg",
+      "score": "CANON FIX REQUIRED",
+      "severity": "P1",
+      "current_defects": [
+        "Tall carved monolithic cemetery obelisks mounted on two-tier stepped stone pedestals with glowing/etched sci-fi circuit-trace lines.",
+        "launch_meshy_7.py fits span=6.2 m (old Blender build 2.01 m tall—over 2x canon 0.9 m height beside kneeling Anakin)."
+      ],
+      "target_dimensions_m": {
+        "marker_count": 3,
+        "marker_size_each_m": [0.5, 0.9, 0.15],
+        "spacing_m": 1.5,
+        "total_row_span_m": 3.8,
+        "fit_mode": "span",
+        "fit_m": 3.8
+      },
+      "replacement_nano_banana_2_prompt": "Photorealistic film prop studio shot of the three Lars family gravesite stone markers from Star Wars: Attack of the Clones (2002), 3/4 eye-level view on seamless light neutral grey studio backdrop. Three LOW, modest, unpretentious rough-hewn rectangular upright desert limestone/pourstone headstone slabs (each only ~0.9 m tall, 0.5 m wide, 0.15 m thick, low waist-high scale), set upright in a slightly staggered loose line spaced ~1.5 m apart directly into soft shallow mounds of pale packed Chott salt-flat sand and grit. One marker (Shmi's) is slightly fresher pale buff carved sandstone with gently beveled slightly irregular top; the other two (older Lars family markers, one noticeably smaller) are heavily sand-blasted, sun-bleached, rounded-off, cracked, and partially drifted with sand around their buried bases. STRICTLY ZERO stepped pedestals or plinth bases, ZERO carved sci-fi circuit lines, ZERO glowing glyphs, ZERO tall cemetery obelisk height, ZERO ornate molding. Austere frontier Tatooine desert realism."
+    }
+  ],
+  "district_usd_fixes": [
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\homestead_anchorhead_tosche.usda",
+      "prim": "/HomesteadAnchorheadToscheDistrict/LarsMoistureFarm/GarageAndUtilityYard/garage_standin",
+      "line": 379,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "action": "REMOVE_OR_REPLACE",
+      "reason": "References town/kit/anchor_garage/anchor_garage.usd (20x5x15 m above-ground Anchorhead town garage building) inside LarsMoistureFarm! Canon Lars Homestead has ONLY the Chott el Djerid entry igloo dome (5.5 m dome / 7.0 m w/ porch / 3.4-3.6 m H), sunken 16.5 m rim / 13.5 m floor / 7.5 m deep Matmata courtyard pit, flush/low 6 m circular garage elevator skylight hatch mound, optional shallow hangar crater, 3 low 0.9 m graves, and perimeter 2.7-3.5 m GX-8 vaporators.",
+      "replacement": "Replace with flush/low circular poured-stone tech-dome hatch mound (6.0 m dia, <=1.5 m raised lip above grade, centered at (8, -10) relative to entrance dome)."
+    },
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\homestead_anchorhead_tosche.usda",
+      "prim": "/HomesteadAnchorheadToscheDistrict/ToscheStation/pylon_{nw,ne,sw,se}",
+      "line": 1472,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P0",
+      "action": "REPLACE_ASSET",
+      "reason": "4x Earth high-voltage electrical transmission pylons contradict sources/tosche_station.json (underground conduits).",
+      "replacement": "Swap to regenerated 12 m GX-8-style industrial reactor cooling condenser masts."
+    },
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\mos_espa_district.usda",
+      "prim": "/MosEspaDistrict/SlaveQuarters_AnakinHome/neighbor_ghorfa_{w,e}",
+      "line": 2220,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P1",
+      "action": "REPLACE_ASSET",
+      "reason": "References single-dome town/kit/espa_cell_dome/espa_cell_dome.usd (6x4.5x6 m) instead of stacked 2-4 storey barrel-vaulted ghorfa rows with exterior unrailed stone stairs. Note real TPM filming locations: Ksar Ommarsia (Medenine, front/street) and Ksar Hadada (NW corner porch/backyard)—Ksar Ouled Soltane was NEVER filmed (sources/skywalker_hovel.json:149).",
+      "replacement": "Author/reference modular stacked 2-3 storey barrel-vaulted ghorfa row block (~30x7.5x10 m, 2.6 m storeyOutside, 3.0 m vault pitch) with exterior unrailed stone steps and palm-trunk lintels."
+    },
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\mos_espa_district.usda",
+      "prim": "/MosEspaDistrict/GrandArenaApproach/arena_banner_gantry_hero",
+      "line": 4354,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P1",
+      "action": "REPLACE_ASSET",
+      "reason": "Inner clear opening ~12-15 m vs 70 m grid width (arena_bridge_ref already spans 70 m).",
+      "replacement": "Rebuild gantry at 70 m clear track span (82 m outer) with elevated Starters' Box, or suppress redundant narrow gantry when arena_bridge_ref is active."
+    },
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\outlands_camps.usda",
+      "prim": "/OutlandsCampsDistrict/BeggarsCanyonOutpost/outpost_shelter",
+      "line": 3392,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P2",
+      "action": "REMOVE_OR_REPLACE",
+      "reason": "Places non-canon Anchorhead town building (anchor_house.usd) inside Beggar's Canyon.",
+      "replacement": "Remove or swap to natural sandstone rock overhang/shade tarp."
+    },
+    {
+      "file": "C:\\Users\\tilak\\tatooine-master\\town\\{anchorhead,tosche_station,mos_espa,bestine}\\v001\\layout.json",
+      "prim": "regionX / regionZ",
+      "line": 1,
+      "score": "CANON FIX REQUIRED",
+      "severity": "P1",
+      "action": "RESYNC_COORDS",
+      "reason": "Stale coords vs planet/places.json v4: anchorhead delta=(-1961.4, +22372.9) m, tosche_station delta=(+643.3, +23870.2) m, mos_espa delta=(+111345.7, -68322.6) m, bestine delta=(+4165.2, -166139.7) m. Also audit mos_entha/mos_taike/wayfar schema coords.",
+      "replacement": "Sync regionX/regionZ directly to planet/places.json v4."
+    }
+  ],
+  "scale_and_asset_fixes": [
+    {
+      "id": "t16_skyhopper",
+      "file": "C:\\Users\\tilak\\tatooine-master\\planet\\sizes.json",
+      "field": "machines.t16_skyhopper",
+      "current": {"length": 10.4},
+      "fix": {"height": 10.4, "length": 5.2, "note": "StarWars.com Databank 10.4 m is HEIGHT (vertical tri-wing), not length."},
+      "delta_note": "Axis swap"
+    },
+    {
+      "id": "imperial_tie_ln",
+      "file": "C:\\Users\\tilak\\tatooine-master\\planet\\sizes.json",
+      "field": "models.imperial_tie_ln",
+      "current": {"height": 7.2, "length": 6.4, "bounds_m": [5.453, 7.2, 5.914]},
+      "fix": {"height": 8.8, "length": 7.24, "width": 6.7, "scale_factor_from_current": 1.222, "note": "Reconcile older DB 7.2 m vs modern canon/Rogue One 8.8 m H x 7.24 m L x 6.7 m W."},
+      "delta_pct": -18.2
+    },
+    {
+      "id": "escape_pod",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\launch_meshy_7.py",
+      "field": "JOBS[escape_pod]",
+      "current": {"fit_mode": "height", "fit_m": 3.4},
+      "fix": {"fit_mode": "length", "fit_m": 4.0, "aft_diameter_m": 2.6},
+      "delta_pct": -15.0
+    },
+    {
+      "id": "lars_shmi_graves",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\launch_meshy_7.py",
+      "field": "JOBS[lars_shmi_graves]",
+      "current": {"fit_mode": "span", "fit_m": 6.2},
+      "fix": {"fit_mode": "span", "fit_m": 3.8, "target_marker_height_m": 0.9},
+      "delta_pct": 63.2
+    },
+    {
+      "id": "dewback_static",
+      "file": "C:\\Users\\tilak\\tatooine-master\\planet\\sizes.json",
+      "field": "models.dewback",
+      "current": {"height": 1.6, "length": 3.0, "bounds_m": [1.136, 1.358, 3.0]},
+      "fix": {"height": 2.0, "length": 5.8, "preferred_asset": "rigged_usds/dewback.usd (1.935 m H, PASS)"},
+      "delta_pct": -32.1
+    },
+    {
+      "id": "bf_gamorrean_guard",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\bf_gamorrean_guard.usd",
+      "field": "height_f0_m",
+      "current": {"height_f0_m": 1.554},
+      "fix": {"target_height_m": 1.8, "scale_if_upright": 1.158},
+      "delta_pct": -13.7
+    },
+    {
+      "id": "eopie",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\eopie.usd",
+      "field": "height_f0_m",
+      "current": {"rigged_h": 1.709, "hero_glb_h": 2.15},
+      "fix": {"target_head_height_m": 2.0, "rigged_scale": 1.17, "hero_glb_scale": 0.93},
+      "delta_pct": -14.6
+    },
+    {
+      "id": "ronto_hero_glb",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\ronto.usd",
+      "field": "size_xyz_usd_m[1]",
+      "current": {"height_m": 4.2},
+      "fix": {"target_height_m": 4.5, "scale_factor": 1.071, "preferred_asset": "rigged_usds/ronto.usd (4.42 m, PASS)"},
+      "delta_pct": -6.7
+    },
+    {
+      "id": "landspeeder_x34",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\landspeeder_x34.usd",
+      "field": "glb_import_and_shader",
+      "current": {"length_m": 3.29, "width_m": 2.52, "height_m": 1.01, "status": "KHR_texture_basisu IMPORT_FAILED; peach plastic Blender fallback"},
+      "fix": {"length_m": 3.4, "width_m": 1.9, "height_m": 1.0, "action": "Transcode KTX2/BasisU textures inside BF2 vehicle_ground_x34_mesh.glb to PNG before Blender USD conversion."}
+    },
+    {
+      "id": "r2d2_hero_normals_and_r5d4_shader",
+      "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\{r2d2,r5d4}.usd",
+      "field": "shading",
+      "current": {"r2d2_h": 1.09, "r5d4_h": 0.97, "issue": "r2d2 dome visibly faceted blue triangles; r5d4 overly pure mirror-chrome instead of painted white/red weathered chassis."},
+      "fix": {"action": "Enable smooth normals on r2d2 dome; restore painted off-white matte + red stripe PBR albedo on r5d4."}
+    },
+    {
+      "id": "lars_homestead_pit",
+      "file": "C:\\Users\\tilak\\tatooine-master\\planet\\sizes.json",
+      "field": "buildings.lars_homestead_pit.site",
+      "current": {"diameter": 16.5, "site_metres": 18, "courtyard_ultra_glb": 22.0},
+      "fix": {"rim_diameter": 16.5, "floor_diameter": 13.5, "depth": 7.5},
+      "delta_pct": 33.3
+    },
+    {
+      "id": "bf_jabba_palace_tower",
+      "file": "C:\\Users\\tilak\\tatooine-master\\planet\\sizes.json",
+      "field": "models.bf_jabba_palace",
+      "current": {"gate_height": 7.0, "keep_across": 59.0, "tallest_tower": 64.0},
+      "fix": {"tallest_tower_canon_legends_range": [32.0, 36.0], "note": "Keep/gate PASS; B'omarr/Alkhara tower is +88% oversized in BF2 layout."}
+    }
+  ],
+  "canon_passes": [
+    "sarlacc_mouth_centerpiece_studio_1797619494689.jpg (carkoon_rib_beak, minor edge/tentacle polish)",
+    "jabba_carkoon_district.usda (layout & staged vehicle/creature scales; BF2 palace tower noted separately)",
+    "imperial_stardestroyer (1605.7 m vs 1600 m, +0.4%)",
+    "imperial_lambda (19.98 m L / 22.34 m H folded vs 20 m L, -0.1%)",
+    "imperial_atst (8.60 m vs 8.6 m DB, 0.0%)",
+    "bf_sandcrawler (40x20x18 m, exact DB 40 m)",
+    "khetanna (30.0 m, 0.0%)",
+    "bantha_ii_skiff (9.50 m, 0.0%)",
+    "bantha (rigged 2.596 m / static 2.521 m x 3.6 m, +0.8..3.8%)",
+    "dewback rigged_usds (1.935 m vs 2.0 m DB, -3.3%)",
+    "ronto rigged_usds (4.42 m vs 4.5 m DB, -1.8%)",
+    "jawa (rigged 1.044 m / static 1.00 m, 0..+4.4%)",
+    "r2d2 (1.090-1.091 m vs 1.09 m, 0.0%; smooth dome normals needed)",
+    "c3po (1.750 m vs 1.75 m film, 0.0%)",
+    "r5d4 (0.970 m, 0.0%; shader fix needed)",
+    "jabba (3.90 m L x 1.753 m H, 0.0%)",
+    "obiwan (rigged 1.751 m / hero GLB 1.82 m, -1.6..+2.2%)",
+    "anakin_adult (1.856 m vs 1.88 m, -1.3%)",
+    "anakin_tpm (1.32 m vs 1.36 m, -2.9%)",
+    "moisture_vaporator (gx8 2.7 m filmed / bf_mv_01 3.5 m DB max, 0.0%)",
+    "lars_homestead_dome (5.5 m dome / 3.53 m H, +0.9%)"
+  ]
+}

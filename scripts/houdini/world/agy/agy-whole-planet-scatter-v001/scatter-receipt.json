@@ -1,0 +1,133 @@
+{
+  "schema": "world.whole-planet-scatter-receipt.v1",
+  "radiusM": 5232500.0,
+  "keepoutAnchorsLoaded": 27,
+  "verifiedProtos": 19,
+  "rejectedGaps": [
+    "models/brush-01 (no USD/GLB on disk \u2014 desert scrub gap)",
+    "models/scrub-01 (no USD/GLB on disk \u2014 canyon scrub gap)",
+    "models/tuft-01 (no USD/GLB on disk \u2014 grass/tuft gap)",
+    "models/litter-01/02 (no USD/GLB on disk)",
+    "models/boulder_01-limestone (no USD/GLB on disk)",
+    "models/cap-02, sandstone-02, marl-01, shale-01 (no USD/GLB on disk)"
+  ],
+  "usdValidation": {
+    "rootValid": true,
+    "rootPrims": 263,
+    "tileStagesValid": {
+      "7/0/111_75": true,
+      "7/3/20_100": true,
+      "7/3/1_96": true
+    },
+    "missingProtoFiles": []
+  },
+  "tiles": [
+    {
+      "tile": "7/0/111_75",
+      "label": "Settled Heartland (Mos Eisley / Jundland)",
+      "lat": 33.136,
+      "lon": 8.086,
+      "ecefOriginM": [
+        4338161.263,
+        2860320.571,
+        -616325.504
+      ],
+      "instanceCount": 845,
+      "categoryCounts": {
+        "cliff": 134,
+        "talus": 409,
+        "pavement": 293,
+        "wadi": 0,
+        "yardang": 0,
+        "frontier": 9
+      },
+      "floatingErrors": 0,
+      "keepoutHits": [
+        "anchorhead",
+        "tosche_station",
+        "lars_homestead",
+        "ben_kenobi_cave"
+      ],
+      "keepoutRejected": 22,
+      "ms": 334.2,
+      "usdaPath": "C:\\Users\\tilak\\tatooine-master\\work\\agy-whole-planet-scatter-v001\\tiles\\tile_L7_f0_111_75.usda",
+      "usdaBytes": 91980
+    },
+    {
+      "tile": "7/3/20_100",
+      "label": "Far Hemisphere (f3_02 Zone)",
+      "lat": -52.702,
+      "lon": 50.891,
+      "ecefOriginM": [
+        2000102.587,
+        -4162585.755,
+        -2460367.576
+      ],
+      "instanceCount": 1418,
+      "categoryCounts": {
+        "cliff": 275,
+        "talus": 532,
+        "pavement": 78,
+        "wadi": 494,
+        "yardang": 39,
+        "frontier": 0
+      },
+      "floatingErrors": 0,
+      "keepoutHits": [],
+      "keepoutRejected": 0,
+      "ms": 106.7,
+      "usdaPath": "C:\\Users\\tilak\\tatooine-master\\work\\agy-whole-planet-scatter-v001\\tiles\\tile_L7_f3_20_100.usda",
+      "usdaBytes": 153220
+    },
+    {
+      "tile": "7/3/1_96",
+      "label": "Cube-Edge Erg/Rock Seam (e11 Zone)",
+      "lat": -43.55,
+      "lon": 66.384,
+      "ecefOriginM": [
+        1519321.069,
+        -3605236.394,
+        -3474892.295
+      ],
+      "instanceCount": 661,
+      "categoryCounts": {
+        "cliff": 0,
+        "talus": 139,
+        "pavement": 3,
+        "wadi": 500,
+        "yardang": 19,
+        "frontier": 0
+      },
+      "floatingErrors": 0,
+      "keepoutHits": [],
+      "keepoutRejected": 0,
+      "ms": 46.8,
+      "usdaPath": "C:\\Users\\tilak\\tatooine-master\\work\\agy-whole-planet-scatter-v001\\tiles\\tile_L7_f3_1_96.usda",
+      "usdaBytes": 72661
+    }
+  ],
+  "previewPng": "C:\\Users\\tilak\\tatooine-master\\work\\agy-whole-planet-scatter-v001\\whole_planet_scatter_preview.png",
+  "galleryPng": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_32_whole_planet_scatter_preview.png",
+  "checksums": {
+    "whole_planet_detail_v001.usda": {
+      "bytes": 10077,
+      "sha256": "3a616b2139cfee1ca7c3d36b8ce818a1c665644eab882d29f955346e3d551dec"
+    },
+    "whole_planet_scatter_preview.png": {
+      "bytes": 437668,
+      "sha256": "2d81c6b13f784e0a3d5841e903641431595aed7901ecc1c938324aaec09cc465"
+    },
+    "tile_L7_f0_111_75.usda": {
+      "bytes": 91980,
+      "sha256": "bfd07647868a0ba6884f6ce9922fd9ca1271c7e2f3b6720c57aaf14cbae4e3e0"
+    },
+    "tile_L7_f3_20_100.usda": {
+      "bytes": 153220,
+      "sha256": "b5a5ee520839261bfb6021707d1f6d7a4b226f79f3307e82796340cd475ec340"
+    },
+    "tile_L7_f3_1_96.usda": {
+      "bytes": 72661,
+      "sha256": "3a6a7507698c08e59a4f9bb7fc84c62e51a6422f95b95c47a37acfa288a59fbd"
+    }
+  }
+}

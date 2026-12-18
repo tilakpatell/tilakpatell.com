@@ -1982,7 +1982,7 @@ def Xform "JabbaCarkoonDistrict" (
             def Xform "jabba_cliff_plinth_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "hero_blender"
+                        string assetCategory = "hero_2k_strata"
                         string assetKey = "hero_jabba_plinth"
                         double embedM = 0
                         string reseatMode = "raycast_local_y"
@@ -2017,7 +2017,7 @@ def Xform "JabbaCarkoonDistrict" (
             def Xform "c3po_gate_arrival" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "hero_glb"
+                        string assetCategory = "hero_bf2017_110k"
                         string assetKey = "hero_c3po"
                         double embedM = 0
                         string reseatMode = "raycast_local_y"
@@ -3136,7 +3136,7 @@ def Xform "JabbaCarkoonDistrict" (
             def Xform "carkoon_rib_beak_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "hero_blender"
+                        string assetCategory = "hero_meshy_100k"
                         string assetKey = "hero_carkoon_rib_beak"
                         double embedM = 0
                         string reseatMode = "raycast_local_y"

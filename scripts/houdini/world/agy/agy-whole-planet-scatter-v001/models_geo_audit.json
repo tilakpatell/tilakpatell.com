@@ -1,0 +1,104 @@
+{
+  "boulder1": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\boulder1\\v001\\boulder1.usd",
+    "bytes": 3147989,
+    "ext": ".usd",
+    "texCount": 6
+  },
+  "boulder2": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\boulder2\\v001\\boulder2.usd",
+    "bytes": 1152427,
+    "ext": ".usd",
+    "texCount": 6
+  },
+  "namaqualand_boulder_02-limestone": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_02-limestone\\namaqualand_boulder_02-limestone.usd",
+    "bytes": 4021200,
+    "ext": ".usd",
+    "texCount": 15
+  },
+  "namaqualand_boulder_03-limestone": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_03-limestone\\namaqualand_boulder_03-limestone.usd",
+    "bytes": 2529249,
+    "ext": ".usd",
+    "texCount": 15
+  },
+  "namaqualand_boulder_04-limestone": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_04-limestone\\namaqualand_boulder_04-limestone.usd",
+    "bytes": 2450027,
+    "ext": ".usd",
+    "texCount": 15
+  },
+  "namaqualand_boulder_05-limestone": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_05-limestone\\namaqualand_boulder_05-limestone.usd",
+    "bytes": 4617075,
+    "ext": ".usd",
+    "texCount": 15
+  },
+  "namaqualand_boulder_06-limestone": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\namaqualand_boulder_06-limestone\\namaqualand_boulder_06-limestone.usd",
+    "bytes": 5530300,
+    "ext": ".usd",
+    "texCount": 15
+  },
+  "cap-01": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\cap-01\\cap-01.usd",
+    "bytes": 2624368,
+    "ext": ".usd",
+    "texCount": 11
+  },
+  "sandstone-01": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\sandstone-01\\sandstone-01.usd",
+    "bytes": 2030778,
+    "ext": ".usd",
+    "texCount": 11
+  },
+  "talus1": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\talus1\\v001\\talus1.usd",
+    "bytes": 5343596,
+    "ext": ".usd",
+    "texCount": 6
+  },
+  "talus2": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\talus2\\v001\\talus2.usd",
+    "bytes": 825007,
+    "ext": ".usd",
+    "texCount": 6
+  },
+  "vaporator": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\vaporator\\v001\\vaporator.usd",
+    "bytes": 1132737,
+    "ext": ".usd",
+    "texCount": 6
+  },
+  "tusktent": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\tusktent\\v001\\tusktent.usd",
+    "bytes": 6715586,
+    "ext": ".usd",
+    "texCount": 3
+  },
+  "tuskshelter": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\tuskshelter\\v001\\tuskshelter.usd",
+    "bytes": 7292529,
+    "ext": ".usd",
+    "texCount": 3
+  },
+  "wreckhull": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\wreckhull\\v001\\wreckhull.usd",
+    "bytes": 7714017,
+    "ext": ".usd",
+    "texCount": 3
+  },
+  "bf_moisturevaporator_01": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\bf_moisturevaporator_01\\v001\\bf_moisturevaporator_01.usd",
+    "bytes": 832137,
+    "ext": ".usd",
+    "texCount": 12
+  },
+  "bf_sandcrawler": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\models\\bf_sandcrawler\\v001\\bf_sandcrawler.usd",
+    "bytes": 19981038,
+    "ext": ".usd",
+    "texCount": 84
+  }
+}

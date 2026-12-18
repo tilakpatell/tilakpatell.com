@@ -2820,7 +2820,7 @@ def Xform "MosEspaDistrict" (
         def Xform "c3po_courtyard" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_glb"
+                    string assetCategory = "hero_bf2017_110k"
                     string assetKey = "hero_c3po"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -4354,9 +4354,11 @@ def Xform "MosEspaDistrict" (
         def Xform "arena_banner_gantry_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_blender"
+                    string assetCategory = "hero_meshy_100k"
                     string assetKey = "hero_arena_gantry"
-                    double embedM = 0.12
+                    string canonCheck = "wide podracer clearance"
+                    double clearTrackSpanM = 27.5
+                    double embedM = 0.15
                     string reseatMode = "raycast_local_y"
                     string role = "hero_landmark"
                 }
@@ -4365,8 +4367,9 @@ def Xform "MosEspaDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
-            double3 xformOp:translate = (-66, -0.12, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            float3 xformOp:scale = (1.35, 1.35, 1.35)
+            double3 xformOp:translate = (-66, -0.15, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
         }
 
         def Xform "boonta_podracer_grid" (

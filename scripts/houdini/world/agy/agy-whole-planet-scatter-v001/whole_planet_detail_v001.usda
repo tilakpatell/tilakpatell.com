@@ -1,0 +1,256 @@
+#usda 1.0
+(
+    doc = "Whole-Planet Photoreal 3D Detail & Streaming Scatter Master (all 6 faces, R=5232.5 km, float64 ECEF tile origins)."
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+    subLayers = [@./tiles/tile_L7_f0_111_75.usda@, @./tiles/tile_L7_f3_20_100.usda@, @./tiles/tile_L7_f3_1_96.usda@]
+)
+
+def Scope "World"
+{
+    def Scope "WholePlanetDetail" (
+        customData = {
+            dictionary tatDetail = {
+                string schema = "world.whole-planet-detail.v1"
+                double radiusM = 5232500.0
+                int verifiedProtoCount = 19
+                string[] rejectedAssetGaps = ["models/brush-01 (no USD/GLB on disk — desert scrub gap)", "models/scrub-01 (no USD/GLB on disk — canyon scrub gap)", "models/tuft-01 (no USD/GLB on disk — grass/tuft gap)", "models/litter-01/02 (no USD/GLB on disk)", "models/boulder_01-limestone (no USD/GLB on disk)", "models/cap-02, sandstone-02, marl-01, shale-01 (no USD/GLB on disk)"]
+            }
+        }
+    )
+    {
+        def Scope "Prototypes"
+        {
+
+            def Xform "cliff_al_khubayb" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/al_khubayb_cliff/v001/mid.usdc@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "cliff"
+                        double embedPct = 0.2
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "cliff_coastal_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/coastal_cliff_01/v001/mid.usdc@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "cliff"
+                        double embedPct = 0.2
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "cliff_namaqualand_02" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/namaqualand_cliff_02/v001/near_geo.usda@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "cliff"
+                        double embedPct = 0.2
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "cliff_mountainside" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/mountainside/v001/near_geo.usda@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "cliff"
+                        double embedPct = 0.22
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "cliff_rock_face_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/rock_face_01/v001/near_geo.usda@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "yardang"
+                        double embedPct = 0.18
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "cliff_rock_face_02" (
+                prepend references = @C:/Users/tilak/tatooine-master/walls/kit/rock_face_02/v001/mid_geo.usda@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "yardang"
+                        double embedPct = 0.18
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "talus_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/talus1/v001/talus1.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "talus"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "talus_02" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/talus2/v001/talus2.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "talus"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "boulder_namaq_02" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/namaqualand_boulder_02-limestone/namaqualand_boulder_02-limestone.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "pavement"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "boulder_namaq_03" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/namaqualand_boulder_03-limestone/namaqualand_boulder_03-limestone.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "pavement"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "boulder_namaq_05" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/namaqualand_boulder_05-limestone/namaqualand_boulder_05-limestone.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "pavement"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "boulder_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/boulder1/v001/boulder1.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "pavement"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "wadi_cap_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/cap-01/cap-01.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "wadi"
+                        double embedPct = 0.18
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "wadi_sandstone_01" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/sandstone-01/sandstone-01.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "wadi"
+                        double embedPct = 0.18
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "wadi_boulder_02" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/boulder2/v001/boulder2.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "wadi"
+                        double embedPct = 0.15
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "frontier_vaporator" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/vaporator/v001/vaporator.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "frontier"
+                        double embedPct = 0.05
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "frontier_bf_vap" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/bf_moisturevaporator_01/v001/bf_moisturevaporator_01.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "frontier"
+                        double embedPct = 0.05
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "frontier_tusktent" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/tusktent/v001/tusktent.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "frontier"
+                        double embedPct = 0.08
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+            def Xform "frontier_wreckhull" (
+                prepend references = @C:/Users/tilak/tatooine-master/models/wreckhull/v001/wreckhull.usd@
+                customData = {
+                    dictionary tatAsset = {
+                        string category = "frontier"
+                        double embedPct = 0.22
+                        bool verifiedPBR = true
+                    }
+                }
+            )
+            {
+            }
+        }
+    }
+}

@@ -222,10 +222,11 @@
           "trans_time_samples": 96
         }
       ],
-      "height_f0_m": 1.554,
+      "height_f0_m": 1.8,
       "min_y_f0_m": 0.0,
       "cornea_fix": null,
-      "jawa_smooth_normals": false
+      "jawa_smooth_normals": false,
+      "canon_scale_polish": true
     },
     {
       "name": "jawa",
@@ -379,10 +380,11 @@
           "trans_time_samples": 96
         }
       ],
-      "height_f0_m": 1.709,
+      "height_f0_m": 2.0,
       "min_y_f0_m": 0.0,
       "cornea_fix": null,
-      "jawa_smooth_normals": false
+      "jawa_smooth_normals": false,
+      "canon_scale_polish": true
     },
     {
       "name": "obiwan",

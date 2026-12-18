@@ -35,7 +35,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "hermitage_hut_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_blender"
+                    string assetCategory = "hero_meshy_100k"
                     string assetKey = "hero_ben_kenobi_home"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -327,7 +327,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "kenobi_speeder_arrival" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_blender"
+                    string assetCategory = "hero_bf2017_ultra"
                     string assetKey = "hero_landspeeder_x34"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -399,7 +399,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "kenobi_c3po" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_glb"
+                    string assetCategory = "hero_bf2017_110k"
                     string assetKey = "hero_c3po"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -3588,7 +3588,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "beggars_skyhopper" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_blender"
+                    string assetCategory = "hero_meshy_90k"
                     string assetKey = "hero_t16_skyhopper"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -4262,7 +4262,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "r5d4_captured" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_glb"
+                    string assetCategory = "hero_bf2017_13k"
                     string assetKey = "hero_r5d4"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -4280,7 +4280,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "c3po_captured" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_glb"
+                    string assetCategory = "hero_bf2017_110k"
                     string assetKey = "hero_c3po"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -4635,7 +4635,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "escape_pod_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_blender"
+                    string assetCategory = "hero_meshy_80k"
                     string assetKey = "hero_escape_pod"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"

@@ -1,0 +1,106 @@
+{
+  "schema": "tatooine.hero-models-aaa-receipt.v2",
+  "districtsComposed": {
+    "errors": 0,
+    "prims": 26779,
+    "uniqueAssets": 158,
+    "refPrims": 978,
+    "badRefs": 0
+  },
+  "heroTexCheck": {
+    "checked": 48,
+    "missing": 0
+  },
+  "preview": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\hero_districts_aaa_cycles_preview.png",
+    "bytes": 1590326,
+    "sha256": "3baf476dae8d7e44480ce5a15a0c153baf15b0086f0cb521b47ac607d08fc812"
+  },
+  "galleryCopy": {
+    "path": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_31_meshy_aaa_hero_models_cycles.png",
+    "bytes": 1590326,
+    "sha256": "3baf476dae8d7e44480ce5a15a0c153baf15b0086f0cb521b47ac607d08fc812"
+  },
+  "heroModels": {
+    "anakin_tpm.usd": {
+      "bytes": 1099990,
+      "sha256": "2a5b962d916d9f8778324aaf8774d951a4aa30ae9a2300f19065e564343c303d"
+    },
+    "arena_banner_gantry.usd": {
+      "bytes": 5677721,
+      "sha256": "26b255175e3c177b4174351ac6fe6474a807d2a8b7f2feb2032e46335fdaa99f"
+    },
+    "ben_kenobi_home.usd": {
+      "bytes": 5520452,
+      "sha256": "569a5e739282bf0b83d6c0e1e1933aefca5c26ab57d6884856b2c42fd969638b"
+    },
+    "c3po.usd": {
+      "bytes": 6214598,
+      "sha256": "35d55686ee4c3281bf4154c494dec18b1bc6dbd3d1c683b8d38439be3885e6ed"
+    },
+    "carkoon_rib_beak.usd": {
+      "bytes": 5551389,
+      "sha256": "51f1dc3b90b6a253c984cf5cf8b9371442a60aac4e9969fd7e64fa71fb5408f2"
+    },
+    "eopie.usd": {
+      "bytes": 530325,
+      "sha256": "6daa72c0f79136079fe894aefd004e1c4a8a4e4a2620fc77af9baa3a1c71f450"
+    },
+    "escape_pod.usd": {
+      "bytes": 4559620,
+      "sha256": "32dd4c93537a321f80087ff9a7c110407aaffc7ba3dbf5238972f823b1a950a5"
+    },
+    "jabba.usd": {
+      "bytes": 988713,
+      "sha256": "780fa18621582801035802df173f854993442428b0d6271fbcbe8116013dbe99"
+    },
+    "jabba_cliff_bastion_plinth.usd": {
+      "bytes": 848400,
+      "sha256": "6c3a61b44720960530ea5877e9b5e70df5eaf2731a94a74abe15e4afae0b9041"
+    },
+    "landspeeder_x34.usd": {
+      "bytes": 1485141,
+      "sha256": "5326c358f5cc862ebbca76fd02b2f21fc8d63b43479e5f9f67c368cd6ad7dec9"
+    },
+    "lars_shmi_graves.usd": {
+      "bytes": 3206198,
+      "sha256": "125f695a4ccd3b566ff75c6037c3d6b0fe0cf588ab20a268f235efe9907ea2c8"
+    },
+    "mouse_droid.usd": {
+      "bytes": 812768,
+      "sha256": "c7b3110c37b9a7c8aa95fd67b2a1f449a82b2329ec2764e9b825f1f87719f54b"
+    },
+    "obiwan.usd": {
+      "bytes": 1447826,
+      "sha256": "5be5b3205e58108ae805fbf371a97f2f16b9c9c640ed7e84b4db47759d57ce1f"
+    },
+    "podracer_anakin.usd": {
+      "bytes": 968507,
+      "sha256": "b7837cebb9042913bab15e28b7c0c506f90a7b0a023208c43945b08a7081ba4d"
+    },
+    "r2d2.usd": {
+      "bytes": 198276,
+      "sha256": "76b883356959fa49370bac482a14de940c08595c0b5e7a1a96d409897e44e57a"
+    },
+    "r5d4.usd": {
+      "bytes": 784015,
+      "sha256": "6810fe8b23995b15c717891000ab867aeff730663d8cc74a7267e8f8de04a224"
+    },
+    "ronto.usd": {
+      "bytes": 576208,
+      "sha256": "747beb70f9352ee3f57bf56fb3b280b88c647818725805a1ba9487c655ba3c13"
+    },
+    "swoop.usd": {
+      "bytes": 896655,
+      "sha256": "76948c61c139ff28dd3aa2112d0a4c2206c66c2fbf003b3004d661f63ee2dd49"
+    },
+    "t16_skyhopper.usd": {
+      "bytes": 5041862,
+      "sha256": "61ece20546f45bc532cfc4c3ee2c05916a9e87050a56f74024cd7049d3e6cb92"
+    },
+    "tosche_power_pylon.usd": {
+      "bytes": 4924180,
+      "sha256": "30fc963b14e77a7649e9046973fd85aa3dd0ce75d032b2940ae9ad0e97350804"
+    }
+  }
+}

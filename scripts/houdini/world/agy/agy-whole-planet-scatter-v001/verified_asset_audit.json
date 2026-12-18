@@ -1,0 +1,670 @@
+{
+  "schema": "world.verified-asset-audit.v1",
+  "cliffs": [
+    {
+      "name": "al_khubayb_cliff",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/al_khubayb_cliff/v001/mid.usdc",
+      "bytes": 10480958,
+      "ext": ".usdc",
+      "textureCount": 23,
+      "sampleTextures": [
+        "albedo_2k.jpg",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat",
+        "disp_8k.png"
+      ],
+      "scanTextureCount": 0,
+      "scanSampleTextures": [],
+      "accepted": true
+    },
+    {
+      "name": "coastal_cliff_01",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/coastal_cliff_01/v001/mid.usdc",
+      "bytes": 10900374,
+      "ext": ".usdc",
+      "textureCount": 26,
+      "sampleTextures": [
+        "albedo_2k.jpg",
+        "albedo_2k.jpg.rat",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat"
+      ],
+      "scanTextureCount": 5,
+      "scanSampleTextures": [
+        "coastal_cliff_01_ao_8k.jpg",
+        "coastal_cliff_01_arm_8k.jpg",
+        "coastal_cliff_01_diff_8k.jpg",
+        "coastal_cliff_01_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "coastal_cliff_02",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/coastal_cliff_02/v001/mid.usdc",
+      "bytes": 10968461,
+      "ext": ".usdc",
+      "textureCount": 23,
+      "sampleTextures": [
+        "albedo_2k.jpg",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat",
+        "disp_8k.png"
+      ],
+      "scanTextureCount": 5,
+      "scanSampleTextures": [
+        "coastal_cliff_02_ao_8k.jpg",
+        "coastal_cliff_02_arm_8k.jpg",
+        "coastal_cliff_02_diff_8k.jpg",
+        "coastal_cliff_02_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "coastal_cliff_04",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/coastal_cliff_04/v001/mid.usdc",
+      "bytes": 10498062,
+      "ext": ".usdc",
+      "textureCount": 26,
+      "sampleTextures": [
+        "albedo_2k.jpg",
+        "albedo_2k.jpg.rat",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat"
+      ],
+      "scanTextureCount": 5,
+      "scanSampleTextures": [
+        "coastal_cliff_04_ao_8k.jpg",
+        "coastal_cliff_04_arm_8k.jpg",
+        "coastal_cliff_04_diff_8k.jpg",
+        "coastal_cliff_04_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "mountainside",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/mountainside/v001/near_geo.usda",
+      "bytes": 9692995,
+      "ext": ".usda",
+      "textureCount": 15,
+      "sampleTextures": [
+        "albedo_4k.jpg",
+        "albedo_4k.jpg.rat",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat"
+      ],
+      "scanTextureCount": 3,
+      "scanSampleTextures": [
+        "mountainside_arm_8k.jpg",
+        "mountainside_diff_8k.jpg",
+        "mountainside_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "namaqualand_cliff_02",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/namaqualand_cliff_02/v001/near_geo.usda",
+      "bytes": 11589928,
+      "ext": ".usda",
+      "textureCount": 15,
+      "sampleTextures": [
+        "albedo_4k.jpg",
+        "albedo_4k.jpg.rat",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat"
+      ],
+      "scanTextureCount": 4,
+      "scanSampleTextures": [
+        "namaqualand_cliff_02_arm_8k.jpg",
+        "namaqualand_cliff_02_diff_8k.jpg",
+        "namaqualand_cliff_02_disp_8k.exr",
+        "namaqualand_cliff_02_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "rock_face_01",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/rock_face_01/v001/near_geo.usda",
+      "bytes": 616112,
+      "ext": ".usda",
+      "textureCount": 12,
+      "sampleTextures": [
+        "albedo_4k.jpg",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat",
+        "height_8k.png"
+      ],
+      "scanTextureCount": 3,
+      "scanSampleTextures": [
+        "rock_face_01_arm_8k.jpg",
+        "rock_face_01_diff_8k.jpg",
+        "rock_face_01_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    },
+    {
+      "name": "rock_face_02",
+      "path": "C:/Users/tilak/tatooine-master/walls/kit/rock_face_02/v001/mid_geo.usda",
+      "bytes": 974587,
+      "ext": ".usda",
+      "textureCount": 12,
+      "sampleTextures": [
+        "albedo_4k.jpg",
+        "albedo_8k.jpg",
+        "albedo_8k.jpg.rat",
+        "height_8k.png"
+      ],
+      "scanTextureCount": 3,
+      "scanSampleTextures": [
+        "rock_face_02_arm_8k.jpg",
+        "rock_face_02_diff_8k.jpg",
+        "rock_face_02_nor_gl_8k.jpg"
+      ],
+      "accepted": true
+    }
+  ],
+  "cliffsAcceptedCount": 8,
+  "townKitHighPolyCount": 37,
+  "townKitSample": [
+    {
+      "group": "town/kit",
+      "name": "anchor_cantina",
+      "rel": "town/kit/anchor_cantina/v001/anchor_cantina.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_cantina/v001/anchor_cantina.usd",
+      "bytes": 8135198
+    },
+    {
+      "group": "town/kit",
+      "name": "anchor_cistern",
+      "rel": "town/kit/anchor_cistern/v001/anchor_cistern.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_cistern/v001/anchor_cistern.usd",
+      "bytes": 7603002
+    },
+    {
+      "group": "town/kit",
+      "name": "anchor_garage",
+      "rel": "town/kit/anchor_garage/v001/anchor_garage.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_garage/v001/anchor_garage.usd",
+      "bytes": 9173741
+    },
+    {
+      "group": "town/kit",
+      "name": "anchor_house",
+      "rel": "town/kit/anchor_house/v001/anchor_house.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_house/v001/anchor_house.usd",
+      "bytes": 7707157
+    },
+    {
+      "group": "town/kit",
+      "name": "anchor_shed",
+      "rel": "town/kit/anchor_shed/v001/anchor_shed.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_shed/v001/anchor_shed.usd",
+      "bytes": 8710931
+    },
+    {
+      "group": "town/kit",
+      "name": "anchor_store",
+      "rel": "town/kit/anchor_store/v001/anchor_store.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/anchor_store/v001/anchor_store.usd",
+      "bytes": 9393463
+    },
+    {
+      "group": "town/kit",
+      "name": "arena_bridge",
+      "rel": "town/kit/arena_bridge/v001/arena_bridge.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/arena_bridge/v001/arena_bridge.usd",
+      "bytes": 9127117
+    },
+    {
+      "group": "town/kit",
+      "name": "arena_stand",
+      "rel": "town/kit/arena_stand/v001/arena_stand.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/arena_stand/v001/arena_stand.usd",
+      "bytes": 9274425
+    },
+    {
+      "group": "town/kit",
+      "name": "arena_tower",
+      "rel": "town/kit/arena_tower/v001/arena_tower.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/arena_tower/v001/arena_tower.usd",
+      "bytes": 8162582
+    },
+    {
+      "group": "town/kit",
+      "name": "bestine_cantina",
+      "rel": "town/kit/bestine_cantina/v001/bestine_cantina.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/bestine_cantina/v001/bestine_cantina.usd",
+      "bytes": 8616607
+    },
+    {
+      "group": "town/kit",
+      "name": "bestine_capitol",
+      "rel": "town/kit/bestine_capitol/v001/bestine_capitol.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/bestine_capitol/v001/bestine_capitol.usd",
+      "bytes": 9121673
+    },
+    {
+      "group": "town/kit",
+      "name": "entha_casino",
+      "rel": "town/kit/entha_casino/v001/entha_casino.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/entha_casino/v001/entha_casino.usd",
+      "bytes": 10046927
+    },
+    {
+      "group": "town/kit",
+      "name": "entha_hub",
+      "rel": "town/kit/entha_hub/v001/entha_hub.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/entha_hub/v001/entha_hub.usd",
+      "bytes": 9077560
+    },
+    {
+      "group": "town/kit",
+      "name": "entha_pen",
+      "rel": "town/kit/entha_pen/v001/entha_pen.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/entha_pen/v001/entha_pen.usd",
+      "bytes": 8959520
+    },
+    {
+      "group": "town/kit",
+      "name": "entha_townhouse",
+      "rel": "town/kit/entha_townhouse/v001/entha_townhouse.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/entha_townhouse/v001/entha_townhouse.usd",
+      "bytes": 8806564
+    },
+    {
+      "group": "town/kit",
+      "name": "espa_cell_dome",
+      "rel": "town/kit/espa_cell_dome/v001/espa_cell_dome.usd",
+      "path": "C:/Users/tilak/tatooine-master/town/kit/espa_cell_dome/v001/espa_cell_dome.usd",
+      "bytes": 7726944
+    }
+  ],
+  "townPropsCount": 27,
+  "townPropsSample": [
+    {
+      "group": "town/props",
+      "name": "ammo_box",
+      "rel": "town/props/ammo_box/v001/ammo_box.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ammo_box/v001/ammo_box.usdc",
+      "bytes": 147280
+    },
+    {
+      "group": "town/props",
+      "name": "antique_ceramic_vase_01",
+      "rel": "town/props/antique_ceramic_vase_01/v001/antique_ceramic_vase_01.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/antique_ceramic_vase_01/v001/antique_ceramic_vase_01.usdc",
+      "bytes": 206764
+    },
+    {
+      "group": "town/props",
+      "name": "Barrel_01",
+      "rel": "town/props/Barrel_01/v001/Barrel_01.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/Barrel_01/v001/Barrel_01.usdc",
+      "bytes": 76670
+    },
+    {
+      "group": "town/props",
+      "name": "barrel_03",
+      "rel": "town/props/barrel_03/v001/barrel_03.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/barrel_03/v001/barrel_03.usdc",
+      "bytes": 43038
+    },
+    {
+      "group": "town/props",
+      "name": "brass_pot_01",
+      "rel": "town/props/brass_pot_01/v001/brass_pot_01.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/brass_pot_01/v001/brass_pot_01.usdc",
+      "bytes": 92836
+    },
+    {
+      "group": "town/props",
+      "name": "ceramic_pot",
+      "rel": "town/props/ceramic_pot/v001/ceramic_pot.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ceramic_pot/v001/ceramic_pot.usdc",
+      "bytes": 83364
+    },
+    {
+      "group": "town/props",
+      "name": "ceramic_vase_01",
+      "rel": "town/props/ceramic_vase_01/v001/ceramic_vase_01.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ceramic_vase_01/v001/ceramic_vase_01.usdc",
+      "bytes": 266333
+    },
+    {
+      "group": "town/props",
+      "name": "ceramic_vase_02",
+      "rel": "town/props/ceramic_vase_02/v001/ceramic_vase_02.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ceramic_vase_02/v001/ceramic_vase_02.usdc",
+      "bytes": 284789
+    },
+    {
+      "group": "town/props",
+      "name": "ceramic_vase_03",
+      "rel": "town/props/ceramic_vase_03/v001/ceramic_vase_03.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ceramic_vase_03/v001/ceramic_vase_03.usdc",
+      "bytes": 293058
+    },
+    {
+      "group": "town/props",
+      "name": "ceramic_vase_04",
+      "rel": "town/props/ceramic_vase_04/v001/ceramic_vase_04.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/ceramic_vase_04/v001/ceramic_vase_04.usdc",
+      "bytes": 232101
+    },
+    {
+      "group": "town/props",
+      "name": "exterior_aircon_unit",
+      "rel": "town/props/exterior_aircon_unit/v001/exterior_aircon_unit.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/exterior_aircon_unit/v001/exterior_aircon_unit.usdc",
+      "bytes": 332049
+    },
+    {
+      "group": "town/props",
+      "name": "jug_01",
+      "rel": "town/props/jug_01/v001/jug_01.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/jug_01/v001/jug_01.usdc",
+      "bytes": 134748
+    },
+    {
+      "group": "town/props",
+      "name": "metal_jerrycan",
+      "rel": "town/props/metal_jerrycan/v001/metal_jerrycan.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/metal_jerrycan/v001/metal_jerrycan.usdc",
+      "bytes": 455397
+    },
+    {
+      "group": "town/props",
+      "name": "metal_jug",
+      "rel": "town/props/metal_jug/v001/metal_jug.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/metal_jug/v001/metal_jug.usdc",
+      "bytes": 125931
+    },
+    {
+      "group": "town/props",
+      "name": "metal_stool_02",
+      "rel": "town/props/metal_stool_02/v001/metal_stool_02.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/metal_stool_02/v001/metal_stool_02.usdc",
+      "bytes": 164716
+    },
+    {
+      "group": "town/props",
+      "name": "metal_toolbox",
+      "rel": "town/props/metal_toolbox/v001/metal_toolbox.usdc",
+      "path": "C:/Users/tilak/tatooine-master/town/props/metal_toolbox/v001/metal_toolbox.usdc",
+      "bytes": 427741
+    }
+  ],
+  "modelsCount": 313,
+  "keywordAssetsSample": [
+    {
+      "group": "models",
+      "name": "desertbase_cliffmudrocklarge_03_a_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_a_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_a_mesh.lod0.glb",
+      "bytes": 71212
+    },
+    {
+      "group": "models",
+      "name": "desertbase_cliffmudrocklarge_03_a_mirrored_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_a_mirrored_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_a_mirrored_mesh.lod0.glb",
+      "bytes": 71316
+    },
+    {
+      "group": "models",
+      "name": "desertbase_cliffmudrocklarge_03_b_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_b_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_03_b_mesh.lod0.glb",
+      "bytes": 59364
+    },
+    {
+      "group": "models",
+      "name": "desertbase_cliffmudrocklarge_04_a_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_04_a_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_04_a_mesh.lod0.glb",
+      "bytes": 95360
+    },
+    {
+      "group": "models",
+      "name": "desertbase_cliffmudrocklarge_04_b_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_04_b_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/desertbase_cliffmudrocklarge_04_b_mesh.lod0.glb",
+      "bytes": 90588
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_l_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_01_mesh.lod0.glb",
+      "bytes": 128812
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_l_02_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_02_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_02_mesh.lod0.glb",
+      "bytes": 59496
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_l_03_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_03_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_l_03_mesh.lod0.glb",
+      "bytes": 127476
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_m_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "bytes": 47368
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_m_02_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_m_02_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba/meshes/wreckgeneric_m_02_mesh.lod0.glb",
+      "bytes": 63120
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_l_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_l_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_l_01_mesh.lod0.glb",
+      "bytes": 128812
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_m_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "bytes": 47368
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_m_02_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_m_02_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/jabba-inside/meshes/wreckgeneric_m_02_mesh.lod0.glb",
+      "bytes": 63120
+    },
+    {
+      "group": "models",
+      "name": "dockingbay_01_floor_landingpad_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_floor_landingpad_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_floor_landingpad_mesh.lod0.glb",
+      "bytes": 105052
+    },
+    {
+      "group": "models",
+      "name": "dockingbay_01_interior_a_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_interior_a_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_interior_a_mesh.lod0.glb",
+      "bytes": 146380
+    },
+    {
+      "group": "models",
+      "name": "dockingbay_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/dockingbay_01_mesh.lod0.glb",
+      "bytes": 224188
+    },
+    {
+      "group": "models",
+      "name": "moisturevaporator_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/moisturevaporator_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/moisturevaporator_01_mesh.lod0.glb",
+      "bytes": 259480
+    },
+    {
+      "group": "models",
+      "name": "moisturevaporator_02_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/moisturevaporator_02_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/moisturevaporator_02_mesh.lod0.glb",
+      "bytes": 42136
+    },
+    {
+      "group": "models",
+      "name": "pf_junk_02_wreckgeneric_m_04_combined_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/pf_junk_02_wreckgeneric_m_04_combined_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/pf_junk_02_wreckgeneric_m_04_combined_mesh.lod0.glb",
+      "bytes": 188484
+    },
+    {
+      "group": "models",
+      "name": "pf_junk_05_wreckgeneric_m_02_combined_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/pf_junk_05_wreckgeneric_m_02_combined_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/pf_junk_05_wreckgeneric_m_02_combined_mesh.lod0.glb",
+      "bytes": 308072
+    },
+    {
+      "group": "models",
+      "name": "vaporator_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/vaporator_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/vaporator_01_mesh.lod0.glb",
+      "bytes": 157928
+    },
+    {
+      "group": "models",
+      "name": "wreckgeneric_m_01_mesh.lod0",
+      "rel": "models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/galaxy/bf2017/levels/tatooine/meshes/wreckgeneric_m_01_mesh.lod0.glb",
+      "bytes": 47368
+    },
+    {
+      "group": "models",
+      "name": "boulder1.ultra",
+      "rel": "models/_bucket/raw/models/tatooine/boulder1.ultra.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/tatooine/boulder1.ultra.glb",
+      "bytes": 4492076
+    },
+    {
+      "group": "models",
+      "name": "boulder2.ultra",
+      "rel": "models/_bucket/raw/models/tatooine/boulder2.ultra.glb",
+      "path": "C:/Users/tilak/tatooine-master/models/_bucket/raw/models/tatooine/boulder2.ultra.glb",
+      "bytes": 6367912
+    }
+  ],
+  "wallsNearKeys": [
+    "frame",
+    "lods",
+    "detail",
+    "pieces"
+  ],
+  "wallsFarKeys": [
+    "note",
+    "walls"
+  ],
+  "t78CatalogueCount": 55,
+  "t78Sample": [
+    {
+      "id": "anakin_home",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "anchorhead",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "anchorhead_general_store",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "arch_canyon",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "bantha_plains",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "beggars_canyon",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "ben_kenobi_cave",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "ben_kenobi_home",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "bens_mesa",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "bestine",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "bomarr_flats",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "boonta_eve_course",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "burnt_sandcrawler",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "canyon_mouth",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    },
+    {
+      "id": "carnthout",
+      "lat": null,
+      "lon": null,
+      "kind": null
+    }
+  ]
+}
