@@ -73,12 +73,13 @@ def prepare(args):
         for mesh in meshes:
             binding = UsdShade.MaterialBindingAPI(mesh)
             material, _ = binding.ComputeBoundMaterial()
+            subsets = binding.GetMaterialBindSubsets()
             if material:
                 bindings[str(mesh.GetPath())] = str(material.GetPath())
-                continue
-            subsets = binding.GetMaterialBindSubsets()
             if not subsets:
-                raise ValueError(f"Unbound globe mesh: {mesh.GetPath()}")
+                if not material:
+                    raise ValueError(f"Unbound globe mesh: {mesh.GetPath()}")
+                continue
             valid, reason = UsdGeom.Subset.ValidateFamily(
                 UsdGeom.Imageable(mesh), UsdGeom.Tokens.face, "materialBind")
             if not valid or binding.GetMaterialBindSubsetsFamilyType() != UsdGeom.Tokens.partition:
@@ -92,6 +93,12 @@ def prepare(args):
         if not all(10_450_000 < component < 10_510_000 for component in bounds.GetSize()):
             raise ValueError("Globe extent outside expected radius")
         info.update(mesh_bindings=bindings, bounds_xyz_m=[list(bounds.GetMin()), list(bounds.GetMax())])
+        if args.terrain_view:
+            frustum = camera.GetCamera(timecode).frustum
+            if not frustum.Intersects(cache.ComputeWorldBound(globe)):
+                raise ValueError("No orbital terrain bounds intersect the camera")
+            info["camera_position_m"] = list(frustum.position)
+            info["camera_clip_m"] = list(camera.GetClippingRangeAttr().Get(timecode))
     else:
         frustum = camera.GetCamera(timecode).frustum
         packages = {}
@@ -125,11 +132,11 @@ def prepare(args):
         "sha256": {path.as_posix(): digest(path) for path in sorted(files)},
         "camera": args.camera, "frame": 1, "resolution": [args.width, args.height],
         "settings": SETTINGS, "sun_paths": sun_paths, "representation": args.representation,
-        "variant_set": args.variant_set, **info,
+        "variant_set": args.variant_set, "terrain_view": args.terrain_view, **info,
     })
 
 
-def verify(raw, output, width, height, representation):
+def verify(raw, output, width, height, representation, terrain_view=False):
     with OpenEXR.File(str(raw), separate_channels=True) as exr:
         beauty = next(part for part in exr.parts if set("RGBA") <= part.channels.keys())
         rgba = np.stack([beauty.channels[name].pixels for name in "RGBA"], axis=-1)
@@ -143,7 +150,7 @@ def verify(raw, output, width, height, representation):
             or not np.isfinite(rgba).all() or not np.isfinite(pz).all()):
         raise ValueError("Expected finite FLOAT RGBA and Pz at pinned resolution")
     rgb = rgba[..., :3]
-    if representation == "orbit":
+    if representation == "orbit" and not terrain_view:
         hit = (pz >= 13_500_000) & (pz <= 19_500_000)
         y, x = np.nonzero(hit)
         if not 0.25 < hit.mean() < 0.31:
@@ -159,7 +166,7 @@ def verify(raw, output, width, height, representation):
         framing = {"surface_coverage": float(hit.mean()), "positive_depth_px": int(hit.sum()),
                    "depth_range_m": [float(pz[hit].min()), float(pz[hit].max())]}
     luma = np.percentile(rgb[hit] @ np.array([0.2126, 0.7152, 0.0722]), [1, 50, 99])
-    if luma[2] <= 0 or (representation == "orbit" and luma[0] >= 0.2 * luma[2]):
+    if luma[2] <= 0 or (representation == "orbit" and not terrain_view and luma[0] >= 0.2 * luma[2]):
         raise ValueError("Missing positive light or globe contrast")
     gain = 0.65 / float(luma[2])
     scaled = np.clip(rgb * gain, 0, 1)
@@ -194,7 +201,8 @@ def render(args):
             subprocess.run(command, check=True, cwd=root, stdout=stream, stderr=subprocess.STDOUT,
                            timeout=args.timeout)
             report["draw_seconds"] = round(time.monotonic() - draw_started, 2)
-        report.update(verify(raw, display, *readback["resolution"], readback["representation"]))
+        report.update(verify(raw, display, *readback["resolution"], readback["representation"],
+                             terrain_view=readback.get("terrain_view", False)))
         for path, sha256 in readback["sha256"].items():
             if digest(path) != sha256:
                 raise ValueError(f"Input changed during draw: {path}")

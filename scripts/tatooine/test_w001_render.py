@@ -1,5 +1,6 @@
 """CPU-only render preflight controls. No Houdini process is launched."""
 import argparse
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -18,7 +19,7 @@ class RenderPreflightTests(unittest.TestCase):
         self.args = argparse.Namespace(
             stage=root / "input.usda", template=root / "template.usda",
             output=root / "attempt", representation="orbit", variant_set="coverage",
-            camera=render.CAMERA, width=1920, height=1080,
+            camera=render.CAMERA, width=1920, height=1080, terrain_view=False,
         )
         template = Usd.Stage.CreateNew(str(self.args.template))
         UsdGeom.SetStageMetersPerUnit(template, 1)
@@ -40,7 +41,8 @@ class RenderPreflightTests(unittest.TestCase):
         mesh.CreateFaceVertexCountsAttr([4] * 6)
         mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3] * 6)
         mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)])
-        api = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+        self.mesh_binding = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim())
+        api = self.mesh_binding
         api.SetMaterialBindSubsetsFamilyType(UsdGeom.Tokens.partition)
         self.subsets = []
         for index in range(6):
@@ -60,6 +62,20 @@ class RenderPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Attempt exists"):
             self.prepare()
         self.assertEqual(original, {path: path.read_bytes() for path in paths})
+
+    def test_valid_partition_with_mesh_fallback(self):
+        fallback = UsdShade.Material.Define(self.stage, "/World/Materials/fallback")
+        self.mesh_binding.Bind(fallback)
+        self.prepare()
+        report = json.loads((self.args.output / "preflight.json").read_text())
+        self.assertEqual(len(report["mesh_bindings"]), 7)
+
+    def test_invalid_partition_with_mesh_fallback(self):
+        fallback = UsdShade.Material.Define(self.stage, "/World/Materials/fallback")
+        self.mesh_binding.Bind(fallback)
+        self.subsets[-1].GetIndicesAttr().Set([4])
+        with self.assertRaisesRegex(ValueError, "Invalid globe material partition"):
+            self.prepare()
 
     def test_missing_material(self):
         self.stage.RemovePrim("/World/Materials/m0")
