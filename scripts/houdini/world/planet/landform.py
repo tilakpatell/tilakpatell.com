@@ -309,10 +309,49 @@ def region_context(recipe, mp):
     edge = inside & ~ndimage.binary_erosion(inside, border_value=1)
     carried, _ = carry(edge, np.where(edge, delta, 0.0), rc["blendM"] / G, front_scale(dirs, rc, recipe, 1))
     grid = np.where(inside, delta, carried)
+    if rc.get("relief"):
+        grid = drained_relief(grid, mh.reshape(grid.shape), inside, G, dirs, rc["relief"], recipe)
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid)
     log(f"region context: {rc['region']}, {grid.shape[1]} x {grid.shape[0]} at {G:.0f} m, region less map "
         f"{np.percentile(delta[inside], [5, 50, 95]).round(1)} m")
     return out
+
+
+def drained_relief(grid, mh, inside, G, dirs, Rf, recipe):
+    """The height carry's ramp given drained relief (control B, recipe areas.levels.regionContext.relief; astra-orch
+    19:30): the carried difference fades over 30 km as a smooth slope (round region v002's NE cap 510 m over 14 km,
+    about 2 degrees, featureless). Where the carry slopes (outside the region, weight ss(minSlope, 2 minSlope) of
+    its gradient), the parent (map + carry) is given interfluves (fbm at wavelengthM, amplitude ampK x slope x
+    wavelengthM) and valleys cut by the area drained over them (valleyK x slope x valleyLenM, growing over
+    ss(areaKm2) of log10 km2). Water leaves where it did: the grid's edge and the map's own basins (cells the
+    plain parent's priority flood raises by more than basinM) are the outlets, and every other pit the relief
+    makes is filled (causes.fill), so it makes no enclosed pits and keeps the real outfalls. Zero beyond the
+    ramp's cells dilated by four, so the exterior is unchanged; zero inside the region, rising over edgeM from
+    its edge, so the owner edge and the 3 km set-in stand as they were. Returns the new grid."""
+    H, W = grid.shape
+    gy, gx = np.gradient(grid, G)
+    gD = np.clip(np.hypot(gx, gy), 0.0, Rf["maxSlope"])
+    wz = ss(Rf["minSlope"], 2.0 * Rf["minSlope"], gD) * ss(0.0, Rf["edgeM"], ndimage.distance_transform_edt(~inside) * G)
+    if float(wz.max()) <= 0.0:
+        return grid
+    R = recipe["body"]["radiusKm"] * 1000.0
+    nz = noise.fbm(np.ascontiguousarray(dirs.reshape(-1, 3), np.float64), R / Rf["wavelengthM"], Rf["octaves"],
+                   recipe["map"]["seed"] + 991).reshape(H, W)
+    T0 = (mh + grid).astype(np.float64)
+    nbr, dist, edge, area = graph(H, W, G)
+    nat = causes.fill(T0.ravel(), nbr, 0.0, edge).reshape(H, W) - T0
+    outlet = edge | (nat.ravel() > Rf["basinM"])
+    T1 = T0 + wz * Rf["ampK"] * gD * Rf["wavelengthM"] * np.clip(nz / Rf["fbmP95"], -1.0, 1.0)
+    hf1 = causes.fill(T1.ravel(), nbr, 1e-3, outlet)
+    A, _, _ = causes.flow(hf1, nbr, dist, area, outlet)
+    la = np.log10(np.maximum(A.reshape(H, W), 1.0) / 1e6)
+    T2 = hf1.reshape(H, W) - wz * Rf["valleyK"] * gD * Rf["valleyLenM"] * ss(Rf["areaKm2"][0], Rf["areaKm2"][1], la)
+    hf2 = causes.fill(T2.ravel(), nbr, 1e-3, outlet).reshape(H, W)
+    near = ndimage.binary_dilation(wz > 0, iterations=4) & ~inside
+    rel = np.where(near, hf2 - T0, 0.0)
+    log(f"drained relief: {int((wz > 0).sum())} ramp cells, relief P5/P50/P95 "
+        f"{np.percentile(rel[wz > 0], [5, 50, 95]).round(1)} m, outlets {int(outlet.sum())}")
+    return grid + rel
 
 
 def front_scale(dirs, rc, recipe, salt):
@@ -507,8 +546,28 @@ def region_ground(recipe):
     v = np.stack([np.clip(ndimage.uniform_filter(B[g], k, mode="nearest"), 0, 1) for g in GROUND], -1)
     grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False,
                                scale=_scales(front_scale(dirs, rc, recipe, 3), region_drift(recipe, rc, geo)))
-    _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
+    K = rc.get("groundKeep")
+    away = ss(0.0, K["edgeM"], ndimage.distance_transform_edt(~inside) * G) if K else 1.0 - inside
+    _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade, away)
     log(f"region ground: mean shares {dict(zip(GROUND, v.reshape(-1, len(GROUND)).mean(0).round(2)))}")
+    return out
+
+
+def keep_texture(base, dv, wgt, K):
+    """Control A (recipe areas.fromRegion.groundKeep; astra-orch 19:30): the carried ground `base` (n, 11) given
+    back the planet's own texture dv (finish's ground less its plain version: age, streaks, wadis, fans, slopes)
+    with weight wgt (n,) x K["share"] (the carry's fade times 0 inside the region rising to 1 K["edgeM"] out of it,
+    so the owner edge stands as it was). The shares in K["fixed"] (geology and wet: rock, ledge, salt) stay as
+    carried; the rest move, stay non-negative and are scaled so their sum is the carried one (conserved per cell)."""
+    out = base.copy()
+    mv = np.array([g not in K["fixed"] for g in GROUND])
+    if not len(base):
+        return out
+    b = base[:, mv]
+    o = np.maximum(b + (K["share"] * wgt)[:, None] * dv[:, mv], 0.0)
+    s0, s1 = b.sum(1), o.sum(1)
+    o = np.where((s1 > 1e-9)[:, None], o * (s0 / np.maximum(s1, 1e-9))[:, None], b)
+    out[:, mv] = o
     return out
 
 
@@ -2165,7 +2224,15 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
         if ok.any():
             gf = ground.reshape(-1, len(GROUND))
             f = ground_edge(bilinear(rg[7], fy[ok], fx[ok]), d.reshape(-1, 3)[ok.ravel()], recipe)[:, None]
-            gf[ok] = np.clip((1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok]), 0, 1)
+            base = (1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok])
+            K = A_["fromRegion"].get("groundKeep")
+            if K:
+                pinfo = dict(info, fan=np.zeros((H, W)), wadi=np.zeros((H, W)), thread=np.zeros((H, W)),
+                             interdune=np.zeros((H, W)), wall=np.zeros((H, W)), la=np.full((H, W), -9.0))
+                plain, _ = ground_masks(h, cell, w, fam, masks, pinfo, A_, d, seed, R, cell < lv["fineBelowM"], wind_fn, plain=True)
+                dv = (gf - plain.reshape(-1, len(GROUND)))[ok]
+                base = keep_texture(base, dv, f[:, 0] * bilinear(rg[8], fy[ok], fx[ok]), K)
+            gf[ok] = np.clip(base, 0, 1)
             ground = gf.reshape(ground.shape)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
     aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
@@ -2353,11 +2420,15 @@ def surface_age(d, cell, Ap, seed, R):
     return np.clip(Ap["mid"] + Ap["gain"] * v, 0, 1)
 
 
-def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None):
+def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None, plain=False):
+    """The ground's eleven shares and the slope. plain: the ground with no texture of its own (flat, the streaks'
+    noise 0, the age at its mid; the caller zeroes the features in info), control A's reference."""
     G = A_["ground"]
     rcn = A_["rock"]
     gy, gx = np.gradient(h, cell)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+    if plain:
+        slope = np.zeros_like(slope)
     lc = np.array(G["rockDegAt"], np.float64)
     thr = float(np.interp(math.log(cell), np.log(lc[:, 0]), lc[:, 1]))
     hard, rn, gn, soft = info["hard"], fam["rn"], fam["gn"], fam["soft"]
@@ -2370,7 +2441,7 @@ def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None):
     Sf = G["surface"]
     Sp = Sf["streak"]
     src = np.clip(cover + Sp["fromErg"] * w[..., ERG] + Sp["fromDunes"] * dn, 0, 1)
-    sk = streak_field(d, cell, wind_fn, Sp, seed + 131, R).reshape(h.shape)
+    sk = np.zeros(h.shape) if plain else streak_field(d, cell, wind_fn, Sp, seed + 131, R).reshape(h.shape)
     streak = Sp["max"] * ss(Sp["on"][0], Sp["on"][1], sk + Sp["supplyGain"] * (src - Sp["supplyMid"])) * (1 - ss(6, 14, slope))
     sand_soft = np.maximum(sand_soft, streak)
     sand_rock = np.maximum(sand_rock, Sp["onFloors"] * streak * fz)
@@ -2401,7 +2472,8 @@ def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None):
     pavement = np.clip(free * flat * (1 - chanf) * (1 - info["wadi"]) * (1 - talus) * np.clip(0.2 + 0.4 * pg + 0.3 * w[..., FLATS] + 0.3 * floorz, 0, 1)
                        + info["interdune"] * A_["erg"]["numbers"]["interdune"]["pavement"], 0, 1)
     young = np.clip(np.maximum(np.maximum(info["wadi"], deposit), 0.7 * info["fan"]), 0, 1)
-    age = surface_age(d, cell, Sf["age"], seed + 137, R).reshape(h.shape) * (1 - Sf["age"]["youngTakes"] * young)
+    age = (np.full(h.shape, float(Sf["age"]["mid"])) if plain else surface_age(d, cell, Sf["age"], seed + 137, R).reshape(h.shape)) \
+        * (1 - Sf["age"]["youngTakes"] * young)
     pavement = pavement * (Sf["age"]["pavementAt"][0] + (Sf["age"]["pavementAt"][1] - Sf["age"]["pavementAt"][0]) * age)
     gravel = np.clip(gravel + Sf["age"]["gravelYoung"] * free * (1 - age), 0, 1)
     fresh = np.clip(fresh + Sf["age"]["freshYoung"] * free * flat * (1 - age) ** 2, 0, 1)
