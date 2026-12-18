@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Combat UI frames</title>
+    <!--
+      The combat UI design's frames (docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md): one fight's screen as
+      the design draws it, over a plate (a real frame of that fight with no HUD on it). frames.mjs says what each frame
+      shows; draw.js draws it; fight.css is the language's rules; glyphs.svg the marks. Through the dev server (npx vite):
+        /scripts/preview/combat-ui/?frame=flight-fight&plate=<url>&size=1920x1080&skin=xwing&hand=keys
+        …&hand=touch                       a supported tablet by touch (the controls join, the sight a quarter larger)
+        …&hud=off                          the plate alone
+        …&note=<words>                     the frame's small print (where the plate came from)
+      body[data-ready] once it is drawn; window.__frame is its id, state, count and what is over the budget.
+      scripts/combat-ui-frames.mjs renders every frame through it.
+    -->
+    <link rel="stylesheet" href="/node_modules/@fontsource-variable/archivo/index.css" />
+    <link rel="stylesheet" href="/src/lib/bf2017/fonts.css" />
+    <link rel="stylesheet" href="./fight.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <img id="plate" alt="" />
+      <canvas id="kit"></canvas>
+      <svg id="lines" class="mk"></svg>
+      <div id="hud"></div>
+      <div id="note"></div>
+    </div>
+    <script type="module" src="./draw.js"></script>
+  </body>
+</html>

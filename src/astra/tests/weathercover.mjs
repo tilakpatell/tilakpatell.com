@@ -46,3 +46,24 @@ test('the map is drawn where weather.js reads it: a point (x, z) at st = (.5 + x
     assert.ok(Math.abs(top-depth*span-y)<1e-6,`height at ${x},${y},${z}: ${top-depth*span}`)
   }
 })
+
+test('the pass draws every scene given, the rocks’ with the grove’s, and casts nothing from a transparent or hidden mesh',async()=>{
+  const {createWeatherCover}=await import('../weathercover.js')
+  const cover=createWeatherCover(T,{size:8})
+  const made=(transparent)=>{const m=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent}));return m}
+  const grove=new T.Scene(),rocks=new T.Scene()
+  const tree=made(false),stone=made(false),shadow=made(true)
+  grove.add(tree);rocks.add(stone,shadow)
+  const drawn=[]
+  const gl={getRenderTarget:()=>null,setRenderTarget(){},clear(){},autoClear:true,
+    render(scene){scene.traverse(o=>{if(o.isMesh&&o.visible)drawn.push(o)});assert.ok(scene.overrideMaterial,'depth only')}}
+  const v={obj:{r:6371,k:1,seed:1},clearance:2/6371000,eye:new T.Vector3(0,1,0),clouds:true}
+  const out=cover.update(gl,v,[grove,null,rocks])
+  assert.ok(out&&out.map)
+  assert.ok(drawn.includes(tree)&&drawn.includes(stone))
+  assert.ok(!drawn.includes(shadow),'the contact shadow casts nothing')
+  // (and is put back as it was, with the scenes' own materials)
+  assert.equal(shadow.visible,true)
+  assert.equal(grove.overrideMaterial,null)
+  assert.equal(cover.update(gl,v,[null,null]),null)
+})

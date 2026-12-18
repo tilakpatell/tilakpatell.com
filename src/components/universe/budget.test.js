@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUDGET, STEPS, nebulaAtStep, nebulaBudget, universeBudget } from './budget';
+import { BUDGET, STEPS, nebulaAtStep, nebulaBudget, nebulaTier, universeBudget } from './budget';
 
 const LEVELS = ['low', 'mid', 'high', 'ultra'];
 const numbers = (row) => Object.entries(row).filter(([, v]) => typeof v === 'number');
@@ -160,6 +160,16 @@ describe('the nebula’s rows', () => {
     expect(nebulaBudget('?')).toBe(BUDGET.mid.nebula);
     expect(nebulaBudget(undefined)).toBe(BUDGET.mid.nebula);
     expect(nebulaBudget('low')).toBe(BUDGET.low.nebula);
+  });
+  it('gives an Ultra page Ultra’s row, every other page its tier’s as before', () => {
+    // (a page's device tier is low, mid or high; Ultra lives in its detail)
+    expect(nebulaBudget(nebulaTier({ tier: 'high', detail: 'ultra' }))).toBe(BUDGET.ultra.nebula);
+    expect(nebulaBudget(nebulaTier({ tier: 'high', detail: 'high' }))).toBe(BUDGET.high.nebula);
+    expect(nebulaBudget(nebulaTier({ tier: 'mid', detail: 'high' }))).toBe(BUDGET.mid.nebula);
+    expect(nebulaBudget(nebulaTier({ tier: 'mid', detail: 'mid' }))).toBe(BUDGET.mid.nebula);
+    expect(nebulaBudget(nebulaTier({ tier: 'low', detail: 'low' }))).toBe(BUDGET.low.nebula);
+    expect(nebulaBudget(nebulaTier({ tier: 'high' }))).toBe(BUDGET.high.nebula);
+    expect(BUDGET.ultra.nebula.scale).toBeGreaterThan(BUDGET.high.nebula.scale);
   });
 });
 

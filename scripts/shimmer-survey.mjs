@@ -20,7 +20,7 @@
 //             Every other row counts the hull's pixels alone (hullOnly).
 //
 //   node scripts/shimmer-survey.mjs --ships all|xwing,tie [--sizes fill,300,40] [--causes filter,geometry|none] [--size 960x540] (lib/ship-survey.mjs)
-//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--out <dir>]
+//   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--rest [as,nosun,...]] [--out <dir>]
 //     PORT (5173): the dev server's (npx vite --port 5173); OUT: where the pictures and <quality>.json go without --out
 //     (the desktop's proof: --quality ultra,low --size 3840x2160 --crop 1920x1080 --variants base,geometry)
 //
@@ -33,6 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { parseArgs } from './lib/args.mjs';
+import { angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { shimmer, shimmerExcess } from './lib/photoreal.mjs';
 import { VIEWS } from './lib/destroyer-views.mjs';
 
@@ -47,6 +48,66 @@ export const VARIANTS = ['base', 'nospec', 'nonormal', 'nobloom', 'aniso1', 'nop
  * (two runs of one view differ by a point or two); else not placed.
  */
 export const NOISE = 0.04;
+
+/**
+ * What changes with the camera still, told apart (`--rest`): the hull hidden
+ * as in the `sky` row, a frame and the same camera a few frames later, with
+ * one thing taken away at a time. `as` is the sky as it is, `none` everything
+ * below taken away at once (what is left is the stars and the sky's own
+ * layers); a probe whose share falls far below `as` is what moves.
+ *   notemporal  the map's temporal resolve held off (post.js's holdTemporal)
+ *   noshafts    the star's light in the dust held at nothing (the debug's dust(0))
+ *   nosun       the star's surface and corona hidden by material (placeSun and fitCorona reset .visible each frame)
+ *   noflare     the glare in the lens hidden by child mesh (flare.set resets group.visible and swaps material)
+ *   nobloom     the bloom off
+ *   nodrives    the drives' glow, flames and nozzles hidden (model meshes plus map's engines and exhausts batches by material)
+ */
+export const REST = ['as', 'notemporal', 'noshafts', 'nosun', 'noflare', 'nobloom', 'nodrives', 'none'];
+const REST_TOGGLES = REST.filter((v) => v !== 'as' && v !== 'none');
+
+export const restProbes = (arg) => (!arg ? [] : (arg === true ? REST : String(arg).split(',')).filter((v) => REST.includes(v)));
+
+export function restOff(probe) {
+  if (!probe || probe === 'as') return [];
+  return probe === 'none' ? [...REST_TOGGLES] : REST_TOGGLES.includes(probe) ? [probe] : [];
+}
+
+/**
+ * Browser-safe helper passed directly to page.evaluate for `--rest`. Undoes
+ * the previous probe first, then hides the requested layers in ways that
+ * survive per-frame .visible resets (`placeSun`, `fitCorona`, `flare.set`,
+ * `engines.update`). Returns the number of undo callbacks registered.
+ */
+export function applyRestProbe(off, target = typeof window === 'undefined' ? null : window) {
+  for (const prev of target?.__restUndo ?? []) prev();
+  const undo = [];
+  if (target) target.__restUndo = undo;
+  const d = target?.__universeDebug;
+  if (!d || !off?.length) return 0;
+  const list = new Set(off);
+  const hideObj = (o) => o && o.visible && ((o.visible = false), undo.push(() => (o.visible = true)));
+  const hideMats = (o) => {
+    for (const m of [].concat(o?.material ?? [])) {
+      if (m && m.visible !== false) (m.visible = false), undo.push(() => (m.visible = true));
+    }
+  };
+  if (list.has('notemporal')) d.post.holdTemporal?.(true), undo.push(() => d.post.holdTemporal?.(false));
+  if (list.has('noshafts')) d.dust(0), undo.push(() => d.dust(null));
+  if (list.has('nobloom')) d.post.glowing?.(false), undo.push(() => d.post.glowing?.(true));
+  if (list.has('nosun')) {
+    const suns = new Set();
+    d.scene.traverse((o) => o.material?.uniforms?.uHeat && o.material?.uniforms?.uMap && o.parent && suns.add(o.parent));
+    for (const sun of suns) sun.traverse((o) => o.isMesh && hideMats(o));
+  }
+  if (list.has('noflare')) {
+    d.camera.traverse((o) => o.name === 'flare' && o.traverse((c) => c.isMesh && hideObj(c)));
+  }
+  if (list.has('nodrives')) {
+    d.state.model.group.traverse((o) => o.isMesh && (o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) && hideObj(o));
+    d.scene.traverse((o) => o.isMesh && (o.name === 'engines' || o.name === 'exhausts') && hideMats(o));
+  }
+  return undo.length;
+}
 export function causes(report) {
   const names = { nospec: 'specular', nonormal: 'normal maps', nobloom: 'bloom', aniso1: 'anisotropy', nopaint: 'the paint layer' };
   return Object.entries(report.views).map(([view, v]) => {
@@ -92,15 +153,18 @@ async function main() {
   const [W, H] = args.size ? String(args.size).split('x').map(Number) : [Number(process.env.W ?? 1280), Number(process.env.H ?? 720)];
   // (`--crop`: the middle of the frame alone is measured, where the hull is held; a 4K frame whole is nine times a 720-line one's sums)
   const [CW, CH] = args.crop ? String(args.crop).split('x').map(Number) : [W, H];
+  const temporalOff = String(args.temporal ?? 'on') === 'off';
   const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
   const variants = (args.variants ? String(args.variants).split(',') : VARIANTS).filter((v) => VARIANTS.includes(v));
+  const rest = restProbes(args.rest);
   mkdirSync(out, { recursive: true });
 
   if (args.ships) return ships(args, out);
-  const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
+  // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
+  const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...launchArgs({ angle: angleFor() }), '--js-flags=--max-old-space-size=4096'] });
   const errors = [];
   const survey = async (quality) => {
-    const report = { quality, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
+    const report = { quality, temporal: !temporalOff, viewport: [W, H], measured: [CW, CH], turn: TURN, views: {} };
     const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     await ctx.addInitScript((q) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -118,7 +182,7 @@ async function main() {
       const page = await ctx.newPage();
       page.setDefaultTimeout(600000);
       page.on('pageerror', (e) => errors.push(String(e)));
-      await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${(process.env.BASE ?? `http://localhost:${process.env.PORT ?? 5173}`).replace(/\/$/, '')}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 600000, polling: 500 });
       await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
       await page.waitForTimeout(4000);
@@ -131,6 +195,8 @@ async function main() {
         await page.evaluate(() => window.__universe().frames(2));
       }
       await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
+      // (`--temporal off`: the map's temporal resolve held off, the same build's before; universe/post.js's holdTemporal)
+      await page.evaluate((off) => window.__universeDebug.post?.holdTemporal?.(off), temporalOff);
       await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' });
       await page.waitForTimeout(6000); // (the master's maps: the hull mounts its far cut first)
 
@@ -178,7 +244,8 @@ async function main() {
           const d = window.__universeDebug;
           d.state.model.group.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => (m.needsUpdate = true)));
           await d.renderer.compileAsync(d.scene, d.camera);
-          await window.__universe().frames(3);
+          d.post?.resetHistory?.(); // (the temporal resolve's history is the last variant's: dropped, and built again over three of its cycles)
+          await window.__universe().frames(24);
         });
       };
       const change = (name) =>
@@ -232,6 +299,31 @@ async function main() {
           if (moved < under) return;
         }
       };
+      // The sky with the camera still, one thing taken away at a time (REST); the hull is hidden already (`sky`).
+      // The first probe's two frames are kept, and what changed between them, four times over, beside them.
+      const still = async (probes, file) => {
+        const got = {};
+        for (const probe of probes) {
+          await page.evaluate(applyRestProbe, restOff(probe));
+          await page.evaluate(() => (window.__universeDebug.post?.resetHistory?.(), window.__universe().frames(24)));
+          await holdView(VIEWS[name]);
+          const keep = probe === probes[0];
+          const a = await shot(keep ? `${file}-rest-${probe}-a.jpg` : null);
+          await page.evaluate(() => window.__universe().frames(3));
+          const b = await shot(keep ? `${file}-rest-${probe}-b.jpg` : null);
+          const s = shimmer(a, b);
+          got[probe] = { ratio: s.ratio, visible: s.visible, shift: s.shift };
+          console.log(name.padEnd(8), `rest ${probe}`.padEnd(16), `visible ${(100 * s.visible).toFixed(1)}%`, `changed ${(100 * s.ratio).toFixed(1)}%`);
+          if (keep) {
+            const diff = Buffer.alloc(a.data.length);
+            for (let i = 0; i < diff.length; i++) diff[i] = Math.min(255, 4 * Math.abs(a.data[i] - b.data[i]));
+            await sharp(diff, { raw: { width: a.width, height: a.height, channels: 3 } }).jpeg({ quality: 90 }).toFile(join(out, `${file}-rest-${probe}-diff.jpg`));
+          }
+        }
+        await page.evaluate(applyRestProbe, []);
+        return got;
+      };
+
       await holdView(VIEWS[name]);
       await settle();
 
@@ -257,6 +349,7 @@ async function main() {
         const maskB = hullMask(await shot());
         const sky = await triple('sky');
         report.views[name].sky = shimmerExcess(sky.a, sky.still, sky.moved);
+        if (rest.length) report.views[name].rest = await still(rest, `${name}-${quality}`);
         for (const [variant, f] of Object.entries(got)) {
           const s = shimmerExcess(hullOnly(f.a, maskA), hullOnly(f.still, maskA), hullOnly(f.moved, maskB));
           s.hull = share(maskA);

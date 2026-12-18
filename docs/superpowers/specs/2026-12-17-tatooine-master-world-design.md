@@ -6,10 +6,14 @@ Written 17 December 2026 from the lane manager’s plan, for the seven sessions 
 
 The owner, 17 December 2026:
 
-- “No soft and smoothness the textures need depth and everything needs to work together and houdini needs to make it possible and how we can make a 4k realistic world first then we can see how to port to web etc. Do step by step and document the process so if we ever make another planet we know how to make the most detailed planet. How to make them different.”
-- “Spawn different sessions about tatooine to improve aspects of it and make everything photorealistic and textures have depth, and that it is in the actual world and size of the world and accurate to the research of the planet. Also that the models are taken and built and placed.”
-- “One session can work on models, one on placement, one on weather and other aspects, and you manage all of them and make them photorealistic and have a plan to generate the entire planet and make it real and then see how it works on the website.”
-- “use meshy or sketchfab or blender to generate 4-8k models. we want this planet to be an example with everything (photorealistic with real terrain, weather, scaling).”
+- “No soft and smoothness the textures need depth and evetrything needs to work together and houdini needs ot make it possible and how we can make a 4k realsitc world first then we can see how to port to web etc. Do step by step and document the process so if we ever make another ploanet we know how to make the most detailed planet etc. How to make them differnt etc”
+- “Spawn different sessionsa nd stuff about tattooine to imrpove aspects of it and make everything photorealistic and textures have depth etc and that it is in the actual world and size of the world and accurate ot the researhc of the planet. Also that the models are taken and built and placed etc”
+- “So one session can work on models one on placement one on weather and other aspects etc etc and you manage all of them and make themphoto realistic nad have a plan to generate the entire planet and make it real and then see how it works on the website for the planet etc”
+- “use meshy or sketchfab or blender to generate 4-8k models and stuff. we want this planet to be a example with everything (photorealistic with real terrain, weather, scaling etc).”
+- “what I really want is that you make sure that whatever gets generated and stuff that things are to scale”
+- “Once everything is done and you checked to make sure all aspects of tattoine are photorealistic accurate to source and tested with ship and the photorealistic of crew walking wnd NPCs and perfected then take pictures and make sure to outline detailed steps for future planets to see how and what photo realism is and how to make a AAA quality world”
+
+Quoted as written, spelling and all.
 
 ## What is wrong today
 
@@ -60,7 +64,7 @@ One sheet a shot: the frame beside photographs of a real place of that kind at t
 
 ### The graphics card
 
-One RTX 5090 is shared by four lanes. A job of more than two minutes or 8 GB takes a lock (a folder only one process can create) and lets it go when it ends or fails; none holds it past 45 minutes. Frames are worked at 960 x 540 and on crops; 3840 x 2160 only for frames ready to judge. Frames to be judged are not smoothed by a denoiser.
+One RTX 5090 is shared by every lane on the desktop. How many jobs may use it at once, and what each must check and write first, is one page kept by the desktop’s keeper, `C:\houdini-space\QUEUE.md`; its numbers changed twice on the first day, so they are not copied here. Frames are worked at 960 x 540 and on crops; 3840 x 2160 only for frames ready to judge. Frames to be judged are not smoothed by a denoiser.
 
 ## What passes
 
