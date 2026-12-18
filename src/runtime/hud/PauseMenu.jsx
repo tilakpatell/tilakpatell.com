@@ -70,6 +70,7 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
     if (!enabled && !open) return undefined;
     const onKey = (e) => {
       const { tab: at, ids: list, keys: k, onTab: toTab, onOpen: opening, onClose: closing, ownEscape: own } = now.current;
+      if (open && root.current?.querySelector('[data-rebinding]')) return; // (a control is listening for its new key or button)
       if (open && e.key === 'Escape' && own && root.current?.querySelector(own)) return; // (it's that one's Escape)
       // (Escape held: its repeats are swallowed, open or shut, so a held key never opens it again; HOLD down shuts it)
       if (e.key === 'Escape' && e.repeat) {
