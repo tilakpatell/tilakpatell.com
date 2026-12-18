@@ -16,6 +16,7 @@ import { dot, equirectUV, Fn, positionWorldDirection, smoothstep, texture, unifo
 import { exposureScale, meterLux } from '../world/film.js'
 import { levelOf } from './quality.js'
 import { equirectDirection, repackDome, sh9Radiance } from './dome.js'
+import { createAerial, readTable, tableFor } from './aerial.js'
 import V003 from './v003.json'
 
 const PINNED = { noon: 'noon', low: 'morning', sunset: 'sunset', storm: 'morning', gale: 'morning', night: 'sunset' }
@@ -27,11 +28,24 @@ export const settingOf = (pin) => PINNED[pin] ?? 'morning'
 /** The port's base: web-port's static server in development, the bucket later. */
 export const portBase = () => (import.meta.env?.VITE_TATOOINE_PORT ?? 'http://localhost:5178').replace(/\/$/, '')
 
+// the sky's folder in the port, from its manifest, asked once
+let skyPath = null
+function skyRoot() {
+  if (!skyPath) {
+    skyPath = fetch(`${portBase()}/manifest.json`)
+      .then((r) => r.json())
+      .then((m) => {
+        if (!m.parts?.sky?.path) throw new Error('the port has no sky')
+        return m.parts.sky.path
+      })
+    skyPath.catch(() => (skyPath = null))
+  }
+  return skyPath
+}
+
 async function fetchDome(name) {
   const base = portBase()
-  const manifest = await fetch(`${base}/manifest.json`).then((r) => r.json())
-  const path = manifest.parts?.sky?.path
-  if (!path) throw new Error('the port has no sky')
+  const path = await skyRoot()
   const info = await fetch(`${base}/${path}/${name}/sky.json`).then((r) => r.json())
   const bytes = await fetch(`${base}/${path}/${name}/${info.dome.file}`).then((r) => r.arrayBuffer())
   return { info, half: new Uint16Array(bytes) }
@@ -86,6 +100,24 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   })
   scene.backgroundNode = vec4(texture(sky, equirectUV(view)).rgb.add(discs()).mul(exposure), 1)
   scene.environment = sky
+
+  // the air between the camera and the land: the setting's table for the camera's height, as it comes
+  const aerial = createAerial(exposure)
+  scene.fogNode = aerial.node
+  const tables = new Map()
+  let table = null, groundHeight = () => 0
+  const want = (height) => {
+    const t = tableFor(height)
+    if (t === table) return
+    table = t
+    if (!tables.has(t)) {
+      tables.set(t, skyRoot()
+        .then((path) => fetch(`${portBase()}/${path}/${name}/air-${t}m.f16`))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`air-${t}m: ${r.status}`))))
+        .then(readTable))
+    }
+    tables.get(t).then((parts) => table === t && aerial.set(parts)).catch((e) => console.warn(`tatooine air: ${e.message}`))
+  }
   scene.environmentIntensity = exposure.value
 
   // the two suns: the brighter casts
@@ -112,6 +144,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   function update(_tSeconds, _dt, camera) {
     if (!camera) return state
     centre.copy(camera.position)
+    want(camera.position.y - groundHeight(camera.position.x, camera.position.z))
     for (const l of suns) {
       const texel = (2 * level.shadowExtent) / level.shadowMap
       const snap = (x) => Math.round(x / texel) * texel
@@ -132,7 +165,12 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   return {
     update,
     applyAir() {},
-    setGround() {},
+    setGround(fn) {
+      groundHeight = fn
+    },
+    get air() {
+      return table
+    },
     exposure,
     get dome() {
       return dome
@@ -152,6 +190,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
         l.shadow.map?.dispose()
       }
       sky.dispose()
+      aerial.dispose()
+      scene.fogNode = null
       scene.backgroundNode = null
       scene.environment = null
     },

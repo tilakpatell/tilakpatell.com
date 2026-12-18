@@ -71,6 +71,7 @@ export async function createTatooineWorld({ canvas, view }) {
 
   const light = createTatooineLight({ scene, root, quality: view.quality, pinName })
   light.applyAir(drawn.mesh.material, { ground: true })
+  light.setGround(tatooineHeight)
   const loadLife = LIFE['../life/draw.js']
   const life = loadLife
     ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight: tatooineHeight, allowed: groundAllows })
@@ -177,6 +178,9 @@ export async function createTatooineWorld({ canvas, view }) {
     },
     get dome() {
       return light.dome
+    },
+    get air() {
+      return light.air
     },
     get fps() {
       return meter.fps
