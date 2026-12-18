@@ -15,6 +15,7 @@ import glob
 import json
 import math
 import os
+import re
 
 import numpy as np
 
@@ -43,11 +44,17 @@ def root_prim(path):
     return f'</{roots[0]}>'
 
 
+def prim_name(name):
+    """A model's name as a USD prim name ('cap-01' -> 'cap_01')."""
+    s = re.sub(r'[^A-Za-z0-9_]', '_', str(name))
+    return s if s and not s[0].isdigit() else '_' + s
+
+
 def ref_prim(name, path, base, t=(0, 0, 0), yaw=0.0, scale=None, indent='        '):
     roll = 0.0
     if isinstance(yaw, tuple):          # (yaw, roll about Z): a part generated lying down
         yaw, roll = yaw
-    lines = [f'{indent}def Xform "{name}" (', f'{indent}    prepend references = @{rel(path, base)}@{root_prim(path)}', f'{indent})', f'{indent}{{',
+    lines = [f'{indent}def Xform "{prim_name(name)}" (', f'{indent}    prepend references = @{rel(path, base)}@{root_prim(path)}', f'{indent})', f'{indent}{{',
              f'{indent}    double3 xformOp:translate = ({t[0]:.3f}, {t[1]:.3f}, {t[2]:.3f})', f'{indent}    float xformOp:rotateY = {yaw:.2f}',
              f'{indent}    float xformOp:rotateZ = {roll:.2f}']
     order = '"xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"'
@@ -188,7 +195,7 @@ def build(master, vdir, ground, recipe, cameras_mod, look_at):
             cx = x + w / 2
             corners = np.array([[cx - w / 2, north - d / 2], [cx + w / 2, north - d / 2], [cx - w / 2, north + d / 2], [cx + w / 2, north + d / 2], [cx, north]])
             gy = float(np.nanmin(ground(corners[:, 0], corners[:, 1])))       # the lowest ground under it: nothing floats
-            lines += [f'        def Xform "{name}" (', f'            doc = "{label}"', '        )', '        {',
+            lines += [f'        def Xform "{prim_name(name)}" (', f'            doc = "{label}"', '        )', '        {',
                       f'            double3 xformOp:translate = ({cx:.3f}, {gy:.3f}, {-north:.3f})', '            uniform token[] xformOpOrder = ["xformOp:translate"]']
             for pn, usd, (px, py, pz), yaw, *_ in items:
                 lines += ref_prim(pn, usd, vdir, (px, py, pz), yaw, indent='            ')
@@ -242,7 +249,7 @@ def context(master, vdir, recipe, fixed, ground_at, look_at):
             de, dn = item.get('offset', [0, 0])
             e, n = e0 + de, n0 + dn
             y = ground_at(e, n) + item.get('floatM', 0.0) + item.get('sinkM', 0.0)
-            lines += [f'        def Xform "{key}_{item["model"]}"', '        {',
+            lines += [f'        def Xform "{prim_name(key + "_" + item["model"])}"', '        {',
                       f'            double3 xformOp:translate = ({e:.3f}, {y:.3f}, {-n:.3f})',
                       f'            float xformOp:rotateY = {item.get("yawDeg", 0.0):.2f}',
                       '            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]']
