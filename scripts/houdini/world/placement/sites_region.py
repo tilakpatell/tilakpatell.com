@@ -32,12 +32,20 @@ def main(out):
                               facingNote='ours: the dome opens toward the Chott, to the south-east',
                               pit=dict(rimM=[16, 17], floorM=[13, 14], depthM=7.5, source='sources/lars_homestead.json (Sidi Driss pit 2)'),
                               why=h['on'])
+    # the courtyard pit's flat floor looks like a terrace: keep vaporators clear of the pit and its dome
+    try:
+        pit = json.load(open(os.path.join(ROOT, 'placement/sites/homestead_pit.json')))['courtyard']
+        keep_off = (float(pit['x']), float(pit['z']), float(pit.get('radiusM', 11.0)) + 20.0)
+    except (OSError, KeyError, ValueError):
+        keep_off = None
     vap = []
     tries = 0
     while len(vap) < 8 and tries < 4000:
         tries += 1
         a, r = rng.uniform(0, 2 * np.pi), rng.uniform(35, 130)
         x, z = hx + r * np.sin(a), hz + r * np.cos(a)
+        if keep_off and np.hypot(x - keep_off[0], z - keep_off[1]) < keep_off[2]:
+            continue
         if float(G.slope_deg(x, z)) > 2.0:
             continue
         if any(np.hypot(x - v['x'], z - v['z']) < 14 for v in vap):
