@@ -2,10 +2,14 @@
 
     python scripts/houdini/world/planet/places.py <recipe planet.json> <out places.json>
 
-A place is given one of three ways, all read from the recipe (this file holds no world's numbers):
+A place is given one of five ways, all read from the recipe (this file holds no world's numbers):
   - {"anchor": id}: an anchor's region coordinates;
   - {"regionX": m, "regionZ": m}: metres east and north of the region's centre;
-  - {"fromAnchor": id, "bearingDeg": b, "distanceKm": d}: a great-circle walk from an anchor.
+  - {"fromAnchor": id, "bearingDeg": b, "distanceKm": d}: a great-circle walk from an anchor;
+  - {"fromPlace": id, "bearingDeg": b, "distanceKm": d}: a walk from a place given earlier in the list;
+  - {"lat": deg, "lon": deg}: where a map already put it.
+A place may carry "window": the land made where it stands, {"km4": side at 4 m, "km1": side at 1 m}; the
+row then gives each window's square in the region's chart, so the land lane cuts it where the place is.
 An area is a place with "area" in place of "at": its centre given as above, and two radii in km,
 the first along the bearing "rotDeg" (clockwise from north), the second across it.
 
@@ -22,9 +26,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geo  # noqa: E402
 
 
-def resolve_centre(spec, recipe, anchors_ll):
+def resolve_centre(spec, recipe, anchors_ll, done=None):
     R = recipe["body"]["radiusKm"] * 1000.0
     reg = recipe["region"]
+    if "lat" in spec:
+        return spec["lat"], spec["lon"]
+    if "fromPlace" in spec:
+        lat, lon = done[spec["fromPlace"]]
+        return geo.destination(lat, lon, spec["bearingDeg"], spec["distanceKm"] * 1000.0, R)
     if "anchor" in spec:
         return anchors_ll[spec["anchor"]]
     if "regionX" in spec:
@@ -32,7 +41,7 @@ def resolve_centre(spec, recipe, anchors_ll):
     if "fromAnchor" in spec:
         lat, lon = anchors_ll[spec["fromAnchor"]]
         return geo.destination(lat, lon, spec["bearingDeg"], spec["distanceKm"] * 1000.0, R)
-    raise ValueError(f"a place needs anchor, regionX or fromAnchor: {spec}")
+    raise ValueError(f"a place needs lat, anchor, regionX, fromAnchor or fromPlace: {spec}")
 
 
 def build(recipe):
@@ -42,10 +51,11 @@ def build(recipe):
         k: geo.region_to_latlon(a["regionX"], a["regionZ"], reg["centreLatDeg"], reg["centreLonDeg"], R)
         for k, a in recipe["anchors"].items()
     }
-    out = []
+    out, done = [], {}
     for p in recipe["places"]:
         spec = p.get("at") or p.get("area")
-        lat, lon = resolve_centre(spec, recipe, anchors_ll)
+        lat, lon = resolve_centre(spec, recipe, anchors_ll, done)
+        done[p["id"]] = (lat, lon)
         row = {
             "id": p["id"], "name": p["name"], "lat": round(lat, 5), "lon": round(lon, 5),
             "on": p["on"], "kind": p["kind"], "sources": p["sources"],
@@ -56,6 +66,13 @@ def build(recipe):
             row["area"] = {"radiiKm": spec["radiiKm"], "rotDeg": spec.get("rotDeg", 0)}
         if "note" in p:
             row["note"] = p["note"]
+        if "window" in p:
+            w = {}
+            for key, cell in (("km4", 4.0), ("km1", 1.0)):
+                if key in p["window"]:
+                    side = p["window"][key] * 1000.0
+                    w[key] = {"cellM": cell, "sideM": side, "x0": round(x - side / 2, 1), "z0": round(z - side / 2, 1)}
+            row["window"] = w
         out.append(row)
     # which areas each place stands in, for the check against the sources
     areas = [r for r in out if "area" in r]
