@@ -59,6 +59,8 @@ Settings that matter:
 - `material_audit.py` checks every visible mesh of `street.usda` and writes `notes/material-audit.md`. Kit pieces with an untextured material (glass aside) are left out of the dressing (`dress.untextured`).
 - Wear's plaster layer is not in `street.usda`: it puts displacement on every house's plaster, all 3,818 houses, and ran the 5090 out of memory at 960x540.
 
+- **Sky in a scan (18 Dec).** The espahouse is a photo scan of a real house, and about 7% of its albedo is sky the scan projected onto the roof's edges. In the town it read as blue-white sheets on the roofs. `hero.py desky` paints the sky out: light texels where blue leads red, grown into the blown-out whites beside them, filled push-pull from the plaster around, with the map's own grain put back. The result is written under a new name (`*_albedo_nosky.jpg`) so Karma's old `.rat` cache is not used. The tone is measured again; hero v003.
+
 ## What comes out
 
 | what | where |
