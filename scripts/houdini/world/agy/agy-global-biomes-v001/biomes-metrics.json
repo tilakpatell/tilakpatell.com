@@ -1,0 +1,226 @@
+{
+  "schema": "world.global-biomes-proof.v1",
+  "s2_cube_edge_continuity": {
+    "e03_f0f5": {
+      "step_across_edge_m": 8.22,
+      "dh_med_m": 0.25052,
+      "dh_max_m": 1.42564,
+      "d_interdune_max": 0.017927,
+      "seamless_pass": false
+    },
+    "e04_f1f2": {
+      "step_across_edge_m": 8.22,
+      "dh_med_m": 0.5037,
+      "dh_max_m": 2.37041,
+      "d_interdune_max": 0.024454,
+      "seamless_pass": false
+    },
+    "e05_f1f3": {
+      "step_across_edge_m": 8.22,
+      "dh_med_m": 0.08289,
+      "dh_max_m": 0.66382,
+      "d_interdune_max": 0.006754,
+      "seamless_pass": false
+    },
+    "e11_f3f5": {
+      "step_across_edge_m": 8.22,
+      "dh_med_m": 0.12826,
+      "dh_max_m": 0.83099,
+      "d_interdune_max": 0.013966,
+      "seamless_pass": false
+    }
+  },
+  "sites": {
+    "f3_02": {
+      "seconds": 81.853,
+      "before": {
+        "relief_p5_p95_m": 25.6,
+        "slope_p95_deg": 0.08,
+        "flat_share": 0.096,
+        "pink": 27.0,
+        "ruled_km": 0.0,
+        "areas": {
+          "erg": 0.0,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.0,
+          "flats": 1.0,
+          "ranges": 0.0,
+          "canyons": 0.0
+        }
+      },
+      "after": {
+        "relief_p5_p95_m": 385.8,
+        "slope_p95_deg": 3.98,
+        "flat_share_lt_0_3deg": 0.236,
+        "pink": 0.0,
+        "areas_argmax": {
+          "erg": 0.0,
+          "jundland": 0.0,
+          "mesas": 0.102,
+          "chott": 0.0,
+          "flats": 0.472,
+          "ranges": 0.301,
+          "canyons": 0.125
+        },
+        "ledge_mean": 0.038,
+        "salt_mean": 0.0,
+        "yardang_max": 0.108
+      },
+      "preview_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\f3_02_before_after.png"
+    },
+    "e03_f0f5": {
+      "seconds": 0.02,
+      "before": {
+        "relief_p5_p95_m": 110.0,
+        "slope_p95_deg": 3.83,
+        "flat_share": 0.0,
+        "pink": 22.48,
+        "ruled_km": 37.6,
+        "areas": {
+          "erg": 0.973,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.0,
+          "flats": 0.027,
+          "ranges": 0.0,
+          "canyons": 0.0
+        }
+      },
+      "after": {
+        "relief_p5_p95_m": 182.1,
+        "slope_p95_deg": 7.34,
+        "flat_share_lt_0_3deg": 0.026,
+        "pink": 0.0,
+        "areas_argmax": {
+          "erg": 0.977,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.0,
+          "flats": 0.023,
+          "ranges": 0.0,
+          "canyons": 0.0
+        },
+        "ledge_mean": 0.0,
+        "salt_mean": 0.0,
+        "yardang_max": 0.047
+      },
+      "preview_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\e03_f0f5_before_after.png"
+    },
+    "e11_f3f5": {
+      "seconds": 0.026,
+      "before": {
+        "relief_p5_p95_m": 60.1,
+        "slope_p95_deg": 2.52,
+        "flat_share": 0.052,
+        "pink": 24.18,
+        "ruled_km": 40.8,
+        "areas": {
+          "erg": 0.323,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.0,
+          "flats": 0.677,
+          "ranges": 0.0,
+          "canyons": 0.0
+        }
+      },
+      "after": {
+        "relief_p5_p95_m": 344.9,
+        "slope_p95_deg": 4.98,
+        "flat_share_lt_0_3deg": 0.117,
+        "pink": 0.0,
+        "areas_argmax": {
+          "erg": 0.356,
+          "jundland": 0.0,
+          "mesas": 0.074,
+          "chott": 0.0,
+          "flats": 0.24,
+          "ranges": 0.274,
+          "canyons": 0.056
+        },
+        "ledge_mean": 0.034,
+        "salt_mean": 0.001,
+        "yardang_max": 0.075
+      },
+      "preview_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\e11_f3f5_before_after.png"
+    },
+    "f4_00": {
+      "seconds": 0.022,
+      "before": {
+        "relief_p5_p95_m": 425.9,
+        "slope_p95_deg": 12.08,
+        "flat_share": 0.0,
+        "pink": 12.27,
+        "ruled_km": 28.8,
+        "areas": {
+          "erg": 0.0,
+          "jundland": 0.268,
+          "mesas": 0.428,
+          "chott": 0.0,
+          "flats": 0.0,
+          "ranges": 0.0,
+          "canyons": 0.304
+        }
+      },
+      "after": {
+        "relief_p5_p95_m": 374.5,
+        "slope_p95_deg": 4.3,
+        "flat_share_lt_0_3deg": 0.121,
+        "pink": 0.0,
+        "areas_argmax": {
+          "erg": 0.0,
+          "jundland": 0.207,
+          "mesas": 0.465,
+          "chott": 0.0,
+          "flats": 0.0,
+          "ranges": 0.0,
+          "canyons": 0.329
+        },
+        "ledge_mean": 0.113,
+        "salt_mean": 0.0,
+        "yardang_max": 0.0
+      },
+      "preview_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\f4_00_before_after.png"
+    },
+    "e08_f2f4": {
+      "seconds": 0.021,
+      "before": {
+        "relief_p5_p95_m": 14.6,
+        "slope_p95_deg": 0.31,
+        "flat_share": 0.652,
+        "pink": 6.93,
+        "ruled_km": 25.6,
+        "areas": {
+          "erg": 0.028,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.946,
+          "flats": 0.027,
+          "ranges": 0.0,
+          "canyons": 0.0
+        }
+      },
+      "after": {
+        "relief_p5_p95_m": 4.3,
+        "slope_p95_deg": 0.11,
+        "flat_share_lt_0_3deg": 0.972,
+        "pink": 0.0,
+        "areas_argmax": {
+          "erg": 0.008,
+          "jundland": 0.0,
+          "mesas": 0.0,
+          "chott": 0.978,
+          "flats": 0.005,
+          "ranges": 0.009,
+          "canyons": 0.0
+        },
+        "ledge_mean": 0.0,
+        "salt_mean": 0.938,
+        "yardang_max": 0.016
+      },
+      "preview_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\e08_f2f4_before_after.png"
+    }
+  },
+  "sheet_path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-global-biomes-v001\\previews\\global_biomes_sheet.png"
+}

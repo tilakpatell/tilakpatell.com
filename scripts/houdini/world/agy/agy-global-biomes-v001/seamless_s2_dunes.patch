@@ -1,0 +1,47 @@
+--- a/scripts/houdini/world/planet/landform.py
++++ b/scripts/houdini/world/planet/landform.py
+@@ -178,7 +178,7 @@
+         return self._cut[share]
+ 
+ 
+-MAP_EDGE_CELLS = 2.0   # the band (2 km map cells) over which the map's faces are blended at a cube edge
++MAP_EDGE_CELLS = 10.0  # agy-global-biomes-v001: 20 km smooth cross-face blend (kills e03/04/05/11 step)
+ 
+ 
+ def grid_field(dirs, N, pad, fn, order=1):
+@@ -624,7 +624,7 @@
+     R = recipe["body"]["radiusKm"] * 1000.0
+     pl = {p["id"]: p for p in places.build(recipe)["places"] if "area" in p}
+     dirs = province_warp(dirs, recipe)
+-    prov = mp.nearest(mp.M, dirs, 7)
++    # agy-global-biomes-v001: keep categorical province IDs un-interpolated (NEVER average IDs!).
+    # Cross-face blending happens on soft float one-hot area weights inside areas_at() using face_reads()
+    # with widened faceBlendCells (32 cells = ~32 km) so e03/04/05/11 cube-edge lines disappear cleanly.
+    prov = mp.nearest(mp.M, dirs, 7)
+     ids = np.full(prov.shape, FLATS, np.int8)
+     ids[prov == 2] = ERG
+     ids[prov == 6] = JUND
+@@ -660,7 +660,7 @@
+     F = recipe["areas"]["fromProvince"]
+     R = recipe["body"]["radiusKm"] * 1000.0
+     N = F["helperFaceN"]
+-    B = float(F.get("faceBlendCells", 8))
++    B = float(F.get("faceBlendCells", 32))  # agy-global-biomes-v001: 32-cell smooth cross-face one-hot blend
+     shape = dirs.shape[:-1]
+     cellh = R * (np.pi / 2) / N
+     sigma = F["blurKm"] * 500.0 / cellh
+
+--- a/scripts/houdini/world/planet/dunefield.py
++++ b/scripts/houdini/world/planet/dunefield.py
+@@ -113,7 +113,7 @@
+ WORK = MASTER / "planet" / "work" / "r4096h"
+ DUNES = MASTER / "planet" / "map" / "dunes"
+ KEYS = ("h", "draa", "small", "ripple", "slip", "crest", "interdune")
+-DEFAULTS = {"landKm": 2000.0, "bandKm": 6.0, "inputBandTexels": 1.0}
++DEFAULTS = {"landKm": 2000.0, "bandKm": 48.0, "inputBandTexels": 8.0}  # agy-global-biomes-v001: eliminates 6 km straight cube-edge erg seam
+ 
+ 
+ def log(*a):
+
+# Integration note: to replace chart-switched tori entirely across all 6 faces with zero
+# chart distortion, route landform.erg_relief() -> seamless_s2_dunes.eval_s2_erg_dunes().

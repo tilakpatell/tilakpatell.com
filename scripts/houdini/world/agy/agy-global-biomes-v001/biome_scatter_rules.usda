@@ -1,0 +1,210 @@
+#usda 1.0
+(
+    doc = "All-6-faces biome scatter rules (Golombek-Rapp rock/boulder/scree/yardang/evaporite instancing)."
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Scope "World"
+{
+    def Scope "ScatterRules"
+    {
+        def Scope "_prototypes"
+        {
+        def Scope "mesa_talus_boulders_proto"
+        {
+            custom string tat:sourceRule = "mesa_talus_boulders"
+        }
+        def Scope "cliff_cap_outcrops_proto"
+        {
+            custom string tat:sourceRule = "cliff_cap_outcrops"
+        }
+        def Scope "interdune_lag_pebbles_proto"
+        {
+            custom string tat:sourceRule = "interdune_lag_pebbles"
+        }
+        def Scope "wadi_flood_cobbles_proto"
+        {
+            custom string tat:sourceRule = "wadi_flood_cobbles"
+        }
+        def Scope "yardang_eroded_fins_proto"
+        {
+            custom string tat:sourceRule = "yardang_eroded_fins"
+        }
+        def Scope "chott_evaporite_shards_proto"
+        {
+            custom string tat:sourceRule = "chott_evaporite_shards"
+        }
+        def Scope "range_alpine_scree_proto"
+        {
+            custom string tat:sourceRule = "range_alpine_scree"
+        }
+        def Scope "reg_desert_stones_proto"
+        {
+            custom string tat:sourceRule = "reg_desert_stones"
+        }
+        }
+
+        def Scope "mesa_talus_boulders" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["jundland", "mesas", "canyons"]
+                    string maskChannel = "talus"
+                    double2 slopeDegRange = (14, 38)
+                    double densityPerKm2 = 1400
+                    double2 scaleRangeM = (0.8, 4.2)
+                    string physicsClass = "rock"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/mesa_talus_boulders_proto>
+            }
+        }
+        def Scope "cliff_cap_outcrops" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["jundland", "mesas", "ranges"]
+                    string maskChannel = "ledge"
+                    double2 slopeDegRange = (20, 65)
+                    double densityPerKm2 = 420
+                    double2 scaleRangeM = (2.0, 9.5)
+                    string physicsClass = "rock"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/cliff_cap_outcrops_proto>
+            }
+        }
+        def Scope "interdune_lag_pebbles" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["erg"]
+                    string maskChannel = "gravel"
+                    double2 slopeDegRange = (0, 9)
+                    double densityPerKm2 = 3200
+                    double2 scaleRangeM = (0.06, 0.35)
+                    string physicsClass = "gravel"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/interdune_lag_pebbles_proto>
+            }
+        }
+        def Scope "wadi_flood_cobbles" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["flats", "canyons"]
+                    string maskChannel = "deposit"
+                    double2 slopeDegRange = (0, 10)
+                    double densityPerKm2 = 2100
+                    double2 scaleRangeM = (0.12, 0.9)
+                    string physicsClass = "gravel"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/wadi_flood_cobbles_proto>
+            }
+        }
+        def Scope "yardang_eroded_fins" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["flats"]
+                    string maskChannel = "ledge"
+                    double2 slopeDegRange = (6, 48)
+                    double densityPerKm2 = 180
+                    double2 scaleRangeM = (4.0, 18.0)
+                    string physicsClass = "rock"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/yardang_eroded_fins_proto>
+            }
+        }
+        def Scope "chott_evaporite_shards" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["chott"]
+                    string maskChannel = "salt"
+                    double2 slopeDegRange = (0, 4)
+                    double densityPerKm2 = 950
+                    double2 scaleRangeM = (0.08, 0.45)
+                    string physicsClass = "salt_crust"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/chott_evaporite_shards_proto>
+            }
+        }
+        def Scope "range_alpine_scree" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["ranges"]
+                    string maskChannel = "talus"
+                    double2 slopeDegRange = (18, 44)
+                    double densityPerKm2 = 1850
+                    double2 scaleRangeM = (0.6, 5.5)
+                    string physicsClass = "gravel"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/range_alpine_scree_proto>
+            }
+        }
+        def Scope "reg_desert_stones" (
+            customData = {
+                dictionary tatScatter = {
+                    string[] biomes = ["flats", "jundland"]
+                    string maskChannel = "pavement"
+                    double2 slopeDegRange = (0, 12)
+                    double densityPerKm2 = 4800
+                    double2 scaleRangeM = (0.04, 0.28)
+                    string physicsClass = "hardpan"
+                    string seedSource = "world_cell_corner_hash"
+                    bool embedInGroundPct15 = true
+                }
+            }
+        )
+        {
+            def PointInstancer "instances"
+            {
+                rel prototypes = <../_prototypes/reg_desert_stones_proto>
+            }
+        }
+    }
+}

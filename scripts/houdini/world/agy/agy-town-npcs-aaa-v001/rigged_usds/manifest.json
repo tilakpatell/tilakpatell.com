@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "proof_strip": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\rigged_cast_proof.png",
+  "assets": [
+    {
+      "name": "person_townsfolk_a",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\person_townsfolk_a.usd",
+      "size_mb": 6.45,
+      "joints": 248,
+      "primary_clip": "/World/Anims/idle_talk",
+      "clips": [
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "market_browse",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.78,
+      "min_y_f0_m": -0.031,
+      "cornea_fix": {
+        "opacity": 0.07999999821186066,
+        "ior": 1.3799999952316284,
+        "roughness": 0.05000000074505806
+      }
+    },
+    {
+      "name": "person_townsfolk_b",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\person_townsfolk_b.usd",
+      "size_mb": 4.04,
+      "joints": 248,
+      "primary_clip": "/World/Anims/idle_talk",
+      "clips": [
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "market_browse",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.787,
+      "min_y_f0_m": -0.009,
+      "cornea_fix": {
+        "opacity": 0.07999999821186066,
+        "ior": 1.3799999952316284,
+        "roughness": 0.05000000074505806
+      }
+    },
+    {
+      "name": "person_townsfolk_c",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\person_townsfolk_c.usd",
+      "size_mb": 6.74,
+      "joints": 248,
+      "primary_clip": "/World/Anims/idle_talk",
+      "clips": [
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "market_browse",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.825,
+      "min_y_f0_m": -0.009,
+      "cornea_fix": {
+        "opacity": 0.07999999821186066,
+        "ior": 1.3799999952316284,
+        "roughness": 0.05000000074505806
+      }
+    },
+    {
+      "name": "person_farmer",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\person_farmer.usd",
+      "size_mb": 3.72,
+      "joints": 248,
+      "primary_clip": "/World/Anims/walk",
+      "clips": [
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 51,
+          "trans_time_samples": 51
+        },
+        {
+          "name": "market_browse",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.781,
+      "min_y_f0_m": -0.01,
+      "cornea_fix": null
+    },
+    {
+      "name": "stormtrooper_patrol",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\stormtrooper_patrol.usd",
+      "size_mb": 3.44,
+      "joints": 248,
+      "primary_clip": "/World/Anims/patrol",
+      "clips": [
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "idle_guard",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.794,
+      "min_y_f0_m": -0.004,
+      "cornea_fix": null
+    },
+    {
+      "name": "bf_gamorrean_guard",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\bf_gamorrean_guard.usd",
+      "size_mb": 3.96,
+      "joints": 104,
+      "primary_clip": "/World/Anims/idle_guard",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "idle_guard",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "sit_bench",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        }
+      ],
+      "height_f0_m": 1.551,
+      "min_y_f0_m": -0.009,
+      "cornea_fix": null
+    },
+    {
+      "name": "jawa",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\jawa.usd",
+      "size_mb": 1.51,
+      "joints": 45,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 64,
+          "trans_time_samples": 64
+        }
+      ],
+      "height_f0_m": 1.042,
+      "min_y_f0_m": -0.003,
+      "cornea_fix": null
+    },
+    {
+      "name": "r2d2",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\r2d2.usd",
+      "size_mb": 0.76,
+      "joints": 25,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 17,
+          "trans_time_samples": 17
+        }
+      ],
+      "height_f0_m": 1.087,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null
+    },
+    {
+      "name": "bantha",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\bantha.usd",
+      "size_mb": 4.41,
+      "joints": 41,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 45,
+          "trans_time_samples": 45
+        }
+      ],
+      "height_f0_m": 2.517,
+      "min_y_f0_m": 0.006,
+      "cornea_fix": null
+    },
+    {
+      "name": "dewback",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\dewback.usd",
+      "size_mb": 2.09,
+      "joints": 59,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 43,
+          "trans_time_samples": 43
+        }
+      ],
+      "height_f0_m": 1.933,
+      "min_y_f0_m": -0.004,
+      "cornea_fix": null
+    },
+    {
+      "name": "ronto",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\ronto.usd",
+      "size_mb": 2.06,
+      "joints": 67,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 46,
+          "trans_time_samples": 46
+        }
+      ],
+      "height_f0_m": 4.42,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null
+    },
+    {
+      "name": "eopie",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\eopie.usd",
+      "size_mb": 1.95,
+      "joints": 44,
+      "primary_clip": "/World/Anims/idle",
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        }
+      ],
+      "height_f0_m": 1.704,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null
+    }
+  ]
+}
