@@ -40,6 +40,23 @@
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
 //     of one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1; `ref`, the
 //     house look's full light, caps it; none, no cap)
+//   SPEC_AA                specular anti-aliasing's numbers (the swap `aa`, FINISH.uSlSpecAA): Tokuyoshi and
+//                          Kaplanyan's kernel on the shaded normal and Toksvig's from the normal map's mip;
+//                          lib/three/surface/compose.js's specularAAValue is its sum as numbers, with these
+//
+// Specular anti-aliasing (`aa`). A glint is the GGX lobe of one normal per
+// pixel; where the normal turns faster than a pixel (a far ship's edges and
+// greebles, a normal map's relief at a fine mip) the lobe lands on a
+// different pixel each frame and the glint crawls, which no sample count
+// mends (MSAA shades once a pixel). So the roughness is widened by the spread
+// of normals the pixel covers, the way Tokuyoshi and Kaplanyan filter the NDF
+// ("Improved Geometric Specular Antialiasing", I3D 2019, and its listing in
+// JCGT 10(2), 2021): α² + min(2σ² (|∂n/∂x|² + |∂n/∂y|²), κ), on the normal the
+// light is shaded with (three's own term reads only the geometry's, before
+// the normal map). A normal map's mip adds what its averaging lost (Toksvig,
+// 2005): the averaged normal's length ν against its finest level's, α² +
+// 2 (1 − ν) / ν, so a map's own quantisation and authoring are not counted
+// and a far surface's relief turns into roughness rather than into sparkle.
 //
 // Burley's shape is kept at Lambert's level: Frostbite's renormalisation
 // (1/1.51 at full roughness) took 4 % off a close view of the Falcon, and
@@ -60,7 +77,13 @@ export const FINISH = {
   uSlMean: { value: new THREE.Vector3(1, 1, 1) },
   // the environment's diffuse on a lit face (1, as three has it; 0 where a light probe is the one diffuse light)
   uSlEnvDiffuse: { value: 1 },
+  // specular anti-aliasing (the `aa` swap: SPEC_AA)
+  uSlSpecAA: { value: 1 },
 };
+
+// σ²: the screen-space pixel filter's variance, 1 / 2π; κ: the most the kernel may add to α² (the clamp that
+// keeps a silhouette's normals, which turn by most of a radian in a pixel, from going matt)
+export const SPEC_AA = Object.freeze({ sigma2: 1 / (2 * Math.PI), kappa: 0.18, _source: 'Tokuyoshi and Kaplanyan, Improved Geometric Specular Antialiasing (I3D 2019); JCGT 10(2) 2021, listing 2; Toksvig, Mipmapping Normal Maps (JGT 2005)' });
 
 export const FILL = Object.freeze({ colour: 0.5, cap: 0.35 });
 
@@ -96,6 +119,7 @@ uniform float uSlAo;
 uniform float uSlShade;
 uniform vec3 uSlMean;
 uniform float uSlEnvDiffuse;
+uniform float uSlSpecAA;
 uniform float uSlFill;
 uniform float uSlLift;
 #ifdef SL_AO
@@ -179,6 +203,23 @@ const KEY_DISC = `
 		slDisc = ( uSlTrace.x > 0.0 && dot( directLight.direction, uSlKeyDir ) > 0.999 ) ? min( 1.0, uSlStar.w / max( length( uSlStar.xyz - geometryPosition ), 1e-6 ) ) : 0.0;`;
 // the GLSL's slDiscRough, in JS for its test
 export const discRough = (roughness, s) => Math.sqrt(Math.hypot(roughness * roughness, s / 2));
+// (after three's roughness, its floor and its geometry's term: on the shaded normal, and the normal map's mip)
+const AA = `
+{
+  vec3 slDu = dFdx( normal );
+  vec3 slDv = dFdy( normal );
+  float slKernel = min( ${(2 * SPEC_AA.sigma2).toFixed(8)} * ( dot( slDu, slDu ) + dot( slDv, slDv ) ), ${SPEC_AA.kappa.toFixed(4)} );
+  #if defined( USE_NORMALMAP_TANGENTSPACE ) && !defined( USE_PACKED_NORMALMAP )
+  {
+    float slLen = length( texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0 );
+    float slLen0 = length( textureLod( normalMap, vNormalMapUv, 0.0 ).xyz * 2.0 - 1.0 );
+    float slNu = clamp( slLen / max( slLen0, 1e-3 ), 1e-3, 1.0 );
+    slKernel += 2.0 * ( 1.0 - slNu ) / slNu * min( 1.0, 0.5 * dot( normalScale, normalScale ) );
+  }
+  #endif
+  float slA2 = material.roughness * material.roughness;
+  material.roughness = mix( material.roughness, sqrt( sqrt( saturate( slA2 * slA2 + slKernel ) ) ), uSlSpecAA );
+}`;
 const F90 = `
 material.specularF90 = mix( material.specularF90, saturate( 50.0 * dot( material.specularColor, vec3( 0.33 ) ) ), uSlF90 );`;
 const AO = `
@@ -200,7 +241,7 @@ const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uS
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk, { parts = null } = {}) {
   // (a material may want only some of the swaps: `parts`, by their names in `swapped`; none given, all of them)
   const want = (p) => !parts || parts.includes(p);
-  const swapped = { burley: false, glint: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
+  const swapped = { burley: false, glint: false, f90: false, aa: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
@@ -235,6 +276,11 @@ export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.Sh
   if (want('f90') && fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
     swapped.f90 = true;
+  }
+  // (the standard and physical materials alone: a Phong or Lambert one has no `material.roughness`)
+  if (want('aa') && fs.includes('#include <lights_physical_fragment>')) {
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${AA}`);
+    swapped.aa = true;
   }
   if (want('ao') && fs.includes('#include <aomap_fragment>')) {
     fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
