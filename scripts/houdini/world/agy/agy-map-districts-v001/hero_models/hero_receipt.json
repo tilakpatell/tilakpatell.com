@@ -1,0 +1,89 @@
+{
+  "heroModels": {
+    "anakin_tpm.usd": {
+      "bytes": 1099990,
+      "sha256": "2a5b962d916d9f8778324aaf8774d951a4aa30ae9a2300f19065e564343c303d"
+    },
+    "arena_banner_gantry.usd": {
+      "bytes": 179839,
+      "sha256": "233cc48420a4cbf419eeb89c4f5049b1d95a7ae232126207b642ca1a53d884e9"
+    },
+    "ben_kenobi_home.usd": {
+      "bytes": 133023,
+      "sha256": "c539ccd5520a0c96a31b65d08287c6db5ada0b63a7ae16e954c8fd08f6c4fd31"
+    },
+    "c3po.usd": {
+      "bytes": 400269,
+      "sha256": "e8b8523d472cec2f0529facadf1321c85882a8b308b14f57cd32ccc3421d2f2d"
+    },
+    "carkoon_rib_beak.usd": {
+      "bytes": 306416,
+      "sha256": "c2bed540918440bdac691aff2c0d78d2e20fa8795ef582545819571c12395de8"
+    },
+    "eopie.usd": {
+      "bytes": 530325,
+      "sha256": "6daa72c0f79136079fe894aefd004e1c4a8a4e4a2620fc77af9baa3a1c71f450"
+    },
+    "escape_pod.usd": {
+      "bytes": 70433,
+      "sha256": "b8a38a2f08c8e0989fd38930d9f569990d36482790513e7cb9f8f3146a92ba81"
+    },
+    "jabba.usd": {
+      "bytes": 988713,
+      "sha256": "780fa18621582801035802df173f854993442428b0d6271fbcbe8116013dbe99"
+    },
+    "jabba_cliff_bastion_plinth.usd": {
+      "bytes": 212768,
+      "sha256": "966801cf42f22a979f6955e3db2bafcb9a9e63eb5aa21b91388c37b02295ba31"
+    },
+    "landspeeder_x34.usd": {
+      "bytes": 69743,
+      "sha256": "45e9b5e35382ed26496b32272444b525bf59443ce6042a4d0059e2bc67abb6f9"
+    },
+    "lars_shmi_graves.usd": {
+      "bytes": 79027,
+      "sha256": "2dbc42e3a33f94d8e0fb1fad5ed359c6d007a955947ec7b30f12fa2115c0c094"
+    },
+    "mouse_droid.usd": {
+      "bytes": 812768,
+      "sha256": "c7b3110c37b9a7c8aa95fd67b2a1f449a82b2329ec2764e9b825f1f87719f54b"
+    },
+    "obiwan.usd": {
+      "bytes": 1447826,
+      "sha256": "5be5b3205e58108ae805fbf371a97f2f16b9c9c640ed7e84b4db47759d57ce1f"
+    },
+    "podracer_anakin.usd": {
+      "bytes": 968507,
+      "sha256": "b7837cebb9042913bab15e28b7c0c506f90a7b0a023208c43945b08a7081ba4d"
+    },
+    "r2d2.usd": {
+      "bytes": 198276,
+      "sha256": "76b883356959fa49370bac482a14de940c08595c0b5e7a1a96d409897e44e57a"
+    },
+    "r5d4.usd": {
+      "bytes": 379519,
+      "sha256": "4e6089a18b11df7f2285290bcd6c8780c5986c78043597951bbcbd5343c3749a"
+    },
+    "ronto.usd": {
+      "bytes": 576208,
+      "sha256": "747beb70f9352ee3f57bf56fb3b280b88c647818725805a1ba9487c655ba3c13"
+    },
+    "swoop.usd": {
+      "bytes": 896655,
+      "sha256": "76948c61c139ff28dd3aa2112d0a4c2206c66c2fbf003b3004d661f63ee2dd49"
+    },
+    "t16_skyhopper.usd": {
+      "bytes": 42216,
+      "sha256": "2e3f0bbe8adbd079b561876d3f0133bed81146a8e13f46decff904b90524999d"
+    },
+    "tosche_power_pylon.usd": {
+      "bytes": 164301,
+      "sha256": "95b4e4550d3fd3fc8e2a03cd9a566949c030ddfe2577a43ffcef2905df856770"
+    }
+  },
+  "preview": {
+    "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\hero_districts_preview.png",
+    "bytes": 1554063,
+    "sha256": "fe942a4078bd78b2c476b55cfb878a2933a485de10f7048b0df2d5333ffd0efe"
+  }
+}

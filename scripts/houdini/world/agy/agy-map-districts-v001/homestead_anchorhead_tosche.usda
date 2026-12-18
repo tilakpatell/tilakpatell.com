@@ -573,22 +573,21 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "luke_speeder_x34_proxy" (
+            def Xform "luke_speeder_x34" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "dress_vehicle"
-                        string assetKey = "landspeeder_02"
-                        double embedM = 0.03
+                        string assetCategory = "hero_blender"
+                        string assetKey = "hero_landspeeder_x34"
+                        double embedM = 0
                         string reseatMode = "raycast_local_y"
                         string role = "lars_yard"
-                        string standInFor = "landspeeder_x34"
                     }
                 }
-                prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+                prepend references = @hero_models/landspeeder_x34.usd@</landspeeder_x34>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 118, 0)
-                double3 xformOp:translate = (18, -0.06, 12)
+                double3 xformOp:translate = (18, 0.36, 12)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
@@ -611,61 +610,58 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "grave_shmi_01" (
+            def Xform "lars_skyhopper" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "rock"
-                        string assetKey = "boulder1"
+                        string assetCategory = "hero_blender"
+                        string assetKey = "hero_t16_skyhopper"
                         double embedM = 0.03
                         string reseatMode = "raycast_local_y"
                         string role = "lars_yard"
                     }
                 }
-                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+                prepend references = @hero_models/t16_skyhopper.usd@</t16_skyhopper>
             )
             {
-                float3 xformOp:rotateYXZ = (0, 15, 0)
-                float3 xformOp:scale = (0.24, 0.24, 0.24)
-                double3 xformOp:translate = (-21, -0.18, -16)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+                float3 xformOp:rotateYXZ = (0, 128, 0)
+                double3 xformOp:translate = (26.5, -0.03, -18)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "grave_shmi_02" (
+            def Xform "shmi_graves_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "rock"
-                        string assetKey = "boulder1"
+                        string assetCategory = "hero_blender"
+                        string assetKey = "hero_lars_graves"
                         double embedM = 0.03
                         string reseatMode = "raycast_local_y"
                         string role = "lars_yard"
                     }
                 }
-                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+                prepend references = @hero_models/lars_shmi_graves.usd@</lars_shmi_graves>
             )
             {
-                float3 xformOp:rotateYXZ = (0, 80, 0)
-                float3 xformOp:scale = (0.24, 0.24, 0.24)
-                double3 xformOp:translate = (-22.8, -0.18, -14.6)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+                float3 xformOp:rotateYXZ = (0, 135, 0)
+                double3 xformOp:translate = (-22.8, -0.03, -14.6)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "grave_shmi_03" (
+            def Xform "lars_eopie" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "rock"
-                        string assetKey = "boulder1"
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_eopie"
                         double embedM = 0.03
                         string reseatMode = "raycast_local_y"
                         string role = "lars_yard"
                     }
                 }
-                prepend references = @../../models/boulder1/boulder1.usd@</boulder1>
+                prepend references = @hero_models/eopie.usd@</eopie>
             )
             {
-                float3 xformOp:rotateYXZ = (0, 145, 0)
-                float3 xformOp:scale = (0.24, 0.24, 0.24)
-                double3 xformOp:translate = (-24.4, -0.18, -13.2)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+                float3 xformOp:rotateYXZ = (0, 30, 0)
+                double3 xformOp:translate = (17.5, -0.03, 19.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
             def Xform "rim_mooring" (
@@ -684,22 +680,6 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 float3 xformOp:rotateYXZ = (0, 30, 0)
                 double3 xformOp:translate = (16, -0.03, 18.5)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
-            }
-
-            def Xform "hook_shmi_graves" (
-                customData = {
-                    dictionary tatooine = {
-                        string hookKind = "hero_missing_mesh"
-                        string note = "Three canon AOTC grave stones facing the twin sunset"
-                        string targetId = "lars_shmi_graves"
-                    }
-                }
-            )
-            {
-                uniform token purpose = "guide"
-                float xformOp:rotateY = 135
-                double3 xformOp:translate = (-22.8, 0.8, -14.6)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
             }
         }
 
@@ -1158,20 +1138,58 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "hook_droid_lineup" (
+            def Xform "r2d2_lineup" (
                 customData = {
                     dictionary tatooine = {
-                        string hookKind = "droid_promote_glb"
-                        string note = "R5-D4 motivator blow & R2-D2 sale line-up"
-                        string targetId = "r2d2_r5d4_c3po"
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_r2d2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
                     }
                 }
+                prepend references = @hero_models/r2d2.usd@</r2d2>
             )
             {
-                uniform token purpose = "guide"
-                float xformOp:rotateY = 142
-                double3 xformOp:translate = (-48, 0, 102)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                float3 xformOp:rotateYXZ = (0, 142, 0)
+                double3 xformOp:translate = (-49, -0, 102)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "r5d4_lineup" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_r5d4"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
+                    }
+                }
+                prepend references = @hero_models/r5d4.usd@</r5d4>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 142, 0)
+                double3 xformOp:translate = (-47.5, -0, 101.2)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "c3po_lineup" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_c3po"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
+                    }
+                }
+                prepend references = @hero_models/c3po.usd@</c3po>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 142, 0)
+                double3 xformOp:translate = (-46, -0, 100.5)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
         }
 
@@ -1454,71 +1472,71 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         def Xform "pylon_nw" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "prop"
-                    string assetKey = "vaporator_tall"
-                    double embedM = 0.4
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_tosche_pylon"
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "power_pylon"
                 }
             }
-            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+            prepend references = @hero_models/tosche_power_pylon.usd@</tosche_power_pylon>
         )
         {
-            double3 xformOp:translate = (-22, -0.4, -28)
+            double3 xformOp:translate = (-22, -0.35, -28)
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
         def Xform "pylon_ne" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "prop"
-                    string assetKey = "vaporator_tall"
-                    double embedM = 0.4
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_tosche_pylon"
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "power_pylon"
                 }
             }
-            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+            prepend references = @hero_models/tosche_power_pylon.usd@</tosche_power_pylon>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
-            double3 xformOp:translate = (36, -0.4, -30)
+            double3 xformOp:translate = (36, -0.35, -30)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "pylon_sw" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "prop"
-                    string assetKey = "vaporator_tall"
-                    double embedM = 0.4
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_tosche_pylon"
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "power_pylon"
                 }
             }
-            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+            prepend references = @hero_models/tosche_power_pylon.usd@</tosche_power_pylon>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
-            double3 xformOp:translate = (-26, -0.4, 28)
+            double3 xformOp:translate = (-26, -0.35, 28)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "pylon_se" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "prop"
-                    string assetKey = "vaporator_tall"
-                    double embedM = 0.4
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_tosche_pylon"
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "power_pylon"
                 }
             }
-            prepend references = @../../town/props/vaporator_tegnemaskin/vaporator_tegnemaskin.usd@</Prop>
+            prepend references = @hero_models/tosche_power_pylon.usd@</tosche_power_pylon>
         )
         {
             float3 xformOp:rotateYXZ = (0, 270, 0)
-            double3 xformOp:translate = (42, -0.4, 26)
+            double3 xformOp:translate = (42, -0.35, 26)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1527,7 +1545,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 dictionary tatooine = {
                     string assetCategory = "static"
                     string assetKey = "bf_moisturevaporator_01"
-                    double embedM = 0.4
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "condenser"
                 }
@@ -1536,7 +1554,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 250, 0)
-            double3 xformOp:translate = (6, -0.02, -34)
+            double3 xformOp:translate = (6, 0.03, -34)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1545,7 +1563,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 dictionary tatooine = {
                     string assetCategory = "static"
                     string assetKey = "bf_moisturevaporator_02"
-                    double embedM = 0.4
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "condenser"
                 }
@@ -1554,7 +1572,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 250, 0)
-            double3 xformOp:translate = (22, 0.24, -34)
+            double3 xformOp:translate = (22, 0.29, -34)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1563,7 +1581,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 dictionary tatooine = {
                     string assetCategory = "static"
                     string assetKey = "bf_vaporator_01"
-                    double embedM = 0.4
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "condenser"
                 }
@@ -1572,7 +1590,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 70, 0)
-            double3 xformOp:translate = (2, -0.26, -36)
+            double3 xformOp:translate = (2, -0.21, -36)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1581,7 +1599,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 dictionary tatooine = {
                     string assetCategory = "prop"
                     string assetKey = "aircon_unit"
-                    double embedM = 0.4
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "condenser"
                 }
@@ -1590,7 +1608,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 160, 0)
-            double3 xformOp:translate = (14, -0.4, -18)
+            double3 xformOp:translate = (14, -0.35, -18)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1599,7 +1617,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 dictionary tatooine = {
                     string assetCategory = "prop"
                     string assetKey = "airduct_circ"
-                    double embedM = 0.4
+                    double embedM = 0.35
                     string reseatMode = "raycast_local_y"
                     string role = "condenser"
                 }
@@ -1608,7 +1626,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 70, 0)
-            double3 xformOp:translate = (12, -0.4, -19.5)
+            double3 xformOp:translate = (12, -0.35, -19.5)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1795,18 +1813,18 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         def Xform "speeder_01" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "dress_vehicle"
-                    string assetKey = "landspeeder_02"
-                    double embedM = 0.05
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_landspeeder_x34"
+                    double embedM = 0
                     string reseatMode = "raycast_local_y"
                     string role = "speeder_parking"
                 }
             }
-            prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+            prepend references = @hero_models/landspeeder_x34.usd@</landspeeder_x34>
         )
         {
             float3 xformOp:rotateYXZ = (0, 160, 0)
-            double3 xformOp:translate = (-12, -0.08, 2)
+            double3 xformOp:translate = (-12, 0.36, 2)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1831,18 +1849,18 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         def Xform "speeder_03" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "dress_vehicle"
-                    string assetKey = "landspeeder_02"
-                    double embedM = 0.05
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_swoop"
+                    double embedM = 0
                     string reseatMode = "raycast_local_y"
                     string role = "speeder_parking"
                 }
             }
-            prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+            prepend references = @hero_models/swoop.usd@</swoop>
         )
         {
             float3 xformOp:rotateYXZ = (0, 152, 0)
-            double3 xformOp:translate = (-20, -0.08, 9)
+            double3 xformOp:translate = (-20, 0.28, 9)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -1867,6 +1885,24 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         def Xform "speeder_05" (
             customData = {
                 dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_swoop"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "speeder_parking"
+                }
+            }
+            prepend references = @hero_models/swoop.usd@</swoop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 240, 0)
+            double3 xformOp:translate = (26, 0.28, 16.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "speeder_06" (
+            customData = {
+                dictionary tatooine = {
                     string assetCategory = "dress_vehicle"
                     string assetKey = "landspeeder_02"
                     double embedM = 0.05
@@ -1877,26 +1913,44 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
             prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
         )
         {
-            float3 xformOp:rotateYXZ = (0, 240, 0)
-            double3 xformOp:translate = (26, -0.08, 16.5)
+            float3 xformOp:rotateYXZ = (0, 255, 0)
+            double3 xformOp:translate = (30, -0.08, -8.5)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
-        def Xform "speeder_06" (
+        def Xform "tosche_skyhopper" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "dress_vehicle"
-                    string assetKey = "landspeeder_03"
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_t16_skyhopper"
                     double embedM = 0.05
                     string reseatMode = "raycast_local_y"
-                    string role = "speeder_parking"
+                    string role = "hero_vehicle"
                 }
             }
-            prepend references = @../../town/dress/v002/landspeeder_03.usd@</landspeeder_03>
+            prepend references = @hero_models/t16_skyhopper.usd@</t16_skyhopper>
         )
         {
-            float3 xformOp:rotateYXZ = (0, 255, 0)
-            double3 xformOp:translate = (30, -0.03, -8.5)
+            float3 xformOp:rotateYXZ = (0, 110, 0)
+            double3 xformOp:translate = (-36, -0.05, -8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "tosche_mouse_droid" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_mouse_droid"
+                    double embedM = 0.05
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/mouse_droid.usd@</mouse_droid>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 125, 0)
+            double3 xformOp:translate = (10, -0.05, 6)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -2147,37 +2201,6 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
         {
             double3 xformOp:translate = (-10, -0.05, 4)
             uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "hook_tosche_power_pylon" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "hero_missing_mesh"
-                    string note = "Bespoke 14 m industrial power-converter condenser mast & conduit hatch"
-                    string targetId = "tosche_power_pylon"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            double3 xformOp:translate = (-22, 8, -28)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "hook_skyhopper_pad" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "vehicle_missing_hero"
-                    string note = "Luke/Fixer T-16 Skyhopper parking pad"
-                    string targetId = "t16_skyhopper"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 110
-            double3 xformOp:translate = (-36, 0, -8)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
         def Xform "LifeAnchors"

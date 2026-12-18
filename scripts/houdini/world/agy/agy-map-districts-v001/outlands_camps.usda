@@ -32,23 +32,22 @@ def Xform "OutlandsCampsDistrict" (
         double3 xformOp:translate = (-115398.3, 65.92, -30431.1)
         uniform token[] xformOpOrder = ["xformOp:translate"]
 
-        def Xform "hermitage_hut_standin" (
+        def Xform "hermitage_hut_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "kit"
-                    string assetKey = "anchor_house"
-                    double embedM = 0.04
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_ben_kenobi_home"
+                    double embedM = 0
                     string reseatMode = "raycast_local_y"
-                    string role = "standin_ben_kenobi_home"
+                    string role = "hero_ben_kenobi_home"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @hero_models/ben_kenobi_home.usd@</ben_kenobi_home>
         )
         {
             float3 xformOp:rotateYXZ = (0, 215, 0)
-            float3 xformOp:scale = (1.08, 1.08, 1.08)
-            double3 xformOp:translate = (0, -0.04, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            double3 xformOp:translate = (0, -0, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "courtyard_wall_n" (
@@ -328,18 +327,90 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "kenobi_speeder_arrival" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "dress_vehicle"
-                    string assetKey = "landspeeder_02"
-                    double embedM = 0.04
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_landspeeder_x34"
+                    double embedM = 0
                     string reseatMode = "raycast_local_y"
-                    string role = "vehicle_standin"
+                    string role = "hero_vehicle"
                 }
             }
-            prepend references = @../../town/dress/v002/landspeeder_02.usd@</landspeeder_02>
+            prepend references = @hero_models/landspeeder_x34.usd@</landspeeder_x34>
         )
         {
             float3 xformOp:rotateYXZ = (0, 125, 0)
-            double3 xformOp:translate = (12.5, -0.07, 11)
+            double3 xformOp:translate = (12.5, 0.36, 11)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "kenobi_obiwan" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_obiwan"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_npc"
+                }
+            }
+            prepend references = @hero_models/obiwan.usd@</obiwan>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 200, 0)
+            double3 xformOp:translate = (2, -0, 7.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "kenobi_eopie" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_eopie"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_creature"
+                }
+            }
+            prepend references = @hero_models/eopie.usd@</eopie>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 60, 0)
+            double3 xformOp:translate = (-10.5, -0, 8.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "kenobi_r2d2" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_r2d2"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/r2d2.usd@</r2d2>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 215, 0)
+            double3 xformOp:translate = (3.4, -0, 7.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "kenobi_c3po" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_c3po"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/c3po.usd@</c3po>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 220, 0)
+            double3 xformOp:translate = (4.6, -0, 8.2)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -609,52 +680,22 @@ def Xform "OutlandsCampsDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
         }
 
-        def Xform "hook_ben_kenobi_home_hero" (
+        def Xform "bench_cap_note" (
             customData = {
                 dictionary tatooine = {
-                    string hookKind = "hero_missing_mesh"
-                    string note = "Replace anchor_house stand-in with bespoke Amghar twin-vault stone dome hut (7.7x3.7x8.0 m + 5x2.3x6.0 m wing)"
-                    string targetId = "ben_kenobi_home"
+                    string assetCategory = "rock"
+                    string assetKey = "talus2"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "bench_rock"
                 }
             }
+            prepend references = @../../models/talus2/talus2.usd@</talus2>
         )
         {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 215
-            double3 xformOp:translate = (0, 0, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "hook_eopie_kenobi" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "creature_missing_hero"
-                    string note = "Kenobi's eopie mount tethered at mooring post"
-                    string targetId = "eopie"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 60
-            double3 xformOp:translate = (-10.5, 0, 8.2)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "hook_ben_luke_arrival" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "npc_missing_hero"
-                    string note = "Ben Kenobi, Luke, R2-D2 & C-3PO arrival anchor"
-                    string targetId = "ben_kenobi_anh"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 200
-            double3 xformOp:translate = (2, 0, 7.2)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            float3 xformOp:scale = (0.65, 0.65, 0.65)
+            double3 xformOp:translate = (0, -0.22, 10.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
         }
     }
 
@@ -3544,20 +3585,22 @@ def Xform "OutlandsCampsDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
         }
 
-        def Xform "hook_t16_skyhopper" (
+        def Xform "beggars_skyhopper" (
             customData = {
                 dictionary tatooine = {
-                    string hookKind = "vehicle_missing_hero"
-                    string note = "Beggar's Canyon needle-run T-16 Skyhopper pad"
-                    string targetId = "t16_skyhopper"
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_t16_skyhopper"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_vehicle"
                 }
             }
+            prepend references = @hero_models/t16_skyhopper.usd@</t16_skyhopper>
         )
         {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 210
-            double3 xformOp:translate = (14, 0, -6)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            float3 xformOp:rotateYXZ = (0, 210, 0)
+            double3 xformOp:translate = (14, -0, -6)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
     }
 
@@ -4198,20 +4241,58 @@ def Xform "OutlandsCampsDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
-        def Xform "hook_r2_capture" (
+        def Xform "r2d2_captured" (
             customData = {
                 dictionary tatooine = {
-                    string hookKind = "droid_promote_glb"
-                    string note = "ANH Jawa canyon ambush / droid lineup"
-                    string targetId = "r2d2_r5d4_c3po"
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_r2d2"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
                 }
             }
+            prepend references = @hero_models/r2d2.usd@</r2d2>
         )
         {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 195
-            double3 xformOp:translate = (4, 0, 28)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            float3 xformOp:rotateYXZ = (0, 195, 0)
+            double3 xformOp:translate = (4, -0, 28)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "r5d4_captured" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_r5d4"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/r5d4.usd@</r5d4>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 195, 0)
+            double3 xformOp:translate = (5.5, -0, 28.4)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "c3po_captured" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_c3po"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/c3po.usd@</c3po>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 195, 0)
+            double3 xformOp:translate = (2.6, -0, 28.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "LifeAnchors"
@@ -4551,20 +4632,22 @@ def Xform "OutlandsCampsDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
         }
 
-        def Xform "hook_escape_pod_hero" (
+        def Xform "escape_pod_hero" (
             customData = {
                 dictionary tatooine = {
-                    string hookKind = "hero_missing_mesh"
-                    string note = "Bespoke 3.0 m conical Imperial/Rebel Class-6 escape pod buried in dune furrow"
-                    string targetId = "escape_pod"
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_escape_pod"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_landmark"
                 }
             }
+            prepend references = @hero_models/escape_pod.usd@</escape_pod>
         )
         {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 165
-            double3 xformOp:translate = (0, 0, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            float3 xformOp:rotateYXZ = (18, 165, -12)
+            double3 xformOp:translate = (0, -0.42, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
     }
 

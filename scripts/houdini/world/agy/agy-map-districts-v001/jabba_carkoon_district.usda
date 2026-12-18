@@ -1979,35 +1979,93 @@ def Xform "JabbaCarkoonDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "hook_jabba_plinth_hero" (
+            def Xform "jabba_cliff_plinth_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string hookKind = "hero_missing_mesh"
-                        string note = "Bespoke sculpted rock spur plinth mesh to replace boulder collar on final hero pass"
-                        string targetId = "jabba_cliff_bastion_plinth"
+                        string assetCategory = "hero_blender"
+                        string assetKey = "hero_jabba_plinth"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_cliff_bastion_plinth"
                     }
                 }
+                prepend references = @hero_models/jabba_cliff_bastion_plinth.usd@</jabba_cliff_bastion_plinth>
             )
             {
-                uniform token purpose = "guide"
-                double3 xformOp:translate = (0, 0, 0)
+                double3 xformOp:translate = (0, -28, 0)
                 uniform token[] xformOpOrder = ["xformOp:translate"]
             }
 
-            def Xform "hook_droids_arrival" (
+            def Xform "r2d2_gate_arrival" (
                 customData = {
                     dictionary tatooine = {
-                        string hookKind = "droid_promote_glb"
-                        string note = "R2-D2 & C-3PO approaching Jabba's gate door"
-                        string targetId = "r2d2_c3po"
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_r2d2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
                     }
                 }
+                prepend references = @hero_models/r2d2.usd@</r2d2>
             )
             {
-                uniform token purpose = "guide"
-                float xformOp:rotateY = 180
-                double3 xformOp:translate = (3.9, 0, 30)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (3.1, -0, 30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "c3po_gate_arrival" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_c3po"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
+                    }
+                }
+                prepend references = @hero_models/c3po.usd@</c3po>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 180, 0)
+                double3 xformOp:translate = (4.7, -0, 30)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "mouse_droid_gate" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_mouse_droid"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
+                    }
+                }
+                prepend references = @hero_models/mouse_droid.usd@</mouse_droid>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 150, 0)
+                double3 xformOp:translate = (6.2, -0, 22)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
+            def Xform "eopie_gate_post" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_eopie"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_creature"
+                    }
+                }
+                prepend references = @hero_models/eopie.usd@</eopie>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 120, 0)
+                double3 xformOp:translate = (-13.5, -0, 31)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
             def Xform "LifeAnchors"
@@ -3075,19 +3133,22 @@ def Xform "JabbaCarkoonDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
             }
 
-            def Xform "hook_carkoon_rib_beak" (
+            def Xform "carkoon_rib_beak_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string hookKind = "hero_missing_mesh"
-                        string note = "Bespoke organic sand-funnel rib collar bridging 11.8 m sarlacc to 22 m funnel rim"
-                        string targetId = "carkoon_rib_beak"
+                        string assetCategory = "hero_blender"
+                        string assetKey = "hero_carkoon_rib_beak"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_maw_no_dup_with_carkoon_v002"
                     }
                 }
+                prepend references = @hero_models/carkoon_rib_beak.usd@</carkoon_rib_beak>
             )
             {
-                uniform token purpose = "guide"
-                double3 xformOp:translate = (0, -3.5, 0)
-                uniform token[] xformOpOrder = ["xformOp:translate"]
+                float3 xformOp:rotateYXZ = (0, 18, 0)
+                double3 xformOp:translate = (0, -5.85, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
         }
 
@@ -3153,20 +3214,22 @@ def Xform "JabbaCarkoonDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
-            def Xform "hook_khetanna_deck_cast" (
+            def Xform "jabba_barge_deck" (
                 customData = {
                     dictionary tatooine = {
-                        string hookKind = "npc_missing_hero"
-                        string note = "Jabba/Leia/R2-D2 deck staging anchor"
-                        string targetId = "jabba_barge_cast"
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_jabba"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_npc"
                     }
                 }
+                prepend references = @hero_models/jabba.usd@</jabba>
             )
             {
-                uniform token purpose = "guide"
-                float xformOp:rotateY = 235
-                double3 xformOp:translate = (24, 11.5, 16)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+                float3 xformOp:rotateYXZ = (0, 235, 0)
+                double3 xformOp:translate = (24, 11.4, 16)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
             def Xform "hook_skiff_plank_luke" (

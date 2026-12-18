@@ -1854,11 +1854,29 @@ def Xform "MosEspaDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
 
+            def Xform "r2d2_visitor" (
+                customData = {
+                    dictionary tatooine = {
+                        string assetCategory = "hero_glb"
+                        string assetKey = "hero_r2d2"
+                        double embedM = 0
+                        string reseatMode = "raycast_local_y"
+                        string role = "hero_droid"
+                    }
+                }
+                prepend references = @hero_models/r2d2.usd@</r2d2>
+            )
+            {
+                float3 xformOp:rotateYXZ = (0, 325, 0)
+                double3 xformOp:translate = (-873.5, -0, -893.8)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+            }
+
             def Xform "hook_watto_counter" (
                 customData = {
                     dictionary tatooine = {
                         string hookKind = "npc_missing_hero"
-                        string note = "Toydarian hovering junkdealer Watto (missing mesh -> Meshy/Blender queue)"
+                        string note = "Toydarian hovering junkdealer Watto (Meshy P2 queue)"
                         string targetId = "watto"
                     }
                 }
@@ -1874,7 +1892,7 @@ def Xform "MosEspaDistrict" (
                 customData = {
                     dictionary tatooine = {
                         string hookKind = "droid_missing_hero"
-                        string note = "DUM-series pit droid inspecting podengine"
+                        string note = "DUM-series pit droid inspecting podengine (Meshy P2 queue)"
                         string targetId = "pit_droid"
                     }
                 }
@@ -1883,22 +1901,6 @@ def Xform "MosEspaDistrict" (
                 uniform token purpose = "guide"
                 float xformOp:rotateY = 25
                 double3 xformOp:translate = (-882.5, 0, -908.5)
-                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-            }
-
-            def Xform "hook_r2d2_visitor" (
-                customData = {
-                    dictionary tatooine = {
-                        string hookKind = "droid_promote_glb"
-                        string note = "Promote existing GLB models/galaxy/surface/r2d2.glb to USD"
-                        string targetId = "r2d2"
-                    }
-                }
-            )
-            {
-                uniform token purpose = "guide"
-                float xformOp:rotateY = 325
-                double3 xformOp:translate = (-873.5, 0, -893.8)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
             }
         }
@@ -2780,6 +2782,77 @@ def Xform "MosEspaDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate"]
         }
 
+        def Xform "anakin_tpm_hero" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_anakin_tpm"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_npc"
+                }
+            }
+            prepend references = @hero_models/anakin_tpm.usd@</anakin_tpm>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 180, 0)
+            double3 xformOp:translate = (0, -0, -16.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "anakin_podracer_hero" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_podracer_anakin"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_vehicle"
+                }
+            }
+            prepend references = @hero_models/podracer_anakin.usd@</podracer_anakin>
+        )
+        {
+            double3 xformOp:translate = (0, 0.55, -25)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "c3po_courtyard" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_c3po"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_droid"
+                }
+            }
+            prepend references = @hero_models/c3po.usd@</c3po>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 20, 0)
+            double3 xformOp:translate = (-1.6, -0, 12.2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "swoop_parked_sq" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_swoop"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_vehicle"
+                }
+            }
+            prepend references = @hero_models/swoop.usd@</swoop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 110, 0)
+            double3 xformOp:translate = (-8.5, 0.28, 16.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
         def Xform "hook_shmi_porch" (
             customData = {
                 dictionary tatooine = {
@@ -2793,53 +2866,6 @@ def Xform "MosEspaDistrict" (
             uniform token purpose = "guide"
             float xformOp:rotateY = 180
             double3 xformOp:translate = (0.5, 0, 12.8)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "hook_anakin_pod" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "npc_missing_hero"
-                    string note = "Young Anakin working on Radon-Ulzer podracer engines"
-                    string targetId = "anakin_tpm"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 180
-            double3 xformOp:translate = (0, 0, -16.5)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
-        }
-
-        def Xform "hook_podracer_cockpit" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "vehicle_missing_hero"
-                    string note = "Needs bespoke Anakin podracer cockpit + energy binder harness connecting twin podengines"
-                    string targetId = "podracer_anakin"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            double3 xformOp:translate = (0, 0, -25)
-            uniform token[] xformOpOrder = ["xformOp:translate"]
-        }
-
-        def Xform "hook_c3po_bare" (
-            customData = {
-                dictionary tatooine = {
-                    string hookKind = "droid_promote_glb"
-                    string note = "Promote models/galaxy/surface/c3po.glb (TPM bare-frame variant preferred)"
-                    string targetId = "c3po"
-                }
-            }
-        )
-        {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 20
-            double3 xformOp:translate = (-1.6, 0, 12.2)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
@@ -4325,27 +4351,101 @@ def Xform "MosEspaDistrict" (
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
-        def Xform "hook_arena_banner_gantry" (
+        def Xform "arena_banner_gantry_hero" (
             customData = {
                 dictionary tatooine = {
-                    string hookKind = "hero_missing_mesh"
-                    string note = "Grand ornamental podrace banner arch spanning 23 m avenue"
-                    string targetId = "arena_banner_gantry"
+                    string assetCategory = "hero_blender"
+                    string assetKey = "hero_arena_gantry"
+                    double embedM = 0.12
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_landmark"
                 }
             }
+            prepend references = @hero_models/arena_banner_gantry.usd@</arena_banner_gantry>
         )
         {
-            uniform token purpose = "guide"
-            float xformOp:rotateY = 90
-            double3 xformOp:translate = (-66, 10, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (-66, -0.12, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
-        def Xform "hook_boonta_start_grid" (
+        def Xform "boonta_podracer_grid" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_podracer_anakin"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_vehicle"
+                }
+            }
+            prepend references = @hero_models/podracer_anakin.usd@</podracer_anakin>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 90, 0)
+            double3 xformOp:translate = (0, 0.55, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "arena_swoop_pit" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_swoop"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_vehicle"
+                }
+            }
+            prepend references = @hero_models/swoop.usd@</swoop>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 140, 0)
+            double3 xformOp:translate = (-52, 0.28, -54)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "arena_ronto_vendor" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_ronto"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_creature"
+                }
+            }
+            prepend references = @hero_models/ronto.usd@</ronto>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 70, 0)
+            double3 xformOp:translate = (-118, -0, 26)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "arena_eopie_vendor" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "hero_glb"
+                    string assetKey = "hero_eopie"
+                    double embedM = 0
+                    string reseatMode = "raycast_local_y"
+                    string role = "hero_creature"
+                }
+            }
+            prepend references = @hero_models/eopie.usd@</eopie>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 115, 0)
+            double3 xformOp:translate = (-116, -0, -26)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "hook_sebulba_grid" (
             customData = {
                 dictionary tatooine = {
                     string hookKind = "vehicle_missing_hero"
-                    string note = "Boonta Eve Classic start grid (needs Sebulba & Anakin podracer hero meshes)"
+                    string note = "Sebulba split-X podracer (Meshy P1 queue)"
                     string targetId = "podracer_sebulba"
                 }
             }
@@ -4353,7 +4453,7 @@ def Xform "MosEspaDistrict" (
         {
             uniform token purpose = "guide"
             float xformOp:rotateY = 90
-            double3 xformOp:translate = (0, 0.5, 0)
+            double3 xformOp:translate = (6, 0.55, 8.5)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
         }
 
