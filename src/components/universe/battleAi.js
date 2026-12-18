@@ -254,8 +254,9 @@ export function flyFighter(k, f, dt) {
     set(tmp, tp.x - f.pos.x, tp.y - f.pos.y, tp.z - f.pos.z);
     const ahead = dot(f.fwd, tmp) / (dist || 1);
     const facingMe = t === b.you ? (ahead > 0.55) : Boolean(t.fwd && dot(t.fwd, f.fwd) < -0.5);
-    // head-on at merge range (~5.5 u): break obliquely into a sweeping pass instead of colliding nose-to-nose
-    if (dist < 5.5 && ahead > 0.5 && facingMe) {
+    const breakAt = t?.role === 'runner' ? 3 : 5.5;
+    // head-on at merge range (~5.5 u, 3 u on an unarmed runner): break obliquely into a sweeping pass instead of colliding nose-to-nose
+    if (dist < breakAt && ahead > 0.5 && facingMe) {
       f.mode = 'break';
       f.modeT = 1.25 + rand() * 0.6;
       const sideSign = f.id % 2 ? 1 : -1;
@@ -328,8 +329,8 @@ export function flyFighter(k, f, dt) {
   const sinOff = Math.sin(offAng);
   const rollNeed = sinOff > 0.05 ? Math.max(0, Math.min(1, Math.abs(wantYaw) / sinOff)) : 0;
   const bankAlign = 1 - rollNeed * Math.max(0, Math.min(0.35, Math.abs(wantBank - f.bank) / 1.8));
-  const targetRate = dt > 0 && offAng > 1e-4 ? Math.min(f.type.turn * bankAlign, offAng / dt) : 0;
-  f.turnRate = (f.turnRate ?? 0) + (targetRate - (f.turnRate ?? 0)) * (1 - Math.exp(-13.5 * Math.max(0, dt)));
+  const targetRate = offAng > 1e-4 ? f.type.turn * bankAlign : 0;
+  f.turnRate = (f.turnRate ?? f.type.turn) + (targetRate - (f.turnRate ?? f.type.turn)) * (1 - Math.exp(-13.5 * Math.max(0, dt)));
   copy(oldFwd, f.fwd);
   copy(f.fwd, turnToward(f.fwd, want, Math.min(offAng, Math.max(0, f.turnRate) * dt)));
   const top = st?.speed ?? f.type.speed * (f.mode === 'break' ? 1.1 : 1);

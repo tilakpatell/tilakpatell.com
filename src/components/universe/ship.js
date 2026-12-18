@@ -736,7 +736,9 @@ function stepOnce(s, input, dt, solids, space) {
   // way. Let go of the roll and the nose and it rolls back upright, by the
   // shorter way round (less the nearer straight up or down the nose is,
   // where upright means nothing)
-  const agile = turnAt(speed, cruise, boost, pulse);
+  // (the hull's own cruise and boost; past the boost it sheds turn toward the
+  // ship's pulse, not a map's open-drive top, or a galaxy pass turns like a dart)
+  const agile = turnAt(speed, cruise, boost);
   const ease = (from, to, k) => easeRate(from, to, k, stop, dt); // (braked coming to rest, with the assist)
   const pitch0 = s.pitch || 0;
   const bank0 = s.bank || 0;
@@ -753,7 +755,11 @@ function stepOnce(s, input, dt, solids, space) {
   // Intentional banks hold steady through LEVEL_HOLD, then right gently at SHIP.level (0.28 rad/s).
   // Pure yaw+pitch turns near level damp unintended SO(3) holonomy roll as before so level-frame aim stays true.
   const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2 * (levelHold > 0 ? 0 : 1);
-  const holonomy = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && Math.abs(bank0) < 0.9;
+  // a bank the pilot rolled into stays theirs until it is level again; one the
+  // turns wound up by themselves (steep, no roll held) is righted briskly as before;
+  // a ship that comes in already far over, with no word, counts as rolled
+  const banked = Math.abs(roll) > 0.05 ? true : Math.abs(bank0) < 0.05 ? false : (s.banked ?? Math.abs(bank0) >= 0.9);
+  const holonomy = !input.autopilot && levelHold === 0 && Math.abs(roll) < 0.05 && !banked;
   const uprightRate = holonomy ? Math.max(SHIP.level, 1.8) : SHIP.level;
   const upright = -clamp(bank0 * 2, -1, 1) * uprightRate * levelK * free * Math.cos(pitch0) ** 2;
   const rollRate = ease(s.rollRate || 0, roll * SHIP.roll * rollK * agile + upright, SHIP.rollEase);
@@ -954,7 +960,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, drift: powerSlide, boosting }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch, retro, levelHold, banked, drift: powerSlide, boosting }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
