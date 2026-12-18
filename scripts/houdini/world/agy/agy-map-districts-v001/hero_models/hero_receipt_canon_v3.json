@@ -5,13 +5,13 @@
     "heroModelsChecked": 15,
     "missingHeroTextures": 0,
     "districtLayersChecked": 5,
-    "totalPrims": 26834,
+    "totalPrims": 27321,
     "totalAuthoredRefs": 979,
     "totalBadRefs": 0,
     "errors": 0,
     "contactSheet": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\hero_districts_canon_v3_cycles.png",
-    "contactSheetBytes": 1891661,
-    "contactSheetSha256": "d59aeb2b6ba80835a811e8f7a5892fc5718fac476681c2362119dafa72ba7668",
+    "contactSheetBytes": 1915282,
+    "contactSheetSha256": "741871fc1be6fa7955f6eb8a0ec36d997f86a1fbd1e43c1750187b6582d46188",
     "parentGalleryCopy": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_33_canon_exact_hero_models_cycles.png"
   },
   "heroModels": {
@@ -97,18 +97,18 @@
     },
     "arena_banner_gantry": {
       "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\arena_banner_gantry.usd",
-      "bytes": 5641003,
-      "sha256": "e14717956e434ec7ff58861aba88497d8c8d164131505d40b46c4f69fbc0f701",
+      "bytes": 576572,
+      "sha256": "e0eef65c6911cb734aa55e5621f2cc1ff00bd62fc45b898fbaea901341ca399d",
       "upAxis": "Y",
       "metersPerUnit": 1.0,
-      "faces": 100000,
+      "faces": 11008,
       "minY": -0.0,
       "sizeM": [
-        82.0,
-        34.71,
-        16.11
+        94.8,
+        22.26,
+        14.1
       ],
-      "texOk": 3,
+      "texOk": 15,
       "texMissing": []
     },
     "lars_shmi_graves": {
@@ -261,7 +261,7 @@
       "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\mos_espa_district.usda",
       "bytes": 192411,
       "sha256": "6c5dcd99df6848c6f1896cb0eb06d1c31cbd3cd42954cbe148849ff9be2d1a9c",
-      "prims": 7634,
+      "prims": 8121,
       "authoredRefs": 246,
       "uniqueAssets": 93,
       "badRefs": 0
@@ -316,5 +316,6 @@
       "bytes": 3658,
       "sha256": "59b90caf31d2899f46ca08acfe43eb50b0b9e2e52e9b439878fc556ea08516a3"
     }
-  }
+  },
+  "arenaGantrySource": "Film-exact Episode I solid bridge + saucer domed towers + canvas Starters' Box matching refs/canon-verify/databank_mos_espa_arena.jpg"
 }

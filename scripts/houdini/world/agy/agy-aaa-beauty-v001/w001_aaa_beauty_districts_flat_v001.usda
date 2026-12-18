@@ -4,7 +4,6 @@
     framesPerSecond = 24
     metersPerUnit = 1
     subLayers = [
-        @C:/Users/tilak/tatooine-master/work/agy-landmarks-scene-v001/f481_fixes.usda@,
         @C:/Users/tilak/tatooine-master/work/agy-landmarks-scene-v001/grounding_overrides.usda@,
         @C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/rigged_cast_overrides.usda@,
         @C:/Users/tilak/tatooine-master/work/agy-town-npcs-aaa-v001/mos_eisley_weathering_detail.usda@,

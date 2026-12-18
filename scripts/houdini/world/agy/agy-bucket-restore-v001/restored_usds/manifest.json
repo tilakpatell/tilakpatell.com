@@ -275,6 +275,155 @@
         0.36,
         1.0
       ]
+    },
+    {
+      "name": "escape_pod_class6",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\escape_pod_class6.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        3.41,
+        4.798,
+        4.533
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "garagehatch_01",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\garagehatch_01.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        6.0,
+        0.634,
+        6.0
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "lars_rollerdoor_01",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\lars_rollerdoor_01.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        4.197,
+        3.2,
+        0.411
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "lars_hangarpipe_01",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\lars_hangarpipe_01.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        0.493,
+        4.5,
+        0.493
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "dowagerqueen_01",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\dowagerqueen_01.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        14.622,
+        30.675,
+        28.0
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "espahouse_scan",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\espahouse_scan.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        11.5,
+        6.818,
+        8.411
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "tuskencamp_skullbantha",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\tuskencamp_skullbantha.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        0.945,
+        0.818,
+        1.35
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "tuskencamp_campfire",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\tuskencamp_campfire.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        1.6,
+        0.282,
+        1.073
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "tuskencamp_urns",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\tuskencamp_urns.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        0.538,
+        0.72,
+        0.539
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "tuskencyclerrifle",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\tuskencyclerrifle.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        0.064,
+        0.17,
+        0.928
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "salacious",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\salacious.usd",
+      "joints": 0,
+      "clips": [],
+      "dims_m": [
+        0.498,
+        0.848,
+        0.755
+      ],
+      "uvFix": 0
+    },
+    {
+      "name": "luke_farmboy",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\luke_farmboy.usd",
+      "joints": 250,
+      "clips": [
+        [
+          "idle_talk",
+          96
+        ],
+        [
+          "walk",
+          73
+        ]
+      ],
+      "height_m": 1.755
     }
-  ]
+  ],
+  "total_assets": 25
 }

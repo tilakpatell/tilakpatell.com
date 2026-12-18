@@ -1,10 +1,21 @@
 """Queue #3 AAA 5-Shot Karma Render Driver (bounded husk.exe + camera.py film develop).
 
-Matches renders/2026-12-18-scene-W001/judging/camera.py (x8192, 5500 K, EV100=13.6100)
-and render_after5_terrain.py (BRAY_HdKarma, --pixel-samples 8, FLOAT C/Pz EXR).
+Addresses mgr-world (18:54:51Z) and mgr-scene (18:56:48Z, notes/orders/scene-q3-cameras.md):
+  - Canonical unrounded camera prims directly referenced from pinned sources:
+      * F481 street:   /World/W001Cameras/inhabited_street (cameras-v002.usda fb8d6e2bf48c, TC481, 32 mm, 0.1-400000 m)
+      * 10 km G:       /World/W001Cameras/after5_east_radial10km (camera.usda 987966b5a733, TC1, 28 mm, 5-500000 m)
+      * Mos Espa:      /World/Cameras/mos_espa_anakin_v4 (grounding_overrides.usda 3a81d49c7414aa36, TC481, 28 mm)
+      * Jabba Palace:  /World/Cameras/jabba_palace_v4 (grounding_overrides.usda 3a81d49c7414aa36, TC481, 35 mm)
+      * Lars:          /World/Cameras/lars_homestead_v4 (grounding_overrides.usda 3a81d49c7414aa36, TC481, 28 mm)
+  - f481_fixes.usda (+165 deg sky / robe fix) is scoped STRICTLY to Shot 1 (f481_mos_eisley_street_aaa);
+    Shots 2-5 retain unrotated canonical morning-float.usda (82fcbae9cd3a, TatooI az=105.365 deg).
+  - Shot 2 applies ne_cap_repaired_f32.npz H_after directly once (zero double-blend) and explicitly asserts
+    all 11 normalized float substrate primvars (sum==1.0 on non-empty verts, finite [0,1]).
+  - Explicit end-to-end watchdog timeout bound (default 240 s TOTAL across all selected shots).
+  - Only builds geometry needed for selected shots.
 
-DO NOT launch directly without take_place.py! Use --dry-run on CPU to verify stages,
-cameras, lights, and NE-cap terrain build without invoking hython/husk.
+DO NOT launch directly without take_place.py! Use --dry-run on CPU to verify stages, cameras,
+lights, and NE-cap terrain build without invoking hython/husk.
 """
 from __future__ import annotations
 
@@ -15,7 +26,6 @@ import json
 import math
 import os
 import subprocess
-import sys
 from pathlib import Path
 from time import monotonic
 
@@ -32,6 +42,8 @@ MASTER = Path(r"C:\Users\tilak\tatooine-master")
 PKG = MASTER / "work" / "agy-aaa-beauty-v001"
 HUSK = Path(r"C:\Program Files\Side Effects Software\Houdini 22.0.508\bin\husk.exe")
 FILM_PY = MASTER / "renders/2026-12-18-scene-W001/judging/camera.py"
+AFTER5_CAM_LAYER = MASTER / "renders/2026-12-18-scene-W001/after5-shot-v001/camera.usda"
+F481_CAM_LAYER = MASTER / "renders/2026-12-18-scene-W001/cameras/cameras-v002.usda"
 LEVEL_LUX = 31258.545812907803
 RAW_INV = 8192.0
 WIDTH, HEIGHT = 1280, 720
@@ -74,7 +86,7 @@ def latlon_to_en(lat_deg: float, lon_deg: float, lat0: float = 33.6, lon0: float
 
 
 def build_ne_cap_pbr_mesh(out_dir: Path) -> tuple[Path, dict]:
-    """Build bent 10 km terrain mesh patching ne_cap_repaired_f32.npz onto after5-200 + surfaces_pbr_v003."""
+    """Build bent 10 km terrain mesh replacing ne_cap_repaired_f32.npz H_after once (zero double-blend) + 11 PBR channels."""
     from scipy.interpolate import RegularGridInterpolator
 
     with np.load(MASTER / "planet/work/join-1/after5-200/window.npz", allow_pickle=False) as a5:
@@ -84,10 +96,8 @@ def build_ne_cap_pbr_mesh(out_dir: Path) -> tuple[Path, dict]:
     with np.load(MASTER / "work/agy-land-fix-v001/ne_cap_repaired_f32.npz", allow_pickle=False) as ne:
         ne_e = ne["E_m"].astype(np.float64)       # ascending -2000..14000
         ne_n = ne["N_m"].astype(np.float64)       # descending 57000..41000
-        ne_h = ne["H_after"].astype(np.float64)
-        ne_w = ne["blend_weight_c1"].astype(np.float64)
+        ne_h = ne["H_after"].astype(np.float64)   # already C1-blended at native boundaries
 
-    # Map after5 local EN grid into world-anchor EN to locate exact overlap with NE_CAP
     xy = np.arange(701, dtype=np.float64) * 200.0 - 70_000.0
     a5_e, a5_n = np.meshgrid(xy, xy)
     off_e, off_n = latlon_to_en(lat_a5, lon_a5, 33.6, 8.0)
@@ -95,18 +105,14 @@ def build_ne_cap_pbr_mesh(out_dir: Path) -> tuple[Path, dict]:
     world_n = a5_n + off_n
 
     in_ne = (world_e >= ne_e[0]) & (world_e <= ne_e[-1]) & (world_n >= ne_n[-1]) & (world_n <= ne_n[0])
-    # RegularGridInterpolator expects strictly ascending grid axes
     rgi_h = RegularGridInterpolator((ne_n[::-1], ne_e), ne_h[::-1, :], bounds_error=False, fill_value=np.nan)
-    rgi_w = RegularGridInterpolator((ne_n[::-1], ne_e), ne_w[::-1, :], bounds_error=False, fill_value=0.0)
-    pts_q = np.stack([world_n[in_ne], world_e[in_ne]], axis=-1)
-    h_patch = rgi_h(pts_q)
-    w_patch = rgi_w(pts_q)
+    h_patch = rgi_h(np.stack([world_n[in_ne], world_e[in_ne]], axis=-1))
     h_patched = h_a5.astype(np.float64).copy()
     valid = np.isfinite(h_patch)
     vals_cur = h_patched[in_ne]
-    h_patched[in_ne] = np.where(valid, (1.0 - w_patch) * vals_cur + w_patch * h_patch, vals_cur)
+    # Direct single substitution (no double blend — H_after is already C1-matched to neighbor borders)
+    h_patched[in_ne] = np.where(valid, h_patch, vals_cur)
 
-    # Crop to 401x401 (80 km) window covering repaired NE cap + surrounding ridges/dunes/salt pan for fast low-RAM build
     pts_w = registered_world(a5_e, a5_n, h_patched, lat0=lat_a5, lon0=lon_a5)
     usdc = out_dir / "terrain_ne_pbr.usdc"
     stage = Usd.Stage.CreateNew(str(usdc))
@@ -124,10 +130,15 @@ def build_ne_cap_pbr_mesh(out_dir: Path) -> tuple[Path, dict]:
     mesh.CreateFaceVertexIndicesAttr().Set(Vt.IntArray.FromNumpy(tris.reshape(-1)))
     mesh.CreateExtentAttr().Set([Gf.Vec3f(*pts_w.min(axis=(0, 1))), Gf.Vec3f(*pts_w.max(axis=(0, 1)))])
 
-    # Author all 11 normalized vertex primvars expected by surfaces_pbr_v003.usda
+    # Explicit normalized 11 float substrate channels (prevents surfaces_pbr_v003 sand=1 fallback!)
     shares = g_a5.astype(np.float32) / 255.0
-    tot = np.maximum(shares.sum(axis=-1, keepdims=True), 1e-6)
-    shares_n = shares / tot
+    tot = shares.sum(axis=-1, keepdims=True)
+    shares_n = shares / np.maximum(tot, 1e-6)
+    empty = tot[..., 0] == 0.0
+    unit_sum = shares_n.sum(axis=-1)
+    assert np.isfinite(shares_n).all() and shares_n.min() >= 0.0 and shares_n.max() <= 1.0
+    assert np.all(unit_sum[empty] == 0.0) and np.all(np.abs(unit_sum[~empty] - 1.0) <= 1e-5)
+
     api = UsdGeom.PrimvarsAPI(mesh)
     for idx, ch in enumerate(GROUND_ORDER):
         pv = api.CreatePrimvar(ch, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.vertex)
@@ -140,16 +151,17 @@ def build_ne_cap_pbr_mesh(out_dir: Path) -> tuple[Path, dict]:
     info = {
         "usdc": str(usdc),
         "ne_overlap_cells": int(in_ne.sum()),
+        "ne_double_blend": False,
         "h_before_range": [round(float(h_a5.min()), 2), round(float(h_a5.max()), 2)],
         "h_patched_range": [round(float(h_patched.min()), 2), round(float(h_patched.max()), 2)],
-        "eye_world_m": registered_world(np.array(3000.0 - off_e), np.array(34000.0 - off_n), np.array(10000.0), lat_a5, lon_a5).tolist(),
-        "aim_world_m": registered_world(np.array(6000.0 - off_e), np.array(49000.0 - off_n), np.array(440.0), lat_a5, lon_a5).tolist(),
+        "pbr_channels_authored": list(GROUND_ORDER),
+        "pbr_zero_sum_verts": int(empty.sum()),
     }
     return usdc, info
 
 
 def build_flat_ground_plate(usdc_path: Path, cx: float, cz: float, base_y: float, half_m: float = 2200.0) -> Path:
-    """Flat local horizon apron (prevents black void behind flat-chart Shots 3-5)."""
+    """Flat diagnostic horizon apron for unbent chart landmark views (NOT geographic grounding proof)."""
     stage = Usd.Stage.CreateNew(str(usdc_path))
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
@@ -175,7 +187,7 @@ def build_flat_ground_plate(usdc_path: Path, cx: float, cz: float, base_y: float
     return usdc_path
 
 
-def write_shot_wrapper(wrapper_path: Path, sublayers: list[Path], cam_path: str, custom_cam: tuple | None = None) -> Path:
+def write_shot_wrapper(wrapper_path: Path, sublayers: list[Path], cam_path: str, res_wh: tuple[int, int] = (WIDTH, HEIGHT)) -> Path:
     stage = Usd.Stage.CreateNew(str(wrapper_path))
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.y)
@@ -184,20 +196,8 @@ def write_shot_wrapper(wrapper_path: Path, sublayers: list[Path], cam_path: str,
     stage.SetDefaultPrim(stage.OverridePrim("/World"))
     stage.GetRootLayer().subLayerPaths = [p.as_posix() for p in sublayers]
 
-    if custom_cam is not None:
-        eye, aim, fl = custom_cam
-        e = Gf.Vec3d(*eye); t = Gf.Vec3d(*aim)
-        fwd = (t - e).GetNormalized()
-        rgt = (fwd ^ Gf.Vec3d(0, 1, 0)).GetNormalized()
-        up = (rgt ^ fwd).GetNormalized()
-        cp = stage.DefinePrim(cam_path, "Camera")
-        cam = UsdGeom.Camera(cp)
-        cam.CreateFocalLengthAttr(fl); cam.CreateHorizontalApertureAttr(36.0); cam.CreateVerticalApertureAttr(20.25)
-        cam.CreateClippingRangeAttr(Gf.Vec2f(0.1, 400000.0))
-        cam.AddTransformOp().Set(Gf.Matrix4d(rgt[0], rgt[1], rgt[2], 0, up[0], up[1], up[2], 0, -fwd[0], -fwd[1], -fwd[2], 0, e[0], e[1], e[2], 1))
-
     rs = UsdRender.Settings.Define(stage, "/Render/frame")
-    rs.CreateResolutionAttr().Set(Gf.Vec2i(WIDTH, HEIGHT))
+    rs.CreateResolutionAttr().Set(Gf.Vec2i(res_wh[0], res_wh[1]))
     rs.CreatePixelAspectRatioAttr().Set(1.0)
     rs.CreateCameraRel().SetTargets([cam_path])
     rs.GetPrim().CreateAttribute("renderingColorSpace", Sdf.ValueTypeNames.Token).Set("Linear Rec.709 (sRGB)")
@@ -222,14 +222,14 @@ def write_shot_wrapper(wrapper_path: Path, sublayers: list[Path], cam_path: str,
     return wrapper_path
 
 
-def develop_exr_to_png(exr_path: Path, png_path: Path) -> dict:
+def develop_exr_to_png(exr_path: Path, png_path: Path, expect_wh: tuple[int, int]) -> dict:
     import OpenEXR
     from PIL import Image
 
     with OpenEXR.File(str(exr_path), separate_channels=True) as raw:
         beauty = next(part for part in raw.parts if set("RGBA") <= part.channels.keys())
         rgba = np.stack([beauty.channels[c].pixels for c in "RGBA"], axis=-1)
-    assert rgba.shape == (HEIGHT, WIDTH, 4) and np.isfinite(rgba).all()
+    assert rgba.shape == (expect_wh[1], expect_wh[0], 4) and np.isfinite(rgba).all()
     spec = importlib.util.spec_from_file_location("tat_cam", FILM_PY)
     cam_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cam_mod)
@@ -240,11 +240,16 @@ def develop_exr_to_png(exr_path: Path, png_path: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True, help="Fresh output directory under renders/ or work/agy-aaa-beauty-v001/")
+    parser.add_argument("--out", type=Path, required=True, help="Fresh output directory")
     parser.add_argument("--dry-run", action="store_true", help="Build wrappers & verify USD stages without launching husk.exe")
     parser.add_argument("--samples", type=int, default=8)
+    parser.add_argument("--max-total-seconds", type=float, default=240.0, help="Hard end-to-end watchdog timeout across all shots (<=240 s default)")
     parser.add_argument("--shots", nargs="*", default=None, help="Optional subset of shot keys")
     args = parser.parse_args()
+
+    if args.max_total_seconds <= 0 or args.max_total_seconds > 240.0:
+        parser.error("--max-total-seconds must be in (0, 240]")
+    deadline = monotonic() + args.max_total_seconds
 
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -254,44 +259,87 @@ def main() -> None:
     full_stage = PKG / "w001_aaa_beauty_v001.usda"
     flat_stage = PKG / "w001_aaa_beauty_districts_flat_v001.usda"
     pbr_layer = MASTER / "work/agy-accel-v001/surfaces_pbr_v003.usda"
-    sky_fix = MASTER / "work/agy-landmarks-scene-v001/f481_fixes.usda"
+    sky_fix_f481_only = MASTER / "work/agy-landmarks-scene-v001/f481_fixes.usda"
     morning = MASTER / "renders/2026-12-18-scene-W001/lights/morning-float.usda"
 
-    ne_usdc, ne_info = build_ne_cap_pbr_mesh(wrappers)
-    me_apron = build_flat_ground_plate(wrappers / "mos_espa_apron.usdc", -107540.0, -75865.0, -97.68)
-    jp_apron = build_flat_ground_plate(wrappers / "jabba_apron.usdc", -34582.0, -51520.0, 73.25)
-    lr_apron = build_flat_ground_plate(wrappers / "lars_apron.usdc", -17342.0, 47334.0, 123.38)
+    all_keys = [
+        "f481_mos_eisley_street_aaa",
+        "terrain_10km_pbr_ne_aaa",
+        "mos_espa_anakin_watto_aaa",
+        "jabba_palace_bastion_aaa",
+        "lars_homestead_aaa",
+    ]
+    selected = args.shots or all_keys
+    unknown = [k for k in selected if k not in all_keys]
+    if unknown:
+        parser.error(f"Unknown shot keys: {unknown}")
 
-    shots = {
-        "f481_mos_eisley_street_aaa": {
-            "frame": 481,
-            "wrapper": write_shot_wrapper(wrappers / "f481_mos_eisley_street_aaa.usda", [full_stage], "/World/AAABeautyCameras/f481_mos_eisley_street_aaa"),
-        },
-        "terrain_10km_pbr_ne_aaa": {
-            "frame": 1,
+    ne_info = None
+    shots: dict[str, dict] = {}
+    if "f481_mos_eisley_street_aaa" in selected:
+        # Canonical unrounded #13 camera (cameras-v002.usda fb8d6e2bf48c) + f481_fixes.usda ONLY here!
+        shots["f481_mos_eisley_street_aaa"] = {
+            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 32.0, "expect_rot_az": 300.3653,
+            "wrapper": write_shot_wrapper(
+                wrappers / "f481_mos_eisley_street_aaa.usda",
+                [sky_fix_f481_only, F481_CAM_LAYER, full_stage],
+                "/World/W001Cameras/inhabited_street",
+                (WIDTH, HEIGHT),
+            ),
+        }
+    if "terrain_10km_pbr_ne_aaa" in selected:
+        ne_usdc, ne_info = build_ne_cap_pbr_mesh(wrappers)
+        # Canonical unrounded G camera (987966b5a733) + unrotated morning-float.usda (82fcbae9cd3a)!
+        shots["terrain_10km_pbr_ne_aaa"] = {
+            "frame": 1, "res": (WIDTH, HEIGHT), "expect_fl": 28.0, "expect_rot_az": 105.3653,
             "wrapper": write_shot_wrapper(
                 wrappers / "terrain_10km_pbr_ne_aaa.usda",
-                [sky_fix, morning, pbr_layer, ne_usdc],
-                "/World/AAABeautyCameras/terrain_10km_pbr_ne_aaa",
-                custom_cam=(ne_info["eye_world_m"], ne_info["aim_world_m"], 28.0),
+                [AFTER5_CAM_LAYER, morning, pbr_layer, ne_usdc],
+                "/World/W001Cameras/after5_east_radial10km",
+                (WIDTH, HEIGHT),
             ),
-        },
-        "mos_espa_anakin_watto_aaa": {
-            "frame": 1,
-            "wrapper": write_shot_wrapper(wrappers / "mos_espa_anakin_watto_aaa.usda", [flat_stage, me_apron], "/World/AAABeautyCameras/mos_espa_anakin_watto_aaa"),
-        },
-        "jabba_palace_bastion_aaa": {
-            "frame": 1,
-            "wrapper": write_shot_wrapper(wrappers / "jabba_palace_bastion_aaa.usda", [flat_stage, jp_apron], "/World/AAABeautyCameras/jabba_palace_bastion_aaa"),
-        },
-        "lars_homestead_aaa": {
-            "frame": 1,
-            "wrapper": write_shot_wrapper(wrappers / "lars_homestead_aaa.usda", [flat_stage, lr_apron], "/World/AAABeautyCameras/lars_homestead_aaa"),
-        },
-    }
+        }
+    if "mos_espa_anakin_watto_aaa" in selected:
+        me_apron = build_flat_ground_plate(wrappers / "mos_espa_apron.usdc", -107540.0, -75865.0, -97.68)
+        shots["mos_espa_anakin_watto_aaa"] = {
+            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 28.0, "expect_rot_az": 105.3653,
+            "wrapper": write_shot_wrapper(
+                wrappers / "mos_espa_anakin_watto_aaa.usda",
+                [flat_stage, me_apron],
+                "/World/Cameras/mos_espa_anakin_v4",
+                (WIDTH, HEIGHT),
+            ),
+        }
+    if "jabba_palace_bastion_aaa" in selected:
+        jp_apron = build_flat_ground_plate(wrappers / "jabba_apron.usdc", -34582.0, -51520.0, 73.25)
+        shots["jabba_palace_bastion_aaa"] = {
+            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 35.0, "expect_rot_az": 105.3653,
+            "wrapper": write_shot_wrapper(
+                wrappers / "jabba_palace_bastion_aaa.usda",
+                [flat_stage, jp_apron],
+                "/World/Cameras/jabba_palace_v4",
+                (WIDTH, HEIGHT),
+            ),
+        }
+    if "lars_homestead_aaa" in selected:
+        lr_apron = build_flat_ground_plate(wrappers / "lars_apron.usdc", -17342.0, 47334.0, 123.38)
+        shots["lars_homestead_aaa"] = {
+            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 28.0, "expect_rot_az": 105.3653,
+            "wrapper": write_shot_wrapper(
+                wrappers / "lars_homestead_aaa.usda",
+                [flat_stage, lr_apron],
+                "/World/Cameras/lars_homestead_v4",
+                (WIDTH, HEIGHT),
+            ),
+        }
 
-    selected = args.shots or list(shots.keys())
-    report = {"mode": "DRY_RUN" if args.dry_run else "KARMA_DRAW", "ne_cap_patch": ne_info, "shots": {}}
+    report = {
+        "mode": "DRY_RUN" if args.dry_run else "KARMA_DRAW",
+        "max_total_seconds": args.max_total_seconds,
+        "f481_sky_scoped_to_shot1_only": True,
+        "ne_cap_patch": ne_info,
+        "shots": {},
+    }
 
     for name in selected:
         cfg = shots[name]
@@ -300,11 +348,40 @@ def main() -> None:
         assert st is not None, f"Cannot open wrapper {wp}"
         rs = st.GetPrimAtPath("/Render/frame")
         cam_targets = rs.GetRelationship("camera").GetTargets()
-        assert len(cam_targets) == 1 and st.GetPrimAtPath(cam_targets[0]).IsValid()
+        assert len(cam_targets) == 1 and st.GetPrimAtPath(cam_targets[0]).IsValid(), f"Invalid cam in {wp}: {cam_targets}"
+        cam = UsdGeom.Camera(st.GetPrimAtPath(cam_targets[0]))
+        tc = Usd.TimeCode(cfg["frame"])
+        fl = float(cam.GetFocalLengthAttr().Get(tc))
+        assert abs(fl - cfg["expect_fl"]) < 1e-4, f"{name}: focalLength {fl} != {cfg['expect_fl']}"
+
+        # Verify f481_fixes.usda appears ONLY in Shot 1!
+        used_names = [Path(ly.realPath).name for ly in st.GetUsedLayers() if ly.realPath]
+        if name == "f481_mos_eisley_street_aaa":
+            assert "f481_fixes.usda" in used_names, "Shot 1 missing f481_fixes.usda"
+        else:
+            assert "f481_fixes.usda" not in used_names, f"LEAK: f481_fixes.usda found in {name}"
+
         lights = [p.GetPath().pathString for p in st.Traverse() if p.IsA(UsdLux.DomeLight) or p.IsA(UsdLux.DistantLight)]
-        entry = {"wrapper": str(wp), "camera": str(cam_targets[0]), "frame": cfg["frame"], "lights_load_none": lights}
+        sun_az = None
+        if st.GetPrimAtPath("/World/Sky/TatooI").IsValid():
+            sd = UsdGeom.XformCache(tc).GetLocalToWorldTransform(st.GetPrimAtPath("/World/Sky/TatooI")).TransformDir(Gf.Vec3d(0, 0, 1)).GetNormalized()
+            sun_az = round((math.degrees(math.atan2(sd[0], -sd[2])) + 360.0) % 360.0, 4)
+            assert abs(sun_az - cfg["expect_rot_az"]) < 0.05, f"{name}: TatooI az {sun_az} != {cfg['expect_rot_az']}"
+
+        entry = {
+            "wrapper": str(wp),
+            "camera": str(cam_targets[0]),
+            "focal_length_mm": fl,
+            "frame": cfg["frame"],
+            "lights_load_none": lights,
+            "tatooI_az_deg": sun_az,
+            "has_f481_fixes": "f481_fixes.usda" in used_names,
+        }
 
         if not args.dry_run:
+            remaining = deadline - monotonic()
+            if remaining <= 2.0:
+                raise TimeoutError(f"Watchdog deadline {args.max_total_seconds}s exhausted before {name}")
             exr_path = out / f"{name}.exr"
             png_path = out / f"{name}.png"
             cmd = [
@@ -314,9 +391,9 @@ def main() -> None:
             ]
             t0 = monotonic()
             with (out / f"{name}.husk.log").open("w", encoding="utf-8") as log:
-                subprocess.run(cmd, cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=240)
+                subprocess.run(cmd, cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=remaining)
             entry["draw_seconds"] = round(monotonic() - t0, 3)
-            entry.update(develop_exr_to_png(exr_path, png_path))
+            entry.update(develop_exr_to_png(exr_path, png_path, cfg["res"]))
             entry["exr_sha256"] = sha256(exr_path)
         report["shots"][name] = entry
 

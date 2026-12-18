@@ -1,6 +1,6 @@
 {
   "package": "work/agy-aaa-beauty-v001",
-  "status": "PASS_CPU_ONLY_DRYRUN_VERIFIED_READY_FOR_DRAW",
+  "status": "PASS_AUDIT_V2_DRYRUN_VERIFIED_READY_FOR_DRAW",
   "constraints": {
     "hython_husk_launched": false,
     "gpu_used": false,
@@ -11,18 +11,18 @@
     "dressing_total_instances": 55,
     "rigged_cast_instances": 46,
     "rigged_cast_catalog_used": 19,
-    "w001_aaa_beauty_v001_prims": 26840,
-    "w001_aaa_beauty_v001_layers": 321,
-    "districts_flat_prims": 32738,
-    "districts_flat_layers": 288,
+    "w001_aaa_beauty_v001_prims": 27327,
+    "w001_aaa_beauty_v001_layers": 320,
+    "districts_flat_prims": 33225,
+    "districts_flat_layers": 287,
     "ne_cap_overlap_cells_patched": 6400,
     "bucket_restored_icons_wired": 8
   },
   "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 10 --alone --memory 16 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001 --samples 8",
   "files": {
     "build_aaa_beauty_stage.py": {
-      "bytes": 29905,
-      "sha256": "99f054b68dcc346a07f94c4f76d328657a1044250bf5d4a763b78904d8c3d996"
+      "bytes": 29799,
+      "sha256": "fcf6aca13c7824348f1045feceea822628292933921495f223781b84f19e1cbd"
     },
     "mos_eisley_dressing_instances.usda": {
       "bytes": 30462,
@@ -33,8 +33,8 @@
       "sha256": "9308684d566eb990277d19473b8ee42436a04aad186fbeaceeba09ba05567ad9"
     },
     "render_aaa_beauty_5shots.py": {
-      "bytes": 17168,
-      "sha256": "496a0b5b89328e1341d21d957137600abcad0a1618fb49714ba3a8e6c2de31ba"
+      "bytes": 21124,
+      "sha256": "d1e8f50e552ea7ed8d69e4947dc1cb1c3d324052a3f4da4fc6ae24fb08aadff8"
     },
     "rigged_cast_overrides.usda": {
       "bytes": 25632,
@@ -42,15 +42,22 @@
     },
     "stage_manifest.json": {
       "bytes": 2193,
-      "sha256": "38d83b033cb8ee178f0a1d93e779d89dbf77f2e40a5bdd2f12f32f20476ad4c6"
+      "sha256": "38423413935f687b1ab8adb1b90977fc3c92d5c84bb0aa61cea8464b41d6e471"
     },
     "w001_aaa_beauty_districts_flat_v001.usda": {
-      "bytes": 4871,
-      "sha256": "16c8335340b74a703d8a9f18268e6110b0a878056b08e65cef64b1bfd500d89b"
+      "bytes": 4783,
+      "sha256": "0722074d918fd5251d341e598693a04965b3fa332ae01e76b092213882a30cd6"
     },
     "w001_aaa_beauty_v001.usda": {
-      "bytes": 5312,
-      "sha256": "2faec70201ec1237d7c9e244b2dbf7cd5409ee8655ec092a1be7d75c9c484853"
+      "bytes": 5224,
+      "sha256": "54257d654501ab4fac8209b2138e307c27362ba660d9db8cfc7a74eac785c722"
     }
-  }
+  },
+  "audit_v2_fixes": [
+    "Canonical unrounded cameras bound directly (inhabited_street 32mm TC481, after5_east_radial10km 28mm TC1, mos_espa_anakin_v4 28mm TC481, jabba_palace_v4 35mm TC481, lars_homestead_v4 28mm TC481)",
+    "f481_fixes.usda removed from both common roots and scoped strictly to Shot 1 (Shots 2-5 TatooI az=105.3653 deg unrotated)",
+    "ne_cap_repaired_f32 H_after applied directly once (zero double-blend); all 11 normalized float primvars asserted finite & sum=1.0 (0 zero-sum verts)",
+    "Hard end-to-end watchdog timeout --max-total-seconds <= 240.0 s across all selected shots",
+    "Lazy geometry builds (only selected shot wrappers generated)"
+  ]
 }
