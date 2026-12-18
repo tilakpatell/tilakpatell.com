@@ -1,0 +1,7 @@
+# W001 foreground trooper transfer
+
+**W001 foreground trooper transfer** (2026-12-18, `claude/tatooine-life`). The [desktop action builder](../../../architecture/tatooine.md#the-world) places the supplied 1.83 m rig on the curved W001 r002 ground at the measured grid-39-1 station. The layer preserves the source materials and uses the rig's own leg lengths. The trooper shifts weight onto the planted right foot, steps forward 0.22 m with the left, and lowers the left foot at F474. The settle ends at F481.
+
+The [desktop builder](../../../architecture/tatooine.md#the-world) takes the Tatooine master and an absent versioned output directory. Use `--bounds-from` with the exact v002 contact generation to create the bounds-fixed v003. The builder checks those inputs before evaluation and publication. `hero.usda` overrides only the added trooper, and `sole-events.json` carries the matching layer SHA256, world-space contacts and sample evidence. The right foot stays supported throughout F449–481. FX has one new touchdown, on the left.
+
+At 192 Hz over F449–481, the evaluated skin shows 0.0665 m left sole lift, maximum horizontal stance drift of 0.0031 mm and minimum boot clearance of 0.509 mm on the authored terrain. In v003, the rig and armor mesh use padded swept bounds verified in local and world space. F481 is fully framed in both foreground cameras. Exact descent sightline probes clear throughout the action, with minor edge cropping on the initial fixed pose. Renderer appearance, shadows, contact load and shader displacement remain open.
