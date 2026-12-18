@@ -57,5 +57,3 @@ $sc = @(); foreach ($m in $Scans) { $sc += @('--model', $m) }
 Step $Python (@('-u', "$t\swap.py", "$Work\all", $Protos, "$Work\swap", '--sink-extra', "$ScanSinkExtra") + $sc)
 Step $Hython @("$t\usd.py", "$Work\swap\protos", "$Work\swap\placed.npz", $Out, '--tile', 'mouth')
 "done in $([int]$sw.Elapsed.TotalMinutes) min: $Out"
-
-

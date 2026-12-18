@@ -34,4 +34,3 @@ foreach ($f in 'mos_eisley', 'homestead', 'region') { Step $Hython @("$t\check.p
 # the film places of the heartland (Mos Espa, Anchorhead, Tosche Station, the palace, the pit, the krayt skeleton, the
 # escape pod, the Tusken camp): placed only where a land tile holds the centre; the rest get placement\sites\<id>.json
 Step $Hython @("$t\heartland_usd.py", "$w\heartland", $Out)
-

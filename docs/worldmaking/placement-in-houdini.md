@@ -88,6 +88,12 @@ The land tile is 2,049 x 2,049 samples at 1 m: 17 MB an array in float32, about 
 - **Starved.** A settle started at below-normal priority while other lanes ran whole test suites got 2.4 s of processor in 15 minutes. The queue tool now starts heavy jobs only when the processor has room.
 - **Stones in the air.** Stones laid on the bare land stood above the drawn ground the material adds. Fixed by `--ground`: inside a patch every height comes from it, at full resolution.
 
+## Integrated planet tiles
+
+The integrated tile producer pairs `tile_layer.py` and `tile_usd.py` from the same source tree as the planet caller. `source_lock.py` verifies their local Python dependencies and the Tatooine placement recipe by SHA-256, checking exact LF Git blob or CRLF checkout bytes. Record the lock Git blob and returned aggregate in the integration receipt. Validate the lock before placement or USD writes. The prototypes and resolved asset layers have separate input pins.
+
+When changing a locked source or recipe, update both digests from the reviewed LF and CRLF bytes. Rerun the placement suite and the planet integration controls with the revised lock.
+
 ## On another planet
 
 What changes is the recipe and the reasons, not the tools. None of these has been made yet; this is what would change.
