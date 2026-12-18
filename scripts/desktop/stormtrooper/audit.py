@@ -78,6 +78,8 @@ with tempfile.TemporaryDirectory(prefix='trooper-relocate-', dir=d.parent) as te
         s = Usd.Stage.Open(file.as_posix())
         root = s.GetDefaultPrim()
         assert str(root.GetPath()) == '/Stormtrooper' and UsdGeom.GetStageMetersPerUnit(s) == 1 and (UsdGeom.GetStageUpAxis(s) == 'Y')
+        front_axis = root.GetCustomDataByKey('frontAxis')
+        assert front_axis == '-Z', f'{fn}: expected frontAxis -Z, got {front_axis!r}'
         assert not UsdGeom.Xformable(root).GetOrderedXformOps()
         mesh = next((UsdGeom.Mesh(p) for p in s.Traverse() if p.IsA(UsdGeom.Mesh)))
         mesh_path = mesh.GetPath().ReplacePrefix(root.GetPath(), actor.GetPath())
@@ -120,6 +122,7 @@ with tempfile.TemporaryDirectory(prefix='trooper-relocate-', dir=d.parent) as te
         assert sorted(faces) == list(range(len(fs))) and len(resolved) == 9
         box = UsdGeom.BBoxCache(0, ['default', 'render']).ComputeWorldBound(root).ComputeAlignedBox()
         points = mesh.GetPointsAttr().Get()
+        rest_foot_to_toe = {}
         if archetype == 'rigged':
             skel = next((UsdSkel.Skeleton(p) for p in s.Traverse() if p.IsA(UsdSkel.Skeleton)))
             skroot = UsdSkel.Root.Get(s, '/Stormtrooper/StormtrooperRig')
@@ -130,6 +133,15 @@ with tempfile.TemporaryDirectory(prefix='trooper-relocate-', dir=d.parent) as te
             assert len(skel.GetJointsAttr().Get()) == 248
             assert skin.ComputeSkinnedPoints(sq.ComputeSkinningTransforms(Usd.TimeCode.Default()), points, Usd.TimeCode.Default())
             world = UsdGeom.XformCache().GetLocalToWorldTransform(skroot.GetPrim())
+            skeleton_to_stage = UsdGeom.XformCache().GetLocalToWorldTransform(skel.GetPrim())
+            joints = {str(token).rsplit('/', 1)[-1]: index for index, token in enumerate(sq.GetJointOrder())}
+            rest = sq.ComputeJointSkelTransforms(Usd.TimeCode.Default(), True)
+            for side in ('Left', 'Right'):
+                foot = (rest[joints[side + 'Foot']] * skeleton_to_stage).ExtractTranslation()
+                toe = (rest[joints[side + 'Toe']] * skeleton_to_stage).ExtractTranslation()
+                direction = toe - foot
+                assert -direction.GetNormalized()[2] > 0.9, f'{fn}: {side}Foot to {side}Toe does not face -Z: {direction}'
+                rest_foot_to_toe[side] = list(direction)
         else:
             world = UsdGeom.XformCache().GetLocalToWorldTransform(mesh.GetPrim())
         wp = np.array([world.Transform(p) for p in points])
@@ -139,6 +151,9 @@ with tempfile.TemporaryDirectory(prefix='trooper-relocate-', dir=d.parent) as te
         pl = UsdGeom.BBoxCache(0, ['default', 'render']).ComputeWorldBound(actor.GetPrim()).ComputeAlignedBox()
         assert abs(pl.GetMin()[1] - 61.287) < 1e-06 and abs(pl.GetMax()[1] - 63.117) < 1e-06
         proof['layers'][archetype] = dict(file=fn, sha256=digest(d / fn), default_prim=str(root.GetPath()), bounds=[list(box.GetMin()), list(box.GetMax())], joints=248 if archetype == 'rigged' else 0, usd_triangles=len(fs), usd_vertices=len(points), uv_max_error=uv_error, material_subsets=len(src), relative_maps=len(resolved), relocated_nested_bounds=[list(pl.GetMin()), list(pl.GetMax())])
+        proof['layers'][archetype]['front_axis'] = front_axis
+        if rest_foot_to_toe:
+            proof['layers'][archetype]['rest_foot_to_toe_stage_m'] = rest_foot_to_toe
 proof['visual_renderer_status'] = 'Pending. Shared CPU occupancy and W001 scheduling take priority.'
 (d / 'proof.json').write_text(json.dumps(proof, indent=2) + '\n')
 print(json.dumps(dict(source_sha=proof['source_sha256'], faces=proof['faces'], layers=proof['layers']), indent=2))
