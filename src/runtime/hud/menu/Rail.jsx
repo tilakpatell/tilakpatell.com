@@ -10,7 +10,7 @@ export default function Rail({ sections, open, focus = null, onOpen, onFocus, ed
       label="Sections"
       count={sections.length}
       row={(i) => (
-        <Row key={sections[i]} name={sections[i]} current={sections[i] === open} focus={i === focus} edge={edge} onConfirm={() => onOpen?.(sections[i])} onFocus={() => onFocus?.(i)} />
+        <Row key={sections[i]} name={sections[i]} current={sections[i] === open} focus={i === focus} edge={edge} tabIndex={0} onConfirm={() => onOpen?.(sections[i])} onFocus={() => onFocus?.(i)} />
       )}
     />
   );

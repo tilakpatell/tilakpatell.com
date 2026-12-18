@@ -81,7 +81,7 @@ export function splitThemes(css, ids = FAN) {
 // the script before the first paint: the theme the page opens in, and its sheet as a blocking link
 // (plain ES5; index.html's own script has set html[data-theme] from the pin already)
 export const firstSheetScript = (files) =>
-  `window.__themeSheets=${JSON.stringify(files)};(function(m,r,p){try{var h=document.documentElement,t=h.getAttribute('data-theme'),a=location.hash.replace(/^#/,'').split('?')[0].replace(/\\/+$/,'')||'/';if(!m[t]){t=r[a];if(!t)for(var k in p)if(a.indexOf(k+'/')===0)t=p[k]}if(m[t])document.write('<link rel="stylesheet" data-theme-sheet="'+t+'" href="/'+m[t]+'">')}catch(e){}})(window.__themeSheets,${JSON.stringify(ROUTE_THEMES)},${JSON.stringify(ROUTE_PREFIX_THEMES)});`;
+  `window.__themeSheets=${JSON.stringify(files)};(function(m,r,p){try{var h=document.documentElement,t=h.getAttribute('data-theme'),a=location.hash.replace(/^#/,'').split('?')[0].replace(/\\/+$/,'')||'/';if(!m[t]){t=r[a];if(!t)for(var k in p)if(a.indexOf(k+'/')===0)t=p[k]}if(m[t])document.write('<link rel="stylesheet" data-theme-sheet="'+t+'" href="/'+m[t]+'" onerror="this.remove()">')}catch(e){}})(window.__themeSheets,${JSON.stringify(ROUTE_THEMES)},${JSON.stringify(ROUTE_PREFIX_THEMES)});`;
 
 const hash8 = (s) => createHash('sha256').update(s).digest('base64url').replace(/[-_]/g, '').slice(0, 8);
 

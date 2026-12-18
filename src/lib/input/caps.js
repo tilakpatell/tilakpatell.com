@@ -56,6 +56,12 @@ export function keyLegend(code, layout = null, learnt = null) {
 const STICKS = (l, r) => ({ 'lx-': l, 'lx+': l, 'ly-': l, 'ly+': l, 'rx-': r, 'rx+': r, 'ry-': r, 'ry+': r });
 const CROSS = { up: '↑', down: '↓', left: '←', right: '→' };
 const XBOX = Object.freeze({ a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', lt: 'LT', rt: 'RT', back: 'View', start: 'Start', l3: 'L3', r3: 'R3', ...CROSS, ...STICKS('LS', 'RS') });
+export function padFamily(id = '') {
+  if (/dualsense|dualshock|playstation|sony|(?:vendor:\s*|^|\b)054c\b/i.test(id)) return 'playstation';
+  if (/xbox|xinput|microsoft|(?:vendor:\s*|^|\b)045e\b/i.test(id)) return 'xbox';
+  return 'generic';
+}
+
 export const BUTTON_CAPS = Object.freeze({
   xbox: XBOX,
   playstation: Object.freeze({ a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', back: 'Create', start: 'Options', l3: 'L3', r3: 'R3', ...CROSS, ...STICKS('L', 'R') }),

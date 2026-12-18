@@ -88,10 +88,11 @@ export const ASSIST_BY = {
 // inside `full` radii and the floor, none past `edge` radii and twice the floor. The floors are set so that at 20
 // units a fighter is hot where ASSIST_BY had it hot and not where it had it not (scripts/fight-aim-check.mjs's
 // angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
-// are more.
+// are more. Pad's floor (0.042) and radii (1.6 / 3.2, matching the design's §3.5) keep a true-scale TIE
+// (mapLength('tie') = 0.1955) at 20 units at 2.85° / 5.71°, matching the 2.80° / 5.78° it had when oversized.
 export const HELP_BY = {
   mouse: { floor: 0.012, full: 1.3, edge: 2.6, nudge: true, friction: true },
-  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true, friction: false },
+  pad: { floor: 0.042, full: 1.6, edge: 3.2, nudge: true, friction: false },
   touch: { floor: 0.087, full: 0, edge: 0, nudge: true, friction: false }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
 };
 // the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge, friction }, as ASSIST_BY's rows (into `out`)

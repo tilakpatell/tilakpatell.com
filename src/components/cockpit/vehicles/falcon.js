@@ -30,6 +30,7 @@ import { falconHull, hullForSeat } from './falconHull';
 import { boltField, merged, placed } from './falconParts';
 import { reach } from '../../../lib/three/ik';
 import { shadowRadius } from '../levels';
+import { scanned } from '../parts';
 import { dimmer } from '../dim';
 import { loadTexture } from '../../../lib/three/textures';
 
@@ -90,6 +91,9 @@ function coneShell(u0, u1, a0, a1, inset = 0, segs = 64) {
   return g;
 }
 
+// the trim's scanned paint (the X-wing frame's, ./xwing.js's FRAME_SCAN): how many times over a face, and its tint
+const TRIM_SCAN = { repeat: 2, tint: 0x55585e };
+
 export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
@@ -106,6 +110,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const darkHull = plated(darkMaps, { rx: 2, ry: 2, color: 0xd8d8d8 });
   const frameMat = plated(darkMaps, { rx: 6, ry: 6, color: 0xb8babd, bump: 0.3 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.5, metalness: 0.7 });
+  // (the desk's, the controls' and the seats' metal in a scanned, chipped paint once its maps have come, ../parts.js:
+  // the X-wing's frame's, tinted to this trim's own dark grey)
+  scanned(trim, 'frame-paint', { level: level?.id ?? 'high', repeat: TRIM_SCAN.repeat, root: 'models/cockpit/parts/tex' })
+    .then((m) => m.color.set(TRIM_SCAN.tint))
+    .catch(() => {});
   const black = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.3 });
   // (brushed, not a mirror: a polished one caught the jump's light as a white bar)
   const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });

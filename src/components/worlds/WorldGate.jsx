@@ -75,6 +75,15 @@ const hintFor = () => {
 let toldNow = null;
 
 export default function WorldGate({ pathname, children }) {
+  const key = worldAt(pathname)?.to ?? pathname;
+  return (
+    <WorldGateInner key={key} pathname={pathname}>
+      {children}
+    </WorldGateInner>
+  );
+}
+
+function WorldGateInner({ pathname, children }) {
   const [fit, setFit] = useState(() => fitFor(pathname));
   // (looked at after the first paint: gpu() makes a throwaway context; the
   // weak card below gives the steps whenever it is shown)

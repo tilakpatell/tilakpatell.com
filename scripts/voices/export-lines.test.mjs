@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lineId, spoken, voiceOf } from '../../src/lib/voiced';
 import { filmSrc } from '../../src/lib/clips';
-import { conversationLines, peopleLines, unfilmed, worldLines } from './export-lines.mjs';
+import { VOICED, conversationLines, peopleLines, unfilmed, unrecorded, worldLines } from './export-lines.mjs';
 
 const convo = {
   start: 'a',
@@ -11,6 +11,7 @@ const convo = {
     c: { who: 'gandalf', say: '“Fly, you fools!”', end: 'won' },
     d: { who: 'gandalf', say: '“Fly, you fools!”' },
     e: { who: 'mrwhoever', say: '“Not voiced here.”' },
+    f: { who: 'gandalf', say: 'What do you do?' },
   },
 };
 
@@ -22,8 +23,22 @@ describe('the worlds’ conversation lines for scripts/voices', () => {
     expect(lines).toContainEqual({ id: lineId('gandalf', '“Fly, you fools!”'), who: 'gandalf', text: 'Fly, you fools!' });
   });
 
-  it('leave out the narrator, voices not made here, and the same line twice', () => {
+  it('leave out the narrator, unquoted prompts in a quoting story, voices not made here, and the same line twice', () => {
     expect(lines).toHaveLength(2);
+  });
+
+  it('keep unquoted speech in a story that does not quote its dialogue', () => {
+    const office = { nodes: { a: { who: 'michael', say: 'Come in, come in.' }, b: { who: 'jim', say: 'Transferring you now.' } } };
+    expect(conversationLines([office], { lineId, voiceOf, spoken }, ['michael', 'jim'])).toHaveLength(2);
+  });
+});
+
+describe('the crews’ unrecorded lines', () => {
+  it('include Vader and Piett alongside the other bridge crews', () => {
+    expect(VOICED).toContain('vader');
+    expect(VOICED).toContain('piett');
+    const got = unrecorded([[['vader', 'The surface is ours.'], ['piett', 'All squads deployed, Lord Vader.']]], lineId);
+    expect(got.map((l) => l.who)).toEqual(['piett', 'vader']);
   });
 });
 

@@ -76,6 +76,7 @@ describe('a nodes module keeps its promise', () => {
 // file and path, each with why it is safe: taken only on the classic
 // renderer. A new one changes this list, so it is never added unseen.
 const CLASSIC = {
+  'lib/three/hullLightLoad.js': ['./hullLightShader.js'], // the GLSL shader patch, taken only on classic materials (!isNodeMaterial)
   'lib/three/scatter/wind.js': ['../foliage.js'], // the GLSL sway, when the renderer is not a node one (`nodes` false)
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIGHTS, PLACES, actionOf, actionsOf } from './actions';
-import { STORE_VERSION, defaults, bindingsOf, clash, rebind, reset, writeStore, readStore } from './remap';
+import { STORE_VERSION, defaults, bindingsOf, clash, conflictsFor, rebind, reset, swapBinding, writeStore, readStore } from './remap';
 
 // a small seeded generator, so a property runs the same each time (no new dependency for it)
 function rng(seed) {
@@ -156,5 +156,37 @@ describe('the stored form', () => {
   it('keeps what it can of a store half spoilt, and drops the rest', () => {
     const raw = { v: STORE_VERSION, fights: { flight: { boost: { keys: ['KeyB', 7] }, out: { keys: ['KeyO'] }, fire: 'no', made: { keys: ['KeyH'] } }, nowhere: { boost: { keys: ['KeyB'] } } } };
     expect(readStore(raw)).toEqual({ flight: { boost: { keys: ['KeyB'] } } });
+  });
+});
+
+describe('conflicts and swapping', () => {
+  it('lists conflicts for one action and hand without unrelated clashes', () => {
+    const changes = rebind({}, 'flight', 'boost', 'keys', ['KeyF']);
+    const bindings = bindingsOf('flight', changes);
+    expect(conflictsFor(bindings, 'flight', 'boost', 'keys')).toEqual([{ input: 'KeyF', actions: ['fire'] }]);
+    expect(conflictsFor(bindings, 'flight', 'boost', 'pad')).toEqual([]);
+    expect(conflictsFor(bindings, 'flight', 'weapon', 'keys')).toEqual([]);
+  });
+
+  it('swaps two changeable actions cleanly without mutating prior state', () => {
+    const before = rebind({}, 'flight', 'boost', 'keys', ['KeyF']);
+    const snapshot = JSON.parse(JSON.stringify(before));
+    const { changes, swapped } = swapBinding(before, 'flight', 'boost', 'keys', 'KeyF', ['Space']);
+    expect(before).toEqual(snapshot);
+    expect(swapped).toEqual(['fire']);
+    const after = bindingsOf('flight', changes);
+    expect(after.boost.keys).toEqual(['KeyF']);
+    expect(after.fire.keys).toEqual(['Space']);
+    expect(conflictsFor(after, 'flight', 'boost', 'keys')).toEqual([]);
+  });
+
+  it('swaps controller buttons cleanly and refuses fixed actions or invalid keys', () => {
+    const pad = swapBinding({}, 'flight', 'weapon', 'pad', 'rt');
+    expect(pad.swapped).toEqual(['fire']);
+    expect(bindingsOf('flight', pad.changes).weapon.pad).toEqual(['rt']);
+    expect(bindingsOf('flight', pad.changes).fire.pad).toEqual(['y']);
+    const fixed = swapBinding({}, 'flight', 'boost', 'keys', 'Escape');
+    expect(fixed.swapped).toEqual([]);
+    expect(fixed.changes).toEqual({});
   });
 });

@@ -11,20 +11,29 @@ export const Chev = ({ left = false }) => (
   </svg>
 );
 
-export default function Row({ name, note = null, end = null, opens = false, focus = false, current = false, refused = null, done = false, edge = 'plain', onConfirm, onFocus, className = '', children, ...aria }) {
+export default function Row({ name, note = null, end = null, opens = false, focus = false, current = false, refused = null, done = false, edge = 'plain', group = false, onConfirm, onFocus, onKeyDown, className = '', children, ...aria }) {
   const why = focus && refused ? refused : null;
+  const interactive = !group;
   return (
     <div
       className={`hm-row ${className}`.trim()}
-      role="button"
-      tabIndex={focus ? 0 : -1}
+      role={interactive ? 'button' : 'group'}
+      tabIndex={interactive ? (focus ? 0 : -1) : undefined}
+      aria-label={group ? name : undefined}
       aria-disabled={refused ? true : undefined}
       aria-current={current || undefined}
       data-focus={focus || undefined}
       data-current={current || undefined}
       data-refused={refused ? '' : undefined}
       data-done={done || undefined}
-      onClick={refused ? undefined : onConfirm}
+      onClick={interactive && !refused ? onConfirm : undefined}
+      onKeyDown={onKeyDown ?? (interactive && !refused && onConfirm ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onConfirm(e);
+        }
+      } : undefined)}
+      onFocus={onFocus}
       onPointerEnter={onFocus}
       {...aria}
     >

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { RiKeyboardLine, RiRefreshLine, RiSmartphoneLine } from 'react-icons/ri';
 import { IconTour } from './icons';
 import { CloseButton } from './ui';
+import { SheetSkeleton } from './LoadingSkeleton';
 import { SHORTCUTS, SITE, guideFor } from './guide/pages';
 import { KeyTable, Keys } from './guide/KeyTable';
 import { shortcutLabel } from '../lib/palette';
@@ -250,7 +251,7 @@ export default function GuidePanel({ pathname, initialTab, close, onLeave }) {
       </div>
       <div id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-${tab}`} className="guide-body">
         {tab === 'checklist' ? (
-          <Suspense fallback={null}>
+          <Suspense fallback={<SheetSkeleton kind="list" label="Loading checklist" />}>
             <TodoList pathname={pathname} onGo={onLeave} />
           </Suspense>
         ) : tab === 'page' && page ? <PageGuide page={page} /> : <SiteGuide pathname={pathname} onGo={onLeave} />}
