@@ -47,6 +47,13 @@ export function hexTaps(uv, { seed = 0, rotationDeg = [0, 360], scale = [0.8, 1.
   })
 }
 
+/**
+ * A tangent-space normal from an OpenGL-convention map (green toward the
+ * image's top) read from KTX2, whose rows are not flipped: the top row lies at
+ * v = 0, so green points down v and is turned back here. 0..1 in, -1..1 out.
+ */
+export const flipGreen = (rgb) => vec3(rgb.x.mul(2).sub(1), rgb.y.mul(-2).add(1), rgb.z.mul(2).sub(1))
+
 /** One tap's read (with its gradients) of a texture, or of an array texture's layer. */
 export const hexRead = (tex, t, layer = null) => {
   const n = texture(tex, t.uv).grad(t.gx, t.gy)
@@ -67,7 +74,7 @@ export function hexSample(taps, tex, layer = null) {
 export function hexNormal(taps, tex, layer = null) {
   let acc = null
   for (const t of taps) {
-    const n = vec3(hexRead(tex, t, layer)).mul(2).sub(1)
+    const n = flipGreen(vec3(hexRead(tex, t, layer)))
     const v = vec3(t.c.mul(n.x).add(t.s.mul(n.y)), t.c.mul(n.y).sub(t.s.mul(n.x)), n.z).mul(t.w)
     acc = acc ? acc.add(v) : v
   }

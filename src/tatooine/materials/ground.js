@@ -7,6 +7,7 @@
 // ctx (site-terrain gives it, notes/site-contract.md): TSL nodes
 //   positionWorld  the stage frame's position, metres (x east, y up, z = -north), before the land is bent
 //   normalWorld    the true surface's unit normal
+//   faceNormal     optional: the drawn triangle's own normal; the rock's triplanar and slope read it where given
 //   masks          { name: float node 0..1 } (masks.js's gridMasks/layeredMasks): rock, pavement, gravel,
 //                  sand, silt, talus, ledge, varnish, deposit, fresh, salt; the wear's dust, wearVarnish,
 //                  streak, drift. A mask not given is 0.
@@ -51,6 +52,7 @@ import {
   int,
   ivec2,
   max,
+  min,
   mix,
   mx_cell_noise_float,
   mx_fractal_noise_float,
@@ -67,7 +69,7 @@ import {
   vec3,
   vec4,
 } from 'three/tsl'
-import { hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
+import { flipGreen, hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
 import { COLUMN_ROW } from './textures.js'
 
@@ -119,6 +121,7 @@ export function groundMaterial(ctx = {}, assets = current) {
   const q = QUALITY[assets.quality] ?? QUALITY.high
   const P = ctx.positionWorld ?? threePositionWorld
   const N = normalize(ctx.normalWorld ?? threeNormalWorld)
+  const F = ctx.faceNormal ? normalize(ctx.faceNormal) : N
   const m = maskOf(ctx.masks)
   const dist = ctx.distance ?? P.sub(cameraPosition).length()
   const north = P.z.negate()
@@ -266,7 +269,7 @@ export function groundMaterial(ctx = {}, assets = current) {
 
   // -- 3. rock: the column's colour by height, a scan from three sides
   const B = assets.binding
-  const ny = N.y
+  const ny = min(N.y, F.y)
   const [fa, fb] = recipe.faceFromDeg
   const rw = smoothstep(1 - Math.cos((fa * Math.PI) / 180), 1 - Math.cos((fb * Math.PI) / 180), ny.oneMinus())
   let rock = gcol
@@ -293,13 +296,13 @@ export function groundMaterial(ctx = {}, assets = current) {
     const idx = int(mix(mix(li(rs.soft[0]), li(rs.soft[1]), pick), mix(li(rs.hard[0]), li(rs.hard[1]), pick), hard).add(0.5))
     const width = mix(mix(rs.soft[0].widthM ?? 2, rs.soft[1].widthM ?? 2, pick), mix(rs.hard[0].widthM ?? 1.8, rs.hard[1].widthM ?? 1.8, pick), hard)
     // triplanar weights |n|^4
-    const a = vec3(abs(N.x), abs(N.y), abs(N.z))
+    const a = vec3(abs(F.x), abs(F.y), abs(F.z))
     const a4 = a.mul(a).mul(a).mul(a)
     const wsum = a4.x.add(a4.y).add(a4.z)
     const planes = [
-      { w: a4.x.div(wsum), uv: vec2(P.z, P.y), sgn: N.x },
-      { w: a4.y.div(wsum), uv: vec2(P.x, P.z), sgn: N.y },
-      { w: a4.z.div(wsum), uv: vec2(P.x, P.y), sgn: N.z },
+      { w: a4.x.div(wsum), uv: vec2(P.z, P.y), sgn: F.x },
+      { w: a4.y.div(wsum), uv: vec2(P.x, P.z), sgn: F.y },
+      { w: a4.z.div(wsum), uv: vec2(P.x, P.y), sgn: F.z },
     ]
     const tri = (layer, w, extra) => {
       let c = vec3(0)
@@ -311,7 +314,7 @@ export function groundMaterial(ctx = {}, assets = current) {
         const gy = dFdy(p.uv).div(w)
         c = c.add(texture(textures.colorh, uv).depth(layer).grad(gx, gy).rgb.mul(p.w))
         // whiteout-blended triplanar normal, the tangent normal swizzled onto the plane's axes
-        const tn = texture(textures.normal, uv).depth(layer).grad(gx, gy).xyz.mul(2).sub(1)
+        const tn = flipGreen(texture(textures.normal, uv).depth(layer).grad(gx, gy).xyz)
         const sg = select(p.sgn.lessThan(0), float(-1), float(1))
         const wn =
           j === 0 ? vec3(tn.z.mul(sg), tn.y, tn.x) : j === 1 ? vec3(tn.x, tn.z.mul(sg), tn.y) : vec3(tn.x, tn.y, tn.z.mul(sg))
@@ -333,7 +336,7 @@ export function groundMaterial(ctx = {}, assets = current) {
     }
     rock = col.xyz.mul(rel)
     rock = mix(rock, vec3(...recipe.varnish), varn.mul(recipe.varnishCover)).mul(fresh)
-    rnorm = normalize(mix(N, normalize(rn.add(N)), recipe.detail.normal))
+    rnorm = normalize(mix(F, normalize(rn.add(F)), recipe.detail.normal))
     rrough = float(recipe.roughness)
   }
 

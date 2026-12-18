@@ -10,7 +10,7 @@
 
 import * as THREE from 'three'
 import { MeshBasicNodeMaterial, WebGPURenderer } from 'three/webgpu'
-import { normalWorld, positionWorld, vec4 } from 'three/tsl'
+import { cross, dFdx, dFdy, dot, normalWorld, normalize, positionWorld, select, vec4 } from 'three/tsl'
 import { groundMaterial } from '../../../../src/tatooine/materials/ground.js'
 import { loadGroundAssets, loadWearGrids } from '../../../../src/tatooine/materials/groundAssets.js'
 import { gridMasks, loadMaskTexture } from '../../../../src/tatooine/materials/masks.js'
@@ -91,7 +91,10 @@ async function main() {
   const land = gridMasks({ textures: landTex, channels: patch.channels, frame: f }, positionWorld.x, positionWorld.z)
   const wear = gridMasks(wearGrids.near, positionWorld.x, positionWorld.z)
   const masks = { ...land.masks, ...wear.masks }
-  const ground = groundMaterial({ positionWorld, normalWorld, masks })
+  // the triangle's own normal, turned to the side the vertex normal faces
+  const fn0 = normalize(cross(dFdx(positionWorld), dFdy(positionWorld)))
+  const faceNormal = select(dot(fn0, normalWorld).lessThan(0), fn0.negate(), fn0)
+  const ground = groundMaterial({ positionWorld, normalWorld, faceNormal, masks })
   let material = ground
   if (view === 'albedo') {
     material = new MeshBasicNodeMaterial()
@@ -122,7 +125,7 @@ async function main() {
   camera.matrixWorldInverse.copy(camera.matrix).invert()
   // a stand-in sky behind the land
   const sky = patch.skyOnLevelRgbLux
-  scene.background = new THREE.Color(sky[0], sky[1], sky[2]).multiplyScalar(renderer.toneMappingExposure * 1.6)
+  scene.background = new THREE.Color(sky[0], sky[1], sky[2]).multiplyScalar(1 / Math.PI)
 
   // the two suns and the sky (site-light's in the end; here a directional each and a hemisphere)
   const target = new THREE.Vector3(camera.position.x, camera.position.y - 2, camera.position.z).add(new THREE.Vector3(0, 0, -40).applyQuaternion(camera.quaternion))
