@@ -28,6 +28,22 @@ on:
         description: 'Lines to make ahead, as who: text, set apart by " | " (rick: Wubba lubba dub dub. | morty: Aw geez.)'
         required: false
         type: string
+      grab:
+        description: 'Build missing references first: all, or speakers comma-separated'
+        required: false
+        type: string
+      refresh:
+        description: 'Rebuild existing references and banks, comma-separated (e.g. han, luke)'
+        required: false
+        type: string
+      force:
+        description: 'Remake existing lines too: true, or speakers comma-separated'
+        required: false
+        type: string
+      takes:
+        description: 'Override takes per line (default 8)'
+        required: false
+        type: string
   issues:
     types: [opened, reopened, labeled, unlabeled]
   schedule:
@@ -55,6 +71,10 @@ jobs:
           INPUT_NAME: ${{ inputs.name }}
           INPUT_ONLY: ${{ inputs.only }}
           INPUT_LINES: ${{ inputs.lines }}
+          INPUT_GRAB: ${{ inputs.grab }}
+          INPUT_REFRESH: ${{ inputs.refresh }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_TAKES: ${{ inputs.takes }}
 
   check:
     if: github.event_name == 'schedule'

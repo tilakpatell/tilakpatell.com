@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readNavigationPad, setPagePadOwner } from './pad';
+import { letGo } from '../../runtime/look';
 import { createStagePad } from '../../lib/stagePad';
 import { backOf, createPadNavigationState, nextFocus, restartAt, tabStep } from './padFocusNavigation';
 import PadKeyboard from './PadKeyboard.jsx';
@@ -114,7 +115,7 @@ export default function PadNavigation({ pageControls, scenePointer = false, mixe
         if (pageMode) {
           previousFocus = activeElement;
           previousScroll = window.scrollY;
-          if (document.pointerLockElement) document.exitPointerLock?.();
+          if (document.pointerLockElement) letGo(document);
           controls(document).find(el => {
             const box = el.getBoundingClientRect();
             return box.bottom > 0 && box.top < window.innerHeight && el !== previousFocus && !el.matches('[data-pad-game-owner], [data-pad-keys]');

@@ -137,7 +137,7 @@ function saucer(k) {
   });
   fade.wrapT = THREE.ClampToEdgeWrapping;
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 240, spread: 5, seam: 0.84, detail: 0.06, min: 22 })), metalness: 0.15, roughness: 0.5 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 240, spread: 5, seam: 0.84, detail: 0.06, min: 22 })), metalness: 0, roughness: 0.5 });
   paint.userData.density = 4;
   const mats = {
     paint,
@@ -443,13 +443,13 @@ function hauler(k) {
   }
   for (const sx of [-1, 1]) L.push(part(new THREE.BoxGeometry(0.022, 0.012, 0.004), { at: [sx * 0.058, 0.004, -0.4485], to: 'glow', color: [3.8, 0.35, 0.25], mark: 'tail' }));
 
-  const paint = standard(k, { map: k.own(rustTexture(k.rand)), metalness: 0.35, roughness: 0.62 });
+  const paint = standard(k, { map: k.own(rustTexture(k.rand)), metalness: 0, roughness: 0.62 });
   paint.userData.density = 3.5;
-  const cargo = standard(k, { map: k.own(cargoTexture()), metalness: 0.25, roughness: 0.6 });
+  const cargo = standard(k, { map: k.own(cargoTexture()), metalness: 0, roughness: 0.6 });
   const mats = {
     paint,
     cargo,
-    glass: standard(k, { color: '#1a2a2c', metalness: 0.9, roughness: 0.1 }),
+    glass: standard(k, { color: '#1a2a2c', metalness: 0, roughness: 0.05 }),
     glow: glowMaterial(k),
   };
   const M = meshes(k, L, mats);
@@ -619,13 +619,13 @@ function gearship(k) {
       g.fill();
     }
   });
-  const metal = standard(k, { map: k.own(hammered), metalness: 0.35, roughness: 0.4 });
+  const metal = standard(k, { map: k.own(hammered), metalness: 1, roughness: 0.35 });
   metal.userData.density = 5;
   const mats = {
     gear: metal,
     cogs: metal,
-    paint: standard(k, { map: k.own(panelTexture(k.rand, { base: 226, spread: 10, seam: 0.65, detail: 0.3, min: 12 })), metalness: 0.35, roughness: 0.42 }),
-    glass: standard(k, { color: '#2a4a52', metalness: 0.9, roughness: 0.06, emissive: '#3a2a10', emissiveIntensity: 0.6 }),
+    paint: standard(k, { map: k.own(panelTexture(k.rand, { base: 226, spread: 10, seam: 0.65, detail: 0.3, min: 12 })), metalness: 0, roughness: 0.42 }),
+    glass: standard(k, { color: '#2a4a52', metalness: 0, roughness: 0.05, emissive: '#3a2a10', emissiveIntensity: 0.6 }),
     glow: glowMaterial(k),
   };
   mats.paint.userData.density = 5;
@@ -879,11 +879,11 @@ function councilship(k) {
   const tilt = 0.35;
   D.push(part(new THREE.CircleGeometry(0.05, 28), { at: [0, along(upper, 0.3) + 0.004, 0.3 * ZS], rot: [-(PI / 2 - tilt), 0, 0], to: 'decal', uv: 'keep' }));
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 230, spread: 7, seam: 0.74, detail: 0.15, min: 18 })), metalness: 0.15, roughness: 0.55 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 230, spread: 7, seam: 0.74, detail: 0.15, min: 18 })), metalness: 0, roughness: 0.55 });
   paint.userData.density = 5;
   const mats = {
     paint,
-    decal: standard(k, { map: k.own(emblemTexture()), metalness: 0.2, roughness: 0.35 }),
+    decal: standard(k, { map: k.own(emblemTexture()), metalness: 0, roughness: 0.35 }),
     glass: bubble(k, '#c8f2f0', 0.22),
     glow: glowMaterial(k),
   };

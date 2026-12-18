@@ -29,7 +29,7 @@
 /* touch: lean on the left, thrust on the right */
 .tr-touch { position: absolute; z-index: 4; inset: auto 12px 12px 12px; display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; }
 .tr-touch-lean { display: flex; gap: 10px; }
-.tr-touch-btn { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid rgba(160, 220, 255, 0.55); border-radius: 18px; /* a touch button, a thumb's */ background: rgba(6, 12, 20, 0.5); color: #eef7ff; font: 800 0.8rem/1 var(--font-sans); font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; backdrop-filter: blur(4px); }
+.tr-touch-btn { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid rgba(160, 220, 255, 0.55); border-radius: 18px; /* a touch button, a thumb's */ background: rgba(6, 12, 20, 0.82); color: #eef7ff; font: 800 0.8rem/1 var(--font-sans); font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .tr-touch-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tr-touch-btn:active { background: rgba(108, 200, 255, 0.32); }
 .tr-touch-thrust { width: 92px; height: 92px; border-radius: 999px; /* a touch button, round by nature */ border-color: rgba(190, 236, 255, 0.85); box-shadow: 0 0 18px rgba(108, 200, 255, 0.25) inset; }

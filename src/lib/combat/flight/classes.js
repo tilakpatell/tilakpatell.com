@@ -123,7 +123,7 @@ export const CLASSES = Object.freeze({
 // (components/universe/wars.js's FIGHTERS) by classes.test.js, so a new ship
 // fails the test until it is put here.
 const KIND_LISTS = {
-  interceptor: ['awing', 'interceptor', 'tieadvanced', 'tiedefender', 'vulture', 'trifighter', 'delta7', 'vwing', 'gromflomite', 'mortyfighter', 'mortysniper', 'wardrone', 'lowrider', 'saulcaddy', 'carbomb', 'cousins', 'councilship', 'isbenforcer', 'fedenforcer', 'deatactical', 'rebelinterceptor', 'meeseeks'],
+  interceptor: ['awing', 'interceptor', 'tieadvanced', 'tiedefender', 'vulture', 'trifighter', 'delta7', 'vwing', 'gromflomite', 'mortyfighter', 'mortysniper', 'wardrone', 'lowrider', 'saulcaddy', 'carbomb', 'cousins', 'councilship', 'citadelsaucer', 'isbenforcer', 'fedenforcer', 'deatactical', 'rebelinterceptor', 'meeseeks'],
   fighter: ['xwing', 'xwing65', 'tie', 'tiestriker', 'arc170', 'cruiser', 'saucer', 'patrol', 'squanchship', 'poopyship', 'birdperson', 'phoenixperson', 'krombopulos', 'evilmortyship', 'suv', 'suvace', 'mikesedan', 'beater', 'gusvolvo', 'isbpatrol', 'fedcop', 'apdcruiser', 'rebelpatrol', 'redleader'],
   bomber: ['ywing', 'bwing', 'tiebomber', 'hyena', 'goldleader', 'missileboat', 'isbgunboat', 'fedwarden', 'swattruck', 'pollosrocket', 'rebelbomber'],
   gunship: ['gunboat', 'gunship', 'uwing', 'skiff', 'rv', 'pickup', 'pestvan', 'pollostruck', 'deachopper', 'houndstooth'],

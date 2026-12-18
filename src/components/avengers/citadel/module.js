@@ -138,7 +138,13 @@ export default {
     const world = {
       ready: Promise.all([rt.gfx?.compile?.(scene, camera), hero.ready]),
       async prepare(onProgress, { alive = () => true } = {}) {
-        await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, frame: nextFrame, onLeft: (left, most) => onProgress(0.9 + 0.08 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'mv-citadel' && (skipped = true));
+        try {
+          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive: () => alive() && !skipped, frame: nextFrame, onLeft: (left, most) => onProgress(0.9 + 0.08 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+        } finally {
+          off?.();
+        }
       },
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);

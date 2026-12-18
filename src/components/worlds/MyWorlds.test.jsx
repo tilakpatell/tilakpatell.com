@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { IDBFactory } from 'fake-indexeddb';
 import { createStore } from '../../runtime/store';
+import { mountHudDom } from '../../runtime/hud/fixtures/domHarness';
 import { createRegistry } from './registry';
 import { SEED_MAX, exportFile, formatPlayed, formatSize, newWorldUrl, readImport } from './worldFiles';
 import MyWorlds from './MyWorlds';
@@ -154,5 +155,70 @@ describe('my worlds', () => {
   });
   it('says it is looking before the first load', () => {
     expect(page({ registry: registry(), now: NOW })).toContain('Looking for your worlds');
+  });
+
+  it('gates 3D world creation on phones while keeping import and saved world management', () => {
+    const html = page({ registry: registry(), initial: [row()], now: NOW, phone: true });
+    expect(html).toContain('needs a tablet or computer');
+    expect(html).not.toContain('>Create</button>');
+    expect(html).not.toContain('href="/dot-matrix/minecraft?world=42"');
+    expect(html).toContain('Import a world file');
+    expect(html).toContain('>Rename</button>');
+    expect(html).toContain('>Delete</button>');
+  });
+
+  describe('inline two-step delete confirmation', () => {
+    let dom;
+    afterEach(async () => {
+      await dom?.done();
+      dom = null;
+    });
+
+    it('confirms deletion inline without calling window.confirm', async () => {
+      dom = mountHudDom();
+      dom.win.confirm = vi.fn(() => {
+        throw new Error('window.confirm should not be used');
+      });
+      const removed = [];
+      const reg = {
+        list: async () => (removed.length ? [] : [row()]),
+        remove: async (id) => removed.push(id),
+        rename: async () => {},
+        exportWorld: async () => null,
+        get: async () => null,
+        importWorld: async () => null,
+      };
+
+      dom.render(
+        <MemoryRouter>
+          <MyWorlds registry={reg} initial={[row()]} now={NOW} phone={false} />
+        </MemoryRouter>,
+      );
+
+      const deleteBtn = dom.host.querySelector('button[aria-label="Delete Home base"]');
+      expect(deleteBtn).toBeTruthy();
+      dom.click(deleteBtn);
+
+      const cancelBtn = dom.host.querySelectorAll('.myworlds-confirm button').find((b) => b.textContent === 'Cancel');
+      const confirmBtn = dom.host.querySelector('button[aria-label="Confirm delete Home base"]');
+      expect(cancelBtn).toBeTruthy();
+      expect(confirmBtn).toBeTruthy();
+      expect(dom.doc.activeElement).toBe(cancelBtn);
+
+      // cancelling restores the row controls without deleting
+      dom.click(cancelBtn);
+      expect(removed).toEqual([]);
+      expect(dom.host.querySelector('button[aria-label="Delete Home base"]')).toBeTruthy();
+
+      // clicking Delete then Confirm delete deletes the world cleanly
+      dom.click(dom.host.querySelector('button[aria-label="Delete Home base"]'));
+      await dom.act(async () => {
+        dom.click(dom.host.querySelector('button[aria-label="Confirm delete Home base"]'));
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(removed).toEqual(['minecraft:42']);
+      expect(dom.win.confirm).not.toHaveBeenCalled();
+    });
   });
 });

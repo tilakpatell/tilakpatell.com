@@ -9,8 +9,8 @@ import { preloadVoiced, voicedSrc } from '../../lib/voiced';
 import { SHIP_KEY, parseShip } from '../universe/crews';
 import { audioContext } from '../../lib/audio';
 import { noteArrival } from '../../lib/arrival';
-import { whenShipReady } from '../../lib/shipReady';
-import { mapMade, mapState, onMapState, whenMapReady } from '../../lib/mapReady';
+import { shipState } from '../../lib/shipReady';
+import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { isMapPath } from '../../lib/view';
 import Hyperspace from '../Hyperspace';
 import Face from '../universe/Faces';
@@ -55,11 +55,6 @@ const reveal = () => {
 //
 // Where WebGL can't draw it (or it fails), the plain jump to lightspeed
 // plays instead, with the same callbacks.
-// how long past the peak the white may hold for the ship to be whole on the
-// map (lib/shipReady) and the map to be drawing (lib/mapReady): its model a
-// moment late is better than a stand-in seen turning into it, but a slow
-// network never keeps you in the flash (the launch's arrival takes over)
-const OUT_WAIT = 2000;
 
 export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
   const [id, setId] = useState(() => start ?? firstVehicle(local.get(KEY, null)));
@@ -99,7 +94,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
     // (the crew's last line goes with the cockpit as the flash clears onto
     // the map, rather than staying over it and vanishing at the end)
     const p = plan(idNow.current);
-    root.current?.querySelector('.cockpit-hud')?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: (p.end - p.peak) * 0.8, easing: 'ease-in-out', fill: 'forwards' });
+    root.current?.querySelector('.cockpit-hud')?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: (p.end - p.peak) * 0.72, easing: 'ease-out', fill: 'forwards' });
     cbs.current.onPeak?.();
   }, []);
 
@@ -161,17 +156,17 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
         onLine: say,
         onReveal: () => onMap.current && uncover(),
         onPeak: peak,
-        // (the white at the peak held until the map is drawing and the ship it
-        // comes out in is whole on it, a while at most)
-        waitOut: () => {
-          if (!onMap.current) return null;
-          const ship = parseShip(vehicleById(idNow.current)?.ship);
-          return Promise.all([ship ? whenShipReady(ship, OUT_WAIT) : true, whenMapReady(OUT_WAIT)]);
-        },
         onDone: () => cbs.current.onDone?.(),
         onFail: () => setFallback(true),
-        // (the universe it comes out in, made or not: lib/mapReady)
+        // (the universe it comes out in, and the ship it comes out in: cruise keeps flowing until both are ready)
         made: () => mapMade(mapState().state),
+        shipReady: () => {
+          if (!onMap.current) return true;
+          const ship = parseShip(vehicleById(idNow.current)?.ship);
+          if (!ship) return true;
+          const s = shipState();
+          return !s || (s.kind === ship && s.whole);
+        },
         onCruise: (on) => {
           setCruising(on);
           cbs.current.onCruise?.(on);

@@ -94,4 +94,13 @@ describe('the flight menu’s Settings tab', () => {
     pointer(false);
     expect(tab()).toContain('aria-valuetext="Preset default"');
   });
+
+  it('embeds the Controls and Accessibility sheet with the active ship skin and fight surface', () => {
+    pointer(false);
+    const html = tab({ skin: 'destroyer', defaultFight: 'foot' });
+    expect(html).toContain('Controls and accessibility');
+    expect(html).toContain('--hm-accent:#ff3b3b');
+    expect(html).toContain('aria-label="On foot bindings"');
+    expect(html).not.toContain('role="dialog"');
+  });
 });

@@ -1117,6 +1117,7 @@ export default function Universe({ ask = false }) {
         controls={controls}
         onControls={setControls}
         ship={ship}
+        onShip={pickShip}
         loadout={loadout}
         skillFx={skillFx}
         powerPicks={powerPicks}

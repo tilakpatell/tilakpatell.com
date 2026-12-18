@@ -11,7 +11,7 @@ vi.mock('../../lib/three/picture', () => ({
 }));
 vi.mock('../../lib/device', () => ({ device: () => ({ detail: 'low' }) }));
 
-const { heartFlicker, portalAt, portalDome, ridePicture, tunnelAt, tunnelDome } = await import('./ridePicture');
+const { WALL_PASS, heartFlicker, portalAt, wallPass, portalDome, ridePicture, tunnelAt, tunnelDome } = await import('./ridePicture');
 const { TUNNEL_LOOK } = await import('./tunnel');
 
 const keyAt = (from, to = [0, 0, 0]) => {
@@ -43,12 +43,21 @@ describe('a jump in the one picture', () => {
     expect(gone).toHaveBeenCalled();
   });
 
-  it('through a portal, the dark of space with the portal’s light ahead in its colour', () => {
+  it('through a portal, uses tunnelDome for Star Wars gates and portalDome for Rick and Morty portals', () => {
     ridePicture({ renderer: {}, scene: new THREE.Scene(), sun: keyAt([-0.6, 0.62, 0.48]), crossing: 'rift', rim: [0.72, 1, 0.42], tier: 'high' });
-    const { opts } = joined.at(-1);
-    expect(opts.tier).toBe('high');
-    expect(opts.dome.material.map.image.width).toBeGreaterThan(0);
-    expect(opts.sunDir.y).toBeGreaterThan(0);
+    const riftOpts = joined.at(-1).opts;
+    expect(riftOpts.tier).toBe('high');
+    expect(riftOpts.dome.material.map.image.width).toBeGreaterThan(0);
+    expect(riftOpts.sunDir.y).toBeGreaterThan(0);
+    const riftTex = riftOpts.dome.material.map.image.data;
+
+    const tunTex = tunnelDome(TUNNEL_LOOK).map.image.data;
+    for (const look of ['gate', 'gatehome']) {
+      ridePicture({ renderer: {}, scene: new THREE.Scene(), sun: keyAt([0.04, 0.08, -1]), crossing: look, rim: TUNNEL_LOOK.azure, tier: 'high' });
+      const gateOpts = joined.at(-1).opts;
+      expect(gateOpts.dome.material.map.image.data).toBe(tunTex);
+      expect(gateOpts.dome.material.map.image.data).not.toBe(riftTex);
+    }
   });
 
   it('draws its domes on the inside, as light all round, the heart ahead where the camera looks', () => {
@@ -99,5 +108,42 @@ describe('a jump in the one picture', () => {
     expect(lo).toBeGreaterThanOrEqual(0.7);
     expect(hi).toBeLessThanOrEqual(1);
     expect(hi - lo).toBeGreaterThan(0.1);
+  });
+});
+
+describe('the walls light the ship as they pass', () => {
+  const at = (clock, i) => wallPass(clock, i);
+  it('comes from ahead as a billow nears and from behind as it goes, one unit away', () => {
+    const P = WALL_PASS.period;
+    // the first light's pass begins on a whole period
+    const start = at(P * 3 + 0.02 * P, 0);
+    const end = at(P * 3 + 0.98 * P, 0);
+    expect(start.dir[2]).toBeLessThan(-0.5); // ahead: down the tunnel is -z
+    expect(end.dir[2]).toBeGreaterThan(0.5);
+    for (const { dir } of [start, end, at(1.234, 1)]) expect(Math.hypot(...dir)).toBeCloseTo(1, 6);
+  });
+  it('is brightest abeam and gone at either end, so a pass never pops', () => {
+    const P = WALL_PASS.period;
+    const mid = at(P * 5 + 0.5 * P, 0);
+    expect(Math.abs(mid.dir[2])).toBeLessThan(0.05);
+    expect(mid.level).toBeGreaterThan(0.3);
+    expect(at(P * 5 + 0.001 * P, 0).level).toBeLessThan(0.01);
+    expect(at(P * 5 + 0.999 * P, 0).level).toBeLessThan(0.01);
+    for (let c = 0; c < 20; c += 0.037) for (const i of [0, 1]) {
+      const { level } = at(c, i);
+      expect(level).toBeGreaterThanOrEqual(0);
+      expect(level).toBeLessThanOrEqual(1);
+    }
+  });
+  it('takes turns: the second light half a pass behind the first, each billow from its own side', () => {
+    const P = WALL_PASS.period;
+    expect(at(P * 2 + 0.5 * P, 0).dir[2]).toBeCloseTo(at(P * 2, 1).dir[2], 6);
+    const sides = new Set();
+    for (let k = 0; k < 12; k++) {
+      const { dir } = at(P * k + 0.5 * P, 0);
+      sides.add(Math.round(Math.atan2(dir[1], dir[0]) * 2));
+    }
+    expect(sides.size).toBeGreaterThan(3);
+    expect(at(7.77, 1)).toEqual(at(7.77, 1));
   });
 });

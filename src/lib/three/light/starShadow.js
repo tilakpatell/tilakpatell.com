@@ -132,8 +132,9 @@ const KERNEL = /* glsl */ `
 		float e = step( slAhead( texture2D( m, b + t ).r, z ), 0.0 );
 		return mix( mix( a, c, f.x ), mix( d, e, f.x ), f.y );
 	}
-	// (a second map read with a comparison, as ./detailShadow.js's deck map is: three's own five-tap PCF)
-	float getShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+	// (a second map read with a comparison, as ./detailShadow.js's deck map is: three's own five-tap PCF;
+	// named apart from getShadow because ANGLE D3D11 mangles sampler2DShadow and sampler2D overloads to one HLSL symbol)
+	float slDetailShadow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		float shadow = 1.0;
 		shadowCoord.xyz /= shadowCoord.w;
 		shadowCoord.z += shadowBias;
