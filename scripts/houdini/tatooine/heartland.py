@@ -51,6 +51,7 @@ def main():
     ap.add_argument('--grid', help="x0,z0,core,nx,nz of the tiles (default the heartland's); the 24 km region: -12288,-12288,8192,3,3")
     ap.add_argument('--prefix', default='h4', help="the work tiles' folder names: <prefix>_<i>_<k>")
     ap.add_argument('--id', default='tatooine-heartland')
+    ap.add_argument('--keep-places', help="comma list of place ids set in at 1 m (default all); the others' spots stay the tiles' plain country")
     ap.add_argument('--cut', action='append', default=[],
                     help="a placement site JSON whose 'courtyard' (x, z, radiusM, lipM, floorM) is cut out of the land as a sunk pit")
     a = ap.parse_args()
@@ -162,6 +163,8 @@ def places(a, blend_m=64.0):
     for p in sorted(glob.glob(os.path.join(a.work, 'p_*', 'share', 'meta.json'))):
         d = os.path.dirname(p)
         pid = os.path.basename(os.path.dirname(d))[2:]
+        if a.keep_places and pid not in a.keep_places.split(','):
+            continue
         mn = json.load(open(p))
         wn, cn = mn['window'], mn['cell']
         n = int(round(wn['size'] / cn)) + 1
