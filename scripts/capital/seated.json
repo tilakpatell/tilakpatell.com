@@ -1,0 +1,90 @@
+{
+ "port-1": {
+  "drum": {
+   "radius": 15,
+   "top": 59.408
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": 0,
+  "overhang": 0.097,
+  "meets": 1
+ },
+ "starboard-1": {
+  "drum": {
+   "radius": 15,
+   "top": 59.408
+  },
+  "details": 127,
+  "shows": 47,
+  "standOff": 0,
+  "overhang": 0.097,
+  "meets": 1
+ },
+ "port-2": {
+  "drum": {
+   "radius": 15,
+   "top": 62.211
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": 0,
+  "overhang": 0.097,
+  "meets": 0.769
+ },
+ "starboard-2": {
+  "drum": {
+   "radius": 15,
+   "top": 62.211
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": 0,
+  "overhang": 0.097,
+  "meets": 1
+ },
+ "port-3": {
+  "drum": {
+   "radius": 15,
+   "top": 65.014
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": -0.001,
+  "overhang": 0.097,
+  "meets": 0.231
+ },
+ "starboard-3": {
+  "drum": {
+   "radius": 15,
+   "top": 65.014
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": -0.001,
+  "overhang": 0.097,
+  "meets": 0.923
+ },
+ "port-4": {
+  "drum": {
+   "radius": 15,
+   "top": 67.818
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": -0.001,
+  "overhang": 0.097,
+  "meets": 0.692
+ },
+ "starboard-4": {
+  "drum": {
+   "radius": 15,
+   "top": 67.818
+  },
+  "details": 103,
+  "shows": 35,
+  "standOff": -0.001,
+  "overhang": 0.097,
+  "meets": 0.692
+ }
+}

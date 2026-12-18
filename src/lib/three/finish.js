@@ -40,7 +40,7 @@ export function samplesAt(ratio, { small = false, cap = Infinity } = {}) {
 // high-contrast edge (a hull against space, a lit rail), and four samples
 // on a half-float target there cost more than the rest of the frame, so
 // one SMAA pass at the end (three's, about a millisecond at 1440p on a
-// desktop chip) takes their place. A cap of 0 (Low's row, or the visitor's
+// desktop chip) takes their place. A cap of 0 (software Low, or the visitor's
 // anti-aliasing turned off) leaves the chain as it was: none. `smaa: false`
 // for a chain that may not afford it (Mid and Low: the samples alone).
 export function edgesAt(ratio, { small = false, cap = Infinity, smaa = true } = {}) {

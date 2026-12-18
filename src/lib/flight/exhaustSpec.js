@@ -67,7 +67,7 @@ export const spoolShare = (metres) => Math.cbrt(Math.max(1, (Number.isFinite(met
 // What each ship shows on screen, and its drive. The hero ships first (the
 // ones a visitor flies), then the traffic and the hunters by their kind.
 export const SHIPS = Object.freeze({
-  xwing: ship('ion', '#ffb0c8', 12.5, 'Four engine nozzles glowing a hot pinkish orange round a near-white middle; a short haze behind, no flame (A New Hope, the trench run)'),
+  xwing: ship('ion', '#ff6a3c', 12.5, 'Four engine nozzles glowing red-orange round a near-white middle; a short haze behind, no flame (A New Hope, the trench run)'),
   falcon: ship('slot', '#8fd0ff', 34.75, 'The curved sublight grille across the stern, one band of pale blue-white light; no plume beyond a glow off it (A New Hope, The Empire Strikes Back)'),
   cruiser: ship('cruiser', '#50dfff', 4.5, 'Two thruster cans either side of the saucer, cyan-white jets out of them (Rick and Morty, the space cruiser)'),
   rv: ship('rocket', '#ffb060', 9, 'The home-made rockets under its wings: orange chemical flame with shock diamonds near the ground, faint and wide in space (the site’s own RV)'),

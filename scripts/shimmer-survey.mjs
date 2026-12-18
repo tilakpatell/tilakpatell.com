@@ -19,6 +19,7 @@
 //   sky       the hull hidden: what the stars and the drives' glow change by themselves.
 //             Every other row counts the hull's pixels alone (hullOnly).
 //
+//   node scripts/shimmer-survey.mjs --ships all|xwing,tie [--sizes fill,300,40] [--causes filter,geometry|none] [--size 960x540] (lib/ship-survey.mjs)
 //   node scripts/shimmer-survey.mjs [--quality high,low] [--size 1280x720] [--crop 1280x720] [--views sun,plates] [--variants base,geometry] [--temporal off] [--rest [as,nosun,...]] [--out <dir>]
 //     PORT (5173): the dev server's (npx vite --port 5173); OUT: where the pictures and <quality>.json go without --out
 //     (the desktop's proof: --quality ultra,low --size 3840x2160 --crop 1920x1080 --variants base,geometry)
@@ -158,6 +159,7 @@ async function main() {
   const rest = restProbes(args.rest);
   mkdirSync(out, { recursive: true });
 
+  if (args.ships) return ships(args, out);
   // (the machine's own chip where it has one: the desktop's Edge on Direct3D 11 in a proof, SwiftShader in the cloud; lib/chromium.mjs)
   const browser = await chromium.launch({ executablePath: findChromium() ?? '/opt/pw-browsers/chromium', args: [...launchArgs({ angle: angleFor() }), '--js-flags=--max-old-space-size=4096'] });
   const errors = [];
@@ -364,6 +366,34 @@ async function main() {
   };
   try {
     for (const quality of qualities) await survey(quality);
+  } finally {
+    console.log(errors.length ? `errors: ${errors.slice(0, 6).join('\n')}` : 'no page errors');
+    await browser.close();
+  }
+}
+
+// `--ships`: every ship flown, by the visitor or by others, against its own
+// truth (lib/ship-survey.mjs). `--ships all` or a list; `--sizes fill,300,40`;
+// `--causes` (lib/ship-survey.mjs's CAUSES) for the rows over the line, `--causes none` for none.
+async function ships(args, out) {
+  const { CAUSES, SIZES, surveyShips } = await import('./lib/ship-survey.mjs');
+  const asked = args.ships === true || args.ships === 'all' ? null : String(args.ships).split(',');
+  const [W, H] = args.size ? String(args.size).split('x').map(Number) : [960, 540];
+  const sizes = args.sizes ? String(args.sizes).split(',').map((s) => SIZES.find(([n]) => n === s)).filter(Boolean) : SIZES;
+  const causes = args.causes === 'none' ? [] : args.causes ? String(args.causes).split(',') : CAUSES;
+  const quality = String(args.quality ?? 'high');
+  mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
+  const errors = [];
+  try {
+    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    await ctx.addInitScript((q) => {
+      const set = (k, v) => window.localStorage.setItem(k, v);
+      set('tp-intro', '1'), set('tp-start', '"universe"'), set('tp-tour', '"skipped"'), set('tp-quality', q), set('tp-universe-online', '"off"'), set('tp-worlds', '"load"'), set('tp-software', '"on"');
+      window.sessionStorage.setItem('tp-gl-anyway', 'true');
+      window.__tpKeepFrames = true;
+    }, quality);
+    await surveyShips(ctx, { W, H, quality, asked, sizes, causes, out, port: process.env.PORT ?? 5173, errors, hullMask });
   } finally {
     console.log(errors.length ? `errors: ${errors.slice(0, 6).join('\n')}` : 'no page errors');
     await browser.close();

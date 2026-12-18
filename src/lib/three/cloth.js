@@ -48,6 +48,8 @@
 //   }
 //   normalsOf(x, tris, out) → out: each particle's normal, smooth across its triangles
 
+import { carryNedoHistory, createNedoState, getNedoWeights, nedoStep, resetNedoHistory, resolveSelfCollisions } from './nedoCloth.js';
+
 export const CLOTH = {
   step: 1 / 120, // seconds a step
   iterations: 4, // times the constraints are gone through each step
@@ -64,6 +66,12 @@ export const CLOTH = {
   follow: 0.08, // seconds a particle pinned by half takes to close on its target
   fastest: 30, // metres a second: no particle goes faster
   settle: 0, // steps taken at once when it is seated, so it is first seen hanging
+  nedoIterations: 1, // neural optimizer passes per NeDO tick when weights are loaded
+  nedoEvery: 0, // steps between NeDO ticks (0: 60 Hz fixed step count, matching faceEvery)
+  nedoWeights: null, // optional parsed NEDW weights; null reads the global loader cache
+  nedoMaterial: null, // optional material constants for NeDO physical gradients
+  selfCollision: false, // separate non-adjacent particles closer than thickness
+  selfThickness: 0, // metres for self-collision separation (0: CLOTH.thickness)
 };
 
 // ── The mesh as particles ──
@@ -299,6 +307,7 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
     }
     return out;
   };
+  const allEdges = edges;
   const tether = tethersOf(count, edges, lengthOf(edges), pin);
   // (a length between two particles sewn fast is the body's to keep, not the cloth's)
   const loose = (pairs) => {
@@ -333,6 +342,26 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
   let acc = 0;
   let ticks = 0;
   const faceEvery = Math.max(1, Math.round(1 / 60 / h));
+  const nedoEvery = o.nedoEvery > 0 ? o.nedoEvery : faceEvery;
+  const nedoPasses = Math.max(1, o.nedoIterations | 0);
+  const selfThickness = o.selfThickness > 0 ? o.selfThickness : o.thickness;
+  let nedoState = null;
+  let settling = false;
+  const stats = {
+    particles: count,
+    edges: edges.length / 2,
+    bends: bends.length / 2,
+    tethers: tether.pairs.length / 2,
+    constraints: edges.length / 2 + bends.length / 2 + tether.pairs.length / 2,
+    solver: 'pbd',
+    selfCollisions: 0,
+  };
+  const ensureNedo = () => {
+    if (nedoState) return nedoState;
+    if (!count) return null;
+    nedoState = createNedoState({ positions, tris, edges: allEdges, pins: pin }, { material: o.nedoMaterial ?? undefined, initialScale: (o.nedoWeights ?? getNedoWeights())?.initialScale ?? 1e-4 });
+    return nedoState;
+  };
 
   const centreOf = (a, out) => {
     out[0] = out[1] = out[2] = 0;
@@ -554,7 +583,8 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
     // (which way each particle faces, found by the steps' own count and not
     // the frames': the same cloth at any frame rate; sixty times a second is
     // as often as a cape turns its face)
-    if (faceOn > 0 && ticks++ % faceEvery === 0) normalsOf(x, tris, facing);
+    const tick = ticks++;
+    if (faceOn > 0 && tick % faceEvery === 0) normalsOf(x, tris, facing);
     const gx = g[0] * h * h;
     const gy = g[1] * h * h;
     const gz = g[2] * h * h;
@@ -606,12 +636,52 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
         x[a + 2] += (tgt[a + 2] - x[a + 2]) * k;
       }
     }
+    const weights = o.nedoWeights ?? getNedoWeights();
+    const useNedo = Boolean(weights) && !settling && tick % nedoEvery === 0;
+    let ns = null;
+    if (useNedo) {
+      ns = ensureNedo();
+      if (ns) {
+        stats.solver = 'nedo';
+        ns.inertial.set(x);
+        ns.startX.set(x);
+        // Floor logScale once per neural tick so a settled garment responds immediately to new motion.
+        const minLive = Math.log(ns.initialScale);
+        for (let c = 0; c < 3; c++) if (ns.logScale[c] < minLive) ns.logScale[c] = minLive;
+        const maxStep = Math.min(top, 0.03);
+        for (let it = 0; it < nedoPasses; it++) nedoStep(x, ns.inertial, tgt, give, weights, ns, { dt: h, gravity: g, maxStep });
+        for (let i = 0; i < count; i++) {
+          if (pin[i] < 1) continue;
+          const a = i * 3;
+          x[a] = tgt[a];
+          x[a + 1] = tgt[a + 1];
+          x[a + 2] = tgt[a + 2];
+        }
+      }
+    } else if (!weights) {
+      stats.solver = 'pbd';
+    }
+    const wantSelf = o.selfCollision || Boolean(weights);
+    if (wantSelf) ns = ensureNedo();
     gather();
+    let selfHits = 0;
     for (let it = 0; it < o.iterations; it++) {
       keep(edges, edgeLen, 1);
       if (bendEach > 0) keep(bends, bendLen, bendEach);
       hold();
+      if (wantSelf && ns && it === o.iterations - 1) selfHits = resolveSelfCollisions(x, give, ns, selfThickness);
       clear(it === o.iterations - 1);
+    }
+    stats.selfCollisions = selfHits;
+    if (useNedo && ns) {
+      // Feed the constraint-projected accepted displacement back into NeDO's history.
+      for (let i = 0; i < count; i++) {
+        if (give[i] <= 0) continue;
+        const a = i * 3;
+        ns.lastUpdate[a] = x[a] - ns.startX[a];
+        ns.lastUpdate[a + 1] = x[a + 1] - ns.startX[a + 1];
+        ns.lastUpdate[a + 2] = x[a + 2] - ns.startX[a + 2];
+      }
     }
     for (let i = 0; i < count; i++) {
       if (give[i] <= 0) continue;
@@ -638,14 +708,20 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
     acc = 0;
     ticks = 0;
     live = true;
+    if (nedoState) resetNedoHistory(nedoState);
+    settling = true;
     for (let i = 0; i < o.settle; i++) advance(1);
+    settling = false;
   }
 
   return {
     count,
     x,
     pins: pin,
-    stats: { particles: count, edges: edges.length / 2, bends: bends.length / 2, tethers: tether.pairs.length / 2, constraints: edges.length / 2 + bends.length / 2 + tether.pairs.length / 2 },
+    stats,
+    get nedoActive() {
+      return Boolean(o.nedoWeights ?? getNedoWeights());
+    },
     step(dt, { targets, capsules = null, capsuleCount = capsules ? Math.floor(capsules.length / 7) : 0, floor = null, gravity = null } = {}) {
       if (!targets) return 0;
       for (let k = 0; k < n3; k++) if (!Number.isFinite(targets[k])) return 0;
@@ -687,6 +763,7 @@ export function createCloth({ positions, tris, edges, bends = new Uint32Array(0)
     carry(m) {
       if (!live) return;
       for (const a of [x, p, tgt]) move(a, n3, 3, m);
+      if (nedoState) carryNedoHistory(nedoState, m);
       move(caps, capCount * 7, 7, m);
       move(caps, capCount * 7, 7, m, 3);
       move(centre, 3, 3, m);

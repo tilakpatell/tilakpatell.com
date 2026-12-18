@@ -43,6 +43,7 @@ import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
 import PageWorldSlot from './runtime/PageWorldSlot';
 import { setPageLoaders } from './lib/pageAhead';
+import { PageSkeleton, SheetSkeleton } from './components/LoadingSkeleton';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
@@ -331,6 +332,12 @@ function Shut({ onClose }) {
   useEffect(() => onClose(), [onClose]);
   return null;
 }
+function ClearIntro() {
+  useEffect(() => {
+    delete document.documentElement.dataset.intro;
+  }, []);
+  return null;
+}
 function PaletteHost() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -352,7 +359,7 @@ function PaletteHost() {
   if (!open) return null;
   return (
     <ErrorBoundary fallback={<Shut onClose={close} />}>
-      <Suspense fallback={null}>
+      <Suspense fallback={<SheetSkeleton kind="palette" label="Loading command palette" />}>
         <CommandPalette onClose={close} />
       </Suspense>
     </ErrorBoundary>
@@ -575,7 +582,7 @@ function Shell() {
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
         <ErrorBoundary resetKey={pathname}>
-          <Suspense fallback={<div className="min-h-[100svh]" data-fallback />}>
+          <Suspense fallback={<PageSkeleton />}>
             <Handheld pathname={pathname}>
             <div key={page} className="page-enter">
               <Gate pathname={pathname}>
@@ -648,7 +655,13 @@ function Shell() {
       <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />
-      {!phone && <Suspense fallback={null}><Launch /></Suspense>}
+      {!phone && (
+        <ErrorBoundary fallback={<ClearIntro />}>
+          <Suspense fallback={null}>
+            <Launch />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </OnlineProvider>
     </SkillsProvider>
     </EconomyProvider>

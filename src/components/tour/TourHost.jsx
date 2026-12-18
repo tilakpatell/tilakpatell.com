@@ -10,8 +10,14 @@ import { planOf } from './plan';
 import { isMapPath } from '../../lib/view';
 import { goAcross } from '../../lib/viewWay';
 import { handheld, openBigScreen } from '../../lib/handheld';
+import ErrorBoundary from '../ErrorBoundary';
 import { goOrAsk } from '../handheld/go';
 import './offer.css';
+
+function Shut({ onClose }) {
+  useEffect(() => onClose(), [onClose]);
+  return null;
+}
 
 // Always in the shell, and small: starts a tour of the site when asked
 // (openTour: ⌘K, the guide, the terminal, the checklist, a ?tour= link),
@@ -164,20 +170,24 @@ export default function TourHost() {
   useEffect(() => {
     if (!run) return undefined;
     let live = true;
-    loadRun(run).then((got) => {
-      if (!live) return;
-      // the view's tour standing in is the view's tour: its prizes, its
-      // ending when the view changes, not the audience's
-      if (got.view) return setRun({ kind: 'tour', name: run.view, n: run.n });
-      // nothing to show for what was asked: a thing to do with no stop of
-      // its own is still a place to go
-      if (got.none) {
-        setRun(null);
-        if (run.to) goOrAsk((to, o) => goAcross(navigate, to, o), run.to); // (a world, on a phone: its card, not a page that goes and comes again)
-        return;
-      }
-      setLoaded({ run, ...got });
-    });
+    loadRun(run)
+      .then((got) => {
+        if (!live) return;
+        // the view's tour standing in is the view's tour: its prizes, its
+        // ending when the view changes, not the audience's
+        if (got.view) return setRun({ kind: 'tour', name: run.view, n: run.n });
+        // nothing to show for what was asked: a thing to do with no stop of
+        // its own is still a place to go
+        if (got.none) {
+          setRun(null);
+          if (run.to) goOrAsk((to, o) => goAcross(navigate, to, o), run.to); // (a world, on a phone: its card, not a page that goes and comes again)
+          return;
+        }
+        setLoaded({ run, ...got });
+      })
+      .catch(() => {
+        if (live) setRun(null);
+      });
     return () => {
       live = false;
     };
@@ -220,7 +230,7 @@ export default function TourHost() {
       if (calm < 2) return;
       clearInterval(check);
       local.set(TOUR_KEY, writeProgress(null, {}));
-      loadTour(); // (it's likely to be started next)
+      loadTour().catch(() => {}); // (it's likely to be started next)
       setOffer(true);
     }, 1200);
     return () => clearInterval(check);
@@ -229,9 +239,13 @@ export default function TourHost() {
   // The note offering to carry on: after an excursion, and, once a visit,
   // on arriving at a light page with a tour left part way.
   const carryOn = async (p, after) => {
-    const plan = await chaptersFor(p.audience, tourFor(where.current), where.current);
-    const n = plan.findIndex((c) => c.id === p.chapter) + 1;
-    if (n > 0) setNudge({ ...p, n, of: plan.length, after });
+    try {
+      const plan = await chaptersFor(p.audience, tourFor(where.current), where.current);
+      const n = plan.findIndex((c) => c.id === p.chapter) + 1;
+      if (n > 0) setNudge({ ...p, n, of: plan.length, after });
+    } catch {
+      /* dropped chunk: carry on later */
+    }
   };
   const carry = useRef(carryOn);
   carry.current = carryOn;
@@ -411,19 +425,21 @@ export default function TourHost() {
         </div>
       )}
       {run && ready && (
-        <Suspense fallback={null}>
-          <Tour
-            key={`${run.kind}:${run.name}:${run.n ?? 0}`}
-            list={ready.list}
-            chapters={ready.chapters}
-            start={ready.start}
-            pathname={pathname}
-            onEnd={end}
-            onProgress={onProgress}
-            onNavigate={onNavigate}
-            onAction={onAction}
-          />
-        </Suspense>
+        <ErrorBoundary key={`${run.kind}:${run.name}:${run.n ?? 0}`} fallback={<Shut onClose={() => end('left')} />}>
+          <Suspense fallback={null}>
+            <Tour
+              key={`${run.kind}:${run.name}:${run.n ?? 0}`}
+              list={ready.list}
+              chapters={ready.chapters}
+              start={ready.start}
+              pathname={pathname}
+              onEnd={end}
+              onProgress={onProgress}
+              onNavigate={onNavigate}
+              onAction={onAction}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
     </>
   );

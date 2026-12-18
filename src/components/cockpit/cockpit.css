@@ -49,9 +49,8 @@
   padding: 0 14px;
   border: 1px solid rgb(255 255 255 / 0.22);
   border-radius: var(--r-btn);
-  background: rgb(8 9 14 / 0.45);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--hud-glass-ui, rgb(8 9 14 / 0.84));
+  box-shadow: var(--hud-lift, inset 0 1px 0 rgb(255 255 255 / 0.06));
   color: inherit;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -60,7 +59,7 @@
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
-.cockpit-skip:hover { border-color: rgb(255 255 255 / 0.5); background: rgb(8 9 14 / 0.7); }
+.cockpit-skip:hover { border-color: rgb(255 255 255 / 0.5); background: rgb(18 22 32 / 0.92); }
 
 /* what the crew say */
 .cockpit-line { align-self: end; justify-self: center; max-width: min(640px, 100%); min-height: 48px; margin-bottom: 14px; text-align: center; transition: opacity 0.3s; }
@@ -69,10 +68,10 @@
   align-items: center;
   gap: 10px;
   padding: 8px 14px 8px 8px;
+  border: 1px solid var(--hud-hairline, rgb(255 255 255 / 0.1));
   border-radius: var(--r-panel);
-  background: rgb(6 7 12 / 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: var(--hud-glass-ui, rgb(6 7 12 / 0.84));
+  box-shadow: var(--hud-lift, inset 0 1px 0 rgb(255 255 255 / 0.06));
   font-size: 0.92rem;
   line-height: 1.4;
   text-align: left;
@@ -92,9 +91,8 @@
   padding: 0 12px 0 8px;
   border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: var(--r-btn);
-  background: rgb(8 9 14 / 0.5);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--hud-glass-ui, rgb(8 9 14 / 0.84));
+  box-shadow: var(--hud-lift, inset 0 1px 0 rgb(255 255 255 / 0.06));
   color: rgb(244 241 234 / 0.85);
   font-size: 0.85rem;
   font-weight: 550;

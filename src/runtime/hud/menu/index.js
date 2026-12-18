@@ -23,3 +23,24 @@ export { FOCUS, focusAt } from './focus.js';
 export { openSheet, sideOf, sheetWidth, SHEET_W } from './sheet.js';
 export { capOf, capWidth, CAP_FAMILIES } from './cap.js';
 export { sheetLook, SHEET_SKIN, CUTS } from './look.js';
+export { default as ControlsSheet } from './ControlsSheet.jsx';
+export {
+  CONTROLS_SECTIONS,
+  FIGHT_LABELS,
+  FIGHT_NOTES,
+  HAND_LABELS,
+  FAMILY_LABELS,
+  PALETTE_LABELS,
+  TOUCH_LABELS,
+  padCapOf,
+  bindingCapsOf,
+  touchLabelOf,
+  mouseLabelOf,
+  clashMapOf,
+  totalClashesOf,
+  toggleActionsOf,
+  paletteSwatchesOf,
+  snapshotPadInputs,
+  firstNewPadInput,
+  inputDisplayName,
+} from './controls.js';

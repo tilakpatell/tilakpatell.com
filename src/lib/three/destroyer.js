@@ -3,6 +3,7 @@
 import { InstancedBufferAttribute, PointLight } from 'three';
 import { detailLevel } from '../detail';
 import { applyDestroyerAO } from './destroyerAO';
+import { applyHullLight } from './hullLightLoad';
 import { loadGLTF, cloneScene } from './gltfCache';
 import { imperialHull } from './imperial';
 import { lighterUrl } from './lighter';
@@ -79,6 +80,8 @@ export async function loadDestroyer(file = imperialHull('destroyer').url, { plat
   // (a gun house on each of his eight turret drums, an addition a scene asks for: ./destroyerTurrets.js)
   if (turrets) await loadTurrets(hull);
   await applyDestroyerAO(hull);
+  // (the light baked on the plating's second UVs, where the bake is published and fits this model: ./hullLightLoad.js)
+  await applyHullLight(hull);
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
   hull.userData.destroyer = true;

@@ -16,7 +16,7 @@ export const HARDPOINTS = Object.freeze(Object.fromEntries(STACKS.flatMap(([x, y
 
 // The house is 26 m on its longer side: inside the 30 m top drum of his stack. Eight barrels, an Imperial II's
 // octuple barbette.
-export const TURRET = Object.freeze({ barrels: Object.freeze([4, 2]), span: 26, pitch: Object.freeze([-0.09, 1.05]), recoil: 2.4 });
+export const TURRET = Object.freeze({ barrels: Object.freeze([4, 2]), span: 26, ahead: 0, pitch: Object.freeze([-0.09, 1.05]), recoil: 2.4 });
 
 // Each lays its fire over its own beam (yaw 0 the bow, +π/2 starboard), a half circle wide, from just
 // under level to steeply up; it cannot fire down through the deck or across the tower.

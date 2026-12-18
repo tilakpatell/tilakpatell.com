@@ -64,6 +64,7 @@ import { FLICKER_GLSL, exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
 import { ENGINE_KINDS, blackbody, kindOf, plumeAt, temperatureAt } from '../../lib/flight/engineKinds';
 import { MOUTH, hazeRadii, thrust } from '../../lib/flight/nozzle';
 import { bankOf } from '../../lib/three/engineBank';
+import { createPlumes } from './plumes';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
 import { DESTROYER_ENGINES, ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
@@ -152,7 +153,7 @@ export const HERO_ENGINES = {
   // The Falcon’s broad, shallow sublight band (hulls.js), as the sections of
   // one light round the curve of its stern (falconBand).
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, 0, Math.cos(a) * FALCON_RIM], 0.005),
-  xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
+  xwing: at(XWING_ENGINES, 0.012, '#ff6a3c'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
   cruiser: at([[0, 0, 0.162]], 0.03, CRUISER_CAN.colour),
   // The Star Destroyer’s drives, measured from its model (shipModelsCore.js’s
@@ -166,7 +167,7 @@ export const MOUNTED_ENGINES = {
   // (the hero X-wing's four glow discs, galaxy/hero/xwing.glb, measured on the
   // hull: ±1.494 across, 0.749 over and 0.783 under its middle, mouths 5.61
   // behind it, on a hull 12.262 long; the nozzle as wide as the game's was)
-  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [sx * 1.494, y, 5.611].map((v) => (v * 0.36) / 12.262))), 0.0085, '#ffb0c8'),
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [sx * 1.494, y, 5.611].map((v) => (v * 0.36) / 12.262))), 0.0085, '#ff6a3c'),
   // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
   destroyer: destroyerDrives(),
@@ -176,7 +177,7 @@ export const ENGINES = {
   // by hand where its engines aren't one in the middle of its stern, or its
   // glow isn't the guess's
   // (the hero X-wing's, as MOUNTED_ENGINES has them, on a hull 1 long, nose +z)
-  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [(sx * 1.494) / 12.262, y / 12.262, -5.611 / 12.262])), 0.024, '#ffb0c8', true),
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [(sx * 1.494) / 12.262, y / 12.262, -5.611 / 12.262])), 0.024, '#ff6a3c', true),
   tie: at([[0, 0, -0.3]], 0.25, '#ff8a6a', true),
   interceptor: at([[0, 0, -0.3]], 0.22, '#ff8a6a', true),
   tiebomber: at([[-0.22, 0, -0.45], [0.22, 0, -0.45]], 0.18, '#ff8a6a', true),
@@ -674,6 +675,8 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
   flames.name = 'exhausts';
   flames.setColorAt(0, new THREE.Color());
   parent?.add(flames);
+  // (the plumes solved in Houdini, a draw a kind of engine: plumes.js. A ship that takes one draws it in place of its flame)
+  const plumes = createPlumes({ parent, max, steps });
   const live = new Set();
   const m4 = new THREE.Matrix4();
   const p = new THREE.Vector3();
@@ -688,6 +691,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
   return {
     mesh,
     flames,
+    plumes,
     add(kind, object, { list = null, size = null, aft = AFT, flame = true, style = null } = {}) {
       // A fleet model with its own luminous nozzles needs no guessed
       // plume. Its stand-in still takes the ordinary batch while loading.
@@ -746,7 +750,10 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         if (mesh.parent) mesh.parent.worldToLocal(eye);
         mesh.position.copy(eye);
         flames.position.copy(eye);
+        for (const m of plumes.meshes) m.position.copy(eye);
       }
+      for (const m of plumes.meshes) m.updateWorldMatrix(true, false);
+      plumes.begin();
       mesh.updateWorldMatrix(true, false);
       flames.updateWorldMatrix(false, false);
       inv.copy(mesh.matrixWorld).invert();
@@ -781,7 +788,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           bind(h, bankOf(o));
         }
         h.bank?.set(thrust(now.throttle, now.boost) * h.power);
-        if (!o.parent || !o.visible || !h.list.length || h.power < 0.01 || (h.bank && !h.flame)) continue;
+        // (a ship whose kind's plume was solved ahead of time draws that, once its bake is here: plumes.js)
+        const baked = plumes.wants(h.kind);
+        if (!o.parent || !o.visible || !h.list.length || h.power < 0.01 || (h.bank && !h.flame && !baked)) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;
         for (let a = o.parent; a && shown; a = a.parent) shown = a.visible;
@@ -802,6 +811,11 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         }
         const pl = h.plume;
         now.flow += flowDt * (5 + 9 * heat);
+        if (baked) {
+          // (the gas carries the bake's turbulence down the plume at its own speed: a scroll of the detail's window)
+          const level = thrust(now.throttle, now.boost) * h.power;
+          h.plumeFlow = ((h.plumeFlow ?? 0) + (flowDt * plumes.speedOf(h.kind, level)) / plumes.windowOf(h.kind)) % 1;
+        }
         const lengths = (h.lengths ??= []);
         lengths.length = h.list.length;
         let j = -1;
@@ -821,6 +835,13 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           col.multiplyScalar(Math.min(1, glowCap(now.boost) / Math.max(1e-6, enginePeak([col.r, col.g, col.b]))) * h.power);
           mesh.setColorAt(n, col);
           n++;
+          if (baked) {
+            // (its plume at its mouth, in its own radii: the bake's box is in nozzle radii)
+            const r0 = e.r * s;
+            m4.compose(p, turn, sc.set(r0, r0 * height, r0));
+            plumes.put(h.kind, m4, { thrust: thrust(now.throttle, now.boost) * h.power, flow: h.plumeFlow, air, colour: h.colour ?? e.colour, seed: j * 1.618 + (h.seed ??= Math.random() * 100) });
+            continue;
+          }
           if (h.flame && nf < max) {
             // Apply the size cap to the full boost length so a wide nozzle
             // still has room to grow between cruise and boost.
@@ -856,6 +877,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
           }
         }
       }
+      plumes.end(t);
       flames.count = nf;
       flames.instanceMatrix.needsUpdate = true;
       styles.needsUpdate = true;
@@ -876,6 +898,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       flameGeo.dispose();
       flameMat.dispose();
       flames.dispose();
+      plumes.dispose();
       live.clear();
     },
   };

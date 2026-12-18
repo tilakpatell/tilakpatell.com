@@ -104,4 +104,12 @@ describe('the loading veil', () => {
     expect(html).toContain('Go in anyway');
     expect(renderToStaticMarkup(<LoadingVeil shown progress={0.33} step="pictures" />)).not.toContain('Go in anyway');
   });
+
+  it('marks the bar as a progressbar and scopes live status announcements to the step words', () => {
+    const html = renderToStaticMarkup(<LoadingVeil shown progress={0.42} step="shaders" title="The universe" />);
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('aria-valuenow="42"');
+    expect(html).toMatch(/class="loading-veil-words" role="status" aria-live="polite"/);
+    expect(html).not.toMatch(/class="loading-veil"[^>]*role="status"/);
+  });
 });
