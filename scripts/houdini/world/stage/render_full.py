@@ -162,7 +162,11 @@ def main(argv=None):
         wide = name in WIDE or bool(spec and spec['eye'][2] >= 2000)
         # wider than 2 km: the land bent onto the planet (FINISH.md, 'The sphere'), the sphere layer strongest
         used = [p for p in man['parts'] if p.get('path') and p['part'] not in off and (p.get('on') or (wide and p['part'] == 'sphere'))]
-        subs = ',\n        '.join('@' + os.path.relpath(os.path.join(m, p['path']), out).replace('\\', '/') + '@' for p in used)
+        paths = [os.path.join(m, p['path']) for p in used]
+        # a version's own fixes (fixes.usda, overs written by hand and listed in its report) sit strongest
+        if os.path.exists(os.path.join(vdir, 'fixes.usda')):
+            paths.insert(0, os.path.join(vdir, 'fixes.usda'))
+        subs = ',\n        '.join('@' + os.path.relpath(p, out).replace('\\', '/') + '@' for p in paths)
         with open(os.path.join(out, 'stage.usda'), 'w', newline='\n') as f:
             f.write(f'#usda 1.0\n(\n    defaultPrim = "World"\n    metersPerUnit = 1\n    upAxis = "Y"\n    subLayers = [\n        {subs}\n    ]\n)\n')
         top = render.top_layer('stage.usda', 'X', light, W, H).replace('</World/Cameras/X>', f'<{cam}>')
