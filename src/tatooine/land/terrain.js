@@ -22,18 +22,18 @@
 
 import {
   BufferAttribute, DataArrayTexture, DataTexture, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute,
-  InstancedBufferGeometry, LinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, RGBAFormat, RedFormat, Sphere,
-  Texture, UnsignedByteType, Vector3,
+  InstancedBufferGeometry, Matrix4, Mesh, NearestFilter, RedFormat, Sphere, Vector3,
 } from 'three'
 import { MeshStandardNodeMaterial } from 'three/webgpu'
 import {
-  Fn, If, attribute, clamp, float, floor, int, ivec2, length, max, mix, normalize, texture, textureLoad,
+  Fn, If, attribute, clamp, float, floor, int, ivec2, length, max, mix, normalize, textureLoad,
   transformNormalToView, varying, vec2, vec3, vec4,
 } from 'three/tsl'
 import { curveEye, curved, curvedNormal, curvePoint, setCurveEye } from './curve.js'
 import { PLANET_R } from './chart.js'
 import { CELLS, MORPH_A, MORPH_B, SAMPLES, dataLevelOf, heightFrom, normalFrom, selectNodes, tileKey } from './tiles.js'
 import { plainGround } from './plainGround.js'
+import { bilinearLoad, packedArray, packedTexture } from './texelReads.js'
 
 export const QUALITY = {
   ultra: { cells: 32, layers: 512, finest: 22, uploads: 12 },
@@ -99,21 +99,14 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   heightArr.minFilter = heightArr.magFilter = NearestFilter
   heightArr.generateMipmaps = false
   heightArr.needsUpdate = true
-  const lightArr = new DataArrayTexture(new Uint8Array(SAMPLES * SAMPLES * 4 * LAYERS), SAMPLES, SAMPLES, LAYERS)
-  lightArr.format = RGBAFormat
-  lightArr.type = UnsignedByteType
-  lightArr.minFilter = lightArr.magFilter = LinearFilter
-  lightArr.colorSpace = NoColorSpace
-  lightArr.generateMipmaps = false
-  lightArr.needsUpdate = true
+  // the light, RGBA8 packed into r32uint (./texelReads.js: no sampler)
+  const lightArr = packedArray(SAMPLES, SAMPLES, LAYERS)
   // open sky, no occlusion, the bent normal straight up: the light of a tile that has no bake
   const openSky = new Uint8Array(SAMPLES * SAMPLES * 4)
   for (let q = 0; q < openSky.length; q += 4) {
     openSky[q] = 255; openSky[q + 1] = 255; openSky[q + 2] = 128; openSky[q + 3] = 128
   }
-  const openTex = new DataTexture(openSky, SAMPLES, SAMPLES, RGBAFormat, UnsignedByteType)
-  openTex.colorSpace = NoColorSpace
-  openTex.needsUpdate = true
+  const openTex = packedTexture(openSky, SAMPLES, SAMPLES)
 
   const layerOf = new Map() // tileKey → layer
   const keyOf = new Array(LAYERS).fill(null)
@@ -143,18 +136,8 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
     renderer.copyTextureToTexture(h, heightArr, null, tmpPos)
     h.dispose()
     let lt = openTex
-    if (tile.light) {
-      if (tile.light instanceof Uint8Array) {
-        lt = new DataTexture(tile.light, SAMPLES, SAMPLES, RGBAFormat, UnsignedByteType)
-      } else {
-        lt = new Texture(tile.light)
-        lt.flipY = false
-        lt.premultiplyAlpha = false
-      }
-      lt.colorSpace = NoColorSpace
-      lt.generateMipmaps = false
-      lt.needsUpdate = true
-    }
+    // tile.light: the decoded PNG's RGBA bytes (./png.js)
+    if (tile.light?.length === SAMPLES * SAMPLES * 4) lt = packedTexture(tile.light, SAMPLES, SAMPLES)
     renderer.copyTextureToTexture(lt, lightArr, null, tmpPos)
     if (lt !== openTex) lt.dispose()
     layerOf.set(key, layer)
@@ -264,7 +247,7 @@ export function createTerrain({ renderer, store, quality = 'ultra', masks = null
   })()
   const normalFlat = normalize(vec3(s.y.negate(), 1, s.z.negate()))
   const positionFlat = vec3(fRel.x.add(curveEye.x), s.x, fRel.y.add(curveEye.z))
-  const lightAt = (t, uv) => texture(lightArr, uv.add(0.5).div(SAMPLES)).depth(int(t.x.add(0.5)))
+  const lightAt = (t, uv) => bilinearLoad(lightArr, uv.add(0.5).div(SAMPLES), SAMPLES, int(t.x.add(0.5)))
   const light = mix(lightAt(fA, fuvA), lightAt(fB, fuvB), vRel.w)
   // the bent normal: east and north parts baked, up made whole; the stage's z is south
   const be = light.z.mul(2).sub(1), bn = light.w.mul(2).sub(1)

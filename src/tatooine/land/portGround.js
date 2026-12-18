@@ -1,0 +1,103 @@
+// The Houdini world's ground on the page: the land export (web/land), its
+// baked light (web/land-light), the planet past it (web/planet), dressed by
+// site-materials' groundMaterial(ctx) with the land's masks and the wear.
+// What world.js wires in (a few lines): add `mesh` to the root, call
+// `update(camera)` each frame before the frame is drawn, and read the ground
+// through `sample` / `heightAt`.
+//
+//   createPortGround({ renderer, quality }) → Promise<null | {
+//     mesh, update(camera), heightAt(x, z), sample(x, z, out) → [h, nx, ny, nz],
+//     prime(x, z) → Promise (the finest tiles under a point are in), stats, dispose() }>
+//   null when the port has no land (the page then draws its baked land as before).
+
+import { bytes, json, part, url } from '../port/source.js'
+import { groundMaterial } from '../materials/ground.js'
+import { loadGroundAssets } from '../materials/groundAssets.js'
+import { LAND_CHANNELS, WEAR_CHANNELS, layeredMasks } from '../materials/masks.js'
+import { decodePNG } from './png.js'
+import { gridMasksLoad, packedTexture } from './texelReads.js'
+import { planetSource } from './planetTiles.js'
+import { createTerrain } from './terrain.js'
+import { createTileStore } from './tileStore.js'
+import { landIndex, tileAt, tileKey } from './tiles.js'
+
+const has = (name) => part(name).then(() => true, () => false)
+
+// a PNG's bytes as written (a canvas would premultiply the alpha the packing uses)
+async function pngBytes(href) {
+  const r = await fetch(href)
+  return r.ok ? decodePNG(await r.arrayBuffer()) : null
+}
+const lightBytes = async (file) => (await pngBytes(await url('land-light', file)))?.data ?? null
+async function packedPNG(href) {
+  const p = await pngBytes(href)
+  return p ? packedTexture(p.data, p.width, p.height) : null
+}
+
+export async function createPortGround({ renderer, quality = 'high' }) {
+  if (!(await has('land'))) return null
+  const landMan = await json('land', 'manifest.json')
+  const index = landIndex(landMan)
+  const [withLight, withPlanet, withSurfaces] = await Promise.all([has('land-light'), has('planet'), has('surfaces')])
+  const planet = withPlanet
+    ? planetSource({ meta: await json('planet', 'meta.json'), fetchBytes: (p) => bytes('planet', p).catch(() => null) })
+    : null
+  const store = createTileStore({
+    index,
+    landBytes: (f) => bytes('land', f),
+    lightBytes: withLight ? lightBytes : async () => null,
+    planet,
+  })
+
+  // the land's masks (the mouth's 1 m grid over the region's 8 m) and the wear's, as groundMaterial reads them
+  const grids = []
+  const mos = landMan.mask_mosaics ?? {}
+  for (const place of ['mouth', 'region']) {
+    const m = mos[place]
+    if (!m) continue
+    const textures = {}
+    await Promise.all(Object.keys(LAND_CHANNELS).map(async (k) => (textures[k] = await packedPNG(await url('land', `m/${place}_${k}.png`)).catch(() => null))))
+    grids.push({ textures, channels: LAND_CHANNELS, frame: { x0: m.x0, north1: m.z1, step: m.step_m, texels: m.texels } })
+  }
+  let material = null
+  if (withSurfaces) {
+    const sbase = (await url('surfaces', '')).replace(/\/$/, '')
+    const assets = await loadGroundAssets({ renderer, base: sbase, quality }).catch((e) => {
+      console.warn('tatooine ground: surfaces', e.message)
+      return null
+    })
+    for (const [name, frame] of Object.entries(assets?.wearGrids ?? {})) {
+      const w = await packedPNG(`${sbase}/wear/${name}.png`).catch(() => null)
+      if (w) grids.unshift({ textures: { w }, channels: { w: WEAR_CHANNELS }, frame })
+    }
+    if (assets) material = (ctx) => groundMaterial({ ...ctx, ao: ctx.ao.mul(ctx.skyVisibility) }, assets)
+  }
+  const masks = {
+    // by textureLoad: the material's sets need the stage's samplers
+    nodes: (p) => layeredMasks(grids.map((g) => gridMasksLoad(g, p.x, p.z))),
+  }
+  const terrain = createTerrain({ renderer, store, quality, masks, material })
+
+  const sample = (x, z, out = [0, 0, 0, 0]) => {
+    out[0] = terrain.heightAt(x, z)
+    const n = terrain.normalAt(x, z)
+    out[1] = n[0]; out[2] = n[1]; out[3] = n[2]
+    return out
+  }
+
+  // the finest tiles under (x, z) in, and their way down from the root, before the first frame stands on them
+  async function prime(x, z) {
+    for (let d = 0; d <= index.finest; d++) {
+      const [i, j] = tileAt(d, x, z)
+      const r = store.resolve(d, i, j)
+      if (!r) continue
+      const k = tileKey(r.d, r.i, r.j)
+      if (store.tiles.has(k)) continue
+      store.want(r.d, r.i, r.j, -1e12)
+      store.pump()
+      while (!store.tiles.has(k) && store.loading.size) await Promise.race([...store.loading.values()])
+    }
+  }
+
+  return { mesh: terrain.mesh, update: terrain.update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, dispose: terrain.dispose }
+}
