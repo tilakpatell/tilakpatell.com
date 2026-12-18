@@ -1,6 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "proof_strip": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\rigged_cast_proof.png",
+  "total_assets": 19,
   "assets": [
     {
       "name": "person_townsfolk_a",
@@ -8,6 +9,10 @@
       "size_mb": 6.45,
       "joints": 248,
       "primary_clip": "/World/Anims/idle_talk",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle_talk",
@@ -31,12 +36,13 @@
         }
       ],
       "height_f0_m": 1.78,
-      "min_y_f0_m": -0.031,
+      "min_y_f0_m": 0.0,
       "cornea_fix": {
-        "opacity": 0.07999999821186066,
-        "ior": 1.3799999952316284,
-        "roughness": 0.05000000074505806
-      }
+        "opacity": 0.08,
+        "ior": 1.38,
+        "roughness": 0.05
+      },
+      "jawa_smooth_normals": false
     },
     {
       "name": "person_townsfolk_b",
@@ -44,6 +50,10 @@
       "size_mb": 4.04,
       "joints": 248,
       "primary_clip": "/World/Anims/idle_talk",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle_talk",
@@ -67,12 +77,13 @@
         }
       ],
       "height_f0_m": 1.787,
-      "min_y_f0_m": -0.009,
+      "min_y_f0_m": 0.0,
       "cornea_fix": {
-        "opacity": 0.07999999821186066,
-        "ior": 1.3799999952316284,
-        "roughness": 0.05000000074505806
-      }
+        "opacity": 0.08,
+        "ior": 1.38,
+        "roughness": 0.05
+      },
+      "jawa_smooth_normals": false
     },
     {
       "name": "person_townsfolk_c",
@@ -80,6 +91,10 @@
       "size_mb": 6.74,
       "joints": 248,
       "primary_clip": "/World/Anims/idle_talk",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle_talk",
@@ -103,12 +118,13 @@
         }
       ],
       "height_f0_m": 1.825,
-      "min_y_f0_m": -0.009,
+      "min_y_f0_m": 0.0,
       "cornea_fix": {
-        "opacity": 0.07999999821186066,
-        "ior": 1.3799999952316284,
-        "roughness": 0.05000000074505806
-      }
+        "opacity": 0.08,
+        "ior": 1.38,
+        "roughness": 0.05
+      },
+      "jawa_smooth_normals": false
     },
     {
       "name": "person_farmer",
@@ -116,6 +132,10 @@
       "size_mb": 3.72,
       "joints": 248,
       "primary_clip": "/World/Anims/walk",
+      "time_range": [
+        0,
+        72
+      ],
       "clips": [
         {
           "name": "walk",
@@ -139,8 +159,9 @@
         }
       ],
       "height_f0_m": 1.781,
-      "min_y_f0_m": -0.01,
-      "cornea_fix": null
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "stormtrooper_patrol",
@@ -148,6 +169,10 @@
       "size_mb": 3.44,
       "joints": 248,
       "primary_clip": "/World/Anims/patrol",
+      "time_range": [
+        0,
+        72
+      ],
       "clips": [
         {
           "name": "patrol",
@@ -165,16 +190,21 @@
           "trans_time_samples": 73
         }
       ],
-      "height_f0_m": 1.794,
-      "min_y_f0_m": -0.004,
-      "cornea_fix": null
+      "height_f0_m": 1.797,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "bf_gamorrean_guard",
       "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\bf_gamorrean_guard.usd",
-      "size_mb": 3.96,
+      "size_mb": 3.97,
       "joints": 104,
       "primary_clip": "/World/Anims/idle_guard",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -192,16 +222,21 @@
           "trans_time_samples": 96
         }
       ],
-      "height_f0_m": 1.551,
-      "min_y_f0_m": -0.009,
-      "cornea_fix": null
+      "height_f0_m": 1.554,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "jawa",
       "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\jawa.usd",
-      "size_mb": 1.51,
+      "size_mb": 1.66,
       "joints": 45,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -214,9 +249,10 @@
           "trans_time_samples": 64
         }
       ],
-      "height_f0_m": 1.042,
-      "min_y_f0_m": -0.003,
-      "cornea_fix": null
+      "height_f0_m": 1.044,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": true
     },
     {
       "name": "r2d2",
@@ -224,6 +260,10 @@
       "size_mb": 0.76,
       "joints": 25,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -236,9 +276,10 @@
           "trans_time_samples": 17
         }
       ],
-      "height_f0_m": 1.087,
+      "height_f0_m": 1.091,
       "min_y_f0_m": 0.0,
-      "cornea_fix": null
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "bantha",
@@ -246,6 +287,10 @@
       "size_mb": 4.41,
       "joints": 41,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -258,9 +303,10 @@
           "trans_time_samples": 45
         }
       ],
-      "height_f0_m": 2.517,
-      "min_y_f0_m": 0.006,
-      "cornea_fix": null
+      "height_f0_m": 2.596,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "dewback",
@@ -268,6 +314,10 @@
       "size_mb": 2.09,
       "joints": 59,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -280,9 +330,10 @@
           "trans_time_samples": 43
         }
       ],
-      "height_f0_m": 1.933,
-      "min_y_f0_m": -0.004,
-      "cornea_fix": null
+      "height_f0_m": 1.935,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "ronto",
@@ -290,6 +341,10 @@
       "size_mb": 2.06,
       "joints": 67,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -303,8 +358,9 @@
         }
       ],
       "height_f0_m": 4.42,
-      "min_y_f0_m": 0.0,
-      "cornea_fix": null
+      "min_y_f0_m": 0.0001,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     },
     {
       "name": "eopie",
@@ -312,6 +368,10 @@
       "size_mb": 1.95,
       "joints": 44,
       "primary_clip": "/World/Anims/idle",
+      "time_range": [
+        0,
+        95
+      ],
       "clips": [
         {
           "name": "idle",
@@ -319,9 +379,184 @@
           "trans_time_samples": 96
         }
       ],
-      "height_f0_m": 1.704,
+      "height_f0_m": 1.709,
       "min_y_f0_m": 0.0,
-      "cornea_fix": null
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "obiwan",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\obiwan.usd",
+      "size_mb": 5.01,
+      "joints": 248,
+      "primary_clip": "/World/Anims/walk",
+      "time_range": [
+        0,
+        72
+      ],
+      "clips": [
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.751,
+      "min_y_f0_m": -0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "anakin",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\anakin.usd",
+      "size_mb": 4.91,
+      "joints": 248,
+      "primary_clip": "/World/Anims/idle_talk",
+      "time_range": [
+        0,
+        95
+      ],
+      "clips": [
+        {
+          "name": "idle_talk",
+          "rot_time_samples": 96,
+          "trans_time_samples": 96
+        },
+        {
+          "name": "walk",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        },
+        {
+          "name": "patrol",
+          "rot_time_samples": 73,
+          "trans_time_samples": 73
+        }
+      ],
+      "height_f0_m": 1.856,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "c3po",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\c3po.usd",
+      "size_mb": 0.57,
+      "joints": 66,
+      "primary_clip": "/World/Object_4/Armature/mixamo_com",
+      "time_range": [
+        0,
+        96
+      ],
+      "clips": [
+        {
+          "name": "mixamo_com",
+          "rot_time_samples": 97,
+          "trans_time_samples": 97
+        }
+      ],
+      "height_f0_m": 1.75,
+      "min_y_f0_m": -0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "ithorian",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\ithorian.usd",
+      "size_mb": 0.41,
+      "joints": 47,
+      "primary_clip": "/World/GLTF_created_0/Armature/talk",
+      "time_range": [
+        0,
+        70
+      ],
+      "clips": [
+        {
+          "name": "talk",
+          "rot_time_samples": 71,
+          "trans_time_samples": 65
+        }
+      ],
+      "height_f0_m": 1.95,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "ig11",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\ig11.usd",
+      "size_mb": 0.25,
+      "joints": 23,
+      "primary_clip": "/World/GLTF_created_1/Armature/Take_001",
+      "time_range": [
+        0,
+        96
+      ],
+      "clips": [
+        {
+          "name": "Take_001",
+          "rot_time_samples": 97,
+          "trans_time_samples": 88
+        }
+      ],
+      "height_f0_m": 1.9,
+      "min_y_f0_m": 0.0003,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "rebelpilot",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\rebelpilot.usd",
+      "size_mb": 0.56,
+      "joints": 53,
+      "primary_clip": "/World/GLTF_created_0/Armature/talk",
+      "time_range": [
+        0,
+        70
+      ],
+      "clips": [
+        {
+          "name": "talk",
+          "rot_time_samples": 71,
+          "trans_time_samples": 59
+        }
+      ],
+      "height_f0_m": 1.8,
+      "min_y_f0_m": -0.0002,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
+    },
+    {
+      "name": "jabba",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\jabba.usd",
+      "size_mb": 1.0,
+      "joints": 9,
+      "primary_clip": "/World/armature/rig/idle",
+      "time_range": [
+        0,
+        96
+      ],
+      "clips": [
+        {
+          "name": "idle",
+          "rot_time_samples": 97,
+          "trans_time_samples": 0
+        }
+      ],
+      "height_f0_m": 1.75,
+      "min_y_f0_m": 0.0,
+      "cornea_fix": null,
+      "jawa_smooth_normals": false
     }
   ]
 }
