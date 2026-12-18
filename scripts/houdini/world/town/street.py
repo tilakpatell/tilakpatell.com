@@ -399,7 +399,9 @@ def main():
     # plaster, all 3,818, which ran the 5090 out of memory at 960x540 (renders/2026-12-17-street-morning-town-v004)
     hero = ['hero.usda'] if os.path.exists(f'{M}/hero.usda') else []
     tone = ['tone/tone.usd'] if os.path.exists(f'{M}/tone/tone.usd') else []    # each house's coat (tone_spread.py)
-    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', *hero,
+    roofs = ['roofs/roofs.usd'] if os.path.exists(f'{M}/roofs/roofs.usd') else []  # what stands on the roofs (roofs.py)
+    life = ['life/life.usd'] if os.path.exists(f'{M}/life/life.usd') else []      # people, droids, speeders (life.py)
+    st.GetRootLayer().subLayerPaths = [f'../weathering/traces/street/{trv}/traces.usda', 'fittings/fittings.usd', *roofs, *life, *hero,
                                        *tone, 'town.usd', 'ground/street/street_ground.usd']
     world = UsdGeom.Xform.Define(st, '/World')
     st.SetDefaultPrim(world.GetPrim())
