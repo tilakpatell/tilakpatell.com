@@ -43,7 +43,9 @@ describe("the rest of the Star Destroyer's bake, read in the plating's shader", 
 
   it('declares the bent map only when it is bound, and reads it from the second UVs', () => {
     expect(hullLightShader(standard()).fragmentShader).not.toContain('#define HULL_BENT');
-    expect(hullLightShader(standard(), { bent: true }).fragmentShader).toContain('texture2D( uHlBent, vAoMapUv )');
+    const bentFs = hullLightShader(standard(), { bent: true }).fragmentShader;
+    expect(bentFs).toContain('texture2D( uHlBent, vAoMapUv )');
+    expect(bentFs).toContain('dot( b, b ) > 0.01');
   });
 
   it('swaps nothing in a shader with no occlusion or light chunk', () => {

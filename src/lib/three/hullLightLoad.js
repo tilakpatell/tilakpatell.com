@@ -20,7 +20,7 @@
 import { BufferGeometry, ImageBitmapLoader, NoColorSpace, Texture } from 'three';
 import { detailLevel } from '../detail';
 import { HULL_LIGHT, bakeFits, hullLightFiles } from './hullLight';
-import { HULL_LIGHT_SHADE, hullLightShader } from './hullLightShader';
+import { sharpen } from './textures';
 
 // (the sheet as the build finds it: none until the bake is published and its sheet committed; and none where no
 // build reads this file, a script run by plain Node, which has no import.meta.glob)
@@ -47,8 +47,9 @@ export function plateWithoutVertexAO(geometry) {
   return plate;
 }
 
-// (a bake's map as three reads a glTF data map: on the second UVs, no flip, linear)
+// (a bake's map as three reads a glTF data map: on the second UVs, no flip, linear, sharpened to the tier's anisotropy)
 function asData(map) {
+  sharpen(map, { color: false });
   map.channel = HULL_LIGHT.uv;
   map.flipY = false;
   map.colorSpace = NoColorSpace;
@@ -56,21 +57,15 @@ function asData(map) {
   return map;
 }
 
-// (the plating's shader reads the rest of the bake, after whatever the material was taught before)
-function teachBake(material, bent) {
-  const uniforms = { uHlSky: { value: HULL_LIGHT_SHADE.sky }, uHlBent: { value: bent } };
-  const before = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.onBeforeCompile = function (sh, r) {
-    before?.call(this, sh, r);
-    const out = hullLightShader(sh, { bent: !!bent });
-    if (!out.swapped.ao) return;
-    Object.assign(sh.uniforms, uniforms);
-    sh.fragmentShader = out.fragmentShader;
+function closeBitmapOnDispose(tex) {
+  let closed = false;
+  const onDispose = () => {
+    if (closed) return;
+    closed = true;
+    tex.removeEventListener('dispose', onDispose);
+    tex.image?.close?.();
   };
-  material.customProgramCacheKey = function () {
-    return `${key ? key.call(this) : ''}|hullLight${bent ? 'Bent' : ''}`;
-  };
+  tex.addEventListener('dispose', onDispose);
 }
 
 export async function applyHullLight(root, { level = detailLevel(), sheet = committed(), mapOf = publishedMap } = {}) {
@@ -79,13 +74,29 @@ export async function applyHullLight(root, { level = detailLevel(), sheet = comm
   if (!hull?.isMesh || material?.name !== 'Painted alloy' || material.aoMap || !hull.geometry.attributes.uv1) return root;
   const files = hullLightFiles(level);
   if (!bakeFits(sheet, { signature: hull.geometry.userData.aoSignature, size: files.size })) return root;
-  const [light, bent] = await Promise.allSettled([mapOf(files.light), mapOf(files.bent)]);
+  const classic = !material.isNodeMaterial;
+  const [light, bent, shader] = await Promise.allSettled([
+    mapOf(files.light),
+    classic ? mapOf(files.bent) : Promise.resolve(null),
+    classic ? import(/* classic */ './hullLightShader.js') : Promise.resolve(null),
+  ]);
   if (light.status !== 'fulfilled') return root; // (a bake that will not load costs the pilot nothing: the hull draws as it did)
-  const bentMap = bent.status === 'fulfilled' ? asData(bent.value) : null;
+  const lightMap = asData(light.value);
+  const bentMap = classic && bent.status === 'fulfilled' && bent.value ? asData(bent.value) : null;
+  closeBitmapOnDispose(lightMap);
+  if (bentMap) closeBitmapOnDispose(bentMap);
   hull.geometry = plateWithoutVertexAO(hull.geometry);
-  material.aoMap = asData(light.value);
+  material.aoMap = lightMap;
   material.aoMapIntensity = 1;
-  teachBake(material, bentMap);
+  if (classic && shader.status === 'fulfilled' && shader.value?.teachHullLight) {
+    shader.value.teachHullLight(material, bentMap);
+  }
+  const onMaterialDispose = () => {
+    material.removeEventListener('dispose', onMaterialDispose);
+    lightMap.dispose();
+    bentMap?.dispose();
+  };
+  material.addEventListener('dispose', onMaterialDispose);
   material.userData.hullLight = { size: files.size, version: sheet.version, bent: !!bentMap };
   material.needsUpdate = true;
   return root;

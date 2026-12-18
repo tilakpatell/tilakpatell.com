@@ -90,4 +90,34 @@ describe("the Star Destroyer's baked light laid on its plating", () => {
     expect(sh.fragmentShader).toContain('hlBake.b');
     expect(sh.fragmentShader).not.toContain('#define HULL_BENT');
   });
+
+  it('disposes both baked textures and closes their bitmaps when the plating material is disposed', async () => {
+    const { root, hull } = ship();
+    const light = new Texture({ close: vi.fn() });
+    const bent = new Texture({ close: vi.fn() });
+    const lightGone = vi.fn();
+    const bentGone = vi.fn();
+    light.addEventListener('dispose', lightGone);
+    bent.addEventListener('dispose', bentGone);
+    const mapOf = (url) => Promise.resolve(url.includes('hull-bent') ? bent : light);
+    await applyHullLight(root, { level: 'high', sheet: sheet(), mapOf });
+    expect(light.anisotropy).toBeGreaterThan(1);
+    hull.material.dispose();
+    expect(lightGone).toHaveBeenCalledTimes(1);
+    expect(bentGone).toHaveBeenCalledTimes(1);
+    expect(light.image.close).toHaveBeenCalledTimes(1);
+    expect(bent.image.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('lays the occlusion map on a node material without reaching GLSL or fetching the bent map', async () => {
+    const { root, hull } = ship();
+    hull.material.isNodeMaterial = true;
+    const mapOf = vi.fn().mockResolvedValue(new Texture());
+    await applyHullLight(root, { level: 'high', sheet: sheet(), mapOf });
+    expect(mapOf).toHaveBeenCalledTimes(1);
+    expect(mapOf).toHaveBeenCalledWith('/ship-light/destroyer/hull-light-4096.webp');
+    expect(hull.material.aoMap).not.toBeNull();
+    expect(hull.geometry.attributes._ao).toBeUndefined();
+    expect(hull.material.userData.hullLight).toEqual({ size: 4096, version: 1, bent: false });
+  });
 });

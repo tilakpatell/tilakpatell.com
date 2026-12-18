@@ -18,6 +18,7 @@ export const HULL_LIGHT = Object.freeze({
   sheet: `${DIR}hull-light.json`,
   sizes: Object.freeze({ ultra: 8192, high: 4096, mid: 2048, low: 1024 }),
   uv: 1,
+  texcoord: 'TEXCOORD_1',
   version: 1,
 });
 
@@ -30,6 +31,9 @@ export function hullLightFiles(level = 'high') {
 // triangles in the visitor's browser is not done, and that bake's rows already hold the loaded model to it)
 export function bakeFits(sheet, { signature, size }) {
   if (!sheet || typeof sheet !== 'object' || !signature || sheet.signature !== signature) return false;
-  if (sheet.version !== HULL_LIGHT.version || sheet.uv !== HULL_LIGHT.uv) return false;
-  return Array.isArray(sheet.sizes) && sheet.sizes.includes(size);
+  if (sheet.version !== HULL_LIGHT.version) return false;
+  if (sheet.uv !== HULL_LIGHT.uv && sheet.uv !== HULL_LIGHT.texcoord) return false;
+  if (Array.isArray(sheet.sizes)) return sheet.sizes.includes(size);
+  if (sheet.levels && typeof sheet.levels === 'object') return Object.values(sheet.levels).some((l) => l?.size === size);
+  return false;
 }

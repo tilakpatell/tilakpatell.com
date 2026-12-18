@@ -19,6 +19,7 @@
 //
 //   hullLightShader({ fragmentShader }, { bent }) → { fragmentShader, swapped }   pure strings; `bent`: whether
 //     the bent-normal map is bound. Nothing is swapped where the shader has no aomap or light chunk.
+//   teachHullLight(material, bent)   chains onBeforeCompile on a classic material to read the rest of the bake
 //   HULL_LIGHT_SHADE       how far sky visibility dims the reflection (1: wholly; 0: not at all)
 
 export const HULL_LIGHT_SHADE = Object.freeze({ sky: 1 });
@@ -39,8 +40,9 @@ const WRAP = `
 vec3 hlSky( const in vec3 n ) {
 #if defined( HULL_BENT ) && defined( USE_AOMAP )
   vec3 t = texture2D( uHlBent, vAoMapUv ).rgb;
-  if ( dot( t, t ) > 0.0 ) {
-    vec3 w = mat3( modelMatrix ) * ( t * 2.0 - 1.0 );
+  vec3 b = t * 2.0 - 1.0;
+  if ( dot( t, t ) > 0.0 && dot( b, b ) > 0.01 ) {
+    vec3 w = mat3( modelMatrix ) * b;
     return ( gl_FrontFacing ? 1.0 : -1.0 ) * normalize( ( viewMatrix * vec4( w, 0.0 ) ).xyz );
   }
 #endif
@@ -80,4 +82,22 @@ export function hullLightShader({ fragmentShader }, { bent = false } = {}) {
     .replace('#include <lights_pars_begin>', `#include <lights_pars_begin>${WRAP}`)
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
   return { fragmentShader: fs, swapped: { pars: true, ao: true, sky: true } };
+}
+
+// (the plating's shader reads the rest of the bake, after whatever the material was taught before; kept in this
+// classic-only module so node renderers loading destroyer.js never reach onBeforeCompile)
+export function teachHullLight(material, bent) {
+  const uniforms = { uHlSky: { value: HULL_LIGHT_SHADE.sky }, uHlBent: { value: bent } };
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey;
+  material.onBeforeCompile = function (sh, r) {
+    before?.call(this, sh, r);
+    const out = hullLightShader(sh, { bent: !!bent });
+    if (!out.swapped.ao) return;
+    Object.assign(sh.uniforms, uniforms);
+    sh.fragmentShader = out.fragmentShader;
+  };
+  material.customProgramCacheKey = function () {
+    return `${key ? key.call(this) : ''}|hullLight${bent ? 'Bent' : ''}`;
+  };
 }

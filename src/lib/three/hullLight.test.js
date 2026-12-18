@@ -24,12 +24,15 @@ describe("the Star Destroyer's baked light: which maps a level draws", () => {
 describe('a bake is used only on the model it was made for', () => {
   it('fits when its signature is the model’s and it is laid on the second UVs at this size', () => {
     expect(bakeFits(sheet(), { signature: 'abc123', size: 4096 })).toBe(true);
+    expect(bakeFits({ version: 1, signature: 'abc123', uv: 'TEXCOORD_1', levels: { ultra: { size: 8192 }, high: { size: 4096 } } }, { signature: 'abc123', size: 8192 })).toBe(true);
   });
 
   it('is refused for another model, another UV channel, a size it lacks or a version it does not know', () => {
     expect(bakeFits(sheet(), { signature: 'zzz', size: 4096 })).toBe(false);
     expect(bakeFits(sheet({ uv: 0 }), { signature: 'abc123', size: 4096 })).toBe(false);
+    expect(bakeFits(sheet({ uv: 'TEXCOORD_0' }), { signature: 'abc123', size: 4096 })).toBe(false);
     expect(bakeFits(sheet({ sizes: [8192] }), { signature: 'abc123', size: 4096 })).toBe(false);
+    expect(bakeFits({ version: 1, signature: 'abc123', uv: 'TEXCOORD_1', levels: { high: { size: 4096 } } }, { signature: 'abc123', size: 8192 })).toBe(false);
     expect(bakeFits(sheet({ version: 2 }), { signature: 'abc123', size: 4096 })).toBe(false);
   });
 
