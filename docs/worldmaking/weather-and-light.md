@@ -94,6 +94,14 @@ The sky is published the way the plan asks of every shared part: a whole new fol
 
 Why not ACES: on the calibration chart at noon, the ACES 2.0 SDR view kept colour (mean ΔE 8.5) but pulled the chart's greys 4.5 L* toward the middle, and frames read flat beside photographs. This response gives ΔE 3.6, with the greys within 0.3 L*.
 
+## W001 orbital air
+
+`scripts/houdini/world/sky/compose_orbit_air.py` develops a pinned direct-only orbital plate against the composed USD camera and both distant suns. It integrates spectral single scattering in the curved atmosphere and applies view extinction before the same Scene grade used for the original. Ground rays stop at the planet datum and partial limb pixels use the raw coverage with a tangent estimate. The regional aerial tables still serve ground cameras.
+
+The EXR must be full-frame, linear Rec.709, with associated RGBA and a `depth.Z` part that holds camera-axial depth with zero for misses. With `--layers`, reconstruct linear Rec.709 RGB in cd/m² as raw RGB divided by the receipt's `raw_scale`, multiplied by `transmittance`, then added to `inscatter_cdm2`. Multiply by `surface_gain` before extinction only for the separate matched-direct diagnostic. Keep the original alpha as the terrain coverage mask. Use `--off` for the same grade without air.
+
+The master handoff at `renders/2026-12-18-fx-W001/air-v001` records the comparison and 4K input contract. The stage-equivalent mode approximates the incident light on the pinned orbital plate. Further visual acceptance requires a matched orbital lighting plate, terrain-aware subpixel integration at the limb, and a check at the lower cameras.
+
 ## How it is checked
 
 - **Against measured skies.** `test_atmosphere.py`, our own sun, dust 0.1, sun at 60°:
