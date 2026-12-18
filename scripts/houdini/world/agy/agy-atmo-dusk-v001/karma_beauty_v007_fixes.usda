@@ -138,6 +138,54 @@ def "World"
         }
     }
 
+    over "Cameras"
+    {
+        over "lars_homestead_v4"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+
+        over "jabba_palace_v4"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+
+        over "jabba_palace_v7_wide"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+
+        over "mos_espa_anakin_v4"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+
+        over "mos_espa_anakin_v7_wide"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+    }
+
+    over "W001Cameras"
+    {
+        over "inhabited_street"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+
+        over "after5_east_radial10km"
+        {
+            double shutter:close = 0
+            double shutter:open = 0
+        }
+    }
+
     over "Landmarks"
     {
         over "LarsHomestead"
@@ -242,8 +290,7 @@ def "World"
 
             over "luke_farmboy_nedo"
             {
-                custom float3 xformOp:rotateXYZ = (-90, 0, 0)
-                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateXYZ"]
+                custom token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:translate:groundSnap", "xformOp:rotateXYZ"]
             }
 
             over "lars_farmer"
@@ -417,6 +464,21 @@ def "World"
                 }
             }
         }
+    }
+}
+
+over "Render"
+{
+    over "frame"
+    {
+        bool disableMotionBlur = 1
+        bool instantaneousShutter = 1
+    }
+
+    over "rendersettings"
+    {
+        bool disableMotionBlur = 1
+        bool instantaneousShutter = 1
     }
 }
 

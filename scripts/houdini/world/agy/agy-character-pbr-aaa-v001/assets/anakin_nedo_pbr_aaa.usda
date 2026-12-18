@@ -1,0 +1,1609 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    subLayers = [
+        @anakin_nedo_head_fix.usda@,
+        @../../agy-nedo-cloth-v001/cloth_usds/anakin_nedo.usd@
+    ]
+    upAxis = "Y"
+)
+
+over "World"
+{
+    over "anakin_01_mesh"
+    {
+        over "hair_anakin_01_mesh_001"
+        {
+            over "hair_anakin_01_mesh"
+            {
+                uniform bool doubleSided = 1
+            }
+        }
+    }
+
+    over "_materials"
+    {
+        over "M_body"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_body/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_body/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_body/mtlx_dust_mix.outputs:out>
+                float inputs:diffuse_roughness = 0.8
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_body/mtlx_normalmap.outputs:out>
+                float inputs:sheen = 0.36
+                color3f inputs:sheen_color = (0.92, 0.84, 0.7)
+                float inputs:sheen_roughness = 0.48
+                float inputs:specular = 0.18
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/_materials/M_body/mtlx_rough_blend.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/M_body/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.48
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_body/pv_normal.outputs:rgb>
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_3_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_3_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_body/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_pos_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_pos_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </World/_materials/M_body/mtlx_pos_obj.outputs:out>
+                float outputs:outy
+            }
+
+            def Shader "mtlx_dust_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0
+                float inputs:in.connect = </World/_materials/M_body/mtlx_pos_sep.outputs:outy>
+                float inputs:low = 0.4
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/_materials/M_body/mtlx_dust_mask.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/_materials/M_body/mtlx_albedo.outputs:out>
+                color3f inputs:fg = (0.6, 0.46, 0.32)
+                float inputs:mix.connect = </World/_materials/M_body/mtlx_dust_strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_micro_rough"
+            {
+                uniform token info:id = "ND_tiledimage_float"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_rough.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float outputs:out
+            }
+
+            def Shader "mtlx_rough_blend"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg = 0.88
+                float inputs:fg.connect = </World/_materials/M_body/mtlx_micro_rough.outputs:out>
+                float inputs:mix = 0.55
+                float outputs:out
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_body/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_body/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_body/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.54
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_body/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "M_Glove"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_Glove/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_Glove/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_Glove/mtlx_dust_mix.outputs:out>
+                float inputs:coat = 0.14
+                float inputs:coat_IOR = 1.5
+                float inputs:coat_roughness = 0.28
+                float inputs:diffuse_roughness = 0.35
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_Glove/mtlx_normalmap.outputs:out>
+                float inputs:sheen = 0.08
+                color3f inputs:sheen_color = (0.76, 0.64, 0.5)
+                float inputs:sheen_roughness = 0.55
+                float inputs:specular = 0.55
+                float inputs:specular_IOR = 1.5
+                float inputs:specular_roughness.connect = </World/_materials/M_Glove/mtlx_rough.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0.14
+                float inputs:clearcoatRoughness = 0.28
+                color3f inputs:diffuseColor.connect = </World/_materials/M_Glove/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.5
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_Glove/pv_normal.outputs:rgb>
+                float inputs:roughness.connect = </World/_materials/M_Glove/pv_rough.outputs:r>
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_Glove_7_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Glove/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_Glove_7_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_Glove/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_pos_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_pos_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </World/_materials/M_Glove/mtlx_pos_obj.outputs:out>
+                float outputs:outy
+            }
+
+            def Shader "mtlx_dust_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0
+                float inputs:in.connect = </World/_materials/M_Glove/mtlx_pos_sep.outputs:outy>
+                float inputs:low = 0.28
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/_materials/M_Glove/mtlx_dust_mask.outputs:out>
+                float inputs:in2 = 0.08
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/_materials/M_Glove/mtlx_albedo.outputs:out>
+                color3f inputs:fg = (0.6, 0.47, 0.33)
+                float inputs:mix.connect = </World/_materials/M_Glove/mtlx_dust_strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_rough"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_glove_nm__orm_4dda575d.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Glove/mtlx_uv.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "pv_rough"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_glove_nm__orm_4dda575d.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_Glove/pv_uv.outputs:result>
+                float outputs:r
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_glove_nm__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Glove/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_glove_nm__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_Glove/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/leather_worn_grain_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Glove/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (16, 16)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_Glove/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_Glove/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.48
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_Glove/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "M_Hand"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_Hand/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_Hand/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_Hand/mtlx_albedo.outputs:out>
+                float inputs:coat = 0.06
+                float inputs:coat_IOR = 1.5
+                float inputs:coat_roughness = 0.26
+                float inputs:diffuse_roughness = 0.16
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_Hand/mtlx_normalmap.outputs:out>
+                float inputs:specular = 0.46
+                float inputs:specular_IOR = 1.4
+                float inputs:specular_roughness.connect = </World/_materials/M_Hand/mtlx_rough_blend.outputs:out>
+                float inputs:subsurface = 0.33
+                float inputs:subsurface_anisotropy = 0.4
+                color3f inputs:subsurface_color.connect = </World/_materials/M_Hand/mtlx_albedo.outputs:out>
+                color3f inputs:subsurface_radius = (1, 0.36, 0.22)
+                float inputs:subsurface_scale = 0.016
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0.06
+                float inputs:clearcoatRoughness = 0.26
+                color3f inputs:diffuseColor.connect = </World/_materials/M_Hand/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.4
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_Hand/pv_normal.outputs:rgb>
+                float inputs:roughness = 0.46
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_Hand_8_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Hand/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_Hand_8_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_Hand/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_micro_rough"
+            {
+                uniform token info:id = "ND_tiledimage_float"
+                asset inputs:file = @../textures/skin_micro_pores_4k_rough.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Hand/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (14, 14)
+                float outputs:out
+            }
+
+            def Shader "mtlx_rough_blend"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg = 0.46
+                float inputs:fg.connect = </World/_materials/M_Hand/mtlx_micro_rough.outputs:out>
+                float inputs:mix = 0.55
+                float outputs:out
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_obiwan_hands_01_n__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Hand/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_obiwan_hands_01_n__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_Hand/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/skin_micro_pores_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_Hand/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (14, 14)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_Hand/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_Hand/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.35
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_Hand/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "M_body_002"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_body_002/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_body_002/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_body_002/mtlx_dust_mix.outputs:out>
+                float inputs:diffuse_roughness = 0.8
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_body_002/mtlx_normalmap.outputs:out>
+                float inputs:sheen = 0.36
+                color3f inputs:sheen_color = (0.92, 0.84, 0.7)
+                float inputs:sheen_roughness = 0.48
+                float inputs:specular = 0.18
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/_materials/M_body_002/mtlx_rough_blend.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/M_body_002/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.48
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_body_002/pv_normal.outputs:rgb>
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_002_5_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_002/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_002_5_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_body_002/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_pos_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_pos_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </World/_materials/M_body_002/mtlx_pos_obj.outputs:out>
+                float outputs:outy
+            }
+
+            def Shader "mtlx_dust_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0
+                float inputs:in.connect = </World/_materials/M_body_002/mtlx_pos_sep.outputs:outy>
+                float inputs:low = 0.4
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/_materials/M_body_002/mtlx_dust_mask.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/_materials/M_body_002/mtlx_albedo.outputs:out>
+                color3f inputs:fg = (0.6, 0.46, 0.32)
+                float inputs:mix.connect = </World/_materials/M_body_002/mtlx_dust_strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_micro_rough"
+            {
+                uniform token info:id = "ND_tiledimage_float"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_rough.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_002/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float outputs:out
+            }
+
+            def Shader "mtlx_rough_blend"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg = 0.88
+                float inputs:fg.connect = </World/_materials/M_body_002/mtlx_micro_rough.outputs:out>
+                float inputs:mix = 0.55
+                float outputs:out
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_002/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_body_002/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_002/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_body_002/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_body_002/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.54
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_body_002/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "M_body_003"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_body_003/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_body_003/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_body_003/mtlx_dust_mix.outputs:out>
+                float inputs:diffuse_roughness = 0.8
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_body_003/mtlx_normalmap.outputs:out>
+                float inputs:sheen = 0.36
+                color3f inputs:sheen_color = (0.92, 0.84, 0.7)
+                float inputs:sheen_roughness = 0.48
+                float inputs:specular = 0.18
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/_materials/M_body_003/mtlx_rough_blend.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/M_body_003/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.48
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_body_003/pv_normal.outputs:rgb>
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_003_6_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_003/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_003_6_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_body_003/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_pos_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_pos_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </World/_materials/M_body_003/mtlx_pos_obj.outputs:out>
+                float outputs:outy
+            }
+
+            def Shader "mtlx_dust_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0
+                float inputs:in.connect = </World/_materials/M_body_003/mtlx_pos_sep.outputs:outy>
+                float inputs:low = 0.4
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/_materials/M_body_003/mtlx_dust_mask.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/_materials/M_body_003/mtlx_albedo.outputs:out>
+                color3f inputs:fg = (0.6, 0.46, 0.32)
+                float inputs:mix.connect = </World/_materials/M_body_003/mtlx_dust_strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_micro_rough"
+            {
+                uniform token info:id = "ND_tiledimage_float"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_rough.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_003/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float outputs:out
+            }
+
+            def Shader "mtlx_rough_blend"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg = 0.88
+                float inputs:fg.connect = </World/_materials/M_body_003/mtlx_micro_rough.outputs:out>
+                float inputs:mix = 0.55
+                float outputs:out
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_003/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_body_003/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_003/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_body_003/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_body_003/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.54
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_body_003/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "hair_cap"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/hair_cap/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/hair_cap/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/hair_cap/mtlx_rgba_to_rgb.outputs:out>
+                float inputs:diffuse_roughness = 0.45
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/hair_cap/mtlx_normalmap.outputs:out>
+                color3f inputs:opacity.connect = </World/_materials/hair_cap/mtlx_opacity_rgb.outputs:out>
+                float inputs:sheen = 0.28
+                color3f inputs:sheen_color = (0.9, 0.8, 0.68)
+                float inputs:sheen_roughness = 0.46
+                float inputs:specular = 0.52
+                float inputs:specular_anisotropy = 0.64
+                float inputs:specular_IOR = 1.55
+                float inputs:specular_roughness = 0.38
+                float inputs:subsurface = 0.18
+                float inputs:subsurface_anisotropy = 0.4
+                color3f inputs:subsurface_color.connect = </World/_materials/hair_cap/mtlx_rgba_to_rgb.outputs:out>
+                color3f inputs:subsurface_radius = (1, 0.68, 0.35)
+                float inputs:subsurface_scale = 0.016
+                bool inputs:thin_walled = 1
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/hair_cap/pv_albedo_rgba.outputs:rgb>
+                float inputs:ior = 1.55
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/hair_cap/pv_normal.outputs:rgb>
+                float inputs:opacity.connect = </World/_materials/hair_cap/pv_albedo_rgba.outputs:a>
+                float inputs:opacityThreshold = 0.22
+                float inputs:roughness = 0.38
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo_rgba"
+            {
+                uniform token info:id = "ND_image_color4"
+                asset inputs:file = @../textures/cutouts/nedo_hair_cap_0_cutout.png@
+                float2 inputs:texcoord.connect = </World/_materials/hair_cap/mtlx_uv.outputs:out>
+                color4f outputs:out
+            }
+
+            def Shader "mtlx_rgba_to_rgb"
+            {
+                uniform token info:id = "ND_convert_color4_color3"
+                color4f inputs:in.connect = </World/_materials/hair_cap/mtlx_albedo_rgba.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_alpha_sep"
+            {
+                uniform token info:id = "ND_separate4_color4"
+                color4f inputs:in.connect = </World/_materials/hair_cap/mtlx_albedo_rgba.outputs:out>
+                float outputs:outa
+            }
+
+            def Shader "mtlx_opacity_rgb"
+            {
+                uniform token info:id = "ND_convert_float_color3"
+                float inputs:in.connect = </World/_materials/hair_cap/mtlx_alpha_sep.outputs:outa>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo_rgba"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../textures/cutouts/nedo_hair_cap_0_cutout.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/hair_cap/pv_uv.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float outputs:a
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_heads_anakin_01_haircap_ns__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/hair_cap/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_heads_anakin_01_haircap_ns__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/hair_cap/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/hair_cap/mtlx_nrm_base.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "HairPlanes_M"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/HairPlanes_M/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/HairPlanes_M/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/HairPlanes_M/mtlx_rgba_to_rgb.outputs:out>
+                float inputs:diffuse_roughness = 0.45
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/HairPlanes_M/mtlx_normalmap.outputs:out>
+                color3f inputs:opacity.connect = </World/_materials/HairPlanes_M/mtlx_opacity_rgb.outputs:out>
+                float inputs:sheen = 0.28
+                color3f inputs:sheen_color = (0.9, 0.8, 0.68)
+                float inputs:sheen_roughness = 0.46
+                float inputs:specular = 0.52
+                float inputs:specular_anisotropy = 0.64
+                float inputs:specular_IOR = 1.55
+                float inputs:specular_roughness = 0.38
+                float inputs:subsurface = 0.18
+                float inputs:subsurface_anisotropy = 0.4
+                color3f inputs:subsurface_color.connect = </World/_materials/HairPlanes_M/mtlx_rgba_to_rgb.outputs:out>
+                color3f inputs:subsurface_radius = (1, 0.68, 0.35)
+                float inputs:subsurface_scale = 0.016
+                bool inputs:thin_walled = 1
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/HairPlanes_M/pv_albedo_rgba.outputs:rgb>
+                float inputs:ior = 1.55
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/HairPlanes_M/pv_normal.outputs:rgb>
+                float inputs:opacity.connect = </World/_materials/HairPlanes_M/pv_albedo_rgba.outputs:a>
+                float inputs:opacityThreshold = 0.22
+                float inputs:roughness = 0.38
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo_rgba"
+            {
+                uniform token info:id = "ND_image_color4"
+                asset inputs:file = @../textures/cutouts/nedo_HairPlanes_M_1_cutout.png@
+                float2 inputs:texcoord.connect = </World/_materials/HairPlanes_M/mtlx_uv.outputs:out>
+                color4f outputs:out
+            }
+
+            def Shader "mtlx_rgba_to_rgb"
+            {
+                uniform token info:id = "ND_convert_color4_color3"
+                color4f inputs:in.connect = </World/_materials/HairPlanes_M/mtlx_albedo_rgba.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_alpha_sep"
+            {
+                uniform token info:id = "ND_separate4_color4"
+                color4f inputs:in.connect = </World/_materials/HairPlanes_M/mtlx_albedo_rgba.outputs:out>
+                float outputs:outa
+            }
+
+            def Shader "mtlx_opacity_rgb"
+            {
+                uniform token info:id = "ND_convert_float_color3"
+                float inputs:in.connect = </World/_materials/HairPlanes_M/mtlx_alpha_sep.outputs:outa>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo_rgba"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../textures/cutouts/nedo_HairPlanes_M_1_cutout.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/HairPlanes_M/pv_uv.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float outputs:a
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_heads_anakin_01_hairplanes_ns__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/HairPlanes_M/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_heads_anakin_01_hairplanes_ns__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/HairPlanes_M/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/HairPlanes_M/mtlx_nrm_base.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "M_body_001"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/M_body_001/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/M_body_001/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/M_body_001/mtlx_dust_mix.outputs:out>
+                float inputs:diffuse_roughness = 0.8
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </World/_materials/M_body_001/mtlx_normalmap.outputs:out>
+                float inputs:sheen = 0.36
+                color3f inputs:sheen_color = (0.92, 0.84, 0.7)
+                float inputs:sheen_roughness = 0.48
+                float inputs:specular = 0.18
+                float inputs:specular_IOR = 1.48
+                float inputs:specular_roughness.connect = </World/_materials/M_body_001/mtlx_rough_blend.outputs:out>
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor.connect = </World/_materials/M_body_001/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.48
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </World/_materials/M_body_001/pv_normal.outputs:rgb>
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_001_4_albedo.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_001/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/M_body_001_4_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/M_body_001/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_pos_obj"
+            {
+                uniform token info:id = "ND_position_vector3"
+                string inputs:space = "object"
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_pos_sep"
+            {
+                uniform token info:id = "ND_separate3_vector3"
+                float3 inputs:in.connect = </World/_materials/M_body_001/mtlx_pos_obj.outputs:out>
+                float outputs:outy
+            }
+
+            def Shader "mtlx_dust_mask"
+            {
+                uniform token info:id = "ND_smoothstep_float"
+                float inputs:high = 0
+                float inputs:in.connect = </World/_materials/M_body_001/mtlx_pos_sep.outputs:outy>
+                float inputs:low = 0.4
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_strength"
+            {
+                uniform token info:id = "ND_multiply_float"
+                float inputs:in1.connect = </World/_materials/M_body_001/mtlx_dust_mask.outputs:out>
+                float inputs:in2 = 0.28
+                float outputs:out
+            }
+
+            def Shader "mtlx_dust_mix"
+            {
+                uniform token info:id = "ND_mix_color3"
+                color3f inputs:bg.connect = </World/_materials/M_body_001/mtlx_albedo.outputs:out>
+                color3f inputs:fg = (0.6, 0.46, 0.32)
+                float inputs:mix.connect = </World/_materials/M_body_001/mtlx_dust_strength.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_micro_rough"
+            {
+                uniform token info:id = "ND_tiledimage_float"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_rough.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_001/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float outputs:out
+            }
+
+            def Shader "mtlx_rough_blend"
+            {
+                uniform token info:id = "ND_mix_float"
+                float inputs:bg = 0.88
+                float inputs:fg.connect = </World/_materials/M_body_001/mtlx_micro_rough.outputs:out>
+                float inputs:mix = 0.55
+                float outputs:out
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_001/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/t_anakin_01_body_nm__normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/M_body_001/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/cloth_rough_wool_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/M_body_001/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (20, 20)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/M_body_001/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/M_body_001/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.54
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/M_body_001/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+        }
+
+        over "mat_eyes"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/mat_eyes/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/mat_eyes/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/mat_eyes/mtlx_albedo.outputs:out>
+                float inputs:coat = 1
+                float inputs:coat_IOR = 1.376
+                float inputs:coat_roughness = 0.015
+                float inputs:diffuse_roughness = 0
+                float inputs:metalness = 0
+                float inputs:specular = 1
+                float inputs:specular_IOR = 1.376
+                float inputs:specular_roughness = 0.02
+                float inputs:subsurface = 0.1
+                float inputs:subsurface_anisotropy = 0.4
+                color3f inputs:subsurface_color.connect = </World/_materials/mat_eyes/mtlx_albedo.outputs:out>
+                color3f inputs:subsurface_radius = (1, 0.65, 0.55)
+                float inputs:subsurface_scale = 0.008
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 1
+                float inputs:clearcoatRoughness = 0.015
+                color3f inputs:diffuseColor.connect = </World/_materials/mat_eyes/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.376
+                float inputs:metallic = 0
+                float inputs:roughness = 0.02
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/anakin_eyes_frostbite.png@
+                float2 inputs:texcoord.connect = </World/_materials/mat_eyes/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../../agy-nedo-cloth-v001/cloth_usds/textures/anakin_eyes_frostbite.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/mat_eyes/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+        }
+
+        over "mat_teeth"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/mat_teeth/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/mat_teeth/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.86, 0.79, 0.66)
+                float inputs:coat = 0.78
+                float inputs:coat_IOR = 1.52
+                float inputs:coat_roughness = 0.05
+                float inputs:diffuse_roughness = 0.1
+                float inputs:metalness = 0
+                float inputs:specular = 0.72
+                float inputs:specular_IOR = 1.55
+                float inputs:specular_roughness = 0.18
+                float inputs:subsurface = 0.25
+                float inputs:subsurface_anisotropy = 0.4
+                color3f inputs:subsurface_color = (0.86, 0.79, 0.66)
+                color3f inputs:subsurface_radius = (1, 0.72, 0.45)
+                float inputs:subsurface_scale = 0.006
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0.78
+                float inputs:clearcoatRoughness = 0.05
+                color3f inputs:diffuseColor = (0.86, 0.79, 0.66)
+                float inputs:ior = 1.55
+                float inputs:metallic = 0
+                float inputs:roughness = 0.18
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+        }
+
+        over "mat_head"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/mat_head/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/mat_head/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </World/_materials/mat_head/mtlx_albedo.outputs:out>
+                float inputs:coat = 0.06
+                float inputs:coat_IOR = 1.5
+                float inputs:coat_roughness = 0.26
+                float inputs:diffuse_roughness = 0.14
+                float inputs:metalness.connect = </World/_materials/mat_head/mtlx_orm_sep.outputs:outb>
+                float3 inputs:normal.connect = </World/_materials/mat_head/mtlx_normalmap.outputs:out>
+                float inputs:specular = 0.44
+                float inputs:specular_IOR = 1.4
+                float inputs:specular_roughness.connect = </World/_materials/mat_head/mtlx_orm_sep.outputs:outg>
+                float inputs:subsurface = 0.35
+                float inputs:subsurface_anisotropy = 0.45
+                color3f inputs:subsurface_color.connect = </World/_materials/mat_head/mtlx_albedo.outputs:out>
+                color3f inputs:subsurface_radius = (1, 0.36, 0.22)
+                float inputs:subsurface_scale = 0.017
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0.06
+                float inputs:clearcoatRoughness = 0.26
+                color3f inputs:diffuseColor.connect = </World/_materials/mat_head/pv_albedo.outputs:rgb>
+                float inputs:ior = 1.4
+                float inputs:metallic.connect = </World/_materials/mat_head/pv_orm.outputs:b>
+                normal3f inputs:normal.connect = </World/_materials/mat_head/pv_normal.outputs:rgb>
+                float inputs:occlusion.connect = </World/_materials/mat_head/pv_orm.outputs:r>
+                float inputs:roughness.connect = </World/_materials/mat_head/pv_orm.outputs:g>
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "mtlx_albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_albedo_hd.png@
+                float2 inputs:texcoord.connect = </World/_materials/mat_head/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_albedo_hd.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </World/_materials/mat_head/pv_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_orm.png@
+                float2 inputs:texcoord.connect = </World/_materials/mat_head/mtlx_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "mtlx_orm_sep"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </World/_materials/mat_head/mtlx_orm.outputs:out>
+                float outputs:outb
+                float outputs:outg
+            }
+
+            def Shader "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/mat_head/pv_uv.outputs:result>
+                float outputs:b
+                float outputs:g
+                float outputs:r
+            }
+
+            def Shader "mtlx_nrm_base"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_opengl_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/mat_head/mtlx_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_opengl_normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </World/_materials/mat_head/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "mtlx_nrm_micro"
+            {
+                uniform token info:id = "ND_tiledimage_vector3"
+                asset inputs:file = @../textures/skin_micro_pores_4k_normal.png@
+                float2 inputs:texcoord.connect = </World/_materials/mat_head/mtlx_uv.outputs:out>
+                float2 inputs:uvtiling = (18, 18)
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_nrm_mix"
+            {
+                uniform token info:id = "ND_mix_vector3"
+                float3 inputs:bg.connect = </World/_materials/mat_head/mtlx_nrm_base.outputs:out>
+                float3 inputs:fg.connect = </World/_materials/mat_head/mtlx_nrm_micro.outputs:out>
+                float inputs:mix = 0.36
+                float3 outputs:out
+            }
+
+            def Shader "mtlx_normalmap"
+            {
+                uniform token info:id = "ND_normalmap_float"
+                float3 inputs:in.connect = </World/_materials/mat_head/mtlx_nrm_mix.outputs:out>
+                float inputs:scale = 1
+                float3 outputs:out
+            }
+
+            over "Image_Texture_002"
+            {
+                asset inputs:file = @../textures/anakin_fix/t_heads_anakin_01_opengl_normal.png@
+                token inputs:sourceColorSpace = "raw"
+            }
+        }
+
+        over "lambert1"
+        {
+            token outputs:mtlx:surface.connect = </World/_materials/lambert1/mtlx_aaa_surface.outputs:out>
+            token outputs:surface.connect = </World/_materials/lambert1/pv_aaa_surface.outputs:surface>
+
+            def Shader "mtlx_aaa_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0, 0, 0)
+                float inputs:diffuse_roughness = 0
+                float inputs:metalness = 0
+                color3f inputs:opacity = (0, 0, 0)
+                float inputs:specular = 0
+                float inputs:specular_IOR = 1
+                float inputs:specular_roughness = 1
+                bool inputs:thin_walled = 1
+                token outputs:out
+            }
+
+            def Shader "pv_aaa_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                float inputs:clearcoat = 0
+                float inputs:clearcoatRoughness = 0.08
+                color3f inputs:diffuseColor = (0, 0, 0)
+                float inputs:ior = 1
+                float inputs:metallic = 0
+                float inputs:opacity = 0
+                float inputs:roughness = 1
+                token outputs:surface
+            }
+
+            def Shader "mtlx_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+        }
+    }
+}
+
