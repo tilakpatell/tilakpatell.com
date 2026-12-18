@@ -20,27 +20,35 @@ def _graph():
     return d, nbr, e, east, lat, seam
 
 
-def _run(w, nbr, e, hops=200):
-    wts = causes.route_weights(w.astype(np.float32), e, nbr, 2.0)
+def _run(w, nbr, e, hops=200, sl=True, d=None):
     n = len(nbr)
     B = np.ones(n, np.float32)
     Q = np.zeros(n, np.float32)
     cap = np.full(n, 0.5, np.float32)
     before = causes.sand_total(B, Q)
-    for _ in range(hops):
-        Q = causes.sand_step(B, Q, cap, wts, nbr, np.float32(0.3))
+    if sl:
+        R = 5232500.0
+        idx, wt = causes.sl_stencil(d, w, N, R * (np.pi / 2) / N, R)
+        halo = causes.halo_index(N, nbr)
+        for _ in range(hops):
+            Q = causes.sand_step_sl(B, Q, cap, idx, wt, np.float32(0.3), halo)
+    else:
+        wts = causes.route_weights(w.astype(np.float32), e, nbr, 2.0)
+        for _ in range(hops):
+            Q = causes.sand_step(B, Q, cap, wts, nbr, np.float32(0.3))
     return B, Q, before
 
 
 def test_sand_is_conserved_exactly_across_cube_edges():
     d, nbr, e, east, lat, seam = _graph()
-    B, Q, before = _run(10.0 * east, nbr, e)
-    assert abs(causes.sand_total(B, Q) - before) < 1e-4 * before
+    for sl in (True, False):
+        B, Q, before = _run(10.0 * east, nbr, e, sl=sl, d=d)
+        assert abs(causes.sand_total(B, Q) - before) < 1e-4 * before
 
 
 def test_a_uniform_wind_leaves_no_pile_at_a_cube_edge():
     d, nbr, e, east, lat, seam = _graph()
-    B, Q, _ = _run(10.0 * east, nbr, e)
+    B, Q, _ = _run(10.0 * east, nbr, e, d=d)
     S = B + Q
     band = np.abs(lat) < 55
     ref = np.median(S[band & ~seam])

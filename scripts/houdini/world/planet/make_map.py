@@ -269,7 +269,9 @@ def main():
     lowness = np.clip((causes.smooth_km(h, N, cell_km, Sd["basinKm"], nbr) - h) / Sd["basinM"], 0, 1)
     supply = (sea * Sd["fromSeaFloor"] + (np.log10(np.maximum(A, 1)) > Sd["riverLog10"]) * Sd["fromRivers"]).astype(np.float32)
     supply = causes.smooth(supply, nbr, 2) * (1 - salt)
-    wts = [causes.route_weights(w, e, nbr, Sd["spread"]) for w in seasons]
+    # semi-Lagrangian hops (causes.sl_stencil): routing by direction weights channelled sand along the cube's edges
+    sten = [causes.sl_stencil(d, w.astype(np.float64), N, cell_km * 1000.0, R) for w in seasons]
+    halo = causes.halo_index(N, nbr)
     speed = [np.linalg.norm(w, axis=1) for w in seasons]
     cap = [(Sd["capacity"] * np.maximum(s - Sd["thresholdMS"], 0) ** 3 * (1 - Sd["trap"] * lowness)).astype(np.float32) for s in speed]
     B = supply.copy()
@@ -277,22 +279,9 @@ def main():
     hops = int(Sd["travelKm"] / cell_km)
     for it in range(hops):
         sidx = (it // Sd["hopsASeason"]) % 2
-        Q = causes.sand_step(B, Q, cap[sidx], wts[sidx], nbr, np.float32(Sd["rate"]))
+        Q = causes.sand_step_sl(B, Q, cap[sidx], sten[sidx][0], sten[sidx][1], np.float32(Sd["rate"]), halo)
     B += Q
     sand_m = (B / max(supply.mean(), 1e-9) * Sd["meanDepthM"]).astype(np.float32)
-    # a known fault: the hop-by-hop routing converges slightly along the cube's seams (the edge cells'
-    # inflow spreads to 1.3 where the interior's stays under 1.1), and over a thousand hops that piles
-    # sand into ridges one cell wide. Until the transport is rewritten, a seam cell's sand is held to
-    # its neighbours' median
-    face = np.arange(len(sand_m)) // (N * N)
-    seam = np.any((nbr >= 0) & (nbr // (N * N) != face[:, None]), axis=1)
-    si = np.nonzero(seam)[0]
-    nb = nbr[si]
-    vals = np.where(nb >= 0, sand_m[np.maximum(nb, 0)], np.nan)
-    med = np.nanmedian(vals, axis=1).astype(np.float32)
-    piled = sand_m[si] > med
-    sand_m[si] = np.minimum(sand_m[si], med)
-    log(f"seams: {piled.mean() * 100:.0f}% of {len(si):,} seam cells held to their neighbours' median")
     # an erg's edge: sand sheets and streaks thin out over tens of kilometres beyond it
     sheet = causes.smooth_km(sand_m, N, cell_km, Sd["sheetKm"], nbr)
     sand_m = np.maximum(sand_m, Sd["sheetShare"] * sheet).astype(np.float32)

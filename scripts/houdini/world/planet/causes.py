@@ -12,6 +12,8 @@ Every array is flat over the whole planet: index face * N * N + j * N + i (cube.
 """
 import heapq
 
+import math
+
 import numpy as np
 from numba import njit, prange
 
@@ -311,6 +313,74 @@ def sand_step(B, Q, cap, wts, nbr, rate):
     return _push(B, _settle(B, Q, cap, rate), wts, nbr)
 
 
+def halo_index(N, nbr):
+    """For a field on the cube's N-grid, the flat index each cell of a haloed copy (6, N + 2, N + 2) reads: the
+    face's own cells inside, and round its edge the cells over the cube's edges (nbr, cube.neighbours(N); a corner
+    takes the -s/+s side's), so a bilinear read near an edge interpolates between the cells on both sides of it."""
+    idx = np.arange(6 * N * N).reshape(6, N, N)
+    H = np.zeros((6, N + 2, N + 2), np.int64)
+    H[:, 1:-1, 1:-1] = idx
+    for sl, cells, k in (((slice(None), slice(1, -1), 0), idx[:, :, 0], 1), ((slice(None), slice(1, -1), -1), idx[:, :, -1], 0),
+                         ((slice(None), 0, slice(1, -1)), idx[:, 0, :], 3), ((slice(None), -1, slice(1, -1)), idx[:, -1, :], 2)):
+        m = nbr[cells, k]
+        H[sl] = np.where(m >= 0, m, cells)
+    H[:, 0, 0], H[:, 0, -1], H[:, -1, 0], H[:, -1, -1] = H[:, 1, 0], H[:, 1, -1], H[:, -2, 0], H[:, -2, -1]
+    return H.reshape(-1).astype(np.int32)
+
+
+def sl_stencil(d, w, N, step_m, R):
+    """The semi-Lagrangian hop's stencil: each cell's sand this hop is what the air held one step (step_m) upwind
+    of it, read bilinear on the haloed grid (halo_index), so across a cube edge it interpolates between the cells on
+    both sides: (idx (n, 4) into the haloed field, wt (n, 4)), weights summing to 1, so a uniform field stays
+    exactly uniform wherever the cube's cells bend. Routing to neighbours by how well each lies downwind does not:
+    across a cube edge the inflow it gives a cell spreads 0.79 to 1.24 (a face's interior 0.97 to 1.03), and over a
+    thousand hops that channels the sand along the edges (a uniform wind: seam cells 0.2 to 49 times the interior);
+    and a read clamped at the face's edge errs by up to a cell's change at every edge. A calm cell reads itself."""
+    import cube
+    wl = np.linalg.norm(w, axis=1)
+    wh = w / np.maximum(wl, 1e-9)[:, None]
+    th = step_m / R
+    p = d * math.cos(th) - wh * math.sin(th)
+    calm = wl < 1e-6
+    p[calm] = d[calm]
+    p /= np.linalg.norm(p, axis=1, keepdims=True)
+    f, s, t = cube.face_of(p)
+    fx = np.clip((s + 1) * 0.5 * N - 0.5, -0.5, N - 0.5) + 1.0      # haloed: 0.5 .. N + 0.5
+    fy = np.clip((t + 1) * 0.5 * N - 0.5, -0.5, N - 0.5) + 1.0
+    i0 = np.minimum(np.floor(fx).astype(np.int64), N)
+    j0 = np.minimum(np.floor(fy).astype(np.int64), N)
+    ax, ay = fx - i0, fy - j0
+    M = N + 2
+    b = f.astype(np.int64) * M * M
+    idx = np.stack([b + j0 * M + i0, b + j0 * M + i0 + 1, b + (j0 + 1) * M + i0, b + (j0 + 1) * M + i0 + 1], 1).astype(np.int32)
+    wt = np.stack([(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay], 1).astype(np.float32)
+    return idx, wt
+
+
+@njit(cache=True, parallel=True)
+def _gather(carry, idx, wt):
+    n = idx.shape[0]
+    out = np.empty(n, dtype=carry.dtype)
+    for c in prange(n):
+        out[c] = (wt[c, 0] * carry[idx[c, 0]] + wt[c, 1] * carry[idx[c, 1]] + wt[c, 2] * carry[idx[c, 2]]
+                  + wt[c, 3] * carry[idx[c, 3]])
+    return out
+
+
+def sand_step_sl(B, Q, cap, idx, wt, rate, halo):
+    """One hop of the blown sand, semi-Lagrangian: settle or lift as sand_step, then each cell takes what the air
+    held one step upwind (sl_stencil on the haloed field, halo = halo_index), and the carried total is held to
+    what it was before the hop (a gather does not conserve by itself where the wind converges or parts), so sand is
+    conserved to float32 rounding."""
+    carry = _settle(B, Q, cap, rate)
+    out = _gather(carry[halo], idx, wt)
+    t0 = float(np.sum(carry, dtype=np.float64))
+    t1 = float(np.sum(out, dtype=np.float64))
+    if t1 > 0:
+        out *= np.float32(t0 / t1)
+    return out
+
+
 def sand_total(B, Q):
     """The sand in the system, on beds and carried (for the conservation check)."""
     return float(np.sum(B, dtype=np.float64) + np.sum(Q, dtype=np.float64))
@@ -326,12 +396,44 @@ def upsample(xc, N, f):
     """Bilinear from a face grid of N/f back to N, cell centres aligned, clamped at the face edge."""
     n = N // f
     X = xc.reshape(6, n, n)
-    c = (np.arange(N) + 0.5) / f - 0.5
-    i0 = np.clip(np.floor(c).astype(np.int64), 0, n - 1)
-    i1 = np.clip(i0 + 1, 0, n - 1)
-    a = np.clip(c - np.floor(c), 0, 1).astype(np.float32)
+    # clamp the position first: clamping the index alone made the first f/2 cells of every s- and t- edge
+    # 0.375 X0 + 0.625 X1 (f = 4), a step at half the cube's edges in every field smooth_km makes
+    c = np.clip((np.arange(N) + 0.5) / f - 0.5, 0, n - 1)
+    i0 = np.floor(c).astype(np.int64)
+    i1 = np.minimum(i0 + 1, n - 1)
+    a = (c - i0).astype(np.float32)
     rows = X[:, i0, :] * (1 - a)[None, :, None] + X[:, i1, :] * a[None, :, None]
     out = rows[:, :, i0] * (1 - a)[None, None, :] + rows[:, :, i1] * a[None, None, :]
+    return out.reshape(-1).astype(np.float32)
+
+
+def upsample_cube(xc, N, f, nbr_c):
+    """Bilinear from a face grid of n = N/f back to N on the whole cube: each coarse face is given a one-cell halo
+    from its neighbours across the cube's edges (nbr_c, cube.neighbours(n)), so a fine cell near an edge reads the
+    coarse cell over the edge, and both sides of the edge interpolate between the same cells. upsample clamps each
+    face at its edge, so the last f/2 cells of each face stood at its own edge value: smooth_km's fields stepped at
+    every cube edge, the more the wider the smoothing (1.9 times a face's own step at 300 km, 6.8 at 1500 km), and
+    sand trapped by the lowness and the sand sheet stepped with them."""
+    n = N // f
+    X = xc.reshape(6, n, n).astype(np.float64)
+    flat = xc.reshape(-1).astype(np.float64)
+    Hh = np.zeros((6, n + 2, n + 2))
+    Hh[:, 1:-1, 1:-1] = X
+    idx = np.arange(6 * n * n).reshape(6, n, n)
+    for sl, slot in (((slice(None), slice(1, -1), 0), (idx[:, :, 0], 1)),        # i = -1: -s neighbour of i = 0
+                     ((slice(None), slice(1, -1), -1), (idx[:, :, -1], 0)),      # i = n: +s neighbour of i = n-1
+                     ((slice(None), 0, slice(1, -1)), (idx[:, 0, :], 3)),        # j = -1: -t neighbour of j = 0
+                     ((slice(None), -1, slice(1, -1)), (idx[:, -1, :], 2))):     # j = n: +t neighbour of j = n-1
+        cells, k = slot
+        m = nbr_c[cells, k]
+        Hh[sl] = np.where(m >= 0, flat[np.maximum(m, 0)], flat[cells])
+    for j, i, a, b in ((0, 0, (0, 1), (1, 0)), (0, -1, (0, -2), (1, -1)), (-1, 0, (-1, 1), (-2, 0)), (-1, -1, (-1, -2), (-2, -1))):
+        Hh[:, j, i] = 0.5 * (Hh[:, a[0], a[1]] + Hh[:, b[0], b[1]])
+    c = (np.arange(N) + 0.5) / f - 0.5 + 1.0          # in the haloed grid: 0.5 .. n + 0.5
+    i0 = np.floor(c).astype(np.int64)
+    a = c - i0
+    rows = Hh[:, i0, :] * (1 - a)[None, :, None] + Hh[:, i0 + 1, :] * a[None, :, None]
+    out = rows[:, :, i0] * (1 - a)[None, None, :] + rows[:, :, i0 + 1] * a[None, None, :]
     return out.reshape(-1).astype(np.float32)
 
 
@@ -352,4 +454,4 @@ def smooth_km(x, N, cell_km, km, nbr_full):
         import cube
         _NBR_CACHE[n] = cube.neighbours(n)
     xc = smooth(coarse(x, N, f), _NBR_CACHE[n], max(1, int((radius_cells / f) ** 2)))
-    return upsample(xc, N, f)
+    return upsample_cube(xc, N, f, _NBR_CACHE[n])
