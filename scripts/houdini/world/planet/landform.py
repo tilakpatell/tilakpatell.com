@@ -122,6 +122,7 @@ import cube  # noqa: E402
 import noise  # noqa: E402
 import places  # noqa: E402
 from backdrop import GROUND, SWATCH, Chart, bilinear, carry  # noqa: E402
+import trials  # noqa: E402
 
 T0 = time.time()
 HERE = Path(__file__).resolve().parent
@@ -2099,6 +2100,31 @@ def kinked(lev, rc):
     return k * Ur + (1.0 - k) * lev["U"]
 
 
+def with_trials(lev, dirs, recipe, areas, seed):
+    """The level's fields at dirs with the recipe's trials (trials.delta) added to its heights (h, hs, top, cfloor, E,
+    and the column's tilt taken back by as much): after the levels, so their drainage and carving stay the map's own
+    and a trial changes nothing outside its window but what finish's local steps (talus, masks) reach; a trial's
+    surface is then drawn by finish. The trial is told where finish draws rock (the families' rn from areas) and
+    each sample's least run above a floor (offm), so only rock rises and floors may keep their height."""
+    if not recipe["areas"].get("trials") or not trials.touches(dirs.reshape(-1, 3), recipe):
+        return lev
+    shape = np.shape(lev["h"])
+    d = dirs.reshape(-1, 3).astype(np.float64)
+    fam = families(d, areas.astype(np.float64), recipe["areas"], seed, recipe["body"]["radiusKm"] * 1000.0, shape)
+    dz = trials.delta(dirs, recipe, rock=fam["rn"], offm=lev["offm"]).reshape(shape)
+    if not np.any(dz):
+        return lev
+    lev = dict(lev)
+    for k in ("h", "hs", "top", "cfloor", "E"):
+        if k in lev:
+            lev[k] = np.asarray(lev[k]) + dz
+    # the column rides with the ground: the walls' surface min(Winv(U) - tilt, top) and its beds (h + tilt) move by
+    # dz together, so walls and floors rise with the caps and every bed keeps its height above the ground
+    lev["tilt"] = np.asarray(lev["tilt"]) - dz
+    lev["trial_dz"] = dz
+    return lev
+
+
 def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
     redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
@@ -2119,7 +2145,7 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     base = lev["hs"] + detail
     top = lev["top"] + (1 - fam["strip"]) * detail
     tilt = lev["tilt"]
-    tiltg = range_tilt(d, A_, seed, R, (H, W))
+    tiltg = range_tilt(d, A_, seed, R, (H, W)) - lev.get("trial_dz", 0.0)
     ax3 = axes(dirs)
     h_soft, sinfo = soft_heights(dirs, cell, lam_lo, base, w, lev["cfloor"], masks, recipe, seed, "win")
     bite = band_list(d, "billow", rc["bite"], lam_lo, 1e12, seed + 21, R).reshape(H, W).astype(np.float64)
@@ -2167,6 +2193,14 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
             f = ground_edge(bilinear(rg[7], fy[ok], fx[ok]), d.reshape(-1, 3)[ok.ravel()], recipe)[:, None]
             gf[ok] = np.clip((1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok]), 0, 1)
             ground = gf.reshape(ground.shape)
+    ts = trials.ground(d, recipe)
+    if float(ts.max()) > 0:
+        gf = ground.reshape(-1, len(GROUND))
+        a = ts.reshape(-1, 1)
+        one = np.zeros(len(GROUND))
+        one[GROUND.index("sand")] = 1.0
+        gf[:] = np.clip((1 - a) * gf + a * one, 0, 1)
+        ground = gf.reshape(ground.shape)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
     aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
     return dict(height=h.astype(np.float32), ground=ground, bed=bed, area=np.argmax(w, -1).astype(np.uint8), aux=aux,
@@ -2243,6 +2277,7 @@ def window_at(dirs, cell, mp, recipe, seed):
     wd = warp_dirs(dirs, cell, recipe, seed)
     lev, lev_cell = sample_level(wd, name, mp, recipe, seed)
     areas = areas_at(wd, mp, recipe)
+    lev = with_trials(lev, wd, recipe, areas, seed)
     _, masks = sample_map(mp.H, mp.M, dirs)
     res = finish(wd, cell, lev, lev_cell, areas, masks, recipe, seed, map_wind(mp))
     res.update(areas=areas, masks=masks, level=name, level_cell=lev_cell)
