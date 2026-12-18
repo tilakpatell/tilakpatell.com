@@ -40,7 +40,7 @@ export function flagsOf(row) {
   const out = [];
   const metal = (row.metalness ?? 0) * (row.metalnessMapMean ?? 1);
   if ((row.kind === 'paint' || row.kind === 'plaster') && metal > FLAG.metal) out.push('metal-paint');
-  if (row.lit && !row.roughnessMap && !row.roughHook) out.push('flat-rough');
+  if (row.lit && row.kind !== 'emitter' && !row.roughnessMap && !row.roughHook) out.push('flat-rough');
   const black = row.envLevel != null && row.envLevel < 1e-4;
   if (row.lit && row.kind !== 'emitter' && (!row.env || (row.envIntensity ?? 0) < FLAG.env || black)) out.push('no-env');
   if (row.lit && row.kind !== 'emitter' && row.shade != null && row.shade < FLAG.shade) out.push('dark-shade');

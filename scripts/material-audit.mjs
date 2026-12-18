@@ -232,7 +232,7 @@ function walk() {
         roughnessMap: Boolean(m.roughnessMap),
         roughnessMapMean: rmap ? rmap.mean[1] : null,
         roughnessMapSd: rmap ? rmap.sd[1] : null,
-        roughHook: m.userData.hullSurface ? 'hullSurface' : null,
+        roughHook: m.userData.hullSurface?.uHsLayer?.value > 0 ? 'hullSurface' : null,
         normalMap: Boolean(m.normalMap),
         clearcoat: m.clearcoat ?? null,
         env: env ? `${env.isRenderTargetTexture ? 'target' : env.mapping === T.CubeUVReflectionMapping ? 'pmrem' : 'texture'} ${env.image?.width ?? '?'}x${env.image?.height ?? '?'}` : null,

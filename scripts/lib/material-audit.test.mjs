@@ -47,7 +47,7 @@ describe('the flags', () => {
   });
   it('names a shade under 0.02 linear, and asks nothing of a light', () => {
     expect(flagsOf({ ...good, shade: 0.01 })).toEqual(['dark-shade']);
-    expect(flagsOf({ ...good, kind: 'emitter', env: null, shade: 0 })).toEqual([]);
+    expect(flagsOf({ ...good, kind: 'emitter', roughnessMap: false, env: null, shade: 0 })).toEqual([]);
   });
 });
 
