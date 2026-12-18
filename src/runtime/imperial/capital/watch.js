@@ -30,7 +30,7 @@ import { officerOrders, THINK } from './officer';
 import { stepPose } from './space';
 
 // the Destroyer with her own guns (./destroyerGuns.js); any other hull as the rules lay it out
-const shipOf = (hull) => (hull === 'destroyer' ? () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres) }) : undefined);
+const shipOf = (hull) => (hull === 'destroyer' ? () => createShip({ length: HULLS.destroyer.metres, batteries: destroyerBatteries(HULLS.destroyer.metres), flown: true }) : undefined);
 
 export function createWatch({ hull = 'destroyer', holder = flown(hull, shipOf(hull)), deck = TOUR_DECK } = {}) {
   let station = null;

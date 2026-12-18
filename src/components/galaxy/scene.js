@@ -113,6 +113,7 @@ import { heroFile, loadHeroModel } from '../universe/shared/hull';
 import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
+import { autoFireWants } from '../../lib/combat/flight/autoFire';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
 import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
@@ -481,6 +482,7 @@ export async function create(canvas, ctx) {
     climbBtn: 0,
     strafeBtn: 0, // the touch screen's slide rocker: −1 held to slide left, 1 right (there while A and D is Strafe)
     fireBtn: false,
+    autoFire: false, // assisted fire on (N, or the touch Auto button): autoFire.js
     boosting: false,
     boosts: 0,
     odSaid: false, // the crew's said their piece about super speed
@@ -1264,6 +1266,14 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
   };
   // change lines: R (Shift+R back), 1 2 3, or the touch screen's button
+  // assisted fire (autoFire.js): on while a shot now would bend all the way onto a locked foe, the sight's `hot`
+  const autoWants = () => state.autoFire && autoFireWants({ on: true, locked: Boolean(state.lockTarget), friend: Boolean(state.lockTarget) && sideOf(state.lockTarget) === 'friend', inReach: sight.inReach(), hot: state.hot });
+  // N, or the touch Auto button: assisted fire on or off, said in words
+  const toggleAutoFire = () => {
+    state.autoFire = !state.autoFire;
+    emit({ type: 'note', text: state.autoFire ? 'Auto-fire on' : 'Auto-fire off' });
+    ctx.invalidate();
+  };
   const pickWeapon = (i) => {
     const arm = arms();
     if (i === 'next' || i === 'back') arm.cycle(i === 'back' ? -1 : 1);
@@ -2100,7 +2110,7 @@ export async function create(canvas, ctx) {
       }
     }
     input.surge = pickups.mods().boost; // (Overcharge: the boost and the pull-up both, ×1.35, on top of what's fitted, whoever's flying)
-    if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
+    if (state.keys.fire || state.fireBtn || state.pad?.fire || autoWants()) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
     if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
     // battle damage: the ship flies on what its systems have left (universe/struck.js, lib/combat/flight/shipDamage.js)
@@ -2489,6 +2499,7 @@ export async function create(canvas, ctx) {
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
+    frame.autoFire = state.autoFire; // (assisted fire on: the AUTO lamp)
     frame.damage = struck.damage(); // (the four systems' lamps: runtime/hud/flight)
     frame.alt = null; // (the galaxy's space has no floor or ceiling)
     frame.wanted = null; // (nor its law)
@@ -3071,6 +3082,13 @@ export async function create(canvas, ctx) {
       pickWeapon(key === 'r' ? (e.shiftKey ? 'back' : 'next') : Number(key) - 1);
       return;
     }
+    if (key === 'n') {
+      e.preventDefault();
+      if (e.repeat) return;
+      heard();
+      toggleAutoFire();
+      return;
+    }
     // the way home: U flies you into the gate from anywhere in the system, E beside it
     if (key === 'u') {
       e.preventDefault();
@@ -3567,6 +3585,11 @@ export async function create(canvas, ctx) {
     // the crew's power ('primary', G) or the big one ('ultimate', X): whether it went
     power(slot) {
       return power(slot);
+    },
+    // the touch screen's Auto button: assisted fire on or off, as N does
+    autoFire() {
+      heard();
+      toggleAutoFire();
     },
     // the next line (the touch screen's Weapon button)
     weapon() {
