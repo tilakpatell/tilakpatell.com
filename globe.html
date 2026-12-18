@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Tatooine · Planetary atlas</title>
 <style>
-:root{color-scheme:light dark;--background:#f7f1e7;--foreground:#2c241e;--muted-foreground:#645245;--border:#cfc0ac;--primary:#a1572a;--control:#fffaf2;--ring:#916130}
-@media(prefers-color-scheme:dark){:root{--background:#1b1816;--foreground:#f7eee0;--muted-foreground:#c6b5a3;--border:#514438;--primary:#e6a361;--control:#302720;--ring:#e6a361}}
+:root{color-scheme:light dark;--background:#f7f1e7;--foreground:#2c241e;--muted-foreground:#645245;--border:#cfc0ac;--primary:#a1572a;--primary-foreground:#fffaf2;--control:#fffaf2;--ring:#916130}
+@media(prefers-color-scheme:dark){:root{--background:#1b1816;--foreground:#f7eee0;--muted-foreground:#c6b5a3;--border:#514438;--primary:#e6a361;--primary-foreground:#211b16;--control:#302720;--ring:#e6a361}}
 body{margin:0;background:var(--background);color:var(--foreground);padding:clamp(.8rem,5vw,3.4rem) clamp(.75rem,4vw,2.3rem)}
 main{max-width:1050px;margin:auto}
 .btn,.form-select{font:inherit;color:var(--foreground);background:var(--control);border:1px solid var(--border);border-radius:.46rem;padding:.45rem .65rem}
@@ -55,9 +55,9 @@ main{max-width:1050px;margin:auto}
 #tatooine-atlas .ta-pin{position:absolute;z-index:1;width:44px;height:44px;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0;border:0;background:transparent;color:var(--ta-ink);pointer-events:auto;touch-action:manipulation}
 #tatooine-atlas .ta-pin[aria-pressed="true"]{z-index:2}
 #tatooine-atlas .ta-dot{background:var(--ta-paper);border:2px solid var(--ta-ink);box-shadow:0 1px 5px color-mix(in srgb,var(--ta-ink) 55%,transparent);width:12px;height:12px;border-radius:50%;display:grid;place-items:center;font:700 .68rem system-ui}
-#tatooine-atlas .ta-pin[aria-pressed="true"] .ta-dot{background:var(--ta-active);outline:2px solid var(--ta-paper);width:13px;height:13px}
+#tatooine-atlas .ta-pin[aria-pressed="true"] .ta-dot{background:var(--ta-active);color:var(--primary-foreground,var(--ta-paper));outline:2px solid var(--ta-paper);width:13px;height:13px}
 #tatooine-atlas .ta-pin[data-group] .ta-dot{width:23px;height:23px}
-#tatooine-atlas .ta-label{position:absolute;left:calc(50% + 13px);top:50%;transform:translateY(-50%);padding:.26rem .43rem;background:var(--ta-paper);color:var(--ta-ink);border:1px solid var(--ta-line);border-radius:.33rem;max-width:min(155px,42vw);white-space:normal;width:max-content;font-size:.72rem;font-weight:600;pointer-events:none}
+#tatooine-atlas .ta-label{position:absolute;left:calc(50% + 13px);top:50%;transform:translateY(-50%);padding:.26rem .43rem;background:var(--ta-paper);color:var(--ta-ink);border:1px solid var(--ta-line);border-radius:.33rem;max-width:min(155px,var(--ta-label-space,155px));overflow-wrap:anywhere;white-space:normal;width:max-content;font-size:.72rem;font-weight:600;pointer-events:none}
 #tatooine-atlas .ta-pin[data-flip] .ta-label{left:auto;right:calc(50% + 13px)}
 #tatooine-atlas .ta-toolbar{position:absolute;z-index:3;left:.65rem;bottom:.65rem;display:flex;gap:.3rem;align-items:center}
 #tatooine-atlas .ta-hint{position:absolute;right:.7rem;bottom:.65rem;pointer-events:none;color:var(--ta-ink);background:var(--ta-paper);border-radius:.3rem;padding:.27rem .4rem;font-size:.72rem}
@@ -133,10 +133,13 @@ main{max-width:1050px;margin:auto}
     button.setAttribute('aria-label',many ? p.name + ' area, ' + group.n + ' places' : p.name);
     button.setAttribute('aria-pressed',String(isSelected));
     button.toggleAttribute('data-group',many);
-    button.toggleAttribute('data-flip',group.x > width * .64);
+    const flip = group.x > width / 2;
+    const available = (flip ? group.x : width-group.x) - 22;
+    button.toggleAttribute('data-flip',flip);
+    button.style.setProperty('--ta-label-space',available + 'px');
     button.children[0].textContent = many ? String(group.n) : '';
     button.children[1].textContent = p.name;
-    button.children[1].hidden = !isSelected && !many;
+    button.children[1].hidden = !isSelected || available < 95 || group.y < 35 || group.y > height-62;
   }
   function drawPins(front,east,north) {
     const r = radiusFor(width,height), groups = [];
