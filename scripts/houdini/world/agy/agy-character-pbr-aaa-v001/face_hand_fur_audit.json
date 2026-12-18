@@ -1,0 +1,906 @@
+{
+  "normals": {
+    "anakin_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_anakin_01_ns__normal.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "r_range": [
+        0.075,
+        0.945
+      ],
+      "g_range": [
+        0.075,
+        0.945
+      ],
+      "b_range": [
+        0.498,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.005,
+        -0.005,
+        0.985
+      ],
+      "b_mean_u8": 253.1,
+      "curl_corr": 0.0173,
+      "polarity": "AMBIGUOUS"
+    },
+    "anakin_haircap_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_anakin_01_haircap_ns__normal.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "r_range": [
+        0.282,
+        0.671
+      ],
+      "g_range": [
+        0.29,
+        0.71
+      ],
+      "b_range": [
+        0.937,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.005,
+        -0.005,
+        0.991
+      ],
+      "b_mean_u8": 253.8,
+      "curl_corr": -0.8915,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "anakin_hairplanes_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_anakin_01_hairplanes_ns__normal.png",
+      "size": [
+        1024,
+        512
+      ],
+      "r_range": [
+        0.212,
+        0.788
+      ],
+      "g_range": [
+        0.314,
+        0.678
+      ],
+      "b_range": [
+        0.898,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.009,
+        -0.004,
+        0.979
+      ],
+      "b_mean_u8": 252.3,
+      "curl_corr": -0.9483,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "luke_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_luke_01_ns__normal.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.498,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.001,
+        0.0,
+        0.986
+      ],
+      "b_mean_u8": 253.2,
+      "curl_corr": -0.7161,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "obiwan_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_obiwan_01_ns__normal.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "r_range": [
+        0.031,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.498,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.0,
+        -0.004,
+        0.987
+      ],
+      "b_mean_u8": 253.3,
+      "curl_corr": -0.6577,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "han_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\han_i6_21e906e0_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.051,
+        0.925
+      ],
+      "g_range": [
+        0.02,
+        1.0
+      ],
+      "b_range": [
+        0.518,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.001,
+        -0.002,
+        0.984
+      ],
+      "b_mean_u8": 252.9,
+      "curl_corr": -0.6892,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "han_hand_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\han_i4_ca107f99_nrm.png",
+      "size": [
+        512,
+        512
+      ],
+      "r_range": [
+        0.031,
+        0.969
+      ],
+      "g_range": [
+        0.078,
+        1.0
+      ],
+      "b_range": [
+        0.482,
+        1.0
+      ],
+      "mean_xyz": [
+        0.006,
+        0.001,
+        0.984
+      ],
+      "b_mean_u8": 252.9,
+      "curl_corr": -0.7021,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "rodian_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_heads_rodian_naos__normal_1b33a5_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.427,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.033,
+        -0.027,
+        0.963
+      ],
+      "b_mean_u8": 250.3,
+      "curl_corr": -0.8137,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "chewie_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i1_44b968a2_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.106,
+        0.894
+      ],
+      "g_range": [
+        0.051,
+        0.871
+      ],
+      "b_range": [
+        0.745,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.012,
+        -0.012,
+        0.983
+      ],
+      "b_mean_u8": 252.9,
+      "curl_corr": -0.9376,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "chewie_body_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i7_9516bd24_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.459,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.009,
+        -0.007,
+        0.979
+      ],
+      "b_mean_u8": 252.3,
+      "curl_corr": -0.7881,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "chewie_hair_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i4_9fd661b9_nrm.png",
+      "size": [
+        1024,
+        512
+      ],
+      "r_range": [
+        0.024,
+        0.98
+      ],
+      "g_range": [
+        0.043,
+        0.976
+      ],
+      "b_range": [
+        0.592,
+        1.0
+      ],
+      "mean_xyz": [
+        0.024,
+        -0.01,
+        0.964
+      ],
+      "b_mean_u8": 250.4,
+      "curl_corr": -0.6718,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "chewie_squig_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i10_d866521f_nrm.png",
+      "size": [
+        1024,
+        512
+      ],
+      "r_range": [
+        0.11,
+        1.0
+      ],
+      "g_range": [
+        0.125,
+        1.0
+      ],
+      "b_range": [
+        0.463,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.004,
+        -0.01,
+        0.962
+      ],
+      "b_mean_u8": 250.1,
+      "curl_corr": -0.3163,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "twilek_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_headss_twilek_face_naos__normal_ec0a8a_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        0.976
+      ],
+      "g_range": [
+        0.035,
+        0.953
+      ],
+      "b_range": [
+        0.529,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.002,
+        -0.004,
+        0.986
+      ],
+      "b_mean_u8": 253.2,
+      "curl_corr": -0.8647,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "bossk_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\bossk_i8_977ea561_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.451,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.033,
+        -0.032,
+        0.963
+      ],
+      "b_mean_u8": 250.3,
+      "curl_corr": -0.7462,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "town_a_head_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Image_1.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.498,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.001,
+        -0.001,
+        0.986
+      ],
+      "b_mean_u8": 253.2,
+      "curl_corr": -0.7186,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "town_a_hair_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Image_6.png",
+      "size": [
+        1024,
+        512
+      ],
+      "r_range": [
+        1.0,
+        1.0
+      ],
+      "g_range": [
+        0.42,
+        1.0
+      ],
+      "b_range": [
+        0.0,
+        0.0
+      ],
+      "mean_xyz": [
+        1.0,
+        0.796,
+        -1.0
+      ],
+      "b_mean_u8": 0.0,
+      "curl_corr": 0.0,
+      "polarity": "AMBIGUOUS"
+    },
+    "town_a_hands_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Image_21.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.498,
+        0.996
+      ],
+      "mean_xyz": [
+        -0.0,
+        0.002,
+        0.933
+      ],
+      "b_mean_u8": 246.4,
+      "curl_corr": -0.3361,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "landoskiff_helm_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\landoskiff_i1_1520641e_nrm.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "r_range": [
+        0.0,
+        1.0
+      ],
+      "g_range": [
+        0.0,
+        1.0
+      ],
+      "b_range": [
+        0.443,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.008,
+        -0.002,
+        0.954
+      ],
+      "b_mean_u8": 249.2,
+      "curl_corr": -0.7665,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    },
+    "bantha_hair_nrm": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_bantha_01_haircards_n__normal_a41fd0_nrm.png",
+      "size": [
+        1024,
+        512
+      ],
+      "r_range": [
+        0.004,
+        1.0
+      ],
+      "g_range": [
+        0.086,
+        0.922
+      ],
+      "b_range": [
+        0.659,
+        1.0
+      ],
+      "mean_xyz": [
+        -0.0,
+        -0.047,
+        0.919
+      ],
+      "b_mean_u8": 244.7,
+      "curl_corr": -0.9476,
+      "polarity": "DirectX(-Y)_FLIPPED"
+    }
+  },
+  "chewie_cutouts": {
+    "chewie_i3_ddc74181_cut.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i3_ddc74181_cut.png",
+      "shape": [
+        512,
+        1024,
+        4
+      ],
+      "pct_a_0": 49.13,
+      "pct_a_1_63": 10.09,
+      "pct_a_64_127": 8.18,
+      "pct_a_128_220": 10.72,
+      "pct_a_221_255": 21.88,
+      "fg_rgb_mean": [
+        109.2,
+        88.8,
+        67.7
+      ],
+      "bg_rgb_mean": [
+        95.3,
+        77.3,
+        60.5
+      ]
+    },
+    "chewie_i9_ca369ca6_cut.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i9_ca369ca6_cut.png",
+      "shape": [
+        512,
+        1024,
+        4
+      ],
+      "pct_a_0": 46.8,
+      "pct_a_1_63": 10.48,
+      "pct_a_64_127": 5.02,
+      "pct_a_128_220": 10.65,
+      "pct_a_221_255": 27.05,
+      "fg_rgb_mean": [
+        110.5,
+        89.2,
+        67.1
+      ],
+      "bg_rgb_mean": [
+        91.0,
+        74.2,
+        59.1
+      ]
+    },
+    "cast_chewie_i3_ddc74181_cut.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i3_ddc74181_cut.png",
+      "shape": [
+        512,
+        1024,
+        4
+      ],
+      "pct_a_0": 49.13,
+      "pct_a_1_63": 10.09,
+      "pct_a_64_127": 8.18,
+      "pct_a_128_220": 10.72,
+      "pct_a_221_255": 21.88,
+      "fg_rgb_mean": [
+        109.2,
+        88.8,
+        67.7
+      ],
+      "bg_rgb_mean": [
+        103.5,
+        84.8,
+        66.0
+      ]
+    },
+    "cast_chewie_i9_ca369ca6_cut.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i9_ca369ca6_cut.png",
+      "shape": [
+        512,
+        1024,
+        4
+      ],
+      "pct_a_0": 46.8,
+      "pct_a_1_63": 10.48,
+      "pct_a_64_127": 5.02,
+      "pct_a_128_220": 10.65,
+      "pct_a_221_255": 27.05,
+      "fg_rgb_mean": [
+        110.5,
+        89.2,
+        67.1
+      ],
+      "bg_rgb_mean": [
+        99.4,
+        80.5,
+        62.5
+      ]
+    },
+    "t_bantha_01_haircards_c_32a1ac_cut.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_bantha_01_haircards_c_32a1ac_cut.png",
+      "shape": [
+        512,
+        1024,
+        4
+      ],
+      "pct_a_0": 60.63,
+      "pct_a_1_63": 11.78,
+      "pct_a_64_127": 6.79,
+      "pct_a_128_220": 13.14,
+      "pct_a_221_255": 7.64,
+      "fg_rgb_mean": [
+        84.9,
+        69.4,
+        56.0
+      ],
+      "bg_rgb_mean": [
+        19.5,
+        15.8,
+        12.9
+      ]
+    }
+  },
+  "chewie_undercoat": {
+    "chewie_i0_215fa852_bc.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i0_215fa852_bc.png",
+      "mode": "RGB",
+      "size": [
+        512,
+        512
+      ],
+      "mean_rgb": [
+        73.2,
+        59.6,
+        49.4
+      ]
+    },
+    "chewie_i6_1f9b22d1_bc.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i6_1f9b22d1_bc.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        63.6,
+        55.6,
+        48.9
+      ]
+    },
+    "chewie_i12_ddfb099d_bc.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i12_ddfb099d_bc.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        79.6,
+        60.1,
+        53.3
+      ]
+    }
+  },
+  "anakin_textures": {
+    "mat_head_10_albedo.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_head_10_albedo.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        151.3,
+        112.2,
+        88.1
+      ]
+    },
+    "t_heads_anakin_01_haircap_ns__orm_2261d679.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_anakin_01_haircap_ns__orm_2261d679.png",
+      "mode": "RGB",
+      "size": [
+        2048,
+        2048
+      ],
+      "mean_rgb": [
+        255.0,
+        218.1,
+        0.0
+      ]
+    },
+    "t_heads_anakin_01_hairplanes_ns__orm_3d02f766.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\t_heads_anakin_01_hairplanes_ns__orm_3d02f766.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        512
+      ],
+      "mean_rgb": [
+        255.0,
+        181.2,
+        0.0
+      ]
+    }
+  },
+  "townsfolk_textures": {
+    "mat_head_8_albedo.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_head_8_albedo.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        157.2,
+        118.4,
+        104.1
+      ]
+    },
+    "mat_head_6_albedo.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_head_6_albedo.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        167.4,
+        124.0,
+        101.9
+      ]
+    },
+    "mat_head_7_albedo.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_head_7_albedo.png",
+      "mode": "RGB",
+      "size": [
+        1024,
+        1024
+      ],
+      "mean_rgb": [
+        137.0,
+        106.1,
+        87.0
+      ]
+    },
+    "Image_1.png": {
+      "exists": true,
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Image_1.png",
+      "mode": "RGB",
+      "size": [
+        2048,
+        2048
+      ],
+      "mean_rgb": [
+        127.4,
+        127.3,
+        253.2
+      ]
+    }
+  },
+  "lando_r2_status": {
+    "local_raw_cast_matches": [
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\clips-lando.glb",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\landoskiff.glb",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\glb\\clips-lando.glb",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\glb\\landoskiff.glb",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img0.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img1.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img10.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img2.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img3.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img4.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img6.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img7.png",
+      "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\raw_cast\\decoded\\tex\\landoskiff_img9.png"
+    ],
+    "note": "Checking R2 / bucket scripts next"
+  },
+  "lando_head_staged": {
+    "t_hair_lando_02_c.png": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_hair_lando_02_c.png",
+      "mode": "RGBA",
+      "size": [
+        2048,
+        1024
+      ],
+      "mean_rgb": [
+        26.4,
+        24.0,
+        23.2
+      ]
+    },
+    "t_heads_lando_01_c.png": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_c.png",
+      "mode": "RGBA",
+      "size": [
+        2048,
+        2048
+      ],
+      "mean_rgb": [
+        80.6,
+        57.3,
+        48.3
+      ]
+    },
+    "t_heads_lando_01_ns__normal.png": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_ns__normal.png",
+      "mode": "RGB",
+      "size": [
+        2048,
+        2048
+      ],
+      "mean_rgb": [
+        127.7,
+        127.7,
+        251.8
+      ],
+      "curl_corr": -0.6536,
+      "polarity": "OpenGL(+Y)"
+    },
+    "t_heads_lando_01_ns__orm_b26ef458.png": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_ns__orm_b26ef458.png",
+      "mode": "RGB",
+      "size": [
+        2048,
+        2048
+      ],
+      "mean_rgb": [
+        239.9,
+        203.1,
+        0.0
+      ]
+    }
+  },
+  "anakin_normal_forensics": {
+    "std_curl_corr": 0.0173,
+    "swap_corr": 0.0173,
+    "r_std": 0.0941,
+    "g_std": 0.0941,
+    "note": "OpenGL calibrates to NEGATIVE curl_corr (-0.9993 on OUR_OPENGL_pores, -0.7161 on Luke). Anakin has near-zero/slightly positive curl (+0.0173, +0.043 in ears) indicating corrupted/mixed encoding or DirectX-ish ear regions; also test flip-G and note primary Anakin face issue is FACIAL_* pose + eye distortion."
+  },
+  "townsfolk_broken_normal": {
+    "file": "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Image_6.png",
+    "rgb_mean": [
+      255.0,
+      229.0,
+      0.0
+    ],
+    "impact": "Bound to HairPlanes_M normal on Townsfolk A & C! Blue=0 yellow map causes inverted/black hair card shading projecting dark streaks across foreheads/faces.",
+    "fix": "Unbind Image_6.png from HairPlanes_M normal in character PBR override and replace with hair strand normal / flat tangent normal."
+  },
+  "chewie_fur_root_causes": [
+    "chewie_i3_ddc74181_cut.png has 18.27% soft wispy alpha (1..127), chewie_i9_ca369ca6_cut.png has 15.50% soft alpha; hard opacityThreshold=0.38 clipped wispy tips into sparse spikes.",
+    "Cycles transparent_max_bounces=16 terminated overlapping layered Wookiee fur cards to muddy/black patches -> raise to 64.",
+    "chewie_i6_1f9b22d1_bc.png (body) & chewie_i0_215fa852_bc.png (head) need dense furry micro-normal + roughness 0.88 + high fur sheen (0.65) + backlit warm translucency so zero plastic skin shows between cards.",
+    "Note: chewie_i3/i9 decoded masters available in raw_cast/decoded/tex/chewie_img*.png."
+  ],
+  "calibration": {
+    "OUR_OPENGL_pores_curl": -0.9993,
+    "OUR_OPENGL_linen_curl": -0.9825,
+    "interpretation": "NEGATIVE curl_corr = OpenGL (+Y up); POSITIVE curl_corr = DirectX (-Y flipped). Luke(-0.716), Obi-Wan(-0.658), Han(-0.689), Rodian(-0.814), Chewie(-0.938), Twilek(-0.865), Bossk(-0.746), TownsfolkA(-0.719) are ALL valid OpenGL (+Y)!"
+  }
+}

@@ -1,0 +1,340 @@
+{
+  "assets": {
+    "alien_aqualish_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 84,
+      "assets": 39,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_bith_band_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 84,
+      "assets": 46,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_duros_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 75,
+      "assets": 33,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_nikto_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 90,
+      "assets": 41,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_quarren_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 69,
+      "assets": 32,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_rodian_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 82,
+      "assets": 38,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_sullustan_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 74,
+      "assets": 36,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_twilek_pbr_aaa": {
+      "mats": 6,
+      "mtlx": 6,
+      "shaders": 94,
+      "assets": 39,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_weequay_pbr_aaa": {
+      "mats": 8,
+      "mtlx": 8,
+      "shaders": 127,
+      "assets": 55,
+      "errors": 0,
+      "warnings": 0
+    },
+    "alien_zabrak_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 75,
+      "assets": 34,
+      "errors": 0,
+      "warnings": 0
+    },
+    "anakin_nedo_pbr_aaa": {
+      "mats": 12,
+      "mtlx": 12,
+      "shaders": 215,
+      "assets": 83,
+      "errors": 0,
+      "warnings": 0
+    },
+    "bantha_bf2017_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 79,
+      "assets": 32,
+      "errors": 0,
+      "warnings": 0
+    },
+    "bf_gamorrean_guard_pbr_aaa": {
+      "mats": 4,
+      "mtlx": 4,
+      "shaders": 55,
+      "assets": 22,
+      "errors": 0,
+      "warnings": 0
+    },
+    "bobafett_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 75,
+      "assets": 36,
+      "errors": 0,
+      "warnings": 0
+    },
+    "bossk_pbr_aaa": {
+      "mats": 5,
+      "mtlx": 5,
+      "shaders": 83,
+      "assets": 37,
+      "errors": 0,
+      "warnings": 0
+    },
+    "c3po_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 36,
+      "assets": 10,
+      "errors": 0,
+      "warnings": 0
+    },
+    "chewie_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 100,
+      "assets": 46,
+      "errors": 0,
+      "warnings": 0
+    },
+    "dewback_bf2017_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 45,
+      "assets": 18,
+      "errors": 0,
+      "warnings": 0
+    },
+    "eopie_bf2017_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 45,
+      "assets": 18,
+      "errors": 0,
+      "warnings": 0
+    },
+    "gonk_bf2017_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 22,
+      "assets": 8,
+      "errors": 0,
+      "warnings": 0
+    },
+    "han_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 109,
+      "assets": 48,
+      "errors": 0,
+      "warnings": 0
+    },
+    "ig11_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 18,
+      "assets": 5,
+      "errors": 0,
+      "warnings": 0
+    },
+    "ithorian_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 21,
+      "assets": 10,
+      "errors": 0,
+      "warnings": 0
+    },
+    "jabba_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 18,
+      "assets": 5,
+      "errors": 0,
+      "warnings": 0
+    },
+    "jawa_nedo_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 47,
+      "assets": 19,
+      "errors": 0,
+      "warnings": 0
+    },
+    "landoskiff_pbr_aaa": {
+      "mats": 6,
+      "mtlx": 6,
+      "shaders": 117,
+      "assets": 56,
+      "errors": 0,
+      "warnings": 0
+    },
+    "leiaboushh_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 49,
+      "assets": 23,
+      "errors": 0,
+      "warnings": 0
+    },
+    "luke_farmboy_nedo_pbr_aaa": {
+      "mats": 8,
+      "mtlx": 8,
+      "shaders": 125,
+      "assets": 51,
+      "errors": 0,
+      "warnings": 0
+    },
+    "obiwan_nedo_pbr_aaa": {
+      "mats": 13,
+      "mtlx": 13,
+      "shaders": 225,
+      "assets": 89,
+      "errors": 0,
+      "warnings": 0
+    },
+    "person_farmer_pbr_aaa": {
+      "mats": 9,
+      "mtlx": 9,
+      "shaders": 153,
+      "assets": 58,
+      "errors": 0,
+      "warnings": 0
+    },
+    "person_townsfolk_a_nedo_pbr_aaa": {
+      "mats": 10,
+      "mtlx": 10,
+      "shaders": 165,
+      "assets": 61,
+      "errors": 0,
+      "warnings": 0
+    },
+    "person_townsfolk_b_nedo_pbr_aaa": {
+      "mats": 10,
+      "mtlx": 10,
+      "shaders": 155,
+      "assets": 57,
+      "errors": 0,
+      "warnings": 0
+    },
+    "person_townsfolk_c_nedo_pbr_aaa": {
+      "mats": 10,
+      "mtlx": 10,
+      "shaders": 171,
+      "assets": 63,
+      "errors": 0,
+      "warnings": 0
+    },
+    "probe_viper_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 22,
+      "assets": 8,
+      "errors": 0,
+      "warnings": 0
+    },
+    "protocoldroid_bf2017_pbr_aaa": {
+      "mats": 3,
+      "mtlx": 3,
+      "shaders": 66,
+      "assets": 24,
+      "errors": 0,
+      "warnings": 0
+    },
+    "r2d2_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 48,
+      "assets": 20,
+      "errors": 0,
+      "warnings": 0
+    },
+    "r5d4_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 22,
+      "assets": 8,
+      "errors": 0,
+      "warnings": 0
+    },
+    "ronto_bf2017_pbr_aaa": {
+      "mats": 2,
+      "mtlx": 2,
+      "shaders": 45,
+      "assets": 18,
+      "errors": 0,
+      "warnings": 0
+    },
+    "sandtrooper_squadleader_rigged_pbr_aaa": {
+      "mats": 7,
+      "mtlx": 7,
+      "shaders": 102,
+      "assets": 32,
+      "errors": 0,
+      "warnings": 0
+    },
+    "treadwell_pbr_aaa": {
+      "mats": 1,
+      "mtlx": 1,
+      "shaders": 23,
+      "assets": 10,
+      "errors": 0,
+      "warnings": 0
+    }
+  },
+  "total_mats": 190,
+  "total_mtlx_mats": 190,
+  "total_shaders": 3310,
+  "total_asset_refs": 1368,
+  "master": {
+    "mats": 190,
+    "shaders": 3310,
+    "assets": 1368,
+    "errors": 0,
+    "warnings": 0
+  },
+  "materialx_139_missing": [],
+  "error_count": 0,
+  "warning_count": 0,
+  "errors_sample": [],
+  "warnings_sample": []
+}

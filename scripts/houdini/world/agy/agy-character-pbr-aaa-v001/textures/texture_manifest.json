@@ -1,0 +1,85 @@
+{
+  "micro_detail_maps": {
+    "skin_micro_pores_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\skin_micro_pores_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\skin_micro_pores_4k_rough.png"
+    },
+    "cloth_linen_weave_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_linen_weave_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_linen_weave_4k_rough.png"
+    },
+    "cloth_rough_wool_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_rough_wool_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_rough_wool_4k_rough.png"
+    },
+    "cloth_jawa_burlap_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_jawa_burlap_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cloth_jawa_burlap_4k_rough.png"
+    },
+    "leather_worn_grain_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\leather_worn_grain_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\leather_worn_grain_4k_rough.png"
+    },
+    "armor_micro_scratches_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\armor_micro_scratches_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\armor_micro_scratches_4k_rough.png"
+    },
+    "reptile_scales_2k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\reptile_scales_2k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\reptile_scales_2k_rough.png"
+    },
+    "chewie_fur_undercoat_4k": {
+      "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\chewie_fur_undercoat_4k_normal.png",
+      "roughness": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\chewie_fur_undercoat_4k_rough.png"
+    }
+  },
+  "dilated_cutouts": {
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_bantha_01_sheets_c_ae6b36_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_bantha_01_sheets_c_ae6b36_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_bantha_01_haircards_c_32a1ac_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_bantha_01_haircards_c_32a1ac_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i3_ddc74181_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i3_ddc74181_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\chewie_i9_ca369ca6_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i9_ca369ca6_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\han_i9_1d15de7c_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_han_i9_1d15de7c_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\han_i11_053eaef6_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_han_i11_053eaef6_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_hair_aqualish_02_ca_b590b1_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_hair_aqualish_02_ca_b590b1_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_hair_braids_01_black_cm_8e67c4_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_hair_braids_01_black_cm_8e67c4_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\textures\\t_hair_braids_01_lightbrown_cm_ae21db_cut.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_hair_braids_01_lightbrown_cm_ae21db_cut.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\M_HairCards_8_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_M_HairCards_8_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\hair_cap_0_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_hair_cap_0_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\HairPlanes_M_1_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_HairPlanes_M_1_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\HairPlanes_M_4_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_HairPlanes_M_4_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\Hair_Generic_Male_hair_01_m_2_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_Hair_Generic_Male_hair_01_m_2_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_eyelashes_game_4_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_mat_eyelashes_game_4_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_eyelashes_game_5_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_mat_eyelashes_game_5_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\mat_eyelashes_game_6_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_mat_eyelashes_game_6_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\textures\\Lower_Body_Haircard_M_1_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\rig_Lower_Body_Haircard_M_1_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-town-npcs-aaa-v001\\rigged_usds\\textures\\HairPlanes_M_3_cutout.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\rig_HairPlanes_M_3_cutout.png",
+    "C:\\Users\\tilak\\tatooine-master\\work\\agy-nedo-cloth-v001\\cloth_usds\\textures\\M_BeardCards_1_albedo.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\nedo_M_BeardCards_1_cutout.png"
+  },
+  "jawa_emissive": {
+    "rgb": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\jawa_emissive_amber.png",
+    "mask": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\jawa_emissive_mask.png"
+  },
+  "eye_textures": {
+    "eye_blue_grey": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\eyes\\eye_blue_grey.png",
+    "eye_amber_hazel": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\eyes\\eye_amber_hazel.png",
+    "eye_dark_brown": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\eyes\\eye_dark_brown.png",
+    "eye_twilek_teal_gold": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\eyes\\eye_twilek_teal_gold.png"
+  },
+  "hair_strands_clean_normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\hair_strands_clean_normal.png",
+  "chewie_soft_fur": {
+    "i3": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i3_ddc74181_softfur.png",
+    "i9": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_chewie_i9_ca369ca6_softfur.png",
+    "undercoat": {
+      "chewie_head_undercoat_enhanced.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\chewie_head_undercoat_enhanced.png",
+      "chewie_body_undercoat_enhanced.png": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\chewie_body_undercoat_enhanced.png"
+    }
+  },
+  "bantha_soft_fur": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\cast_t_bantha_01_haircards_softfur.png",
+  "lando_head": {
+    "albedo": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_c.png",
+    "normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_ns__normal.png",
+    "orm": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_heads_lando_01_ns__orm_b26ef458.png",
+    "hair_cutout": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\cutouts\\lando_t_hair_lando_02_cutout.png",
+    "hair_normal": "C:\\Users\\tilak\\tatooine-master\\work\\agy-character-pbr-aaa-v001\\textures\\lando_head\\t_hair_kylo_02_ns__normal.png"
+  }
+}

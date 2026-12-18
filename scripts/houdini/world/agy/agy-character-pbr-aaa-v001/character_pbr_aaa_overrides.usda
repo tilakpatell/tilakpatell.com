@@ -1,0 +1,250 @@
+#usda 1.0
+(
+    defaultPrim = "Characters_AAA"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "Characters_AAA"
+{
+    def Xform "obiwan_nedo" (
+        prepend references = @assets/obiwan_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "anakin_nedo" (
+        prepend references = @assets/anakin_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "luke_farmboy_nedo" (
+        prepend references = @assets/luke_farmboy_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "person_townsfolk_a_nedo" (
+        prepend references = @assets/person_townsfolk_a_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "person_townsfolk_b_nedo" (
+        prepend references = @assets/person_townsfolk_b_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "person_townsfolk_c_nedo" (
+        prepend references = @assets/person_townsfolk_c_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "jawa_nedo" (
+        prepend references = @assets/jawa_nedo_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "han" (
+        prepend references = @assets/han_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "chewie" (
+        prepend references = @assets/chewie_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "bobafett" (
+        prepend references = @assets/bobafett_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "bossk" (
+        prepend references = @assets/bossk_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "leiaboushh" (
+        prepend references = @assets/leiaboushh_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "landoskiff" (
+        prepend references = @assets/landoskiff_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_bith_band" (
+        prepend references = @assets/alien_bith_band_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_rodian" (
+        prepend references = @assets/alien_rodian_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_aqualish" (
+        prepend references = @assets/alien_aqualish_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_twilek" (
+        prepend references = @assets/alien_twilek_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_sullustan" (
+        prepend references = @assets/alien_sullustan_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_quarren" (
+        prepend references = @assets/alien_quarren_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_duros" (
+        prepend references = @assets/alien_duros_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_weequay" (
+        prepend references = @assets/alien_weequay_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_nikto" (
+        prepend references = @assets/alien_nikto_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "alien_zabrak" (
+        prepend references = @assets/alien_zabrak_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "bantha_bf2017" (
+        prepend references = @assets/bantha_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "dewback_bf2017" (
+        prepend references = @assets/dewback_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "eopie_bf2017" (
+        prepend references = @assets/eopie_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "ronto_bf2017" (
+        prepend references = @assets/ronto_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "treadwell" (
+        prepend references = @assets/treadwell_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "sandtrooper_squadleader_rigged" (
+        prepend references = @assets/sandtrooper_squadleader_rigged_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "r5d4" (
+        prepend references = @assets/r5d4_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "protocoldroid_bf2017" (
+        prepend references = @assets/protocoldroid_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "gonk_bf2017" (
+        prepend references = @assets/gonk_bf2017_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "probe_viper" (
+        prepend references = @assets/probe_viper_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "r2d2" (
+        prepend references = @assets/r2d2_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "c3po" (
+        prepend references = @assets/c3po_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "ig11" (
+        prepend references = @assets/ig11_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "ithorian" (
+        prepend references = @assets/ithorian_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "bf_gamorrean_guard" (
+        prepend references = @assets/bf_gamorrean_guard_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "person_farmer" (
+        prepend references = @assets/person_farmer_pbr_aaa.usda@
+    )
+    {
+    }
+
+    def Xform "jabba" (
+        prepend references = @assets/jabba_pbr_aaa.usda@
+    )
+    {
+    }
+}
+
