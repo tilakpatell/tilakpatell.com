@@ -442,6 +442,20 @@ def region_ground(recipe):
     return out
 
 
+def ground_edge(f, d, recipe):
+    """The region's ground fade f (0..1) at directions d made an edge (recipe areas.fromRegion.groundEdge): f plus
+    share x fbm / fbmP95 (clipped to [-1, 1]) through smoothstep(0.5 - width, 0.5 + width). Mixed by f itself the
+    region's dark varnished plateau ran out over the erg as a brown stain 10 to 30 km wide; a hamada meets sand at
+    an edge, ragged at every scale, its pavement either showing or buried. f = 1 stays 1 and f = 0 stays 0 while
+    share < 0.5 - width. A function of position only."""
+    E = recipe["areas"].get("fromRegion", {}).get("groundEdge")
+    if not E or not len(f):
+        return f
+    R = recipe["body"]["radiusKm"] * 1000.0
+    n = noise.fbm(np.ascontiguousarray(d, np.float64), R / E["wavelengthM"], E["octaves"], recipe["map"]["seed"] + 977)
+    return ss(0.5 - E["width"], 0.5 + E["width"], f + E["share"] * np.clip(n / E["fbmP95"], -1.0, 1.0))
+
+
 def region_read(ctx, dirs, recipe):
     """Fractional (fy, fx) on a region grid of dirs and the mask of those on it."""
     c, e, n, gx0, gn0, G = ctx[:6]
@@ -2063,7 +2077,7 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
         fy, fx, ok = region_read(rg, d, recipe)
         if ok.any():
             gf = ground.reshape(-1, len(GROUND))
-            f = bilinear(rg[7], fy[ok], fx[ok])[:, None]
+            f = ground_edge(bilinear(rg[7], fy[ok], fx[ok]), d.reshape(-1, 3)[ok.ravel()], recipe)[:, None]
             gf[ok] = np.clip((1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok]), 0, 1)
             ground = gf.reshape(ground.shape)
     bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
