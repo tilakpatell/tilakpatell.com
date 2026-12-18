@@ -92,8 +92,32 @@ def pick_land(master, want):
     return best[1] if best else 'mouth-v2'
 
 
-def place_wall(recipe, heights_land, land_dir):
-    """Eye 20 m out from a lit cliff face near the old wall camera, square to the face."""
+def in_shadow(heights_land, e, n, h, sun_en, sun_up, reach=800.0, step=4.0):
+    """Whether the land stands above the ray from (e, n, h) toward the sun within `reach` metres."""
+    for t in np.arange(step, reach, step):
+        try:
+            g = heights_land(e + sun_en[0] * t, n + sun_en[1] * t)
+        except ValueError:
+            return False                                  # off the land: open sky
+        if g > h + 0.5 + t * sun_up:
+            return True
+    return False
+
+
+def wall_pieces(m, place):
+    """(east, north) of every scanned piece in the walls laid on this land (walls/<place>'s layout.json), or None."""
+    ptr = os.path.join(m, 'walls', place, 'walls.usd')
+    if not os.path.exists(ptr):
+        return None
+    lay = os.path.join(os.path.dirname(resolve(m, ptr)[0]), 'layout.json')
+    if not os.path.exists(lay):
+        return None
+    return np.array([(p['east'], p['north']) for p in json.load(open(lay))['pieces']], float)
+
+
+def place_wall(recipe, heights_land, land_dir, pieces=None):
+    """Eye 20 m out from a lit cliff face near the old wall camera, square to the face; with `pieces`
+    (the walls' layout, an array of east, north), a face a scanned piece stands on, the eye clear of them."""
     ws = recipe['fullShots']['wallSearch']
     hj = json.load(open(os.path.join(land_dir, 'heights.json')))['tiles'][0]
     H = np.load(os.path.join(land_dir, hj['file']), mmap_mode='r')
@@ -109,6 +133,8 @@ def place_wall(recipe, heights_land, land_dir):
     slope = np.degrees(np.arctan(np.hypot(dzde, dzdn)))
     sun = math.radians(recipe['lights']['morning']['suns'][0]['azimuth'])
     sun_en = np.array([math.sin(sun), math.cos(sun)])
+    dist = ws['distanceM'] if pieces is None else ws.get('distanceWithPiecesM', 40.0)
+    sun_up = math.tan(math.radians(recipe['lights']['morning']['suns'][0].get('elevation', 30.0)))
     best = None
     ii, jj = np.nonzero(slope[::4, ::4] > ws['minFaceDeg'])
     for i, j in zip(ii * 4, jj * 4):
@@ -118,7 +144,7 @@ def place_wall(recipe, heights_land, land_dir):
             continue                                      # a face the morning sun does not light
         e = hj['x0'] + (j0 + j) * cell
         n = hj['z0'] + k * cell - (i0 + i) * cell
-        ee, en = e + nrm[0] * ws['distanceM'], n + nrm[1] * ws['distanceM']
+        ee, en = e + nrm[0] * dist, n + nrm[1] * dist
         try:
             ge0 = heights_land(ee, en)
             gs = [heights_land(ee + nrm[0] * d, en + nrm[1] * d) for d in (-2, 2)]
@@ -129,9 +155,23 @@ def place_wall(recipe, heights_land, land_dir):
         if math.degrees(math.atan(abs(gs[0] - gs[1]) / 4)) > ws['maxGroundDeg']:
             continue
         eye_y = ge0 + 1.7
-        clear = all(heights_land(ee - nrm[0] * t * ws['distanceM'], en - nrm[1] * t * ws['distanceM'])
+        clear = all(heights_land(ee - nrm[0] * t * dist, en - nrm[1] * t * dist)
                     < eye_y + (cliff - eye_y) * t - 0.3 for t in np.linspace(0.05, 0.85, 12))
         if not clear:
+            continue
+        # in the sun, not only facing it: the morning sun stands 18 degrees up and the far rim can shade the
+        # face (v003's wall frame looked into shade, 84% one colour, 18 Dec)
+        if in_shadow(heights_land, e, n, cliff, sun_en, sun_up):
+            continue
+        # the scanned wall pieces stand off the land's face: the eye must be clear of them, and a piece must be
+        # what it looks at (v003's eye stood 15 m from two 30 m cliff scans and saw their backs in shade)
+        if pieces is not None and len(pieces):
+            dp = np.hypot(pieces[:, 0] - ee, pieces[:, 1] - en)
+            if dp.min() < ws.get('clearM', 25.0):
+                continue
+            if np.hypot(pieces[:, 0] - e, pieces[:, 1] - n).min() > ws.get('pieceAtFaceM', 12.0):
+                continue
+        if face_top - ge0 < ws.get('minFaceM', 15.0):
             continue
         score = (face_top - ge0) - 0.05 * math.hypot(e - ce, n - cn)
         if best is None or score > best[0]:
@@ -140,8 +180,8 @@ def place_wall(recipe, heights_land, land_dir):
         return None
     _, ee, en, e, n, _, height = best
     look_up = min(height * 0.45, 25.0)
-    return {'what': f'20 m from a lit cliff face, square to it, on the land in use (full.py; face {height:.0f} m high)',
-            'eye': [round(ee, 2), round(en, 2), 1.7], 'look': [round(e, 2), round(n, 2), round(look_up, 2)], 'focal': ws['focal']}
+    return {'what': f'{dist:.0f} m from a lit cliff face, square to it, on the land in use (full.py; face {height:.0f} m high)',
+            'eye': [round(float(ee), 2), round(float(en), 2), 1.7], 'look': [round(float(e), 2), round(float(n), 2), round(float(look_up), 2)], 'focal': ws['focal']}
 
 
 def figure_shots(recipe, shot='walk'):
@@ -222,7 +262,7 @@ def main(argv=None):
 
     # cameras
     shots = dict(recipe['shots'])
-    wall = place_wall(recipe, hs_land, land_dir)
+    wall = place_wall(recipe, hs_land, land_dir, wall_pieces(m, place))
     if wall:
         shots['wall'] = wall
         say(f'wall camera placed again: eye {wall["eye"]}, look {wall["look"]}')
