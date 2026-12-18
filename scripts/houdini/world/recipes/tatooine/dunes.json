@@ -1,0 +1,401 @@
+{
+  "what": "Tatooine's dune fields: Werner's slab model once per kind on a periodic torus (scripts/houdini/world/planet/dunes.py), and how dunes_at() reads them back anywhere on the chart",
+  "by": "tat-planet",
+  "sources": [
+    "Werner, B. T. (1995) Eolian dunes: computer simulations and attractor interpretation, Geology 23, 1107-1110: shadow 15 degrees, ps 0.6, pns 0.4, hop 5 cells",
+    "Momiji, H. et al. (2000) Simulation of the effect of wind speedup in the formation of transverse dune fields, ESPL 25, 905-918: the slab model's stoss is too steep without speed-up",
+    "Fryberger, S. G. and Dean, G. (1979) Dune forms and wind regime, USGS Prof. Paper 1052: RDP/DP over 0.8 crescentic, 0.3 to 0.8 linear, under 0.3 star",
+    "Rubin, D. M. and Hunter, R. E. (1987) Bedform alignment in directionally varying flows, Science 237: two winds over 90 degrees apart build crests along the resultant",
+    "Mikkelsen, M. S. (2022) Practical real-time hex-tiling, JCGT 11(2)",
+    "Lancaster, N. (1995) Geomorphology of Desert Dunes: lee faces 30 to 34 degrees, stoss 5 to 15, ripples 5 to 20 cm long"
+  ],
+  "model": {
+    "reposeDeg": 33,
+    "shadowDeg": 15,
+    "limitDeg": 34,
+    "why": "Werner's shadow; repose at the middle of the slip faces measured in the Namib and the Algodones (32 to 34)"
+  },
+  "kinds": {
+    "barchan_small": {
+      "N": 1024,
+      "cellM": 2.0,
+      "winds": [
+        [
+          90,
+          1.0
+        ]
+      ],
+      "spreadDeg": 12,
+      "supplySlabs": 2.0,
+      "steps": 1500,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.5,
+      "seed": 11,
+      "smoothCells": 0.7,
+      "stossDeg": 10,
+      "heightGain": 1.0,
+      "heightStepM": 0.001,
+      "bandM": 0.15,
+      "hexM": 1000,
+      "jitterDeg": 5,
+      "salt": 101,
+      "expect": {
+        "spacingM": [
+          100,
+          450
+        ],
+        "leeP99Deg": [
+          30,
+          34
+        ],
+        "stossP50Deg": [
+          5,
+          15
+        ],
+        "bareShare": [
+          0.5,
+          0.95
+        ]
+      },
+      "why": "one wind, little sand: crescents with horns downwind on a bare floor (Werner's barchans)",
+      "floorM": 0.6,
+      "flankCells": 2.0,
+      "stossHalfAngleDeg": 85,
+      "stossLateral": 2.0
+    },
+    "transverse_small": {
+      "N": 1024,
+      "cellM": 2.0,
+      "winds": [
+        [
+          90,
+          1.0
+        ]
+      ],
+      "spreadDeg": 15,
+      "supplySlabs": 25.0,
+      "steps": 1000,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.5,
+      "seed": 12,
+      "smoothCells": 0.7,
+      "stossDeg": 10,
+      "heightGain": 1.0,
+      "heightStepM": 0.001,
+      "bandM": 0.15,
+      "hexM": 520,
+      "jitterDeg": 5,
+      "salt": 102,
+      "expect": {
+        "spacingM": [
+          80,
+          400
+        ],
+        "leeP99Deg": [
+          30,
+          34
+        ],
+        "stossP50Deg": [
+          5,
+          15
+        ],
+        "bareShare": [
+          0.0,
+          0.3
+        ],
+        "crestToWindDeg": [
+          60,
+          90
+        ]
+      },
+      "why": "one wind, plenty of sand: sinuous ridges across the wind",
+      "floorM": 0.2,
+      "flankCells": 2.0,
+      "reposeDeg": 32.5,
+      "stossHalfAngleDeg": 75
+    },
+    "linear_small": {
+      "N": 1024,
+      "cellM": 2.0,
+      "winds": [
+        [
+          20,
+          0.5
+        ],
+        [
+          160,
+          0.5
+        ]
+      ],
+      "spreadDeg": 6,
+      "supplySlabs": 8.0,
+      "steps": 1500,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.25,
+      "seed": 13,
+      "smoothCells": 0.7,
+      "stossDeg": null,
+      "heightGain": 1.0,
+      "heightStepM": 0.001,
+      "bandM": 0.15,
+      "hexM": 700,
+      "jitterDeg": 4,
+      "salt": 103,
+      "expect": {
+        "spacingM": [
+          80,
+          600
+        ],
+        "slopeP99Deg": [
+          30,
+          35
+        ],
+        "crestToWindDeg": [
+          0,
+          30
+        ]
+      },
+      "why": "two winds 140 degrees apart by season: ridges along their resultant (Rubin and Hunter), slip faces flipping side to side",
+      "floorM": 0.2,
+      "flankCells": 2.0
+    },
+    "star_small": {
+      "N": 1024,
+      "cellM": 2.5,
+      "winds": [
+        [
+          90,
+          0.34
+        ],
+        [
+          210,
+          0.33
+        ],
+        [
+          330,
+          0.33
+        ]
+      ],
+      "spreadDeg": 10,
+      "supplySlabs": 5.0,
+      "steps": 1500,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.3,
+      "seed": 14,
+      "smoothCells": 0.7,
+      "stossDeg": null,
+      "heightGain": 1.0,
+      "heightStepM": 0.001,
+      "bandM": 0.15,
+      "hexM": 800,
+      "jitterDeg": 0,
+      "salt": 104,
+      "expect": {
+        "spacingM": [
+          100,
+          700
+        ],
+        "slopeP99Deg": [
+          30,
+          35
+        ],
+        "anisotropy": [
+          0.0,
+          0.35
+        ]
+      },
+      "why": "three winds of a share each, 120 degrees apart: pyramids with arms to every side",
+      "floorM": 0.2,
+      "flankCells": 2.0
+    },
+    "transverse_draa": {
+      "N": 1024,
+      "cellM": 25.0,
+      "winds": [
+        [
+          90,
+          1.0
+        ]
+      ],
+      "spreadDeg": 15,
+      "supplySlabs": 12.0,
+      "steps": 1200,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.5,
+      "seed": 23,
+      "smoothCells": 0.8,
+      "stossDeg": 10,
+      "heightGain": 0.6,
+      "heightStepM": 0.01,
+      "bandM": 2.0,
+      "hexM": 9000,
+      "jitterDeg": 5,
+      "salt": 203,
+      "expect": {
+        "spacingM": [
+          1200,
+          6000
+        ],
+        "crestToWindDeg": [
+          60,
+          90
+        ]
+      },
+      "why": "compound crescentic megadunes in one wind, as the eastern Rub' al Khali's and the Namib's coastal draa: ridges across the wind 1 to 3 km apart",
+      "floorM": 2.0,
+      "flankCells": 2.0,
+      "reposeDeg": 32.5,
+      "stossHalfAngleDeg": 60
+    },
+    "linear_draa": {
+      "N": 1024,
+      "cellM": 25.0,
+      "winds": [
+        [
+          20,
+          0.5
+        ],
+        [
+          160,
+          0.5
+        ]
+      ],
+      "spreadDeg": 6,
+      "supplySlabs": 10.0,
+      "steps": 1500,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.25,
+      "seed": 21,
+      "smoothCells": 0.8,
+      "stossDeg": null,
+      "heightGain": 0.6,
+      "heightStepM": 0.01,
+      "bandM": 2.0,
+      "hexM": 9000,
+      "jitterDeg": 3,
+      "salt": 201,
+      "expect": {
+        "spacingM": [
+          1200,
+          5000
+        ],
+        "crestToWindDeg": [
+          0,
+          30
+        ]
+      },
+      "why": "the Namib's and the Rub' al Khali's linear megadunes, 1 to 3 km apart and 50 to 150 m high, flanks gentler than repose (heightGain) so the dunes on them carry the slip faces",
+      "floorM": 2.0,
+      "flankCells": 2.0
+    },
+    "star_draa": {
+      "N": 1024,
+      "cellM": 30.0,
+      "winds": [
+        [
+          90,
+          0.34
+        ],
+        [
+          210,
+          0.33
+        ],
+        [
+          330,
+          0.33
+        ]
+      ],
+      "spreadDeg": 10,
+      "supplySlabs": 6.0,
+      "steps": 1500,
+      "L": 5,
+      "ps": 0.6,
+      "pns": 0.4,
+      "reposeSlabs": 3,
+      "seasonSteps": 0.3,
+      "seed": 22,
+      "smoothCells": 0.8,
+      "stossDeg": null,
+      "heightGain": 0.6,
+      "heightStepM": 0.01,
+      "bandM": 2.0,
+      "hexM": 10000,
+      "jitterDeg": 0,
+      "salt": 202,
+      "expect": {
+        "spacingM": [
+          1200,
+          6000
+        ],
+        "anisotropy": [
+          0.0,
+          0.35
+        ]
+      },
+      "why": "the Grand Erg Oriental's star draa, 1 to 3 km apart and 100 to 300 m high",
+      "floorM": 2.0,
+      "flankCells": 2.0
+    }
+  },
+  "ripple": {
+    "N": 256,
+    "cellM": 0.01,
+    "cycles": 17,
+    "heightM": 0.008,
+    "leeShare": 0.28,
+    "wobbleCycles": 0.6,
+    "seed": 31,
+    "hexM": 1.6,
+    "jitterDeg": 8,
+    "salt": 301,
+    "why": "wind ripples 15 cm long and 8 mm high (ripple index 19), crests across the wind, stoss gentle and lee steep; gone on slip faces"
+  },
+  "readback": {
+    "hexGain": 8.0,
+    "hexLean": 4.0,
+    "masks": {
+      "slipFromDeg": 26,
+      "slipToDeg": 31,
+      "crestFrom": 0.12,
+      "crestTo": 0.3
+    },
+    "draa": {
+      "rideFromShare": 0.35,
+      "troughAmplitude": 0.5,
+      "troughSupply": 0.25
+    },
+    "why": "hexGain sharpens the barycentric weights so most of each hexagon reads one place of the torus; hexLean is the log-sum-exp's sharpness in h99s (the blend leans to the highest, never steeper than its parts). On draa the small dunes ride full on flanks and crests and at half height (a quarter of the sand) in the troughs; they are lowered where the draa slope would make their slip faces steeper than limitDeg"
+  },
+  "weights": {
+    "uniFrom": 0.55,
+    "uniTo": 0.8,
+    "starFrom": 0.2,
+    "starTo": 0.4,
+    "barchanSupplyFrom": 0.35,
+    "barchanSupplyTo": 0.75,
+    "draaStarFrom": 0.25,
+    "draaStarTo": 0.5,
+    "ergFromM": 8,
+    "ergToM": 50,
+    "thresholdMS": 5,
+    "why": "Fryberger and Dean (1979): RDP/DP over 0.8 one wind (barchans where sand is short, transverse where it is plentiful), 0.3 to 0.8 linear, under 0.3 star; draa of the same regime where the sand is deeper than about 8 m, full at 50 m (the map's Dune Sea holds 40 to 60 m)"
+  }
+}

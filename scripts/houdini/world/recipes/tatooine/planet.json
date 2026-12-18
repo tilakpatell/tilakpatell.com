@@ -69,20 +69,6 @@
   },
   "places": [
     {
-      "id": "lars_homestead",
-      "name": "Lars homestead",
-      "at": {
-        "anchor": "lars_homestead"
-      },
-      "on": "the north-west margin of the Great Chott salt flat",
-      "kind": "film",
-      "sources": [
-        "https://starwars.archivum.wiki/article/great_chott_salt_flat",
-        "https://www.atlasobscura.com/places/lars-homestead"
-      ],
-      "note": "the dome was filmed on the Chott el Djerid's north-west tip near Nefta; the courtyard in Matmata"
-    },
-    {
       "id": "mos_eisley",
       "name": "Mos Eisley",
       "at": {
@@ -93,7 +79,11 @@
       "sources": [
         "https://starwars.archivum.wiki/article/mos_eisley"
       ],
-      "note": "north of Anchorhead and south-east of the Jundland Wastes. The overlook with the actors was filmed at the Maguer gorge (Jebel Sidi Bouhlel), 34.0362 N 8.2803 E; the town in the view is a matte painting based on Dante's View, Death Valley (C:/Users/tilak/tatooine-master/sources/tatooine_planet.json)"
+      "note": "north of Anchorhead and south-east of the Jundland Wastes. The overlook with the actors was filmed at the Maguer gorge (Jebel Sidi Bouhlel), 34.0362 N 8.2803 E; the town in the view is a matte painting based on Dante's View, Death Valley (C:/Users/tilak/tatooine-master/sources/tatooine_planet.json). Stays the heartland (land/region): the anchor of the chart",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
     },
     {
       "id": "canyon_mouth",
@@ -112,160 +102,307 @@
       "id": "great_chott",
       "name": "Great Chott salt flat",
       "area": {
-        "fromAnchor": "lars_homestead",
-        "bearingDeg": 118,
-        "distanceKm": 60,
+        "fromPlace": "tosche_station",
+        "bearingDeg": 140,
+        "distanceKm": 30,
         "radiiKm": [
           62,
           30
         ],
-        "rotDeg": 115
+        "rotDeg": 100
       },
       "on": "the floor of a dried sea",
       "kind": "canon",
       "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
         "https://starwars.archivum.wiki/article/great_chott_salt_flat"
       ],
-      "note": "the southernmost Jundland; once the seabed of one of the planet's oceans. Size ours, about the Chott el Djerid's (some 7,000 km2): the region's pan is its north-west arm. rotDeg: compass bearing of the long axis, clockwise from north"
+      "note": "Canon: 'in the southern extreme of the Jundland Wastes' (https://starwars.fandom.com/wiki/Great_Chott_salt_flat); CL05's label runs south-east from Tosche Station. Lars, Tosche, Anchorhead and Wayfar on it"
     },
     {
       "id": "anchorhead",
       "name": "Anchorhead",
       "at": {
-        "regionX": -2000,
-        "regionZ": -20000
+        "fromPlace": "mos_eisley",
+        "bearingDeg": 178,
+        "distanceKm": 45
       },
-      "on": "the gravel plain north of the chott",
+      "on": "the Great Chott's south-west shore",
       "kind": "canon",
       "sources": [
-        "https://starwars.archivum.wiki/article/mos_eisley",
-        "https://www.starwars.com/databank/anchorhead",
-        "C:/Users/tilak/tatooine-master/sources/anchorhead.json"
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Anchorhead/Legends",
+        "https://starwars.fandom.com/wiki/Mos_Eisley/Legends"
       ],
-      "note": "south of Mos Eisley (canon); its distance is ours, a short drive from the homestead. Filmed at the Sidi Jemour mosque, Djerba (33.8314 N 10.7482 E), with Tosche Station. The Obi-Wan Kenobi series (Ben rides between Anchorhead, his cave and the farm) outranks the Legends 80 km to Mos Eisley"
+      "note": "CL05: 45 km at 178 from Mos Eisley (its text says about 80 km; the map is taken, as its other distances agree with its texts). Legends: 'nearly 80 kilometers from Mos Eisley', 'south of Mos Eisley', 'a few miles east of the Lars homestead'. Canon: on the Great Chott salt flat. Filmed at Sidi Jemour, Djerba",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
     },
     {
       "id": "tosche_station",
       "name": "Tosche Station",
       "at": {
-        "regionX": 500,
-        "regionZ": -20500
+        "fromPlace": "anchorhead",
+        "bearingDeg": 183,
+        "distanceKm": 2
       },
       "on": "the Great Chott beside Anchorhead",
       "kind": "canon",
       "sources": [
-        "https://www.starwars.com/databank/tosche-station",
-        "C:/Users/tilak/tatooine-master/sources/tosche_station.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://www.starwars.com/databank/tosche-station"
       ],
-      "note": "on the salt flat just outside Anchorhead (archivum, from Complete Locations); filmed at the Sidi Jemour mosque, Djerba, with Anchorhead"
+      "note": "Canon: 'just outside of the city of Anchorhead on the Great Chott salt flat'",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "lars_homestead",
+      "name": "Lars homestead",
+      "at": {
+        "fromPlace": "anchorhead",
+        "bearingDeg": 254,
+        "distanceKm": 18
+      },
+      "on": "the Great Chott's margin at the southern end of the Jundland",
+      "kind": "film",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Lars_homestead",
+        "https://starwars.fandom.com/wiki/Lars_homestead/Legends",
+        "https://www.atlasobscura.com/places/lars-homestead"
+      ],
+      "note": "Canon: 'at the southern extreme of the Jundland Wastes', near Anchorhead; 136 km from Kenobi's hut. Legends: Anchorhead 'a few miles east'. Dome filmed on the Chott el Djerid near Nefta; the courtyard at the Hotel Sidi Driss, Matmata",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "beggars_canyon",
       "name": "Beggar's Canyon",
       "at": {
-        "regionX": -6000,
-        "regionZ": 10500
+        "fromPlace": "lars_homestead",
+        "bearingDeg": 285,
+        "distanceKm": 30
       },
-      "on": "a dry river bed cut through Ben's Mesa",
+      "on": "a dry river bed cut through the uplands west of the farm",
       "kind": "canon",
       "sources": [
-        "https://starwars.archivum.wiki/article/Beggar%27s_Canyon",
-        "https://www.starwars.com/databank/beggar-s-canyon",
-        "C:/Users/tilak/tatooine-master/sources/beggars_canyon.json",
+        "https://starwars.fandom.com/wiki/Beggar%27s_Canyon",
+        "https://starwars.fandom.com/wiki/Beggar%27s_Canyon/Legends"
+      ],
+      "note": "Legends: a place for the youths 'in and around Anchorhead'; Luke flew it from the farm. Canon puts a canyon of the name in Ben's Mesa by Mos Espa; the owner puts Luke's by the Great Chott, so this is Luke's. 30 km from the farm is ours",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "ben_kenobi_cave",
+      "name": "Ben Kenobi's cave",
+      "at": {
+        "fromPlace": "lars_homestead",
+        "bearingDeg": 20,
+        "distanceKm": 9
+      },
+      "on": "a cave in the Jundland's rock above the farm country",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/ben_kenobi_cave.json",
         "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "on the 40 km lap from the Grand Arena (Complete Locations, 2016), 'back home' (A New Hope), 16.7 km from the farm. Between the Desert Plain and Ebe Crater Valley, joined at the Notch. What it is canon; its place ours"
+      "note": "The Obi-Wan Kenobi series: he rides an eopie to Anchorhead daily; 9 km from the farm, 15 km from Anchorhead, is ours",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "great_mesra_plateau",
       "name": "Great Mesra Plateau",
       "area": {
-        "regionX": -20000,
-        "regionZ": -80000,
+        "fromPlace": "mos_eisley",
+        "bearingDeg": 326,
+        "distanceKm": 25,
         "radiiKm": [
-          170,
-          85
+          48,
+          13
         ],
-        "rotDeg": 100
+        "rotDeg": 146
       },
       "on": "a rock plateau with gravel plains and wide valleys, south of the Dune Sea",
       "kind": "canon",
       "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
         "https://starwars.fandom.com/wiki/Mos_Eisley/Legends"
       ],
-      "note": "Mos Eisley lies in a wide valley of the Great Mesra Plateau (Legends); Anchorhead's gravel plain and Bestine's plain on it. Extent ours (tat-planet, 17 December 2026): from the Dune Sea's south edge some 160 km south, so the heartland stands on rock and gravel and not in an erg"
+      "note": "Canon: Mos Eisley on the plateau; Legends: the palace at the dune sea's edge on the Great Mesra Plateau; CL05: a band from the palace to Mos Eisley"
     },
     {
       "id": "jundland_wastes",
       "name": "Jundland Wastes",
       "area": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 294.5,
-        "distanceKm": 68.6,
+        "fromPlace": "lars_homestead",
+        "bearingDeg": 299,
+        "distanceKm": 68,
         "radiiKm": [
-          100,
-          32
+          70,
+          28
         ],
-        "rotDeg": 292
+        "rotDeg": 125
       },
       "on": "rugged mesas, canyons and bedded rock",
       "kind": "canon",
       "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
         "https://www.starwars.com/databank/jundland-wastes"
       ],
-      "note": "where mesas meet the Dune Sea; Tusken clans. Its extent is ours. Reshaped 17 December 2026 (tat-planet): a band 200 by 64 km from the canyon mouth and Ben Kenobi's cave at its south-east end to Ben Kenobi's home at its north-west end, along the Dune Sea's south-west edge, so it no longer lies inside the Dune Sea"
+      "note": "CL05: the band from Ben's hut to the Lars farm, at its ends (Kenobi blog 2013: east and north of the rugged Jundland Wastes); the Tusken camp and the sandcrawler in it"
     },
     {
       "id": "the_needles",
       "name": "The Needles",
       "at": {
-        "fromAnchor": "mos_eisley",
+        "fromPlace": "lars_homestead",
         "bearingDeg": 300,
-        "distanceKm": 60
+        "distanceKm": 50
       },
       "on": "spires in the Jundland",
       "kind": "canon",
       "sources": [
         "https://starwars.archivum.wiki/article/tusken_raider"
       ],
-      "note": "Tusken camps scattered across them; the place is ours"
+      "note": "Tusken camps scattered across them; the place is ours. Moved mid-Jundland with the Jundland (ours)"
     },
     {
       "id": "ben_kenobi_home",
       "name": "Ben Kenobi's home",
       "at": {
-        "fromAnchor": "lars_homestead",
-        "bearingDeg": 295,
+        "fromPlace": "lars_homestead",
+        "bearingDeg": 306,
         "distanceKm": 136
       },
-      "on": "a high point in the Jundland, the Western Dune Sea round it",
-      "kind": "legends",
+      "on": "a bluff in the western Jundland over the Western Dune Sea",
+      "kind": "canon",
       "sources": [
-        "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_home/Legends",
-        "https://www.starwars.com/databank/obi-wan-kenobis-house"
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_hut",
+        "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_hut/Legends"
       ],
-      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at the Amghar mosque near Ajim, Djerba (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). 'Beyond the Dune Sea' (A New Hope): dune sand lies between the farm and the house"
+      "note": "Canon: 'in the remote Jundland Wastes, situated on a bluff surrounded by the Western Dune Sea', '136 kilometers from the Lars homestead'. Filmed near Ajim, Djerba",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "western_dune_sea",
       "name": "Western Dune Sea",
       "area": {
-        "fromAnchor": "lars_homestead",
-        "bearingDeg": 285,
-        "distanceKm": 260,
+        "fromPlace": "escape_pod",
+        "bearingDeg": 270,
+        "distanceKm": 160,
         "radiiKm": [
           220,
           150
         ],
-        "rotDeg": 0
+        "rotDeg": 130
       },
       "on": "sand",
       "kind": "canon",
       "sources": [
         "https://www.starwars.com/databank/obi-wan-kenobis-house"
       ],
-      "note": "extent ours"
+      "note": "Legends: south-west of the Jundland, the pod in its eastern limb, Ben's hut on its south-western edge"
+    },
+    {
+      "id": "escape_pod",
+      "name": "the droids' escape pod",
+      "at": {
+        "fromPlace": "ben_kenobi_home",
+        "bearingDeg": 173,
+        "distanceKm": 53
+      },
+      "on": "dunes in the eastern limb of the Western Dune Sea",
+      "kind": "film",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Western_Dune_Sea/Legends",
+        "C:/Users/tilak/tatooine-master/sources/escape_pod.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "Legends: 'landed in the eastern limb of the Western Dune Sea', 'nearby the Jundland Wastes'. CL05: 53 km at 173 from the hut; Legends: R2 set down 40 km south of its target. Filmed by the Grand Dune near Nefta",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "krayt_skeleton",
+      "name": "the krayt skeleton",
+      "at": {
+        "fromPlace": "escape_pod",
+        "bearingDeg": 103,
+        "distanceKm": 10
+      },
+      "on": "dunes of the Western Dune Sea",
+      "kind": "film",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Western_Dune_Sea/Legends",
+        "https://starwars.fandom.com/wiki/Greater_krayt_dragon"
+      ],
+      "note": "Legends: C-3PO 'picked up by a Jawa sandcrawler in the Dune Sea, near the skeleton of a krayt dragon'. CL05: C-3PO's pick-up mark, 10 km at 103 from the pod",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "sandcrawler",
+      "name": "the sandcrawler (A New Hope)",
+      "at": {
+        "fromPlace": "escape_pod",
+        "bearingDeg": 354,
+        "distanceKm": 14
+      },
+      "on": "the Western Dune Sea's edge against the Jundland",
+      "kind": "film",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Sandcrawler"
+      ],
+      "note": "CL05: where R2-D2 enters the canyons and the Jawas take him, 14 km at 354 from the pod",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "tusken_camp_shmi",
+      "name": "the Tusken camp where Shmi was held",
+      "at": {
+        "fromPlace": "lars_homestead",
+        "bearingDeg": 302,
+        "distanceKm": 106
+      },
+      "on": "a hollow in the Jundland",
+      "kind": "film",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "C:/Users/tilak/tatooine-master/sources/tusken_camp_shmi.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "CL05's 'Remains of old Tusken camp', 106 km at 302 from the farm; that it is Shmi's camp is ours (low)",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "dune_sea",
@@ -277,87 +414,61 @@
           420,
           138
         ],
-        "rotDeg": 118
+        "rotDeg": 118,
+        "lat": 35.53708,
+        "lon": 8.12277
       },
       "on": "sand over a dried ocean's floor",
       "kind": "canon",
       "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
         "https://www.starwars.com/databank/dune-sea",
         "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
         "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "its south edge just north of the Grand Arena (3190, 9740), where the Xelric Draw meets it (Ultimate Star Wars); the palace's spur, the pit, the krayt skeleton and the escape pod inside it (A New Hope: the droids land in the Dune Sea). Its size ours, about the Rub' al Khali's (650,000 km2); its shape ours. Ellipse fitted 17 December 2026 (tat-planet) to the corrections: south edge 10.6 km north of the region's centre, the palace just inside (u 0.96), the pit, the krayt skeleton and the escape pod inside, Beggar's Canyon, Mos Espa and the Needles outside"
-    },
-    {
-      "id": "mos_espa",
-      "name": "Mos Espa",
-      "at": {
-        "regionX": 4090,
-        "regionZ": 8290
-      },
-      "on": "a rock plain at the Dune Sea's southern edge",
-      "kind": "canon",
-      "sources": [
-        "https://bobafettfanclub.com/fettpedia/mos-espa",
-        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
-        "https://www.starwars.com/databank/mos-espa",
-        "C:/Users/tilak/tatooine-master/sources/mos_espa.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "8.0 km north-east of Mos Eisley: Pablo Hidalgo (Lucasfilm), Mos Eisley 5 miles south-west of Mos Espa (databank level); the films agree (Beggar's Canyon 'back home'; the farm 'over by Mos Eisley'). Its Grand Arena where the Northern Dune Sea meets the Xelric Draw (Ultimate Star Wars, canon). The set is in the Eriguet dunes, 33.9943 N 7.8427 E, about 9 km south-west of the Ong Jemel rock (OpenStreetMap way 180722251)"
-    },
-    {
-      "id": "xelric_draw",
-      "name": "Xelric Draw",
-      "area": {
-        "regionX": 87762,
-        "regionZ": 40522,
-        "radiiKm": [
-          90,
-          12
-        ],
-        "rotDeg": 70
-      },
-      "on": "a long dry valley",
-      "kind": "canon",
-      "sources": [
-        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "runs to the Grand Arena (Ultimate Star Wars, canon): its south-west end at the arena, 90 km at 70 degrees beyond. Course ours"
+      "note": "Moved 30 km toward 320 so the palace stands just inside its south-west edge (CL05); the krayt skeleton and the pod are in the Western Dune Sea (Legends)"
     },
     {
       "id": "jabba_palace",
       "name": "Jabba's palace",
       "at": {
-        "regionX": 4090,
-        "regionZ": 18290
+        "fromPlace": "mos_eisley",
+        "bearingDeg": 326,
+        "distanceKm": 59
       },
-      "on": "a rock spur at the Northern Dune Sea's southern edge, gate facing 200 degrees",
+      "on": "a rock spur at the Northern Dune Sea's southern edge, reached by a canyon road",
       "kind": "canon",
       "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
         "https://www.starwars.com/databank/jabba-the-hutts-palace",
-        "C:/Users/tilak/tatooine-master/sources/jabba_palace.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+        "https://starwars.fandom.com/wiki/Jabba%27s_palace/Legends"
       ],
-      "note": "10 km north of Mos Espa: near Mos Espa, a short trip (The Book of Boba Fett, series); the Northern Dune Sea's south-western edge near Mos Eisley (Legends, Inside the Worlds of Star Wars Trilogy). Distance ours",
-      "gateBearingDeg": 200
+      "note": "Canon: 'at the fringes of the Northern Dune Sea', reached by 'a single dirt road that stretched through a canyon'. Newer Legends: 'on the edge of the Northern Dune Sea, north of Mos Eisley'. CL05: 59 km at 326 from Mos Eisley. (The old 440 km was ours, the 16.7 km an unverifiable deleted tweet)",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "pit_of_carkoon",
       "name": "Great Pit of Carkoon",
       "at": {
-        "regionX": 10090,
-        "regionZ": 28682
+        "fromPlace": "jabba_palace",
+        "bearingDeg": 112,
+        "distanceKm": 30
       },
-      "on": "dunes of the Northern Dune Sea",
+      "on": "the B'omarr Flats in the Northern Dune Sea",
       "kind": "film",
       "sources": [
-        "https://starwars.archivum.wiki/article/great_pit_of_carkoon",
-        "C:/Users/tilak/tatooine-master/sources/pit_of_carkoon.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Great_Pit_of_Carkoon",
+        "https://starwars.fandom.com/wiki/B%27omarr_Flats"
       ],
-      "note": "12 km from the palace at 30 degrees, in the dunes. No source gives a distance: ours, chosen alike by two researchers. Filmed in Buttercup Valley, the Imperial Sand Dunes west of Yuma"
+      "note": "Canon: the B'omarr Flats, 'an expanse of land in the Northern Dune Sea... near the Great Mesra Plateau'. Filmed in Buttercup Valley, Yuma. CL05: 30 km at 112 from the palace",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "freetown",
@@ -372,44 +483,122 @@
       "sources": [
         "https://starwars.com/databank/freetown-mos-pelgo"
       ],
-      "note": "northern hemisphere (canon); the krayt's ground. Place ours"
-    },
-    {
-      "id": "krayt_skeleton",
-      "name": "the krayt skeleton",
-      "at": {
-        "fromAnchor": "lars_homestead",
-        "bearingDeg": 330,
-        "distanceKm": 45
-      },
-      "on": "dunes at the Jundland's edge",
-      "kind": "film",
-      "sources": [
-        "https://starwars.fandom.com/wiki/Greater_krayt_dragon"
-      ],
-      "note": "where the droids part in A New Hope; filmed at Gour Beni Mzab, west of Nefta, on 24 March 1976 (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). Place ours"
+      "note": "northern hemisphere (canon); the krayt's ground. Place ours",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
     },
     {
       "id": "bestine",
       "name": "Bestine",
       "at": {
-        "fromAnchor": "mos_eisley",
-        "bearingDeg": 200,
-        "distanceKm": 160
+        "fromPlace": "mos_eisley",
+        "bearingDeg": 285,
+        "distanceKm": 61
       },
-      "on": "a plain",
+      "on": "Desert Valley in the southern Jundland",
       "kind": "legends",
       "sources": [
-        "https://swg.fandom.com/wiki/Tatooine"
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Bestine/Legends",
+        "https://starwars.fandom.com/wiki/Bestine"
       ],
-      "note": "Legends (Star Wars Galaxies); place ours"
+      "note": "CL05: 61 km at 285 from Mos Eisley, the provincial capital; SWG agrees on the direction. Canon: in 'Desert Valley'. (Legends' ~200 km had no measured source)",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
+    },
+    {
+      "id": "wayfar",
+      "name": "Wayfar",
+      "at": {
+        "fromPlace": "tosche_station",
+        "bearingDeg": 113,
+        "distanceKm": 85
+      },
+      "on": "the Great Chott's eastern shore",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Wayfar"
+      ],
+      "note": "Canon (Star Wars Outlaws): 'in the Great Chott salt flat region'. Legends put it by the Western Dune Sea; canon wins. The shore is ours",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
+    },
+    {
+      "id": "mos_espa",
+      "name": "Mos Espa",
+      "at": {
+        "fromPlace": "mos_eisley",
+        "bearingDeg": 305,
+        "distanceKm": 129
+      },
+      "on": "the mouth of the Xelric Draw on the Northern Dune Sea's western edge",
+      "kind": "canon",
+      "sources": [
+        "https://web.archive.org/web/2025id_/https://static.wikia.nocookie.net/starwars/images/b/ba/Tatooine_Map.png/revision/latest?cb=20130826212315",
+        "https://starwars.fandom.com/wiki/Mos_Espa",
+        "https://starwars.fandom.com/wiki/Xelric_Draw",
+        "https://starwars.fandom.com/wiki/Mos_Espa/Legends"
+      ],
+      "note": "Canon: 'located within the Xelric Draw', the podracing capital 'in the north of Tatooine'; the draw is 'at the north-western edge of the Northern Dune Sea'. CL05: 129 km at 305 from Mos Eisley (AOTC: the farm is a long way, the other side of Mos Eisley). Sets at Ong Jemel near Nefta; the slave quarters at Ksar Hadada",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
+    },
+    {
+      "id": "xelric_draw",
+      "name": "Xelric Draw",
+      "area": {
+        "fromPlace": "mos_espa",
+        "bearingDeg": 220,
+        "distanceKm": 12,
+        "radiiKm": [
+          32,
+          7
+        ],
+        "rotDeg": 20
+      },
+      "on": "a shallow, wide-mouthed canyon through the Mospic High Range",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Xelric_Draw"
+      ],
+      "note": "Canon: 'a shallow, wide-mouthed canyon that split the Mospic High Range... at the north-western edge of the Northern Dune Sea'"
+    },
+    {
+      "id": "mospic_high_range",
+      "name": "Mospic High Range",
+      "area": {
+        "fromPlace": "mos_espa",
+        "bearingDeg": 185,
+        "distanceKm": 20,
+        "radiiKm": [
+          40,
+          5
+        ],
+        "rotDeg": 96
+      },
+      "on": "the planet's highest mountains",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Mospic_High_Range",
+        "https://starwars.fandom.com/wiki/Mospic_High_Range/Legends"
+      ],
+      "note": "Canon: 'a frontier between Mos Espa and the Dune Sea... at the western end of the Northern Dune Sea'. Legends: 'home to the planet's tallest mountains'. Size and trend ours"
     },
     {
       "id": "mos_espa_grand_arena",
       "name": "Mos Espa Grand Arena",
       "at": {
-        "regionX": 3190,
-        "regionZ": 9740
+        "fromPlace": "mos_espa",
+        "bearingDeg": 80,
+        "distanceKm": 2.5
       },
       "on": "where the Xelric Draw meets the Northern Dune Sea",
       "kind": "canon",
@@ -417,82 +606,168 @@
         "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
         "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "what it is from the sources' file; its place ours"
-    },
-    {
-      "id": "mushroom_mesa",
-      "name": "Mushroom Mesa",
-      "at": {
-        "regionX": 1490,
-        "regionZ": 11720
-      },
-      "on": "a rock mesa on the podrace course near the arena",
-      "kind": "canon",
-      "sources": [
-        "C:/Users/tilak/tatooine-master/sources/mushroom_mesa.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "what it is from the sources' file; its place ours"
-    },
-    {
-      "id": "ben_kenobi_cave",
-      "name": "Ben Kenobi's cave",
-      "at": {
-        "regionX": -1000,
-        "regionZ": -11000
-      },
-      "on": "a cave in the Jundland's rock, a ride from Anchorhead and the farm (the Obi-Wan Kenobi series)",
-      "kind": "canon",
-      "sources": [
-        "C:/Users/tilak/tatooine-master/sources/ben_kenobi_cave.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "what it is from the sources' file; its place ours"
-    },
-    {
-      "id": "tusken_camp_shmi",
-      "name": "the Tusken camp where Shmi was held",
-      "at": {
-        "regionX": -40000,
-        "regionZ": 50000
-      },
-      "on": "the Jundland's edge (Attack of the Clones)",
-      "kind": "film",
-      "sources": [
-        "C:/Users/tilak/tatooine-master/sources/tusken_camp_shmi.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "what it is from the sources' file; its place ours"
-    },
-    {
-      "id": "escape_pod",
-      "name": "the droids' escape pod",
-      "at": {
-        "regionX": -18500,
-        "regionZ": 40500
-      },
-      "on": "dunes of the Dune Sea (A New Hope)",
-      "kind": "film",
-      "sources": [
-        "C:/Users/tilak/tatooine-master/sources/escape_pod.json",
-        "C:/Users/tilak/tatooine-master/sources/corrections.md"
-      ],
-      "note": "what it is from the sources' file; its place ours"
+      "note": "Canon (Ultimate Star Wars): 'at the junction of Xelric Draw and the Northern Dune Sea'",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
     },
     {
       "id": "mos_espa_slave_quarters",
       "name": "Mos Espa slave quarters",
       "at": {
-        "regionX": 3090,
-        "regionZ": 8415
+        "fromPlace": "mos_espa",
+        "bearingDeg": 200,
+        "distanceKm": 0.8
       },
-      "on": "the edge of Mos Espa (The Phantom Menace)",
+      "on": "the edge of Mos Espa",
       "kind": "film",
       "sources": [
         "C:/Users/tilak/tatooine-master/sources/mos_espa_slave_quarters.json",
         "C:/Users/tilak/tatooine-master/sources/corrections.md"
       ],
-      "note": "what it is from the sources' file; its place ours"
+      "note": "Filmed at Ksar Hadada"
+    },
+    {
+      "id": "bens_mesa",
+      "name": "Ben's Mesa",
+      "area": {
+        "fromPlace": "mos_espa",
+        "bearingDeg": 120,
+        "distanceKm": 14,
+        "radiiKm": [
+          6,
+          4
+        ],
+        "rotDeg": 30
+      },
+      "on": "the mesa the Boonta Eve course circles",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Ben%27s_Mesa"
+      ],
+      "note": "Canon: the circuit is 'encircling Ben's Mesa near Mos Espa'; the Legends winner's time and speed give about 75 km a lap, so the course runs about 10 km round the mesa (ours)",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
+    },
+    {
+      "id": "laguna_caves",
+      "name": "Laguna Caves",
+      "at": {
+        "fromPlace": "bens_mesa",
+        "bearingDeg": 30,
+        "distanceKm": 4
+      },
+      "on": "caves in Ben's Mesa",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Laguna_Caves"
+      ],
+      "note": "Canon: in Ben's Mesa",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "mushroom_mesa",
+      "name": "Mushroom Mesa",
+      "at": {
+        "fromPlace": "bens_mesa",
+        "bearingDeg": 90,
+        "distanceKm": 10
+      },
+      "on": "a mesa on the Northern Dune Sea's fringe",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mushroom_mesa.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md",
+        "https://starwars.fandom.com/wiki/Mushroom_Mesa/Legends"
+      ],
+      "note": "Legends: 'on the fringes of... Northern Dune Sea', 'a mile-wide swath'",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "jag_crag",
+      "name": "Jag Crag Gorge",
+      "at": {
+        "fromPlace": "bens_mesa",
+        "bearingDeg": 180,
+        "distanceKm": 10
+      },
+      "on": "a gorge on the course",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Jag_Crag_Gorge"
+      ],
+      "note": "Canon: near Mos Espa",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "arch_canyon",
+      "name": "Arch Canyon",
+      "at": {
+        "fromPlace": "bens_mesa",
+        "bearingDeg": 250,
+        "distanceKm": 10
+      },
+      "on": "a canyon in the Mospic range's foot",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Arch_Canyon",
+        "https://starwars.fandom.com/wiki/Arch_Canyon/Legends"
+      ],
+      "note": "Canon: 'Most races opted to travel over the Dune Sea instead of through Arch Canyon'",
+      "window": {
+        "km4": 8,
+        "km1": 2
+      }
+    },
+    {
+      "id": "mos_taike",
+      "name": "Mos Taike",
+      "at": {
+        "fromPlace": "mos_espa",
+        "bearingDeg": 315,
+        "distanceKm": 20
+      },
+      "on": "the Northern Dune Sea's western edge, north of the Mospic High Range",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Mos_Taike"
+      ],
+      "note": "Canon: 'eight kilometers southeast of Mos Entha, with Mos Espa standing 20 kilometers away from Mos Taike in the same direction'",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
+    },
+    {
+      "id": "mos_entha",
+      "name": "Mos Entha",
+      "at": {
+        "fromPlace": "mos_taike",
+        "bearingDeg": 315,
+        "distanceKm": 8
+      },
+      "on": "across from the Mospic High Range",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Mos_Entha"
+      ],
+      "note": "Canon: 'built across from the Mospic High Range'; Mos Taike is 8 km south-east",
+      "window": {
+        "km4": 24,
+        "km1": 2
+      }
     }
   ],
   "map": {
@@ -740,66 +1015,66 @@
     "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
   },
   "orbit": {
-    "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
+    "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear, the land's own sets), the light and air (the land's), the camera, the shots",
     "albedo": {
       "sand": [
-        0.7,
-        0.52,
-        0.47
+        0.5,
+        0.37,
+        0.24
       ],
       "oldSand": [
-        0.62,
-        0.43,
-        0.37
+        0.46,
+        0.3064,
+        0.1766
       ],
       "rock": [
-        0.36,
-        0.25,
-        0.22
+        0.3847,
+        0.2767,
+        0.186
       ],
       "mountains": [
-        0.085,
-        0.036,
-        0.03
+        0.1862,
+        0.1382,
+        0.099
       ],
       "salt": [
-        0.75,
-        0.72,
-        0.68
+        0.74,
+        0.7,
+        0.63
       ],
       "badlands": [
-        0.34,
-        0.23,
-        0.21
+        0.345,
+        0.2413,
+        0.1663
       ],
       "seaFloor": [
-        0.68,
-        0.53,
-        0.48
+        0.37,
+        0.31,
+        0.235
       ],
       "alluvium": [
-        0.6,
-        0.46,
-        0.41
+        0.425,
+        0.3145,
+        0.204
       ],
       "bedContrast": 0.3,
       "wadiLog10": 9.5,
       "varnish": 0.35,
       "source": "film: the colours of Tatooine from orbit in The Phantom Menace (pale pinkish sand basins, dark mauve uplands with crisp edges, white wisps, a pale blue limb), measured from a screenshot of the shot on Wookieepedia (File:Tatooine TPM.png) and fitted through this renderer; the screenshot is not kept in git or on the bucket",
       "basalt": [
-        0.1,
-        0.075,
-        0.075
+        0.132,
+        0.1012,
+        0.077
       ],
       "serir": [
-        0.56,
-        0.4,
-        0.35
+        0.35,
+        0.27,
+        0.185
       ],
       "hammada": [
-        0.34,
-        0.2,
-        0.16
+        0.252,
+        0.1899,
+        0.1305
       ],
       "seaFloorFullM": 250,
       "regStreak": 0.35,
@@ -810,9 +1085,9 @@
       },
       "hammadaReliefM": 120,
       "uplands": [
-        0.09,
-        0.036,
-        0.028
+        0.272,
+        0.2232,
+        0.166
       ],
       "uplandsShape": {
         "share": 0.55,
@@ -834,18 +1109,90 @@
         "albedo": 0.9
       },
       "mottle": [
-        0.46,
-        0.27,
-        0.19
+        0.391,
+        0.2604,
+        0.1501
       ],
       "mottleShape": {
         "from": 0.0,
         "to": 0.45,
         "streak": 0.5,
         "amount": 0.6
+      },
+      "fromLand": {
+        "what": "the ground kinds above are the land's own albedo (albedo.py), so orbit and ground agree: surfaces.json rockColumn.palette and .beds (linear means the graded textures/tatooine sets are brought to) and the varnish colour; the owner, 18 Dec: map v002 was pink, Tatooine is warm tan, ochre and pale sand",
+        "surfaces": "C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tat-surfaces-3/scripts/houdini/world/recipes/tatooine/surfaces.json",
+        "before": {
+          "sand": [
+            0.7,
+            0.52,
+            0.47
+          ],
+          "oldSand": [
+            0.62,
+            0.43,
+            0.37
+          ],
+          "serir": [
+            0.56,
+            0.4,
+            0.35
+          ],
+          "hammada": [
+            0.34,
+            0.2,
+            0.16
+          ],
+          "alluvium": [
+            0.6,
+            0.46,
+            0.41
+          ],
+          "rock": [
+            0.36,
+            0.25,
+            0.22
+          ],
+          "badlands": [
+            0.34,
+            0.23,
+            0.21
+          ],
+          "uplands": [
+            0.09,
+            0.036,
+            0.028
+          ],
+          "mountains": [
+            0.085,
+            0.036,
+            0.03
+          ],
+          "basalt": [
+            0.1,
+            0.075,
+            0.075
+          ],
+          "salt": [
+            0.75,
+            0.72,
+            0.68
+          ],
+          "seaFloor": [
+            0.68,
+            0.53,
+            0.48
+          ],
+          "mottle": [
+            0.46,
+            0.27,
+            0.19
+          ]
+        }
       }
     },
     "air": {
+      "what": "used only without orbit.light.from (a planet with no sky recipe yet); Tatooine's orbit takes the land's air",
       "topM": 100000,
       "rayleigh550": 1.3558e-05,
       "rayleighScaleM": 8000,
@@ -857,7 +1204,7 @@
     },
     "detailAmp": 0.1,
     "reliefExag": 1.0,
-    "ambient": 0.15,
+    "ambient": 0.0,
     "exposureGrey": 0.46,
     "shots": {
       "disc": {
@@ -930,7 +1277,9 @@
           20,
           -76
         ],
-        "sunSeparationDeg": 2.6
+        "sunSeparationDeg": 2.6,
+        "meter": "above",
+        "meterWhy": "the point it looks at is at the terminator, where a level card reads a sunset's light: metered on the suns above the air, so the lit disc holds"
       },
       "low_dunesea": {
         "what": "300 km up, looking north-east over the Dune Sea",
@@ -992,7 +1341,18 @@
       "sizeKm": 6,
       "stepKm": 4
     },
-    "whiteBalanceK": 5500
+    "whiteBalanceK": 5500,
+    "light": {
+      "from": "recipes/tatooine/sky.json",
+      "weather": "clear",
+      "twoStream": true,
+      "why": "the owner, 18 Dec: orbit and ground must agree. So the suns (Tatoo I 5,860 K and Tatoo II 5,770 K, G stars, 63,750 lux each above the air) and the air (molecules, AERONET desert dust, a 300 DU ozone layer) are the land's sky recipe's, worked by its own code (sky/atmosphere.py) over its 19 bands; the land's frames are the clear morning, so this is the clear day. The ground's light and its way up count what the air sends forward (the two-stream total: half the molecules' scattering, (1+g)/2 of the dust's), as the sky's light on the ground: at 45 degrees it gives 0.79 and 0.95 of the light above the air at 440 and 680 nm against the sky lane's solved 0.82 and 0.97, so ambient is 0. Before: the site's air.js at three wavelengths (680/550/440 nm), no ozone, the old 5,900 K and 4,600 K suns, and a share of the sun's own light for the sky's"
+    },
+    "camera": {
+      "meter": "at",
+      "hazeOff": 0.7,
+      "why": "meter: the land's (sky/camera.py), a level card in the light where the camera looks, so the land from orbit is exposed as the land's frames are (before: a card facing the suns above the air, two thirds of a stop darker on the canon shot). hazeOff: what the air does from orbit, measured on the canon shot (render_orbit.py --stage): the albedo alone, Oklab hue 71; the suns, 60, as the heartland's frames (58 to 64); the whole air, 29, salmon, the uplands mauve-grey (hue 26 to -15) and the Chott blue-grey, as the Apollo 17 photograph of the Sahara and Arabia measures (planet/work/ref-sahara-crop.jpg: linear R/B 1.48 to 1.67, hue 31 to 43). The molecules' haze does it: their blue light over the ground (four tenths of its blue from the canon) and the ozone's Chappuis band (a tenth of its red); no desert dust in reason warms it back (0.45 aod with Mars-like blue absorption and a 4 km scale height: hue 46). The true-colour pictures of the Earth from orbit take that haze off (NASA's Corrected Reflectance: molecular scattering and ozone, the dust left), and the owner's Tatooine is theirs, warm tan and ochre. So the camera takes this share of it off the ground, the ground keeping the light it truly gets; set so the land measures as the heartland's frames: linear R/B 2.52 and 2.44, saturation 0.60 and 0.59, hue 59 and 57 on the canon and disc shots, against the heartland's 2.0 to 2.9, 0.50 to 0.66, 58 to 64 (renders/2026-12-17-full-far, -over, -ground, 2026-12-18-full-mouth_east, 2026-12-18-parity-canyon_walk). At 1 (all of it) R/B is 3.4, past the heartland; the limb, where the view grazes, keeps the air's own haze"
+    }
   },
   "near": {
     "what": "near.py: the ground round the region at about 125 m, a window of cube face 0 at faceN samples a face, tiles of tile samples, tilesHalf tiles each way from the region (2,560 samples, 321 km a side). Numbers ours, 17 December 2026, unless said",
@@ -1058,5 +1418,468 @@
     "coverFromM": 1,
     "coverToM": 6,
     "windStepMS": 0.25
+  },
+  "areas": {
+    "what": "landform.py: the ground at any cell (250 m for map v003, 125 m for the horizon, 4 m and 1 m for place windows) from a coarser parent and an area map, by a recipe per area. Numbers ours (tat-planet, 17 December 2026) unless a source is given",
+    "order": [
+      "erg",
+      "jundland",
+      "mesas",
+      "chott",
+      "flats",
+      "ranges",
+      "canyons"
+    ],
+    "fromProvince": {
+      "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
+      "canyonFlowShare": 0.15,
+      "canyonWidenKm": 2,
+      "mesraRim": [
+        0.75,
+        1.05
+      ],
+      "chottInner": 0.9,
+      "blurKm": 6,
+      "helperFaceN": 8192
+    },
+    "levels": {
+      "why": "a level adds only the wavelengths its parent could not hold: from 8 parent cells (the 2 km map: 16 km) down to 2 of its own cells. A finer level stands on the 250 m level (coarseCellM) made over contextKm round it, and adds below 2 coarse cells, so the levels sum to one ground",
+      "mapCellM": 2000,
+      "coarseCellM": 250,
+      "fineBelowM": 100,
+      "contextKm": 64,
+      "hurst": 0.85
+    },
+    "column": {
+      "why": "the land lane's column of beds (scripts/houdini/tatooine/layout.py COLUMN), from the bottom up: thickness m, the slope the bed stands at, hardness, name. A wall needs the run W(z) to climb from a floor to height z; hard beds stand as cliffs, soft ones as slopes. The column repeats down, and is laid so a plateau's top is the upper caprock",
+      "beds": [
+        [
+          130,
+          31,
+          0.15,
+          "lower shale"
+        ],
+        [
+          30,
+          33,
+          0.18,
+          "grey marl"
+        ],
+        [
+          7,
+          74,
+          0.75,
+          "lower ledge"
+        ],
+        [
+          24,
+          34,
+          0.2,
+          "banded marl"
+        ],
+        [
+          14,
+          79,
+          0.85,
+          "middle cliff"
+        ],
+        [
+          3,
+          22,
+          0.3,
+          "parting"
+        ],
+        [
+          5,
+          72,
+          0.7,
+          "upper ledge"
+        ],
+        [
+          33,
+          34,
+          0.15,
+          "gypsum marl"
+        ],
+        [
+          4,
+          66,
+          0.6,
+          "thin ledge"
+        ],
+        [
+          16,
+          38,
+          0.25,
+          "sandy marl"
+        ],
+        [
+          48,
+          82,
+          0.95,
+          "caprock"
+        ],
+        [
+          26,
+          29,
+          0.2,
+          "red shale"
+        ],
+        [
+          8,
+          73,
+          0.75,
+          "red ledge"
+        ],
+        [
+          27,
+          33,
+          0.18,
+          "red marl"
+        ],
+        [
+          40,
+          81,
+          0.95,
+          "upper caprock"
+        ]
+      ],
+      "esplanadeM": 240,
+      "esplanadeAfterBed": 11,
+      "tiltM": 40,
+      "tiltWavelengthM": 40000,
+      "layKm": 10,
+      "source": "the land lane, C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-land-0467a7/scripts/houdini/tatooine/layout.py and README.md"
+    },
+    "talus": {
+      "reposeDeg": 34,
+      "reposeSource": "the land lane's repose",
+      "standsHardness": 0.5,
+      "iterations": 40
+    },
+    "ground": {
+      "rockDegAt": [
+        [
+          4,
+          30
+        ],
+        [
+          125,
+          22
+        ],
+        [
+          250,
+          15
+        ]
+      ],
+      "hardRockLessDeg": 8,
+      "talusReachCells": [
+        1,
+        3
+      ],
+      "channelKm2": {
+        "coarse": 1.0,
+        "fine": 0.05
+      },
+      "chottMarginKm": [
+        0.5,
+        3
+      ]
+    },
+    "rock": {
+      "why": "channels by D8 on the parent and the detail, from a head area A0 = max(a0Km2, 40 cells); floors are the filled ground less d0 (A/A0)^0.3, capped, never rising downstream; every point stands where the column lets a wall climb in its run from the floor of least run (the land lane's 'runs'), the run stretched by rock that is not even (10^(erodSpread fbm)), less half the channel's width 15 m (A/A0)^0.4 and less the distance the walls have retreated (retreatOfHead times the square root of A0, at the top level only). A finer level carves its own heads into the coarser ground with no retreat, never below the coarser floor. runStretch multiplies every run (walls stand steeper than the column's beds alone). Ours: a channel deepens from nothing at its head to the full depth at headTaper[1] times A0, so heads close as V notches and not as round pits",
+      "headCells": 40,
+      "depthExp": 0.3,
+      "widthM": 15,
+      "widthExp": 0.4,
+      "erodWavelengthM": 2400,
+      "bite": [
+        [
+          1600,
+          150
+        ],
+        [
+          420,
+          75
+        ],
+        [
+          130,
+          32
+        ],
+        [
+          48,
+          11
+        ],
+        [
+          15,
+          2.6
+        ]
+      ],
+      "biteSource": "the land lane's rim in plan (layout.py rock(): 420, 130, 48 and 15 m); 1600 m ours",
+      "gullyDepthShare": 0.25,
+      "gullySoftBelow": 0.3,
+      "routeM": 40,
+      "routeWavelengthM": 4000,
+      "routeHurst": 0.6,
+      "routeWhy": "drainage is found on the ground plus this roughness (heights are not changed): the 2 km map read bilinear is planar between its samples, and water on a plane runs in parallel lines",
+      "sandOnRock": 0.15,
+      "lakeM": 5,
+      "smoothCells": 0.75,
+      "retreatSpread": 0.3,
+      "retreatWavelengthM": 900,
+      "gullyMaxSpacingM": 200,
+      "swingCells": 8,
+      "swingAmp": 0.8,
+      "linePasses": 4,
+      "linesWhy": "a channel found on a grid runs in eight directions only: its samples are pulled toward a smooth line through their neighbours along it and swung by swingAmp cells over swingCells, as the land lane smoothed and swung its rivers; the swing's wavelength is at least swingMinM and its amplitude at least swingShare of it, so a fine grid's channels bend as much as a coarse grid's",
+      "headTaper": [
+        1,
+        4
+      ],
+      "swingMinM": 150,
+      "swingShare": 0.12
+    },
+    "erg": {
+      "what": "the sand seas: draa a low orbit sees, with dunes on them close up",
+      "sources": [
+        "Grand Erg Oriental, Tunisia and Algeria: linear and star draa 1 to 3 km apart, 50 to 150 m high",
+        "Algodones (Imperial) dunes, near Yuma: crests 0.1 to 0.5 km apart, 30 to 90 m high",
+        "Werner, B. T. (1995) Eolian dunes: computer simulations and attractor interpretation, Geology 23, 1107-1110"
+      ],
+      "numbers": {
+        "detailM": 20,
+        "draa": {
+          "fromCellM": 100,
+          "sandM": 60,
+          "slabM": 5,
+          "hopCells": 6,
+          "eventsPerCell": 500,
+          "crestM": [
+            40,
+            150
+          ],
+          "meanM": 6000
+        },
+        "dunes": {
+          "minCellM": 8,
+          "slabM": 0.5,
+          "hopCells": 12,
+          "eventsPerCell": 500,
+          "crestM": [
+            5,
+            25
+          ],
+          "reposeDeg": 32,
+          "meanM": 400,
+          "spacingM": [
+            60,
+            200
+          ]
+        },
+        "towardDeg": 70,
+        "towardSource": "near.dunes: planet/wind.json region, from 250 toward 70",
+        "shadowDeg": 15,
+        "reposeDeg": 33,
+        "shadowReachCells": 12,
+        "ps": 0.6,
+        "pns": 0.4,
+        "interdune": {
+          "gravel": 0.5,
+          "pavement": 0.3,
+          "belowCrestShare": 0.15
+        }
+      },
+      "textures": [
+        "sand",
+        "ripples",
+        "lag"
+      ]
+    },
+    "jundland": {
+      "what": "the Jundland Wastes and the badlands: branching canyons with stepped walls, mesas and buttes where walls meet",
+      "sources": [
+        "Sidi Bouhlel canyon ('Star Wars canyon') near Tozeur, Tunisia: canyons 50 to 120 m deep, 50 to 300 m wide",
+        "Death Valley badlands, Zabriskie Point: gullies 20 to 60 m apart, slopes 30 to 45 degrees, drainage density 30 to 200 km/km2 at metre scale"
+      ],
+      "numbers": {
+        "detailM": 60,
+        "a0Km2": 0.3,
+        "d0M": 60,
+        "capM": 250,
+        "retreatOfHead": 0.25,
+        "erodSpread": 0.25,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "retreatOurs": true,
+        "runStretch": 1.0
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "softrock",
+        "rubble",
+        "badlands",
+        "mudstone"
+      ]
+    },
+    "mesas": {
+      "what": "bedded rock broken back into separate mesas and buttes over wide gravel floors",
+      "sources": [
+        "Ong Jemel ('camel neck') near Nefta, Tunisia, beside the Mos Espa set: buttes 30 to 60 m high",
+        "Great Mesra Plateau (Legends, Wookieepedia: Mos Eisley/Legends)",
+        "caprock 5 to 20 m over talus slopes of 30 to 35 degrees (the Colorado Plateau's mesas)"
+      ],
+      "numbers": {
+        "detailM": 40,
+        "a0Km2": 3.0,
+        "d0M": 60,
+        "capM": 250,
+        "retreatOfHead": 0.75,
+        "erodSpread": 0.35,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "runStretch": 1.0
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "outcrop",
+        "rubble",
+        "pavement"
+      ]
+    },
+    "chott": {
+      "what": "the salt pans: a floor flat to centimetres, a shore that follows the ground's contour, a damp margin",
+      "sources": [
+        "Chott el Djerid, Tunisia: about 7,000 km2, flat to centimetres over kilometres, its floor from -17 to +16 m",
+        "salt crust polygons 1 to 3 m across, ridges a few centimetres high (Chott el Djerid; Badwater, Death Valley)"
+      ],
+      "numbers": {
+        "detailM": 6,
+        "floorPercentile": 10,
+        "shoreM": 1.5,
+        "floorNoiseM": 0.02,
+        "crust": {
+          "belowCellM": 4,
+          "cellM": [
+            1,
+            3
+          ],
+          "ridgeM": [
+            0.03,
+            0.08
+          ]
+        },
+        "floorKm": 60,
+        "floorSmoothKm": 20,
+        "floorWhy": "the floor is the floorPercentile of the map's salt-pan heights within floorKm, smoothed over floorSmoothKm, on the map's own grid: every window finds the same floor"
+      },
+      "textures": [
+        "saltcrust",
+        "saltmargin",
+        "hardpan"
+      ]
+    },
+    "flats": {
+      "what": "reg and hamada: bajadas, fans where channels leave steep ground, shallow wadis, desert pavement",
+      "sources": [
+        "Tunisian reg and hamada south of the Chott el Djerid",
+        "Anchorhead and Mos Espa country as filmed: bajadas 1 to 5 degrees, wadis 2 to 10 m deep and 20 to 200 m wide, desert pavement",
+        "fans at 2.8 degrees: the land lane (alluvium.py)"
+      ],
+      "numbers": {
+        "detailM": 5,
+        "fan": {
+          "slopeDeg": 2.8,
+          "steepDeg": 4,
+          "headKm2": 5,
+          "lengthM": 1500,
+          "lengthExp": 0.4,
+          "maxLengthM": 15000,
+          "maxFillM": 60,
+          "most": 300
+        },
+        "wadi": {
+          "headKm2": {
+            "coarse": 1.0,
+            "fine": 0.05
+          },
+          "depthM": [
+            2,
+            8
+          ],
+          "widthM": [
+            20,
+            200
+          ],
+          "braidM": 0.6,
+          "braidWavelengthM": 40
+        }
+      },
+      "textures": [
+        "gravel",
+        "hardpan",
+        "pavement",
+        "lag"
+      ]
+    },
+    "ranges": {
+      "what": "the old ranges: ridged crests over V valleys cut by streams, fans at their fronts",
+      "sources": [
+        "the Mospic High Range (Legends)",
+        "Panamint Range, Death Valley, as the analog: relief 1 to 3 km, slopes 25 to 35 degrees, V valleys, fans at the fronts"
+      ],
+      "numbers": {
+        "detailM": 80,
+        "ridgeShare": 0.9,
+        "ridgeWavelengthM": 8000,
+        "reliefKm": 20,
+        "reliefM": [
+          1000,
+          3000
+        ],
+        "incise": {
+          "passes": 8,
+          "K": 0.02,
+          "m": 0.5,
+          "n": 1.0,
+          "dt": 1.0,
+          "maxCutM": 600
+        },
+        "reliefWhy": "the parent's relief over reliefKm, held to the Panamint's 1 to 3 km: the 2 km map's ranges are broad swells a few hundred metres high, too low to hold the crests the analog has"
+      },
+      "textures": [
+        "outcrop",
+        "rubble",
+        "bedded"
+      ]
+    },
+    "canyons": {
+      "what": "narrow deep canyons through hard beds: Xelric Draw and the trunks the 2 km map drains along",
+      "sources": [
+        "Beggar's Canyon as filmed, Sidi Bouhlel, Tunisia",
+        "slot canyons 5 to 50 m wide, 30 to 150 m deep (Colorado Plateau)"
+      ],
+      "numbers": {
+        "detailM": 50,
+        "a0Km2": 0.15,
+        "d0M": 100,
+        "capM": 300,
+        "retreatOfHead": 0.0875,
+        "erodSpread": 0.25,
+        "gullyCells": 3,
+        "gullyMinM": 20,
+        "runStretch": 3.0,
+        "runWhy": "ours: the run to each wall is stretched three times, so walls through the column stand as near-vertical slots, as in hard sandstone; with the land lane's column alone a 300 m cut is some 3 km wide"
+      },
+      "textures": [
+        "sandstone",
+        "bedded",
+        "softrock",
+        "rubble",
+        "gravel",
+        "sand"
+      ]
+    }
   }
 }
