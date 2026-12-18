@@ -63,7 +63,9 @@
 // front's points and wins as well: universe/economy.js's EARN keys).
 
 import * as THREE from 'three';
-import { HULLS } from '../../data/hulls';
+import { HULLS, hullOf, mapLength, mapSpeed } from '../../data/hulls';
+import { cursorSteer } from '../../lib/flight/cursorAim';
+import { fromAngles, rotate as rotVec } from '../../lib/flight/orient';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
@@ -111,7 +113,7 @@ import { createDust } from '../universe/belt';
 import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { heroFile, loadHeroModel } from '../universe/shared/hull';
 import { lockSound, missileLockSound, missileWarnSound, shieldSound, shipEngine } from '../universe/sounds';
-import { AIM, aimHand, nose, sideOf } from '../../lib/combat/flight/targeting';
+import { AIM, aimHand, convergeFrom, nose, sideOf } from '../../lib/combat/flight/targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
 import { autoFireWants } from '../../lib/combat/flight/autoFire';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
@@ -407,7 +409,7 @@ export async function create(canvas, ctx) {
   fleet.prepare = (o) => warm(o);
   // (a black hole here takes them as it takes you: the map's wells, holes.js)
   const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);
-  const hunters = reduced ? null : createHunters(scene, { small, fleet, factions: FACTIONS, kinds: KINDS, solids: () => state.space?.solids ?? [], hulls: models.hulls, wells: holeWell });
+  const hunters = reduced ? null : createHunters(scene, { small, fleet, factions: FACTIONS, kinds: KINDS, solids: () => state.space?.solids ?? [], hulls: models.hulls, graze: true, zones: true, wells: holeWell });
   let hunts = 0; // packs sent this visit (the first is a small one)
   const roam = createRoam(); // what happens while you roam: the director on the system's side
   const wingmen = hunters ? createWingmen(scene, { fleet, solids: () => state.space?.solids ?? [] }) : null; // (your side's escort: roamRules.js)
@@ -1181,16 +1183,31 @@ export async function create(canvas, ctx) {
   };
   // (in a Starfighter Assault you fly your side's kit on its game handling, held to what the galaxy's tune allows: missions/starfighterKits.js)
   // A battle can put the pilot in a fighter while their own ship stays selected.
-  const flightHull = () => war?.on?.starfighter ? null : capitalFlight(state.kind);
+  const hullFlights = new Map();
+  const galaxyHullFlight = (kind) => {
+    const cap = capitalFlight(kind);
+    if (cap) return cap;
+    if (hullFlights.has(kind)) return hullFlights.get(kind);
+    const h = kind ? hullOf(kind) : null;
+    const out = h ? Object.freeze({ capital: false, helm: null, length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll, drive: 1 }) : null;
+    hullFlights.set(kind, out);
+    return out;
+  };
+  const flightHull = () => (war?.on?.starfighter ? null : galaxyHullFlight(state.kind));
   const flightStats = () => (state.flightTune && war?.on?.starfighter ? { ...state.stats, ...state.flightTune } : state.stats);
   // (the fine aim, universe/controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
   // (the throttle set, the flight settings' Set it: universe/controls.js's setThrottle; let go of with the stick)
   const throttleSet = throttleMem();
+  let hoverAim = null;
+  const combatLive = () => Boolean(hunters?.active || pieces?.destroyerHere || (war?.battle && !war.battle.over) || (state.lockTarget && sideOf(state.lockTarget) !== 'friend') || state.clock - (state.hitFromAt ?? -Infinity) < 8 || performance.now() - (state.lastShot ?? -Infinity) < 4000);
+  const combatCanAim = () => flying() && !state.auto && !state.jump && !state.crash && !state.dive && !props.frozen && combatLive();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    hoverAim = null;
+    state.mouseFire = false;
     throttleOff(throttleSet);
   };
   const steering = (dt) => {
@@ -1202,6 +1219,11 @@ export async function create(canvas, ctx) {
     // (the hands on the stick as the universe map has them: controls.js's steerInput; a power's hand on it, the death
     // ray's heavy, the corkscrew's quick; and what's fitted, or a Starfighter Assault kit's handling)
     const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: padRead, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    if (hoverAim?.active && combatCanAim() && !state.point && !state.stick && !pad && !input.turn && !input.climb && !input.roll) {
+      input.turn = hoverAim.turn;
+      input.climb = hoverAim.climb;
+      input.roll = hoverAim.roll;
+    }
     input.tune = flightStats();
     input.hull = flightHull();
     return input;
@@ -1244,12 +1266,14 @@ export async function create(canvas, ctx) {
       state.respawnSafe = false;
       state.safeUntil = Math.min(state.safeUntil, state.clock);
     }
-    const [fx, fz] = forward(s.heading);
-    const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
-    // from the ship's own guns (universe/weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const q3 = fromAngles(s.heading, s.pitch || 0, s.bank || 0);
+    const ahead = rotVec(q3, [0, 0, -1]);
+    const right = rotVec(q3, [1, 0, 0]);
+    // from the ship's own guns rotated through its full 3D orientation, then converged onto the reticle line
     const mouth = muzzleOf(state.kind);
     const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
-    shotAt.set(s.x + dir[0] * mouth.ahead - fz * side, s.y + dir[1] * mouth.ahead, s.z + dir[2] * mouth.ahead + fx * side);
+    shotAt.set(s.x + ahead[0] * mouth.ahead + right[0] * side, s.y + ahead[1] * mouth.ahead + right[1] * side, s.z + ahead[2] * mouth.ahead + right[2] * side);
+    const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     const punch = shotPunch(w, g, gun);
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
@@ -1528,7 +1552,23 @@ export async function create(canvas, ctx) {
   // bump or crash said of this, by the closing speed. The chain of spheres
   // each hull keeps as a solid stays in the step, thinner than the hull, so
   // it's the hull that's met first.
-  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: glanceShip, quiet: GLANCE.quiet }); // (a glance off a hull, as off a world: the universe map's handling.js)
+  const keepOuts = new Map();
+  const keepOutMeet = (s, normal, opts) => {
+    const m = glanceShip(s, normal, opts);
+    if (!opts.pressed && m.into < SHIP.crash * 0.35) return { ...m, into: 0, ship: { ...m.ship, speed: s.speed, x: m.ship.x + normal[0] * 0.08, y: m.ship.y + normal[1] * 0.08, z: m.ship.z + normal[2] * 0.08 } };
+    return m;
+  };
+  const hullRadius = () => {
+    const len = state.kind && hullOf(state.kind) ? mapLength(state.kind) : 0;
+    const beam = state.kind === 'falcon' ? len * 0.41 : state.kind === 'destroyer' ? len * 0.28 : len * 0.21;
+    return Math.round(Math.max(SHIP.radius, beam) * 20) / 20;
+  };
+  const keepOutFor = () => {
+    const r = hullRadius();
+    let fn = keepOuts.get(r);
+    if (!fn) keepOuts.set(r, (fn = createKeepOut({ radius: r, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: keepOutMeet, quiet: GLANCE.quiet })));
+    return fn;
+  };
   const bigHulls = () => {
     const out = [];
     const b = war?.battle;
@@ -1545,7 +1585,7 @@ export async function create(canvas, ctx) {
   };
   const heldOffHulls = (before, after, events, dt) => {
     if (state.dive || state.crash || powers.mods.ghost) return after;
-    return keepOut(before, after, bigHulls(), events, dt);
+    return keepOutFor()(before, after, bigHulls(), events, dt);
   };
   // The ship's way this frame swept against every other small ship
   // (shipHits.js; the big ones are solids, in the step): a glance pushes it
@@ -2110,7 +2150,7 @@ export async function create(canvas, ctx) {
       }
     }
     input.surge = pickups.mods().boost; // (Overcharge: the boost and the pull-up both, ×1.35, on top of what's fitted, whoever's flying)
-    if (state.keys.fire || state.fireBtn || state.pad?.fire || autoWants()) fire();
+    if (state.keys.fire || state.fireBtn || state.pad?.fire || state.mouseFire || autoWants()) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
     if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
     // battle damage: the ship flies on what its systems have left (universe/struck.js, lib/combat/flight/shipDamage.js)
@@ -3279,13 +3319,21 @@ export async function create(canvas, ctx) {
     const [x, y] = localXY(e);
     capturePointer(e, canvas);
     heard();
-    state.drag = { id: e.pointerId, x, y, px: x, py: y, moved: 0 };
+    const combatFire = e.pointerType === 'mouse' && e.button === 0 && combatCanAim() && !pickGoal(x, y);
+    if (combatFire) state.mouseFire = true;
+    state.drag = { id: e.pointerId, x, y, px: x, py: y, moved: 0, combatFire };
     ctx.invalidate();
   };
   const onMove = (e) => {
-    const d = state.drag;
-    if (!d || d.id !== e.pointerId) return;
     const [x, y] = localXY(e);
+    const d = state.drag;
+    if (!d || d.id !== e.pointerId) {
+      if (e.pointerType === 'mouse') {
+        hoverAim = combatCanAim() ? cursorSteer(x, y, size.w, size.h, { invert: controls().invert }) : null;
+        if (hoverAim?.active) ctx.invalidate();
+      }
+      return;
+    }
     d.moved = Math.max(d.moved, Math.hypot(x - d.x, y - d.y));
     if (d.moved < DRAG || !flying()) return;
     if (steersByDrag) {
@@ -3293,8 +3341,8 @@ export async function create(canvas, ctx) {
       state.stick = { id: e.pointerId, x: d.x, y: d.y, dx: x - d.x, dy: y - d.y, on: true, pointer: e.pointerType };
       placeStick();
     } else {
-      // a mouse drag points the nose (universe/controls.js's pointBy: it comes round by the angle the pointer
-      // moved), while the hand has the ship: a brush of the trackpad ends no trip and calls off no jump
+      // a mouse drag points the nose (universe/controls.js's pointBy: it comes round by the angle the pointer moved),
+      // while the hand has the ship: a brush of the trackpad ends no trip and calls off no jump
       const [px, py] = [d.px, d.py];
       d.px = x;
       d.py = y;
@@ -3307,6 +3355,7 @@ export async function create(canvas, ctx) {
   const endDrag = () => {
     state.drag = null;
     state.stick = null;
+    state.mouseFire = false;
     if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
   };
@@ -3330,10 +3379,16 @@ export async function create(canvas, ctx) {
     endDrag();
     ctx.invalidate();
   };
+  const onLeave = (e) => {
+    if (e.pointerType !== 'mouse' || state.drag) return;
+    hoverAim = null;
+    state.mouseFire = false;
+  };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('pointerleave', onLeave);
 
   // ── Start: the system asked for, every shader made before the first frame ──
   const start = systemById(props.system) ?? systemById('tatooine');
@@ -3687,6 +3742,7 @@ export async function create(canvas, ctx) {
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('pointerleave', onLeave);
       props.stick?.current?.removeAttribute('data-on');
       for (const el of props.hud?.current?.children ?? []) el.removeAttribute('data-on');
       if (import.meta.env.DEV) delete window.__galaxy, delete window.__galaxyDebug, delete window.__gltfStats;
