@@ -29,17 +29,19 @@ await mkdir(out, { recursive: true })
 const browser = await chromium.launch({ executablePath: findChromium(), args: [...launchArgs({ angle: angleFor(), webgpu: true, adapter: 'system', uncapped: true }), '--enable-gpu', '--ignore-gpu-blocklist'] })
 const report = []
 try {
-  for (const shot of shots) {
+  for (const spec of shots) {
+    // a shot may carry its own address after a tilde: dawn~t=1800063720&yaw=95
+    const [shot, own = ''] = spec.split('~')
     const page = await browser.newPage({ viewport: { width: w, height: h } })
     const logs = []
     page.on('console', (m) => (m.type() === 'warning' || m.type() === 'error') && logs.push(`${m.type()}: ${m.text()}`.slice(0, 300)))
     page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`.slice(0, 300)))
-    await page.goto(`${url}/#/tatooine?shot=${shot}&q=${q}&proof${gl ? `&gl=${gl}` : ''}${extra}`, { waitUntil: 'domcontentloaded', timeout: 180000 })
+    await page.goto(`${url}/#/tatooine?shot=${shot}&q=${q}&proof${gl ? `&gl=${gl}` : ''}${extra}${own ? `&${own}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 })
     await page.waitForFunction(() => globalThis.__tatooine__?.ready, null, { timeout: 120000 })
     await page.waitForTimeout(settle)
     const shotData = await page.evaluate(() => {
       const t = globalThis.__tatooine__
-      return { png: t.snap('image/png'), webgpu: t.webgpu, temporal: t.temporal, dome: t.dome, air: t.air, gpuMs: t.gpuMs, fps: t.fps, frames: t.frames, shotsFrom: t.shotsFrom, surfaces: t.surfaces }
+      return { png: t.snap('image/png'), webgpu: t.webgpu, temporal: t.temporal, dome: t.dome, air: t.air, daylight: t.daylight, gpuMs: t.gpuMs, fps: t.fps, frames: t.frames, shotsFrom: t.shotsFrom, surfaces: t.surfaces }
     })
     await writeFile(join(out, `${shot}.png`), Buffer.from(shotData.png.split(',')[1], 'base64'))
     delete shotData.png

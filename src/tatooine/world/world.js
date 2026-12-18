@@ -87,7 +87,6 @@ export async function createTatooineWorld({ canvas, view }) {
 
   const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
-  post.shimmer.value = light.shimmer ?? 0
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
   if (shot) {
@@ -184,6 +183,9 @@ export async function createTatooineWorld({ canvas, view }) {
     get air() {
       return light.air
     },
+    get daylight() {
+      return light.daylight
+    },
     get fps() {
       return meter.fps
     },
@@ -215,6 +217,7 @@ export async function createTatooineWorld({ canvas, view }) {
     place()
     const t = worldTime()
     light.update(t, dt, camera)
+    post.shimmer.value = light.shimmer ?? 0
     life?.update(t, dt, camera, light.state, light.heat)
     hook.patches = drawn.update(camera)
     props?.update(camera)

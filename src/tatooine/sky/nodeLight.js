@@ -7,21 +7,27 @@
 // sky carry, so the scene pass holds exposed scene-linear values (18% grey at
 // 0.18) for the film in the post chain.
 //
-// The setting is a proof's pin (noon; low -> morning; sunset) or morning, the
-// cameras' default. The GLSL air effects (shimmer, dust, devils, plumes, the
-// haboob's wall) stay off until they are ported to TSL: applyAir is a no-op.
+// A proof's pin (noon; low -> morning; sunset) or a shot holds one setting as
+// Houdini lit it. Otherwise the light runs with the world's clock
+// (daylight.js): the suns where they stand, and the two settings either side
+// of Tatoo I mixed and turned round to it in the dome, the air and the meter.
+// The GLSL air effects (dust, devils, plumes, the haboob's wall) stay off
+// until they are ported to TSL: applyAir is a no-op.
 
 import * as THREE from 'three'
-import { dot, equirectUV, Fn, positionWorldDirection, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl'
+import { asin, atan, clamp, dot, equirectUV, float, Fn, mix as blend, positionWorldDirection, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl'
 import { exposureScale, meterLux } from '../world/film.js'
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js'
 import { levelOf } from './quality.js'
-import { equirectDirection, repackDome, sh9Radiance } from './dome.js'
+import { decodeDome, fillHoles, harmonicsDome, repackDome } from './dome.js'
 import { createAerial, readTable, tableFor } from './aerial.js'
+import { assignSlots, daylightAt, settingLight } from './daylight.js'
 import V003 from './v003.json'
 
 const PINNED = { noon: 'noon', low: 'morning', sunset: 'sunset', storm: 'morning', gale: 'morning', night: 'sunset' }
-const DOME = [256, 128]
+// Houdini's domes' size (v003's sky.json) and the painted environment's
+const DOME = [V003.settings.noon.dome.w, V003.settings.noon.dome.h]
+const ENV = [128, 64]
 // the sun's cascades by quality: how many, how far (m), the margin behind them (m) and each map's size
 export const CASCADES = Object.freeze({
   ultra: { count: 4, far: 4000, margin: 600, map: 4096 },
@@ -59,85 +65,155 @@ async function fetchDome(name) {
   return { info, half: new Uint16Array(bytes) }
 }
 
-export function createTatooineLight({ scene, root = scene, quality = 'high', pinName = null, csm = false }) {
+export function createTatooineLight({ scene, root = scene, quality = 'high', pinName = null, csm = false, seed = 'tatooine' }) {
   const level = levelOf(quality)
-  const name = settingOf(pinName)
-  const setting = V003.settings[name]
-  const info = { levelLux: setting.levelLux, skyOnLevelLux: setting.skyOnLevelLux, sunsOnLevelLux: setting.sunsOnLevelLux, meterEvComp: setting.meterEvComp }
-  // the camera in the sun: the land's shade at the camera (lit 0) comes with site-terrain's shade map
-  const exposure = uniform(exposureScale(meterLux(info, 1)))
+  // a pin or a shot holds its setting; else the day runs
+  const held = pinName != null ? settingLight(settingOf(pinName)) : null
+  let now = held ?? daylightAt(Date.now() / 1000, seed)
+  const exposure = uniform(1)
 
-  // the sky: the dome when the port serves it, its harmonics till then
-  const [w, h] = DOME
-  const fill = new Float32Array(w * h * 4)
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const l = sh9Radiance(setting.sh9, equirectDirection((i + 0.5) / w, (j + 0.5) / h))
-    fill.set([l[0], l[1], l[2], 1], (j * w + i) * 4)
-  }
-  const sky = new THREE.DataTexture(fill, w, h, THREE.RGBAFormat, THREE.FloatType)
+  // The sky. The background reads the mixed settings' domes on the GPU at their own size, in
+  // Houdini's layout, each turned to the suns; the environment is the same mix painted small
+  // on the CPU (a setting's harmonics until its dome comes), and the background shows that
+  // painted sky until both domes are in. Halves throughout, so the samplers filter.
+  const [w, h] = ENV
+  const sky = new THREE.DataTexture(new Uint16Array(w * h * 4), w, h, THREE.RGBAFormat, THREE.HalfFloatType)
   sky.mapping = THREE.EquirectangularReflectionMapping
   sky.colorSpace = THREE.LinearSRGBColorSpace
   sky.minFilter = sky.magFilter = THREE.LinearFilter
-  sky.needsUpdate = true
-  let dome = 'harmonics'
-  fetchDome(name)
-    .then(({ info: got, half }) => {
-      sky.image.data.set(repackDome(half, got.dome.w, got.dome.h, w, h))
-      sky.needsUpdate = true
-      sky.needsPMREMUpdate = true
-      dome = 'v003'
+  const paintBuffer = new Float32Array(w * h * 4)
+  const domes = new Map()
+  const asked = new Set()
+  const domeSlots = [0, 1].map(() => {
+    const tex = new THREE.DataTexture(new Uint16Array(DOME[0] * DOME[1] * 4), DOME[0], DOME[1], THREE.RGBAFormat, THREE.HalfFloatType)
+    tex.minFilter = tex.magFilter = THREE.LinearFilter
+    tex.wrapS = THREE.RepeatWrapping
+    tex.wrapT = THREE.ClampToEdgeWrapping
+    tex.generateMipmaps = false
+    tex.needsUpdate = true
+    return { tex, turn: uniform(0) }
+  })
+  let domeKeys = [null, null]
+  const domeShare = uniform(0)
+  const native = uniform(0)
+  let painted = null
+  const paint = (mix) => {
+    for (const m of mix) {
+      if (asked.has(m.name)) continue
+      asked.add(m.name)
+      fetchDome(m.name)
+        .then(({ info: got, half }) => {
+          if (got.dome.w !== DOME[0] || got.dome.h !== DOME[1]) throw new Error(`the ${m.name} dome is ${got.dome.w} x ${got.dome.h}, not ${DOME.join(' x ')}`)
+          // the export loses the texels round a sun that overflow its halves: filled along their rows
+          const data = decodeDome(half)
+          const holes = fillHoles(data, DOME[0], DOME[1])
+          if (holes) console.warn(`tatooine sky: the ${m.name} dome had ${holes} black texels round its suns; filled`)
+          domes.set(m.name, { half: holes ? Uint16Array.from(data, (x) => THREE.DataUtils.toHalfFloat(x)) : half, data })
+          domeKeys = [null, null]
+          painted = null
+        })
+        .catch((e) => console.warn(`tatooine sky: ${e.message}; the ${m.name} sky from its harmonics`))
+    }
+    // the background's two domes, each in its slot while it stays in the mix
+    const placed = assignSlots(domeKeys, mix.map((m) => m.name))
+    placed.at.forEach((s, i) => {
+      if (domeKeys[s] === mix[i].name || !domes.has(mix[i].name)) return
+      domeSlots[s].tex.image.data.set(domes.get(mix[i].name).half)
+      domeSlots[s].tex.needsUpdate = true
     })
-    .catch((e) => console.warn(`tatooine sky: ${e.message}; the sky from its harmonics`))
+    domeKeys = placed.slots.map((k) => (domes.has(k) ? k : null))
+    const shares = [0, 0]
+    placed.at.forEach((s, i) => {
+      shares[s] = mix[i].weight
+      domeSlots[s].turn.value = mix[i].turn
+    })
+    domeShare.value = shares[1] / Math.max(shares[0] + shares[1], 1e-9)
+    native.value = mix.every((m) => m.weight <= 0 || domes.has(m.name)) ? 1 : 0
+    // the environment painted again when the mix moves a fifth of a per cent or the suns a quarter of a degree
+    const key = mix.map((m) => `${m.name} ${(m.weight * 500).toFixed(0)} ${((m.turn * 720) / Math.PI).toFixed(0)} ${domes.has(m.name)}`).join('|')
+    if (key === painted) return
+    painted = key
+    paintBuffer.fill(0)
+    for (const m of mix) {
+      if (m.weight <= 0) continue
+      const d = domes.get(m.name)
+      if (d) repackDome(d.data, DOME[0], DOME[1], w, h, m.weight, m.turn, paintBuffer)
+      else harmonicsDome(V003.settings[m.name].sh9, w, h, m.weight, m.turn, paintBuffer)
+    }
+    const out = sky.image.data
+    for (let i = 0; i < out.length; i++) out[i] = THREE.DataUtils.toHalfFloat(paintBuffer[i])
+    sky.needsUpdate = true
+    sky.needsPMREMUpdate = true
+  }
 
   // the suns' discs on the dome: each its illuminance over its solid angle
-  const sunDir = uniformArray(setting.suns.map((s) => new THREE.Vector3(...s.direction)), 'vec3')
-  const sunL = uniformArray(setting.suns.map((s) => {
-    const r = (s.angularRadiusDeg * Math.PI) / 180
-    return new THREE.Vector3(...s.rgbLux).multiplyScalar(1 / (Math.PI * r * r))
-  }), 'vec3')
-  const sunCos = Math.cos((setting.suns[0].angularRadiusDeg * Math.PI) / 180)
+  const sunDir = uniformArray(now.suns.map(() => new THREE.Vector3(0, 1, 0)), 'vec3')
+  const sunL = uniformArray(now.suns.map(() => new THREE.Vector3()), 'vec3')
+  const sunCos = Math.cos((now.suns[0].angularRadiusDeg * Math.PI) / 180)
   const view = positionWorldDirection
   const discs = Fn(() => {
     const sum = vec3(0).toVar()
-    for (let i = 0; i < setting.suns.length; i++) {
+    for (let i = 0; i < now.suns.length; i++) {
       const c = dot(view, sunDir.element(i))
       const edge = smoothstep(sunCos - 2e-6, sunCos + 2e-6, c)
       sum.addAssign(sunL.element(i).mul(edge))
     }
     return sum
   })
-  scene.backgroundNode = vec4(texture(sky, equirectUV(view)).rgb.add(discs()).mul(exposure), 1)
+  const background = Fn(() => {
+    // Houdini's dome: u round the azimuth from north, clockwise, less the slot's turn; v down from the zenith
+    const az = atan(view.x, view.z.negate()).div(2 * Math.PI)
+    const v = float(0.5).sub(asin(clamp(view.y, -1, 1)).div(Math.PI))
+    const read = (s) => texture(s.tex, vec2(az.sub(s.turn.div(2 * Math.PI)).add(2).fract(), v)).rgb
+    const domesMixed = blend(read(domeSlots[0]), read(domeSlots[1]), domeShare)
+    return blend(texture(sky, equirectUV(view)).rgb, domesMixed, native)
+  })
+  scene.backgroundNode = vec4(background().add(discs()).mul(exposure), 1)
   scene.environment = sky
 
-  // the air between the camera and the land: the setting's table for the camera's height, as it comes
+  // the air between the camera and the land: the mixed settings' tables for the camera's height,
+  // as they come, each turned to the suns; a setting keeps its slot while it stays in the mix
   const aerial = createAerial(exposure)
   scene.fogNode = aerial.node
   const tables = new Map()
+  let slots = [null, null]
   let table = null, groundHeight = () => 0
-  const want = (height) => {
-    const t = tableFor(height)
-    if (t === table) return
-    table = t
-    if (!tables.has(t)) {
-      tables.set(t, skyRoot()
+  const load = (name, t) => {
+    const key = `${name}/${t}`
+    if (!tables.has(key)) {
+      tables.set(key, skyRoot()
         .then((path) => fetch(`${portBase()}/${path}/${name}/air-${t}m.f16`))
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`air-${t}m: ${r.status}`))))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${name} air-${t}m: ${r.status}`))))
         .then(readTable))
     }
-    tables.get(t).then((parts) => table === t && aerial.set(parts)).catch((e) => console.warn(`tatooine air: ${e.message}`))
+    return tables.get(key)
   }
-  scene.environmentIntensity = exposure.value
+  const air = (height, mix) => {
+    table = tableFor(height)
+    const keys = mix.map((m) => `${m.name}/${table}`)
+    const placed = assignSlots(slots, keys)
+    const { at } = placed
+    keys.forEach((k, i) => {
+      if (slots[at[i]] === k) return
+      load(mix[i].name, table)
+        .then((parts) => slots[at[i]] === k && aerial.set(parts, at[i]))
+        .catch((e) => console.warn(`tatooine air: ${e.message}`))
+    })
+    slots = placed.slots
+    const shares = [0, 0], turns = [0, 0]
+    mix.forEach((m, i) => {
+      shares[at[i]] = m.weight
+      turns[at[i]] = m.turn
+    })
+    aerial.mix(shares, turns)
+  }
 
   // The two suns, 2 degrees or so apart, as one light: their light summed, their direction
   // weighted by it, casting through the cascades, so nothing in the key sun's shadow is lit by
   // the other at full strength. (Two shadows a few centimetres apart are left for where they pay.)
-  const sum = setting.suns.reduce((v, s) => v.addScaledVector(new THREE.Vector3(...s.direction), s.normalLux), new THREE.Vector3())
-  const direction = sum.clone().normalize()
-  const lux = setting.suns.reduce((e, s) => e + s.normalLux, 0)
-  const rgb = [0, 1, 2].map((c) => setting.suns.reduce((e, s) => e + s.rgbLux[c], 0) / lux)
   const sun = new THREE.DirectionalLight()
-  sun.color.setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
-  sun.intensity = lux * exposure.value
+  const direction = new THREE.Vector3(0, 1, 0)
+  const along = new THREE.Vector3()
   sun.castShadow = true
   const cascades = csm ? CASCADES[quality] ?? CASCADES.high : null
   sun.shadow.mapSize.setScalar(cascades ? cascades.map : level.shadowMap)
@@ -154,9 +230,37 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
   }
   root.add(sun, sun.target)
 
-  function update(_tSeconds, _dt, camera) {
+  const state = { setting: null, time: { hour: 0 }, suns: [], weather: { wind: [0, 0, 0], windSpeed: 0, storm: 0 } }
+
+  // the light now into the scene: the meter's exposure, the suns as one light and as discs, the sky
+  const apply = (l) => {
+    exposure.value = exposureScale(meterLux(l, 1))
+    scene.environmentIntensity = exposure.value
+    const lux = l.suns.reduce((e, s) => e + s.normalLux, 0)
+    if (lux > 0) {
+      direction.set(0, 0, 0)
+      for (const s of l.suns) direction.addScaledVector(along.fromArray(s.direction), s.normalLux)
+      direction.normalize()
+      const rgb = [0, 1, 2].map((c) => l.suns.reduce((e, s) => e + s.rgbLux[c], 0) / lux)
+      sun.color.setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace)
+    } else direction.fromArray(l.suns[0].direction)
+    sun.intensity = lux * exposure.value
+    l.suns.forEach((s, i) => {
+      sunDir.array[i].fromArray(s.direction)
+      const r = (s.angularRadiusDeg * Math.PI) / 180
+      sunL.array[i].fromArray(s.rgbLux).multiplyScalar(1 / (Math.PI * r * r))
+    })
+    paint(l.mix)
+    state.setting = l.mix.reduce((a, m) => (m.weight > a.weight ? m : a)).name
+    state.time.hour = l.hour
+    state.suns = l.suns.map((s) => ({ direction: s.direction, color: s.normalLux > 0 ? s.rgbLux.map((c) => c / s.normalLux) : [1, 1, 1], illuminance: s.normalLux }))
+  }
+  apply(now)
+
+  function update(tSeconds, _dt, camera) {
+    if (!held && Number.isFinite(tSeconds)) apply((now = daylightAt(tSeconds, seed)))
     if (!camera) return state
-    want(camera.position.y - groundHeight(camera.position.x, camera.position.z))
+    air(camera.position.y - groundHeight(camera.position.x, camera.position.z), now.mix)
     // the light's direction is what counts; without cascades its one map follows the camera, snapped to its texels
     const texel = (2 * level.shadowExtent) / level.shadowMap
     const snap = (x) => (cascades ? x : Math.round(x / texel) * texel)
@@ -166,18 +270,13 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     return state
   }
 
-  const state = {
-    setting: name,
-    time: { hour: { morning: 8, noon: 11.5, sunset: 19.5 }[name] },
-    suns: setting.suns.map((s) => ({ direction: s.direction, color: s.rgbLux.map((c) => c / s.normalLux), illuminance: s.normalLux })),
-    weather: { wind: [0, 0, 0], windSpeed: 0, storm: 0 },
-  }
-
   return {
     update,
     applyAir() {},
-    // the heat shimmer over the ground, by how hot the setting's ground is: noon's sun-baked, the morning's warming, none at sunset
-    shimmer: { noon: 1, morning: 0.35, sunset: 0 }[name],
+    /** The heat shimmer over the ground, by how hot the light's ground is. */
+    get shimmer() {
+      return now.shimmer
+    },
     setGround(fn) {
       groundHeight = fn
     },
@@ -186,7 +285,11 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     },
     exposure,
     get dome() {
-      return dome
+      return now.mix.every((m) => m.weight <= 0 || domes.has(m.name)) ? 'v003' : 'harmonics'
+    },
+    /** For a proof: the hour, Tatoo I's elevation and the settings mixed. */
+    get daylight() {
+      return { held: Boolean(held), hour: now.hour, elevationDeg: now.elevationDeg, mix: now.mix.map((m) => ({ name: m.name, weight: m.weight, turnDeg: (m.turn * 180) / Math.PI })) }
     },
     get state() {
       return state
@@ -195,7 +298,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
       return null
     },
     get ev100() {
-      return Math.log2((meterLux(info, 1) * 100) / 250)
+      return Math.log2((meterLux(now, 1) * 100) / 250)
     },
     dispose() {
       root.remove(sun, sun.target)
