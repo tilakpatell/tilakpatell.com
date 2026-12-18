@@ -26,8 +26,10 @@
 //     foes (for checking: [{ id, kind, at, len, hp }]), soon() (for checking: the next comes now), clear(), dispose() }
 
 import * as THREE from 'three';
+import { segmentSphere } from './siege';
+import { hullContains } from './capitalRules';
 import { capitalAttack, standOffAt } from '../../lib/capital/attackFlown';
-import { MAP_METRE } from '../../data/hulls';
+import { MAP_METRE, hullOf, mapLength } from '../../data/hulls';
 import { frameToward, lineAgainst, placeIn } from './roamLine';
 
 export const ROAM = Object.freeze({
@@ -37,12 +39,41 @@ export const ROAM = Object.freeze({
   closing: 9,
   hpPer100: 6,
   damage: 9,
+  shieldDeflect: 0.85,
+  shieldRegen: 0.04, // fraction of max shield per second per surviving dome share
+  weakMult: 2.5,
   attack: Object.freeze({ range: 6000 * MAP_METRE, reload: 4, spread: 0.6, speed: 120, standOff: 0.5 }),
 });
 
 const EMPIRE = new Set(['destroyer', 'executor', 'interdictor', 'lightcruiser', 'gozanti']);
 export const sideAgainst = (kind) => (EMPIRE.has(kind) ? 'light' : 'dark');
 export const hpOf = (metres) => Math.max(4, Math.round((metres / 100) * ROAM.hpPer100));
+
+// local subsystem layout as fractions of ship length (nose -z, +y up)
+const makeParts = (hp) => {
+  const domeHp = Math.max(3, Math.round(hp * 0.25));
+  return [
+    { id: 'port-dome', kind: 'shield', local: [-0.06, 0.14, 0.28], r: 0.055, hp: domeHp, hpMax: domeHp, alive: true },
+    { id: 'starboard-dome', kind: 'shield', local: [0.06, 0.14, 0.28], r: 0.055, hp: domeHp, hpMax: domeHp, alive: true },
+    { id: 'bridge', kind: 'bridge', weak: true, local: [0, 0.12, 0.22], r: 0.06, hp: domeHp, hpMax: domeHp, alive: true },
+    { id: 'reactor', kind: 'reactor', weak: true, local: [0, -0.1, 0.08], r: 0.065, hp: domeHp, hpMax: domeHp, alive: true },
+  ];
+};
+
+// outboard hemisphere test: port guns never shoot starboard through hull, dorsal never shoot down through keel
+export const roamGunInArc = (gunLocal, yaw, gunWorld, target) => {
+  const dx = target.x - gunWorld[0], dy = target.y - gunWorld[1], dz = target.z - gunWorld[2];
+  const d = Math.hypot(dx, dy, dz) || 1;
+  const nx = dx / d, ny = dy / d, nz = dz / d;
+  const cs = Math.cos(yaw), sn = Math.sin(yaw);
+  // local right (+X) rotated by yaw about Y
+  const sideDot = nx * cs - nz * sn;
+  if (gunLocal[0] < -0.02 && sideDot > 0.25) return false;
+  if (gunLocal[0] > 0.02 && sideDot < -0.25) return false;
+  if (gunLocal[1] > 0.02 && ny < -0.25) return false;
+  if (gunLocal[1] < -0.02 && ny > 0.25) return false;
+  return true;
+};
 
 // how far along from→to (0 to 1) the segment first comes within r of the segment a→b, or null
 export function capsuleHit(from, to, a, b, r) {
@@ -73,6 +104,8 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
   let n = 0;
   const events = [];
   let you = null; // (your ship as the last update had it: where a bolt finds you when it gets there)
+  let youKind = null;
+  let youLen = 0;
   const v = new THREE.Vector3(), w = new THREE.Vector3();
 
   const bring = async (kind, ship) => {
@@ -98,16 +131,27 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       model.rotation.set(0, p.yaw, 0);
       parent.add(model);
       const id = `cr:${++n}`;
-      foes.push({ id, kind: s.kind, name: s.name, at, len, model, hp: hpOf(s.metres), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, laid: s });
+      const hpMax = hpOf(s.metres);
+      const shieldMax = Math.max(2, Math.round(hpMax * 0.45));
+      foes.push({ id, kind: s.kind, name: s.name, at, len, model, hp: hpMax, hpMax, shield: shieldMax, shieldMax, shieldBase: shieldMax, parts: makeParts(hpMax), guns: s.guns ?? [], fire: s.fire, wait: 2 + i * 1.5, laid: s });
       events.push({ type: 'arrive', kind: s.kind });
     });
   };
 
-  const gunsAt = (f) =>
-    f.guns.map((g) => {
+  const partPos = (f, local) => {
+    v.set(local[0], local[1], local[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.model.position);
+    return [v.x, v.y, v.z];
+  };
+
+  const gunsAt = (f, ship) => {
+    const out = [];
+    for (const g of f.guns) {
       v.set(g[0], g[1], g[2]).multiplyScalar(f.len).applyEuler(f.model.rotation).add(f.model.position);
-      return [v.x, v.y, v.z];
-    });
+      const pt = [v.x, v.y, v.z];
+      if (!ship || roamGunInArc(g, f.model.rotation.y, pt, ship)) out.push(pt);
+    }
+    return out;
+  };
 
   const ends = (f, a, b) => {
     w.set(0, 0, -0.5 * f.len).applyEuler(f.model.rotation);
@@ -120,12 +164,19 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
     foes.splice(foes.indexOf(f), 1);
   };
 
+  const domesAlive = (f) => f.parts.filter((p) => p.kind === 'shield' && p.alive).length;
+
   return {
+    get count() {
+      return foes.length;
+    },
     get foes() {
-      return foes.map(({ id, kind, at, len, hp }) => ({ id, kind, at: { ...at }, len, hp }));
+      return foes.map((f) => ({ id: f.id, kind: f.kind, at: { ...f.at }, len: f.len, hp: f.hp, hpMax: f.hpMax, shield: f.shield, shieldMax: f.shieldMax, parts: f.parts.map((p) => ({ id: p.id, kind: p.kind, at: partPos(f, p.local), hp: p.hp, alive: p.alive })) }));
     },
     update(dt, { flying, kind, ship, radius }) {
       you = ship;
+      youKind = kind;
+      youLen = kind && hullOf(kind) ? mapLength(kind) : radius > 0 ? radius * 2 : 0;
       if (!flying || !ship) {
         for (const f of [...foes]) remove(f);
         flownFor = 0;
@@ -147,7 +198,7 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
       const frame = frameToward([gx0, gy0, gz0], [ship.x, ship.y, ship.z]);
       // (the line's own origin: where the one standing off on your beam is, less its place in the line)
       const o = guide.laid.offset;
-      const origin = [gx0, gy0, gz0].map((v, k) => v - (frame.across[k] * o[0] + frame.toward[k] * o[1] + frame.up[k] * o[2]));
+      const origin = [gx0, gy0, gz0].map((val, k) => val - (frame.across[k] * o[0] + frame.toward[k] * o[1] + frame.up[k] * o[2]));
       const turn = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
       for (const f of foes) {
         const p = placeIn(f.laid, frame, origin);
@@ -157,9 +208,11 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
         if (d > 1e-6) (f.at.x += (gx / d) * step), (f.at.y += (gy / d) * step), (f.at.z += (gz / d) * step);
         f.model.position.set(f.at.x, f.at.y, f.at.z);
         f.model.rotation.y = turn(f.model.rotation.y, p.yaw, Math.min(1, dt * 0.4));
+        const share = domesAlive(f) / 2;
+        if (share > 0 && f.shield < f.shieldMax) f.shield = Math.min(f.shieldMax, f.shield + f.shieldBase * ROAM.shieldRegen * share * dt);
       }
       const shots = capitalAttack(
-        foes.map((f) => ({ id: f.id, at: [f.at.x, f.at.y, f.at.z], guns: gunsAt(f), get wait() { return f.wait; }, set wait(x) { f.wait = x; } })),
+        foes.map((f) => ({ id: f.id, at: [f.at.x, f.at.y, f.at.z], guns: gunsAt(f, ship), get wait() { return f.wait; }, set wait(x) { f.wait = x; } })),
         flown,
         dt,
         { rand, attack: ROAM.attack },
@@ -175,30 +228,72 @@ export function createCapitalRoam({ parent, load, side, bolts, colourOf = () => 
           width: 0.25,
           length: 9,
           onHit: (p) => {
-            if (you && Math.hypot(p.x - you.x, p.y - you.y, p.z - you.z) <= radius) events.push({ type: 'hit', damage: ROAM.damage, from: { x: p.x, y: p.y, z: p.z } });
+            if (!you) return;
+            const struck = youKind ? hullContains(youKind, youLen, you, p, 0.25) : Math.hypot(p.x - you.x, p.y - you.y, p.z - you.z) <= radius;
+            if (struck) events.push({ type: 'hit', damage: ROAM.damage, from: { x: p.x, y: p.y, z: p.z } });
           },
         });
       }
       return events.splice(0);
     },
-    hit(from, to) {
+    hit(from, to, punch = 1) {
       const a = new THREE.Vector3(), b = new THREE.Vector3();
+      const sFrom = [from.x, from.y, from.z];
+      const sTo = [to.x, to.y, to.z];
       let best = null;
       for (const f of foes) {
+        const shielded = domesAlive(f) > 0 && f.shield > 0;
+        for (const p of f.parts) {
+          if (!p.alive || (p.kind !== 'shield' && shielded)) continue;
+          const k = segmentSphere(sFrom, sTo, partPos(f, p.local), p.r * f.len);
+          if (k !== null && (!best || k < best.k)) best = { k, f, part: p };
+        }
         ends(f, a, b);
-        const k = capsuleHit(from, to, a, b, f.len * 0.12);
-        if (k !== null && (!best || k < best.k)) best = { k, f };
+        const kh = capsuleHit(from, to, a, b, f.len * 0.12);
+        if (kh !== null && (!best || kh < best.k)) best = { k: kh, f, part: null };
       }
       if (!best) return null;
-      const { f, k } = best;
+      const { f, k, part } = best;
       const at = new THREE.Vector3().lerpVectors(from, to, k);
-      f.hp -= 1;
+      const shielded = domesAlive(f) > 0 && f.shield > 0;
+      if (part) {
+        const mult = part.weak && !shielded ? ROAM.weakMult : 1;
+        const dmg = punch * mult;
+        part.hp -= dmg;
+        if (part.hp <= 0) {
+          part.alive = false;
+          part.hp = 0;
+          if (part.kind === 'shield') {
+            f.shieldMax = f.shieldBase * (domesAlive(f) / 2);
+            f.shield = Math.min(f.shield, f.shieldMax);
+          }
+        }
+        f.hp = Math.max(0, f.hp - (part.kind === 'shield' ? 0 : dmg));
+        const down = f.hp <= 0;
+        if (down) {
+          events.push({ type: 'down', kind: f.kind, at: { x: f.at.x, y: f.at.y, z: f.at.z }, size: f.len });
+          remove(f);
+        }
+        return { at, size: f.len * 0.1, down, kind: f.kind, part: part.id, crit: mult > 1, mult };
+      }
+      if (shielded) {
+        const bleed = punch * (1 - ROAM.shieldDeflect);
+        f.shield = Math.max(0, f.shield - punch * 0.5);
+        f.hp = Math.max(0, f.hp - bleed);
+        const down = f.hp <= 0;
+        if (down) {
+          events.push({ type: 'down', kind: f.kind, at: { x: f.at.x, y: f.at.y, z: f.at.z }, size: f.len });
+          remove(f);
+        }
+        return { at, size: f.len * 0.1, down, kind: f.kind, shielded: true, deflected: ROAM.shieldDeflect };
+      }
+      f.hp = Math.max(0, f.hp - punch);
       const down = f.hp <= 0;
       if (down) {
         events.push({ type: 'down', kind: f.kind, at: { x: f.at.x, y: f.at.y, z: f.at.z }, size: f.len });
         remove(f);
       }
-      return { at, size: f.len * 0.1, down, kind: f.kind };
+      return { at, size: f.len * 0.1, down, kind: f.kind, shielded: false };
     },
     // (for checking: the next comes as soon as a capital ship is flown)
     soon() {

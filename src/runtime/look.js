@@ -34,6 +34,8 @@
 // within RELOCK seconds isn't spent asking; movement is read from
 // `pointermove` only (`pointerrawupdate` carries it unevenly).
 
+import { isUnaskedLockLoss } from '../lib/escapeLock';
+
 export const SPIKE = 60; // px: the most one event may move
 export const RELOCK = 1.25; // s: the browser's cool-down after a release
 export const TP_LOOK = 'tp-look'; // localStorage: the visitor's pick, 'lock' or 'drag'
@@ -82,7 +84,7 @@ export function senseLook(win = typeof window !== 'undefined' ? window : null) {
 //   onLost(doc, fn(el)) → unsubscribe: fn hears each unasked loss, `el` what held it
 //   heldBack(doc) → what holds the pointer now, else what lost it unasked last (a menu gives it back to that)
 //   regain(el) → promise: asks for the pointer again (in a click or an Enter; a browser refuses it after Esc), never throws
-export const lostUnasked = ({ was = false, locked = false, asked = false, hidden = false } = {}) => Boolean(was) && !locked && !asked && !hidden;
+export const lostUnasked = isUnaskedLockLoss;
 
 const trackers = new WeakMap(); // doc → { held, asked, lost, fns, change }: kept while anything watches
 

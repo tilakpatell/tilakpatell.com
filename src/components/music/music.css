@@ -64,7 +64,7 @@
 .sn2-labels > span[data-out][data-lit] { color: inherit; }
 .sn2-key { font: 600 var(--fs-xs)/1 var(--font-mono); color: var(--muted); }
 .sitar-neck:not([data-vertical]) .sn2-labels { height: 3.1rem; }
-.sitar-neck[data-vertical] .sn2-svg { height: var(--sn2-h, min(66vh, 620px)); }
+.sitar-neck[data-vertical] .sn2-svg { height: var(--sn2-h, min(66svh, 620px)); }
 .sn2-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; min-height: 2.2rem; font-size: 0.95rem; }
 .sn2-strip-label { font-size: 0.8rem; color: var(--muted); margin-right: 0.2rem; }
 .sn2-strip-note { display: inline-grid; place-items: center; min-width: 2.1rem; padding: 0 0.35rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-weight: 600; color: var(--text); animation: sn2-in 0.25s ease both; }

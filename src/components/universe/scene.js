@@ -329,7 +329,7 @@ import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege
 import { createCitadelSiege } from './citadelSiege';
 import { GUARD, STALE_MS } from './online/protocol';
 import { isMate } from './online/mates';
-import { createLook } from '../../runtime/look';
+import { createLook, letGo } from '../../runtime/look';
 import { reticleState } from '../../runtime/hud/reticle';
 import { createSteady } from '../../runtime/hud/steady';
 import { createAbilitiesWriter } from '../../runtime/hud/cluster.js';
@@ -360,7 +360,10 @@ import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { HOLD_LINES, holdOff as holdStation } from './holdOff';
-import { bayOf } from '../../data/hulls';
+import { bayOf, hullOf, mapLength } from '../../data/hulls';
+import { cursorSteer } from '../../lib/flight/cursorAim';
+import { fromAngles, rotate as rotVec } from '../../lib/flight/orient';
+import { hullContains, hullHalfBeam } from './capitalRules';
 import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
@@ -392,6 +395,10 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
+import { projectTactical } from './aboard/commandHolo';
+import { canDockFlagship, canLaunchKind, createFlagshipState, escortOrderState, flagshipPatrolStep, ventralLaunchPose } from './aboard/bayLaunch';
+import { createFlagshipAnchor } from './aboard/flagshipScene';
+import { planShipSwitch } from './aboard/shipSwitch';
 import { insideOf, vPress } from './insideOf';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
@@ -1364,6 +1371,27 @@ export async function create(canvas, ctx) {
   const buildTrafficShip = (kind) => capitalLight.standIn(kind, buildTraffic(kind));
   let restock = null; // (stockUp's, below: a ship made ahead was taken)
   const fleet = createFleet({ build: buildTrafficShip, dress: capitalLight.dress, taken: () => restock?.() }); // the ships that are models, shared
+  // Parked/patrolling Star Destroyer flagship anchor after launching a character ship from its ventral bay (aboard/bayLaunch.js).
+  const flagshipMesh = createFlagshipAnchor(map, { fleet });
+  let flagship = null;
+  let pendingBayLaunch = null;
+  let pendingFlagshipDock = null;
+  let pendingDeckRoom = null;
+  let pendingWalkSpot = 'seat';
+  let lastEscortAt = -Infinity;
+  let tacticalTickAt = -Infinity;
+  let flagshipHudAt = -Infinity;
+  let flagshipNearWas = false;
+  let aboardRoomWas = null;
+  const outsideTactical = () =>
+    projectTactical({
+      ship: state.ship,
+      shield: state.shield,
+      bodies: PLANETS.map((p) => ({ id: p.id, kind: byId(p.id)?.kind, at: planetOf[p.id]?.group.position.toArray() ?? p.at, r: p.r })),
+      hunters: hunters?.targets ?? [],
+      wingmen: wingmen?.ships ?? [],
+      bolts: hunters ? [...hunters.bolts()] : [],
+    });
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
   // (each hull made in a worker, lib/combat/hullBuilds.js: a capital ship's was a long task on the page's thread as a pack came in)
   const hullBuilds = createHullBuilds();
@@ -1446,7 +1474,19 @@ export async function create(canvas, ctx) {
   // stopped it in open space and let it through the plating.
   const NO_HULLS = [];
   const heldNow = [];
-  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: glanceShip, quiet: GLANCE.quiet }); // (a glance off a hull, as off a world: handling.js)
+  const keepOuts = new Map();
+  const keepOutMeet = (s, normal, opts) => {
+    const m = glanceShip(s, normal, opts);
+    if (!opts.pressed && m.into < SHIP.crash * 0.35) return { ...m, into: 0, ship: { ...m.ship, speed: s.speed, x: m.ship.x + normal[0] * 0.08, y: m.ship.y + normal[1] * 0.08, z: m.ship.z + normal[2] * 0.08 } };
+    return m;
+  };
+  const flownLen = () => (state.kind && hullOf(state.kind) ? mapLength(state.kind) : SHIP.radius * 2 * Math.max(1, hullSize()));
+  const keepOutFor = () => {
+    const r = Math.round(Math.max(SHIP.radius, hullHalfBeam(state.kind, flownLen())) * 20) / 20;
+    let fn = keepOuts.get(r);
+    if (!fn) keepOuts.set(r, (fn = createKeepOut({ radius: r, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: keepOutMeet, quiet: GLANCE.quiet })));
+    return fn;
+  };
   const bigHulls = () => {
     heldNow.length = 0;
     const piece = pieces.shapes;
@@ -2842,8 +2882,25 @@ export async function create(canvas, ctx) {
   };
   const setShip = (kind) => {
     if (kind === state.kind) return;
+    const plan = planShipSwitch({
+      fromKind: state.kind,
+      toKind: kind,
+      seat: state.seat,
+      walkAboard: falconWalk.hides(),
+      deckAboard: Boolean(dock.phase && !falconWalk.hides()),
+    });
+    const launchingFromBay = Boolean(pendingBayLaunch && pendingBayLaunch.kind === kind);
+    const dockingFlagship = Boolean(pendingFlagshipDock && kind === 'destroyer' && flagship);
+    walkWanted = false;
+    pendingWalkSpot = 'seat';
     if (footOn()) foot.end();
+    if (plan.leaveWalk || falconWalk.hides()) {
+      falconWalk.leave();
+      emit({ type: 'foot', id: 'off' });
+    }
     if (dock.phase) dock.abort(); // (a ship changed while it's lent to the dock: given back first)
+    if (plan.releasePointerLock) letGo(document);
+    aboardRoomWas = null;
     seatCrew = null;
     cancelJump();
     engine?.stop();
@@ -2871,16 +2928,18 @@ export async function create(canvas, ctx) {
     powers.setCrew(kind, crewSkills(kind));
     state.kills = 0;
     traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
-    hunters?.clear();
-    meteors.clear();
-    mines.clear();
-    events.clear();
-    wingmen?.clear();
-    skirmishes?.clear();
-    npcs?.clear();
+    if (!launchingFromBay && !dockingFlagship) {
+      hunters?.clear();
+      meteors.clear();
+      mines.clear();
+      events.clear();
+      wingmen?.clear();
+      skirmishes?.clear();
+      npcs?.clear();
+    }
     dropCab();
     cabWanted = null;
-    if (kind && state.seat === 'cockpit') buildCab(kind);
+    if (kind && seatFor(kind, state.seat) === 'cockpit') buildCab(kind);
     stockUp(); // (the hunters this ship's side meets)
     state.auto = state.arrived = state.pending = null;
     state.flown = false;
@@ -2972,7 +3031,35 @@ export async function create(canvas, ctx) {
       first.started(state.ship);
       state.carryFrom = state.worldT; // (placed where the worlds are at this time: carried from it on the first frame, worldCarry.js's since)
     }
-    state.view = state.seat;
+    if (launchingFromBay && pendingBayLaunch) {
+      const launch = pendingBayLaunch;
+      pendingBayLaunch = null;
+      flagship = launch.flagship;
+      flagshipMesh.place(flagship);
+      state.ship = { ...spawn(null, launch.pose), ...launch.pose };
+      state.at = null;
+      camQOn = false;
+      handOff(900);
+      flagshipNearWas = true;
+      emit({ type: 'flagship', active: true, near: true, distance: 0 });
+    } else if (dockingFlagship && pendingFlagshipDock && flagship) {
+      const wantInside = Boolean(pendingFlagshipDock.goInside);
+      pendingFlagshipDock = null;
+      state.ship = { ...spawn(null, flagship), x: flagship.x, y: flagship.y, z: flagship.z, heading: flagship.heading, pitch: 0, bank: 0, speed: 0 };
+      flagship = null;
+      flagshipMesh.clear();
+      flagshipNearWas = false;
+      camQOn = false;
+      handOff(700);
+      emit({ type: 'flagship', active: false, near: false, distance: Infinity });
+      if (wantInside) setTimeout(() => !disposed && state.kind === 'destroyer' && belowPress(), 0);
+    } else if (kind === 'destroyer' && flagship) {
+      flagship = null;
+      flagshipMesh.clear();
+      flagshipNearWas = false;
+      emit({ type: 'flagship', active: false, near: false, distance: Infinity });
+    }
+    state.view = seatFor(kind, state.seat);
     if (!was) retarget(state.pose ? 1600 : 0);
     if (state.pose && engine === null && navigator.userActivation?.hasBeenActive) heard();
   };
@@ -3123,9 +3210,14 @@ export async function create(canvas, ctx) {
   const pointOut = { turn: 0, climb: 0 };
   // (the throttle set, the flight settings' Set it: controls.js's setThrottle; let go of with the stick)
   const throttleSet = throttleMem();
+  let hoverAim = null;
+  const combatLive = () => Boolean(hunters?.active || pieces?.destroyerHere || capitalRoam?.count > 0 || (state.lockTarget && sideToYou(state.lockTarget) !== 'friend') || state.clock - (state.hitFromAt ?? -Infinity) < 8 || performance.now() - (state.lastShot ?? -Infinity) < 4000);
+  const combatCanAim = () => flying() && !onFoot() && !state.auto && !state.jump && !state.pending && !state.crash && state.view !== 'map' && !props.frozen && combatLive();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    hoverAim = null;
+    state.mouseFire = false;
     throttleOff(throttleSet);
   };
   const steering = (dt) => {
@@ -3142,8 +3234,13 @@ export async function create(canvas, ctx) {
       else if (!dockPress() && !belowPress()) thingPlay.press(state); // (E's order: a station's bay first, then below at its hatch)
     }
     const boost = (state.boostOn = boostHold.step(state.keys.boost || state.boostBtn || pad?.boost, hands.boost.toggle));
-    // (the hands on the stick, as every map has them: controls.js's steerInput; a power's hand on it, the death ray's heavy, the corkscrew's quick)
-    return steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    const input = steerInput({ keys: state.keys, ease: keyEase, point: state.point, pointOut, ship: state.ship, climb: state.climbBtn, strafe: state.strafeBtn, pad, padRaw: raw, throttle: throttleSet, boost, stick: state.stick, mods: powers.mods, c, dt });
+    if (hoverAim?.active && combatCanAim() && !state.point && !state.stick && !pad && !input.turn && !input.climb && !input.roll) {
+      input.turn = hoverAim.turn;
+      input.climb = hoverAim.climb;
+      input.roll = hoverAim.roll;
+    }
+    return input;
   };
 
   // The crews' ship powers on G and X (powers.js, the galaxy's too: shipPowers.js
@@ -3255,12 +3352,13 @@ export async function create(canvas, ctx) {
     state.lastShot = now;
     traffic?.shock('shots', s); // (the everyday ships near hear it, and the timid turn away)
     state.lastInput = now;
-    const [fx, fz] = forward(s.heading);
-    const ahead = nose(s);
-    // from the ship's own guns (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const q3 = fromAngles(s.heading, s.pitch || 0, s.bank || 0);
+    const ahead = rotVec(q3, [0, 0, -1]);
+    const right = rotVec(q3, [1, 0, 0]);
+    // from the ship's own guns rotated through its full 3D orientation (no flat-XZ wingtip offset when banked)
     const mouth = muzzleOf(state.kind);
     const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
-    shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
+    shotAt.set(s.x + ahead[0] * mouth.ahead + right[0] * side, s.y + ahead[1] * mouth.ahead + right[1] * side, s.z + ahead[2] * mouth.ahead + right[2] * side);
     // through the point the mark is on, whichever mouth it leaves (targeting.js's convergeFrom); then bent onto the
     // lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
     const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist);
@@ -4386,6 +4484,7 @@ export async function create(canvas, ctx) {
         emit({ type: 'interdicted', faction: e.faction });
       }
     } else if (e.type === 'laser') {
+      if (outsized() && e.from && state.ship && !hullContains(state.kind, flownLen(), state.ship, e.from, e.bomb ? 1.2 : 0.35)) return;
       const taken = struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you)
       if (e.by != null && taken > 0) spaceCast.hitYou(e.by); // (the cast notes who hit you: spaceCast.js)
     } else if (e.type === 'shot') emit(e); // (its cannon's sound: Comms.jsx)
@@ -5385,7 +5484,17 @@ export async function create(canvas, ctx) {
     if (walkWanted && falconWalk.ready(state.kind)) {
       // (V asked to go inside before the inside was built: in now)
       walkWanted = false;
-      walkIn();
+      walkIn(pendingWalkSpot);
+    }
+    if (flagship && state.kind !== 'destroyer') {
+      flagship = flagshipPatrolStep(flagship, dt);
+      flagshipMesh.update(flagship, t);
+      const dockInfo = canDockFlagship(state.ship, flagship, state.kind);
+      if (dockInfo.near !== flagshipNearWas || wall() - flagshipHudAt > 0.35) {
+        flagshipNearWas = dockInfo.near;
+        flagshipHudAt = wall();
+        emit({ type: 'flagship', active: true, near: dockInfo.near, distance: dockInfo.distance });
+      }
     }
     if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
@@ -5544,7 +5653,7 @@ export async function create(canvas, ctx) {
     // battle damage: the ship flies on what its systems have left (struck.js, lib/combat/flight/shipDamage.js)
     input.worn = struck.worn();
     if (!input.worn.boost) input.boost = false;
-    if (state.keys.fire || state.fireBtn || state.pad?.fire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
+    if (state.keys.fire || state.fireBtn || state.pad?.fire || state.mouseFire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
@@ -5572,7 +5681,7 @@ export async function create(canvas, ctx) {
       : portalShot.owns
       ? { ship: state.ship, events: [] } // (a great portal's haul has it: pull.js moves it, into the mouth, bumping nothing)
       : step(state.ship, drive, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js; flown on its own hull's numbers, hulls.js, a garage build on the map's)
-    const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
+    const steppedRaw = held.length ? keepOutFor()(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
@@ -6001,7 +6110,27 @@ export async function create(canvas, ctx) {
   // in a station (places/dockScene.js): the lift, its rooms, the rise; the
   // ship lent to it with its engines quiet, walked about on foot's keys
   const dockFrame = (dt) => {
-    dock.frame(dt, props.frozen ? {} : footInput());
+    let tactical = null;
+    if (ownDecks() && state.ship) {
+      // Keep the outside fight gently evolving while you stand at the command deck holotable.
+      const ghostShip = { ...state.ship, ghost: true };
+      if (dt > 0 && !props.frozen) {
+        if (hunters?.active) hunters.update(dt, state.clock, ghostShip, false);
+        if (wingmen?.active) wingmen.update(dt, state.clock, ghostShip, hunters?.targets ?? [], {}, false);
+      }
+      tactical = outsideTactical();
+      if (wall() - tacticalTickAt > 0.25) {
+        tacticalTickAt = wall();
+        const escortActive = wingmen?.ships ? wingmen.ships.filter((w) => w.alive).length : 0;
+        emit({ type: 'tactical', tactical, escortActive, escortLastAt: lastEscortAt, now: state.clock });
+      }
+    }
+    dock.frame(dt, props.frozen ? {} : footInput(), tactical);
+    const info = dock.info();
+    if (info && (falconWalk.hides() || ownDecks()) && info.room && info.room !== aboardRoomWas) {
+      aboardRoomWas = info.room;
+      emit({ type: 'aboardRoom', room: info.room, roomName: info.roomName ?? info.room });
+    }
     exhaust.set(0, 0, 0);
     state.model?.setThrottle(0);
     engine?.set({ speed: 0, boost: false, on: false });
@@ -6031,36 +6160,35 @@ export async function create(canvas, ctx) {
     const id = places.docked();
     return id ? places.berth(id) : null;
   };
-  // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
-  // E stands you up to walk the ship (aboard/falconWalk.js). Chewie holds her where she is meanwhile: the ship stops.
-  // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
+  // In a walkable ship’s pilot’s seat, settled in and flying free: E stands you up to walk the ship (aboard/falconWalk.js).
   const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && insideOf(state.kind) === 'walk' && cab?.kind === state.kind && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   const starAboard = new THREE.Vector3();
-  const standUp = () => {
+  const standUp = (spot = 'seat') => {
     if (!standable()) return false;
     heard();
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind, spot })) {
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
     }
     state.ship = { ...state.ship, speed: 0 };
     return true;
   };
-  // V, flying the Falcon, behind it or in its seat: straight up on your feet inside her (insideOf.js), the seat
+  // V, flying a walkable ship (Falcon or RV): straight up on your feet inside her (insideOf.js), the seat
   // taken first, so E at it is back at the controls. An inside still building is waited for (walkWanted, frame).
   const walkable = () => Boolean(flying() && !onFoot() && insideOf(state.kind) === 'walk' && state.view !== 'map' && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   let walkWanted = false;
-  const walkIn = () => {
+  const walkIn = (spot = 'seat') => {
     if (!walkable()) return false;
+    pendingWalkSpot = spot || 'seat';
     falconWalk.want(state.kind);
     if (state.seat !== 'cockpit') setSeat('cockpit');
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind })) {
+    if (!falconWalk.start({ star: starAboard.toArray(), kind: state.kind, spot: pendingWalkSpot })) {
       walkWanted = true;
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
@@ -6069,13 +6197,15 @@ export async function create(canvas, ctx) {
     state.ship = { ...state.ship, speed: 0 };
     return true;
   };
-  // V: inside your ship and back out (insideOf.js's vPress): the Falcon walked, the Destroyer's decks by turbolift,
+  // V: inside your ship and back out (insideOf.js's vPress): the Falcon and RV walked, the Destroyer's decks by turbolift,
   // the cockpit of a ship too small to stand in; from inside, back behind the ship
   const ownDecks = () => dock.hides() && dock.info()?.station?.type === 'ship';
   const vKey = () => {
     const does = vPress({ kind: state.kind, seat: state.seat, aboard: falconWalk.hides() || ownDecks() });
     if (does === 'out') {
       walkWanted = false;
+      aboardRoomWas = null;
+      letGo(document);
       if (falconWalk.hides()) {
         falconWalk.leave();
         setSeat('chase');
@@ -6294,11 +6424,30 @@ export async function create(canvas, ctx) {
       leadShot = null;
     }
     if (now === 'inside') {
-      emit({ type: 'foot', id: 'out', where: 'station', home: info?.station?.type === 'home' ? info.station.home : null, colour: info?.station?.colour ?? null, aboard: info?.station?.type === 'ship' });
-      emit({ type: 'foot', id: 'arrive', title: info?.station?.name ?? '', sub: info?.roomName ?? '' });
+      if (pendingDeckRoom && info?.station?.type === 'ship') {
+        dock.put({ room: pendingDeckRoom });
+        pendingDeckRoom = null;
+      }
+      const afterPut = dock.info();
+      const isAboard = afterPut?.station?.type === 'ship' || falconWalk.hides();
+      aboardRoomWas = afterPut?.room ?? null;
+      emit({
+        type: 'foot',
+        id: 'out',
+        where: 'station',
+        home: afterPut?.station?.type === 'home' ? afterPut.station.home : null,
+        colour: afterPut?.station?.colour ?? null,
+        aboard: isAboard,
+        room: afterPut?.room ?? null,
+        roomName: afterPut?.roomName ?? null,
+      });
+      emit({ type: 'foot', id: 'arrive', title: afterPut?.station?.name ?? '', sub: afterPut?.roomName ?? '' });
     }
     // (off your feet without a word into the page: “back in the ship” is for the lift up)
-    if (was === 'inside') emit({ type: 'foot', id: now === 'page' ? 'off' : 'in' });
+    if (was === 'inside') {
+      aboardRoomWas = null;
+      emit({ type: 'foot', id: now === 'page' ? 'off' : 'in' });
+    }
     // (the cruiser's crew out of their seats while their lead walks the station, as on a landing: not
     // Rick seated and walking at once, and the seats' figures, outlined, not drawn under the glass)
     if (state.kind === 'cruiser' && (now === 'inside' || was === 'inside')) seated(now !== 'inside');
@@ -6321,7 +6470,12 @@ export async function create(canvas, ctx) {
     if (d.spot.kind === 'shipLift') {
       // (her windows below show where she is: the sun and the world biggest in her sky, ships/whereSheIs.js; the lift clears it on leaving)
       setOutside(outsideHere({ ship: state.ship, sun: SUN.at, bodies: PLANETS.map((p) => ({ id: p.id, at: planetOf[p.id]?.group.position.toArray() ?? p.at, r: p.r, swatch: byId(p.id)?.swatch, air: byId(p.id)?.air?.colour })) }));
-      emit({ type: 'shipLift' });
+      emit({ type: 'shipLift', start: 'hangar' });
+      return true;
+    }
+    if (d.spot.kind === 'commandHolo') {
+      letGo(document);
+      emit({ type: 'commandHolo', tactical: outsideTactical() });
       return true;
     }
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
@@ -6525,7 +6679,7 @@ export async function create(canvas, ctx) {
         shown = keyCap() ?? 'E';
       } else if (d.phase === 'inside' && d.spot) {
         // (at a stall, the exchange's board or a service, facing it: E, a pad's X or a tap opens it)
-        text = d.spot.kind === 'shipLift' ? 'Take lift to hangar' : DOCK_WORDS.at(d.spot.kind, d.spot.sign);
+        text = d.spot.kind === 'shipLift' ? 'Take lift to hangar bay' : d.spot.kind === 'commandHolo' ? 'Tactical hologram · launch craft' : DOCK_WORDS.at(d.spot.kind, d.spot.sign);
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.station.type === 'ship') {
@@ -6629,6 +6783,10 @@ export async function create(canvas, ctx) {
       const aimed = destinationById(state.aim, places.look);
       text = `Jump · ${(aimed && oreLabel.label(aimed)) ?? skyName(state.aim) ?? state.aim}`;
       cap = state.padSeen ? PAD_CAPS.jump : 'J';
+    } else if (!onFoot() && flying() && !state.auto && !state.jump && flagship && canDockFlagship(state.ship, flagship, state.kind).near) {
+      text = 'Dock in Star Destroyer bay';
+      cap = 'E';
+      shown = keyCap() ?? 'E';
     } else if (belowable()) {
       // (a ship with decks of its own, nothing nearer to hand: L goes below)
       text = ABOARD_WORDS.below;
@@ -7568,6 +7726,13 @@ export async function create(canvas, ctx) {
       if (!e.repeat) vKey();
       return;
     }
+    if (key === 'l' && belowable()) {
+      // L goes straight below to the Star Destroyer’s command deck (matching the HUD prompt).
+      e.preventDefault();
+      heard();
+      if (!e.repeat) belowPress();
+      return;
+    }
     if (key === 'f') {
       // the trigger, held: the guns keep firing at their own pace (fly())
       e.preventDefault();
@@ -7623,8 +7788,15 @@ export async function create(canvas, ctx) {
       jettisonKey.down(e.timeStamp);
       return e.preventDefault();
     }
-    // (the prompt offering to stand up in the Falcon's seat: E does what it says, before a place's own E)
+    // (the prompt offering to stand up in a walkable ship’s seat: E does what it says, before a place’s own E)
     if ((key === 'e' || (key === 'enter' && !onControl)) && standOffered && standUp()) return e.preventDefault();
+    if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && flagship && canDockFlagship(state.ship, flagship, state.kind).near) {
+      e.preventDefault();
+      heard();
+      pendingFlagshipDock = { goInside: false };
+      emit({ type: 'launchShip', kind: 'destroyer' });
+      return;
+    }
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && dockPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !e.repeat && belowPress()) return e.preventDefault(); // (below, offered at its hatch: the act there, as E's order has it; L is the things to do)
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
@@ -7888,7 +8060,9 @@ export async function create(canvas, ctx) {
     heard();
     state.vel = 0;
     const asks = onFoot() && e.pointerType === 'mouse' && looker.mode === 'lock' && !looker.locked && !looker.refused;
-    state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks };
+    const combatFire = e.pointerType === 'mouse' && e.button === 0 && combatCanAim() && !pickSign(x, y) && !pickPhone(x, y) && !pick(x, y);
+    if (combatFire) state.mouseFire = true;
+    state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks, combatFire };
     ctx.invalidate();
   };
   // the pointer at rest: a hand where a drag turns the map; flying (in the seat or behind the ship), a fine cross,
@@ -7933,6 +8107,8 @@ export async function create(canvas, ctx) {
       return;
     }
     if (e.pointerType !== 'mouse') return;
+    hoverAim = combatCanAim() ? cursorSteer(x, y, size.w, size.h, { invert: controls().invert }) : null;
+    if (hoverAim?.active) ctx.invalidate();
     // from the pilot's seat, out toward an edge looks that way
     if (cab && state.view === 'cockpit') {
       const nx = clamp((x - (state.rect.x + state.rect.w / 2)) / (state.rect.w / 2), -1, 1);
@@ -7951,6 +8127,7 @@ export async function create(canvas, ctx) {
   const endDrag = () => {
     state.drag = null;
     state.stick = null;
+    state.mouseFire = false;
     if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
     canvas.style.cursor = restCursor();
@@ -8014,6 +8191,8 @@ export async function create(canvas, ctx) {
   };
   const onLeave = (e) => {
     if (e.pointerType !== 'mouse' || state.drag) return;
+    hoverAim = null;
+    state.mouseFire = false;
     cabLook.ty = cabLook.tp = 0;
     setHover(null);
     setSignHover(null);
@@ -8705,6 +8884,108 @@ export async function create(canvas, ctx) {
       heard();
       vKey();
     },
+    // Switch cleanly to any interior station, room, cockpit or exterior flight (aboard/shipSwitch.js).
+    goStation(st) {
+      if (!st) return false;
+      heard();
+      if (st.mode === 'chase') {
+        walkWanted = false;
+        aboardRoomWas = null;
+        letGo(document);
+        if (falconWalk.hides()) {
+          falconWalk.leave();
+          setSeat('chase');
+          return true;
+        }
+        if (ownDecks()) return dock.leave();
+        setSeat('chase');
+        return true;
+      }
+      if (st.mode === 'cockpit') {
+        walkWanted = false;
+        aboardRoomWas = null;
+        letGo(document);
+        if (falconWalk.hides()) falconWalk.leave();
+        if (ownDecks()) dock.abort();
+        setSeat('cockpit');
+        return hasCab(state.kind);
+      }
+      if (st.mode === 'walk') {
+        if (falconWalk.hides()) {
+          const moved = falconWalk.goTo(st.spot ?? 'seat');
+          if (moved) {
+            const info = falconWalk.info();
+            aboardRoomWas = info?.room ?? null;
+            emit({ type: 'aboardRoom', room: info?.room ?? null, roomName: info?.roomName ?? null });
+            ctx.invalidate();
+          }
+          return moved;
+        }
+        return walkIn(st.spot ?? 'seat');
+      }
+      if (st.mode === 'decks') {
+        if (ownDecks()) {
+          const moved = dock.put({ room: st.room ?? 'lift' });
+          if (moved) {
+            const info = dock.info();
+            aboardRoomWas = info?.room ?? null;
+            emit({ type: 'aboardRoom', room: info?.room ?? null, roomName: info?.roomName ?? null });
+            ctx.invalidate();
+          }
+          return moved;
+        }
+        pendingDeckRoom = st.room ?? null;
+        return belowPress();
+      }
+      if (st.mode === 'lift') {
+        setOutside(outsideHere({ ship: state.ship, sun: SUN.at, bodies: PLANETS.map((p) => ({ id: p.id, at: planetOf[p.id]?.group.position.toArray() ?? p.at, r: p.r, swatch: byId(p.id)?.swatch, air: byId(p.id)?.air?.colour })) }));
+        letGo(document);
+        emit({ type: 'shipLift', start: st.liftStart ?? 'hangar' });
+        return true;
+      }
+      return false;
+    },
+    // Scramble an Imperial TIE wing straight from the Star Destroyer’s ventral bay.
+    launchEscort(wingId = 'tie') {
+      if (!state.ship || state.kind !== 'destroyer' || !wingmen) return false;
+      const activeCount = wingmen.ships ? wingmen.ships.filter((w) => w.alive).length : 0;
+      const order = escortOrderState({ activeCount, lastLaunchAt: lastEscortAt, now: state.clock, wingId });
+      if (!order.ready) return false;
+      heard();
+      wingmen.join(order.wing.id, state.ship, order.count);
+      lastEscortAt = state.clock;
+      state.note = { text: `Scrambling ${order.count} ${order.wing.label.toLowerCase()} from ventral bay`, until: wall() + 3 };
+      emit({ type: 'tactical', tactical: outsideTactical(), escortActive: activeCount + order.count, escortLastAt: lastEscortAt, now: state.clock });
+      ctx.invalidate();
+      return true;
+    },
+    // Launch a playable character ship straight out of the Star Destroyer’s ventral bay,
+    // keeping the Star Destroyer parked/patrolling behind you as your flagship.
+    launchFromBay(targetKind) {
+      if (!state.ship || state.kind !== 'destroyer' || !canLaunchKind(targetKind)) return false;
+      const snap = createFlagshipState(state.ship);
+      const pose = ventralLaunchPose(snap, targetKind);
+      if (!snap || !pose) return false;
+      heard();
+      pendingBayLaunch = { kind: targetKind, pose, flagship: snap };
+      letGo(document);
+      if (dock.phase) dock.abort();
+      emit({ type: 'launchShip', kind: targetKind });
+      ctx.invalidate();
+      return true;
+    },
+    // Dock back aboard your parked Star Destroyer flagship (or jump straight to its command deck).
+    returnToFlagship({ goInside = false } = {}) {
+      if (!flagship) return false;
+      heard();
+      pendingFlagshipDock = { goInside: Boolean(goInside) };
+      letGo(document);
+      if (falconWalk.hides()) falconWalk.leave();
+      if (dock.phase) dock.abort();
+      emit({ type: 'launchShip', kind: 'destroyer' });
+      ctx.invalidate();
+      return true;
+    },
     // the touch buttons' grid came, went or changed size: the open part again
     refit() {
       measure();
@@ -8903,6 +9184,7 @@ export async function create(canvas, ctx) {
       window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
       falconWalk.dispose();
+      flagshipMesh.dispose();
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
