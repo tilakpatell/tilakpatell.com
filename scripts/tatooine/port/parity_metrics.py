@@ -133,6 +133,11 @@ def main():
     d = np.clip(np.abs(h - s) * 4, 0, 1)
     dark = np.clip((1 - sm) / 1.0, 0, 1)[..., None]
     to8(d * 0.6 + np.concatenate([dark, dark * 0.3, dark * 0.3], -1) * 0.4).save(out / "diff.jpg", quality=93)
+    # for the eye: Houdini above, the site below, both at 960 x 540 from the originals
+    sheet = Image.new("RGB", (960, 1084), (255, 255, 255))
+    for i, p in enumerate((a.houdini, a.site)):
+        sheet.paste(Image.open(p).convert("RGB").resize((960, 540), Image.LANCZOS), (0, i * 544))
+    sheet.save(out / "sheet.jpg", quality=88)
     (out / "metrics.json").write_text(json.dumps(m, indent=1))
     print(json.dumps({k: m[k] for k in ("ssim", "luminanceHistogramDistance", "ratio")}))
 
