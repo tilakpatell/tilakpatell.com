@@ -38,6 +38,28 @@ KINDS = {
 }
 
 
+def rig_sources():
+    """Read the source roots for rigs whose placement keeps the source scale."""
+    from pxr import Usd, UsdGeom
+
+    sources = {}
+    for kind in ('droid', 'scurrier'):
+        for model in KINDS[kind][1]:
+            stage = Usd.Stage.Open(os.path.join(M, model), load=Usd.Stage.LoadNone)
+            root = stage.GetDefaultPrim() if stage else None
+            transform = UsdGeom.Xformable(root) if root else None
+            ops = transform.GetOrderedXformOps() if transform else []
+            if (not root or root.GetTypeName() != 'SkelRoot' or transform.GetResetXformStack()
+                    or [op.GetOpName() for op in ops] != ['xformOp:scale']):
+                raise ValueError(f'{model}: expected a SkelRoot with only xformOp:scale')
+            scale = ops[0].Get()
+            if (scale is None or ops[0].GetNumTimeSamples()
+                    or not all(math.isfinite(value) and value > 0 for value in scale)):
+                raise ValueError(f'{model}: expected a finite, positive constant root scale')
+            sources[model] = (root.GetTypeName(), [op.GetOpName() for op in ops])
+    return sources
+
+
 def walk(line, every, rng):
     """Places along a polyline about every metres: [(x, n, along x, along n)]."""
     out = []
@@ -66,6 +88,7 @@ def main():
     plan = json.load(open(os.path.join(M, 'plan.json'), encoding='utf-8'))
     g = ground.Ground(plan)
     kit = json.load(open(os.path.join(M, 'dress', 'current.json'), encoding='utf-8'))['version']
+    rigs = rig_sources()
     kinds = list(KINDS)
     w = np.array([KINDS[k][0] for k in kinds])
     w /= w.sum()
@@ -98,7 +121,8 @@ def main():
             heading = math.degrees(math.atan2(ux, un))          # degrees from north towards east
             yaw = heading + (0 if parked or rng.uniform() < 0.5 else 180) + rng.normal(0, 4 if parked else 25)
             model = str(rng.choice(models)).format(kit=kit)
-            p = Sdf.PrimSpec(scope, f'{k}_{i:04d}', Sdf.SpecifierDef, 'Xform')
+            root_type, root_ops = rigs.get(model, ('Xform', []))
+            p = Sdf.PrimSpec(scope, f'{k}_{i:04d}', Sdf.SpecifierDef, root_type)
             p.referenceList.prependedItems = [Sdf.Reference(f'../../{model}')]
             p.SetInfo('instanceable', True)
             Sdf.AttributeSpec(p, 'xformOp:translate', Sdf.ValueTypeNames.Double3).default = Gf.Vec3d(px, y, -pn)
@@ -109,6 +133,7 @@ def main():
                 sc = float(rng.uniform(0.95, 1.04))
                 Sdf.AttributeSpec(p, 'xformOp:scale', Sdf.ValueTypeNames.Float3).default = Gf.Vec3f(sc, sc, sc)
                 ops.append('xformOp:scale')
+            ops.extend(root_ops)
             Sdf.AttributeSpec(p, 'xformOpOrder', Sdf.ValueTypeNames.TokenArray, Sdf.VariabilityUniform).default = ops
             p.customData = {'tat': {'kind': k, 'street': s['id']}}
             counts[k] = counts.get(k, 0) + 1
