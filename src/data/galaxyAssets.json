@@ -497,6 +497,24 @@
     "from": "films/bf2017/tile-vs.webm",
     "tier": "film"
   },
+  "hyperspace/detail-128.webp": {
+    "hash": "5907689f5370",
+    "bytes": 1353126,
+    "from": "hyperspace/detail-128.webp",
+    "tier": "bake"
+  },
+  "hyperspace/tunnel-128.webp": {
+    "hash": "02328b7a26d5",
+    "bytes": 2872708,
+    "from": "hyperspace/tunnel-128.webp",
+    "tier": "bake"
+  },
+  "hyperspace/tunnel-256.webp": {
+    "hash": "cc5cbe2e2516",
+    "bytes": 18305854,
+    "from": "hyperspace/tunnel-256.webp",
+    "tier": "bake"
+  },
   "models/galaxy/arc170.glb": {
     "hash": "ceae5130daa4",
     "bytes": 920576,

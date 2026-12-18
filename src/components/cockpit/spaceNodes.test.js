@@ -80,13 +80,49 @@ describe('space outside the glass as nodes, the twin of ./space', () => {
       const v = A[0].material.uniforms[k].value;
       expect(B[0].material.uniforms[k].value?.toArray?.() ?? B[0].material.uniforms[k].value, k).toEqual(v?.toArray?.() ?? v);
     }
-    for (const k of Object.keys(A[1].material.uniforms)) expect(B[1].material.uniforms[k].value, k).toBe(A[1].material.uniforms[k].value);
+    for (const k of Object.keys(A[1].material.uniforms)) {
+      const av = A[1].material.uniforms[k].value;
+      const bv = B[1].material.uniforms[k].value;
+      if (av?.isData3DTexture) {
+        expect(bv?.isData3DTexture, k).toBe(true);
+        expect(bv.image.width, k).toBe(av.image.width);
+      } else expect(bv?.toArray?.() ?? bv, k).toEqual(av?.toArray?.() ?? av);
+    }
     expect(B[1].visible).toBe(A[1].visible);
     expect(B[2].material.opacity).toBe(A[2].material.opacity);
     const ca = new THREE.Color();
     const cn = new THREE.Color();
     expect(n.light(cn, { throttle: 0.7, tunnel: 0.2 })).toBe(a.light(ca, { throttle: 0.7, tunnel: 0.2 }));
     expect(cn.toArray()).toEqual(ca.toArray());
+    a.dispose();
+    n.dispose();
+  });
+
+  it('uses curved multi-segment ribbons that settle to 0 inside the tunnel with bounded swirl', () => {
+    for (const h of [glsl.hyperspace({ count: 20 }), nodes.hyperspace({ count: 20 })]) {
+      const [streaks, tunnel] = meshes(h.group);
+      // 8 segments -> 9 cross-sections -> 18 vertices -> 36 floats in aRow
+      expect(streaks.geometry.getAttribute('aRow').array.length).toBe(36);
+      expect(tunnel.geometry.type).toBe('SphereGeometry');
+      expect(tunnel.material.blending).toBe(THREE.NormalBlending);
+      h.update(0.2, 0.5, { throttle: 0.8, tunnel: 0.5 });
+      const swirlAtHalf = streaks.material.uniforms.uSwirl.value;
+      expect(swirlAtHalf).toBeGreaterThan(0);
+      expect(streaks.material.uniforms.uFade.value).toBeGreaterThan(0);
+      // once fully inside the tunnel, streaks settle to 0 and swirl freezes/stays bounded across long cruise
+      h.update(5.0, 6.0, { throttle: 1, tunnel: 1 });
+      expect(streaks.material.uniforms.uFade.value).toBe(0);
+      expect(streaks.material.uniforms.uSwirl.value).toBe(swirlAtHalf);
+      expect(tunnel.material.uniforms.uWind.value).toBeCloseTo(0.025, 6);
+      expect(tunnel.material.uniforms.uMid.value.z).toBeLessThan(0.35);
+      expect(tunnel.material.uniforms.uSrgb.value).toBe(0);
+      h.dispose();
+    }
+    for (const h of [glsl.hyperspace({ count: 20, srgb: true }), nodes.hyperspace({ count: 20, srgb: true })]) {
+      const [, tunnel] = meshes(h.group);
+      expect(tunnel.material.uniforms.uSrgb.value).toBe(1);
+      h.dispose();
+    }
   });
 
   it('the jump: no streaking stars at rest in either', () => {

@@ -1876,8 +1876,12 @@ export async function create(canvas, ctx) {
     j.age = j.phaseAt === undefined ? j.age + dt : jumpDoor.age - j.phaseAt;
     const s = state.ship;
     if (j.phase === 'align') {
-      // come round onto the course: a fast ship near it keeps its way, else easing off to cruise (lib/flight/jump.js)
-      const input = { ...alignInput({ speed: s.speed, cruise: SHIP.cruise, aligned: aligned(s, j.dir) }), ...steerToward(s, j.dir) };
+      // come round onto the course: hull cruise, upgrades, and natural banking (lib/flight/jump.js)
+      const rawHull = flightHull();
+      const alignHull = rawHull?.capital
+        ? { ...rawHull, helm: null, turn: Math.max(rawHull.turn, 1.5 / Math.max(0.3, state.stats?.core?.agility ?? 1)), roll: Math.max(rawHull.roll, 1.8 / Math.max(0.3, state.stats?.core?.agility ?? 1)) }
+        : rawHull;
+      const input = { ...alignInput({ speed: s.speed, cruise: rawHull?.cruise ?? SHIP.cruise, aligned: aligned(s, j.dir) }), ...steerToward(s, j.dir), tune: flightStats(), hull: alignHull };
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
       // (coming round in a black hole's grip, it still has you: it can win)
       if (holeHold(dt)) return input;
@@ -1899,6 +1903,7 @@ export async function create(canvas, ctx) {
       if (ready) {
         j.phase = 'spool';
         j.age = 0;
+        blendTo.k = 1;
         pickups.clear(); // (none go into the next system; before this, a jump the pilot takes back keeps what it had)
         // (the page plays the site's jump over the scene from here, its
         // sound with it, the same as the universe map's: Galaxy.jsx)
@@ -1907,7 +1912,13 @@ export async function create(canvas, ctx) {
         // shorter the faster it's going, and the page's jump joins at its
         // flash: below; with motion reduced, the page's jump from here)
         j.launch = !reduced && !j.flight;
-        if (j.launch) jumpRun.start(state.ship, noseOf(state.ship), { pace: paceOf({ speed: state.ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: PULSE * OVERDRIVE }), first: state.cabK >= 0.5 });
+        if (j.launch) {
+          jumpRun.start(state.ship, j.dir, {
+            length: (state.model?.size ?? 1) * LENGTH,
+            pace: paceOf({ speed: state.ship.speed, cruise: rawHull?.cruise ?? SHIP.cruise, boost: rawHull?.boost ?? SHIP.boost, top: PULSE * OVERDRIVE }),
+            first: state.cabK >= 0.5,
+          });
+        }
         emit({ type: 'jump', phase: 'spool', to: j.to.id, kind: state.kind, shot: j.flight, launch: j.launch, strain: j.strainK ?? 0 });
       }
       return input;
@@ -2003,7 +2014,7 @@ export async function create(canvas, ctx) {
         j.phase = 'exit';
         if (j.flight) j.phaseAt = jumpDoor.age;
         // (out drawn long as the tunnel opens, snapping to size: from the hold point once let go, or the tunnel's end)
-        if (j.launch) jumpRun.dropIn(Math.max(clearAfter(0, HOLD_AT), (j.clears ?? 0) - performance.now() / 1000));
+        if (j.launch) jumpRun.dropIn(Math.max(clearAfter(0, HOLD_AT), (j.clears ?? 0) - performance.now() / 1000), { first: state.cabK >= 0.5, length: (state.model?.size ?? 1) * LENGTH });
         else jumpRun.clear();
         j.age = 0;
         import('../../lib/clips').then((c) => c.playClip('hyperspaceExit', { keep: true }));
@@ -2913,7 +2924,7 @@ export async function create(canvas, ctx) {
     const shooting = moveBolts(dt) || rounding;
     armory?.update(dt);
     // the speed: dust streaming past, the picture rushing out from the ship
-    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !inTunnel, dt, speedFeel.look.cruise);
+    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !inTunnel, dt, speedFeel.look.cruise);
     dust.update(camera.position, dustAmount, post.ratio);
     // (as much as the visitor's Flight motion blur says, as the universe map's: lib/videoLook.js's flightBlur)
     const flightBlur = !reduced && flying() ? video.flightBlur : 0;

@@ -298,6 +298,30 @@ void main() {
 }
 `;
 
+// a soft luminous radial halo ring, for the deflector cue closing on the ship (replaces harsh 2px wireframe RingGeometry)
+function ringPicture(n = 128) {
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = (x + 0.5) / n * 2 - 1;
+      const dy = (y + 0.5) / n * 2 - 1;
+      const r = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      // feathered glowing energy band around r = 0.84 with gentle 4-quadrant deflector arc modulation
+      const band = Math.exp(-(((r - 0.84) / 0.055) ** 2)) + 0.32 * Math.exp(-(((r - 0.84) / 0.14) ** 2));
+      const arc = 0.58 + 0.42 * Math.pow(0.5 + 0.5 * Math.cos(a * 4), 0.7);
+      const edge = r < 0.99 ? 1 : 0;
+      const alpha = Math.min(1, band * arc * edge);
+      data.set([255, 255, 255, Math.round(alpha * 255)], (y * n + x) * 4);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 // a soft round dot, for the sparks and the films’ flashes and fireballs
 function dotPicture() {
   const n = 32;
@@ -437,15 +461,17 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   shield.scale.setScalar(1e-4);
   holder.add(shield);
 
-  // the ring closing on the ship as a bolt comes in
-  const ringMat = keep(new THREE.MeshBasicMaterial({ color: colour.clone(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, ...addedSprite }));
-  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.965, 1, 64)), ringMat);
+  // the ring closing on the ship as a bolt comes in (soft glowing deflector energy halo, not a sharp wireframe)
+  const ringTex = keep(ringPicture());
+  const ringMat = keep(new THREE.MeshBasicMaterial({ map: ringTex, color: colour.clone(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, ...addedSprite }));
+  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.62, 1.05, 64)), ringMat);
   ring.renderOrder = ORDER + 0.03;
   ring.frustumCulled = false;
   ring.scale.setScalar(1e-4);
   holder.add(ring);
   const ringColour = new THREE.Color();
   const WHITE = new THREE.Color(1.4, 1.4, 1.4);
+  const RING_READY = new THREE.Color(1.08, 1.2, 1.42);
 
   // the sparks: a splash on the shields, a burst where a bolt turned back lands
   const sparkAt = new Float32Array(SPARKS * 3);
@@ -551,7 +577,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   return {
     holder,
     pictures: () => {
-      const out = [dot, ...(pop ? [pop] : [])];
+      const out = [dot, ringTex, ...(pop ? [pop] : [])];
       model?.group.traverse((o) => {
         for (const m of [].concat(o.material ?? [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m?.[k]?.isTexture) out.push(m[k]);
       });
@@ -738,9 +764,9 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
         ring.position.set(...target.at);
         ring.lookAt(0, 0, 0);
         ring.scale.setScalar(r * (1 + (RING_FROM - 1) * (1 - ease(k))));
-        ringColour.copy(toon ? shieldU.uColour.value : colour).lerp(WHITE, now ? 1 : 0);
+        ringColour.copy(toon ? shieldU.uColour.value : colour).lerp(RING_READY, now ? 1 : 0.12);
         ringMat.color.copy(ringColour);
-        ringMat.opacity = (now ? 0.75 : 0.2 + 0.35 * k) * (up > 0 ? 0.3 : 1);
+        ringMat.opacity = (now ? 0.52 : 0.14 + 0.22 * k) * (up > 0 ? 0.25 : 1);
         ring.visible = true;
       } else {
         ringMat.opacity = 0;

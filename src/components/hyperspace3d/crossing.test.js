@@ -26,7 +26,8 @@ describe('the pull: the mouth swells past the corners', () => {
     // which fills the page past its top and bottom)
     for (const look of ['gate', 'rift', 'gatehome']) expect(MOUTH[look].shot).toBeLessThan(0.85);
     expect(MOUTH.rifthome.shot).toBeGreaterThan(1);
-    expect(MOUTH.gate.shot).toBeLessThan(MOUTH.rift.shot);
+    expect(MOUTH.gate.shot).toBeCloseTo(0.72, 6);
+    expect(MOUTH.gate.eye).toEqual([0, -0.01]);
   });
 
   it('starts where the map’s shot has its eye, and is in the middle by the time it covers the page', () => {
@@ -277,8 +278,9 @@ describe('the traffic coming out through the portal', () => {
     expect(passOf(ship, Number.NaN, 5)).toBeNull();
   });
 
-  it('lists what’s on its way, and nothing for a look with no traffic or before the pull', () => {
-    expect(trafficAt('gate', 0.4).map((s) => s.ship.kind)).toEqual(['destroyer']);
+  it('lists what’s on its way inside hyperspace, and nothing during the gate pull or for a look with no traffic', () => {
+    expect(trafficAt('gate', 0.4)).toEqual([]);
+    expect(trafficAt('gate', 0.95).map((s) => s.ship.kind)).toEqual(['destroyer']);
     expect(trafficAt('gate', -1)).toEqual([]);
     expect(trafficAt('hyper', 1)).toEqual([]);
   });

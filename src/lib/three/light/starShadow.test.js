@@ -71,6 +71,8 @@ describe('the kernel in three’s chunk', () => {
     expect(chunk).toBeTruthy();
     expect(chunk.match(/#elif defined\( SL_PCSS \)/g)).toHaveLength(1);
     expect(chunk.match(/float getShadow\( sampler2D shadowMap/g)).toHaveLength(3); // (VSM's, the kernel's and basic's)
+    expect(chunk.match(/float getShadow\(/g)).toHaveLength(4); // (PCF, VSM, SL_PCSS, basic: zero duplicate getShadow overloads in SL_PCSS)
+    expect(chunk.match(/float slDetailShadow\( sampler2DShadow shadowMap/g)).toHaveLength(1);
     expect(chunk.indexOf('SL_PCSS')).toBeLessThan(chunk.lastIndexOf('float getShadow( sampler2D shadowMap'));
     expect(pcssChunk(chunk)).toBe(chunk);
     expect(pcssChunk('nothing to hang on')).toBeNull();

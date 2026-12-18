@@ -19,9 +19,9 @@ describe('a crossing’s scene', () => {
     expect(passOf(make('rifthome')).material.fragmentShader).toBe(RIFT_FRAG);
   });
 
-  it('draws its picture first, under the traffic and the ship', () => {
+  it('draws its picture first, behind hyperspace’s tunnel (-1) and under the traffic and the ship', () => {
     const pass = passOf(make('gate'));
-    expect(pass.renderOrder).toBeLessThan(0);
+    expect(pass.renderOrder).toBe(-2);
     expect(pass.material.depthTest).toBe(false);
   });
 
@@ -179,14 +179,24 @@ describe('a crossing’s scene', () => {
     expect(1.3).toBeGreaterThan(COVER_PAST);
   });
 
-  it('rides hyperspace’s own tunnel inside the Star Wars gates, and only there', () => {
+  it('rides hyperspace’s own tunnel inside the Star Wars gates, hides pass at 98% tunnel, and switches to blue tunnel lighting', () => {
     for (const look of ['gate', 'gatehome']) {
       const c = make(look);
       expect(c.hyper).toBe(true);
+      expect(c.rim[2]).toBeGreaterThan(c.rim[0]); // blue tunnel rim, not warm peach
       expect(c.hyperAt(T.drift)).toBe(0);
       expect(c.hyperAt(T.flash)).toBe(1);
+      c.update(T.jump, 0.7);
+      expect(passOf(c).visible).toBe(true);
+      // drives key & wall lights from blue tunnel lighting once inside
+      const lights = c.objects.filter((o) => o.isLight);
+      expect(lights).toHaveLength(3);
+      expect(c.key.position.z).toBeLessThan(0);
+      expect(c.key.color.b).toBeGreaterThanOrEqual(c.key.color.r);
+      c.update(T.jump + 60, 0.8);
+      expect(passOf(c).visible).toBe(false); // hidden immediately once tunnel >= 0.98
       c.update(T.tunnel, 2);
-      expect(passOf(c).visible).toBe(false); // (the gate’s own picture gone under it)
+      expect(passOf(c).visible).toBe(false);
       c.dispose();
     }
     for (const look of ['rift', 'rifthome']) expect(make(look).hyperAt(T.flash)).toBe(0);
