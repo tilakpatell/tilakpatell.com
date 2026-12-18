@@ -18,6 +18,7 @@ import sharp from 'sharp'
 import { RANGES, inRange, isFlatGrey, nearestGround, pixelsPerMetre, texelsPerMetre } from '../../../../src/tatooine/materials/check.js'
 import { LAND_LAYERS, recipeFrom, setPalette } from '../../../../src/tatooine/materials/recipe.js'
 import { TOWN_PALETTE } from '../../../../src/tatooine/materials/modelKinds.js'
+import { streetGain } from '../../../../src/tatooine/materials/street.js'
 import { linear } from './plan.mjs'
 
 const a = { shared: 'C:/Users/tilak/tatooine-master', version: 'v001' }
@@ -28,6 +29,7 @@ const json = async (f) => JSON.parse(await readFile(f, 'utf8'))
 const index = await json(path.join(web, 'index.json'))
 const binding = existsSync(path.join(web, 'binding', 'binding.json')) ? await json(path.join(web, 'binding', 'binding.json')) : null
 const recipe = recipeFrom(binding)
+const street = existsSync(path.join(web, 'street', 'street.json')) ? await json(path.join(web, 'street', 'street.json')) : null
 const faults = []
 const rows = []
 const fmt = (c) => c.map((v) => v.toFixed(3)).join(' ')
@@ -37,7 +39,16 @@ const TOWN = ['adobe', 'stucco', 'paintedmetal', 'baremetal']
 for (const [set, row] of Object.entries(index.sets)) {
   const town = TOWN.includes(set)
   // what the set is drawn at: a town set at its palette (painted metal as scanned), a land set at its look's palette
-  const drawn = town ? (TOWN_PALETTE[set] ?? row.stats.meanLinear) : setPalette(set, recipe)
+  // a library tile (Houdini's own close-patch tile) is drawn as it is; a street scan at the street's colour
+  const lib = set.startsWith('lib-')
+  const streetScan = street?.scans?.[set]
+  const drawn = town
+    ? (TOWN_PALETTE[set] ?? row.stats.meanLinear)
+    : lib
+      ? row.stats.meanLinear
+      : streetScan
+        ? row.stats.meanLinear.map((v, i) => v * streetGain(row.stats.meanLinear, street.colour.chroma, street.colour.lum)[i])
+        : setPalette(set, recipe)
   const kind = town ? set : set === recipe.detail.salt.crust || set === recipe.detail.salt.margin ? 'salt' : 'ground'
   const grey = isFlatGrey(drawn)
   const r = inRange(drawn, kind)
@@ -99,9 +110,9 @@ for (const name of ['ground', 'walk']) {
   const pitch = (Math.asin(-c.matrix[9]) * 180) / Math.PI
   cams.push({ name: `Houdini ${name} (${c.focalLength} mm, eye 1.6 m)`, near: nearestGround(1.6, pitch, vfov), vfov })
 }
-const near = new Set(['sand', 'lag', 'pavement', 'gravel', 'rubble', 'hardpan', 'outcrop', 'mudstone', 'saltcrust', 'saltmargin', 'adobe', 'stucco', 'paintedmetal', 'baremetal'])
+const near = new Set(['lib-wash_sand_rippled', 'lib-desert_pavement_fine', 'lib-limestone_cap', 'lib-wash_gravel', 'baseball_playground', 'sand_01', 'park_sand', 'dry_ground_01', 'sandy_gravel_02', 'sand', 'lag', 'pavement', 'gravel', 'rubble', 'hardpan', 'outcrop', 'mudstone', 'saltcrust', 'saltmargin', 'adobe', 'stucco', 'paintedmetal', 'baremetal'])
 const density = []
-for (const set of [...LAND_LAYERS, ...TOWN]) {
+for (const set of [...LAND_LAYERS, ...TOWN, ...Object.keys(index.sets).filter((s) => s.startsWith('lib-') || street?.scans?.[s])]) {
   const row = index.sets[set]
   if (!row) continue
   for (const q of Object.keys(SCREENS)) {

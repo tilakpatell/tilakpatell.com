@@ -54,7 +54,6 @@ import {
   int,
   ivec2,
   max,
-  min,
   mix,
   mx_cell_noise_float,
   mx_fractal_noise_float,
@@ -337,7 +336,7 @@ export function groundMaterial(ctx = {}, assets = current) {
         const warp = vec2(mx_noise_float(P.div(3.1).add(vec3(17 + i, 0, 5))), mx_noise_float(P.div(3.1).add(vec3(3, 0, 29 + i)))).mul(NEAR.warpM)
         const uv = turn(top.add(warp), deg).div(w).add(vec2(0.37 * i, 0.61 * i))
         // hex-tiled so the tile never repeats in rows (the brief's no repeat); the sand's ripples keep to the wind
-        const hexed = hexTaps(uv, { seed: 31 + i, rotationDeg: wind ? [-8, 8] : [0, 360], scale: [0.9, 1.1], contrast: 8 })
+        const hexed = hexTaps(uv, { seed: 31 + i, rotationDeg: wind ? [-8, 8] : [0, 360], scale: [0.9, 1.1], contrast: 16 })
         const reads = hexed.map((tp) => vec4(hexRead(NL.textures.colorh, tp, L)))
         // the hexagons blended by their own heights too: the higher grain wins, the tile keeps its contrast
         const lifts = hexed.map((tp, k) => tp.w.mul(exp(clamp(reads[k].w.sub(st0.heightMean).div(st0.heightSd), -3, 3).mul(1.2))))
@@ -351,7 +350,10 @@ export function groundMaterial(ctx = {}, assets = current) {
         const nt = vec3(n.x.mul(c).add(n.y.mul(s)), n.y.mul(c).sub(n.x.mul(s)), n.z)
         const mk = clamp(t.masks.map(m).reduce((a, b) => a.add(b)), 0, 1)
         const mf = clamp(mk.add(fine.mul(mk.mul(mk.oneMinus()).mul(4))), 0, 1)
-        const score = select(mf.lessThan(0.01), float(-1e3), h.add(mf.sub(0.5).mul(2 * NEAR.liftM)))
+        // each tile's own swell over 0.8-8 m (ground.py's swell_for), so where two tiles both may lie,
+        // one leans a little over metres; grain by grain they still alternate, pebbles standing out of the pavement
+        const swell = mx_fractal_noise_float(P.div(4).add(vec3(53 + i * 7.1, 0, 11 - i * 3.3)), 3, 2, 0.5).mul(st0.heightSd * (st0.maxM - st0.minM) * 0.6)
+        const score = select(mf.lessThan(0.01), float(-1e3), h.add(swell).add(mf.sub(0.5).mul(2 * NEAR.liftM)))
         const rough = hexSample(taps, NL.textures.arm, L).y
         return { albedo: ch.rgb, nt, rough, score, a: ch.a, wind }
       })
@@ -383,7 +385,8 @@ export function groundMaterial(ctx = {}, assets = current) {
 
   // -- 3. rock: the column's colour by height, a scan from three sides
   const B = assets.binding
-  const ny = min(N.y, F.y)
+  // steepness from the smooth normal (as the binding reads the 1 m land's); the face normal only steers the triplanar
+  const ny = N.y
   const [fa, fb] = recipe.faceFromDeg
   const rw = smoothstep(1 - Math.cos((fa * Math.PI) / 180), 1 - Math.cos((fb * Math.PI) / 180), ny.oneMinus())
   let rock = gcol
@@ -395,9 +398,9 @@ export function groundMaterial(ctx = {}, assets = current) {
     const t = yc.sub(0.5).clamp(0, B.texels - 1.001)
     const i0 = floor(t)
     const fr = t.sub(i0)
-    const at = (tex, i) => textureLoad(tex, ivec2(int(i).mod(COLUMN_ROW), int(i).div(COLUMN_ROW)))
-    const col = mix(at(B.textures.column, i0), at(B.textures.column, i0.add(1).min(B.texels - 1)), fr)
-    const lam = at(B.textures.laminae, floor(yc).clamp(0, B.texels - 1))
+    const at = (i, row0) => textureLoad(B.textures.texture, ivec2(int(i).mod(COLUMN_ROW), int(i).div(COLUMN_ROW).add(row0)))
+    const col = mix(at(i0, 0), at(i0.add(1).min(B.texels - 1), 0), fr)
+    const lam = at(floor(yc).clamp(0, B.texels - 1), B.textures.laminaeRow)
     const jb = recipe.jointBlockM
     const blk = vec3(P.x.div(jb), lam.z.mul(997), P.z.div(jb))
     const cu = mx_cell_noise_float(blk)
@@ -464,7 +467,7 @@ export function groundMaterial(ctx = {}, assets = current) {
   let colour = mix(gcol, rock, rw)
   const up = smoothstep(wear.dustNy[0], wear.dustNy[1], ny)
   // near the eye the dust lies in the lows between the stones, not over them (Houdini's close patches carry none)
-  const dustNear = smoothstep(0.65, 0.25, nearHeight).mul(0.4).add(0.08)
+  const dustNear = smoothstep(0.65, 0.25, nearHeight).mul(0.16).add(0.04)
   colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(mix(float(0.6), dustNear, nearK)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.varnishMultiply), m('wearVarnish').mul(rw).mul(0.7)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.streakMultiply), m('streak').mul(rw)))

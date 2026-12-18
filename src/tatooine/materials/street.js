@@ -40,9 +40,9 @@ export function insideStreet(box, x, north, featherM = 3) {
 
 /**
  * The street's colour, roughness, top-down normal (x east, y north) and weight
- * at the stage-frame position P. street: { textures (colorh, normal, arm arrays,
- * a layer a scan), layers, stats (per layer: mean, metres), json (street.json),
- * masks (TSL nodes by the street's channel names) }.
+ * at the stage-frame position P. street: { textures (colorh, normal, arm arrays),
+ * layers (the scans), layerIndex (each scan's layer in the arrays), stats (per scan:
+ * mean, metres), json (street.json), masks (TSL nodes by the street's channel names) }.
  */
 export function streetLayer(street, P) {
   const top = vec2(P.x, P.z.negate())
@@ -54,7 +54,7 @@ export function streetLayer(street, P) {
   const sa = Math.sin(a)
   const rot = vec2(top.x.mul(ca).sub(top.y.mul(sa)), top.x.mul(sa).add(top.y.mul(ca)))
   const reads = scans.map((s, k) => {
-    const L = int(k)
+    const L = int(street.layerIndex?.[k] ?? k)
     const size = s.metres
     const uv1 = top.div(size).add(vec2(0.13 * k, 0.29 * k))
     const uv2 = rot.div(size * 1.07).add(vec2(0.61 + 0.17 * k, 0.37 * k))

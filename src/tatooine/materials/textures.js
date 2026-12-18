@@ -66,22 +66,21 @@ export async function loadSet({ renderer, base, set, quality = 'high' }) {
 
 /**
  * The binding's rock column and laminae (float32 RGBA a texel, `n` texels) as
- * textures read texel by texel (ground.js interpolates the column itself), in
+ * one texture read texel by texel (ground.js interpolates the column itself), in
  * rows of COLUMN_ROW: the column is longer than a texture may be wide.
  */
 export const COLUMN_ROW = 2048
 export function columnTextures(column, laminae) {
   const n = column.length / 4
   const rows = Math.ceil(n / COLUMN_ROW)
-  const pack = (src) => {
-    const data = new Float32Array(COLUMN_ROW * rows * 4)
-    data.set(src)
-    const t = new THREE.DataTexture(data, COLUMN_ROW, rows, THREE.RGBAFormat, THREE.FloatType)
-    t.magFilter = t.minFilter = THREE.NearestFilter
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
-    t.generateMipmaps = false
-    t.needsUpdate = true
-    return t
-  }
-  return { column: pack(column), laminae: pack(laminae), texels: n }
+  // one texture, the column's rows then the laminae's: a fragment stage has 16 samplers on many chips
+  const data = new Float32Array(COLUMN_ROW * rows * 2 * 4)
+  data.set(column)
+  data.set(laminae, COLUMN_ROW * rows * 4)
+  const t = new THREE.DataTexture(data, COLUMN_ROW, rows * 2, THREE.RGBAFormat, THREE.FloatType)
+  t.magFilter = t.minFilter = THREE.NearestFilter
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
+  t.generateMipmaps = false
+  t.needsUpdate = true
+  return { texture: t, laminaeRow: rows, texels: n }
 }

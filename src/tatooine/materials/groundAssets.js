@@ -28,8 +28,16 @@ export async function loadGroundAssets({ renderer, base, quality = 'high', layer
   base = base.replace(/\/+$/, '')
   const index = await getJson(`${base}/index.json`)
   const have = layers.filter((s) => index.sets?.[s])
+  // Houdini's close-patch tiles for the ground near the eye (library.mjs) and Mos Eisley's street scans
+  // (street_src.py) ride in the same three arrays as the land's sets: a fragment stage has 16 samplers on
+  // many chips (WebGL 2 and WebGPU's default), and the ground shares them with the light's shadows
+  const libs = quality === 'low' ? [] : NEAR.tiles.map((t) => t.set).filter((s) => index.sets?.[s])
+  const streetJson = await getJson(`${base}/street/street.json`).catch(() => null)
+  const wantScans = Object.keys(streetJson?.scans ?? {})
+  const scans = wantScans.every((s) => index.sets?.[s]) ? wantScans : []
+  const all = [...have, ...libs, ...scans]
   const [land, binding] = await Promise.all([
-    loadLandArrays({ renderer, base, index, layers: have, quality }),
+    loadLandArrays({ renderer, base, index, layers: all, quality }),
     getJson(`${base}/binding/binding.json`).catch(() => null),
   ])
   let column = null
@@ -38,22 +46,24 @@ export async function loadGroundAssets({ renderer, base, quality = 'high', layer
     const t = columnTextures(c, l)
     column = { datumM: binding.datumM, columnBottomM: binding.columnBottomM, columnCellM: binding.columnCellM, texels: t.texels, textures: t }
   }
-  // Houdini's close-patch tiles for the ground near the eye (library.mjs), with each tile's height range in metres
-  const libs = NEAR.tiles.map((t) => t.set).filter((s) => index.sets?.[s])
-  let near = null
-  if (libs.length && quality !== 'low') {
-    const arr = await loadLandArrays({ renderer, base, index, layers: libs, quality })
-    const stats = arr.stats.map((s) => ({ ...s, minM: index.sets[s.set].height?.minM ?? -0.02, maxM: index.sets[s.set].height?.maxM ?? 0.02 }))
-    near = { textures: arr.textures, layers: libs, stats }
-  }
-  // Mos Eisley's street ground (street_src.py): its five scans as an array, its masks and numbers
-  const streetJson = await getJson(`${base}/street/street.json`).catch(() => null)
-  let street = null
-  const scans = streetJson ? Object.keys(streetJson.scans).filter((s) => index.sets?.[s]) : []
-  if (scans.length === Object.keys(streetJson?.scans ?? {}).length && scans.length) {
-    const arr = await loadLandArrays({ renderer, base, index, layers: scans, quality })
-    street = { textures: arr.textures, layers: scans, stats: arr.stats, json: streetJson, maskTexture: await loadMaskTexture(`${base}/${streetJson.grid.file}`) }
-  }
+  // the near tiles' layers are found by name in the land's arrays; each keeps its height range in metres
+  const near = libs.length
+    ? {
+        textures: land.textures,
+        layers: land.layers,
+        stats: land.stats.map((s) => ({ ...s, minM: index.sets[s.set].height?.minM ?? -0.02, maxM: index.sets[s.set].height?.maxM ?? 0.02 })),
+      }
+    : null
+  const street = scans.length
+    ? {
+        textures: land.textures,
+        layers: scans,
+        layerIndex: scans.map((s) => land.layers.indexOf(s)),
+        stats: scans.map((s) => land.stats[land.layers.indexOf(s)]),
+        json: streetJson,
+        maskTexture: await loadMaskTexture(`${base}/${streetJson.grid.file}`),
+      }
+    : null
   const wearJson = await getJson(`${base}/wear/wear.json`).catch(() => null)
   // the binding's aerial scans for colour at tens of metres (macro.mjs)
   const macroJson = await getJson(`${base}/macro/macro.json`).catch(() => null)
