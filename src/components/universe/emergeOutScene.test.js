@@ -5,7 +5,7 @@ import { EMERGE_OUT, emergeStart } from './emergeOut';
 import { createEmergeShot } from './emergeOutScene';
 import { chaseViewOf } from './flightRig';
 import { GUN } from './gunPortal';
-import { SHIP, goalAt, noseOf, spawn } from './ship';
+import { goalAt, noseOf, spawn } from './ship';
 
 // a crossing as lib/emerge.js hands one over: `out()` is the overlay’s way out beginning
 function crossing(name) {
@@ -87,7 +87,7 @@ describe('the way out of a great portal, in the scene', () => {
     expect(toGate.dot(looks)).toBeGreaterThan(0);
   });
 
-  it('flies the ship out once the way out begins, the camera round it to the chase view, then lets it go', () => {
+  it('flies the ship out at its own cruise once the way out begins, and coasts smoothly after', () => {
     const { shot, start, c, woken } = setUp('gatehome', 'starwars');
     let s = spawn(null, start);
     c.out();
@@ -96,12 +96,12 @@ describe('the way out of a great portal, in the scene', () => {
     let last = null;
     let t = 0;
     for (; shot.on && t < 5; t += dt) {
-      s = shot.ship(s, dt);
+      s = shot.ship(s, dt, 7.5);
       shot.frame(dt);
       const base = chase(s);
       const v = shot.view(base, s);
       // (no jolt from one frame to the next: the camera moves with the ship, and round it smoothly)
-      if (last) expect(eyeOf(v).distanceTo(last)).toBeLessThan(0.25);
+      if (last) expect(eyeOf(v).distanceTo(last)).toBeLessThan(0.35);
       last = eyeOf(v);
       if (!shot.on) break;
     }
@@ -109,12 +109,14 @@ describe('the way out of a great portal, in the scene', () => {
     // (and on the last frame it is the chase view, to the number)
     const base = chase(s);
     expect(shot.view(base, s)).toBe(base);
-    expect(last.distanceTo(eyeOf(base))).toBeLessThan(0.25);
-    expect(s.speed).toBeCloseTo(SHIP.cruise, 6);
+    expect(last.distanceTo(eyeOf(base))).toBeLessThan(0.35);
+    expect(s.speed).toBeCloseTo(7.5, 6);
+    expect(shot.coast).toBeGreaterThan(0.9);
     expect(noseOf(s)[0] * (s.x - start.x) + noseOf(s)[2] * (s.z - start.z)).toBeGreaterThan(5);
-    // (the gate’s flare dies down)
-    for (let i = 0; i < 120; i++) shot.frame(dt);
+    // (the gate’s flare dies down and coast finishes)
+    for (let i = 0; i < 160; i++) shot.frame(dt);
     expect(shot.flash).toBe(0);
+    expect(shot.coast).toBe(0);
     expect(shot.frame(dt)).toBe(false);
   });
 

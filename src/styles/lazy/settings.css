@@ -36,15 +36,20 @@
 .settings-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; /* the track's edge: 2px of gap and a hair */ border-radius: var(--r-btn); background: var(--surface-2); }
 .settings-seg-btn { flex: 1 1 auto; min-height: 36px; padding: 0 12px; border-radius: var(--r-btn); font-size: var(--fs-xs); font-weight: 550; color: var(--muted); white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
 .settings-seg-btn:hover { color: var(--text); }
-.settings-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.settings-seg-btn:disabled { cursor: not-allowed; color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 65%, transparent); }
+.settings-seg-btn:disabled:hover { color: var(--muted); }
 .settings-seg-btn[aria-checked='true'] { background: var(--surface); color: var(--text); font-weight: 650; /* chosen by weight and the lifted face, not by colour alone */ box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink) 14%, transparent), inset 0 -2px 0 var(--accent); }
+.settings-seg-btn:disabled[aria-checked='true'] { background: var(--surface); color: var(--muted); box-shadow: inset 0 -2px 0 var(--border-strong); }
 .settings-seg-btn:focus-visible, .settings-link:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (pointer: coarse) {
+  .settings-seg { gap: 8px; padding: 4px; }
   .settings-seg-btn { min-height: 44px; }
   .settings-slider input { height: 44px; }
   /* (held in a hand: nothing a visitor reads is under 14px) */
   .settings-row-hint, .settings-note, .settings-reload, .settings-links span, .settings-facts { font-size: var(--fs-sm); }
+  .settings-key-hint { display: none; }
 }
+html[data-pad-navigation] .settings-key-hint { display: none; }
 
 /* a slider: the range and what it reads. Its label is the row's title, so
    the one inside is for a screen reader. */
@@ -102,7 +107,7 @@
   animation: settings-in var(--t-base) var(--ease-out, ease-out);
 }
 @keyframes settings-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  from { opacity: 0; transform: translateY(8px); }
 }
 .settings-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: var(--dialog-head); border-bottom: 1px solid var(--border); }
 .settings-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
@@ -126,10 +131,7 @@
 .settings-sheet .settings-fold-section { padding: 8px 0; }
 .settings-sheet .settings-fold > summary { scroll-margin-top: 16px; }
 .settings-sheet .settings-fold > .settings-note { margin: 0 0 4px 24px; /* under the summary's words, past its arrow */ }
-@media (prefers-reduced-motion: no-preference) {
-  .settings-sheet .settings-body { scroll-behavior: smooth; }
-  html[data-motion='reduced'] .settings-sheet .settings-body { scroll-behavior: auto; }
-}
+.settings-sheet .settings-body { scroll-behavior: smooth; }
 
 /* with the width for it, a row is its words on the left and its control on
    the right, every control starting on one edge */
@@ -152,9 +154,12 @@
   .settings-rail .settings-jump[aria-current='true'] { background: var(--surface-2); color: var(--text); }
   .settings-sheet .settings-body { padding: 0 28px 32px; }
 }
+@media (pointer: coarse) {
+  .settings-rail { gap: 8px; }
+}
 
 /* a phone: a sheet from the bottom */
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .settings-backdrop { align-items: flex-end; padding: 0; }
   .settings-sheet { width: 100%; height: 88dvh; border-radius: min(var(--r-card), 18px) min(var(--r-card), 18px) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation-name: settings-up; }
   /* (no grab bar: it promised a swipe the sheet doesn't answer; the × and a
@@ -167,4 +172,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .settings-sheet, .settings-backdrop { animation: none; }
+  .settings-sheet .settings-body { scroll-behavior: auto; }
 }

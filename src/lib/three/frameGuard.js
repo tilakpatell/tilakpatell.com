@@ -110,6 +110,11 @@ const inScene = (object, scene) => {
   return o === scene;
 };
 
+const versionMatch = (mp, m) => {
+  const pv = mp.__version ?? mp.version;
+  return pv === undefined || pv === m.version;
+};
+
 export function guard(renderer, { uploadMB = 8, compileMs = 4, frame = nextFrame, invalidate = null, frames = null, firstWhole = false } = {}) {
   if (guards.has(renderer)) return guards.get(renderer);
   const state = new WeakMap(); // material → READY | QUEUED
@@ -345,7 +350,7 @@ export function guard(renderer, { uploadMB = 8, compileMs = 4, frame = nextFrame
             return undefined;
           }
         }
-      } else if (s === undefined && knownLinked(props(material).currentProgram) && picturesUp(material)) ready(material);
+      } else if (s === undefined && knownLinked(props(material).currentProgram) && versionMatch(props(material), material) && picturesUp(material)) ready(material);
       else if (s === undefined && (!object || !inScene(object, scn))) {
         // three's own drawing for the scene, from outside it (its background
         // box or plane): drawn as it is, as anything outside a scene is. Held,

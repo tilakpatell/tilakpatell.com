@@ -34,7 +34,7 @@ function TrackSwitch({ className = '', align = 'center' }) {
   const { track, setTrack } = useTrack();
   const justify = align === 'center' ? 'justify-center' : 'justify-start';
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${justify} ${className}`}>
+    <div className={`flex flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-3 ${justify} ${className}`}>
       <span className="text-sm text-muted">Highlight</span>
       <div className={`seg ${justify}`} data-tour="experience-track" role="group" aria-label="Highlight roles">
         {TRACKS.map((t) => (

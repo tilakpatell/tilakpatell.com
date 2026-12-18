@@ -38,15 +38,16 @@ import { crossingBolts } from './crossingBolts';
 import { deflectInput } from './deflect';
 import { firesIn } from './crossingFire';
 import { mapLights } from './rideShip';
+import { tunnelLight } from './tunnelStage';
+import { TUNNEL_LOOK } from './tunnel';
 import { END, EYE_TAN, SHIP_NEAR, crossCovered, eyeAt, frameOf, homeward, joinIn, mouthAt, outAt, seeAt, shotOf, sideOf } from './crossing';
 import { HOLD_AT, T, clamp } from './timeline';
 
 // each side’s ship’s engines, and the rim of light from the portal ahead
-// (the gate’s fire, the galaxy’s warm heart, the map’s blue gate going
-// home; the goo’s lime, crossingRift.js’s)
+// (the Star Wars gates' Houdini Pyro blue tunnel, the goo’s lime, crossingRift.js’s)
 const LOOK = {
-  gate: { engine: [0.7, 0.85, 1], rim: [1, 0.82, 0.6] },
-  gatehome: { engine: [0.7, 0.85, 1], rim: [0.6, 0.76, 1] },
+  gate: { engine: [0.7, 0.85, 1], rim: [...TUNNEL_LOOK.azure] },
+  gatehome: { engine: [0.7, 0.85, 1], rim: [...TUNNEL_LOOK.azure] },
   rift: { engine: [0.8, 1, 0.45], rim: [0.72, 1, 0.42] },
   rifthome: { engine: [0.8, 1, 0.45], rim: [0.72, 1, 0.42] },
 };
@@ -104,18 +105,35 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   const frag = sideOf(look) === 'rickmorty' ? RIFT_FRAG : GATE_FRAG;
   const pass = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, ...over }));
   pass.frustumCulled = false;
-  pass.renderOrder = -1; // (under the traffic and the ship)
+  pass.renderOrder = -2; // (behind hyperspace's tunnel at -1, and under the traffic and ship)
 
   const own = LOOK[look] ?? LOOK.gate;
   const lights = mapLights(); // (its key: the one picture's, ./ridePicture.js, with the portal's light in its dome)
+  // through a Star Wars gate, hyperspace inside it; into the galaxy, dropped out of it there
+  const hyper = sideOf(look) === 'starwars';
+  const walls = hyper ? [0, 1].map(() => new THREE.DirectionalLight(new THREE.Color(...TUNNEL_LOOK.azure), 0)) : [];
+  const applyLight = (light, base = 1) => {
+    if (!light) return;
+    const key = lights[0];
+    if (key && light.key) {
+      const [dx, dy, dz] = light.key.dir;
+      key.position.set(dx * 10, dy * 10, dz * 10);
+      if (light.key.colour) key.color.setRGB(light.key.colour[0], light.key.colour[1], light.key.colour[2], THREE.LinearSRGBColorSpace);
+      key.intensity = base * light.key.level;
+    }
+    walls.forEach((l, i) => {
+      const { dir, level, colour } = light.walls?.[i] ?? { dir: [0, 0, -1], level: 0 };
+      l.position.set(dir[0] * 10, dir[1] * 10, dir[2] * 10);
+      if (colour) l.color.setRGB(colour[0], colour[1], colour[2], THREE.LinearSRGBColorSpace);
+      l.intensity = base * level;
+    });
+  };
   let traffic = null;
   try {
     traffic = crossingTraffic(look);
   } catch (err) {
     if (import.meta.env.DEV) console.warn('[hyperspace] the traffic would not copy', err);
   }
-  // through a Star Wars gate, hyperspace inside it; into the galaxy, dropped out of it there
-  const hyper = sideOf(look) === 'starwars';
   const reverts = look === 'gate';
   const revAt = (t) => (reverts && t >= T.tunnel ? reversionAt(t - T.tunnel) : null);
   // (the flash at its peak, past which nothing of the tunnel’s is left to see but the white)
@@ -155,9 +173,10 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   return {
     key: lights[0],
     rim: own.rim,
-    objects: [pass, ...lights, ...(traffic ? [traffic.holder] : []), ...(fire ? [fire.holder] : [])],
+    objects: [pass, ...lights, ...walls, ...(traffic ? [traffic.holder] : []), ...(fire ? [fire.holder] : [])],
     look: own,
     hyper,
+    lightBy: applyLight,
     end: reverts ? REVERSION_END : END,
     get holding() {
       return fire?.holding ?? false;
@@ -204,9 +223,11 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       u.uIn.value = inAt === null ? -1 : clock - inAt;
       u.uOut.value = out;
       traffic?.update(pullAt === null ? -1 : clock - pullAt, out);
-      // (the gate’s picture under hyperspace’s tunnel once it’s all there; the traffic stays in the tunnel)
-      pass.visible = !(hyper && t > T.jump + 120);
+      // (the gate’s picture behind hyperspace’s tunnel, hidden immediately once the tunnel reaches 98%; the traffic stays in the tunnel)
+      const tunnelOn = hyper ? clamp((t - (T.jump - 40)) / 100) : 0;
+      pass.visible = !(hyper && tunnelOn >= 0.98);
       lastRev = revAt(t);
+      if (hyper && t >= T.jump) applyLight(tunnelLight(clock, tunnelOn * (lastRev?.cover ?? 1), TUNNEL_LOOK), 1);
       // (dropped out of hyperspace, nothing of it is left behind the flash: the traffic and the foes stay in it)
       if (reverts) for (const o of [traffic?.holder, fire?.holder]) if (o) o.visible = t < flashed;
       // (fired on while the ride holds inside, from where the ship is; none once the hold lets it go on)
@@ -223,7 +244,7 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
       say?.dispose();
       fire?.dispose();
       traffic?.dispose(); // (first: its copies wrap the models’, not freed with the rest)
-      for (const l of lights) {
+      for (const l of [...lights, ...walls]) {
         l.removeFromParent();
         l.dispose();
       }

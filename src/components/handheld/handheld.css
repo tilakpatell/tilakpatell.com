@@ -133,4 +133,3 @@
 @keyframes big-screen-up { from { transform: translateY(100%); } }
 @keyframes big-screen-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .big-screen, .big-screen-veil { animation: none; } }
-html[data-motion='reduced'] :is(.big-screen, .big-screen-veil) { animation: none; }

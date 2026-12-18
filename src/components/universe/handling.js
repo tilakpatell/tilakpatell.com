@@ -28,8 +28,30 @@ export const HANDLING = {
   coast: [0.25, 1], // of its coasting, with none of the assist and with all of it
 };
 
+// Boost-cancel micro-drift ("power slide"): releasing boost or braking hard
+// from above 1.15 × cruise while deflecting turn/climb > 0.55 opens a 0.65 s
+// low-grip drift window that smoothly decays back to full assist grip.
+export const DRIFT = {
+  window: 0.65, // seconds the micro-drift grip drop lasts
+  minBoostSpeed: 1.15, // multiple of hull cruise speed required
+  minStick: 0.55, // turn/climb magnitude required
+  gripDrop: 0.72, // share of assist grip transiently shed at drift start
+};
+
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
+
+export function driftStep(wasDrift, { wasBoosting = false, boosting = false, braking = false, speed = 0, cruise = 1, stickMag = 0, dt = 0 } = {}) {
+  const trigger = ((wasBoosting && !boosting) || braking) && Math.abs(speed) > cruise * DRIFT.minBoostSpeed && stickMag > DRIFT.minStick;
+  if (trigger) return DRIFT.window;
+  return Math.max(0, (Number.isFinite(wasDrift) ? wasDrift : 0) - Math.max(0, dt));
+}
+
+export function driftAssist(baseAssist, drift) {
+  if (!(drift > 0) || !(baseAssist > 0)) return baseAssist;
+  const t = clamp(drift / DRIFT.window, 0, 1);
+  return baseAssist * (1 - DRIFT.gripDrop * t * t);
+}
 
 // the assist an input asks for, held to 0 … 1 (all of it, unless it says)
 export const assistOf = (input) => {
