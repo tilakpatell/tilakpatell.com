@@ -108,16 +108,50 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
   // (the one that hit you last counted as half as far), and not one
   // another of the wing has while there's a choice
   let grudge = null;
+  let tactic = null; // null | 'focus' | 'cover' | 'form'
+  let orderedTarget = null;
+  let focusNow = null;
+  let coverMode = false;
+  const isTaken = (self, id) => {
+    for (let i = 0; i < live.length; i++) {
+      const o = live[i];
+      if (o !== self && o.alive && o.target === id) return true;
+    }
+    return false;
+  };
+  const isTakenBefore = (self, id) => {
+    for (let i = 0; i < live.length; i++) {
+      const o = live[i];
+      if (o !== self && o.alive && o.id < self.id && o.target === id) return true;
+    }
+    return false;
+  };
+  const isThreat = (t, allowSet = false) => {
+    if (t.threat > 0 || t.tailing || t.mode === 'tail') return true;
+    if (!allowSet) return false;
+    return t.after !== false && t.side === 'foe' && (t.mode === 'set' || t.role === 'flank' || t.role === 'block' || t.role === 'break');
+  };
   const choose = (w, targets) => {
+    const allowSet = !coverMode;
     let best = null;
     let score = Infinity;
-    for (const t of targets) {
-      if (!(t.threat > 0)) continue;
+    for (let i = 0; i < targets.length; i++) {
+      const t = targets[i];
+      const isFocus = focusNow !== null && t.id === focusNow;
+      const isTail = Boolean(t.tailing || t.mode === 'tail');
+      const isFlankOrSet = t.after !== false && t.side === 'foe' && (t.mode === 'set' || t.role === 'flank' || t.role === 'block' || t.role === 'break');
+      if (!isFocus && !isTail && !(t.threat > 0) && !(allowSet && isFlankOrSet)) continue;
       const dx = t.at.x - w.pos.x;
       const dy = t.at.y - w.pos.y;
       const dz = t.at.z - w.pos.z;
-      const taken = live.some((o) => o !== w && o.alive && o.target === t.id);
-      const k = Math.sqrt(dx * dx + dy * dy + dz * dz) * (t.id === grudge ? 0.5 : 1) + (taken ? 1e6 : 0); // (one nobody has, wherever it is, first)
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      // Prioritize explicit focus order, then tail threats on the player, then active runs, then flanking/'set' hunters
+      let k = dist;
+      if (isFocus) k *= 0.25;
+      else if (isTail) k *= 0.35;
+      else if (t.threat > 0) k *= t.id === grudge ? 0.5 : 1;
+      else k = dist + (t.role === 'flank' ? 8 : 14);
+      if (!isFocus && isTaken(w, t.id)) k += 1e6;
       if (k < score) {
         score = k;
         best = t;
@@ -182,30 +216,41 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
         sz /= sl;
         const back = from0 + row * 4;
         const pos = clearOf({ x: ship.x - f[0] * back + sx * side * (4 + row * 2), y: ship.y - f[1] * back + 0.8, z: ship.z - f[2] * back + sz * side * (4 + row * 2) }, allSolids());
-        live.push({ id: nextId++, kind, type, pos, prev: { ...pos }, vel: { x: f[0] * type.speed, y: f[1] * type.speed, z: f[2] * type.speed }, side, row, target: null, cool: between(rand, [0.6, 1.4]), bank: 0, age: 0, chase: 0, rest: 0, alive: true, gone: 0, view: null });
+        live.push({ id: nextId++, kind, type, pos, prev: { ...pos }, vel: { x: f[0] * type.speed, y: f[1] * type.speed, z: f[2] * type.speed }, side, row, target: null, cool: between(rand, [0.6, 1.4]), bank: 0, turnRate: 0, age: 0, chase: 0, rest: 0, alive: true, gone: 0, view: null });
       }
       events.push({ type: 'joined', kind });
     },
 
-    update(dt, ship, targets = [], { grudge: hitBy = null } = {}) {
+    update(dt, ship, targets = [], { grudge: hitBy = null, focus = undefined, cover = undefined } = {}) {
       grudge = hitBy;
+      focusNow = focus !== undefined ? focus : tactic === 'focus' ? orderedTarget : null;
+      coverMode = cover !== undefined ? Boolean(cover) : tactic === 'cover';
+      const holdFormation = tactic === 'form';
       hits.length = 0;
       const ev = events;
       events = spare;
       spare = ev;
       events.length = 0;
       out.events = ev;
-      if (!live.length && !bolts.some((b) => b.on)) return out;
+      let anyBolt = false;
+      for (let i = 0; i < bolts.length; i++) if (bolts[i].on) { anyBolt = true; break; }
+      if (!live.length && !anyBolt) return out;
       alive.length = 0;
-      for (const w of live) if (w.alive) alive.push(w);
+      for (let i = 0; i < live.length; i++) if (live[i].alive) alive.push(live[i]);
       const fighting = targets.length > 0 && Boolean(ship);
       idle = fighting ? 0 : idle + dt;
       touring += dt;
       const done = touring > tour; // (its passes made: it's off, fight or no fight)
-      // flying off, and someone comes at you again: back they come
-      if (leaving && !done && ship && alive.length && targets.some((o) => o.threat > 0)) {
+      // flying off, and someone comes at you again (threat, tailing, or flanking foe): back they come
+      let anyThreat = false;
+      if (leaving && !done && ship && alive.length) {
+        for (let i = 0; i < targets.length; i++) {
+          if (isThreat(targets[i], true)) { anyThreat = true; break; }
+        }
+      }
+      if (anyThreat) {
         leaving = false;
-        for (const w of alive) w.gone = 0;
+        for (let i = 0; i < alive.length; i++) alive[i].gone = 0;
       }
       if (!leaving && alive.length && (!ship || idle > stay || done)) {
         leaving = true;
@@ -253,12 +298,23 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
           want[1] = dir[1] + 0.25;
           want[2] = dir[2];
           speed = type.speed * 1.15;
-        } else if (fighting && w.age > WING.settle && w.rest <= 0) {
-          if (w.target !== null) t = targets.find((o) => o.id === w.target) ?? null;
-          // (doubled up on one while another's coming at you unwatched: the later of the two moves over)
-          if (t && live.some((o) => o !== w && o.alive && o.id < w.id && o.target === t.id) && targets.some((o) => o.threat > 0 && o.id !== t.id && !live.some((x) => x.alive && x.target === o.id))) t = null;
-          // (one that's swung away off you again is let go, unless it's close)
-          if (t && !(t.threat > 0) && Math.sqrt((t.at.x - pos.x) ** 2 + (t.at.y - pos.y) ** 2 + (t.at.z - pos.z) ** 2) > WING.range) t = null;
+        } else if (fighting && !holdFormation && (focusNow !== null || (w.age > WING.settle && w.rest <= 0))) {
+          if (w.target !== null) {
+            for (let j = 0; j < targets.length; j++) if (targets[j].id === w.target) { t = targets[j]; break; }
+          }
+          // (if an explicit focus target is alive, engage it right away)
+          if (focusNow !== null && (!t || t.id !== focusNow)) {
+            for (let j = 0; j < targets.length; j++) if (targets[j].id === focusNow) { t = targets[j]; w.rest = 0; w.target = t.id; break; }
+          }
+          // (doubled up on one while another unengaged threat is coming at you: the later of the two moves over)
+          if (t && t.id !== focusNow && isTakenBefore(w, t.id)) {
+            for (let j = 0; j < targets.length; j++) {
+              const o = targets[j];
+              if (o.id !== t.id && isThreat(o, false) && !isTaken(null, o.id)) { t = null; break; }
+            }
+          }
+          // (one that's swung away off you again is let go, unless it's close, focused, or actively flanking)
+          if (t && t.id !== focusNow && !isThreat(t, !coverMode) && Math.sqrt((t.at.x - pos.x) ** 2 + (t.at.y - pos.y) ** 2 + (t.at.z - pos.z) ** 2) > WING.range) t = null;
           if (!t) {
             t = choose(w, targets);
             w.target = t?.id ?? null;
@@ -289,12 +345,15 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
             if (on > WING.sights) fire(w, t);
           }
         } else if (!leaving && ship) {
-          // on your wing: its slot off your nose, going your way
-          const wide = WING.slot[0] * (1 + w.row * 0.8) * w.side;
-          const back = WING.slot[2] * (1 + w.row);
-          const px = ship.x + yr[0] * wide + yu[0] * WING.slot[1] - f[0] * back;
-          const py = ship.y + yr[1] * wide + yu[1] * WING.slot[1] - f[1] * back;
-          const pz = ship.z + yr[2] * wide + yu[2] * WING.slot[1] - f[2] * back;
+          // Banking-aware echelon formation: high/low wing stagger coupled to ship.bank (never ahead of slot)
+          const bankSin = Math.sin(ship.bank || 0);
+          const tighten = coverMode ? 0.85 : 1;
+          const wide = WING.slot[0] * (1 + w.row * 0.8) * w.side * tighten;
+          const back = WING.slot[2] * (1 + w.row) + Math.max(0, w.side * bankSin) * 0.9;
+          const upOff = WING.slot[1] + w.row * 0.35 + w.side * bankSin * 0.45;
+          const px = ship.x + yr[0] * wide + yu[0] * upOff - f[0] * back;
+          const py = ship.y + yr[1] * wide + yu[1] * upOff - f[1] * back;
+          const pz = ship.z + yr[2] * wide + yu[2] * upOff - f[2] * back;
           const dx = px - pos.x;
           const dy = py - pos.y;
           const dz = pz - pos.z;
@@ -316,11 +375,17 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
           want[0] /= wl;
           want[1] /= wl;
           want[2] /= wl;
-          const bx0 = dir[0];
-          const bz0 = dir[2];
-          turnToward(dir, want, type.turn * dt, w.side);
-          const yaw = dt > 0 ? (bx0 * dir[2] - bz0 * dir[0]) / dt : 0;
-          w.bank += (clamp(yaw * 0.45, -1.1, 1.1) - w.bank) * Math.min(1, dt * 4);
+          // Attitude-coupled bank-to-turn inertia (frame-rate independent)
+          const offAng = Math.acos(clamp(dir[0] * want[0] + dir[1] * want[1] + dir[2] * want[2], -1, 1));
+          const wantYaw = dir[0] * want[2] - dir[2] * want[0];
+          const wantBank = !t && ship && !leaving ? clamp(wantYaw * 1.9 + (ship.bank || 0) * 0.5, -1.15, 1.15) : clamp(wantYaw * 2.0 * clamp(offAng / 0.35, 0.45, 1), -1.15, 1.15);
+          w.bank += (wantBank - w.bank) * (1 - Math.exp(-8.5 * Math.max(0, dt)));
+          const sinOff = Math.sin(offAng);
+          const rollNeed = sinOff > 0.05 ? clamp(Math.abs(wantYaw) / sinOff, 0, 1) : 0;
+          const bankAlign = 1 - rollNeed * clamp(Math.abs(wantBank - w.bank) / 1.4, 0, 0.5);
+          const targetRate = dt > 0 && offAng > 1e-4 ? Math.min(type.turn * bankAlign, offAng / dt) : 0;
+          w.turnRate = (w.turnRate ?? 0) + (targetRate - (w.turnRate ?? 0)) * (1 - Math.exp(-8.5 * Math.max(0, dt)));
+          turnToward(dir, want, Math.min(offAng, Math.max(0, w.turnRate) * dt), w.side);
         }
         const s1 = s0 + clamp(speed - s0, -type.accel * dt, type.accel * dt);
         vel.x = dir[0] * s1;
@@ -391,11 +456,24 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
       return fired;
     },
 
+    // issue a tactical wing order: 'focus' (with targetId), 'cover', 'form', or null to clear
+    order(kind = null, targetId = null) {
+      tactic = kind === 'focus' || kind === 'cover' || kind === 'form' ? kind : null;
+      orderedTarget = tactic === 'focus' ? targetId : null;
+      if (tactic === 'form') for (let i = 0; i < live.length; i++) live[i].target = null;
+      return tactic;
+    },
+    get tactic() {
+      return tactic ? { kind: tactic, target: orderedTarget } : null;
+    },
+
     clear() {
       live.length = 0;
       for (const b of bolts) b.on = false;
       leaving = false;
       idle = 0;
+      tactic = null;
+      orderedTarget = null;
     },
   };
 }
