@@ -15,7 +15,7 @@ import numpy as np
 from numba import njit, prange
 import OpenEXR
 from PIL import Image
-from pxr import Usd, UsdGeom, UsdLux, UsdShade
+from pxr import Usd, UsdGeom, UsdLux, UsdRender, UsdShade
 
 from atmosphere import Air, _dens, _lookup, _phase_cs, _phase_r, column_table, load_recipe, sun_spectra
 from spectra import spectrum_to_rec709
@@ -30,6 +30,10 @@ RELIGHT_SAMPLES = 4097
 RELIGHT_GAIN_CAP = 4.0
 RECIPE = Path(__file__).resolve().parents[1] / "recipes/tatooine/sky.json"
 CAMERA = "/World/W001Cameras/globe"
+W4_MODE = "w4-matched"
+W4_GLOBE_SHA = "70154703e954dea15c4d6024c4d8010ed38a9437f09c910b426a40700d2e55b1"
+W4_SUNS_SHA = "440b79be6295d1aeded32197df05a142d871fb2d0ee1a7935d21f747823ace96"
+W4_RESPONSE_SHA = "2e6471eb2e19d5c37b740aa1f3b37e5ab076de6d9024d940c7697f0f34c893fe"
 
 
 @njit(inline="always")
@@ -193,6 +197,78 @@ def local_surface_spectra(e0, bands, geo, table):
     return out
 
 
+@njit
+def terrain_gain(point, normal, suns, e0, bands, geo, table, rgb_weights, lamp_rgb_lux):
+    """Transfer the authored diffuse irradiance to the local terrain air mass."""
+    radius = math.sqrt(np.dot(point, point))
+    stage = np.zeros(3)
+    local = np.zeros(3)
+    for s in range(len(suns)):
+        incidence = max(0.0, np.dot(normal, suns[s]))
+        if incidence == 0.0:
+            continue
+        stage += lamp_rgb_lux[s] * incidence
+        mu = np.dot(point, suns[s]) / radius
+        cr, cd, co = _lookup(table, geo, radius, mu)
+        if cr < 0.0:
+            continue
+        for j in range(len(bands)):
+            sr, sd, sa, so = bands[j, :4]
+            tau = sr * cr + (sd + sa) * cd + so * co
+            value = incidence * e0[s, j] * math.exp(-tau)
+            for c in range(3):
+                local[c] += value * rgb_weights[j, c]
+    for c in range(3):
+        local[c] = min(max(local[c] / stage[c], 0.0), RELIGHT_GAIN_CAP) if stage[c] > 1e-6 else 0.0
+    return local
+
+
+@njit(inline="always")
+def pixel_ray(x, y, width, height, frame, aperture):
+    u = (x / width * 2.0 - 1.0) * aperture[0]
+    v = (1.0 - y / height * 2.0) * aperture[1]
+    return project_ray(u, v, frame)
+
+
+@njit(parallel=True)
+def integrate_terrain(eye, frame, aperture, alpha, y_start, image_h, steps, suns, e0, bands,
+                      geo, table, surface_bands, lamp_rgb_lux, rgb_weights, distance, normal,
+                      offsets, sky_offsets):
+    height, width = alpha.shape
+    trans = np.ones((height, width, 3), dtype=np.float32)
+    spectral = np.zeros((height, width, bands.shape[0]), dtype=np.float32)
+    gain = np.ones((height, width, 3), dtype=np.float32)
+    axial = np.zeros((height, width), dtype=np.float32)
+    for y in prange(height):
+        for x in range(width):
+            coverage = alpha[y, x]
+            px, py = x + 0.5, y_start + y + 0.5
+            if coverage > 0.0:
+                dx, dy = offsets[y, x]
+                ray, cosine = pixel_ray(px + dx, py + dy, width, image_h, frame, aperture)
+                a, _ = sphere_segment(eye, ray, geo[1])
+                b = distance[y, x]
+                axial[y, x] = b * cosine
+                front, transmission = march(eye, ray, a, b, True, steps, suns, e0, bands, geo,
+                                             table, surface_bands)
+                trans[y, x] = transmission
+                spectral[y, x] = front * coverage
+                gain[y, x] = terrain_gain(eye + ray * b, normal[y, x], suns, e0, bands, geo,
+                                          table, rgb_weights, lamp_rgb_lux)
+            if coverage < 1.0:
+                dx, dy = sky_offsets[y, x]
+                ray, _ = pixel_ray(px + dx, py + dy, width, image_h, frame, aperture)
+                a, b = sphere_segment(eye, ray, geo[1])
+                if b > a:
+                    m = min(max(-np.dot(eye, ray), a), b)
+                    head, head_trans = march(eye, ray, a, m, True, steps, suns, e0, bands, geo,
+                                             table, bands)
+                    tail, _ = march(eye + ray * m, ray, 0.0, b - m, False, steps, suns, e0, bands,
+                                    geo, table, bands)
+                    spectral[y, x] += (head + tail * head_trans) * (1.0 - coverage)
+    return trans, spectral, gain, axial
+
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -226,8 +302,10 @@ def load_raw(path):
         return rgb, alpha, pz
 
 
-def read_stage(path, camera_path, frame_number, sun_info, relight):
-    stage = Usd.Stage.Open(str(path), Usd.Stage.LoadNone)
+def read_stage(path, camera_path, frame_number, sun_info, relight, *, stage=None):
+    metadata_only = stage is not None
+    if stage is None:
+        stage = Usd.Stage.Open(str(path), Usd.Stage.LoadNone)
     if UsdGeom.GetStageMetersPerUnit(stage) != 1.0 or UsdGeom.GetStageUpAxis(stage) != "Y":
         raise ValueError("Expected W001 metre/Y-up chart")
     t = Usd.TimeCode(frame_number)
@@ -244,7 +322,8 @@ def read_stage(path, camera_path, frame_number, sun_info, relight):
     eye = matrix[3, :3] - CENTER
     aperture = np.array([camera.GetHorizontalApertureAttr().Get(t),
                          camera.GetVerticalApertureAttr().Get(t)]) / (2 * camera.GetFocalLengthAttr().Get(t))
-    prims = [p for p in stage.Traverse() if p.HasAPI(UsdLux.LightAPI)]
+    traversal = stage.Traverse(Usd.PrimIsActive & Usd.PrimIsDefined & ~Usd.PrimIsAbstract) if metadata_only else stage.Traverse()
+    prims = [p for p in traversal if p.HasAPI(UsdLux.LightAPI)]
     if {str(p.GetPath()) for p in prims} != {"/World/Sky/TatooI", "/World/Sky/TatooII"}:
         raise ValueError("Expected only the two Scene distant lights, with no active dome")
     if relight:
@@ -280,6 +359,50 @@ def read_stage(path, camera_path, frame_number, sun_info, relight):
         lamp_rgb_lux.append(rgb_lux)
     used = sorted(Path(layer.realPath) for layer in stage.GetUsedLayers() if layer.realPath)
     return eye, frame, aperture, np.asarray(suns), np.asarray(lamp_rgb_lux), used
+
+
+def w4_contract(args, assets):
+    """Verify the published World draw contract and its complete input manifest."""
+    if (args.camera != CAMERA or args.frame_number != 1 or args.solar_mode != "above-air"
+            or args.experimental_column_factor != 1.0 or not args.stage_sha or not args.raw_sha
+            or not args.world_preflight or not args.world_proof):
+        raise ValueError("W4 matched mode requires F1, physical air, USD/raw pins and both World receipts")
+    if len({p.resolve().parent for p in (args.stage, args.raw, args.world_preflight, args.world_proof)}) != 1:
+        raise ValueError("W4 stage, raw and World receipts must be companions from the same draw")
+    preflight = json.loads(args.world_preflight.read_text(encoding="utf-8"))
+    proof = json.loads(args.world_proof.read_text(encoding="utf-8"))
+    published = {str(Path(p).resolve()): sha for p, sha in preflight["sha256"].items()}
+    if (preflight["camera"], preflight["frame"], preflight["resolution"], preflight["representation"]) != (
+            CAMERA, 1, [3840, 2160], "orbit"):
+        raise ValueError("Unexpected World W4 camera, frame, representation or resolution")
+    for path, expected in [(args.stage, args.stage_sha), (args.raw, args.raw_sha)]:
+        if assets[str(path)] != expected:
+            raise ValueError(f"World W4 hash differs for {path.name}")
+    if (published.get(str(args.stage.resolve())) != args.stage_sha or proof["raw_sha256"] != args.raw_sha
+            or proof["command"][-1] != args.stage.name or W4_GLOBE_SHA not in published.values()
+            or proof["status"] != "PASS finite FLOAT and Pz"):
+        raise ValueError("World receipts disagree on the W4 draw or exact globe")
+    if assets[str(args.suns)] != W4_SUNS_SHA or assets[str(args.response)] != W4_RESPONSE_SHA:
+        raise ValueError("World W4 requires the pinned Scene suns and camera response")
+    for path, expected in published.items():
+        if digest(Path(path)) != expected:
+            raise ValueError(f"World W4 published input changed: {path}")
+    stage = Usd.Stage.Open(str(args.stage), Usd.Stage.LoadNone)
+    settings_path = preflight["settings"]
+    settings = UsdRender.Settings.Get(stage, settings_path)
+    beauty = UsdRender.Var.Get(stage, settings_path + "/vars/C")
+    depth = UsdRender.Var.Get(stage, settings_path + "/vars/depth")
+    if (stage.GetPrimAtPath("/World").GetVariantSets().GetVariantSelection("representation") != "orbit"
+            or list(map(str, settings.GetCameraRel().GetTargets())) != [CAMERA]
+            or tuple(settings.GetResolutionAttr().Get()) != (3840, 2160)
+            or settings.GetPixelAspectRatioAttr().Get() != 1.0
+            or settings.GetRenderingColorSpaceAttr().Get() != "Linear Rec.709 (sRGB)"
+            or beauty.GetSourceNameAttr().Get() != "C.*[LO]"
+            or depth.GetSourceNameAttr().Get() != "Pz"):
+        raise ValueError("Unexpected World W4 composed render settings or AOV contract")
+    assets.update(published)
+    assets.update({str(p): digest(p) for p in (args.world_preflight, args.world_proof)})
+    return published
 
 
 def atmosphere_for(sun_info, dust_height=None, column_factor=1.0):
@@ -326,14 +449,30 @@ def png(display, path):
         Image.fromarray(display).save(stream, format="PNG")
 
 
+def w4_stripe(geometry, camera, alpha, y, image_h, steps, suns, light, air, rgb):
+    from orbit_intersections import surface_hits
+
+    eye, frame, aperture = camera
+    stripes, width = alpha.shape
+    distance, normal, hit, offsets, sky_offsets, sky = surface_hits(
+        eye, frame, aperture, width, image_h, y, stripes, geometry, alpha,
+        return_offsets=True, return_sky=True)
+    if np.any((alpha > 0) & ~hit) or np.any((alpha < 1) & ~sky):
+        raise ValueError(f"Raw W4 coverage is unsupported by exact terrain rays in rows {y}:{y + stripes}")
+    e0, bands, geo, table, surface_bands = air
+    return integrate_terrain(eye, frame, aperture, alpha, y, image_h, steps, suns, e0, bands,
+                             geo, table, surface_bands, light, rgb, distance, normal,
+                             offsets, sky_offsets)
+
+
 def develop(args):
     start = time.perf_counter()
     stage_sha = digest(args.stage)
     if args.stage_sha and stage_sha != args.stage_sha:
         raise ValueError("USD stage hash differs from the requested pin")
     sun_info = json.loads(args.suns.read_text(encoding="utf-8"))
-    response = load_camera_response(args.response)
     relight = args.surface_mode == "matched-direct-diagnostic"
+    terrain = args.surface_mode == W4_MODE
     if relight and (not args.raw_sha or args.camera != CAMERA or args.solar_mode != "above-air"):
         raise ValueError("Matched-direct diagnostic requires pinned raw, globe camera and above-air solar mode")
     eye, frame, aperture, suns, lamp_rgb_lux, layers = read_stage(
@@ -343,8 +482,20 @@ def develop(args):
                                         Path(__file__).with_name("spectra.py"), *layers]}
     if args.raw_sha and assets[str(args.raw)] != args.raw_sha:
         raise ValueError("Raw frame hash differs from the requested pin")
+    if terrain:
+        published = w4_contract(args, assets)
+        from orbit_intersections import read_orbit_surface
+
+        geometry_path = Path(__file__).with_name("orbit_intersections.py")
+        assets[str(geometry_path)] = digest(geometry_path)
+        geometry = read_orbit_surface(args.stage, args.frame_number)
+        if not set(str(Path(p).resolve()) for p in geometry.assets).issubset(published):
+            raise ValueError("W4 orbital geometry uses inputs outside the World manifest")
+    response = load_camera_response(args.response)
     rgb, alpha, pz = load_raw(args.raw)
     h, w = alpha.shape
+    if terrain and ((w, h) != (3840, 2160) or np.any(rgb[alpha == 0] != 0)):
+        raise ValueError("W4 requires its full-resolution raw with black uncovered background")
     if not math.isclose(w / h, aperture[0] / aperture[1], rel_tol=1e-6):
         raise ValueError("Expected EXR aspect to match USD lens aperture")
     args.out.mkdir(parents=True, exist_ok=False)
@@ -371,15 +522,34 @@ def develop(args):
                          if relight else np.empty((0, 0, 0)))
         scatter = np.empty_like(rgb)
         trans = np.empty_like(rgb)
-        surface_multiplier = np.empty_like(rgb) if relight else None
+        surface_multiplier = np.empty_like(rgb) if relight or terrain else None
+        if terrain:
+            rgb_weights = spectrum_to_rec709(np.eye(len(air.nm)), air.nm)
+            depth_residual = np.empty_like(pz)
+            transport = (e0, bands, geo, table, surface_bands)
+        integrate_start = time.perf_counter()
         for y in range(0, h, 96):
             sl = slice(y, min(y + 96, h))
-            trans[sl], spec, gain = integrate(eye, frame, aperture, alpha[sl], y, h, args.steps,
-                                             suns, e0, bands, geo, table, surface_bands,
-                                             surface_solar, lamp_rgb_lux)
+            if terrain:
+                trans[sl], spec, gain, axial = w4_stripe(
+                    geometry, (eye, frame, aperture), alpha[sl], y, h, args.steps, suns, lamp_rgb_lux,
+                    transport, rgb_weights)
+                depth_residual[sl] = np.abs(axial - pz[sl])
+            else:
+                trans[sl], spec, gain = integrate(eye, frame, aperture, alpha[sl], y, h, args.steps,
+                                                 suns, e0, bands, geo, table, surface_bands,
+                                                 surface_solar, lamp_rgb_lux)
             scatter[sl] = spectrum_to_rec709(spec, air.nm)
-            if relight:
+            if surface_multiplier is not None:
                 surface_multiplier[sl] = gain
+        integration_seconds = time.perf_counter() - integrate_start
+        if terrain:
+            axial_quantiles = np.quantile(depth_residual[alpha == 1], [.5, .95, .99, 1.0])
+            # Karma samples Pz over the pixel footprint. Use broad sanity
+            # limits against the physical centre ray, never Pz as its stop.
+            if axial_quantiles[0] > 4_000 or axial_quantiles[2] > 45_000:
+                raise ValueError(f"W4 terrain and full-coverage raw Pz disagree: {axial_quantiles}")
+            del depth_residual
         if not np.isfinite(trans).all() or (trans < 0).any() or (trans > 1).any():
             raise ValueError("Out-of-domain transmittance")
         if not np.isfinite(scatter).all():
@@ -389,15 +559,20 @@ def develop(args):
         on, _ = develop_bytes(rgb, response, sun_info, trans, scatter, surface_multiplier)
         png(on, args.out / "on.png")
         del on
+        if terrain:
+            direct, _ = develop_bytes(rgb, response, sun_info, surface_multiplier=surface_multiplier)
+            png(direct, args.out / "matched-no-view-air.png")
+            del direct
         if args.layers:
             with (args.out / "passes.npz").open("xb") as out:
-                extra = {"surface_gain": surface_multiplier} if relight else {}
+                extra = {"surface_gain": surface_multiplier} if surface_multiplier is not None else {}
                 np.savez_compressed(out, transmittance=trans, inscatter_cdm2=scatter, **extra)
         luma_f32 = LUMA.astype(np.float32)
         scatter_y = scatter @ luma_f32
         hit_y = (rgb @ luma_f32) / RAW_SCALE
         reports = {
             "steps_per_segment": args.steps, "air_top_m": geo[1] - geo[0],
+            "integration_seconds": integration_seconds,
             "solar_mode": args.solar_mode, "physical_above_air_lux_each": e0_lux.tolist(),
             "surface_mode": args.surface_mode,
             "inscatter_source_scale_each": scale.tolist(),
@@ -421,11 +596,18 @@ def develop(args):
             "inscatter_cdm2_RGB_min_max": [scatter.min(axis=(0, 1)).tolist(), scatter.max(axis=(0, 1)).tolist()],
         }
         report.update(reports)
-        if relight:
+        if surface_multiplier is not None:
             report["surface_gain_cap"] = RELIGHT_GAIN_CAP
             report["surface_gain_rgb_p01_p50_p99_max"] = np.quantile(
                 surface_multiplier[alpha > 0], [.01, .5, .99, 1.0], axis=0).tolist()
             report["surface_gain_capped_components"] = int((surface_multiplier >= RELIGHT_GAIN_CAP).sum())
+        if terrain:
+            report["world_geometry_sha256"] = W4_GLOBE_SHA
+            report["full_coverage_axial_depth_error_m_p50_p95_p99_max"] = axial_quantiles.tolist()
+            dark = (alpha > 0) & (surface_multiplier == 0).all(axis=2)
+            report["terrain_pixels_without_visible_direct_sun"] = int(dark.sum())
+            report["terrain_pixels_without_visible_direct_sun_but_positive_scatter"] = int(
+                (dark & (scatter_y > 0)).sum())
     if any(digest(Path(path)) != sha for path, sha in assets.items()) or digest(args.stage) != stage_sha:
         raise ValueError("A pinned input changed mid-development")
     report["elapsed_seconds"] = time.perf_counter() - start
@@ -441,13 +623,15 @@ def main():
         parser.add_argument(f"--{flag}", type=Path, required=True)
     parser.add_argument("--raw-sha")
     parser.add_argument("--stage-sha")
+    parser.add_argument("--world-preflight", type=Path)
+    parser.add_argument("--world-proof", type=Path)
     parser.add_argument("--camera", default=CAMERA)
     parser.add_argument("--frame-number", type=float, default=1.0)
     parser.add_argument("--steps", type=int, choices=(24, 48, 96), default=48)
     parser.add_argument("--solar-mode", choices=("above-air", "stage-equivalent"), default="above-air",
                         help="Stage-equivalent is an approximate preview for ground-calibrated raw lights")
-    parser.add_argument("--surface-mode", choices=("stage", "matched-direct-diagnostic"), default="stage",
-                        help="Matched-direct diagnostic estimates local direct lighting on a diffuse-only sphere")
+    parser.add_argument("--surface-mode", choices=("stage", "matched-direct-diagnostic", W4_MODE),
+                        default="stage", help="W4 matched requires exact World draw and terrain inputs")
     parser.add_argument("--dust-scale-height", type=float, choices=(1600.0, 2000.0),
                         help="Compare 1600 m orbital-profile dust to the 2000 m sky recipe default")
     parser.add_argument("--experimental-column-factor", type=float, choices=(0.45, 1.0), default=1.0,

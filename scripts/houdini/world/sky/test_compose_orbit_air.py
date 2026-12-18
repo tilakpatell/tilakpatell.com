@@ -6,8 +6,9 @@ import numpy as np
 
 from compose_orbit_air import (
     RELIGHT_GAIN_CAP, RELIGHT_SAMPLES, atmosphere_for, march, project_ray, sphere_segment,
-    surface_gain,
+    surface_gain, terrain_gain,
 )
+from spectra import spectrum_to_rec709
 
 
 class CameraRays(unittest.TestCase):
@@ -69,6 +70,30 @@ class AirTransport(unittest.TestCase):
         solar = np.broadcast_to([2.0, 3.0, 8.0], (2, RELIGHT_SAMPLES, 3)).copy()
         np.testing.assert_array_equal(surface_gain(-suns[0], suns, solar, lamps), [1, 1, 1])
         np.testing.assert_array_equal(surface_gain(suns[0], suns, solar, lamps), [2, 3, RELIGHT_GAIN_CAP])
+
+    def test_terrain_transfer_against_analytic_incident_air_mass(self):
+        zenith = np.array([0.0, 1.0, 0.0])
+        position = zenith * self.air.radius
+        lamp = np.array([[60000.0, 50000.0, 30000.0]])
+        upper = self.air.top - self.air.radius
+        r, d, a, o = self.bands[:, :4].T
+        tau = (r * self.air.h_r * -math.expm1(-upper / self.air.h_r)
+               + (d + a) * self.air.h_d * -math.expm1(-upper / self.air.h_d)
+               + o * self.air.o_half)
+        weights = spectrum_to_rec709(np.eye(len(self.air.nm)), self.air.nm)
+        expected = self.e0[0] * np.exp(-tau) @ weights / lamp[0]
+        measured = terrain_gain(position, zenith, zenith[None, :], self.e0[:1], self.bands,
+                                self.geo, self.table, weights, lamp)
+        np.testing.assert_allclose(measured, expected, atol=0.0001, rtol=0)
+
+    def test_terrain_transfer_extinguishes_datum_eclipse_and_backfaces(self):
+        sun = np.array([[0.0, 1.0, 0.0]])
+        lamp = np.ones((1, 3))
+        weights = spectrum_to_rec709(np.eye(len(self.air.nm)), self.air.nm)
+        for location, normal in [(-sun[0], sun[0]), (sun[0], -sun[0])]:
+            measured = terrain_gain(location * self.air.radius, normal, sun, self.e0[:1],
+                                    self.bands, self.geo, self.table, weights, lamp)
+            np.testing.assert_array_equal(measured, 0.0)
 
 
 if __name__ == "__main__":
