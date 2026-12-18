@@ -3649,7 +3649,7 @@ def Xform "OutlandsCampsDistrict" (
                     string role = "hero_vehicle"
                 }
             }
-            prepend references = @../../models/bf_sandcrawler/bf_sandcrawler.usd@</bf_sandcrawler>
+            prepend references = @bucket_heroes/sandcrawler.usd@</sandcrawler>
         )
         {
             float3 xformOp:rotateYXZ = (0, 15, 0)

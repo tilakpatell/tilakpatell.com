@@ -1,0 +1,1046 @@
+#usda 1.0
+(
+    defaultPrim = "imperial_stardestroyer"
+    metersPerUnit = 1
+    subLayers = [
+        @../../renders/2026-12-18-mgr-models-imperial/hull-detail/imperial_stardestroyer.usda@
+    ]
+    upAxis = "Y"
+)
+
+over "imperial_stardestroyer" (
+    "ISD-I Devastator 1,600m AAA lookdev: 4K ILM aztec hull (st1), matte [0.42,0.58] roughness, emissive ventral hangars, bridge/hull viewport clusters, 3 main + 4 booster ion engine emitters."
+)
+{
+    over "Looks"
+    {
+        over "M_StarDestroyer_CommunicationsTower_01_a_2"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_DeflectorShield_01_RGBA_3"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "blinn2_4"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Detail_6"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "m_DetailsCommandBridge_03_7"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_metal_9"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "Mat_Metal_10"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "mesh_14"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "T_StarDestroyer_DetailsSide_03_15"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_HeavyTurboLaserFrame_01_20"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_MainEngine_01_22"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Detail_01_23"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_T_StarDestroyer_01_Alpha_02_24"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Tractorbeam_25"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_BoosterEngine_Details_01_0_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_BoosterEngine_Details_01_0_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_CommunicationsTower_01_1_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_CommunicationsTower_01_1_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "MAT_Metal_5_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "MAT_Metal_5_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_DetailsEngine_01_8_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_DetailsEngine_01_8_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Details_11_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Details_11_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_DetailsSide_01_13_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_DetailsSide_01_13_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_HangarPrimary_01_16_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_StarDestroyer_HangarPrimary_01_16_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Detail_17_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Detail_17_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "details1_18_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "details1_18_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Details_19_NormalUV_0"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Details_19_NormalUV_1"
+        {
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float inputs:scale = 1
+            }
+        }
+
+        over "M_Hull_01_21"
+        {
+            over "albedo_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st1"
+            }
+
+            over "albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/isd_hull_aztec_4k_albedo.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/albedo_uv.outputs:out>
+            }
+
+            over "mtlx_surface"
+            {
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/albedo.outputs:out>
+                float inputs:metalness.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/orm_split.outputs:outb>
+                float3 inputs:normal.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/normalmap.outputs:out>
+                float inputs:specular = 0.48
+                float inputs:specular_roughness.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/orm_split.outputs:outg>
+            }
+
+            over "preview_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st1"
+            }
+
+            over "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/isd_hull_aztec_4k_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/pv_albedo.outputs:rgb>
+                float inputs:metallic.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/pv_orm.outputs:b>
+                normal3f inputs:normal.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/pv_normal.outputs:rgb>
+                float inputs:occlusion.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/pv_orm.outputs:r>
+                float inputs:roughness.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/pv_orm.outputs:g>
+            }
+
+            over "orm_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st1"
+            }
+
+            over "orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/isd_hull_aztec_4k_orm.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/orm_uv.outputs:out>
+            }
+
+            over "orm_split"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/orm.outputs:out>
+            }
+
+            over "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/isd_hull_aztec_4k_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "normal_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st1"
+                float2 outputs:out
+            }
+
+            over "normal"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @textures/isd_hull_aztec_4k_normal.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/normal_uv.outputs:out>
+                float3 outputs:out
+            }
+
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float3 inputs:in.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/normal.outputs:out>
+                float3 outputs:out
+            }
+
+            over "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @textures/isd_hull_aztec_4k_normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/M_Hull_01_21/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+        }
+
+        over "WindowsGlazing"
+        {
+            over "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.035, 0.05, 0.075)
+                float inputs:emission = 3.2
+                color3f inputs:emission_color.connect = </imperial_stardestroyer/Looks/WindowsGlazing/win_emissive.outputs:out>
+                float inputs:metalness = 0.25
+                float inputs:specular = 0.75
+                float inputs:specular_roughness = 0.08
+            }
+
+            over "win_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            over "win_emissive"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/isd_windows_emissive_2k.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/WindowsGlazing/win_uv.outputs:out>
+                color3f outputs:out
+            }
+
+            over "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.035, 0.05, 0.075)
+                color3f inputs:emissiveColor.connect = </imperial_stardestroyer/Looks/WindowsGlazing/pv_win_emissive.outputs:rgb>
+                float inputs:metallic = 0.25
+                float inputs:roughness = 0.08
+            }
+
+            over "pv_win_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            over "pv_win_emissive"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/isd_windows_emissive_2k.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/WindowsGlazing/pv_win_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "M_IonEngine_Main_Glow"
+        {
+            token outputs:mtlx:surface.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.145, 0.215, 0.25)
+                float inputs:emission = 14
+                color3f inputs:emission_color.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/emissive_img.outputs:out>
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.1
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.116, 0.172, 0.2)
+                color3f inputs:emissiveColor.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/pv_emissive.outputs:rgb>
+                float inputs:metallic = 0
+                float inputs:roughness = 0.1
+                token outputs:surface
+            }
+
+            def Shader "uv_mtlx"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "emissive_img"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/isd_engine_ion_glow_1k.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/uv_mtlx.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "uv_pv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "pv_emissive"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/isd_engine_ion_glow_1k.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow/uv_pv.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "M_IonEngine_Booster_Glow"
+        {
+            token outputs:mtlx:surface.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.1125, 0.2, 0.25)
+                float inputs:emission = 11
+                color3f inputs:emission_color.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/emissive_img.outputs:out>
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.1
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.09, 0.16, 0.2)
+                color3f inputs:emissiveColor.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/pv_emissive.outputs:rgb>
+                float inputs:metallic = 0
+                float inputs:roughness = 0.1
+                token outputs:surface
+            }
+
+            def Shader "uv_mtlx"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "emissive_img"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/isd_engine_ion_glow_1k.png@
+                float2 inputs:texcoord.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/uv_mtlx.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "uv_pv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "pv_emissive"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/isd_engine_ion_glow_1k.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow/uv_pv.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "M_HangarBay_Aperture_Warm"
+        {
+            token outputs:mtlx:surface.connect = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.35, 0.336, 0.308)
+                float inputs:emission = 6.5
+                color3f inputs:emission_color = (1, 0.96, 0.88)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.18
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.35, 0.336, 0.308)
+                color3f inputs:emissiveColor = (4, 3.84, 3.52)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.18
+                token outputs:surface
+            }
+        }
+
+        def Material "M_HangarBay_Rim_Blue"
+        {
+            token outputs:mtlx:surface.connect = </imperial_stardestroyer/Looks/M_HangarBay_Rim_Blue/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_stardestroyer/Looks/M_HangarBay_Rim_Blue/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.203, 0.294, 0.35)
+                float inputs:emission = 4.8
+                color3f inputs:emission_color = (0.58, 0.84, 1)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.18
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.203, 0.294, 0.35)
+                color3f inputs:emissiveColor = (2.32, 3.36, 4)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.18
+                token outputs:surface
+            }
+        }
+
+        def Material "M_TractorBeam_Glow"
+        {
+            token outputs:mtlx:surface.connect = </imperial_stardestroyer/Looks/M_TractorBeam_Glow/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_stardestroyer/Looks/M_TractorBeam_Glow/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.182, 0.308, 0.35)
+                float inputs:emission = 6
+                color3f inputs:emission_color = (0.52, 0.88, 1)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.12
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.182, 0.308, 0.35)
+                color3f inputs:emissiveColor = (2.08, 3.52, 4)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.12
+                token outputs:surface
+            }
+        }
+    }
+
+    def Xform "AAA_Fixtures"
+    {
+        def Mesh "MainIon_port_outer" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-239.27, -138.94, -684), (-176.27, -75.94, -684)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 33, 32, 0, 34, 33, 0, 35, 34, 0, 36, 35, 0, 1, 36]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(-207.77, -107.44, -684), (-176.27, -107.44, -684), (-176.74855, -101.970085, -684), (-178.16968, -96.66637, -684), (-180.4902, -91.69, -684), (-183.6396, -87.19219, -684), (-187.52219, -83.3096, -684), (-192.02, -80.1602, -684), (-196.99637, -77.83968, -684), (-202.30008, -76.41856, -684), (-207.77, -75.94, -684), (-213.23991, -76.41856, -684), (-218.54364, -77.83968, -684), (-223.52, -80.1602, -684), (-228.0178, -83.3096, -684), (-231.9004, -87.19219, -684), (-235.0498, -91.69, -684), (-237.37032, -96.66637, -684), (-238.79144, -101.970085, -684), (-239.27, -107.44, -684), (-238.79144, -112.90992, -684), (-237.37032, -118.21364, -684), (-235.0498, -123.19, -684), (-231.9004, -127.68781, -684), (-228.0178, -131.5704, -684), (-223.52, -134.7198, -684), (-218.54364, -137.04031, -684), (-213.23991, -138.46144, -684), (-207.77, -138.94, -684), (-202.30008, -138.46144, -684), (-196.99637, -137.04031, -684), (-192.02, -134.7198, -684), (-187.52219, -131.5704, -684), (-183.6396, -127.68781, -684), (-180.4902, -123.19, -684), (-178.16968, -118.21364, -684), (-176.74855, -112.90992, -684)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.99240386, 0.58682406), (0.9698463, 0.6710101), (0.9330127, 0.75), (0.88302225, 0.8213938), (0.8213938, 0.88302225), (0.75, 0.9330127), (0.6710101, 0.9698463), (0.58682406, 0.99240386), (0.5, 1), (0.4131759, 0.99240386), (0.32898992, 0.9698463), (0.25, 0.9330127), (0.1786062, 0.88302225), (0.11697778, 0.8213938), (0.0669873, 0.75), (0.03015369, 0.6710101), (0.0075961235, 0.58682406), (0, 0.5), (0.0075961235, 0.4131759), (0.03015369, 0.32898992), (0.0669873, 0.25), (0.11697778, 0.1786062), (0.1786062, 0.11697778), (0.25, 0.0669873), (0.32898992, 0.03015369), (0.4131759, 0.0075961235), (0.5, 0), (0.58682406, 0.0075961235), (0.6710101, 0.03015369), (0.75, 0.0669873), (0.8213938, 0.11697778), (0.88302225, 0.1786062), (0.9330127, 0.25), (0.9698463, 0.32898992), (0.99240386, 0.4131759)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "MainIon_port_core" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-228.27, -127.94, -672), (-187.27, -86.94, -672)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 1, 32]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(-207.77, -107.44, -672), (-187.27, -107.44, -672), (-187.6639, -103.44065, -672), (-188.83047, -99.594986, -672), (-190.72487, -96.05081, -672), (-193.2743, -92.94431, -672), (-196.38081, -90.394875, -672), (-199.92499, -88.50047, -672), (-203.77065, -87.3339, -672), (-207.77, -86.94, -672), (-211.76935, -87.3339, -672), (-215.615, -88.50047, -672), (-219.1592, -90.394875, -672), (-222.26569, -92.94431, -672), (-224.81512, -96.05081, -672), (-226.70953, -99.594986, -672), (-227.8761, -103.44065, -672), (-228.27, -107.44, -672), (-227.8761, -111.439354, -672), (-226.70953, -115.28501, -672), (-224.81512, -118.82919, -672), (-222.26569, -121.93569, -672), (-219.1592, -124.48513, -672), (-215.615, -126.37953, -672), (-211.76935, -127.5461, -672), (-207.77, -127.94, -672), (-203.77065, -127.5461, -672), (-199.92499, -126.37953, -672), (-196.38081, -124.48513, -672), (-193.2743, -121.93569, -672), (-190.72487, -118.82919, -672), (-188.83047, -115.28501, -672), (-187.6639, -111.439354, -672)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.9903926, 0.59754515), (0.96193975, 0.6913417), (0.9157348, 0.7777851), (0.8535534, 0.8535534), (0.7777851, 0.9157348), (0.6913417, 0.96193975), (0.59754515, 0.9903926), (0.5, 1), (0.40245485, 0.9903926), (0.30865827, 0.96193975), (0.22221488, 0.9157348), (0.14644662, 0.8535534), (0.084265195, 0.7777851), (0.038060233, 0.6913417), (0.00960736, 0.59754515), (0, 0.5), (0.00960736, 0.40245485), (0.038060233, 0.30865827), (0.084265195, 0.22221488), (0.14644662, 0.14644662), (0.22221488, 0.084265195), (0.30865827, 0.038060233), (0.40245485, 0.00960736), (0.5, 0), (0.59754515, 0.00960736), (0.6913417, 0.038060233), (0.7777851, 0.084265195), (0.8535534, 0.14644662), (0.9157348, 0.22221488), (0.96193975, 0.30865827), (0.9903926, 0.40245485)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "MainIon_center_outer" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-31.56, -138.94, -684), (31.44, -75.94, -684)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 33, 32, 0, 34, 33, 0, 35, 34, 0, 36, 35, 0, 1, 36]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(-0.06, -107.44, -684), (31.44, -107.44, -684), (30.961445, -101.970085, -684), (29.540318, -96.66637, -684), (27.2198, -91.69, -684), (24.0704, -87.19219, -684), (20.187809, -83.3096, -684), (15.69, -80.1602, -684), (10.7136345, -77.83968, -684), (5.409918, -76.41856, -684), (-0.06, -75.94, -684), (-5.5299177, -76.41856, -684), (-10.833634, -77.83968, -684), (-15.81, -80.1602, -684), (-20.30781, -83.3096, -684), (-24.1904, -87.19219, -684), (-27.3398, -91.69, -684), (-29.660318, -96.66637, -684), (-31.081444, -101.970085, -684), (-31.56, -107.44, -684), (-31.081444, -112.90992, -684), (-29.660318, -118.21364, -684), (-27.3398, -123.19, -684), (-24.1904, -127.68781, -684), (-20.30781, -131.5704, -684), (-15.81, -134.7198, -684), (-10.833634, -137.04031, -684), (-5.5299177, -138.46144, -684), (-0.06, -138.94, -684), (5.409918, -138.46144, -684), (10.7136345, -137.04031, -684), (15.69, -134.7198, -684), (20.187809, -131.5704, -684), (24.0704, -127.68781, -684), (27.2198, -123.19, -684), (29.540318, -118.21364, -684), (30.961445, -112.90992, -684)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.99240386, 0.58682406), (0.9698463, 0.6710101), (0.9330127, 0.75), (0.88302225, 0.8213938), (0.8213938, 0.88302225), (0.75, 0.9330127), (0.6710101, 0.9698463), (0.58682406, 0.99240386), (0.5, 1), (0.4131759, 0.99240386), (0.32898992, 0.9698463), (0.25, 0.9330127), (0.1786062, 0.88302225), (0.11697778, 0.8213938), (0.0669873, 0.75), (0.03015369, 0.6710101), (0.0075961235, 0.58682406), (0, 0.5), (0.0075961235, 0.4131759), (0.03015369, 0.32898992), (0.0669873, 0.25), (0.11697778, 0.1786062), (0.1786062, 0.11697778), (0.25, 0.0669873), (0.32898992, 0.03015369), (0.4131759, 0.0075961235), (0.5, 0), (0.58682406, 0.0075961235), (0.6710101, 0.03015369), (0.75, 0.0669873), (0.8213938, 0.11697778), (0.88302225, 0.1786062), (0.9330127, 0.25), (0.9698463, 0.32898992), (0.99240386, 0.4131759)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "MainIon_center_core" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-20.56, -127.94, -672), (20.44, -86.94, -672)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 1, 32]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(-0.06, -107.44, -672), (20.44, -107.44, -672), (20.046099, -103.44065, -672), (18.87953, -99.594986, -672), (16.985126, -96.05081, -672), (14.435689, -92.94431, -672), (11.329189, -90.394875, -672), (7.7850103, -88.50047, -672), (3.9393516, -87.3339, -672), (-0.06, -86.94, -672), (-4.0593514, -87.3339, -672), (-7.90501, -88.50047, -672), (-11.44919, -90.394875, -672), (-14.555689, -92.94431, -672), (-17.105127, -96.05081, -672), (-18.99953, -99.594986, -672), (-20.166098, -103.44065, -672), (-20.56, -107.44, -672), (-20.166098, -111.439354, -672), (-18.99953, -115.28501, -672), (-17.105127, -118.82919, -672), (-14.555689, -121.93569, -672), (-11.44919, -124.48513, -672), (-7.90501, -126.37953, -672), (-4.0593514, -127.5461, -672), (-0.06, -127.94, -672), (3.9393516, -127.5461, -672), (7.7850103, -126.37953, -672), (11.329189, -124.48513, -672), (14.435689, -121.93569, -672), (16.985126, -118.82919, -672), (18.87953, -115.28501, -672), (20.046099, -111.439354, -672)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.9903926, 0.59754515), (0.96193975, 0.6913417), (0.9157348, 0.7777851), (0.8535534, 0.8535534), (0.7777851, 0.9157348), (0.6913417, 0.96193975), (0.59754515, 0.9903926), (0.5, 1), (0.40245485, 0.9903926), (0.30865827, 0.96193975), (0.22221488, 0.9157348), (0.14644662, 0.8535534), (0.084265195, 0.7777851), (0.038060233, 0.6913417), (0.00960736, 0.59754515), (0, 0.5), (0.00960736, 0.40245485), (0.038060233, 0.30865827), (0.084265195, 0.22221488), (0.14644662, 0.14644662), (0.22221488, 0.084265195), (0.30865827, 0.038060233), (0.40245485, 0.00960736), (0.5, 0), (0.59754515, 0.00960736), (0.6913417, 0.038060233), (0.7777851, 0.084265195), (0.8535534, 0.14644662), (0.9157348, 0.22221488), (0.96193975, 0.30865827), (0.9903926, 0.40245485)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "MainIon_starboard_outer" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(176.16, -138.94, -684), (239.16, -75.94, -684)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 33, 32, 0, 34, 33, 0, 35, 34, 0, 36, 35, 0, 1, 36]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(207.66, -107.44, -684), (239.16, -107.44, -684), (238.68144, -101.970085, -684), (237.26031, -96.66637, -684), (234.9398, -91.69, -684), (231.7904, -87.19219, -684), (227.9078, -83.3096, -684), (223.41, -80.1602, -684), (218.43364, -77.83968, -684), (213.12991, -76.41856, -684), (207.66, -75.94, -684), (202.19008, -76.41856, -684), (196.88637, -77.83968, -684), (191.91, -80.1602, -684), (187.41219, -83.3096, -684), (183.5296, -87.19219, -684), (180.3802, -91.69, -684), (178.05968, -96.66637, -684), (176.63855, -101.970085, -684), (176.16, -107.44, -684), (176.63855, -112.90992, -684), (178.05968, -118.21364, -684), (180.3802, -123.19, -684), (183.5296, -127.68781, -684), (187.41219, -131.5704, -684), (191.91, -134.7198, -684), (196.88637, -137.04031, -684), (202.19008, -138.46144, -684), (207.66, -138.94, -684), (213.12991, -138.46144, -684), (218.43364, -137.04031, -684), (223.41, -134.7198, -684), (227.9078, -131.5704, -684), (231.7904, -127.68781, -684), (234.9398, -123.19, -684), (237.26031, -118.21364, -684), (238.68144, -112.90992, -684)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.99240386, 0.58682406), (0.9698463, 0.6710101), (0.9330127, 0.75), (0.88302225, 0.8213938), (0.8213938, 0.88302225), (0.75, 0.9330127), (0.6710101, 0.9698463), (0.58682406, 0.99240386), (0.5, 1), (0.4131759, 0.99240386), (0.32898992, 0.9698463), (0.25, 0.9330127), (0.1786062, 0.88302225), (0.11697778, 0.8213938), (0.0669873, 0.75), (0.03015369, 0.6710101), (0.0075961235, 0.58682406), (0, 0.5), (0.0075961235, 0.4131759), (0.03015369, 0.32898992), (0.0669873, 0.25), (0.11697778, 0.1786062), (0.1786062, 0.11697778), (0.25, 0.0669873), (0.32898992, 0.03015369), (0.4131759, 0.0075961235), (0.5, 0), (0.58682406, 0.0075961235), (0.6710101, 0.03015369), (0.75, 0.0669873), (0.8213938, 0.11697778), (0.88302225, 0.1786062), (0.9330127, 0.25), (0.9698463, 0.32898992), (0.99240386, 0.4131759)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "MainIon_starboard_core" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(187.16, -127.94, -672), (228.16, -86.94, -672)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 29, 28, 0, 30, 29, 0, 31, 30, 0, 32, 31, 0, 1, 32]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Main_Glow>
+            point3f[] points = [(207.66, -107.44, -672), (228.16, -107.44, -672), (227.7661, -103.44065, -672), (226.59953, -99.594986, -672), (224.70512, -96.05081, -672), (222.15569, -92.94431, -672), (219.0492, -90.394875, -672), (215.505, -88.50047, -672), (211.65935, -87.3339, -672), (207.66, -86.94, -672), (203.66064, -87.3339, -672), (199.81499, -88.50047, -672), (196.27081, -90.394875, -672), (193.1643, -92.94431, -672), (190.61487, -96.05081, -672), (188.72047, -99.594986, -672), (187.55391, -103.44065, -672), (187.16, -107.44, -672), (187.55391, -111.439354, -672), (188.72047, -115.28501, -672), (190.61487, -118.82919, -672), (193.1643, -121.93569, -672), (196.27081, -124.48513, -672), (199.81499, -126.37953, -672), (203.66064, -127.5461, -672), (207.66, -127.94, -672), (211.65935, -127.5461, -672), (215.505, -126.37953, -672), (219.0492, -124.48513, -672), (222.15569, -121.93569, -672), (224.70512, -118.82919, -672), (226.59953, -115.28501, -672), (227.7661, -111.439354, -672)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.9903926, 0.59754515), (0.96193975, 0.6913417), (0.9157348, 0.7777851), (0.8535534, 0.8535534), (0.7777851, 0.9157348), (0.6913417, 0.96193975), (0.59754515, 0.9903926), (0.5, 1), (0.40245485, 0.9903926), (0.30865827, 0.96193975), (0.22221488, 0.9157348), (0.14644662, 0.8535534), (0.084265195, 0.7777851), (0.038060233, 0.6913417), (0.00960736, 0.59754515), (0, 0.5), (0.00960736, 0.40245485), (0.038060233, 0.30865827), (0.084265195, 0.22221488), (0.14644662, 0.14644662), (0.22221488, 0.084265195), (0.30865827, 0.038060233), (0.40245485, 0.00960736), (0.5, 0), (0.59754515, 0.00960736), (0.6913417, 0.038060233), (0.7777851, 0.084265195), (0.8535534, 0.14644662), (0.9157348, 0.22221488), (0.96193975, 0.30865827), (0.9903926, 0.40245485)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "BoosterIon_0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(87.94, -87.18, -711), (111.54, -63.58, -711)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 1, 28]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow>
+            point3f[] points = [(99.74, -75.38, -711), (111.54, -75.38, -711), (111.24415, -72.75425, -711), (110.37143, -70.26017, -711), (108.965614, -68.02282, -711), (107.09718, -66.15439, -711), (104.859825, -64.748566, -711), (102.365746, -63.87585, -711), (99.74, -63.58, -711), (97.11425, -63.87585, -711), (94.62017, -64.748566, -711), (92.38282, -66.15439, -711), (90.51439, -68.02282, -711), (89.10857, -70.26017, -711), (88.23585, -72.75425, -711), (87.94, -75.38, -711), (88.23585, -78.005745, -711), (89.10857, -80.499825, -711), (90.51439, -82.73718, -711), (92.38282, -84.60561, -711), (94.62017, -86.01143, -711), (97.11425, -86.88415, -711), (99.74, -87.18, -711), (102.365746, -86.88415, -711), (104.859825, -86.01143, -711), (107.09718, -84.60561, -711), (108.965614, -82.73718, -711), (110.37143, -80.499825, -711), (111.24415, -78.005745, -711)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.98746395, 0.6112605), (0.95048445, 0.7169419), (0.89091575, 0.8117449), (0.8117449, 0.89091575), (0.7169419, 0.95048445), (0.6112605, 0.98746395), (0.5, 1), (0.38873953, 0.98746395), (0.28305814, 0.95048445), (0.1882551, 0.89091575), (0.109084256, 0.8117449), (0.049515568, 0.7169419), (0.012536044, 0.6112605), (0, 0.5), (0.012536044, 0.38873953), (0.049515568, 0.28305814), (0.109084256, 0.1882551), (0.1882551, 0.109084256), (0.28305814, 0.049515568), (0.38873953, 0.012536044), (0.5, 0), (0.6112605, 0.012536044), (0.7169419, 0.049515568), (0.8117449, 0.109084256), (0.89091575, 0.1882551), (0.95048445, 0.28305814), (0.98746395, 0.38873953)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "BoosterIon_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(87.94, -155.82, -711), (111.54, -132.22, -711)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 1, 28]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow>
+            point3f[] points = [(99.74, -144.02, -711), (111.54, -144.02, -711), (111.24415, -141.39426, -711), (110.37143, -138.90018, -711), (108.965614, -136.66283, -711), (107.09718, -134.79439, -711), (104.859825, -133.38857, -711), (102.365746, -132.51585, -711), (99.74, -132.22, -711), (97.11425, -132.51585, -711), (94.62017, -133.38857, -711), (92.38282, -134.79439, -711), (90.51439, -136.66283, -711), (89.10857, -138.90018, -711), (88.23585, -141.39426, -711), (87.94, -144.02, -711), (88.23585, -146.64575, -711), (89.10857, -149.13983, -711), (90.51439, -151.37718, -711), (92.38282, -153.2456, -711), (94.62017, -154.65143, -711), (97.11425, -155.52415, -711), (99.74, -155.82, -711), (102.365746, -155.52415, -711), (104.859825, -154.65143, -711), (107.09718, -153.2456, -711), (108.965614, -151.37718, -711), (110.37143, -149.13983, -711), (111.24415, -146.64575, -711)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.98746395, 0.6112605), (0.95048445, 0.7169419), (0.89091575, 0.8117449), (0.8117449, 0.89091575), (0.7169419, 0.95048445), (0.6112605, 0.98746395), (0.5, 1), (0.38873953, 0.98746395), (0.28305814, 0.95048445), (0.1882551, 0.89091575), (0.109084256, 0.8117449), (0.049515568, 0.7169419), (0.012536044, 0.6112605), (0, 0.5), (0.012536044, 0.38873953), (0.049515568, 0.28305814), (0.109084256, 0.1882551), (0.1882551, 0.109084256), (0.28305814, 0.049515568), (0.38873953, 0.012536044), (0.5, 0), (0.6112605, 0.012536044), (0.7169419, 0.049515568), (0.8117449, 0.109084256), (0.89091575, 0.1882551), (0.95048445, 0.28305814), (0.98746395, 0.38873953)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "BoosterIon_2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-111.81, -87.18, -711), (-88.21, -63.58, -711)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 1, 28]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow>
+            point3f[] points = [(-100.01, -75.38, -711), (-88.21, -75.38, -711), (-88.50585, -72.75425, -711), (-89.37857, -70.26017, -711), (-90.784386, -68.02282, -711), (-92.65282, -66.15439, -711), (-94.890175, -64.748566, -711), (-97.384254, -63.87585, -711), (-100.01, -63.58, -711), (-102.63575, -63.87585, -711), (-105.12983, -64.748566, -711), (-107.36718, -66.15439, -711), (-109.23561, -68.02282, -711), (-110.64143, -70.26017, -711), (-111.51415, -72.75425, -711), (-111.81, -75.38, -711), (-111.51415, -78.005745, -711), (-110.64143, -80.499825, -711), (-109.23561, -82.73718, -711), (-107.36718, -84.60561, -711), (-105.12983, -86.01143, -711), (-102.63575, -86.88415, -711), (-100.01, -87.18, -711), (-97.384254, -86.88415, -711), (-94.890175, -86.01143, -711), (-92.65282, -84.60561, -711), (-90.784386, -82.73718, -711), (-89.37857, -80.499825, -711), (-88.50585, -78.005745, -711)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.98746395, 0.6112605), (0.95048445, 0.7169419), (0.89091575, 0.8117449), (0.8117449, 0.89091575), (0.7169419, 0.95048445), (0.6112605, 0.98746395), (0.5, 1), (0.38873953, 0.98746395), (0.28305814, 0.95048445), (0.1882551, 0.89091575), (0.109084256, 0.8117449), (0.049515568, 0.7169419), (0.012536044, 0.6112605), (0, 0.5), (0.012536044, 0.38873953), (0.049515568, 0.28305814), (0.109084256, 0.1882551), (0.1882551, 0.109084256), (0.28305814, 0.049515568), (0.38873953, 0.012536044), (0.5, 0), (0.6112605, 0.012536044), (0.7169419, 0.049515568), (0.8117449, 0.109084256), (0.89091575, 0.1882551), (0.95048445, 0.28305814), (0.98746395, 0.38873953)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "BoosterIon_3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-111.81, -155.82, -711), (-88.21, -132.22, -711)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 5, 4, 0, 6, 5, 0, 7, 6, 0, 8, 7, 0, 9, 8, 0, 10, 9, 0, 11, 10, 0, 12, 11, 0, 13, 12, 0, 14, 13, 0, 15, 14, 0, 16, 15, 0, 17, 16, 0, 18, 17, 0, 19, 18, 0, 20, 19, 0, 21, 20, 0, 22, 21, 0, 23, 22, 0, 24, 23, 0, 25, 24, 0, 26, 25, 0, 27, 26, 0, 28, 27, 0, 1, 28]
+            rel material:binding = </imperial_stardestroyer/Looks/M_IonEngine_Booster_Glow>
+            point3f[] points = [(-100.01, -144.02, -711), (-88.21, -144.02, -711), (-88.50585, -141.39426, -711), (-89.37857, -138.90018, -711), (-90.784386, -136.66283, -711), (-92.65282, -134.79439, -711), (-94.890175, -133.38857, -711), (-97.384254, -132.51585, -711), (-100.01, -132.22, -711), (-102.63575, -132.51585, -711), (-105.12983, -133.38857, -711), (-107.36718, -134.79439, -711), (-109.23561, -136.66283, -711), (-110.64143, -138.90018, -711), (-111.51415, -141.39426, -711), (-111.81, -144.02, -711), (-111.51415, -146.64575, -711), (-110.64143, -149.13983, -711), (-109.23561, -151.37718, -711), (-107.36718, -153.2456, -711), (-105.12983, -154.65143, -711), (-102.63575, -155.52415, -711), (-100.01, -155.82, -711), (-97.384254, -155.52415, -711), (-94.890175, -154.65143, -711), (-92.65282, -153.2456, -711), (-90.784386, -151.37718, -711), (-89.37857, -149.13983, -711), (-88.50585, -146.64575, -711)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.98746395, 0.6112605), (0.95048445, 0.7169419), (0.89091575, 0.8117449), (0.8117449, 0.89091575), (0.7169419, 0.95048445), (0.6112605, 0.98746395), (0.5, 1), (0.38873953, 0.98746395), (0.28305814, 0.95048445), (0.1882551, 0.89091575), (0.109084256, 0.8117449), (0.049515568, 0.7169419), (0.012536044, 0.6112605), (0, 0.5), (0.012536044, 0.38873953), (0.049515568, 0.28305814), (0.109084256, 0.1882551), (0.1882551, 0.109084256), (0.28305814, 0.049515568), (0.38873953, 0.012536044), (0.5, 0), (0.6112605, 0.012536044), (0.7169419, 0.049515568), (0.8117449, 0.109084256), (0.89091575, 0.1882551), (0.95048445, 0.28305814), (0.98746395, 0.38873953)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 23.8), (52, -137.4, 28.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 23.8), (52, -138.8, 23.8), (52, -137.4, 23.8), (-52, -137.4, 23.8), (-52, -138.8, 28.2), (52, -138.8, 28.2), (52, -137.4, 28.2), (-52, -137.4, 28.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 43.8), (52, -137.4, 48.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 43.8), (52, -138.8, 43.8), (52, -137.4, 43.8), (-52, -137.4, 43.8), (-52, -138.8, 48.2), (52, -138.8, 48.2), (52, -137.4, 48.2), (-52, -137.4, 48.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 63.8), (52, -137.4, 68.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 63.8), (52, -138.8, 63.8), (52, -137.4, 63.8), (-52, -137.4, 63.8), (-52, -138.8, 68.2), (52, -138.8, 68.2), (52, -137.4, 68.2), (-52, -137.4, 68.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_3" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 83.8), (52, -137.4, 88.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 83.8), (52, -138.8, 83.8), (52, -137.4, 83.8), (-52, -137.4, 83.8), (-52, -138.8, 88.2), (52, -138.8, 88.2), (52, -137.4, 88.2), (-52, -137.4, 88.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_4" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 103.8), (52, -137.4, 108.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 103.8), (52, -138.8, 103.8), (52, -137.4, 103.8), (-52, -137.4, 103.8), (-52, -138.8, 108.2), (52, -138.8, 108.2), (52, -137.4, 108.2), (-52, -137.4, 108.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_5" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 123.8), (52, -137.4, 128.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 123.8), (52, -138.8, 123.8), (52, -137.4, 123.8), (-52, -137.4, 123.8), (-52, -138.8, 128.2), (52, -138.8, 128.2), (52, -137.4, 128.2), (-52, -137.4, 128.2)]
+        }
+
+        def Mesh "PrimaryHangar_WarmRib_6" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-52, -138.8, 143.8), (52, -137.4, 148.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-52, -138.8, 143.8), (52, -138.8, 143.8), (52, -137.4, 143.8), (-52, -137.4, 143.8), (-52, -138.8, 148.2), (52, -138.8, 148.2), (52, -137.4, 148.2), (-52, -137.4, 148.2)]
+        }
+
+        def Mesh "PrimaryHangar_BlueGallery_port" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-60, -147, 22), (-56.5, -143.2, 150)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Rim_Blue>
+            point3f[] points = [(-60, -147, 22), (-56.5, -147, 22), (-56.5, -143.2, 22), (-60, -143.2, 22), (-60, -147, 150), (-56.5, -147, 150), (-56.5, -143.2, 150), (-60, -143.2, 150)]
+        }
+
+        def Mesh "PrimaryHangar_BlueGallery_stbd" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(56.5, -147, 22), (60, -143.2, 150)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Rim_Blue>
+            point3f[] points = [(56.5, -147, 22), (60, -147, 22), (60, -143.2, 22), (56.5, -143.2, 22), (56.5, -147, 150), (60, -147, 150), (60, -143.2, 150), (56.5, -143.2, 150)]
+        }
+
+        def Mesh "PrimaryHangar_AftDoorGlow" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-34, -155, 1.5), (34, -139, 3.2)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Rim_Blue>
+            point3f[] points = [(-34, -155, 1.5), (34, -155, 1.5), (34, -139, 1.5), (-34, -139, 1.5), (-34, -155, 3.2), (34, -155, 3.2), (34, -139, 3.2), (-34, -139, 3.2)]
+        }
+
+        def Mesh "SecondaryHangar_Rib_0" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-18, -136.8, 310), (18, -135.4, 314)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-18, -136.8, 310), (18, -136.8, 310), (18, -135.4, 310), (-18, -135.4, 310), (-18, -136.8, 314), (18, -136.8, 314), (18, -135.4, 314), (-18, -135.4, 314)]
+        }
+
+        def Mesh "SecondaryHangar_Rib_1" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-18, -136.8, 326), (18, -135.4, 330)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-18, -136.8, 326), (18, -136.8, 326), (18, -135.4, 326), (-18, -135.4, 326), (-18, -136.8, 330), (18, -136.8, 330), (18, -135.4, 330), (-18, -135.4, 330)]
+        }
+
+        def Mesh "SecondaryHangar_Rib_2" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-18, -136.8, 342), (18, -135.4, 346)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_stardestroyer/Looks/M_HangarBay_Aperture_Warm>
+            point3f[] points = [(-18, -136.8, 342), (18, -136.8, 342), (18, -135.4, 342), (-18, -135.4, 342), (-18, -136.8, 346), (18, -136.8, 346), (18, -135.4, 346), (-18, -135.4, 346)]
+        }
+
+        def Mesh "TractorBeam_stbd" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(63.3, -148.5, 205.1), (71.7, -148.5, 213.5)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9, 0, 9, 10, 0, 10, 11, 0, 11, 12, 0, 12, 13, 0, 13, 14, 0, 14, 15, 0, 15, 16, 0, 16, 17, 0, 17, 18, 0, 18, 19, 0, 19, 20, 0, 20, 1]
+            rel material:binding = </imperial_stardestroyer/Looks/M_TractorBeam_Glow>
+            point3f[] points = [(67.5, -148.5, 209.3), (71.7, -148.5, 209.3), (71.49444, -148.5, 210.59787), (70.89787, -148.5, 211.76869), (69.9687, -148.5, 212.69788), (68.797874, -148.5, 213.29443), (67.5, -148.5, 213.5), (66.202126, -148.5, 213.29443), (65.0313, -148.5, 212.69788), (64.10213, -148.5, 211.76869), (63.50556, -148.5, 210.59787), (63.3, -148.5, 209.3), (63.50556, -148.5, 208.00214), (64.10213, -148.5, 206.8313), (65.0313, -148.5, 205.90213), (66.202126, -148.5, 205.30556), (67.5, -148.5, 205.1), (68.797874, -148.5, 205.30556), (69.9687, -148.5, 205.90213), (70.89787, -148.5, 206.8313), (71.49444, -148.5, 208.00214)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.97552824, 0.6545085), (0.9045085, 0.7938926), (0.7938926, 0.9045085), (0.6545085, 0.97552824), (0.5, 1), (0.3454915, 0.97552824), (0.20610738, 0.9045085), (0.095491506, 0.7938926), (0.024471741, 0.6545085), (0, 0.5), (0.024471741, 0.3454915), (0.095491506, 0.20610738), (0.20610738, 0.095491506), (0.3454915, 0.024471741), (0.5, 0), (0.6545085, 0.024471741), (0.7938926, 0.095491506), (0.9045085, 0.20610738), (0.97552824, 0.3454915)] (
+                interpolation = "vertex"
+            )
+        }
+
+        def Mesh "TractorBeam_port" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-71.6, -148.5, 204.9), (-63.2, -148.5, 213.3)]
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7, 0, 7, 8, 0, 8, 9, 0, 9, 10, 0, 10, 11, 0, 11, 12, 0, 12, 13, 0, 13, 14, 0, 14, 15, 0, 15, 16, 0, 16, 17, 0, 17, 18, 0, 18, 19, 0, 19, 20, 0, 20, 1]
+            rel material:binding = </imperial_stardestroyer/Looks/M_TractorBeam_Glow>
+            point3f[] points = [(-67.4, -148.5, 209.1), (-63.2, -148.5, 209.1), (-63.405563, -148.5, 210.39787), (-64.00213, -148.5, 211.5687), (-64.931305, -148.5, 212.49786), (-66.10213, -148.5, 213.09444), (-67.4, -148.5, 213.3), (-68.69787, -148.5, 213.09444), (-69.8687, -148.5, 212.49786), (-70.797874, -148.5, 211.5687), (-71.39444, -148.5, 210.39787), (-71.6, -148.5, 209.1), (-71.39444, -148.5, 207.80212), (-70.797874, -148.5, 206.6313), (-69.8687, -148.5, 205.70213), (-68.69787, -148.5, 205.10556), (-67.4, -148.5, 204.9), (-66.10213, -148.5, 205.10556), (-64.931305, -148.5, 205.70213), (-64.00213, -148.5, 206.6313), (-63.405563, -148.5, 207.80212)]
+            texCoord2f[] primvars:st = [(0.5, 0.5), (1, 0.5), (0.97552824, 0.6545085), (0.9045085, 0.7938926), (0.7938926, 0.9045085), (0.6545085, 0.97552824), (0.5, 1), (0.3454915, 0.97552824), (0.20610738, 0.9045085), (0.095491506, 0.7938926), (0.024471741, 0.6545085), (0, 0.5), (0.024471741, 0.3454915), (0.095491506, 0.20610738), (0.20610738, 0.095491506), (0.3454915, 0.024471741), (0.5, 0), (0.6545085, 0.024471741), (0.7938926, 0.095491506), (0.9045085, 0.20610738), (0.97552824, 0.3454915)] (
+                interpolation = "vertex"
+            )
+        }
+    }
+}
+

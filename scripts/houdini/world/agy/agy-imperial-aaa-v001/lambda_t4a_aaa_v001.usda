@@ -1,0 +1,128 @@
+#usda 1.0
+(
+    defaultPrim = "imperial_lambda"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "imperial_lambda" (
+    "Lambda-class T-4a shuttle 20.0m L (19.985m -0.08%), wings folded landed config; fixed overly glossy wing roughness (0.29 -> 0.42..0.56 matte-satin), tinted armored cockpit glass, subtle blue aft ion drive bar."
+    prepend references = @../../models/imperial_lambda/v001/imperial_lambda.usd@
+)
+{
+    over "Looks"
+    {
+        over "Wings_2"
+        {
+            over "orm_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/lambda_wings_ilm_2k_orm.png@
+                float2 inputs:texcoord.connect = </imperial_lambda/Looks/Wings_2/orm_uv.outputs:out>
+            }
+
+            over "orm_split"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </imperial_lambda/Looks/Wings_2/orm.outputs:out>
+            }
+
+            over "mtlx_surface"
+            {
+                float inputs:metalness.connect = </imperial_lambda/Looks/Wings_2/orm_split.outputs:outb>
+                float inputs:specular_roughness.connect = </imperial_lambda/Looks/Wings_2/orm_split.outputs:outg>
+            }
+
+            over "preview_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+            }
+
+            over "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/lambda_wings_ilm_2k_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_lambda/Looks/Wings_2/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "preview_surface"
+            {
+                float inputs:metallic.connect = </imperial_lambda/Looks/Wings_2/pv_orm.outputs:b>
+                float inputs:occlusion.connect = </imperial_lambda/Looks/Wings_2/pv_orm.outputs:r>
+                float inputs:roughness.connect = </imperial_lambda/Looks/Wings_2/pv_orm.outputs:g>
+            }
+        }
+
+        over "glass_3"
+        {
+            over "mtlx_surface"
+            {
+                color3f inputs:base_color = (0.03, 0.045, 0.065)
+                float inputs:metalness = 0.25
+                float inputs:specular_roughness = 0.07
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor = (0.03, 0.045, 0.065)
+                float inputs:metallic = 0.25
+                float inputs:roughness = 0.07
+            }
+        }
+
+        def Material "M_Lambda_IonBar_Blue"
+        {
+            token outputs:mtlx:surface.connect = </imperial_lambda/Looks/M_Lambda_IonBar_Blue/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_lambda/Looks/M_Lambda_IonBar_Blue/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.19250001, 0.2975, 0.35)
+                float inputs:emission = 9.5
+                color3f inputs:emission_color = (0.55, 0.85, 1)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.12
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.19250001, 0.2975, 0.35)
+                color3f inputs:emissiveColor = (2.2, 3.4, 4)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.12
+                token outputs:surface
+            }
+        }
+    }
+
+    def "AAA_Fixtures"
+    {
+        def Mesh "AftIonDriveBar" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform bool doubleSided = 1
+            float3[] extent = [(-3.15, 2.55, -9.02), (3.15, 3.05, -8.85)]
+            int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+            int[] faceVertexIndices = [0, 3, 2, 1, 4, 5, 6, 7, 0, 1, 5, 4, 2, 3, 7, 6, 0, 4, 7, 3, 1, 2, 6, 5]
+            rel material:binding = </imperial_lambda/Looks/M_Lambda_IonBar_Blue>
+            point3f[] points = [(-3.15, 2.55, -9.02), (3.15, 2.55, -9.02), (3.15, 3.05, -9.02), (-3.15, 3.05, -9.02), (-3.15, 2.55, -8.85), (3.15, 2.55, -8.85), (3.15, 3.05, -8.85), (-3.15, 3.05, -8.85)]
+        }
+    }
+}
+

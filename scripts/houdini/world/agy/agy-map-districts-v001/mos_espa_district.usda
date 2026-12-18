@@ -82,7 +82,7 @@ def Xform "MosEspaDistrict" (
                         bool suppressWhenEspaCityActive = 0
                     }
                 }
-                prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+                prepend references = @bucket_heroes/moshouse.usd@</moshouse>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 20, 0)
@@ -101,7 +101,7 @@ def Xform "MosEspaDistrict" (
                         bool suppressWhenEspaCityActive = 0
                     }
                 }
-                prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+                prepend references = @bucket_heroes/moshouse.usd@</moshouse>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 195, 0)
@@ -120,7 +120,7 @@ def Xform "MosEspaDistrict" (
                         bool suppressWhenEspaCityActive = 0
                     }
                 }
-                prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+                prepend references = @bucket_heroes/moshut.usd@</moshut>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 75, 0)
@@ -139,7 +139,7 @@ def Xform "MosEspaDistrict" (
                         bool suppressWhenEspaCityActive = 0
                     }
                 }
-                prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+                prepend references = @bucket_heroes/moshut.usd@</moshut>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 260, 0)
@@ -2180,6 +2180,37 @@ def Xform "MosEspaDistrict" (
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
         }
+
+        def Xform "bucket_market_arch_gate" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "r2_bucket_fixed_scan"
+                    string role = "arch_gateway"
+                    string source = "mosarch.ultra.glb"
+                }
+            }
+            prepend references = @bucket_heroes/mosarch.usd@</mosarch>
+        )
+        {
+            double3 xformOp:translate = (0, -0.05, 44)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Xform "bucket_espa_watchtower" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "r2_bucket_fixed_scan"
+                    string role = "skyline_tower"
+                    string source = "mostower.ultra.glb"
+                }
+            }
+            prepend references = @bucket_heroes/mostower.usd@</mostower>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 22, 0)
+            double3 xformOp:translate = (-42, -0.1, -36)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
     }
 
     def Xform "SlaveQuarters_AnakinHome" (
@@ -2810,7 +2841,7 @@ def Xform "MosEspaDistrict" (
                     string role = "hero_vehicle"
                 }
             }
-            prepend references = @hero_models/podracer_anakin.usd@</podracer_anakin>
+            prepend references = @bucket_heroes/podracer.usd@</podracer>
         )
         {
             double3 xformOp:translate = (0, 0.55, -25)
@@ -4382,7 +4413,7 @@ def Xform "MosEspaDistrict" (
                     string role = "hero_vehicle"
                 }
             }
-            prepend references = @hero_models/podracer_anakin.usd@</podracer_anakin>
+            prepend references = @bucket_heroes/podracer.usd@</podracer>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)

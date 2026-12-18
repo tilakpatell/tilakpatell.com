@@ -1,0 +1,640 @@
+{
+  "schema_version": 1,
+  "pipeline": "pure-pxr R2 bucket restorer (tilak-assets + bf2017-assets LOD0 PNG masters)",
+  "total_assets": 22,
+  "elapsed_s": 15.8,
+  "assets": [
+    {
+      "name": "bantha_bf2017",
+      "category": "creature",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\bantha_bf2017.usd",
+      "size_mb": 2.13,
+      "verts": 52358,
+      "tris": 71778,
+      "joints": 41,
+      "height_m": 2.55,
+      "length_m": 5.496,
+      "width_m": 1.729,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 41
+        },
+        {
+          "name": "walk",
+          "frames": 45,
+          "joints_matched": 41
+        }
+      ],
+      "sources": [
+        "bf_bantha_01.glb"
+      ]
+    },
+    {
+      "name": "dewback_bf2017",
+      "category": "creature",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\dewback_bf2017.usd",
+      "size_mb": 1.07,
+      "verts": 22763,
+      "tris": 35244,
+      "joints": 67,
+      "height_m": 1.95,
+      "length_m": 5.224,
+      "width_m": 1.379,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 59
+        },
+        {
+          "name": "walk",
+          "frames": 43,
+          "joints_matched": 59
+        }
+      ],
+      "sources": [
+        "bf_dewback_01.glb",
+        "bf_dewback_saddle.glb"
+      ]
+    },
+    {
+      "name": "eopie_bf2017",
+      "category": "creature",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\eopie_bf2017.usd",
+      "size_mb": 0.99,
+      "verts": 22680,
+      "tris": 34887,
+      "joints": 44,
+      "height_m": 2.0,
+      "length_m": 2.433,
+      "width_m": 1.02,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 33
+        },
+        {
+          "name": "walk",
+          "frames": 43,
+          "joints_matched": 33
+        }
+      ],
+      "sources": [
+        "bf_eopie_01.glb",
+        "bf_eopie_saddle.glb"
+      ]
+    },
+    {
+      "name": "jawa_bf2017",
+      "category": "creature",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\jawa_bf2017.usd",
+      "size_mb": 0.72,
+      "verts": 12970,
+      "tris": 18432,
+      "joints": 45,
+      "height_m": 1.05,
+      "length_m": 0.435,
+      "width_m": 0.593,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 45
+        },
+        {
+          "name": "walk",
+          "frames": 78,
+          "joints_matched": 45
+        }
+      ],
+      "sources": [
+        "bf_jawa_01.glb"
+      ]
+    },
+    {
+      "name": "ronto_bf2017",
+      "category": "creature",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\ronto_bf2017.usd",
+      "size_mb": 0.75,
+      "verts": 19548,
+      "tris": 32430,
+      "joints": 67,
+      "height_m": 4.42,
+      "length_m": 2.772,
+      "width_m": 1.449,
+      "min_y_m": 0.0,
+      "clips": [],
+      "sources": [
+        "bf_ronto_saddle.glb"
+      ]
+    },
+    {
+      "name": "han",
+      "category": "hero_bay94",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\han.usd",
+      "size_mb": 2.19,
+      "verts": 33717,
+      "tris": 51832,
+      "joints": 248,
+      "height_m": 1.85,
+      "length_m": 0.493,
+      "width_m": 1.137,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ],
+      "sources": [
+        "han.glb"
+      ]
+    },
+    {
+      "name": "chewie",
+      "category": "hero_bay94",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\chewie.usd",
+      "size_mb": 3.02,
+      "verts": 48123,
+      "tris": 61764,
+      "joints": 249,
+      "height_m": 2.28,
+      "length_m": 0.8,
+      "width_m": 1.562,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 249
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 249
+        },
+        {
+          "name": "melee_a",
+          "frames": 39,
+          "joints_matched": 249
+        }
+      ],
+      "sources": [
+        "chewie.glb"
+      ]
+    },
+    {
+      "name": "bobafett",
+      "category": "hero_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\bobafett.usd",
+      "size_mb": 2.54,
+      "verts": 31088,
+      "tris": 43366,
+      "joints": 263,
+      "height_m": 1.83,
+      "length_m": 0.607,
+      "width_m": 1.055,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        },
+        {
+          "name": "dodge_left",
+          "frames": 67,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "bobafett.glb"
+      ]
+    },
+    {
+      "name": "bossk",
+      "category": "hero_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\bossk.usd",
+      "size_mb": 2.05,
+      "verts": 26146,
+      "tris": 37064,
+      "joints": 253,
+      "height_m": 1.9,
+      "length_m": 0.637,
+      "width_m": 1.254,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 252
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 252
+        },
+        {
+          "name": "melee_a",
+          "frames": 24,
+          "joints_matched": 252
+        }
+      ],
+      "sources": [
+        "bossk.glb"
+      ]
+    },
+    {
+      "name": "leiaboushh",
+      "category": "hero_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\leiaboushh.usd",
+      "size_mb": 1.78,
+      "verts": 23019,
+      "tris": 33612,
+      "joints": 259,
+      "height_m": 1.58,
+      "length_m": 0.572,
+      "width_m": 0.994,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "leiaboushh.glb"
+      ]
+    },
+    {
+      "name": "landoskiff",
+      "category": "hero_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\landoskiff.usd",
+      "size_mb": 1.59,
+      "verts": 17798,
+      "tris": 30449,
+      "joints": 249,
+      "height_m": 1.78,
+      "length_m": 0.484,
+      "width_m": 1.098,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 249
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 249
+        }
+      ],
+      "sources": [
+        "landoskiff.glb"
+      ]
+    },
+    {
+      "name": "treadwell",
+      "category": "droid_moseisley",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\treadwell.usd",
+      "size_mb": 0.49,
+      "verts": 12665,
+      "tris": 11597,
+      "joints": 34,
+      "height_m": 1.05,
+      "length_m": 0.907,
+      "width_m": 0.621,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 34
+        },
+        {
+          "name": "walk",
+          "frames": 17,
+          "joints_matched": 34
+        }
+      ],
+      "sources": [
+        "treadwell.glb"
+      ]
+    },
+    {
+      "name": "alien_bith_band",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_bith_band.usd",
+      "size_mb": 0.94,
+      "verts": 18445,
+      "tris": 32439,
+      "joints": 44,
+      "height_m": 1.75,
+      "length_m": 0.403,
+      "width_m": 0.926,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "band_1",
+          "frames": 78,
+          "joints_matched": 44
+        },
+        {
+          "name": "band_pipes",
+          "frames": 78,
+          "joints_matched": 44
+        }
+      ],
+      "sources": [
+        "bf_bith_01.glb",
+        "bf_bith_inst01.glb"
+      ]
+    },
+    {
+      "name": "alien_rodian",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_rodian.usd",
+      "size_mb": 1.91,
+      "verts": 24923,
+      "tris": 39595,
+      "joints": 253,
+      "height_m": 1.73,
+      "length_m": 0.456,
+      "width_m": 1.05,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 253
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 253
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_rodian.glb"
+      ]
+    },
+    {
+      "name": "alien_aqualish",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_aqualish.usd",
+      "size_mb": 1.93,
+      "verts": 24589,
+      "tris": 40703,
+      "joints": 254,
+      "height_m": 1.8,
+      "length_m": 0.496,
+      "width_m": 1.144,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_aqualish.glb"
+      ]
+    },
+    {
+      "name": "alien_duros",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_duros.usd",
+      "size_mb": 1.77,
+      "verts": 21297,
+      "tris": 35993,
+      "joints": 248,
+      "height_m": 1.82,
+      "length_m": 0.478,
+      "width_m": 1.102,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_duros.glb"
+      ]
+    },
+    {
+      "name": "alien_quarren",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_quarren.usd",
+      "size_mb": 1.88,
+      "verts": 22100,
+      "tris": 37517,
+      "joints": 268,
+      "height_m": 1.8,
+      "length_m": 0.546,
+      "width_m": 1.122,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_quarren.glb"
+      ]
+    },
+    {
+      "name": "alien_sullustan",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_sullustan.usd",
+      "size_mb": 1.85,
+      "verts": 22821,
+      "tris": 38678,
+      "joints": 252,
+      "height_m": 1.62,
+      "length_m": 0.441,
+      "width_m": 1.015,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 252
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 252
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_sullustan.glb"
+      ]
+    },
+    {
+      "name": "alien_twilek",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_twilek.usd",
+      "size_mb": 1.99,
+      "verts": 26075,
+      "tris": 44412,
+      "joints": 256,
+      "height_m": 1.74,
+      "length_m": 0.471,
+      "width_m": 1.085,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_twilek.glb"
+      ]
+    },
+    {
+      "name": "alien_weequay",
+      "category": "alien_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_weequay.usd",
+      "size_mb": 1.96,
+      "verts": 24242,
+      "tris": 41954,
+      "joints": 266,
+      "height_m": 1.84,
+      "length_m": 0.493,
+      "width_m": 1.119,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 254
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 254
+        }
+      ],
+      "sources": [
+        "landoskiff.glb",
+        "bf_head_weequay.glb"
+      ]
+    },
+    {
+      "name": "alien_nikto",
+      "category": "alien_palace",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_nikto.usd",
+      "size_mb": 1.62,
+      "verts": 17544,
+      "tris": 30262,
+      "joints": 249,
+      "height_m": 1.83,
+      "length_m": 0.484,
+      "width_m": 1.098,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 249
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 249
+        }
+      ],
+      "sources": [
+        "landoskiff.glb",
+        "bf_head_nikto.glb"
+      ]
+    },
+    {
+      "name": "alien_zabrak",
+      "category": "alien_cantina",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\cast_creatures_usds\\alien_zabrak.usd",
+      "size_mb": 1.99,
+      "verts": 26957,
+      "tris": 46874,
+      "joints": 248,
+      "height_m": 1.78,
+      "length_m": 0.483,
+      "width_m": 1.112,
+      "min_y_m": 0.0,
+      "clips": [
+        {
+          "name": "idle",
+          "frames": 78,
+          "joints_matched": 248
+        },
+        {
+          "name": "walk",
+          "frames": 47,
+          "joints_matched": 248
+        }
+      ],
+      "sources": [
+        "han.glb",
+        "bf_head_zabrak.glb"
+      ]
+    }
+  ]
+}

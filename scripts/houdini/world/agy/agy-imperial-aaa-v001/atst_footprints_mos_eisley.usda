@@ -1,0 +1,416 @@
+#usda 1.0
+(
+    defaultPrim = "ATST_FootprintTrail_WestFlats"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "ATST_FootprintTrail_WestFlats" (
+    "Pressed twin-claw AT-ST footprint trail outside Mos Eisley west perimeter along planet/imperial.json west_flats route."
+)
+{
+    def "Looks"
+    {
+        def Material "M_ATST_Footprint_Sand"
+        {
+            token outputs:mtlx:surface.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/albedo.outputs:out>
+                float inputs:metalness = 0
+                float3 inputs:normal.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/normalmap.outputs:out>
+                color3f inputs:opacity.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/opacity_rgb.outputs:out>
+                float inputs:specular = 0.18
+                float inputs:specular_roughness = 0.88
+                token outputs:out
+            }
+
+            def Shader "uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+                float2 outputs:out
+            }
+
+            def Shader "albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/atst_footprint_claw_1k_albedo.png@
+                float2 inputs:texcoord.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/uv.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "normal"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @textures/atst_footprint_claw_1k_normal.png@
+                float2 inputs:texcoord.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/uv.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float3 inputs:in.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/normal.outputs:out>
+                float3 outputs:out
+            }
+
+            def Shader "opacity"
+            {
+                uniform token info:id = "ND_image_float"
+                asset inputs:file = @textures/atst_footprint_claw_1k_alpha.png@
+                float2 inputs:texcoord.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/uv.outputs:out>
+                float outputs:out
+            }
+
+            def Shader "opacity_rgb"
+            {
+                uniform token info:id = "ND_combine3_color3"
+                float inputs:in1.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/opacity.outputs:out>
+                float inputs:in2.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/opacity.outputs:out>
+                float inputs:in3.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/opacity.outputs:out>
+                color3f outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_albedo.outputs:rgb>
+                float inputs:metallic = 0
+                normal3f inputs:normal.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_normal.outputs:rgb>
+                float inputs:opacity.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_alpha.outputs:r>
+                float inputs:roughness = 0.88
+                token outputs:surface
+            }
+
+            def Shader "pv_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/atst_footprint_claw_1k_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+
+            def Shader "pv_alpha"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/atst_footprint_claw_1k_alpha.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_uv.outputs:result>
+                float outputs:r
+            }
+
+            def Shader "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @textures/atst_footprint_claw_1k_normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand/pv_uv.outputs:result>
+                float3 outputs:rgb
+            }
+        }
+    }
+
+    def Mesh "Print_00_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2701.413, 57.765, -2349.763), (-2699.5886, 57.765, -2348.2334)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2699.5886, 57.765, -2349.0564), (-2700, 57.765, -2348.2334), (-2701.413, 57.765, -2348.9402), (-2701.0017, 57.765, -2349.763)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_01_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2702.871, 57.763424, -2352.9963), (-2701.0464, 57.763424, -2351.4668)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2701.0464, 57.763424, -2352.2898), (-2701.458, 57.763424, -2351.4668), (-2702.871, 57.763424, -2352.1733), (-2702.4597, 57.763424, -2352.9963)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_02_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2706.3325, 57.761852, -2352.2227), (-2704.5078, 57.761852, -2350.693)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2704.5078, 57.761852, -2351.516), (-2704.9194, 57.761852, -2350.693), (-2706.3325, 57.761852, -2351.3997), (-2705.9211, 57.761852, -2352.2227)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_03_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2707.7905, 57.760277, -2355.456), (-2705.9658, 57.760277, -2353.9265)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2705.9658, 57.760277, -2354.7495), (-2706.3772, 57.760277, -2353.9265), (-2707.7905, 57.760277, -2354.633), (-2707.379, 57.760277, -2355.456)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_04_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2711.252, 57.758705, -2354.6824), (-2709.4272, 57.758705, -2353.1528)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2709.4272, 57.758705, -2353.9758), (-2709.8386, 57.758705, -2353.1528), (-2711.252, 57.758705, -2353.8594), (-2710.8406, 57.758705, -2354.6824)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_05_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2712.7097, 57.75713, -2357.9158), (-2710.8853, 57.75713, -2356.3862)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2710.8853, 57.75713, -2357.209), (-2711.2966, 57.75713, -2356.3862), (-2712.7097, 57.75713, -2357.0928), (-2712.2983, 57.75713, -2357.9158)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_06_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2716.1711, 57.755554, -2357.142), (-2714.3467, 57.755554, -2355.6125)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2714.3467, 57.755554, -2356.4353), (-2714.758, 57.755554, -2355.6125), (-2716.1711, 57.755554, -2356.319), (-2715.7598, 57.755554, -2357.142)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_07_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2717.6292, 57.753983, -2360.3752), (-2715.8044, 57.753983, -2358.846)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2715.8044, 57.753983, -2359.6687), (-2716.216, 57.753983, -2358.846), (-2717.6292, 57.753983, -2359.5525), (-2717.2178, 57.753983, -2360.3752)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_08_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2721.0906, 57.752407, -2359.6016), (-2719.2659, 57.752407, -2358.0723)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2719.2659, 57.752407, -2358.895), (-2719.6775, 57.752407, -2358.0723), (-2721.0906, 57.752407, -2358.7788), (-2720.6792, 57.752407, -2359.6016)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_09_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2722.5486, 57.75083, -2362.835), (-2720.7239, 57.75083, -2361.3057)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2720.7239, 57.75083, -2362.1284), (-2721.1353, 57.75083, -2361.3057), (-2722.5486, 57.75083, -2362.0122), (-2722.137, 57.75083, -2362.835)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_10_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2726.01, 57.74926, -2362.0613), (-2724.1853, 57.74926, -2360.532)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2724.1853, 57.74926, -2361.3547), (-2724.5967, 57.74926, -2360.532), (-2726.01, 57.74926, -2361.2385), (-2725.5984, 57.74926, -2362.0613)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_11_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2727.4678, 57.747684, -2365.2947), (-2725.6433, 57.747684, -2363.7651)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2725.6433, 57.747684, -2364.5881), (-2726.0547, 57.747684, -2363.7651), (-2727.4678, 57.747684, -2364.472), (-2727.0564, 57.747684, -2365.2947)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_12_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2730.9292, 57.74611, -2364.521), (-2729.1047, 57.74611, -2362.9915)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2729.1047, 57.74611, -2363.8145), (-2729.516, 57.74611, -2362.9915), (-2730.9292, 57.74611, -2363.6982), (-2730.5178, 57.74611, -2364.521)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_13_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2732.3872, 57.744537, -2367.7544), (-2730.5625, 57.744537, -2366.2249)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2730.5625, 57.744537, -2367.0479), (-2730.974, 57.744537, -2366.2249), (-2732.3872, 57.744537, -2366.9314), (-2731.9758, 57.744537, -2367.7544)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_14_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2735.8486, 57.74296, -2366.9807), (-2734.024, 57.74296, -2365.4512)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2734.024, 57.74296, -2366.2742), (-2734.4355, 57.74296, -2365.4512), (-2735.8486, 57.74296, -2366.1577), (-2735.4373, 57.74296, -2366.9807)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_15_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2737.3066, 57.741386, -2370.214), (-2735.482, 57.741386, -2368.6846)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2735.482, 57.741386, -2369.5076), (-2735.8933, 57.741386, -2368.6846), (-2737.3066, 57.741386, -2369.391), (-2736.895, 57.741386, -2370.214)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_16_L" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2740.768, 57.739815, -2369.4404), (-2738.9434, 57.739815, -2367.911)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2738.9434, 57.739815, -2368.734), (-2739.3547, 57.739815, -2367.911), (-2740.768, 57.739815, -2368.6174), (-2740.3564, 57.739815, -2369.4404)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+
+    def Mesh "Print_17_R" (
+        prepend apiSchemas = ["MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 1
+        float3[] extent = [(-2742.2258, 57.73824, -2372.6738), (-2740.4014, 57.73824, -2371.1443)]
+        int[] faceVertexCounts = [4]
+        int[] faceVertexIndices = [0, 3, 2, 1]
+        rel material:binding = </ATST_FootprintTrail_WestFlats/Looks/M_ATST_Footprint_Sand>
+        normal3f[] normals = [(0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
+        point3f[] points = [(-2740.4014, 57.73824, -2371.967), (-2740.8127, 57.73824, -2371.1443), (-2742.2258, 57.73824, -2371.8508), (-2741.8145, 57.73824, -2372.6738)]
+        texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1)] (
+            interpolation = "vertex"
+        )
+    }
+}
+

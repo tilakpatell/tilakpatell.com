@@ -1,0 +1,307 @@
+#usda 1.0
+(
+    defaultPrim = "ImperialFleet_Tatooine_AAA"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "ImperialFleet_Tatooine_AAA" (
+    "Master Tatooine Imperial Fleet AAA drop-in USD scene composition aligned to planet/imperial.json v1 (X=east, Y=altitudeM, Z=-north)."
+)
+{
+    def Xform "PatrolRoutes"
+    {
+        def BasisCurves "Route_ISD_Heartland"
+        {
+            int[] curveVertexCounts = [24]
+            point3f[] points = [(2243.2, 3432.15, -7889.25), (2009.46, 3449.61, -8272.41), (1625.16, 3476.78, -8568.85), (1116.47, 3448.12, -8758.38), (518.06, 3449, -8828.08), (-129.28, 3447.94, -8773.2), (-781.43, 3447.02, -8597.48), (-1393.97, 3291.68, -8312.89), (-1925.14, 3287.91, -7938.83), (-2338.74, 3317.87, -7500.79), (-2606.59, 3354.73, -7028.62), (-2710.44, 3392.2, -6554.51), (-2643.2, 3327.33, -6110.75), (-2409.46, 3300.22, -5727.59), (-2025.16, 3276.04, -5431.15), (-1516.47, 3276.15, -5241.62), (-918.06, 3275.7, -5171.92), (-270.72, 3279.88, -5226.8), (381.43, 3286.73, -5402.52), (993.97, 3447.25, -5687.11), (1525.14, 3446.67, -6061.17), (1938.74, 3448.3, -6499.21), (2206.59, 3405.6, -6971.38), (2310.44, 3355.24, -7445.49)]
+            color3f[] primvars:displayColor = [(0.35, 0.72, 1)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+
+        def BasisCurves "Route_TIE_mos_eisley"
+        {
+            int[] curveVertexCounts = [16]
+            point3f[] points = [(-950.48, 201.94, -2975), (-1099.42, 201.77, -3118.79), (-1324.57, 201.33, -3183.6), (-1591.65, 201.26, -3159.56), (-1860, 201.33, -3050.33), (-2088.77, 201.29, -2872.55), (-2243.13, 201.33, -2653.27), (-2299.58, 200.98, -2425.88), (-2249.52, 200.52, -2225), (-2100.58, 200.9, -2081.21), (-1875.43, 201.28, -2016.4), (-1608.35, 201.31, -2040.44), (-1340, 201.31, -2149.67), (-1111.23, 201.37, -2327.45), (-956.87, 201.33, -2546.73), (-900.42, 201.58, -2774.12)]
+            color3f[] primvars:displayColor = [(1, 0.35, 0.25)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+
+        def BasisCurves "Route_TIE_canyon"
+        {
+            int[] curveVertexCounts = [12]
+            point3f[] points = [(5495.95, 226.22, -1536.61), (5500.98, 207.33, -1594.95), (5468.23, 177.43, -1654.64), (5406.49, 177.27, -1699.69), (5332.29, 176.71, -1718.03), (5265.51, 193.86, -1704.75), (5224.05, 202.76, -1663.39), (5219.02, 174.45, -1605.05), (5251.77, 183.04, -1545.36), (5313.51, 184.36, -1500.31), (5387.71, 185.04, -1481.97), (5454.49, 192.79, -1495.25)]
+            color3f[] primvars:displayColor = [(1, 0.35, 0.25)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+
+        def BasisCurves "Route_TIE_dune_sea"
+        {
+            int[] curveVertexCounts = [18]
+            point3f[] points = [(33812.59, 16.78, -33423.5), (33208.94, 7.75, -34394.83), (32037.31, 8.75, -35077.3), (30439.04, 16.95, -35388.6), (28606.88, 41.36, -35291.19), (26761.84, 32.27, -34796.81), (25126.44, 97.11, -33965.1), (23897.95, 115.67, -32896.36), (23224.53, 133.61, -31719.51), (23187.41, 133.61, -30576.5), (23791.06, 102.49, -29605.17), (24962.69, 101.42, -28922.7), (26560.96, 102.94, -28611.4), (28393.12, 111.23, -28708.81), (30238.16, 86.57, -29203.19), (31873.56, 62.98, -30034.9), (33102.05, 62.98, -31103.64), (33775.47, 16.78, -32280.49)]
+            color3f[] primvars:displayColor = [(1, 0.35, 0.25)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+
+        def BasisCurves "Route_Lambda_MosEisleyApproach"
+        {
+            int[] curveVertexCounts = [5]
+            point3f[] points = [(3500, 3616.99, -15000), (1200, 1850.23, -9000), (-500, 677.23, -5200), (-1150, 241.31, -3100), (-1250, 61.28, -2250)]
+            color3f[] primvars:displayColor = [(0.9, 0.85, 0.35)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "nonperiodic"
+        }
+
+        def BasisCurves "Route_ATST_west_flats"
+        {
+            int[] curveVertexCounts = [4]
+            point3f[] points = [(-2700, 57.72, -2350), (-3200, 57.4, -2600), (-3000, 59.15, -3000), (-2400, 60.52, -2700)]
+            color3f[] primvars:displayColor = [(0.45, 0.95, 0.45)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+
+        def BasisCurves "Route_ATST_canyon_road"
+        {
+            int[] curveVertexCounts = [4]
+            point3f[] points = [(5410, 106.56, -1525), (5400, 106.11, -1560), (5370, 106.11, -1620), (5300, 106.21, -1700)]
+            color3f[] primvars:displayColor = [(0.45, 0.95, 0.45)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "nonperiodic"
+        }
+
+        def BasisCurves "Route_ATST_town_road"
+        {
+            int[] curveVertexCounts = [4]
+            point3f[] points = [(-900, 61.4, -2500), (-700, 64.73, -2800), (-1000, 62.56, -3100), (-1300, 61.32, -2900)]
+            color3f[] primvars:displayColor = [(0.45, 0.95, 0.45)]
+            uniform token purpose = "guide"
+            uniform token type = "linear"
+            float[] widths = [4]
+            uniform token wrap = "periodic"
+        }
+    }
+
+    def Xform "ISD_Devastator_01"
+    {
+        float xformOp:rotateX = 1.5
+        float xformOp:rotateY = -148.61546
+        double3 xformOp:translate = (2243.199951171875, 3432.14990234375, -7889.25)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateX"]
+
+        def Xform "Model" (
+            prepend references = @isd_devastator_aaa_v001.usda@
+        )
+        {
+        }
+    }
+
+    def Xform "TIE_Squadron"
+    {
+        def Xform "TIE_mos_eisley_0"
+        {
+            float xformOp:rotateY = -133.9921
+            float xformOp:rotateZ = 0
+            double3 xformOp:translate = (-950.47998046875, 201.94000244140625, -2975)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_mos_eisley_1"
+        {
+            float xformOp:rotateY = -133.9921
+            float xformOp:rotateZ = -10
+            double3 xformOp:translate = (-927.9058172369542, 204.44000244140625, -2978.226012148806)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_mos_eisley_2"
+        {
+            float xformOp:rotateY = -133.9921
+            float xformOp:rotateZ = 12
+            double3 xformOp:translate = (-951.4710761664891, 200.44000244140625, -2950.937212769134)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_canyon_0"
+        {
+            float xformOp:rotateY = 175.07222
+            float xformOp:rotateZ = 0
+            double3 xformOp:translate = (5495.9501953125, 226.22000122070312, -1536.6099853515625)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_canyon_1"
+        {
+            float xformOp:rotateY = 175.07222
+            float xformOp:rotateZ = -10
+            double3 xformOp:translate = (5512.681062551693, 228.72000122070312, -1521.1155321045287)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_canyon_2"
+        {
+            float xformOp:rotateY = 175.07222
+            float xformOp:rotateZ = 12
+            double3 xformOp:translate = (5476.642327086889, 224.72000122070312, -1522.2153257660616)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_dune_sea_0"
+        {
+            float xformOp:rotateY = -148.1404
+            float xformOp:rotateZ = 0
+            double3 xformOp:translate = (33812.58984375, 16.780000686645508, -33423.5)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_dune_sea_1"
+        {
+            float xformOp:rotateY = -148.1404
+            float xformOp:rotateZ = -10
+            double3 xformOp:translate = (33835.26779172238, 19.280000686645508, -33421.1102979763)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "TIE_dune_sea_2"
+        {
+            float xformOp:rotateY = -148.1404
+            float xformOp:rotateZ = 12
+            double3 xformOp:translate = (33805.74708626916, 15.280000686645508, -33400.409381340934)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateZ"]
+
+            def Xform "Model" (
+                prepend references = @tie_ln_aaa_v001.usda@
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "Lambda_T4a_MosEisley"
+    {
+        float xformOp:rotateY = 280
+        double3 xformOp:translate = (-1250, 63.4304, -2250)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+        def Xform "Model" (
+            prepend references = @lambda_t4a_aaa_v001.usda@
+        )
+        {
+        }
+    }
+
+    def Xform "ATST_Patrols"
+    {
+        def Xform "ATST_west_flats"
+        {
+            float xformOp:rotateY = -116.56505
+            double3 xformOp:translate = (-2700, 57.720001220703125, -2350)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+            def Xform "Model" (
+                prepend references = @atst_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "ATST_canyon_road"
+        {
+            float xformOp:rotateY = -164.05461
+            double3 xformOp:translate = (5410, 106.55999755859375, -1525)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+            def Xform "Model" (
+                prepend references = @atst_aaa_v001.usda@
+            )
+            {
+            }
+        }
+
+        def Xform "ATST_town_road"
+        {
+            float xformOp:rotateY = 146.30994
+            double3 xformOp:translate = (-900, 61.400001525878906, -2500)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+
+            def Xform "Model" (
+                prepend references = @atst_aaa_v001.usda@
+            )
+            {
+            }
+        }
+    }
+
+    def Xform "ATST_Footprints_WestFlats" (
+        prepend references = @atst_footprints_mos_eisley.usda@
+    )
+    {
+    }
+}
+

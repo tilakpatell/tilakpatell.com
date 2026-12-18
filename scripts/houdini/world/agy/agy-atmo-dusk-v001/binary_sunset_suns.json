@@ -1,0 +1,176 @@
+{
+  "version": "agy-atmo-dusk-v001",
+  "domeFile": "binary_sunset_dome_4k.exr",
+  "width": 4096,
+  "height": 2048,
+  "format": "32-bit FLOAT RGB ZIP EXR",
+  "convention": "row 0 zenith; col 0 north; azimuth clockwise (east at W/4, south at W/2, west at 3W/4)",
+  "exposure": -13.0,
+  "renderScale": 0.0001220703125,
+  "aod550": 0.085,
+  "mieG": 0.82,
+  "scaleHeightsM": {
+    "rayleigh": 8200.0,
+    "mieDust": 1600.0,
+    "ozonePeak": 25000.0
+  },
+  "dustSSA_410_to_695nm": [
+    0.46,
+    0.57,
+    0.7,
+    0.82,
+    0.9,
+    0.95,
+    0.97,
+    0.98,
+    0.985
+  ],
+  "suns": [
+    {
+      "name": "Tatoo I",
+      "spectralClass": "G2V (yellow-white)",
+      "tempK": 5860.0,
+      "direction": [
+        -0.9877298241076572,
+        0.0558215049931638,
+        0.14585525067187236
+      ],
+      "elevationDeg": 3.2,
+      "azimuthDeg": 261.6,
+      "angularRadiusDeg": 0.3,
+      "angularDiameterDeg": 0.6,
+      "solidAngleSr": 8.612834956273153e-05,
+      "transmittanceAtGround": [
+        0.0671148344787111,
+        0.0423147480694636,
+        0.02954449931564287
+      ],
+      "rgbLux": [
+        8638.507877193711,
+        6440.621634291874,
+        4444.289775089346
+      ],
+      "colorNormalized": [
+        1.277136277281244,
+        0.9521958715940539,
+        0.6570537156656026
+      ],
+      "normalLux": 6763.967190395129,
+      "onLevelLux": 377.57482829223784,
+      "usdIntensityUnnormalized": 78533574.88835424,
+      "usdExposure": -13.0,
+      "usdOrientQuatWXYZ": [
+        0.7569198275484241,
+        -0.03687411992757754,
+        -0.6524666075314739,
+        0.0
+      ]
+    },
+    {
+      "name": "Tatoo II",
+      "spectralClass": "K6V (orange-amber)",
+      "tempK": 3850.0,
+      "direction": [
+        -0.9819519342868582,
+        0.17020949916603256,
+        0.08245680774772803
+      ],
+      "elevationDeg": 9.8,
+      "azimuthDeg": 265.2,
+      "angularRadiusDeg": 0.24,
+      "angularDiameterDeg": 0.48,
+      "solidAngleSr": 5.512218905638371e-05,
+      "transmittanceAtGround": [
+        0.3219629472781499,
+        0.26708662668347133,
+        0.24400690700678984
+      ],
+      "rgbLux": [
+        5485.234056833521,
+        3389.444840957686,
+        1886.2861072067622
+      ],
+      "colorNormalized": [
+        1.4718854409249715,
+        0.9095098700498877,
+        0.5061583571183857
+      ],
+      "normalLux": 3726.6718620346264,
+      "onLevelLux": 634.3149511930598,
+      "usdIntensityUnnormalized": 67607472.16012532,
+      "usdExposure": -13.0,
+      "usdOrientQuatWXYZ": [
+        0.735682271006896,
+        -0.11568139254808622,
+        -0.6673750156728011,
+        0.0
+      ]
+    }
+  ],
+  "skyOnLevelRgbLux": [
+    334.1386457499963,
+    220.39311560642696,
+    254.42650189401252
+  ],
+  "skyOnLevelLux": 247.03262580491347,
+  "sunsOnLevelLux": 1011.8897794852976,
+  "levelLux": 1258.9224052902111,
+  "sunToShadeOnLevel": 4.096178697806527,
+  "shadeColour": [
+    1.2391441966637813,
+    0.8173219520159526,
+    0.9435338513202665
+  ],
+  "sunlitColour": [
+    1.4073481516308992,
+    0.9303288955832534,
+    0.6623229527858476
+  ],
+  "meterEvComp": -2.25,
+  "domePeakCdM2": 48021.390625,
+  "domeMedianCdM2": [
+    256.2485656738281,
+    103.11408996582031,
+    57.675567626953125
+  ],
+  "domeSamplesCdM2": {
+    "zenith": [
+      19.10668182373047,
+      18.862089157104492,
+      58.854835510253906
+    ],
+    "midSkyWest30deg": [
+      208.32000732421875,
+      121.79551696777344,
+      110.12434387207031
+    ],
+    "horizonWest4deg": [
+      2965.25244140625,
+      1618.0474853515625,
+      437.9415588378906
+    ],
+    "horizonEastBeltOfVenus4deg": [
+      556.5026245117188,
+      277.29351806640625,
+      136.3913116455078
+    ]
+  },
+  "v004SunsetComparison": {
+    "oldShadeColour": [
+      0.8910697130429283,
+      1.018683565453528,
+      1.13567995837549
+    ],
+    "oldSunToShadeOnLevel": 1.0796724563031477,
+    "oldSunsElevationsDeg": [
+      3.999999999999994,
+      2.3116711798977887
+    ],
+    "oldSkyOnLevelRgbLux": [
+      2739.999586917389,
+      3132.4064859196164,
+      3492.1651709974435
+    ],
+    "fixSummary": "Replaced dual cold G-stars (4.0/2.3 deg) and cold blue skylight (shade R/B=0.78, sun/shade=1.08) with G2V Tatoo I (+3.2 deg) + K5V Tatoo II (+9.8 deg), hematite-absorbing Saharan dust Mie glow, Chappuis ozone cobalt-violet zenith & rosy Belt of Venus."
+  }
+}

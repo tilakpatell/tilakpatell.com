@@ -1,0 +1,104 @@
+{
+  "version": "agy-atmo-dusk-v001",
+  "elapsedSeconds": 16.46,
+  "peakRssMiB": 499.1,
+  "ramLimitMiB": 512.0,
+  "hythonLaunched": false,
+  "usdVerification": {
+    "tatooine_binary_sunset_dusk.usda": {
+      "status": "PASS",
+      "primCount": 46,
+      "shaderCount": 6,
+      "mtlxIdsVerified": [
+        "ND_standard_surface_surfaceshader"
+      ],
+      "unknownMtlxIds": [],
+      "resolvedAssets": [
+        "binary_sunset_dome_4k.exr"
+      ],
+      "unresolvedAssetPaths": [],
+      "sha256": "d856f10a18c578b3b4fdf3e44208b07e2428f43b0e9cd7586a8d7607e4f72706",
+      "bytes": 26109
+    },
+    "tatooine_orbital_atmosphere_limb.usda": {
+      "status": "PASS",
+      "primCount": 52,
+      "shaderCount": 42,
+      "mtlxIdsVerified": [
+        "ND_absval_float",
+        "ND_clamp_float",
+        "ND_constant_color3",
+        "ND_constant_vector3",
+        "ND_convert_float_color3",
+        "ND_dotproduct_vector3",
+        "ND_mix_color3",
+        "ND_multiply_float",
+        "ND_normal_vector3",
+        "ND_normalize_vector3",
+        "ND_power_float",
+        "ND_smoothstep_float",
+        "ND_standard_surface_surfaceshader",
+        "ND_subtract_float",
+        "ND_viewdirection_vector3"
+      ],
+      "unknownMtlxIds": [],
+      "resolvedAssets": [
+        "atmo_limb_lut_256x128.exr"
+      ],
+      "unresolvedAssetPaths": [],
+      "sha256": "f6c305184a0ef82a7480ab029a4ff683114ce93cb008f8c54170b4ef2593fdc4",
+      "bytes": 946386
+    }
+  },
+  "galleryPng": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_38_binary_sunset_and_orbital_atmo.png",
+  "galleryPngSha256": "34eac93084cc2705568e76f8c9d432d647a054542e920741a9b3d7e86e5fd76c",
+  "nightSideOuterPeakLuma": 0.0,
+  "sunToShadeOnLevel": 4.096178697806527,
+  "shadeColour": [
+    1.2391441966637813,
+    0.8173219520159526,
+    0.9435338513202665
+  ],
+  "files": {
+    "atmo_limb_lut_256x128.exr": {
+      "bytes": 170771,
+      "sha256": "86770538c797ab7d01f5406a64f66216b76b2b1767e5dbf529ebe0cbbcfb7857"
+    },
+    "binary_sunset_dome_4k.exr": {
+      "bytes": 45441888,
+      "sha256": "69c4a5e29a246b7ec1e9b0671b34b8d8cfc626a41222024d1ab4747cd85e5e21"
+    },
+    "binary_sunset_dome_4k.png": {
+      "bytes": 343251,
+      "sha256": "4245eb39fba898aff11b5d2dfdc588e7a37083135f9bbdd3949f9240ff1e96ed"
+    },
+    "binary_sunset_hero_west.png": {
+      "bytes": 353002,
+      "sha256": "c56dc2538c4b4d8cfcda092a9534fca074dfced322df568e22879024aa24fdee"
+    },
+    "binary_sunset_suns.json": {
+      "bytes": 4541,
+      "sha256": "9b66b8139cf23789b853cf3edc73568c6dcd9466cce4020b4fbf2f537a51f9af"
+    },
+    "build_atmo_dusk_v001.py": {
+      "bytes": 115054,
+      "sha256": "4a8e34eb5bebcfd85a39c37beed3b3c93a6d46da81d82545ec32507f90eeeba1"
+    },
+    "gal_38_binary_sunset_and_orbital_atmo.png": {
+      "bytes": 1103795,
+      "sha256": "34eac93084cc2705568e76f8c9d432d647a054542e920741a9b3d7e86e5fd76c"
+    },
+    "orbital_globe_atmo_proof.png": {
+      "bytes": 719206,
+      "sha256": "48b9cf9148ca99b51bd810425384e18f03d44b23f00e74330270d3a0187f88c1"
+    },
+    "tatooine_binary_sunset_dusk.usda": {
+      "bytes": 26109,
+      "sha256": "d856f10a18c578b3b4fdf3e44208b07e2428f43b0e9cd7586a8d7607e4f72706"
+    },
+    "tatooine_orbital_atmosphere_limb.usda": {
+      "bytes": 946386,
+      "sha256": "f6c305184a0ef82a7480ab029a4ff683114ce93cb008f8c54170b4ef2593fdc4"
+    }
+  }
+}

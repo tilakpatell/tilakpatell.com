@@ -1,0 +1,401 @@
+#usda 1.0
+(
+    defaultPrim = "imperial_tie_ln"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "imperial_tie_ln" (
+    "TIE/ln canon exact: 8.80m H / 7.23m L / 6.67m W; matte black-graphite micro-ribbed solar arrays (r=0.35), blue-grey die-cast cockpit ball (r=0.48), twin red chin laser emitters."
+    prepend references = @../../models/imperial_tie_ln/v001/imperial_tie_ln.usd@
+)
+{
+    float3 xformOp:scale = (1.1314917, 1.1314917, 1.1314917)
+    uniform token[] xformOpOrder = ["xformOp:scale"]
+
+    over "Looks"
+    {
+        over "M_TieFighter_WingPanels_3"
+        {
+            over "albedo_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_solar_micro_2k_albedo.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/albedo_uv.outputs:out>
+            }
+
+            over "mtlx_surface"
+            {
+                color3f inputs:base_color.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/albedo.outputs:out>
+                float inputs:metalness.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/orm_split.outputs:outb>
+                float3 inputs:normal.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/normalmap.outputs:out>
+                float inputs:specular = 0.55
+                float inputs:specular_roughness.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/orm_split.outputs:outg>
+            }
+
+            over "preview_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+            }
+
+            over "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_solar_micro_2k_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/pv_albedo.outputs:rgb>
+                float inputs:metallic.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/pv_orm.outputs:b>
+                normal3f inputs:normal.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/pv_normal.outputs:rgb>
+                float inputs:occlusion.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/pv_orm.outputs:r>
+                float inputs:roughness.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/pv_orm.outputs:g>
+            }
+
+            over "orm_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_solar_micro_2k_orm.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/orm_uv.outputs:out>
+            }
+
+            over "orm_split"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/orm.outputs:out>
+                float outputs:outb
+            }
+
+            over "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_solar_micro_2k_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+                float outputs:b
+            }
+
+            over "normal_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "normal"
+            {
+                uniform token info:id = "ND_image_vector3"
+                asset inputs:file = @textures/tie_solar_micro_2k_normal.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/normal_uv.outputs:out>
+            }
+
+            over "normalmap"
+            {
+                uniform token info:id = "ND_normalmap"
+                float3 inputs:in.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/normal.outputs:out>
+            }
+
+            over "pv_normal"
+            {
+                uniform token info:id = "UsdUVTexture"
+                float4 inputs:bias = (-1, -1, -1, 0)
+                asset inputs:file = @textures/tie_solar_micro_2k_normal.png@
+                float4 inputs:scale = (2, 2, 2, 1)
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighter_WingPanels_3/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+        }
+
+        over "M_TieFighterInterceptorBody_0"
+        {
+            over "albedo_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_body_ilm_2k_albedo.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/albedo_uv.outputs:out>
+            }
+
+            over "mtlx_surface"
+            {
+                color3f inputs:base_color.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/albedo.outputs:out>
+                float inputs:metalness.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/orm_split.outputs:outb>
+                float inputs:specular_roughness.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/orm_split.outputs:outg>
+            }
+
+            over "preview_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+            }
+
+            over "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_body_ilm_2k_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/pv_albedo.outputs:rgb>
+                float inputs:metallic.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/pv_orm.outputs:b>
+                float inputs:occlusion.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/pv_orm.outputs:r>
+                float inputs:roughness.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/pv_orm.outputs:g>
+            }
+
+            over "orm_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_body_ilm_2k_orm.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/orm_uv.outputs:out>
+            }
+
+            over "orm_split"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/orm.outputs:out>
+            }
+
+            over "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_body_ilm_2k_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighterInterceptorBody_0/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+        }
+
+        over "M_TieFighter_Wings_2"
+        {
+            over "albedo_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "albedo"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_wings_ilm_2k_albedo.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/albedo_uv.outputs:out>
+            }
+
+            over "mtlx_surface"
+            {
+                color3f inputs:base_color.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/albedo.outputs:out>
+                float inputs:metalness.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/orm_split.outputs:outb>
+                float inputs:specular_roughness.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/orm_split.outputs:outg>
+            }
+
+            over "preview_uv"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+            }
+
+            over "pv_albedo"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_wings_ilm_2k_albedo.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/pv_albedo.outputs:rgb>
+                float inputs:metallic.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/pv_orm.outputs:b>
+                float inputs:occlusion.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/pv_orm.outputs:r>
+                float inputs:roughness.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/pv_orm.outputs:g>
+            }
+
+            over "orm_uv"
+            {
+                uniform token info:id = "ND_geompropvalue_vector2"
+                string inputs:geomprop = "st"
+            }
+
+            over "orm"
+            {
+                uniform token info:id = "ND_image_color3"
+                asset inputs:file = @textures/tie_wings_ilm_2k_orm.png@
+                float2 inputs:texcoord.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/orm_uv.outputs:out>
+            }
+
+            over "orm_split"
+            {
+                uniform token info:id = "ND_separate3_color3"
+                color3f inputs:in.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/orm.outputs:out>
+            }
+
+            over "pv_orm"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @textures/tie_wings_ilm_2k_orm.png@
+                token inputs:sourceColorSpace = "raw"
+                float2 inputs:st.connect = </imperial_tie_ln/Looks/M_TieFighter_Wings_2/preview_uv.outputs:result>
+                token inputs:wrapS = "repeat"
+                token inputs:wrapT = "repeat"
+            }
+        }
+
+        over "M_Window_1"
+        {
+            over "mtlx_surface"
+            {
+                color3f inputs:base_color = (0.025, 0.035, 0.055)
+                float inputs:metalness = 0.28
+                float inputs:specular_roughness = 0.05
+            }
+
+            over "preview_surface"
+            {
+                color3f inputs:diffuseColor = (0.025, 0.035, 0.055)
+                float inputs:metallic = 0.28
+                float inputs:roughness = 0.05
+            }
+        }
+
+        def Material "M_TIE_ChinLaser_Red"
+        {
+            token outputs:mtlx:surface.connect = </imperial_tie_ln/Looks/M_TIE_ChinLaser_Red/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_tie_ln/Looks/M_TIE_ChinLaser_Red/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.35, 0.027999999, 0.0175)
+                float inputs:emission = 16
+                color3f inputs:emission_color = (1, 0.08, 0.05)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.1
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.35, 0.027999999, 0.0175)
+                color3f inputs:emissiveColor = (4, 0.32, 0.2)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.1
+                token outputs:surface
+            }
+        }
+
+        def Material "M_TIE_IonPort_Red"
+        {
+            token outputs:mtlx:surface.connect = </imperial_tie_ln/Looks/M_TIE_IonPort_Red/mtlx_surface.outputs:out>
+            token outputs:surface.connect = </imperial_tie_ln/Looks/M_TIE_IonPort_Red/preview_surface.outputs:surface>
+
+            def Shader "mtlx_surface"
+            {
+                uniform token info:id = "ND_standard_surface_surfaceshader"
+                float inputs:base = 1
+                color3f inputs:base_color = (0.35, 0.049, 0.027999999)
+                float inputs:emission = 9
+                color3f inputs:emission_color = (1, 0.14, 0.08)
+                float inputs:metalness = 0
+                float inputs:specular = 0.2
+                float inputs:specular_roughness = 0.1
+                token outputs:out
+            }
+
+            def Shader "preview_surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor = (0.35, 0.049, 0.027999999)
+                color3f inputs:emissiveColor = (4, 0.56, 0.32)
+                float inputs:metallic = 0
+                float inputs:roughness = 0.1
+                token outputs:surface
+            }
+        }
+    }
+
+    def Xform "AAA_LaserEmitters"
+    {
+        def Sphere "ChinLaser_L" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </imperial_tie_ln/Looks/M_TIE_ChinLaser_Red>
+            double radius = 0.02808485293901451
+            double3 xformOp:translate = (-0.278688156087144, 3.1368620359576203, 0.9397623868054855)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "ChinLaser_R" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </imperial_tie_ln/Looks/M_TIE_ChinLaser_Red>
+            double radius = 0.02808485293901451
+            double3 xformOp:translate = (0.278688156087144, 3.1368620359576203, 0.9397623868054855)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "AftIon_L" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </imperial_tie_ln/Looks/M_TIE_IonPort_Red>
+            double radius = 0.059410265832530694
+            double3 xformOp:translate = (-0.23764106333012278, 3.888671945402009, -1.0369791854405357)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+
+        def Sphere "AftIon_R" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            rel material:binding = </imperial_tie_ln/Looks/M_TIE_IonPort_Red>
+            double radius = 0.059410265832530694
+            double3 xformOp:translate = (0.23764106333012278, 3.888671945402009, -1.0369791854405357)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+        }
+    }
+}
+

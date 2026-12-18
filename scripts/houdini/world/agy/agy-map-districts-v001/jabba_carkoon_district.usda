@@ -1971,7 +1971,7 @@ def Xform "JabbaCarkoonDistrict" (
                         string role = "gate_entry_dressing"
                     }
                 }
-                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+                prepend references = @bucket_heroes/skiff.usd@</skiff>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 210, 0)
@@ -3166,7 +3166,7 @@ def Xform "JabbaCarkoonDistrict" (
                         string role = "hero_vessel"
                     }
                 }
-                prepend references = @../../models/khetanna/khetanna.usd@</khetanna>
+                prepend references = @bucket_heroes/sailbarge.usd@</sailbarge>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 235, -2.5)
@@ -3186,7 +3186,7 @@ def Xform "JabbaCarkoonDistrict" (
                         string role = "hero_vessel"
                     }
                 }
-                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+                prepend references = @bucket_heroes/skiff.usd@</skiff>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 110, 1.5)
@@ -3206,7 +3206,7 @@ def Xform "JabbaCarkoonDistrict" (
                         string role = "hero_vessel"
                     }
                 }
-                prepend references = @../../models/bantha_ii_skiff/bantha_ii_skiff.usd@</bantha_ii_skiff>
+                prepend references = @bucket_heroes/skiff.usd@</skiff>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 42, -1.8)

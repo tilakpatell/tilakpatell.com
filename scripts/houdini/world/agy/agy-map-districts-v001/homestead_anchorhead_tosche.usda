@@ -1093,7 +1093,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                         string role = "sandcrawler_halt"
                     }
                 }
-                prepend references = @../../models/bf_sandcrawler/bf_sandcrawler.usd@</bf_sandcrawler>
+                prepend references = @bucket_heroes/sandcrawler.usd@</sandcrawler>
             )
             {
                 float3 xformOp:rotateYXZ = (0, 52, 0)
@@ -1361,6 +1361,40 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 double3 xformOp:translate = (22, -0, 8)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
+        }
+
+        def Xform "lars_sunken_courtyard_bucket" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "r2_bucket_fixed_scan"
+                    double canonRimM = 16.5
+                    string role = "hero_landmark"
+                    string source = "courtyard.ultra.glb"
+                }
+            }
+            prepend references = @bucket_heroes/courtyard.usd@</courtyard>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 18, 0)
+            double3 xformOp:translate = (0, -4.48, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
+        }
+
+        def Xform "lars_entry_igloo_bucket" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "r2_bucket_fixed_scan"
+                    double canonHeightM = 3.55
+                    string role = "hero_landmark"
+                    string source = "homestead.ultra.glb"
+                }
+            }
+            prepend references = @bucket_heroes/homestead.usd@</homestead>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -32, 0)
+            double3 xformOp:translate = (9.6, -0.05, 9.8)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
     }
 
@@ -2495,7 +2529,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -2513,7 +2547,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -2531,7 +2565,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/benhut.usd@</benhut>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -2549,7 +2583,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -2567,7 +2601,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -2585,7 +2619,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/benhut.usd@</benhut>
         )
         {
             double3 xformOp:translate = (-42, -0.05, 19)
@@ -2602,7 +2636,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             double3 xformOp:translate = (-22, -0.05, 18)
@@ -2619,7 +2653,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             double3 xformOp:translate = (-4, -0.05, 20)
@@ -2636,7 +2670,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/benhut.usd@</benhut>
         )
         {
             double3 xformOp:translate = (46, -0.05, 20)
@@ -2653,7 +2687,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "block"
                 }
             }
-            prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
@@ -3481,7 +3515,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/eisleydome.usd@</eisleydome>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             double3 xformOp:translate = (-58, -0.05, -64)
@@ -3498,7 +3532,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/eisleytower.usd@</eisleytower>
+            prepend references = @bucket_heroes/mostower.usd@</mostower>
         )
         {
             double3 xformOp:translate = (-34, -0.05, -52)
@@ -3515,7 +3549,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/eisleytower.usd@</eisleytower>
+            prepend references = @bucket_heroes/mostower.usd@</mostower>
         )
         {
             double3 xformOp:translate = (34, -0.05, -52)
@@ -3532,7 +3566,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/eisleyarch.usd@</eisleyarch>
+            prepend references = @bucket_heroes/mosarch.usd@</mosarch>
         )
         {
             double3 xformOp:translate = (0, -0.05, -34)
@@ -3549,7 +3583,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/eisleyarch.usd@</eisleyarch>
+            prepend references = @bucket_heroes/mosarch.usd@</mosarch>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)
@@ -3567,7 +3601,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
@@ -3585,7 +3619,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/espahouse.usd@</espahouse>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
@@ -3603,7 +3637,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @bucket_heroes/moshut.usd@</moshut>
         )
         {
             float3 xformOp:rotateYXZ = (0, 270, 0)
@@ -3621,7 +3655,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "civic_block"
                 }
             }
-            prepend references = @../../town/hero/v003/espahouse.usd@</espahouse>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 270, 0)
@@ -4240,6 +4274,23 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                 double3 xformOp:translate = (-66, -0, 28)
                 uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
             }
+        }
+
+        def Xform "imperial_lambda_shuttle_bucket" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "r2_bucket_fixed_vehicle"
+                    double canonLengthM = 20
+                    string role = "hero_vehicle"
+                    string source = "lambda.glb"
+                }
+            }
+            prepend references = @bucket_heroes/lambda.usd@</lambda>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, -135, 0)
+            double3 xformOp:translate = (134, -0.05, 102)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
     }
 
@@ -4966,7 +5017,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "outpost_dressing"
                 }
             }
-            prepend references = @../../models/bf_sandcrawler/bf_sandcrawler.usd@</bf_sandcrawler>
+            prepend references = @bucket_heroes/sandcrawler.usd@</sandcrawler>
         )
         {
             float3 xformOp:rotateYXZ = (0, 60, 0)
@@ -5188,7 +5239,7 @@ def Xform "HomesteadAnchorheadToscheDistrict" (
                     string role = "outpost_dressing"
                 }
             }
-            prepend references = @../../town/hero/v003/espahouse.usd@</espahouse>
+            prepend references = @bucket_heroes/moshouse.usd@</moshouse>
         )
         {
             float3 xformOp:rotateYXZ = (0, 180, 0)

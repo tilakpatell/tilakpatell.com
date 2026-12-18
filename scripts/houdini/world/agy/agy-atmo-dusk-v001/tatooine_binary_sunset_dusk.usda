@@ -1,0 +1,549 @@
+#usda 1.0
+(
+    "Tatooine AAA Binary Sunset Dusk Layer (agy-atmo-dusk-v001). Fixes v004 cold sunset fault."
+    customLayerData = {
+        double aod550 = 0.085
+        bool domeIncludesCorePreviewCap = 1
+        string houdiniVersion = "22.0.508"
+        string madeBy = "agy-atmo-dusk-v001/build_atmo_dusk_v001.py"
+        double meterEvComp = -2.25
+        double renderScale = 0.0001220703125
+        double sunToShadeOnLevel = 4.096178697806527
+        string units = "lights in lux with exposure -13, linear Rec.709 cd/m2 x 2^-13"
+        string version = "agy-atmo-dusk-v001"
+    }
+    defaultPrim = "World"
+    framesPerSecond = 24
+    metersPerUnit = 1
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Sky" (
+        variants = {
+            string setting = "sunset"
+        }
+        prepend variantSets = "setting"
+    )
+    {
+        variantSet "setting" = {
+            "sunset" {
+                def DomeLight "Dome" (
+                    customData = {
+                        dictionary tatooine = {
+                            double aod550 = 0.085
+                            bool beltOfVenusEnabled = 1
+                            string horizonColor = "warm_saharan_amber_gold"
+                            string zenithColor = "deep_cobalt_violet_twilight"
+                        }
+                    }
+                )
+                {
+                    float inputs:exposure = -13
+                    float inputs:intensity = 1
+                    bool inputs:normalize = 0
+                    asset inputs:texture:file = @./binary_sunset_dome_4k.exr@
+                    token inputs:texture:format = "latlong"
+                    custom bool karma:light:renderlightgeo = 1
+                }
+
+                def DistantLight "TatooI" (
+                    customData = {
+                        double azimuthDeg = 261.6
+                        double elevationDeg = 3.2
+                        double illuminanceNormalLux = 6763.967190395129
+                        double onLevelLux = 377.57482829223784
+                        string spectralClass = "G2V (yellow-white)"
+                        double tempK = 5860
+                    }
+                )
+                {
+                    float inputs:angle = 0.6
+                    color3f inputs:color = (1.2771363, 0.9521959, 0.6570537)
+                    float inputs:exposure = -13
+                    float inputs:intensity = 78533576
+                    bool inputs:normalize = 0
+                    custom bool karma:light:renderlightgeo = 1
+                    quatd xformOp:orient = (0.7569198275484241, -0.03687411992757754, -0.6524666075314739, 0)
+                    uniform token[] xformOpOrder = ["xformOp:orient"]
+                }
+
+                def DistantLight "TatooII" (
+                    customData = {
+                        double azimuthDeg = 265.2
+                        double elevationDeg = 9.8
+                        double illuminanceNormalLux = 3726.6718620346264
+                        double onLevelLux = 634.3149511930598
+                        string spectralClass = "K6V (orange-amber)"
+                        double tempK = 3850
+                    }
+                )
+                {
+                    float inputs:angle = 0.48
+                    color3f inputs:color = (1.4718854, 0.9095099, 0.50615835)
+                    float inputs:exposure = -13
+                    float inputs:intensity = 67607470
+                    bool inputs:normalize = 0
+                    custom bool karma:light:renderlightgeo = 1
+                    quatd xformOp:orient = (0.735682271006896, -0.11568139254808622, -0.6673750156728011, 0)
+                    uniform token[] xformOpOrder = ["xformOp:orient"]
+                }
+
+            }
+        }
+    }
+
+    def Xform "DuskPracticals" (
+        customData = {
+            dictionary duskKelvin = {
+                int doorways = 2400
+                int lanterns = 2200
+                int vaporatorBeacons = 2100
+            }
+            dictionary overrideTargets = {
+                string applyMaterial = "/World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive"
+                string[] doorwayMaterials = ["/World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive", "/World/DuskPracticals/Looks/Mat_Cantina_Lantern_Emissive"]
+                string vaporatorGlassMaterial = "/bf_moisturevaporator_01/Looks/Glass_1"
+            }
+        }
+        variants = {
+            string duskPracticals = "on"
+        }
+        prepend variantSets = "duskPracticals"
+    )
+    {
+        def Scope "Looks"
+        {
+            def Material "Mat_Doorway_WarmAmber_Emissive" (
+                customData = {
+                    string tat_note = "2400K recessed interior adobe doorway tungsten/oil-lantern bounce."
+                }
+            )
+            {
+                token outputs:mtlx:surface.connect = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive/mtlx_surface.outputs:out>
+                token outputs:surface.connect = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive/preview_surface.outputs:out>
+
+                def Shader "mtlx_surface"
+                {
+                    uniform token info:id = "ND_standard_surface_surfaceshader"
+                    float inputs:base = 1
+                    color3f inputs:base_color = (0.18, 0.09, 0.04)
+                    float inputs:emission = 2.4
+                    color3f inputs:emission_color = (1, 0.48, 0.16)
+                    float inputs:specular = 0.5
+                    float inputs:specular_roughness = 0.65
+                    token outputs:out
+                }
+
+                def Shader "preview_surface"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0.18, 0.09, 0.04)
+                    color3f inputs:emissiveColor = (2.4, 1.152, 0.384)
+                    float inputs:metallic = 0
+                    float inputs:roughness = 0.65
+                    token outputs:out
+                }
+            }
+
+            def Material "Mat_Vaporator_AmberBeacon_Emissive" (
+                customData = {
+                    string tat_note = "2100K GX-8 moisture vaporator crown diagnostic amber beacon."
+                }
+            )
+            {
+                token outputs:mtlx:surface.connect = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive/mtlx_surface.outputs:out>
+                token outputs:surface.connect = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive/preview_surface.outputs:out>
+
+                def Shader "mtlx_surface"
+                {
+                    uniform token info:id = "ND_standard_surface_surfaceshader"
+                    float inputs:base = 1
+                    color3f inputs:base_color = (0.25, 0.1, 0.03)
+                    float inputs:emission = 3.8
+                    color3f inputs:emission_color = (1, 0.36, 0.07)
+                    float inputs:specular = 0.5
+                    float inputs:specular_roughness = 0.18
+                    token outputs:out
+                }
+
+                def Shader "preview_surface"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0.25, 0.1, 0.03)
+                    color3f inputs:emissiveColor = (3.8, 1.368, 0.266)
+                    float inputs:metallic = 0
+                    float inputs:roughness = 0.18
+                    token outputs:out
+                }
+            }
+
+            def Material "Mat_Cantina_Lantern_Emissive" (
+                customData = {
+                    string tat_note = "2200K Mos Eisley archway practical lantern glow."
+                }
+            )
+            {
+                token outputs:mtlx:surface.connect = </World/DuskPracticals/Looks/Mat_Cantina_Lantern_Emissive/mtlx_surface.outputs:out>
+                token outputs:surface.connect = </World/DuskPracticals/Looks/Mat_Cantina_Lantern_Emissive/preview_surface.outputs:out>
+
+                def Shader "mtlx_surface"
+                {
+                    uniform token info:id = "ND_standard_surface_surfaceshader"
+                    float inputs:base = 1
+                    color3f inputs:base_color = (0.22, 0.12, 0.05)
+                    float inputs:emission = 2.8
+                    color3f inputs:emission_color = (1, 0.56, 0.22)
+                    float inputs:specular = 0.5
+                    float inputs:specular_roughness = 0.32
+                    token outputs:out
+                }
+
+                def Shader "preview_surface"
+                {
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor = (0.22, 0.12, 0.05)
+                    color3f inputs:emissiveColor = (2.8, 1.568, 0.616)
+                    float inputs:metallic = 0
+                    float inputs:roughness = 0.32
+                    token outputs:out
+                }
+            }
+        }
+
+        def Scope "DoorwayGlows"
+        {
+        }
+
+        def Scope "VaporatorBeacons"
+        {
+        }
+        variantSet "duskPracticals" = {
+            "off" {
+                over "DoorwayGlows"
+                {
+                    token visibility = "invisible"
+                }
+
+                over "VaporatorBeacons"
+                {
+                    token visibility = "invisible"
+                }
+
+            }
+            "on" {
+                over "DoorwayGlows"
+                {
+                    def RectLight "Lars_Courtyard_Archway"
+                    {
+                        color3f inputs:color = (1, 0.5, 0.18)
+                        float inputs:exposure = -13
+                        float inputs:height = 2.4
+                        float inputs:intensity = 420
+                        bool inputs:normalize = 0
+                        float inputs:width = 1.8
+                        float3 xformOp:rotateXYZ = (0, 145, 0)
+                        double3 xformOp:translate = (-17341.6, 125.6, 47334.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "Lars_Courtyard_Archway_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-0.864, -1.152, -0.02), (0.864, -1.152, -0.02), (0.864, 1.152, -0.02), (-0.864, 1.152, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, 145, 0)
+                        double3 xformOp:translate = (-17341.6, 125.6, 47334.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def RectLight "Lars_Garage_Threshold"
+                    {
+                        color3f inputs:color = (1, 0.48, 0.16)
+                        float inputs:exposure = -13
+                        float inputs:height = 2.2
+                        float inputs:intensity = 360
+                        bool inputs:normalize = 0
+                        float inputs:width = 2.2
+                        float3 xformOp:rotateXYZ = (0, 220, 0)
+                        double3 xformOp:translate = (-17329.8, 125.2, 47337.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "Lars_Garage_Threshold_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-1.056, -1.056, -0.02), (1.056, -1.056, -0.02), (1.056, 1.056, -0.02), (-1.056, 1.056, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, 220, 0)
+                        double3 xformOp:translate = (-17329.8, 125.2, 47337.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def RectLight "MosEisley_F481_Doorway_W"
+                    {
+                        color3f inputs:color = (1, 0.54, 0.2)
+                        float inputs:exposure = -13
+                        float inputs:height = 2.2
+                        float inputs:intensity = 480
+                        bool inputs:normalize = 0
+                        float inputs:width = 1.4
+                        float3 xformOp:rotateXYZ = (0, 95, 0)
+                        double3 xformOp:translate = (-1246.2, 63.4, -2242.5)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "MosEisley_F481_Doorway_W_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-0.672, -1.056, -0.02), (0.672, -1.056, -0.02), (0.672, 1.056, -0.02), (-0.672, 1.056, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, 95, 0)
+                        double3 xformOp:translate = (-1246.2, 63.4, -2242.5)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def RectLight "MosEisley_Cantina_Alcove"
+                    {
+                        color3f inputs:color = (1, 0.46, 0.14)
+                        float inputs:exposure = -13
+                        float inputs:height = 2.4
+                        float inputs:intensity = 520
+                        bool inputs:normalize = 0
+                        float inputs:width = 1.8
+                        float3 xformOp:rotateXYZ = (0, -75, 0)
+                        double3 xformOp:translate = (-1255.4, 63.6, -2256.8)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "MosEisley_Cantina_Alcove_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Cantina_Lantern_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-0.864, -1.152, -0.02), (0.864, -1.152, -0.02), (0.864, 1.152, -0.02), (-0.864, 1.152, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, -75, 0)
+                        double3 xformOp:translate = (-1255.4, 63.6, -2256.8)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def RectLight "Watto_Junkshop_Doorway"
+                    {
+                        color3f inputs:color = (1, 0.5, 0.17)
+                        float inputs:exposure = -13
+                        float inputs:height = 2.8
+                        float inputs:intensity = 440
+                        bool inputs:normalize = 0
+                        float inputs:width = 2.6
+                        float3 xformOp:rotateXYZ = (0, 145, 0)
+                        double3 xformOp:translate = (-880, 1.9, -900)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "Watto_Junkshop_Doorway_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-1.248, -1.344, -0.02), (1.248, -1.344, -0.02), (1.248, 1.344, -0.02), (-1.248, 1.344, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, 145, 0)
+                        double3 xformOp:translate = (-880, 1.9, -900)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def RectLight "Jabba_Gate_Archway"
+                    {
+                        color3f inputs:color = (1, 0.42, 0.12)
+                        float inputs:exposure = -13
+                        float inputs:height = 4.2
+                        float inputs:intensity = 540
+                        bool inputs:normalize = 0
+                        float inputs:width = 3.4
+                        float3 xformOp:rotateXYZ = (0, 180, 0)
+                        double3 xformOp:translate = (-34582.4, 77.2, -51519.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+
+                    def Mesh "Jabba_Gate_Archway_Panel"
+                    {
+                        int[] faceVertexCounts = [4]
+                        int[] faceVertexIndices = [0, 1, 2, 3]
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Doorway_WarmAmber_Emissive>
+                        normal3f[] normals = [(0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1)]
+                        point3f[] points = [(-1.632, -2.016, -0.02), (1.632, -2.016, -0.02), (1.632, 2.016, -0.02), (-1.632, 2.016, -0.02)]
+                        float3 xformOp:rotateXYZ = (0, 180, 0)
+                        double3 xformOp:translate = (-34582.4, 77.2, -51519.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                    }
+                }
+
+                over "VaporatorBeacons"
+                {
+                    def SphereLight "Lars_Vaporator_00_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-17369.6, 128.05, 47352.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Lars_Vaporator_00_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-17369.6, 128.05, 47352.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "Lars_Vaporator_01_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-17375.6, 128.31, 47330.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Lars_Vaporator_01_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-17375.6, 128.31, 47330.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "Lars_Vaporator_02_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-17359.6, 127.67, 47302.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Lars_Vaporator_02_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-17359.6, 127.67, 47302.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "Lars_Vaporator_03_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-17333.6, 127.67, 47300.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Lars_Vaporator_03_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-17333.6, 127.67, 47300.1)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "MosEisley_Vaporator_00_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (156.8, 4.52, 96.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "MosEisley_Vaporator_00_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (156.8, 4.52, 96.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "MosEisley_Skyline_Vaporator_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (160.2, 4.52, 93.8)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "MosEisley_Skyline_Vaporator_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (160.2, 4.52, 93.8)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "Watto_Vaporator_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-894.5, 4.67, -918)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Watto_Vaporator_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-894.5, 4.67, -918)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def SphereLight "Jabba_Gate_Vaporator_Beacon"
+                    {
+                        color3f inputs:color = (1, 0.36, 0.08)
+                        float inputs:exposure = -13
+                        float inputs:intensity = 260
+                        bool inputs:normalize = 0
+                        float inputs:radius = 0.08
+                        double3 xformOp:translate = (-34560.4, 78.5, -51489.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+
+                    def Sphere "Jabba_Gate_Vaporator_Beacon_Lens"
+                    {
+                        rel material:binding = </World/DuskPracticals/Looks/Mat_Vaporator_AmberBeacon_Emissive>
+                        double radius = 0.065
+                        double3 xformOp:translate = (-34560.4, 78.5, -51489.9)
+                        uniform token[] xformOpOrder = ["xformOp:translate"]
+                    }
+                }
+
+            }
+        }
+    }
+}
+

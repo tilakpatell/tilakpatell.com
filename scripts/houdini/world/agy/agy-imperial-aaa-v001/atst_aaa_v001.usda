@@ -1,0 +1,20 @@
+#usda 1.0
+(
+    defaultPrim = "imperial_atst"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "imperial_atst" (
+    "Imperial AT-ST 8.60m H, 27 joints, 12 UsdSkel clips; explicit C_ATST_Stand_Walk_FWD binding for patrol route motion."
+    prepend references = @../../models/imperial_atst/v001/imperial_atst.usd@
+)
+{
+    over "Skel" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        rel skel:animationSource = </imperial_atst/Anims/C_ATST_Stand_Walk_FWD>
+    }
+}
+

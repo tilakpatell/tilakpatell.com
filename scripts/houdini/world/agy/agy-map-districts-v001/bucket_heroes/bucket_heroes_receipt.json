@@ -1,0 +1,255 @@
+{
+  "schema": "tatooine.bucket-heroes-receipt.v1",
+  "swapsPerLayer": {
+    "mos_espa_district.usda": 6,
+    "jabba_carkoon_district.usda": 4,
+    "homestead_anchorhead_tosche.usda": 22,
+    "outlands_camps.usda": 1
+  },
+  "addedHeroPlacements": [
+    "LarsMoistureFarm/lars_sunken_courtyard_bucket (courtyard.usd @ 0,-4.48,0)",
+    "LarsMoistureFarm/lars_entry_igloo_bucket (homestead.usd @ 9.6,-0.05,9.8)",
+    "BestineDistrict/imperial_lambda_shuttle_bucket (lambda.usd @ 134,-0.05,102)",
+    "EspaMarketAndWatto/bucket_market_arch_gate (mosarch.usd @ 0,-0.05,44)",
+    "EspaMarketAndWatto/bucket_espa_watchtower (mostower.usd @ -42,-0.1,-36)"
+  ],
+  "keptOverBucket": [
+    "ben_kenobi_home.usd (1977 Amghar twin-vault) kept over generic single-dome benhut.glb",
+    "moshouse/moshut/ghorfa_row kept over open-back blue-sky-baked espahouse.ultra.glb"
+  ],
+  "summary": {
+    "bucketModelsConverted": 13,
+    "totalMissingTex": 0,
+    "totalDistrictPrims": 26826,
+    "totalDistrictRefs": 984,
+    "totalBadRefs": 0,
+    "gal43Bytes": 2154916,
+    "gal43Sha256": "062001134e8b68395e0a6a267b478b8dc2f14b6c4e40cdb72a9d522004158f1a"
+  },
+  "layers": {
+    "mos_espa_district.usda": {
+      "bytes": 193413,
+      "sha256": "67a34b8b697c0666448b96024faa67dbc328dd7c417b5533d99e7b9fde98d9c6",
+      "prims": 8131,
+      "refs": 248,
+      "badRefs": 0,
+      "badSample": []
+    },
+    "jabba_carkoon_district.usda": {
+      "bytes": 147010,
+      "sha256": "2769073f7e10be5a2b3ad6a02b1b81d4044b7840c525da29159e3498de687082",
+      "prims": 3467,
+      "refs": 170,
+      "badRefs": 0,
+      "badSample": []
+    },
+    "homestead_anchorhead_tosche.usda": {
+      "bytes": 216830,
+      "sha256": "d3983bcb1316648731325dcf2dd826886530b27f37cbf3dbbaf870ad695fa284",
+      "prims": 9549,
+      "refs": 285,
+      "badRefs": 0,
+      "badSample": []
+    },
+    "outlands_camps.usda": {
+      "bytes": 226911,
+      "sha256": "6e9e8d6066c1c45770bf2d868cddac715192e27538114bd001671a5c47dd86b8",
+      "prims": 5653,
+      "refs": 281,
+      "badRefs": 0,
+      "badSample": []
+    },
+    "regional_roads_and_tracks.usda": {
+      "bytes": 42950,
+      "sha256": "00e571e049e4524e1d909e653f06323b1f118ec259f6033080cfaee8c4583132",
+      "prims": 26,
+      "refs": 0,
+      "badRefs": 0,
+      "badSample": []
+    }
+  },
+  "bucketModels": {
+    "homestead": {
+      "bytes": 6696780,
+      "sha256": "51b6763f035e06d34615f655e623999954d4caf0d137c76d1c79206221e74219",
+      "faces": 119999,
+      "sizeM": [
+        6.46,
+        3.55,
+        7.25
+      ],
+      "minY": 0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/homestead"
+    },
+    "courtyard": {
+      "bytes": 7973525,
+      "sha256": "e6324ed2c2edaa1810f87aa0387a49c51f73a9fc311e1034d7222b1bfdd9c4b1",
+      "faces": 139999,
+      "sizeM": [
+        16.49,
+        4.48,
+        16.5
+      ],
+      "minY": -0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/courtyard"
+    },
+    "benhut": {
+      "bytes": 888105,
+      "sha256": "6878d8d9c859103dbb39be9faba7d8e7f5cdd58ec3605a3330ab86d6177ef206",
+      "faces": 16000,
+      "sizeM": [
+        9.0,
+        4.28,
+        7.88
+      ],
+      "minY": -0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/benhut"
+    },
+    "mosarch": {
+      "bytes": 157114,
+      "sha256": "2caa3b15a10e244bc480768910fcd88e7de1bc24b73700598673d1d695e45535",
+      "faces": 3012,
+      "sizeM": [
+        8.52,
+        7.8,
+        3.52
+      ],
+      "minY": -0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/mosarch"
+    },
+    "moshouse": {
+      "bytes": 251508,
+      "sha256": "b454a6be23145722cb08637ac1c44eb624df50494f85a21c2c53d2bd7bb47f08",
+      "faces": 4506,
+      "sizeM": [
+        9.16,
+        5.8,
+        7.35
+      ],
+      "minY": -0.0,
+      "texOk": 5,
+      "texMiss": [],
+      "dp": "/moshouse"
+    },
+    "moshut": {
+      "bytes": 423965,
+      "sha256": "231215945ddd8a3cce1f7dc44ee45ed50bf92459fa0249935a5fb6bbed197937",
+      "faces": 7604,
+      "sizeM": [
+        5.08,
+        5.0,
+        5.57
+      ],
+      "minY": 0.0,
+      "texOk": 5,
+      "texMiss": [],
+      "dp": "/moshut"
+    },
+    "mostower": {
+      "bytes": 351020,
+      "sha256": "ace0d2fd152606bdf4350049b0cbe1f85d6514da9f5fcb36f1b8de5132e4b163",
+      "faces": 5118,
+      "sizeM": [
+        8.71,
+        15.0,
+        8.07
+      ],
+      "minY": 0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/mostower"
+    },
+    "espahouse": {
+      "bytes": 6777226,
+      "sha256": "79ae45e37bdb5fb6bdecd933d9c52d39a7bd098de1441960eddd1da745505817",
+      "faces": 109996,
+      "sizeM": [
+        11.47,
+        6.8,
+        8.39
+      ],
+      "minY": -0.0,
+      "texOk": 1,
+      "texMiss": [],
+      "dp": "/espahouse"
+    },
+    "sandcrawler": {
+      "bytes": 7105394,
+      "sha256": "537c3384382b8a85c2cda29433e856a6baed317daf47d0ebb7723f3f20d8341d",
+      "faces": 153132,
+      "sizeM": [
+        14.07,
+        20.06,
+        41.34
+      ],
+      "minY": 0.0,
+      "texOk": 42,
+      "texMiss": [],
+      "dp": "/sandcrawler"
+    },
+    "sailbarge": {
+      "bytes": 2501108,
+      "sha256": "6a826f044e5003b7c1ac28a5d97ea14c5b8eaef2b9b2657c8cc21d73afd13abb",
+      "faces": 39991,
+      "sizeM": [
+        9.75,
+        11.38,
+        30.0
+      ],
+      "minY": 0.0,
+      "texOk": 1,
+      "texMiss": [],
+      "dp": "/sailbarge"
+    },
+    "skiff": {
+      "bytes": 934667,
+      "sha256": "a23d13d10af22f2c24a55297466d4081e2c2f378371950036bb155da1c5760d1",
+      "faces": 14413,
+      "sizeM": [
+        3.3,
+        2.64,
+        9.5
+      ],
+      "minY": 0.0,
+      "texOk": 3,
+      "texMiss": [],
+      "dp": "/skiff"
+    },
+    "podracer": {
+      "bytes": 969330,
+      "sha256": "8af0058c7541ecd3a6112e1d18c3722fe80c3c442df21e7cc5c827774fdc9004",
+      "faces": 15987,
+      "sizeM": [
+        5.24,
+        2.17,
+        13.5
+      ],
+      "minY": -0.0,
+      "texOk": 27,
+      "texMiss": [],
+      "dp": "/podracer"
+    },
+    "lambda": {
+      "bytes": 878538,
+      "sha256": "3bd164f6a8335789401c8a2e8c9d56085234f3e1f39677baa486f5e871b112cf",
+      "faces": 14000,
+      "sizeM": [
+        14.2,
+        22.76,
+        20.0
+      ],
+      "minY": -0.0,
+      "texOk": 4,
+      "texMiss": [],
+      "dp": "/lambda"
+    }
+  }
+}

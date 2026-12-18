@@ -1,0 +1,201 @@
+{
+  "schema": "agy-fx-tracks-v001/receipt",
+  "total_errors": 0,
+  "total_materialx_errors": 0,
+  "layers": [
+    {
+      "file": "tatooine_tracks_and_drifts_v001.usda",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "meshes": 169,
+      "curves": 5,
+      "vertices": 14131,
+      "quads": 11356,
+      "materials": 3,
+      "shaders": 32,
+      "texture_refs": 11,
+      "grounding": {
+        "street_tracks": {
+          "count": 13,
+          "min_delta_m": 0.018,
+          "max_delta_m": 0.0191
+        },
+        "bay94_scorch": {
+          "count": 1,
+          "min_delta_m": -0.063,
+          "max_delta_m": 0.0697
+        },
+        "sand_drifts": {
+          "count": 154,
+          "min_delta_m": -0.045,
+          "max_delta_m": 0.58
+        }
+      },
+      "materialx_errors": 0,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "tatooine_wind_dust_fx_v001.usda",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "meshes": 13,
+      "curves": 0,
+      "vertices": 1810,
+      "quads": 1396,
+      "materials": 2,
+      "shaders": 14,
+      "texture_refs": 1,
+      "grounding": {
+        "dust_ribbons": {
+          "count": 13,
+          "min_delta_m": -5.6811,
+          "max_delta_m": 7.6921
+        }
+      },
+      "materialx_errors": 0,
+      "errors": [],
+      "warnings": []
+    }
+  ],
+  "usd_files": [
+    {
+      "name": "tatooine_tracks_and_drifts_v001.usda",
+      "bytes": 1863609,
+      "sha256": "d77f3e542c0435d6a22276a70ff828066e2f4f68c70ac9656f9887ecd0b556b4"
+    },
+    {
+      "name": "tatooine_wind_dust_fx_v001.usda",
+      "bytes": 220388,
+      "sha256": "00898bab76827c43ed90a98fb8e77f831fc381949d8e47e06a20ee6a18af72cb"
+    }
+  ],
+  "textures": [
+    {
+      "name": "bay94_scorch_albedo_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGBA",
+      "bytes": 10506014,
+      "sha256": "21951c84beac7ecc21559889b1e40003ed5f9d49e3b35915f83dc5a080a9c963"
+    },
+    {
+      "name": "bay94_scorch_height_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "I;16",
+      "bytes": 16122111,
+      "sha256": "3816a85298e76479b7fa09bda2f9c2062e2edaf4a8fbdaefe93e093405907a33"
+    },
+    {
+      "name": "bay94_scorch_normal_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "bytes": 16061341,
+      "sha256": "6dfb381d0bf781ff30bec0cb2f79b76d22c8939f823f77c331f0d5f3b3a7e45c"
+    },
+    {
+      "name": "bay94_scorch_roughness_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "L",
+      "bytes": 1645085,
+      "sha256": "69d1a69e009a54a3a0e2e541e269621c59be00b3a7dc3e6821d7e0cc0afc9c0c"
+    },
+    {
+      "name": "mos_eisley_tracks_albedo_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGBA",
+      "bytes": 5773772,
+      "sha256": "5570ab3258bda8888b17fa5924390f5bcdbabc95cb287973f5cba027e6ab1985"
+    },
+    {
+      "name": "mos_eisley_tracks_height_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "I;16",
+      "bytes": 22244830,
+      "sha256": "d909d8a60d5d82458d69176941fd28f2048a4730343535c498a99de73e3af051"
+    },
+    {
+      "name": "mos_eisley_tracks_normal_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "bytes": 15494407,
+      "sha256": "f96a032b304595ae260b21d9327002bd7fd57b7a0a10c111d54e0b64ceb4ecd4"
+    },
+    {
+      "name": "mos_eisley_tracks_roughness_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "L",
+      "bytes": 1574567,
+      "sha256": "09fda6fb7b8e3ceb4e06d3655426f60547637993508d14e45a0968784741c903"
+    },
+    {
+      "name": "saltating_dust_sheet_2k.png",
+      "size": [
+        2048,
+        1024
+      ],
+      "mode": "RGBA",
+      "bytes": 761278,
+      "sha256": "93e72d4bb2f1c68a6c669fa0d5db5bba4d9bc13d3c1de36b130d82476c7218de"
+    },
+    {
+      "name": "wind_drift_height_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "I;16",
+      "bytes": 25226425,
+      "sha256": "0e7bef0d43a336eaa891cd600fa598cbc18ee40f4ba47f726149ebdaa1ba221c"
+    },
+    {
+      "name": "wind_drift_normal_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "RGB",
+      "bytes": 33635136,
+      "sha256": "d05b7952c1a0ae1840a57014f11fbc67739cd2e652fbc3031088aaefdf8e7d2a"
+    },
+    {
+      "name": "wind_drift_roughness_4k.png",
+      "size": [
+        4096,
+        4096
+      ],
+      "mode": "L",
+      "bytes": 2677475,
+      "sha256": "e97c8b951e17aeec823a254813f6240d4a792261b31fe6b388cdfc2c348dd011"
+    }
+  ],
+  "bay94_core_check": {
+    "core_alpha_min": 229,
+    "core_rgb_mean": 22.17,
+    "corner_alpha": 0
+  },
+  "verifier_rss_mib": 245.87
+}

@@ -1,0 +1,320 @@
+{
+  "layers": [
+    {
+      "file": "isd_devastator_aaa_v001.usda",
+      "bytes": 63699,
+      "sha256": "4e49011c44b391a9da654c0f2c628d4ab3b0f80a3ebafafd4da5769dd86d6d83",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/imperial_stardestroyer",
+      "bounds_size_m": [
+        901.8058,
+        445.388,
+        1600.0
+      ],
+      "meshes": 173,
+      "materials": 52,
+      "curves": 0,
+      "skeletons": 0,
+      "joints": 0,
+      "anim_clips_count": 0,
+      "atst_anim_binding": null,
+      "asset_refs_checked": 276,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_separate3_color3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {
+        "len_m": {
+          "target": 1600.0,
+          "actual": 1600.0,
+          "delta_pct": -0.0
+        }
+      }
+    },
+    {
+      "file": "tie_ln_aaa_v001.usda",
+      "bytes": 16682,
+      "sha256": "e89ac4950612df7247f32a37c67c03adf95d9b9c99175e6ab5c3b9a2d4813501",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/imperial_tie_ln",
+      "bounds_size_m": [
+        6.6652,
+        8.8,
+        7.2286
+      ],
+      "meshes": 4,
+      "materials": 6,
+      "curves": 0,
+      "skeletons": 0,
+      "joints": 0,
+      "anim_clips_count": 0,
+      "atst_anim_binding": null,
+      "asset_refs_checked": 18,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_separate3_color3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {
+        "len_m": {
+          "target": 7.24,
+          "actual": 7.2286,
+          "delta_pct": -0.157
+        },
+        "height_m": {
+          "target": 8.8,
+          "actual": 8.8,
+          "delta_pct": -0.0
+        },
+        "width_m": {
+          "target": 6.7,
+          "actual": 6.6652,
+          "delta_pct": -0.519
+        }
+      }
+    },
+    {
+      "file": "lambda_t4a_aaa_v001.usda",
+      "bytes": 4854,
+      "sha256": "662c4571d00f41158f6759065302cc5ec4af05e54f823f674df04c7b0369a393",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/imperial_lambda",
+      "bounds_size_m": [
+        11.633,
+        22.3384,
+        19.9848
+      ],
+      "meshes": 6,
+      "materials": 6,
+      "curves": 0,
+      "skeletons": 0,
+      "joints": 0,
+      "anim_clips_count": 0,
+      "atst_anim_binding": null,
+      "asset_refs_checked": 30,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_separate3_color3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {
+        "len_m": {
+          "target": 20.0,
+          "actual": 19.9848,
+          "delta_pct": -0.076
+        }
+      }
+    },
+    {
+      "file": "atst_aaa_v001.usda",
+      "bytes": 487,
+      "sha256": "450485e1fd56526322da482b23dedd3e346b5d779848b6ffa169efdc2b813e54",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/imperial_atst",
+      "bounds_size_m": [
+        4.2768,
+        8.6,
+        5.887
+      ],
+      "meshes": 2,
+      "materials": 2,
+      "curves": 0,
+      "skeletons": 1,
+      "joints": 27,
+      "anim_clips_count": 12,
+      "atst_anim_binding": [
+        "/imperial_atst/Anims/C_ATST_Stand_Walk_FWD"
+      ],
+      "asset_refs_checked": 12,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_separate3_color3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {
+        "height_m": {
+          "target": 8.6,
+          "actual": 8.6,
+          "delta_pct": 0.0
+        }
+      }
+    },
+    {
+      "file": "atst_footprints_mos_eisley.usda",
+      "bytes": 19626,
+      "sha256": "7058acfc3019a504b1721013d457bd6126a88d15d5af63e05a377fbb02fe6111",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/ATST_FootprintTrail_WestFlats",
+      "bounds_size_m": [
+        42.6372,
+        0.0268,
+        24.4404
+      ],
+      "meshes": 18,
+      "materials": 1,
+      "curves": 0,
+      "skeletons": 0,
+      "joints": 0,
+      "anim_clips_count": 0,
+      "atst_anim_binding": null,
+      "asset_refs_checked": 6,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_combine3_color3",
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_float",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {}
+    },
+    {
+      "file": "imperial_fleet_aaa_v001.usda",
+      "bytes": 12217,
+      "sha256": "cecd9d84d084191d3fd9bbe2a02e1b779bfb5b50aa28273958fe31b8fa41bd10",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "defaultPrim": "/ImperialFleet_Tatooine_AAA",
+      "bounds_size_m": [
+        36582.1889,
+        3661.122,
+        31911.0962
+      ],
+      "meshes": 239,
+      "materials": 119,
+      "curves": 8,
+      "skeletons": 3,
+      "joints": 27,
+      "anim_clips_count": 36,
+      "atst_anim_binding": null,
+      "asset_refs_checked": 510,
+      "missing_assets": [],
+      "shader_ids": [
+        "ND_combine3_color3",
+        "ND_geompropvalue_vector2",
+        "ND_image_color3",
+        "ND_image_float",
+        "ND_image_vector3",
+        "ND_normalmap",
+        "ND_separate3_color3",
+        "ND_standard_surface_surfaceshader",
+        "UsdPreviewSurface",
+        "UsdPrimvarReader_float2",
+        "UsdUVTexture"
+      ],
+      "materialx_errors": [],
+      "canon_check": {}
+    }
+  ],
+  "textures": {
+    "atst_footprint_claw_1k_albedo.png": {
+      "bytes": 662811,
+      "sha256": "d7358dc615945dd875a5f663b6263cae8e58c2eb2e7181da2eeb9f2ec169ba80"
+    },
+    "atst_footprint_claw_1k_alpha.png": {
+      "bytes": 72042,
+      "sha256": "264fd1b2315ed0fc2da368cc733218193d4a45487548c35f3f4ea8195d3cd230"
+    },
+    "atst_footprint_claw_1k_normal.png": {
+      "bytes": 799262,
+      "sha256": "7b578269d8bb9df21780d293346d81aa4c1ac39134ece958be4829b2a64fac6b"
+    },
+    "isd_engine_ion_glow_1k.png": {
+      "bytes": 291382,
+      "sha256": "ef4cf7fc1716c9f55cbec1bac44a2eab952411287d351e1a8c2e89adf877bde7"
+    },
+    "isd_hull_aztec_4k_albedo.png": {
+      "bytes": 9424581,
+      "sha256": "ac866e685781d810e09b095ece2f41197e77d25417a93a05091e21d80a31b5f5"
+    },
+    "isd_hull_aztec_4k_normal.png": {
+      "bytes": 5520089,
+      "sha256": "3e588aa54b2d3830990e8009c0d40c9528fb63e473a99590acbb9c37e5f5df2f"
+    },
+    "isd_hull_aztec_4k_orm.png": {
+      "bytes": 3800269,
+      "sha256": "54bc690724fbc0a62594d93bed9d7cf55614eee4401e726bbc3b622b63067dc5"
+    },
+    "isd_windows_emissive_2k.png": {
+      "bytes": 953418,
+      "sha256": "ea8f71af1b24a9a9f8f28e079ff34d91eeec2962ba7fd61965e73a210eb0f36c"
+    },
+    "lambda_wings_ilm_2k_orm.png": {
+      "bytes": 3565476,
+      "sha256": "ad696eecc614a1a1731fbc3a2b58f59736af106931a6295787b307e6c31d1acb"
+    },
+    "tie_body_ilm_2k_albedo.png": {
+      "bytes": 8202135,
+      "sha256": "c63e08591b3f60739149df7565a6e07e69ce8f662bf92a1d82b9b2eca03f1d47"
+    },
+    "tie_body_ilm_2k_orm.png": {
+      "bytes": 4931115,
+      "sha256": "32636640bf8374214111fb072eedf026a6fb3408ff472f2092689126a9225d43"
+    },
+    "tie_solar_micro_2k_albedo.png": {
+      "bytes": 4178597,
+      "sha256": "c28724a52847b701c73fa3e2c4904f19bebb2adf304463cf4ef76a6d42333c7f"
+    },
+    "tie_solar_micro_2k_normal.png": {
+      "bytes": 3665141,
+      "sha256": "6cf182a2713f050c6dda155a8299f78f32ac68f2c8d5cec770b51e78a0f87a33"
+    },
+    "tie_solar_micro_2k_orm.png": {
+      "bytes": 3001308,
+      "sha256": "c03384e391a7bd95df1283b42467ef2f529f6f44e38409a7999e0ac870de916f"
+    },
+    "tie_wings_ilm_2k_albedo.png": {
+      "bytes": 8478372,
+      "sha256": "ecf19f3ff133d70338146c40104aa125a55db9b2f61c16dbea51138a08c38d47"
+    },
+    "tie_wings_ilm_2k_orm.png": {
+      "bytes": 4660812,
+      "sha256": "6fc17c528c4f0453b0a7bf43f790b39968f7432c4e27da4f7326de3b475271ed"
+    }
+  },
+  "verify_peak_ram_gib": 0.092
+}
