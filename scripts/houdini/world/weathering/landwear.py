@@ -117,16 +117,38 @@ def primvar_layer(land_usd, masks_by_tile, path):
         if v is None:
             continue
         v = np.asarray(v, np.float32)
-        for tile, (masks, rock) in masks_by_tile.items():
+        hit = None
+        for tile, (masks, rock, win) in masks_by_tile.items():
             if v.size == rock.size and np.allclose(v, rock.ravel(), atol=1e-3):
-                for anc in prim.GetPath().GetPrefixes():
-                    if not lay.GetPrimAtPath(anc):
-                        K._prim(lay, anc, spec="over")
-                sp = lay.GetPrimAtPath(prim.GetPath())
-                for k, a in masks.items():
-                    K._attr(sp, f"primvars:weather_{k}", Sdf.ValueTypeNames.FloatArray, Vt.FloatArray.FromNumpy(a.ravel()), interp="vertex")
-                done.append((str(prim.GetPath()), tile))
+                hit = (tile, {k: a.ravel() for k, a in masks.items()}, "points")
                 break
+        if hit is None:
+            # the mesh's points are not the raster's: sample each mask at the points' place
+            # (world x east, z north; rows north first), when nearly all of them lie on a tile
+            from pxr import UsdGeom
+            P = np.asarray(UsdGeom.Mesh(prim).GetPointsAttr().Get(), float)
+            xf = np.array(UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(0), float)
+            P = P @ xf[:3, :3] + xf[3, :3]
+            x, z = P[:, 0], -P[:, 2]
+            for tile, (masks, rock, win) in masks_by_tile.items():
+                x0, z0, size = win["x0"], win["z0"], win["size"]
+                inside = (x >= x0) & (x <= x0 + size) & (z >= z0) & (z <= z0 + size)
+                if inside.mean() < 0.98:
+                    continue
+                cell = size / (rock.shape[0] - 1)
+                r, c = (z0 + size - z) / cell, (x - x0) / cell
+                hit = (tile, {k: K.bilinear(a, r, c) for k, a in masks.items()}, f"sampled ({inside.mean():.3f} inside)")
+                break
+        if hit is None:
+            continue
+        tile, vals, how = hit
+        for anc in prim.GetPath().GetPrefixes():
+            if not lay.GetPrimAtPath(anc):
+                K._prim(lay, anc, spec="over")
+        sp = lay.GetPrimAtPath(prim.GetPath())
+        for k, a in vals.items():
+            K._attr(sp, f"primvars:weather_{k}", Sdf.ValueTypeNames.FloatArray, Vt.FloatArray.FromNumpy(np.asarray(a, np.float32)), interp="vertex")
+        done.append((str(prim.GetPath()), tile, how))
     lay.Save()
     return done
 
@@ -166,7 +188,7 @@ def main(argv=None):
         allmeta["tiles"][folder] = dict(folder=os.path.relpath(sub, out).replace("\\", "/"), window=meta["window"], samples=meta["samples"],
                                         rows="row 0 north, column 0 west, corner-aligned (the land's own)", stats=stats)
         rock = np.load(os.path.join(a.master, folder, "rock.npy")).astype(np.float32)
-        by_tile[folder] = (masks, rock)
+        by_tile[folder] = (masks, rock, meta["window"])
         log(f"{folder}: {stats}")
     if a.primvars:
         usd = os.path.join(a.master, a.usd or os.path.join(a.land[0], "land.usd"))
