@@ -2099,6 +2099,28 @@ def kinked(lev, rc):
     return k * Ur + (1.0 - k) * lev["U"]
 
 
+def ground_front(fam, h_rock, h_soft, F):
+    """The bedded rock's edge moved by the ground near it (areas.front heightK, heightScaleM; off when heightK is 0):
+    where the rock's blurred weight is neither near 0 nor near 1, rock that stands over the soft ground beside it
+    (h_rock - h_soft, over heightScaleM, clipped to +-1) is pushed into the rock family and rock under it out of it,
+    so sand floods the floors between the rock's spurs and the spurs run out into the sand, and the edge follows the
+    ground, not the named areas' ellipses (arcs tens of kilometres long: the Jundland Wastes against the erg). A
+    function of position, as every field it reads."""
+    K = float(F.get("heightK", 0.0))
+    if K <= 0 or float(fam["rw"].max()) <= 1e-3:
+        return fam
+    rw = fam["rw"]
+    near = ss(0.0, 0.3, rw) * (1 - ss(0.7, 1.0, rw))
+    lift = np.clip((h_rock - h_soft) / float(F["heightScaleM"]), -1.0, 1.0)
+    b = F["band"]
+    rn = ss(0.5 - b, 0.5 + b, fam["rq"] + K * near * lift)
+    gn = fam["gn"]
+    t = rn + gn
+    k = np.where(t > 1, 1 / np.maximum(t, 1e-9), 1.0)
+    rn, gn = rn * k, gn * k
+    return dict(fam, rn=rn, gn=gn, soft=1 - rn - gn)
+
+
 def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     """The ground at the window's own cell from a level's fields: the detail the level could not hold, the walls
     redrawn from its runs, gullies, the chott's shore and crust, dunes, wadis from its lines, then talus and the
@@ -2130,11 +2152,15 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
     if float(fam["rw"].max()) > 1e-3:
         h_rock = carved(kinked(lev, rc), offc, bite, top, tilt, col, dirs, ax3, stretch_of(d, rock_params(w, A_), rc, seed + 40, R, (H, W)),
                         cell, gully_spacings(cell, rc, A_["mesas"]["numbers"]), rc, seed + 60, R)
-        hard = hard + rn * col.hard(h_rock + tilt)
     if float(fam["gw"].max()) > 1e-3:
         h_rng = carved(lev["Ug"], offgc, bite * PG["biteShare"], lev["E"], tiltg, colg, dirs, ax3,
                        stretch_of(d, range_params((H, W), A_), rc, seed + 45, R, (H, W)), cell, gully_spacings(cell, rc, PG), rc,
                        seed + 65, R, all_beds=True)
+    fam = ground_front(fam, h_rock, h_soft, A_["front"])
+    rn, gn, soft = fam["rn"], fam["gn"], fam["soft"]
+    if float(fam["rw"].max()) > 1e-3:
+        hard = hard + rn * col.hard(h_rock + tilt)
+    if float(fam["gw"].max()) > 1e-3:
         hard = hard + gn * colg.hard(h_rng + tiltg)
     h = rn * h_rock + gn * h_rng + soft * h_soft
     # wadis

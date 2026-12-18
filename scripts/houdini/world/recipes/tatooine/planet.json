@@ -2165,7 +2165,10 @@
       "amp": 0.2,
       "wavelengthM": 7000,
       "octaves": 5,
-      "band": 0.04
+      "band": 0.04,
+      "heightWhy": "near the rock's edge (blurred weight 0.3 to 0.7, fading to 0 and 1) the rock that stands over the soft ground beside it by heightScaleM goes rock and the rock under it goes soft, by heightK of the weight: sand floods the floors between the spurs and the edge follows the ground, not the named ellipses' arcs (audit-1, 18 Dec). 0: off, until judged",
+      "heightK": 0.0,
+      "heightScaleM": 25
     },
     "reference": {
       "why": "what the 4 m windows are held to: the land lane's heartland at 4 m, measured on a 4 km box per landform it has (chart metres, south-west corner); it has no range, so the ranges are held to the analog's numbers alone",
