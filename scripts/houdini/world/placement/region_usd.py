@@ -40,6 +40,60 @@ def vaporator_proto(st, path, model=None):
     m.prim(st, path, U.material(st, 'vaporator_standin', (0.50, 0.47, 0.42), 0.6))
 
 
+COURTYARD_BEHIND_M = 18.0
+COURTYARD_RIM_R = 11.0
+DOME_FROM_CENTRE_M = 16.0
+COURTYARD_LIFT_M = 0.98     # the model's wall top is 1.03 m under its origin: this puts it 5 cm under the rim ground
+
+
+def hero_file(name):
+    f = os.path.join(ROOT, 'town/hero/v001', name + '.usd')
+    return f if os.path.exists(f) else None
+
+
+def write_courtyard(st, base, h):
+    """The Lars pit courtyard (town/hero courtyard, 22 m across, floor 7 m under its origin) sunk behind the entrance dome
+    (models/homestead), the origin at the rim's ground; records the cut the land must make in sites/homestead_pit.json."""
+    from ground import Ground
+    G = Ground(['land/region'], standin=False)
+    b = np.radians(h['facing'])
+    fwd = np.array([np.sin(b), np.cos(b)])
+    out = {}
+    court = hero_file('courtyard')
+    if court:
+        a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+        best = None
+        for r in np.arange(COURTYARD_BEHIND_M, 61.0, 3.0):          # the flattest rim within reach of the dome
+            for t in np.radians(np.arange(0, 360, 10)):
+                x, z = h['x'] + r * np.sin(t), h['z'] + r * np.cos(t)
+                sp = float(np.ptp(G.h(x + COURTYARD_RIM_R * np.sin(a), z + COURTYARD_RIM_R * np.cos(a))))
+                score = sp + 0.02 * r
+                if best is None or score < best[0]:
+                    best = (score, x, z)
+        _, cx, cz = best
+        ring = G.h(cx + COURTYARD_RIM_R * np.sin(a), cz + COURTYARD_RIM_R * np.cos(a))
+        y = float(np.median(ring))
+        c = UsdGeom.Xform.Define(st, f'{base}/courtyard')
+        U.proto_ref(st, f'{base}/courtyard/model', court)
+        c.AddTranslateOp().Set(Gf.Vec3d(cx, y + COURTYARD_LIFT_M, -cz))
+        c.AddRotateYOp().Set(180.0 - float(h['facing']))
+        out['courtyard'] = dict(x=float(cx), z=float(cz), rimGround=y, ringSpreadM=float(np.ptp(ring)), radiusM=COURTYARD_RIM_R,
+                                floorM=y + COURTYARD_LIFT_M - 7.0, lipM=y, why='cut this disc out of the land: the model has no ground over it')
+        dome = model_file('homestead')
+        if dome:
+            t = np.arctan2(h['x'] - cx, h['z'] - cz)
+            dx, dz = cx + DOME_FROM_CENTRE_M * np.sin(t), cz + DOME_FROM_CENTRE_M * np.cos(t)
+            g = G.h(dx + np.array([-3.2, 0, 3.2, 0]) * np.cos(t), dz - np.array([-3.2, 0, 3.2, 0]) * np.sin(t))
+            yd = float(np.max(g)) - 0.05
+            d = UsdGeom.Xform.Define(st, f'{base}/dome')
+            U.proto_ref(st, f'{base}/dome/model', dome)
+            d.AddTranslateOp().Set(Gf.Vec3d(float(dx), yd, -float(dz)))
+            d.AddRotateYOp().Set(180.0 - float(np.degrees(t)))
+            out['dome'] = dict(x=float(dx), z=float(dz), y=yd, note='on the pit rim, facing out from the courtyard toward the site centre')
+        json.dump(out, open(os.path.join(ROOT, 'placement/sites/homestead_pit.json'), 'w'), indent=1)
+    return out
+
+
 def write_homestead(sites, out):
     tmp = out + '.tmp.usd'
     st = U.stage(tmp)
@@ -60,14 +114,17 @@ def write_homestead(sites, out):
     swapped = float(bool(model_file('vaporator')))
     U.instancer(st, f'{base}/vaporators', [p0, p1], np.arange(len(v)) % 2, P, U.quat_yaw(np.radians([q['yawDeg'] for q in v])),
                 np.ones(len(v)), dict(heightM=[q['heightM'] for q in v], standin=np.full(len(v), 1.0 - swapped)))
+    pit = write_courtyard(st, base, h)
     U.publish(st, tmp, out)
-    return len(v)
+    return len(v), pit
 
 
 BOULDER_MIN_D = 2.0
 BOULDER_SHARE = 0.5
 TALUS_MIN_SLOPE = 12.0
 TALUS_CELL_M = 30.0
+HONEY_SLOPE = (4.0, 18.0)
+HONEY_CELL_M = 500.0
 SCATTER_SIZES = {'boulder1': 3.32, 'boulder2': 6.0, 'talus1': 7.0, 'talus2': 4.0}     # longest side, from each meta.json
 
 
@@ -117,6 +174,24 @@ def write_scatter(st, base, B, R):
             P = np.stack([R['x'][ix], R['base'][ix] - 0.3, -R['z'][ix]], -1)
             U.instancer(st, f'{base}/talus', paths, k, P, quats(R['orient'][ix]), s, dict(size=np.array(list(SCATTER_SIZES.values())[2:])[k] * s))
             counts['talus'] = int(ix.size)
+    if hero_file('honeycomb'):
+        from ground import Ground
+        G = Ground(['land/region'], standin=False)
+        sel = np.nonzero((R['D'] >= 1.0) & (R['D'] < 3.0))[0]
+        sl = np.array([float(G.slope_deg(R['x'][i], R['z'][i])) for i in sel])
+        sel = sel[(sl >= HONEY_SLOPE[0]) & (sl <= HONEY_SLOPE[1])]
+        cell = np.floor(R['x'][sel] / HONEY_CELL_M).astype(np.int64) * 100003 + np.floor(R['z'][sel] / HONEY_CELL_M).astype(np.int64)
+        _, first = np.unique(cell, return_index=True)
+        ix = sel[first]
+        if ix.size:
+            path = f'{base}/outcrops/honeycomb'
+            U.proto_ref(st, path, hero_file('honeycomb'))
+            rng = np.random.default_rng(1977 + 316)
+            s = rng.uniform(0.85, 1.25, ix.size)
+            q = U.quat_yaw(rng.uniform(0, 2 * np.pi, ix.size))
+            P = np.stack([R['x'][ix], R['base'][ix] - 0.15 * s, -R['z'][ix]], -1)
+            U.instancer(st, f'{base}/outcrops', [path], np.zeros(ix.size, int), P, q, s, dict(size=12.0 * s))
+            counts['outcrops'] = int(ix.size)
     return counts
 
 
@@ -181,9 +256,9 @@ def main(protos_dir, rocks_dir, sites_dir, out_dir):
     R = dict(np.load(os.path.join(rocks_dir, 'rocks.npz')))
     PLN = dict(np.load(os.path.join(rocks_dir, 'plants.npz')))
     sites = json.load(open(os.path.join(sites_dir, 'sites.json')))
-    nv = write_homestead(sites, os.path.join(out_dir, 'homestead.usd'))
+    nv, pit = write_homestead(sites, os.path.join(out_dir, 'homestead.usd'))
     c = write_region(protos, R, PLN, sites, os.path.join(out_dir, 'region.usd'))
-    print(json.dumps(dict(homesteadVaporators=nv, **c)))
+    print(json.dumps(dict(homesteadVaporators=nv, pit=pit, **c)))
 
 
 if __name__ == '__main__':
