@@ -111,6 +111,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
           domes.set(m.name, { half: holes ? Uint16Array.from(data, (x) => THREE.DataUtils.toHalfFloat(x)) : half, data })
           domeKeys = [null, null]
           painted = null
+          // a held light paints only now: without this a pin or a shot keeps the harmonics' sky
+          paint(now.mix)
         })
         .catch((e) => console.warn(`tatooine sky: ${e.message}; the ${m.name} sky from its harmonics`))
     }
@@ -285,7 +287,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     },
     exposure,
     get dome() {
-      return now.mix.every((m) => m.weight <= 0 || domes.has(m.name)) ? 'v003' : 'harmonics'
+      // what the background shows, not what has come
+      return native.value === 1 && domeKeys.some(Boolean) ? 'v003' : 'harmonics'
     },
     /** For a proof: the hour, Tatoo I's elevation and the settings mixed. */
     get daylight() {
