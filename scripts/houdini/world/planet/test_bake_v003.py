@@ -153,3 +153,10 @@ def test_publish_tile_is_deterministic():
     for kind in v003.FILES:
         assert np.array_equal(a[0][kind], b[0][kind]), kind
     assert a[1]["samples"]["generated"] == T * T
+
+
+def test_snapshot_names_its_commit(tmp_path):
+    p = B.snapshot(tmp_path, "HEAD")
+    assert p.exists() and (p.parent / "landform.py").exists() and (p.parent.parent / "recipes" / "tatooine" / "planet.json").exists()
+    commit = (p.parent / "COMMIT").read_text().strip()
+    assert len(commit) == 40 and B.snapshot(tmp_path, "HEAD") == p                # a second call finds it

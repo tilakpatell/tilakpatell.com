@@ -5,6 +5,7 @@
     python bake_v003.py run    --tiles 4/83_127,0/83_0 --workers N --cap MB
     python bake_v003.py coarsen                      (run starts it itself after its workers; lazy and resumable)
     python bake_v003.py verify [--face F --ti a:b --tj c:d] [--chunk C]
+    python bake_v003.py snapshot [--commit REV]     (prints the bake_v003.py to run the bake from)
         every command takes --out DIR (default <M>/planet/map/v003-bake) and --work DIR (<M>/planet/work/v003-bake)
 
 Ranges are half-open (--ti 74:78 is 74..77). Run `run` and `plan` bare (they are light: they import no landform and
@@ -34,6 +35,11 @@ coarser tile: its children's digest). The pin is landform.py's and the recipe's 
 digest of every planet module, recorded in bake.json). A tile is done when its last tile/coarse event has the
 bake's pin and every file on disk has the recorded SHA-256; done tiles are skipped, so a killed run resumes where
 it stopped. Files are written as temporaries and renamed into place; the ledger line comes after the renames.
+
+THE CODE. landform.py changes while a bake runs (the lanes edit it): run the bake from a snapshot, `snapshot`
+extracting a commit's scripts/houdini/world (git archive) to <work>/code/<commit>/ with its commit in planet/COMMIT,
+so the pin is a commit and nobody's uncommitted edit enters a tile. Run from the worktree, a worker on edited code
+refuses (below).
 
 RETRIES. A tile that fails or whose worker dies under it is retried alone, at most twice in a run, always under the
 same cap; a tile gone up on is skipped by later runs unless --retry-failed. A worker whose landform.py or recipe
@@ -163,6 +169,8 @@ def code_digest(shas):
 
 
 def git_commit():
+    if (HERE / "COMMIT").exists():                          # a snapshot (snapshot): the commit it was extracted from
+        return (HERE / "COMMIT").read_text(encoding="utf-8").strip()
     try:
         return subprocess.run(["git", "rev-parse", "HEAD"], cwd=HERE, capture_output=True, text=True, timeout=30).stdout.strip()
     except Exception:  # noqa: BLE001
@@ -171,6 +179,8 @@ def git_commit():
 
 def git_dirty():
     """Which of landform.py and the recipe differ from the commit (the pin names the files on disk)."""
+    if (HERE / "COMMIT").exists():
+        return []
     try:
         r = subprocess.run(["git", "status", "--porcelain", "--", "landform.py", "../recipes/tatooine/planet.json"], cwd=HERE,
                            capture_output=True, text=True, timeout=30).stdout
@@ -1038,6 +1048,28 @@ def cmd_plan(a):
     return p
 
 
+# ------------------------------------------------------------------------------------------- snapshot
+def snapshot(work, rev="HEAD"):
+    """A commit's scripts/houdini/world extracted to <work>/code/<commit 12>/ (git archive), planet/COMMIT naming it."""
+    import io
+    import zipfile
+    commit = subprocess.run(["git", "rev-parse", rev], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
+    top = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=HERE, capture_output=True, text=True, check=True).stdout.strip()
+    world = top.rstrip("/").rsplit("/", 1)[0]                # scripts/houdini/world
+    dest = Path(work) / "code" / commit[:12]
+    if (dest / world / "planet" / "COMMIT").exists():
+        log(f"snapshot exists: {dest / world / 'planet' / 'bake_v003.py'}")
+        return dest / world / "planet" / "bake_v003.py"
+    z = subprocess.run(["git", "archive", "--format=zip", commit, world], cwd=HERE.parents[len(Path(top).parts) - 1],
+                       capture_output=True, check=True).stdout
+    tmp = dest.with_name(dest.name + ".part")
+    zipfile.ZipFile(io.BytesIO(z)).extractall(tmp)
+    (tmp / world / "planet" / "COMMIT").write_text(commit + "\n", encoding="utf-8")
+    os.replace(tmp, dest)
+    log(f"snapshot of {commit}: {dest / world / 'planet' / 'bake_v003.py'}")
+    return dest / world / "planet" / "bake_v003.py"
+
+
 # ------------------------------------------------------------------------------------------- main
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -1076,6 +1108,8 @@ def main(argv=None):
     g.add_argument("--box-only", action="store_true")
     g.add_argument("--pin", help="landform:recipe SHA-256 the patch must be made on (the run's)")
     common(sp.add_parser("coarsen"))
+    n = common(sp.add_parser("snapshot"))
+    n.add_argument("--commit", default="HEAD")
     v = common(sp.add_parser("verify"))
     v.add_argument("--chunk", type=int, default=4)
     v.add_argument("--face", type=int)
@@ -1100,6 +1134,8 @@ def main(argv=None):
         sys.exit(0 if rep["passes"] else 1)
     elif a.cmd == "plan":
         cmd_plan(a)
+    elif a.cmd == "snapshot":
+        print(snapshot(a.work, a.commit))
     else:
         s = cmd_run(a)
         sys.exit(0 if not s["gaveup"] and not s["notMade"] and not s.get("stopped") else 1)
