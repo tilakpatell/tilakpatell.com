@@ -1,6 +1,6 @@
 {
   "package": "work/agy-aaa-beauty-v001",
-  "status": "PASS_Q3_RUN1_FIXES_DRYRUN_V3_VERIFIED_READY_FOR_DRAW",
+  "status": "PASS_Q3_V4_PER_SHOT_SCOPED_DRYRUN_V4_READY_FOR_DRAW",
   "constraints": {
     "hython_husk_launched": false,
     "gpu_used": false,
@@ -18,7 +18,7 @@
     "ne_cap_overlap_cells_patched": 6400,
     "bucket_restored_icons_wired": 8
   },
-  "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 16 --alone --memory 16 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v001 --samples 8 --threads 16 --max-total-seconds 420",
+  "launch_command": "python -I C:/houdini-space/tools/take_place.py mgr-world \"Queue #3 AAA Tatooine 5-shot Karma beauty\" 10 pictures --threads 16 --alone --memory 36 --wait 0 --log C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v003/queue.log --host-guard C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v003/host-guard.jsonl --world-state C:/Users/tilak/tatooine-master/notes/orders/render-state.json --world-epoch <ACTIVE_DRAW_EPOCH> --host-reserve-gib 90 -- python -I C:/Users/tilak/tatooine-master/work/agy-aaa-beauty-v001/render_aaa_beauty_5shots.py --out C:/Users/tilak/tatooine-master/renders/2026-12-18-world-W001/aaa-beauty-v003 --samples 8 --threads 16 --max-total-seconds 420",
   "files": {
     "build_aaa_beauty_stage.py": {
       "bytes": 29799,
@@ -33,8 +33,8 @@
       "sha256": "9308684d566eb990277d19473b8ee42436a04aad186fbeaceeba09ba05567ad9"
     },
     "render_aaa_beauty_5shots.py": {
-      "bytes": 21829,
-      "sha256": "5344d1023a0d3cbed5eeddfe548b2e57977976d53d9bc966ca5d58faf4268fdd"
+      "bytes": 24681,
+      "sha256": "cd1fd20513540431e3806a0605ce087c2c10c3dc2cb1626f4ba4bef845d6d0f9"
     },
     "rigged_cast_overrides.usda": {
       "bytes": 25632,
@@ -96,5 +96,24 @@
       "all_agy_hextiledimage_float": 0,
       "dryrun_v3": "EXIT 0 (threads=16, max_total_seconds=420.0, pbr_zero_sum_verts=0)"
     }
+  },
+  "q3_v4_per_shot_scoping": {
+    "recommended_memory_gb": 36,
+    "shot_order": [
+      "terrain_10km_pbr_ne_aaa",
+      "f481_mos_eisley_street_aaa",
+      "mos_espa_anakin_watto_aaa",
+      "jabba_palace_bastion_aaa",
+      "lars_homestead_aaa"
+    ],
+    "scoped_stats_load_none": {
+      "terrain_10km_pbr_ne_aaa": {"layers": 6, "prims": 408, "fl_mm": 28.0, "tc": 1, "az_deg": 105.3653},
+      "f481_mos_eisley_street_aaa": {"layers": 110, "prims_traverse_all": 3493, "prev_layers": 320, "prev_prims_traverse_all": 30867, "fl_mm": 32.0, "tc": 481, "az_deg": 300.3653},
+      "mos_espa_anakin_watto_aaa": {"layers": 164, "prims": 10340, "fl_mm": 28.0, "tc": 481, "az_deg": 105.3653},
+      "jabba_palace_bastion_aaa": {"layers": 88, "prims": 9582, "fl_mm": 35.0, "tc": 481, "az_deg": 105.3653},
+      "lars_homestead_aaa": {"layers": 204, "prims": 12032, "fl_mm": 28.0, "tc": 481, "az_deg": 105.3653}
+    },
+    "prototype_43_motion_note": "Karma auto-clamped instanced UsdSkel node0_0 motion shutter (-0.2, 0, 0.6) -> (0, 0); benign notice, 0 shader errors.",
+    "dryrun_v4": "EXIT 0 (scope-leak asserts PASS, f481_fixes scoped to Shot 2 F481 only)"
   }
 }

@@ -11,6 +11,13 @@ Addresses mgr-world (18:54:51Z) and mgr-scene (18:56:48Z, notes/orders/scene-q3-
     Shots 2-5 retain unrotated canonical morning-float.usda (82fcbae9cd3a, TatooI az=105.365 deg).
   - Shot 2 applies ne_cap_repaired_f32.npz H_after directly once (zero double-blend) and explicitly asserts
     all 11 normalized float substrate primvars (sum==1.0 on non-empty verts, finite [0,1]).
+  - Per-shot district scoping (eliminates loading 40-130 km out-of-view districts into LLVM JIT):
+      * Shot 1 (FIRST): terrain_10km_pbr_ne_aaa (lightweight ~2 GB, lands PNG fastest)
+      * Shot 2: f481_mos_eisley_street_aaa (ONLY Mos Eisley + f481_fixes + cast + dressing + weathering + t35 + pbr + f481)
+      * Shot 3: mos_espa_anakin_watto_aaa (ONLY mos_espa_district + grounding + cast + weathering + pbr + morning + apron)
+      * Shot 4: jabba_palace_bastion_aaa (ONLY jabba_carkoon_district + grounding + cast + weathering + pbr + palace seat + morning + apron)
+      * Shot 5: lars_homestead_aaa (ONLY homestead_anchorhead_tosche + grounding + cast + weathering + pbr + lars seat + morning + apron)
+  - Recommended take_place.py memory cap: --memory 36 (headroom over previous 16.82 GB LLVM JIT peak).
   - Explicit end-to-end watchdog timeout bound (default 420 s TOTAL across all selected shots; max 600 s).
   - Multi-threaded USD/Karma execution (--threads default 16 -> husk -j 16 + PXR_WORK_THREAD_LIMIT/HOUDINI_MAXTHREADS/OMP_NUM_THREADS).
   - Only builds geometry needed for selected shots.
@@ -264,15 +271,25 @@ def main() -> None:
     wrappers = out / "wrappers"
     wrappers.mkdir(exist_ok=True)
 
-    full_stage = PKG / "w001_aaa_beauty_v001.usda"
-    flat_stage = PKG / "w001_aaa_beauty_districts_flat_v001.usda"
     pbr_layer = MASTER / "work/agy-accel-v001/surfaces_pbr_v003.usda"
     sky_fix_f481_only = MASTER / "work/agy-landmarks-scene-v001/f481_fixes.usda"
+    grounding = MASTER / "work/agy-landmarks-scene-v001/grounding_overrides.usda"
+    rigged_cast = PKG / "rigged_cast_overrides.usda"
+    dressing = PKG / "mos_eisley_dressing_instances.usda"
+    weathering = MASTER / "work/agy-town-npcs-aaa-v001/mos_eisley_weathering_detail.usda"
+    t35_east = MASTER / "work/agy-land-fix-v001/t35-east-land-f481.usdc"
+    w001_f481 = MASTER / "renders/2026-12-18-world-W001/diagnostic-terrain-v002/f481.usda"
+    mos_espa_district = MASTER / "work/agy-map-districts-v001/mos_espa_district.usda"
+    jabba_district = MASTER / "work/agy-map-districts-v001/jabba_carkoon_district.usda"
+    homestead_district = MASTER / "work/agy-map-districts-v001/homestead_anchorhead_tosche.usda"
+    lars_seat = MASTER / "land/work/mgr-land-lars/v002/seat.usda"
+    palace_placement = MASTER / "placement/work/mgr-land-palace/v001/placement.usda"
     morning = MASTER / "renders/2026-12-18-scene-W001/lights/morning-float.usda"
 
+    # terrain_10km_pbr_ne_aaa runs FIRST so a completed PNG lands quickly (~25 s).
     all_keys = [
-        "f481_mos_eisley_street_aaa",
         "terrain_10km_pbr_ne_aaa",
+        "f481_mos_eisley_street_aaa",
         "mos_espa_anakin_watto_aaa",
         "jabba_palace_bastion_aaa",
         "lars_homestead_aaa",
@@ -284,17 +301,6 @@ def main() -> None:
 
     ne_info = None
     shots: dict[str, dict] = {}
-    if "f481_mos_eisley_street_aaa" in selected:
-        # Canonical unrounded #13 camera (cameras-v002.usda fb8d6e2bf48c) + f481_fixes.usda ONLY here!
-        shots["f481_mos_eisley_street_aaa"] = {
-            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 32.0, "expect_rot_az": 300.3653,
-            "wrapper": write_shot_wrapper(
-                wrappers / "f481_mos_eisley_street_aaa.usda",
-                [sky_fix_f481_only, F481_CAM_LAYER, full_stage],
-                "/World/W001Cameras/inhabited_street",
-                (WIDTH, HEIGHT),
-            ),
-        }
     if "terrain_10km_pbr_ne_aaa" in selected:
         ne_usdc, ne_info = build_ne_cap_pbr_mesh(wrappers)
         # Canonical unrounded G camera (987966b5a733) + unrotated morning-float.usda (82fcbae9cd3a)!
@@ -307,13 +313,24 @@ def main() -> None:
                 (WIDTH, HEIGHT),
             ),
         }
+    if "f481_mos_eisley_street_aaa" in selected:
+        # Mos Eisley ONLY (drops distant 40-130 km districts, roads & biome scatter) + f481_fixes.usda ONLY here!
+        shots["f481_mos_eisley_street_aaa"] = {
+            "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 32.0, "expect_rot_az": 300.3653,
+            "wrapper": write_shot_wrapper(
+                wrappers / "f481_mos_eisley_street_aaa.usda",
+                [sky_fix_f481_only, F481_CAM_LAYER, rigged_cast, dressing, weathering, t35_east, pbr_layer, w001_f481],
+                "/World/W001Cameras/inhabited_street",
+                (WIDTH, HEIGHT),
+            ),
+        }
     if "mos_espa_anakin_watto_aaa" in selected:
         me_apron = build_flat_ground_plate(wrappers / "mos_espa_apron.usdc", -107540.0, -75865.0, -97.68)
         shots["mos_espa_anakin_watto_aaa"] = {
             "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 28.0, "expect_rot_az": 105.3653,
             "wrapper": write_shot_wrapper(
                 wrappers / "mos_espa_anakin_watto_aaa.usda",
-                [flat_stage, me_apron],
+                [grounding, rigged_cast, weathering, mos_espa_district, pbr_layer, morning, me_apron],
                 "/World/Cameras/mos_espa_anakin_v4",
                 (WIDTH, HEIGHT),
             ),
@@ -324,7 +341,7 @@ def main() -> None:
             "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 35.0, "expect_rot_az": 105.3653,
             "wrapper": write_shot_wrapper(
                 wrappers / "jabba_palace_bastion_aaa.usda",
-                [flat_stage, jp_apron],
+                [grounding, rigged_cast, weathering, jabba_district, pbr_layer, palace_placement, morning, jp_apron],
                 "/World/Cameras/jabba_palace_v4",
                 (WIDTH, HEIGHT),
             ),
@@ -335,7 +352,7 @@ def main() -> None:
             "frame": 481, "res": (WIDTH, HEIGHT), "expect_fl": 28.0, "expect_rot_az": 105.3653,
             "wrapper": write_shot_wrapper(
                 wrappers / "lars_homestead_aaa.usda",
-                [flat_stage, lr_apron],
+                [grounding, rigged_cast, weathering, homestead_district, pbr_layer, lars_seat, morning, lr_apron],
                 "/World/Cameras/lars_homestead_v4",
                 (WIDTH, HEIGHT),
             ),
@@ -377,6 +394,17 @@ def main() -> None:
             sun_az = round((math.degrees(math.atan2(sd[0], -sd[2])) + 360.0) % 360.0, 4)
             assert abs(sun_az - cfg["expect_rot_az"]) < 0.05, f"{name}: TatooI az {sun_az} != {cfg['expect_rot_az']}"
 
+        # Verify excluded distant districts are NOT leaked into scoped shots!
+        excluded_map = {
+            "f481_mos_eisley_street_aaa": ("mos_espa_district.usda", "jabba_carkoon_district.usda", "homestead_anchorhead_tosche.usda", "outlands_camps.usda"),
+            "mos_espa_anakin_watto_aaa": ("jabba_carkoon_district.usda", "homestead_anchorhead_tosche.usda", "outlands_camps.usda"),
+            "jabba_palace_bastion_aaa": ("mos_espa_district.usda", "homestead_anchorhead_tosche.usda", "outlands_camps.usda"),
+            "lars_homestead_aaa": ("mos_espa_district.usda", "jabba_carkoon_district.usda", "outlands_camps.usda"),
+        }
+        for ex in excluded_map.get(name, ()):
+            assert ex not in used_names, f"SCOPE LEAK: {ex} found in {name}"
+        prim_count = sum(1 for _ in st.Traverse())
+
         entry = {
             "wrapper": str(wp),
             "camera": str(cam_targets[0]),
@@ -385,6 +413,8 @@ def main() -> None:
             "lights_load_none": lights,
             "tatooI_az_deg": sun_az,
             "has_f481_fixes": "f481_fixes.usda" in used_names,
+            "used_layers_load_none": len(used_names),
+            "prims_load_none": prim_count,
         }
 
         if not args.dry_run:
