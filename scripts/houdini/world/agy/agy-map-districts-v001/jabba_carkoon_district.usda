@@ -3136,7 +3136,7 @@ def Xform "JabbaCarkoonDistrict" (
             def Xform "carkoon_rib_beak_hero" (
                 customData = {
                     dictionary tatooine = {
-                        string assetCategory = "hero_meshy_100k"
+                        string assetCategory = "hero_meshy_canon_100k"
                         string assetKey = "hero_carkoon_rib_beak"
                         double embedM = 0
                         string reseatMode = "raycast_local_y"

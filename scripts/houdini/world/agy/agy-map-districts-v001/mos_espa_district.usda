@@ -2220,54 +2220,54 @@ def Xform "MosEspaDistrict" (
         def Xform "neighbor_ghorfa_w" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "kit"
-                    string assetKey = "espa_cell_dome"
+                    string assetCategory = "hero_canon_ksar"
+                    string assetKey = "hero_ghorfa_row"
                     double embedM = 0.02
                     string reseatMode = "raycast_local_y"
                     string role = "slave_quarters_prop"
                 }
             }
-            prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+            prepend references = @hero_models/ghorfa_row.usd@</ghorfa_row>
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
-            double3 xformOp:translate = (-24, -0.02, -8)
+            double3 xformOp:translate = (-26, -0.02, -8)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "neighbor_ghorfa_e" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "kit"
-                    string assetKey = "espa_cell_dome"
+                    string assetCategory = "hero_canon_ksar"
+                    string assetKey = "hero_ghorfa_row"
                     double embedM = 0.02
                     string reseatMode = "raycast_local_y"
                     string role = "slave_quarters_prop"
                 }
             }
-            prepend references = @../../town/kit/espa_cell_dome/espa_cell_dome.usd@</espa_cell_dome>
+            prepend references = @hero_models/ghorfa_row.usd@</ghorfa_row>
         )
         {
             float3 xformOp:rotateYXZ = (0, 270, 0)
-            double3 xformOp:translate = (24, -0.02, -6)
+            double3 xformOp:translate = (26, -0.02, -6)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
-        def Xform "neighbor_annex_s" (
+        def Xform "neighbor_ghorfa_s" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "kit"
-                    string assetKey = "espa_dome_annex"
+                    string assetCategory = "hero_canon_ksar"
+                    string assetKey = "hero_ghorfa_row"
                     double embedM = 0.02
                     string reseatMode = "raycast_local_y"
                     string role = "slave_quarters_prop"
                 }
             }
-            prepend references = @../../town/kit/espa_dome_annex/espa_dome_annex.usd@</espa_dome_annex>
+            prepend references = @hero_models/ghorfa_row.usd@</ghorfa_row>
         )
         {
             float3 xformOp:rotateYXZ = (0, 15, 0)
-            double3 xformOp:translate = (-18, -0.02, 18)
+            double3 xformOp:translate = (-18, -0.02, 22)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
@@ -4354,11 +4354,12 @@ def Xform "MosEspaDistrict" (
         def Xform "arena_banner_gantry_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_meshy_100k"
+                    string assetCategory = "hero_meshy_canon_100k"
                     string assetKey = "hero_arena_gantry"
-                    string canonCheck = "wide podracer clearance"
-                    double clearTrackSpanM = 27.5
+                    string canonCheck = "TPM 70m starting grid"
+                    double clearTrackSpanM = 70
                     double embedM = 0.15
+                    double outerSpanM = 82
                     string reseatMode = "raycast_local_y"
                     string role = "hero_landmark"
                 }
@@ -4367,9 +4368,8 @@ def Xform "MosEspaDistrict" (
         )
         {
             float3 xformOp:rotateYXZ = (0, 90, 0)
-            float3 xformOp:scale = (1.35, 1.35, 1.35)
             double3 xformOp:translate = (-66, -0.15, 0)
-            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ"]
         }
 
         def Xform "boonta_podracer_grid" (

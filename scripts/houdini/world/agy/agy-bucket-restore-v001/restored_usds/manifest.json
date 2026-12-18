@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "name": "sandtrooper_squadleader_rigged",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\sandtrooper_squadleader_rigged.usd",
+      "size_mb": 3.47,
+      "joints": 248,
+      "clips": [
+        [
+          "patrol",
+          73
+        ],
+        [
+          "idle_guard",
+          96
+        ],
+        [
+          "walk",
+          73
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.83,
+      "scale_axis": "height",
+      "height_m": 1.83,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        0.72,
+        1.83,
+        0.56
+      ]
+    },
+    {
+      "name": "sandtrooper_bucket",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\sandtrooper_bucket.usd",
+      "size_mb": 0.42,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.83,
+      "scale_axis": "height",
+      "height_m": 1.83,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        1.704,
+        1.83,
+        0.55
+      ]
+    },
+    {
+      "name": "gonk_bf2017",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\gonk_bf2017.usd",
+      "size_mb": 0.81,
+      "joints": 15,
+      "clips": [
+        [
+          "idle",
+          96
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.1,
+      "scale_axis": "height",
+      "height_m": 1.1,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        0.364,
+        1.1,
+        0.576
+      ]
+    },
+    {
+      "name": "mousedroid_mse6",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\mousedroid_mse6.usd",
+      "size_mb": 0.15,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 0.25,
+      "scale_axis": "height",
+      "height_m": 0.25,
+      "min_y_after_snap": -0.0,
+      "dims_m": [
+        0.183,
+        0.25,
+        0.347
+      ]
+    },
+    {
+      "name": "probe_viper",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\probe_viper.usd",
+      "size_mb": 1.24,
+      "joints": 18,
+      "clips": [
+        [
+          "idle",
+          96
+        ],
+        [
+          "walk",
+          25
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.6,
+      "scale_axis": "height",
+      "height_m": 1.6,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        0.936,
+        1.6,
+        0.922
+      ]
+    },
+    {
+      "name": "r5d4",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\r5d4.usd",
+      "size_mb": 0.8,
+      "joints": 25,
+      "clips": [
+        [
+          "idle",
+          96
+        ],
+        [
+          "walk",
+          17
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 0.97,
+      "scale_axis": "height",
+      "height_m": 0.97,
+      "min_y_after_snap": -0.0,
+      "dims_m": [
+        0.523,
+        0.97,
+        0.343
+      ]
+    },
+    {
+      "name": "r4i9",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\r4i9.usd",
+      "size_mb": 0.72,
+      "joints": 25,
+      "clips": [
+        [
+          "idle",
+          96
+        ],
+        [
+          "walk",
+          17
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.0,
+      "scale_axis": "height",
+      "height_m": 1.0,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        0.6,
+        1.0,
+        0.394
+      ]
+    },
+    {
+      "name": "protocoldroid_bf2017",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\protocoldroid_bf2017.usd",
+      "size_mb": 7.48,
+      "joints": 248,
+      "clips": [
+        [
+          "idle_stand",
+          51
+        ],
+        [
+          "walk",
+          73
+        ]
+      ],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.75,
+      "scale_axis": "height",
+      "height_m": 1.75,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        1.111,
+        1.75,
+        0.495
+      ]
+    },
+    {
+      "name": "womprat_bucket",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\womprat_bucket.usd",
+      "size_mb": 0.83,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 2.0,
+      "scale_axis": "length",
+      "height_m": 1.374,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        1.153,
+        1.374,
+        2.0
+      ]
+    },
+    {
+      "name": "landspeeder_x34_bf2017",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\landspeeder_x34_bf2017.usd",
+      "size_mb": 1.25,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 3.4,
+      "scale_axis": "length",
+      "height_m": 0.84,
+      "min_y_after_snap": -0.0,
+      "dims_m": [
+        2.098,
+        0.84,
+        3.4
+      ]
+    },
+    {
+      "name": "moseisley_courier_speeder",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\moseisley_courier_speeder.usd",
+      "size_mb": 0.51,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 3.8,
+      "scale_axis": "length",
+      "height_m": 0.802,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        2.023,
+        0.802,
+        3.8
+      ]
+    },
+    {
+      "name": "impcrate_restored",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\impcrate_restored.usd",
+      "size_mb": 0.37,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.0,
+      "scale_axis": "length",
+      "height_m": 0.62,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        1.0,
+        0.62,
+        0.621
+      ]
+    },
+    {
+      "name": "rustycrate_restored",
+      "usd": "C:\\Users\\tilak\\tatooine-master\\work\\agy-bucket-restore-v001\\restored_usds\\rustycrate_restored.usd",
+      "size_mb": 0.14,
+      "joints": 0,
+      "clips": [],
+      "fixed_uv_primvars": 0,
+      "target_m": 1.0,
+      "scale_axis": "length",
+      "height_m": 0.36,
+      "min_y_after_snap": 0.0,
+      "dims_m": [
+        0.562,
+        0.36,
+        1.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "version": "canon-v3",
+  "r2d2Source": "Sketchfab a5b37a5bcd314c5a82dd037555419c4c (CC Attribution, 18,042 faces USD)",
+  "summary": {
+    "heroModelsChecked": 15,
+    "missingHeroTextures": 0,
+    "districtLayersChecked": 5,
+    "totalPrims": 26834,
+    "totalAuthoredRefs": 979,
+    "totalBadRefs": 0,
+    "errors": 0,
+    "contactSheet": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\hero_districts_canon_v3_cycles.png",
+    "contactSheetBytes": 1891661,
+    "contactSheetSha256": "d59aeb2b6ba80835a811e8f7a5892fc5718fac476681c2362119dafa72ba7668",
+    "parentGalleryCopy": "C:\\Users\\tilak\\.gemini\\antigravity\\brain\\c83c8ab3-e165-4320-aef6-f4233a303113\\gal_33_canon_exact_hero_models_cycles.png"
+  },
+  "heroModels": {
+    "ben_kenobi_home": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\ben_kenobi_home.usd",
+      "bytes": 5403076,
+      "sha256": "cc8640df069dd8c501ad41d9f4b52e23ccc923e7a2c83f949c84155b76dae528",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 100000,
+      "minY": -0.0,
+      "sizeM": [
+        13.0,
+        4.85,
+        11.31
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "jabba_cliff_bastion_plinth": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\jabba_cliff_bastion_plinth.usd",
+      "bytes": 848400,
+      "sha256": "6c3a61b44720960530ea5877e9b5e70df5eaf2731a94a74abe15e4afae0b9041",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 12886,
+      "minY": -2.0815,
+      "sizeM": [
+        123.92,
+        30.58,
+        123.35
+      ],
+      "texOk": 9,
+      "texMissing": []
+    },
+    "carkoon_rib_beak": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\carkoon_rib_beak.usd",
+      "bytes": 5551389,
+      "sha256": "51f1dc3b90b6a253c984cf5cf8b9371442a60aac4e9969fd7e64fa71fb5408f2",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 100000,
+      "minY": -0.0,
+      "sizeM": [
+        22.0,
+        6.7,
+        22.0
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "escape_pod": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\escape_pod.usd",
+      "bytes": 5105774,
+      "sha256": "32b32c138254958d92f08ff6f263352be2d80d648f181330a9c4b6190f8d259d",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 90000,
+      "minY": -0.0,
+      "sizeM": [
+        4.0,
+        1.91,
+        1.88
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "tosche_power_pylon": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\tosche_power_pylon.usd",
+      "bytes": 4856385,
+      "sha256": "cf934675193d983ee09fa03d838fda8a181591e72e30b108260023f06d7c95bc",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 85000,
+      "minY": -0.0,
+      "sizeM": [
+        4.5,
+        12.0,
+        4.5
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "arena_banner_gantry": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\arena_banner_gantry.usd",
+      "bytes": 5641003,
+      "sha256": "e14717956e434ec7ff58861aba88497d8c8d164131505d40b46c4f69fbc0f701",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 100000,
+      "minY": -0.0,
+      "sizeM": [
+        82.0,
+        34.71,
+        16.11
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "lars_shmi_graves": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\lars_shmi_graves.usd",
+      "bytes": 3190677,
+      "sha256": "7ad479dbd425388a3e7d6de322a332c31cd6dfcb6c70fb1f0a1dccda3cc49309",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 60000,
+      "minY": -0.0,
+      "sizeM": [
+        3.8,
+        1.64,
+        1.5
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "t16_skyhopper": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\t16_skyhopper.usd",
+      "bytes": 5535564,
+      "sha256": "0a5c40a258c3cae24a54ebd0d7860012d623322352cd4d436ceafef38f9ffffb",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 100000,
+      "minY": -0.0,
+      "sizeM": [
+        9.98,
+        10.4,
+        11.51
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "landspeeder_x34": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\landspeeder_x34.usd",
+      "bytes": 1485141,
+      "sha256": "5326c358f5cc862ebbca76fd02b2f21fc8d63b43479e5f9f67c368cd6ad7dec9",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 27058,
+      "minY": -0.0,
+      "sizeM": [
+        2.1,
+        0.84,
+        3.4
+      ],
+      "texOk": 6,
+      "texMissing": []
+    },
+    "r2d2": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\r2d2.usd",
+      "bytes": 1106678,
+      "sha256": "115e1f3e573c7f57354438518887ad47d6de0fa401dcbea25605fc0c1fd2a011",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 18042,
+      "minY": -0.0,
+      "sizeM": [
+        0.72,
+        1.09,
+        0.68
+      ],
+      "texOk": 4,
+      "texMissing": []
+    },
+    "c3po": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\c3po.usd",
+      "bytes": 6214598,
+      "sha256": "35d55686ee4c3281bf4154c494dec18b1bc6dbd3d1c683b8d38439be3885e6ed",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 109838,
+      "minY": -0.0,
+      "sizeM": [
+        1.11,
+        1.75,
+        0.49
+      ],
+      "texOk": 9,
+      "texMissing": []
+    },
+    "r5d4": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\r5d4.usd",
+      "bytes": 784517,
+      "sha256": "b34ff86bf6ca3eb0270445f1c37a9b6e216c1ef59c2bb0b1d57199fc3be5d9be",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 13060,
+      "minY": -0.0,
+      "sizeM": [
+        0.52,
+        0.97,
+        0.34
+      ],
+      "texOk": 3,
+      "texMissing": []
+    },
+    "ghorfa_row": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\ghorfa_row.usd",
+      "bytes": 295194,
+      "sha256": "932cc36fe2297b6cf3c3fe15559bcd41e26f082e6570f10524f273301b0b8221",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 3190,
+      "minY": 0.0,
+      "sizeM": [
+        17.97,
+        7.92,
+        9.08
+      ],
+      "texOk": 6,
+      "texMissing": []
+    },
+    "eopie": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\eopie.usd",
+      "bytes": 531070,
+      "sha256": "a611077f219c3b89dbe565909130348854fc271788d8a21409ed57ef94f89087",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 8479,
+      "minY": -0.0,
+      "sizeM": [
+        0.9,
+        2.0,
+        2.32
+      ],
+      "texOk": 6,
+      "texMissing": []
+    },
+    "ronto": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\hero_models\\ronto.usd",
+      "bytes": 577068,
+      "sha256": "3fd8f5f3ccae454b42cd1acc5615d62bcd49e65edaf7fe3df7b1dd5405328538",
+      "upAxis": "Y",
+      "metersPerUnit": 1.0,
+      "faces": 9998,
+      "minY": -0.0,
+      "sizeM": [
+        3.23,
+        4.5,
+        2.76
+      ],
+      "texOk": 6,
+      "texMissing": []
+    }
+  },
+  "layers": {
+    "mos_espa_district.usda": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\mos_espa_district.usda",
+      "bytes": 192411,
+      "sha256": "6c5dcd99df6848c6f1896cb0eb06d1c31cbd3cd42954cbe148849ff9be2d1a9c",
+      "prims": 7634,
+      "authoredRefs": 246,
+      "uniqueAssets": 93,
+      "badRefs": 0
+    },
+    "jabba_carkoon_district.usda": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\jabba_carkoon_district.usda",
+      "bytes": 147121,
+      "sha256": "4bc78ad7b965151e3364f680773fc5eae07fb9182084b6fc62711952128746b8",
+      "prims": 3750,
+      "authoredRefs": 170,
+      "uniqueAssets": 36,
+      "badRefs": 0
+    },
+    "homestead_anchorhead_tosche.usda": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\homestead_anchorhead_tosche.usda",
+      "bytes": 215275,
+      "sha256": "eb72031f1ca9f29f6b9c3d426de665b1dca35a56ae99770d11814b27e2cd340d",
+      "prims": 9722,
+      "authoredRefs": 282,
+      "uniqueAssets": 104,
+      "badRefs": 0
+    },
+    "outlands_camps.usda": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\outlands_camps.usda",
+      "bytes": 226931,
+      "sha256": "4cba103d2bc644611d19da2c000304a19ade7bac4fb336559f8b6aa958e8b97e",
+      "prims": 5702,
+      "authoredRefs": 281,
+      "uniqueAssets": 55,
+      "badRefs": 0
+    },
+    "regional_roads_and_tracks.usda": {
+      "path": "C:\\Users\\tilak\\tatooine-master\\work\\agy-map-districts-v001\\regional_roads_and_tracks.usda",
+      "bytes": 42950,
+      "sha256": "00e571e049e4524e1d909e653f06323b1f118ec259f6033080cfaee8c4583132",
+      "prims": 26,
+      "authoredRefs": 0,
+      "uniqueAssets": 0,
+      "badRefs": 0
+    }
+  },
+  "auxFiles": {
+    "regional_roads_and_tracks.json": {
+      "bytes": 72644,
+      "sha256": "738f91f309732e9b5a9ba3ad04b3474677d1dabe64c10c524f8c2f607cbb33f1"
+    },
+    "coverage_audit_55.json": {
+      "bytes": 43845,
+      "sha256": "d5e7e8bde956987f8e18012c25d43cc94610cf5ad25bd2a481926e1ccdb8466c"
+    },
+    "missing_hero_meshes.json": {
+      "bytes": 3658,
+      "sha256": "59b90caf31d2899f46ca08acfe43eb50b0b9e2e52e9b439878fc556ea08516a3"
+    }
+  }
+}

@@ -35,7 +35,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "hermitage_hut_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_meshy_100k"
+                    string assetCategory = "hero_meshy_canon_100k"
                     string assetKey = "hero_ben_kenobi_home"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -3385,22 +3385,41 @@ def Xform "OutlandsCampsDistrict" (
         double3 xformOp:translate = (-46302.7, 166.822, 39505.9)
         uniform token[] xformOpOrder = ["xformOp:translate"]
 
-        def Xform "outpost_shelter" (
+        def Xform "outpost_rock_overhang" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "kit"
-                    string assetKey = "anchor_house"
+                    string assetCategory = "rock"
+                    string assetKey = "sandstone_01"
                     double embedM = 0.06
                     string reseatMode = "raycast_local_y"
                     string role = "canyon_outpost"
                 }
             }
-            prepend references = @../../town/kit/anchor_house/anchor_house.usd@</anchor_house>
+            prepend references = @../../models/sandstone-01/sandstone-01.usd@</sandstone_01>
         )
         {
             float3 xformOp:rotateYXZ = (0, 125, 0)
-            float3 xformOp:scale = (0.85, 0.85, 0.85)
-            double3 xformOp:translate = (0, -0.06, 0)
+            float3 xformOp:scale = (2.6, 2.6, 2.6)
+            double3 xformOp:translate = (-1.5, 0.72, -2)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
+        }
+
+        def Xform "outpost_ledge_talus" (
+            customData = {
+                dictionary tatooine = {
+                    string assetCategory = "rock"
+                    string assetKey = "talus1"
+                    double embedM = 0.06
+                    string reseatMode = "raycast_local_y"
+                    string role = "canyon_outpost"
+                }
+            }
+            prepend references = @../../models/talus1/talus1.usd@</talus1>
+        )
+        {
+            float3 xformOp:rotateYXZ = (0, 35, 0)
+            float3 xformOp:scale = (1.4, 1.4, 1.4)
+            double3 xformOp:translate = (0.5, 0.22, 1.5)
             uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateYXZ", "xformOp:scale"]
         }
 
@@ -3588,7 +3607,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "beggars_skyhopper" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_meshy_90k"
+                    string assetCategory = "hero_meshy_canon_100k"
                     string assetKey = "hero_t16_skyhopper"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
@@ -4635,7 +4654,7 @@ def Xform "OutlandsCampsDistrict" (
         def Xform "escape_pod_hero" (
             customData = {
                 dictionary tatooine = {
-                    string assetCategory = "hero_meshy_80k"
+                    string assetCategory = "hero_meshy_canon_90k"
                     string assetKey = "hero_escape_pod"
                     double embedM = 0
                     string reseatMode = "raycast_local_y"
