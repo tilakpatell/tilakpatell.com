@@ -6,7 +6,7 @@ Tried first and dropped: the ships' bake of normal and roughness from the colour
 
 Seen in the world on Gazorpazorp's dunes, at Low in software GL; not yet on a real GPU.
 
-**The floating stone head** (the planet's own landmark in the show, atlas entry 20, which the handover had left waiting for a model): made from scratch with Meshy's text-to-3D from the atlas's description (long wavy locks from a centre parting, pale ringed pupils, an open mouth of pointed teeth, a chin beard, a flat underside) as weathered grey-tan stone with dust in its creases, cut to 200,000 triangles: `public/models/rm-astra/gazorphead.glb`, 12 MB, 35 credits (`meshy/gazorphead`). 100 credits spent in all.
+A floating stone head modelled after the show's landmark was made and then taken out (2026-12-16) rather than shipped: the site's own things are originals, not copies of the show's props. 65 credits spent in all.
 
 **The rosettes** (atlas entry 20: about a dozen dark spiky rosettes in a view): Sketchfab first, as the fleet's rule is. Of the downloadable scans found (agave, yucca, desert plants), PlantCatalog's “Realistic HD Beaked yucca” (CC BY 4.0, 23,116 faces, leaf and bark maps with normals) is the one used, in its own colour: `public/models/rm-astra/rosette.glb`, 0.7 MB, credited as `rm-astra/rosette`. LucaDubs's “Agave Americana” scan (CC BY, a million faces) was looked at and left: its one 1K colour map, no normal, and a slab of its own ground under it. The show's rosettes read dark and charred; a real plant is not tinted to match, and a dry or burnt rosette with a flowering stalk is still to find.
 

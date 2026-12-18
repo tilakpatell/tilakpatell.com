@@ -28,7 +28,7 @@ const weathered = (s, weather, sky = {}) => ({ ...s, weather, sky: { ...s.sky, .
 describe('a planet’s sky, as numbers', () => {
   it('keeps authored skies and gives each generated roster world its own sky', () => {
     for (const p of PLANETS) {
-      const world = planetSpecOf(p.id);
+      const world = planetSpecOf(p.id, { handMade: true });
       const sky = skyLookOf(world, { star: STAR });
       if (p.id.startsWith('e:')) expect(sky.astra).toEqual(world.astra);
       else expect(sky, p.id).toBeNull();

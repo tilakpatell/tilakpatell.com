@@ -53,6 +53,11 @@ describe('the light bench’s paths', () => {
     for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
     for (const line of ['renderer.shadowMap.type = SHADOW_TYPE;', 'createHeroShadow(key, { size: plan.shadow })', 'teachPcss(m, detail)']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
   });
+  it('draws the galaxy path’s shadow by the galaxy’s own code', () => {
+    const page = read('scripts/preview/light-bench.html');
+    expect(page).toContain('createHullShadow(renderer, key, tier).frame(camera, holder, [], Math.tan(SPACE.sunRadius) / SUN_DISC)');
+    expect(read('src/components/galaxy/scene.js')).toContain('hullShadow.frame(camera, state.model?.group, models.slots, world.sunLights?.[0]?.size)');
+  });
   it('builds every path it names', () => {
     const page = read('scripts/preview/light-bench.html');
     for (const p of ['universe', 'fleet', 'galaxy', 'stage', 'capital', 'viewer']) expect(page).toMatch(new RegExp(`async ${p}\\(\\)`));

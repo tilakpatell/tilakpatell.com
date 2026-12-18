@@ -563,6 +563,18 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-weapon:active,
 .universe-target:active { background: rgb(255 179 71 / 0.25); }
+/* Auto in the touch controls: assisted fire on or off (thumbs.css puts it at Fire's corner; lit amber while on) */
+.universe-autofire {
+  display: none;
+  place-items: center;
+  padding: 0 10px;
+  border: 1.5px solid rgb(255 179 71 / 0.5);
+  background: var(--hud-glass-ui);
+  color: var(--text);
+  touch-action: none;
+  user-select: none;
+}
+.universe-autofire[aria-pressed='true'] { background: rgb(255 179 71 / 0.25); }
 @keyframes universe-shield-blink { 50% { opacity: 0.45; } }
 /* the law (wanted.js): its stars, what it's doing, and the bounty on you;
    up under the comms, where a glance finds it */
@@ -941,6 +953,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 @media (pointer: coarse) {
   .universe-boost,
   .universe-fire,
+  .universe-autofire,
   .universe-weapon,
   .universe-target,
   .universe-view,

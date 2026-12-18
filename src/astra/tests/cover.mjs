@@ -81,7 +81,7 @@ test('The shader holds the same table as the JavaScript twin and uses one sample
  const body=coverRule.toString()
  for(const line of body.split('\n').filter(l=>/return \d;/.test(l)))assert.ok(coverGLSL.includes(line.trim()),line)
  assert.equal((coverGLSL.match(/uniform[^;]*sampler/g)||[]).length,1)
- assert.ok(/^coverShade\(.*\);$/.test(coverCall))
+ assert.ok(/^coverShade\(.*\);castLight\*=cvSun;$/.test(coverCall))
 })
 test('Snow lies only where the far ground has frost, whatever the height band says',()=>{
  // A high, cold-looking slope on a world whose regional ground shows no ice.
@@ -140,4 +140,14 @@ test('A dry world is cracked mud on its basin floors, pavement on open ground an
 test('Every level finds the displaced surface: fewer steps on a lower level, never none',()=>{
  for(const q of [.4,.5,.7,1])assert.ok(coverLevel(q).steps>=1,String(q))
  assert.ok(coverLevel(1).steps>coverLevel(.5).steps)
+})
+test('The displaced surface shades itself at every level, by the sun handed to the cover',()=>{
+ assert.ok(coverGLSL.includes('vec3 rd,vec3 sunDir,float z'))
+ assert.ok(coverCall.includes(',rd,sunDir,h/H,'))
+ // reach is the level's steps and one more: four, three and two taps toward the sun
+ assert.ok(coverGLSL.includes('int reach=int(uCoverInfo.y)+1;'))
+ assert.deepEqual([1,.7,.5].map(q=>coverLevel(q).steps+1),[4,3,2])
+ // the shade is a share of the sun in 0..1, whole where nothing is displaced
+ assert.ok(coverGLSL.includes('cvSun=1.-near*clamp(shade,0.,1.);'))
+ assert.ok(/float px=pixel\*uRadius\*1000\.;\n  cvSun=1\.;/.test(coverGLSL))
 })

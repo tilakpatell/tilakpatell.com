@@ -34,12 +34,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { cellIndex, packShapes, physicsKey, readPhysicsGlb, summarise } from './lib/bf2017-physics.mjs';
-import { objectUrl } from './lib/bf2017-paths.mjs';
+import { assetUrl } from './lib/assets-bucket.mjs';
 import { NO_KEYS, bucketEnv } from './lib/bucket.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'lab', 'assets', 'bf2017');
-const BUCKET = 'bf2017-assets';
 
 // A file of the web build, from the export on this machine or the bucket
 // (kept in the cache after).
@@ -53,7 +52,7 @@ function source(from) {
     const cached = join(CACHE, 'web', path);
     if (existsSync(cached)) return readFile(cached);
     if (!env) throw new Error(`${NO_KEYS} (or pass --from <web_opt>)`);
-    const res = await env.fetch(objectUrl(env.base, BUCKET, `web/${path}`));
+    const res = await env.fetch(assetUrl(env.base, `web/${path}`));
     if (!res.ok) return null;
     const body = Buffer.from(await res.arrayBuffer());
     await mkdir(dirname(cached), { recursive: true });

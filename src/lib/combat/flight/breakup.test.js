@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BREAKUP, breakables, shed, breakEnergy, breaks, createWreck, death, flownWithout, halves, lose, pieceOf, recoil } from './breakup.js';
+import { BREAKUP, apart, blowEnergy, breakOf, breakables, shed, breakEnergy, breaks, createWreck, death, flownWithout, halves, hullMass, lose, pieceOf, pushOf, recoil, seeded } from './breakup.js';
+import { MAP_METRE, mapLength } from '../../../data/hulls';
+import { partsOf } from '../shipParts';
 
 const wing = (id, s) => ({
   id, kind: 'wing',
@@ -67,10 +69,23 @@ describe('pieceOf', () => {
     expect(s.vel).toEqual([0, 0, -5]);
     expect(pieceOf(part('cockpit'), s)).toBeNull();
   });
-  it('is pushed out along its seam, but never faster than the most', () => {
+  it('is pushed out along its seam with no point struck, ½ m v² of its share of the blow, never past the most (m/s)', () => {
     const p = part('wing-port');
-    expect(pieceOf(p, ship(), { energy: 400 }).vel[0]).toBeGreaterThan(0);
+    const piece = pieceOf(p, ship(), { energy: 400 });
+    expect(piece.vel[0]).toBeCloseTo(Math.sqrt((2 * BREAKUP.kinetic * 400) / (50 * 0.08)), 9);
     expect(pieceOf(p, ship(), { energy: 1e12 }).vel[0]).toBeCloseTo(BREAKUP.pushMost, 9);
+    // in the map's units: m/s times the map's metre
+    expect(pieceOf(p, ship({ perMetre: MAP_METRE }), { energy: 400 }).vel[0]).toBeCloseTo(piece.vel[0] * MAP_METRE, 9);
+  });
+  it('is pushed away from where the ship was hit, and less the further it was', () => {
+    const p = part('wing-port');
+    const near = pieceOf(p, ship(), { energy: 1e4, from: [0.3, 0, 0.2] });
+    expect(near.vel[2] - -5).toBeLessThan(0); // struck ahead of it: thrown aft
+    const far = pieceOf(p, ship(), { energy: 1e4, from: [-0.5, 0, -0.05] });
+    expect(far.vel[0]).toBeGreaterThan(0); // struck to starboard: thrown to port
+    expect(pushOf(1e4, 4, 0.8)).toBeLessThan(pushOf(1e4, 4, 0.1));
+    expect(pushOf(0, 4)).toBe(0);
+    expect(pushOf(1e4, 0)).toBe(0);
   });
   it('turns about an axis square to its seam, no faster than the tumble', () => {
     for (const r of [0, 0.25, 0.999]) {
@@ -101,6 +116,64 @@ describe('momentum is kept', () => {
       expect(after).toBeCloseTo(before, 9);
     }
     expect(recoil({ ...piece, mass: 50 }, s)).toEqual([0, 0, 0]);
+  });
+  it('a TIE’s second wing still recoils: the body keeps its share, and momentum is kept through both', () => {
+    const tie = partsOf('tie');
+    const M = hullMass(7.24);
+    let s = ship({ mass: M, vel: [0, 0, -40], spin: [0, 0.8, 0] });
+    const p0 = s.mass * s.vel[2];
+    const thrown = [];
+    for (const id of ['wing-port', 'wing-starboard']) {
+      const piece = pieceOf(tie.parts.find((p) => p.id === id), { ...s, mass: M }, { energy: blowEnergy(3), rand: () => 0.5 });
+      expect(recoil(piece, s).some((v) => v !== 0), id).toBe(true);
+      thrown.push(piece);
+      s = apart(s, piece);
+    }
+    expect(s.mass / M).toBeGreaterThan(0.4);
+    for (let k = 0; k < 3; k += 1) expect(s.mass * s.vel[k] + thrown.reduce((t, q) => t + q.mass * q.vel[k], 0)).toBeCloseTo(k === 2 ? p0 : 0, 6);
+  });
+});
+
+describe('the numbers are true', () => {
+  it('a hull weighs its length: an X-wing about the 10 t published, a TIE about a third of it', () => {
+    expect(hullMass(13.4) / 1000).toBeCloseTo(10.8, 1);
+    expect(hullMass(7.24)).toBeLessThan(hullMass(13.4) / 3);
+    expect(blowEnergy(2)).toBe(2 * BREAKUP.joules);
+  });
+  it('a TIE’s wing leaves a dying TIE at a few of its lengths a second at most, not 23', () => {
+    const tie = partsOf('tie');
+    const wingPart = tie.parts.find((p) => p.id === 'wing-port');
+    const v = pushOf(blowEnergy(10), hullMass(7.24) * wingPart.break.mass, 0.4);
+    expect(v / 7.24).toBeLessThan(5);
+    expect(v).toBeGreaterThan(1);
+  });
+  it('the same seed breaks the same way', () => {
+    const a = seeded(42), b = seeded(42), c = seeded(43);
+    const xs = [a(), a(), a()];
+    expect([b(), b(), b()]).toEqual(xs);
+    expect(c()).not.toBe(xs[0]);
+    for (const x of xs) expect(x >= 0 && x < 1).toBe(true);
+  });
+});
+
+describe('breakOf', () => {
+  const tie = partsOf('tie');
+  const tieShip = () => ({ at: (l) => l.map((v) => v * mapLength('tie')), way: (d) => d, vel: [0, 0, -1], spin: [0, 0.5, 0], metres: mapLength('tie'), perMetre: MAP_METRE, mass: hullMass(7.24) });
+  it('a blow that just kills burns; one with energy to spare splits the hull into its halves', () => {
+    expect(breakOf(tie, tieShip(), { hull: 10, blow: 10, seed: 1 }).how).toBe('burn');
+    const split = breakOf(tie, tieShip(), { hull: 10, blow: 30, seed: 1 });
+    expect(split.how).toBe('split');
+    expect(split.pieces.map((p) => p.kind)).toEqual(['fore', 'aft']);
+  });
+  it('never more than 8 bodies, the same pieces from the same seed, momentum kept', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const s = tieShip();
+      const a = breakOf(tie, s, { hull: 10, blow: 12, seed, from: [0.4, 0, 0] });
+      expect(a.pieces.length).toBeGreaterThan(0);
+      expect(a.pieces.length).toBeLessThanOrEqual(8);
+      expect(JSON.stringify(breakOf(tie, tieShip(), { hull: 10, blow: 12, seed, from: [0.4, 0, 0] }))).toBe(JSON.stringify(a));
+      for (let k = 0; k < 3; k += 1) expect(a.ship.mass * a.ship.vel[k] + a.pieces.reduce((t, q) => t + q.mass * q.vel[k], 0)).toBeCloseTo(s.mass * s.vel[k], 3);
+    }
   });
 });
 

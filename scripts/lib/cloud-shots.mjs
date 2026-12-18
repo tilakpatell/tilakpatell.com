@@ -8,7 +8,8 @@
 // finds the hour for) and where the camera faces: a compass heading
 // in radians, or 'toward' / 'away' / 'across' by the sun's own azimuth there.
 // A weather view names what falls (`precip`, src/astra/precip.js's frame); a fog view
-// its fog (`fog`, src/astra/fog.js's { perKm, depth, cover }, and `temp`, degrees C, for its ice).
+// its fog (`fog`, src/astra/fog.js's { perKm, depth, cover }, and `temp`, degrees C, for its ice); a storm
+// front view its squall line (`squall`, src/astra/squall.js's { along, across, power }).
 // Every picture is named for what it shows; `old` is main's picture (every
 // switch off), `new` the lane's (SWITCHES on).
 
@@ -56,6 +57,10 @@ export const VIEWS = Object.freeze([
     ['dust', { perKm: 0.8, depth: 250, cover: 1, temp: -15 }, shows],
   ].map(([kind, fog, said]) => ({ name: `${name}-${kind}`, shows: `${said}, over the open tundra`, at: PELARA, site: TUNDRA, ...at, face: 'toward', fog }))),
   { name: 'cirrus-halo-toward', shows: 'the sun 25 degrees up through high thin cirrus over the open tundra: the 22 degree ring, red inside, at the frame\'s sides', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.44, sunUp: 25, face: 'toward' },
+  // a storm front (src/astra/squall.js): a squall line a host places, its towers reaching the tropopause and
+  // spreading into anvils, raining under them; from over the anvils and from the ground ahead of it
+  { name: 'storm-front-from-above', shows: 'a squall line 60 km ahead from 14 km, over its anvils: towers through the tropopause, the anvils\' flat tops spreading, the rain under them in the shade', at: PELARA, site: FOREST, h: 14, look: -0.12, sunUp: 35, face: 0, squall: { along: Math.PI / 2, across: -60, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },
+  { name: 'storm-front-from-below', shows: 'a squall line from the open tundra at eye level, 30 km ahead of it: the dark base and the rain curtains under it, the anvil overhead reaching toward the camera', at: PELARA, site: TUNDRA, h: 0.0017, look: 0.12, sunUp: 25, face: Math.PI, squall: { along: Math.PI / 2, across: 30, power: 1 }, precip: { rate: 0, snow: 0, far: 30 } },
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */

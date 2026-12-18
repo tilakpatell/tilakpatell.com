@@ -8,13 +8,22 @@
 //
 //   node scripts/imperial-room-export.mjs [--rooms bridge,corridor,hangar,gunnery,control,lift] [--out lab/imperial-export]
 //     [--quality high] [--port 5296] [--max-texture 1024]
+//   node scripts/imperial-room-export.mjs --rows [--out …]   the JSON with its signatures and no glTF (what --check needs)
+//   node scripts/imperial-room-export.mjs --check <dir> [--browser chromium|firefox|webkit] [--rooms …]
 //
 // Each room gives <out>/<room>.glb and <out>/<room>.json. The files are the bake's input, made where the bake
-// runs: large, and never committed.
-import { mkdir, writeFile } from 'node:fs/promises';
+// runs: large, and never committed. Each kept mesh is signed from the tour's own numbers in the JSON's
+// `signatures` (src/lib/light/roomSignature.js) and tagged in the glTF with its row (`roomMesh`).
+//
+// --check proves a bake of those rows is taken: it serves the page's own loader (src/runtime/imperial/roomBake.js)
+// a sheet made from <dir>/<room>.json's rows, opens each room as the export does and reads which of the bake's
+// meshes the loader refused, at the moment it lays the light. Exit 1 when any is refused, or a room takes no
+// sheet. It needs no chip: any engine Playwright has, so CI runs it in Chromium, Firefox and WebKit.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright-core';
+import * as engines from 'playwright-core';
+import sharp from 'sharp';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 import { bakeSheet } from './lib/room-bake.mjs';
 
@@ -27,13 +36,20 @@ const out = resolve(HERE, String(args.out ?? process.env.OUT ?? 'lab/imperial-ex
 const quality = String(args.quality ?? 'high');
 const port = Number(args.port ?? 5296);
 const maxTexture = Number(args['max-texture'] ?? 1024);
+const rowsOnly = args.rows === true;
 await mkdir(out, { recursive: true });
 
 const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href);
 process.chdir(HERE);
 const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
-const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
+const check = args.check ? resolve(HERE, String(args.check)) : null;
+const engine = String(args.browser ?? 'chromium');
+if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error(`--browser chromium, firefox or webkit: not ${engine}`);
+const browser =
+  engine === 'chromium'
+    ? await engines.chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) })
+    : await engines[engine].launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 // (as scripts/imperial-tour-check.mjs opens the tour: past the intro and the guide, and drawn in software GL where there is no chip)
 await ctx.addInitScript(() => {
@@ -75,8 +91,8 @@ async function intoTheLift() {
 }
 
 // The room drawn now: its geometry (what is the room's own, shown, and lit) and its lights as numbers.
-const exportRoom = (maxTextureSize) =>
-  page.evaluate(async (maxTextureSize) => {
+const exportRoom = (maxTextureSize, rowsOnly) =>
+  page.evaluate(async ([maxTextureSize, rowsOnly]) => {
     const { GLTFExporter } = await import('/node_modules/three/examples/jsm/exporters/GLTFExporter.js');
     // (a room's scanned plates come as compressed maps: the exporter reads them back through the GPU first)
     const textureUtils = await import('/node_modules/three/examples/jsm/utils/WebGLTextureUtils.js');
@@ -94,19 +110,40 @@ const exportRoom = (maxTextureSize) =>
     };
     const keep = (o) => o.isMesh && !o.isSkinnedMesh && !under(o, outside) && !under(o, skinned) && !pane(o) && !big(o) && [].concat(o.material).some((m) => m?.isMeshStandardMaterial || m?.isMeshBasicMaterial);
     const hidden = [];
+    const kept = [];
     const counts = { meshes: 0, instanced: 0, left: 0 };
+    // (shown all the way up: the exporter leaves out a mesh under a hidden parent)
+    const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     scene.traverse((o) => {
-      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.visible) return;
-      if (keep(o)) return void (counts.meshes++, o.isInstancedMesh && counts.instanced++);
+      if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !shown(o)) return;
+      if (keep(o)) return void (kept.push(o), counts.meshes++, o.isInstancedMesh && counts.instanced++);
       hidden.push(o);
-      o.visible = false;
       counts.left++;
     });
-    let glb;
+    for (const o of hidden) o.visible = false;
+    // (a kept mesh under one just hidden is not exported either)
+    for (let i = kept.length - 1; i >= 0; i--) if (!shown(kept[i])) kept.splice(i, 1);
+    counts.meshes = kept.length;
+    counts.instanced = kept.filter((o) => o.isInstancedMesh).length;
+    // Each kept mesh signed from the tour's own numbers (src/lib/light/roomSignature.js, the page's loader signs
+    // the same way), and tagged with its row: the glTF keeps the tag as the node's extras, so the bake can join a
+    // mesh the glTF splits by material again.
+    const { meshOf, signWithHints } = await import('/src/lib/light/roomSignature.js');
+    const signatures = kept.map((o) => ({
+      name: o.name,
+      vertices: o.geometry.attributes.position.count,
+      indices: o.geometry.index ? o.geometry.index.count : 0,
+      copies: o.isInstancedMesh ? o.count : 1,
+      ...signWithHints(meshOf(o)),
+    }));
+    const tags = kept.map((o) => o.userData.roomMesh);
+    kept.forEach((o, i) => (o.userData.roomMesh = i));
+    let glb = new ArrayBuffer(0);
     try {
-      glb = await new GLTFExporter().setTextureUtils(textureUtils).parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
+      if (!rowsOnly) glb = await new GLTFExporter().setTextureUtils(textureUtils).parseAsync(scene, { binary: true, onlyVisible: true, maxTextureSize });
     } finally {
       for (const o of hidden) o.visible = true;
+      kept.forEach((o, i) => (tags[i] === undefined ? delete o.userData.roomMesh : (o.userData.roomMesh = tags[i])));
     }
     const bytes = new Uint8Array(glb);
     const step = 3 << 20;
@@ -128,8 +165,38 @@ const exportRoom = (maxTextureSize) =>
     });
     let fixtures = [];
     try { fixtures = JSON.parse(JSON.stringify(room.fixtures ?? [])); } catch { fixtures = []; }
-    return { id: room.id ?? null, bounds: room.bounds ?? null, lights, fixtures, counts, bytes: bytes.length };
-  }, maxTextureSize);
+    return { id: room.id ?? null, bounds: room.bounds ?? null, lights, fixtures, counts, signatures, bytes: bytes.length };
+  }, [maxTextureSize, rowsOnly]);
+
+// --check: each room's sheet as the bake would publish it from the export's rows, every row lit; its second UV set
+// and a map of the right shape and no meaning (the loader signs before it looks at either)
+const served = new Map();
+if (check) {
+  const map = await sharp({ create: { width: 4, height: 4, channels: 3, background: { r: 128, g: 128, b: 128 } } }).webp({ lossless: true }).toBuffer();
+  for (const room of rooms) {
+    const rows = JSON.parse(await readFile(join(check, `${room}.json`), 'utf8')).signatures;
+    if (!Array.isArray(rows)) throw new Error(`${room}: ${join(check, `${room}.json`)} has no signatures: export it again`);
+    let first = 0;
+    const meshes = rows.map((r) => {
+      const row = { ...r, takes: 'lightmap', first };
+      first += r.copies * r.vertices;
+      return row;
+    });
+    served.set(`${room}-light.json`, { body: JSON.stringify({ room, range: 1, sizes: [1024], metresPerTexel: 0.02, corners: first, meshes }), contentType: 'application/json' });
+    served.set(`${room}-uv1.bin`, { body: Buffer.alloc(4 * first), contentType: 'application/octet-stream' });
+    served.set(`${room}-light-1024.webp`, { body: map, contentType: 'image/webp' });
+  }
+  await ctx.route('**/ship-light/rooms/**', (route) => {
+    const file = new URL(route.request().url()).pathname.split('/').pop();
+    return served.has(file) ? route.fulfill({ status: 200, ...served.get(file) }) : route.fulfill({ status: 404, body: '' });
+  });
+}
+
+// what the loader made of the room's sheet: { size, meshes, refused }, null when it took none
+const taken = (room) =>
+  page
+    .waitForFunction((r) => window.__roomLight && r in window.__roomLight, room, { timeout: 120000, polling: 250 })
+    .then(() => page.evaluate((r) => window.__roomLight[r], room));
 
 const report = {};
 let failed = false;
@@ -143,20 +210,29 @@ try {
       console.error('FAIL the car was not reached from the passage');
       continue;
     }
+    if (check) {
+      const got = await taken(room);
+      const rows = JSON.parse(served.get(`${room}-light.json`).body).meshes.length;
+      report[room] = got ? { rows, lit: got.meshes, refused: got.refused } : { rows, lit: 0, refused: null };
+      if (!got || got.refused.length) failed = true;
+      console.log(`${got && !got.refused.length ? 'ok  ' : 'FAIL'} ${room.padEnd(9)} ${got ? `${got.meshes} of ${rows} meshes lit${got.refused.length ? `; refused: ${got.refused.join(', ')}` : ''}` : 'the loader took no sheet'}`);
+      continue;
+    }
     await page.waitForTimeout(1500);
     pieces.length = 0;
-    const got = await exportRoom(maxTexture);
+    const got = await exportRoom(maxTexture, rowsOnly);
     const glb = Buffer.concat(pieces.map((s) => Buffer.from(s, 'base64')));
     if (glb.length !== got.bytes) throw new Error(`${room}: ${glb.length} bytes came back of ${got.bytes}`);
     const file = `${room}.glb`;
-    await writeFile(join(out, file), glb);
-    const sheet = bakeSheet({ room, bounds: got.bounds, lights: got.lights, fixtures: got.fixtures, geometry: file });
+    if (!rowsOnly) await writeFile(join(out, file), glb);
+    const sheet = { ...bakeSheet({ room, bounds: got.bounds, lights: got.lights, fixtures: got.fixtures, geometry: file }), signatures: got.signatures };
     await writeFile(join(out, `${room}.json`), JSON.stringify(sheet, null, 1));
     report[room] = { ...got.counts, lights: sheet.lights.length, megabytes: Math.round(glb.length / 1e5) / 10 };
     console.log(room.padEnd(9), JSON.stringify(report[room]));
   }
 } finally {
-  await writeFile(join(out, 'export.json'), JSON.stringify({ quality, maxTexture, rooms: report, errors: errors.slice(0, 10) }, null, 1));
+  if (check) await writeFile(join(out, `check-${engine}.json`), JSON.stringify({ engine, version: browser.version(), quality, rooms: report, errors: errors.slice(0, 10) }, null, 1));
+  else await writeFile(join(out, 'export.json'), JSON.stringify({ quality, maxTexture, rooms: report, errors: errors.slice(0, 10) }, null, 1));
   await browser.close();
   await server.close();
 }

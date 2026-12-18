@@ -45,3 +45,34 @@ describe('the one ship of a flown hull', () => {
     expect(h.hurt('engines', 100).systems.engines.out).toBe(true);
   });
 });
+
+describe('the end of the one ship’s engagement', () => {
+  it('is the ship’s wherever it is read, and refuses through the same give', () => {
+    const h = flown('destroyer');
+    h.end({ how: 'lost', why: 'sections', t: 3 });
+    expect(flown('destroyer').ship().end).toEqual({ how: 'lost', why: 'sections', t: 3 });
+    expect(h.give({ type: 'course', by: 'officer', yaw: 1 }, 4)).toEqual({ ok: false, why: 'lost' });
+  });
+});
+
+describe('a new engagement for the one ship', () => {
+  it('takes the end off a ship that won, leaving her damage as it is', () => {
+    const h = flown('destroyer');
+    h.hurt('sensors', 30);
+    h.end({ how: 'won', why: 'struck', t: 3 });
+    h.begin();
+    expect(h.ship().end).toBe(null);
+    expect(h.ship().crews).toBeUndefined();
+    expect(h.ship().systems.sensors.health).toBe(70);
+    expect(h.give({ type: 'course', by: 'officer', yaw: 1 }, 4).ok).toBe(true);
+  });
+
+  it('gives a fresh ship for one that was lost', () => {
+    const h = flown('destroyer');
+    h.hurt('sensors', 30);
+    h.end({ how: 'lost', why: 'sections', t: 3 });
+    h.begin();
+    expect(h.ship().end).toBe(null);
+    expect(h.ship().systems.sensors.health).toBe(100);
+  });
+});
