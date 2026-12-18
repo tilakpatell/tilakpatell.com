@@ -8,7 +8,7 @@
 // `base` is the version's URL (http://localhost:5178/surfaces/v001 in
 // development). The assets become groundMaterial's default.
 
-import { setGroundAssets } from './ground.js'
+import { NEAR, setGroundAssets } from './ground.js'
 import { WEAR_CHANNELS, loadMaskTexture } from './masks.js'
 import { LAND_LAYERS, recipeFrom } from './recipe.js'
 import { columnTextures, ktx2For, loadLandArrays, setupTexture } from './textures.js'
@@ -38,6 +38,22 @@ export async function loadGroundAssets({ renderer, base, quality = 'high', layer
     const t = columnTextures(c, l)
     column = { datumM: binding.datumM, columnBottomM: binding.columnBottomM, columnCellM: binding.columnCellM, texels: t.texels, textures: t }
   }
+  // Houdini's close-patch tiles for the ground near the eye (library.mjs), with each tile's height range in metres
+  const libs = NEAR.tiles.map((t) => t.set).filter((s) => index.sets?.[s])
+  let near = null
+  if (libs.length && quality !== 'low') {
+    const arr = await loadLandArrays({ renderer, base, index, layers: libs, quality })
+    const stats = arr.stats.map((s) => ({ ...s, minM: index.sets[s.set].height?.minM ?? -0.02, maxM: index.sets[s.set].height?.maxM ?? 0.02 }))
+    near = { textures: arr.textures, layers: libs, stats }
+  }
+  // Mos Eisley's street ground (street_src.py): its five scans as an array, its masks and numbers
+  const streetJson = await getJson(`${base}/street/street.json`).catch(() => null)
+  let street = null
+  const scans = streetJson ? Object.keys(streetJson.scans).filter((s) => index.sets?.[s]) : []
+  if (scans.length === Object.keys(streetJson?.scans ?? {}).length && scans.length) {
+    const arr = await loadLandArrays({ renderer, base, index, layers: scans, quality })
+    street = { textures: arr.textures, layers: scans, stats: arr.stats, json: streetJson, maskTexture: await loadMaskTexture(`${base}/${streetJson.grid.file}`) }
+  }
   const wearJson = await getJson(`${base}/wear/wear.json`).catch(() => null)
   // the binding's aerial scans for colour at tens of metres (macro.mjs)
   const macroJson = await getJson(`${base}/macro/macro.json`).catch(() => null)
@@ -52,6 +68,8 @@ export async function loadGroundAssets({ renderer, base, quality = 'high', layer
     land,
     binding: column,
     macro,
+    near,
+    street,
     recipe: recipeFrom(binding),
     wear: wearJson?.suggest ? { dustColour: wearJson.suggest.dustColour, varnishMultiply: wearJson.suggest.varnishMultiply, streakMultiply: wearJson.suggest.streakMultiply } : {},
     wearGrids: wearJson?.grids ?? {},

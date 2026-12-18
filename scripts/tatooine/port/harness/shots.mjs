@@ -28,6 +28,8 @@ const W = Number(arg('w', 1920))
 const H = Number(arg('h', 1080))
 const out = arg('out', join(SHARED, 'renders', '2026-12-17-site-materials-harness'))
 const shots = String(arg('shot', 'ground,walk')).split(',')
+const topMode = arg('top', null) != null
+const patch = arg('patch', null)
 
 const chrome = () => {
   const root = join(process.env.LOCALAPPDATA ?? '', 'ms-playwright')
@@ -59,7 +61,7 @@ try {
     page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`))
     page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`))
     const ev = arg('ev', null)
-    const url = `${site}/scripts/tatooine/port/harness/materials.html?shot=${shot}&q=${quality}&view=${view}&w=${W}&h=${H}${ev ? `&ev=${ev}` : ''}`
+    const url = `${site}/scripts/tatooine/port/harness/materials.html?shot=${shot}&q=${quality}&view=${view}&w=${W}&h=${H}${ev ? `&ev=${ev}` : ''}${topMode ? `&top=${shot}` : ''}${patch ? `&patch=${patch}` : ''}`
     await page.goto(url)
     const t0 = Date.now()
     let state = null
@@ -73,7 +75,7 @@ try {
       await page.close()
       continue
     }
-    const file = join(out, `${shot}-${quality}-${view.replace(/\W+/g, '_')}.png`)
+    const file = join(out, `${topMode ? 'top-' : ''}${shot}-${quality}-${view.replace(/\W+/g, '_')}.png`)
     if (arg('probe', null)) console.log('probe', JSON.stringify(await page.evaluate(() => window.__harness__.probe())))
     const png = await page.evaluate(() => window.__harness__.snap())
     await sharp(Buffer.from(png.split(',')[1], 'base64')).toFile(file)
@@ -81,7 +83,7 @@ try {
     const warn = arg('debug', null) ? logs : logs.filter((l) => /error|warn/i.test(l))
     if (warn.length) console.log(warn.slice(0, 40).join('\n'))
     await page.close()
-    const hf = view === 'lit' ? houdiniFrame(shot) : null
+    const hf = view === 'lit' && !topMode ? houdiniFrame(shot) : null
     if (hf) {
       const h = 540
       const a = await sharp(hf).resize({ height: h }).toBuffer({ resolveWithObject: true })

@@ -58,6 +58,7 @@ import {
   mix,
   mx_cell_noise_float,
   mx_fractal_noise_float,
+  mx_noise_float,
   normalize,
   positionWorld as threePositionWorld,
   normalWorld as threeNormalWorld,
@@ -73,6 +74,8 @@ import {
 } from 'three/tsl'
 import { flipGreen, hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
+import { gridMasks } from './masks.js'
+import { streetLayer } from './street.js'
 import { COLUMN_ROW } from './textures.js'
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722)
@@ -81,10 +84,31 @@ const lum = (c) => dot(vec3(c), LUMA)
 // How many of the strongest loose-ground sets each quality reads, and whether
 // it reads the close detail normal.
 export const QUALITY = Object.freeze({
-  ultra: { slots: 3, near: true },
-  high: { slots: 3, near: true },
-  mid: { slots: 2, near: false },
-  low: { slots: 1, near: false },
+  ultra: { slots: 3, near: true, library: true },
+  high: { slots: 3, near: true, library: true },
+  mid: { slots: 2, near: false, library: true },
+  low: { slots: 1, near: false, library: false },
+})
+
+// The ground near the eye, as Houdini's close patches lay it (ground.py on
+// claude/tatooine-surfaces-2): its own four library tiles (library.mjs's lib-*
+// sets), each one tiling turned to its own angle (the sand to the wind) and
+// bent by a smooth warp of 0.35 m, blended by height: each tile's own height
+// in metres plus 3 cm for a full mask, the highest showing over 2 mm, so stones
+// stand out of the pavement and sand fills the lows. Out to fadeM it gives way
+// to the binding's mix, which Houdini draws beyond its patches.
+export const NEAR = Object.freeze({
+  tiles: [
+    { set: 'lib-wash_sand_rippled', masks: ['sand', 'silt'], turnDeg: 'wind' },
+    { set: 'lib-desert_pavement_fine', masks: ['pavement'], turnDeg: 23 },
+    { set: 'lib-limestone_cap', masks: ['rock', 'ledge', 'talus'], turnDeg: 61 },
+    { set: 'lib-wash_gravel', masks: ['gravel', 'deposit'], turnDeg: 107 },
+  ],
+  windDeg: 3.7, // the close patches' mean wind (surfaces/ground-v3/<shot>/ground.json windDeg)
+  liftM: 0.03,
+  sharpM: 0.002,
+  warpM: 0.35,
+  fadeM: [45, 110],
 })
 
 // The weathering lane's suggested colours (weathering/out meta.json's suggest), linear.
@@ -291,6 +315,59 @@ export function groundMaterial(ctx = {}, assets = current) {
   gcol = mix(gcol, vec3(...recipe.palette.wash_sand_rippled), clamp(pale.mul(bm.paleMix), 0, 1))
   grough = mix(grough, float(0.7), clamp(dark, 0, 1))
 
+  // -- 2b. near the eye: Houdini's close-patch tiles, height-blended
+  const NL = assets.near
+  let nearK = float(0)
+  if (NL && q.library) {
+    const nTiles = NEAR.tiles
+      .map((t) => ({ ...t, layer: NL.layers.indexOf(t.set) }))
+      .filter((t) => t.layer >= 0)
+    if (nTiles.length) {
+      // a mask made finer: noise from 8 cm to 6 m moves its edges (ground.py's mask_fine)
+      const fine = mx_fractal_noise_float(P.div(6), 6, 2.1, 0.55).mul(0.22)
+      const sharp = dist.mul(0.0004).add(NEAR.sharpM)
+      const laid = nTiles.map((t, i) => {
+        const st0 = NL.stats[t.layer]
+        const w = st0.metres
+        const deg = t.turnDeg === 'wind' ? (NL.windDeg ?? NEAR.windDeg) : t.turnDeg
+        const warp = vec2(mx_noise_float(P.div(3.1).add(vec3(17 + i, 0, 5))), mx_noise_float(P.div(3.1).add(vec3(3, 0, 29 + i)))).mul(NEAR.warpM)
+        const uv = turn(top.add(warp), deg).div(w).add(vec2(0.37 * i, 0.61 * i))
+        const ch = texture(NL.textures.colorh, uv).depth(int(t.layer))
+        const h = ch.a.mul(st0.maxM - st0.minM).add(st0.minM)
+        const n = flipGreen(texture(NL.textures.normal, uv).depth(int(t.layer)).xyz)
+        const c = Math.cos((deg * Math.PI) / 180)
+        const s = Math.sin((deg * Math.PI) / 180)
+        const nt = vec3(n.x.mul(c).add(n.y.mul(s)), n.y.mul(c).sub(n.x.mul(s)), n.z)
+        const mk = clamp(t.masks.map(m).reduce((a, b) => a.add(b)), 0, 1)
+        const mf = clamp(mk.add(fine.mul(mk.mul(mk.oneMinus()).mul(4))), 0, 1)
+        const score = select(mf.lessThan(0.01), float(-1e3), h.add(mf.sub(0.5).mul(2 * NEAR.liftM)))
+        const rough = texture(NL.textures.arm, uv).depth(int(t.layer)).y
+        return { albedo: ch.rgb, nt, rough, score }
+      })
+      const smax = laid.map((l) => l.score).reduce((a, b) => max(a, b))
+      const ws = laid.map((l) => exp(clamp(l.score.sub(smax).div(sharp), -60, 0)))
+      const wt = ws.reduce((a, b) => a.add(b)).max(1e-6)
+      const sum = (f) => laid.map((l, i) => f(l).mul(ws[i])).reduce((a, b) => a.add(b)).div(wt)
+      nearK = smoothstep(NEAR.fadeM[1], NEAR.fadeM[0], dist).mul(salt.oneMinus())
+      gcol = mix(gcol, sum((l) => l.albedo), nearK)
+      grough = mix(grough, sum((l) => l.rough), nearK)
+      gnt = mix(gnt, sum((l) => l.nt), nearK)
+    }
+  }
+
+  // -- 2c. Mos Eisley's street: the town lane's five scans by its masks, inside the street's box
+  let streetK = float(0)
+  const SG = assets.street
+  if (SG) {
+    const { masks: sm } = gridMasks({ textures: { m: SG.maskTexture }, channels: { m: SG.json.grid.channels }, frame: SG.json.grid }, P.x, P.z)
+    const S = streetLayer({ ...SG, masks: sm }, P)
+    streetK = S.weight
+    gcol = mix(gcol, S.colour, streetK)
+    grough = mix(grough, S.rough, streetK)
+    gnt = mix(gnt, S.nt, streetK)
+    nearK = nearK.mul(streetK.oneMinus())
+  }
+
   // -- 3. rock: the column's colour by height, a scan from three sides
   const B = assets.binding
   const ny = min(N.y, F.y)
@@ -371,7 +448,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   gcol = mix(gcol, vec3(...recipe.palette.wash_sand_rippled).mul(clamp(mac, 0.6, 1.5)), drift)
   let colour = mix(gcol, rock, rw)
   const up = smoothstep(wear.dustNy[0], wear.dustNy[1], ny)
-  colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(0.6))
+  // Houdini's close patches carry no dust of their own: near the eye it is half as thick
+  colour = mix(colour, vec3(...wear.dustColour), m('dust').mul(up).mul(nearK.mul(-0.3).add(0.6)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.varnishMultiply), m('wearVarnish').mul(rw).mul(0.7)))
   colour = colour.mul(mix(vec3(1), vec3(...wear.streakMultiply), m('streak').mul(rw)))
   // never outside what dry ground and rock measure (notes/colour-check.md, the material check)
@@ -383,12 +461,12 @@ export function groundMaterial(ctx = {}, assets = current) {
     const ntaps = hexTaps(r0.uv.mul(4.3), { seed: 57, grad: gTop.map((g) => g.mul(4.3).div(U.metres.element(r0.idx))) })
     const near = hexNormal(ntaps, textures.normal, r0.idx)
     const fade = smoothstep(3, 12, dist).oneMinus()
-    gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6)))
+    gnt = gnt.add(vec3(near.x, near.y, float(0)).mul(fade.mul(0.6).mul(nearK.oneMinus())))
   }
   const gN = onSurface(N, normalize(gnt), recipe.detail.normal)
   const nW = normalize(mix(gN, rnorm, rw))
   const rough = mix(mix(grough, float(0.95), drift.mul(0.5)), rrough, rw)
-  const ao = mix(clamp(gao, 0.4, 1.2), float(1), rw).mul(ctx.ao ?? float(1))
+  const ao = mix(mix(clamp(gao, 0.4, 1.2), float(1), nearK), float(1), rw).mul(ctx.ao ?? float(1))
 
   const mat = new MeshPhysicalNodeMaterial()
   mat.name = 'tatooine-ground'
@@ -397,6 +475,8 @@ export function groundMaterial(ctx = {}, assets = current) {
   mat.metalnessNode = float(0)
   mat.ior = 1.55
   mat.specularIntensity = 1
+  // the street's trodden earth is less specular (street_ground.py: specular 0.35)
+  mat.specularIntensityNode = mix(float(1), float(0.35), streetK)
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(nW, 0)).xyz)
   mat.aoNode = clamp(ao, 0, 1)
   // for the harness's and the check's albedo view, and the light lane's probes

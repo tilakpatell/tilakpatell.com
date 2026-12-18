@@ -35,7 +35,12 @@ function args(argv) {
   return a
 }
 
+// a set made here rather than from the bucket (street_src.py: the town's scans) has PNGs and a src.json in _src/<set>/
+const localSrc = (out, set) => path.join(out, '_src', set, 'src.json')
+
 async function source(index, out, set, map) {
+  const local = path.join(out, '_src', set, `${map}.png`)
+  if (existsSync(localSrc(out, set))) return local
   const file = path.join(out, '_src', sourceFile(set, map))
   if (existsSync(file)) return file
   const url = index[set]?.files?.find((f) => f.file === `${map}.webp`)?.url
@@ -49,7 +54,7 @@ async function source(index, out, set, map) {
 }
 
 const raw = (file, px, channels) =>
-  sharp(file, { limitInputPixels: false }).resize(px, px, { kernel: 'lanczos3' }).removeAlpha().toColourspace(channels === 1 ? 'b-w' : 'srgb').raw().toBuffer()
+  sharp(file, { limitInputPixels: false }).resize(px, px, { kernel: 'lanczos3' }).removeAlpha().toColourspace(channels === 1 ? 'b-w' : 'srgb').raw({ depth: 'uchar' }).toBuffer()
 
 /** The set's maps at a size as PNGs ready for ktx: colour+height RGBA, normal RGB, ARM RGB. */
 async function pngs(src, px, tmp) {
@@ -83,7 +88,9 @@ async function convertSet(a, index, set) {
   for (const map of ['color', 'normal', 'arm', 'height']) src[map] = await source(index, a.out, set, map)
   const setJson = path.join(vdir, set, 'set.json')
   const before = existsSync(setJson) ? JSON.parse(await readFile(setJson, 'utf8')) : {}
-  const info = { set, metres: index[set]?.metres ?? 2, scan: index[set]?.scan, licence: index[set]?.licence, authors: index[set]?.authors, files: { ...before.files }, stats: before.stats, statsPx: before.statsPx }
+  const own = existsSync(localSrc(a.out, set)) ? JSON.parse(await readFile(localSrc(a.out, set), 'utf8')) : null
+  const from = own ?? index[set]
+  const info = { set, metres: from?.metres ?? 2, scan: from?.scan, licence: from?.licence, authors: from?.authors, files: { ...before.files }, stats: before.stats, statsPx: before.statsPx }
   for (const size of a.sizes) {
     const px = SIZES[size]
     const want = MAPS.map((m) => path.join(vdir, webFile(set, m, size)))
