@@ -109,6 +109,45 @@
   },
   "bestine_cantina": {
    "from": "kit"
+  },
+  "entha_hub": {
+   "from": "kit"
+  },
+  "entha_casino": {
+   "from": "kit"
+  },
+  "entha_townhouse": {
+   "from": "kit"
+  },
+  "entha_pen": {
+   "from": "kit"
+  },
+  "wayfar_water": {
+   "from": "kit"
+  },
+  "wayfar_cantina": {
+   "from": "kit"
+  },
+  "wayfar_office": {
+   "from": "kit"
+  },
+  "frontier_house": {
+   "from": "kit"
+  },
+  "windbreak": {
+   "from": "kit"
+  },
+  "taike_cantina": {
+   "from": "kit"
+  },
+  "taike_mayor": {
+   "from": "kit"
+  },
+  "taike_wall": {
+   "from": "kit"
+  },
+  "bf_sandcrawler": {
+   "from": "models"
   }
  },
  "towns": {
@@ -921,12 +960,12 @@
     {
      "name": "town",
      "box": [
-      -300,
-      -240,
-      300,
-      240
+      -260,
+      -150,
+      260,
+      160
      ],
-     "cover": 0.16,
+     "cover": 0.05,
      "front": true,
      "setback": [
       1.0,
@@ -936,18 +975,6 @@
      "mix": {
       "anchor_house": 5,
       "espa_cell_dome": 1
-     },
-     "alleys": {
-      "pitch": [
-       40,
-       70
-      ],
-      "w": [
-       5,
-       8
-      ],
-      "breaks": 0.55,
-      "ragged": 0
      }
     }
    ],
@@ -967,22 +994,22 @@
    ],
    "camera": {
     "eye": [
-     -60,
+     -72,
      1.65,
-     -3
+     3.6
     ],
     "look": [
      0,
      3.0,
-     12
+     4
     ],
     "mm": 28,
-    "why": "the main road toward the store, eye height"
+    "why": "on the main road, eye height, east to the crossroads and the store"
    },
    "scale_figure": [
-    -48,
+    -60,
     0,
-    0
+    4.6
    ]
   },
   "tosche_station": {
@@ -1102,6 +1129,1059 @@
     -38,
     0,
     -20
+   ]
+  },
+  "bestine": {
+   "name": "Bestine",
+   "place": "bestine",
+   "sources": [
+    "sources/bestine.json"
+   ],
+   "character": "The capital: whitewashed cubic houses with domes of the Mos Eisley kind but laid on a regular grid round a capitol square, cream rather than white, a walled junkyard and two starport pads; more ordered and civic than Mos Eisley's sprawl.",
+   "plaster": {
+    "chroma": [
+     1.08,
+     0.88
+    ],
+    "lum": 0.42,
+    "why": "sources/bestine.json: white and cream lime wash (ours 0.42)"
+   },
+   "variants": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     0.92,
+     1.02,
+     1.0
+    ],
+    [
+     1.05,
+     0.99,
+     1.03
+    ]
+   ],
+   "dust": [
+    0.38,
+    0.3,
+    0.22
+   ],
+   "ground": {
+    "set": "gravel",
+    "tile_m": 6.0,
+    "size_m": 2000
+   },
+   "extent": [
+    -450,
+    -450,
+    450,
+    450
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       -450,
+       0
+      ],
+      [
+       450,
+       0
+      ]
+     ],
+     "w": 14,
+     "kind": "avenue"
+    },
+    {
+     "pts": [
+      [
+       0,
+       -450
+      ],
+      [
+       0,
+       450
+      ]
+     ],
+     "w": 14,
+     "kind": "avenue"
+    },
+    {
+     "ring": [
+      0,
+      0,
+      260
+     ],
+     "w": 10,
+     "kind": "ring road"
+    }
+   ],
+   "plazas": [
+    [
+     0,
+     0,
+     45
+    ]
+   ],
+   "caps": {
+    "eisleytower": 8,
+    "eisleydome": 8
+   },
+   "landmarks": [
+    {
+     "asset": "bestine_capitol",
+     "at": [
+      0,
+      70
+     ],
+     "facing": 180,
+     "why": "Capitol building (Legends)"
+    },
+    {
+     "asset": "bestine_cantina",
+     "at": [
+      60,
+      -30
+     ],
+     "facing": 270
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -300,
+      -330
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -292,
+      -322
+     ],
+     "facing": 60
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -310,
+      -318
+     ],
+     "facing": 130
+    },
+    {
+     "asset": "tanks",
+     "at": [
+      -285,
+      -338
+     ],
+     "facing": 10
+    }
+   ],
+   "builders": [
+    {
+     "kind": "bays",
+     "asset": "dockingbay",
+     "at": [
+      [
+       300,
+       -320
+      ],
+      [
+       360,
+       -240
+      ]
+     ],
+     "why": "two starport pads (Legends)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "city",
+     "box": [
+      -400,
+      -400,
+      400,
+      400
+     ],
+     "angle": 0,
+     "cover": 0.3,
+     "front": true,
+     "setback": [
+      0.5,
+      3.0
+     ],
+     "alleys": {
+      "pitch": [
+       34,
+       46
+      ],
+      "w": [
+       5,
+       7
+      ],
+      "breaks": 0.25,
+      "jitter": 1.0
+     },
+     "mix": {
+      "anchor_house": 4,
+      "espahouse": 1.5,
+      "eisleyarch": 1.5,
+      "espa_dome_annex": 1,
+      "eisleydome": 0.2,
+      "eisleytower": 0.15
+     }
+    }
+   ],
+   "street_props": [
+    {
+     "on": "avenue",
+     "mix": {
+      "stall": 2,
+      "tanks": 1,
+      "junk": 0.5
+     },
+     "every": [
+      20,
+      40
+     ],
+     "offset": 0.3
+    }
+   ],
+   "camera": {
+    "eye": [
+     0,
+     1.65,
+     -150
+    ],
+    "look": [
+     0,
+     6,
+     60
+    ],
+    "mm": 28,
+    "why": "up the north avenue to the capitol"
+   },
+   "scale_figure": [
+    2.5,
+    0,
+    -140
+   ]
+  },
+  "freetown": {
+   "name": "Freetown (Mos Pelgo)",
+   "place": "freetown",
+   "sources": [
+    "sources/mos_pelgo.json",
+    "sources/cast_mos_pelgo.json"
+   ],
+   "character": "A Western mining camp, not a medina: about twenty timber and sheet-metal shacks raised on stilts and plank decks along one wide sand street, a two storey saloon, water tank towers and a mine head; silver-grey wood and rust, no plaster domes.",
+   "plaster": {
+    "chroma": [
+     1.0,
+     1.0
+    ],
+    "lum": 0.3,
+    "why": "no plaster"
+   },
+   "variants": [
+    [
+     1,
+     1,
+     1
+    ]
+   ],
+   "dust": [
+    0.42,
+    0.34,
+    0.25
+   ],
+   "ground": {
+    "set": "sand",
+    "tile_m": 5.0,
+    "size_m": 900
+   },
+   "extent": [
+    -150,
+    -110,
+    150,
+    110
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       -110,
+       0
+      ],
+      [
+       110,
+       0
+      ]
+     ],
+     "w": 15,
+     "kind": "main street"
+    }
+   ],
+   "landmarks": [
+    {
+     "asset": "pelgo_saloon",
+     "at": [
+      0,
+      14
+     ],
+     "facing": 180,
+     "why": "Mos Pelgo saloon"
+    },
+    {
+     "asset": "pelgo_tower",
+     "at": [
+      -62,
+      16
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "pelgo_tower",
+     "at": [
+      58,
+      -15
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "pelgo_mine",
+     "at": [
+      120,
+      70
+     ],
+     "facing": 225,
+     "why": "mine head outside town (ours)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "town",
+     "box": [
+      -95,
+      -45,
+      95,
+      45
+     ],
+     "cover": 0.5,
+     "front": true,
+     "setback": [
+      1.5,
+      2.5
+     ],
+     "max": 20,
+     "mix": {
+      "pelgo_house": 1
+     }
+    }
+   ],
+   "camera": {
+    "eye": [
+     -70,
+     1.65,
+     1.5
+    ],
+    "look": [
+     0,
+     4,
+     8
+    ],
+    "mm": 28,
+    "why": "down the main street to the saloon"
+   },
+   "scale_figure": [
+    -60,
+    0,
+    -2
+   ]
+  },
+  "mos_entha": {
+   "name": "Mos Entha",
+   "place": "mos_entha",
+   "sources": [
+    "sources/mos_entha.json"
+   ],
+   "character": "The modern spaceport: four huge pale grey domes ringed by round docking bays over a low adobe town, a casino hotel, Lady Valarian's walled house, slave pens and mine heads under the cliffs; cleaner, more ordered and far bigger in scale than Mos Eisley.",
+   "plaster": {
+    "chroma": [
+     1.12,
+     0.86
+    ],
+    "lum": 0.36,
+    "why": "sources/mos_entha.json: sand and cream walls (ours 0.36)"
+   },
+   "variants": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     0.92,
+     1.03,
+     0.98
+    ],
+    [
+     1.06,
+     0.98,
+     1.02
+    ]
+   ],
+   "dust": [
+    0.37,
+    0.29,
+    0.21
+   ],
+   "ground": {
+    "set": "hardpan",
+    "tile_m": 6.0,
+    "size_m": 1600
+   },
+   "extent": [
+    -340,
+    -300,
+    340,
+    300
+   ],
+   "streets": [
+    {
+     "ring": [
+      0,
+      0,
+      200
+     ],
+     "w": 14,
+     "kind": "hub road"
+    },
+    {
+     "radial": [
+      0,
+      0
+     ],
+     "bearings": [
+      0,
+      90,
+      180,
+      270
+     ],
+     "r": [
+      0,
+      330
+     ],
+     "w": 12,
+     "kind": "avenue"
+    }
+   ],
+   "landmarks": [
+    {
+     "asset": "entha_hub",
+     "at": [
+      -110,
+      110
+     ],
+     "facing": 135
+    },
+    {
+     "asset": "entha_hub",
+     "at": [
+      110,
+      110
+     ],
+     "facing": 225
+    },
+    {
+     "asset": "entha_hub",
+     "at": [
+      110,
+      -110
+     ],
+     "facing": 315
+    },
+    {
+     "asset": "entha_hub",
+     "at": [
+      -110,
+      -110
+     ],
+     "facing": 45
+    },
+    {
+     "asset": "entha_casino",
+     "at": [
+      30,
+      -40
+     ],
+     "facing": 270
+    },
+    {
+     "asset": "entha_townhouse",
+     "at": [
+      -40,
+      40
+     ],
+     "facing": 90
+    },
+    {
+     "asset": "entha_pen",
+     "at": [
+      -280,
+      230
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "entha_pen",
+     "at": [
+      -220,
+      250
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "pelgo_mine",
+     "at": [
+      -300,
+      280
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "pelgo_mine",
+     "at": [
+      -250,
+      290
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "pelgo_mine",
+     "at": [
+      -320,
+      240
+     ],
+     "facing": 135
+    }
+   ],
+   "builders": [
+    {
+     "kind": "bays",
+     "asset": "dockingbay",
+     "at": [
+      [
+       -200,
+       40
+      ],
+      [
+       -40,
+       200
+      ],
+      [
+       40,
+       200
+      ],
+      [
+       200,
+       40
+      ],
+      [
+       200,
+       -40
+      ],
+      [
+       40,
+       -200
+      ],
+      [
+       -40,
+       -200
+      ],
+      [
+       -200,
+       -40
+      ],
+      [
+       -260,
+       120
+      ],
+      [
+       260,
+       120
+      ],
+      [
+       260,
+       -120
+      ],
+      [
+       -260,
+       -120
+      ]
+     ],
+     "why": "round docking pits round the hubs (sources/mos_entha.json 24, ours 12 at this extent)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "old town",
+     "annulus": [
+      0,
+      0,
+      40,
+      330
+     ],
+     "cover": 0.26,
+     "front": true,
+     "setback": [
+      0.5,
+      3.0
+     ],
+     "alleys": {
+      "pitch": [
+       28,
+       40
+      ],
+      "w": [
+       3.5,
+       6
+      ],
+      "breaks": 0.3,
+      "ragged": 0.8
+     },
+     "mix": {
+      "frontier_house": 3,
+      "espa_dome_annex": 2,
+      "anchor_house": 1,
+      "espahouse": 1
+     }
+    }
+   ],
+   "street_props": [
+    {
+     "on": "avenue",
+     "mix": {
+      "tanks": 2,
+      "junk": 1,
+      "stall": 1
+     },
+     "every": [
+      25,
+      45
+     ],
+     "offset": 0.3
+    }
+   ],
+   "camera": {
+    "eye": [
+     0,
+     1.65,
+     -300
+    ],
+    "look": [
+     0,
+     25,
+     -110
+    ],
+    "mm": 24,
+    "why": "up the south avenue to the domes"
+   },
+   "scale_figure": [
+    2,
+    0,
+    -290
+   ]
+  },
+  "wayfar": {
+   "name": "Wayfar",
+   "place": "wayfar",
+   "sources": [
+    "sources/wayfar.json"
+   ],
+   "character": "A trading post on a white salt pan: a few low bleached adobe buildings round a tall water station, windbreak walls and scrap awnings, no domes and no cliffs; the palest and barest town.",
+   "plaster": {
+    "chroma": [
+     1.06,
+     0.94
+    ],
+    "lum": 0.5,
+    "why": "sources/wayfar.json: bleached white and pale grey (ours 0.5)"
+   },
+   "variants": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     0.95,
+     1.0,
+     1.0
+    ],
+    [
+     1.05,
+     0.98,
+     0.96
+    ]
+   ],
+   "dust": [
+    0.55,
+    0.52,
+    0.47
+   ],
+   "ground": {
+    "set": "saltcrust",
+    "tile_m": 4.0,
+    "size_m": 900
+   },
+   "extent": [
+    -160,
+    -100,
+    160,
+    100
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       -160,
+       -4
+      ],
+      [
+       -40,
+       0
+      ],
+      [
+       40,
+       2
+      ],
+      [
+       160,
+       -2
+      ]
+     ],
+     "w": 10,
+     "kind": "main street"
+    },
+    {
+     "pts": [
+      [
+       0,
+       0
+      ],
+      [
+       5,
+       95
+      ]
+     ],
+     "w": 7,
+     "kind": "lane"
+    }
+   ],
+   "plazas": [
+    [
+     0,
+     22,
+     14
+    ]
+   ],
+   "landmarks": [
+    {
+     "asset": "wayfar_water",
+     "at": [
+      0,
+      24
+     ],
+     "facing": 180,
+     "why": "the water station (landmark)"
+    },
+    {
+     "asset": "wayfar_cantina",
+     "at": [
+      -38,
+      15
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "wayfar_office",
+     "at": [
+      32,
+      13
+     ],
+     "facing": 180
+    },
+    {
+     "asset": "anchor_store",
+     "at": [
+      -34,
+      -17
+     ],
+     "facing": 0,
+     "why": "trading post / general store"
+    },
+    {
+     "asset": "wayfar_office",
+     "at": [
+      40,
+      -14
+     ],
+     "facing": 0,
+     "why": "medical center (same kit, ours)"
+    }
+   ],
+   "builders": [
+    {
+     "kind": "ring_scatter",
+     "mix": {
+      "windbreak": 1
+     },
+     "count": 24,
+     "r": [
+      115,
+      150
+     ],
+     "why": "windbreak walls round the town"
+    }
+   ],
+   "zones": [
+    {
+     "name": "town",
+     "box": [
+      -140,
+      -80,
+      140,
+      80
+     ],
+     "cover": 0.12,
+     "front": true,
+     "setback": [
+      1.0,
+      6.0
+     ],
+     "max": 50,
+     "mix": {
+      "frontier_house": 1
+     }
+    }
+   ],
+   "street_props": [
+    {
+     "on": "main street",
+     "mix": {
+      "tanks": 1,
+      "junk": 1
+     },
+     "every": [
+      25,
+      50
+     ],
+     "offset": 0.3
+    }
+   ],
+   "camera": {
+    "eye": [
+     -90,
+     1.65,
+     -1.5
+    ],
+    "look": [
+     0,
+     8,
+     20
+    ],
+    "mm": 28
+   },
+   "scale_figure": [
+    -80,
+    0,
+    1
+   ]
+  },
+  "mos_taike": {
+   "name": "Mos Taike",
+   "place": "mos_taike",
+   "sources": [
+    "sources/mos_taike.json"
+   ],
+   "character": "A tiny walled huddle where orange dunes meet dark rock: low ochre adobe houses packed behind a crenellated mud wall, sand drifted half up the walls, a cantina, a scrap garage and a sandcrawler halt outside the gate; warmer and poorer than Mos Eisley.",
+   "plaster": {
+    "chroma": [
+     1.4,
+     0.62
+    ],
+    "lum": 0.25,
+    "why": "sources/mos_taike.json: warm orange and ochre (ours)"
+   },
+   "variants": [
+    [
+     1,
+     1,
+     1
+    ],
+    [
+     0.94,
+     1.03,
+     0.95
+    ],
+    [
+     1.05,
+     0.97,
+     1.05
+    ]
+   ],
+   "dust": [
+    0.45,
+    0.3,
+    0.18
+   ],
+   "ground": {
+    "set": "sand",
+    "tile_m": 5.0,
+    "size_m": 800
+   },
+   "extent": [
+    -130,
+    -130,
+    130,
+    130
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       0,
+       -130
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       10,
+       60
+      ]
+     ],
+     "w": 7,
+     "kind": "main street"
+    },
+    {
+     "pts": [
+      [
+       -70,
+       10
+      ],
+      [
+       70,
+       -5
+      ]
+     ],
+     "w": 5,
+     "kind": "lane"
+    }
+   ],
+   "plazas": [
+    [
+     0,
+     0,
+     12
+    ]
+   ],
+   "landmarks": [
+    {
+     "asset": "taike_cantina",
+     "at": [
+      -16,
+      8
+     ],
+     "facing": 90,
+     "why": "Third Sun Cantina"
+    },
+    {
+     "asset": "anchor_garage",
+     "at": [
+      18,
+      -25
+     ],
+     "facing": 270,
+     "why": "vehicle garage"
+    },
+    {
+     "asset": "taike_mayor",
+     "at": [
+      14,
+      14
+     ],
+     "facing": 270
+    },
+    {
+     "asset": "bf_sandcrawler",
+     "at": [
+      30,
+      -118
+     ],
+     "facing": 60,
+     "why": "the sandcrawler halt outside the gate"
+    }
+   ],
+   "builders": [
+    {
+     "kind": "wall_ring",
+     "asset": "taike_wall",
+     "centre": [
+      0,
+      0
+     ],
+     "r": 85,
+     "gate": [
+      180,
+      14
+     ],
+     "why": "defensive wall with a gate (ours: a ring 85 m)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "town",
+     "circle": [
+      0,
+      0,
+      80
+     ],
+     "cover": 0.4,
+     "front": true,
+     "setback": [
+      0.3,
+      1.5
+     ],
+     "max": 45,
+     "mix": {
+      "frontier_house": 1
+     }
+    }
+   ],
+   "camera": {
+    "eye": [
+     1.5,
+     1.65,
+     -118
+    ],
+    "look": [
+     0,
+     5,
+     -40
+    ],
+    "mm": 28,
+    "why": "at the gate, looking in"
+   },
+   "scale_figure": [
+    3,
+    0,
+    -108
    ]
   }
  }

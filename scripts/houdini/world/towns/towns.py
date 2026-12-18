@@ -361,6 +361,18 @@ def layout(tid, T, A, rng):
                 for x in np.arange(x0 + px / 2, x1, px):
                     j = B.get('jitter', 0)
                     put(B['asset'], x + rng.uniform(-j, j), z + rng.uniform(-j, j), B['facing'] + rng.choice([0, 180]) + rng.uniform(-3, 3), 'slave quarters row', m=0.3)
+        elif k == 'wall_ring':
+            cx, cz = B['centre']
+            lo, hi = bnd[B['asset']]
+            seg = hi[0] - lo[0]
+            n = int(2 * math.pi * B['r'] / seg)
+            gb, gw = B.get('gate', [None, 0])
+            for i in range(n):
+                b = 360.0 * (i + 0.5) / n
+                if gb is not None and abs(((b - gb + 180) % 360) - 180) * math.pi / 180 * B['r'] < gw / 2 + seg / 2:
+                    continue
+                x, z = cx + B['r'] * math.sin(math.radians(b)), cz + B['r'] * math.cos(math.radians(b))
+                put(B['asset'], x, z, b, 'town wall', force=True)
         elif k == 'ring_scatter':
             c = 0
             for _ in range(B['count'] * 20):
@@ -386,10 +398,11 @@ def layout(tid, T, A, rng):
                 return True
             return False
         if Z.get('front'):
-            for s in streets:
-                if s.get('no_front'):
-                    continue
-                for side in (-1, 1):
+            cands = []
+            order = [s for s in streets if not s.get('no_front')]
+            order = [order[i] for i in rng.permutation(len(order))]
+            for s in order:
+                for side in rng.permutation([-1, 1]):
                     nxt = [pick(Z['mix'], rng)]
 
                     def step():
@@ -403,10 +416,16 @@ def layout(tid, T, A, rng):
                         nrm = np.array([-t[1], t[0]]) * side       # toward this side
                         f = -nrm                                    # the house faces the street
                         yaw = math.degrees(math.atan2(f[0], f[1])) + rng.uniform(-4, 4)
-                        for k in range(3):
-                            o = p + nrm * (s['w'] / 2 + rng.uniform(*Z['setback']) * (1 - k / 3) + hi[2]) + t * rng.uniform(-1.5, 1.5) * k
-                            if add(asset, o[0], o[1], yaw):
-                                break
+                        cands.append((asset, p, t, nrm, yaw, s['w']))
+            # nearest the centre first (with some scatter), so a capped town gathers round its middle
+            key = [math.hypot(*c[1]) + rng.uniform(0, 80) for c in cands]
+            for i in np.argsort(key):
+                asset, p, t, nrm, yaw, sw = cands[i]
+                hi = bnd[asset][1]
+                for k in range(3):
+                    o = p + nrm * (sw / 2 + rng.uniform(*Z['setback']) * (1 - k / 3) + hi[2]) + t * rng.uniform(-1.5, 1.5) * k
+                    if add(asset, o[0], o[1], yaw):
+                        break
         x0, z0, x1, z1 = zone_box(Z)
         tries = 0
         while used < Z['cover'] * area and count < cap and tries < 250000:
@@ -580,8 +599,9 @@ def build(tid, R, seed=7):
     pl = places.get(T['place'], {})
     root = UsdGeom.Xform.Define(st, f'/World/{tid}')
     Usd.ModelAPI(root.GetPrim()).SetKind(Kind.Tokens.assembly)
-    root.GetPrim().SetCustomDataByKey('tat', dict(town=T['name'], place=T['place'], regionX=pl.get('regionX'), regionZ=pl.get('regionZ'),
-                                                  frame='x east, z north, y up, metres; the town centre at the origin', layout='layout.json'))
+    cd = dict(town=T['name'], place=T['place'], regionX=pl.get('regionX'), regionZ=pl.get('regionZ'),
+              frame='x east, z north, y up, metres; the town centre at the origin', layout='layout.json')
+    root.GetPrim().SetCustomDataByKey('tat', {k: v for k, v in cd.items() if v is not None})
     write_ground(st, f'/World/{tid}/Ground', T, out)
     # the kit: one PointInstancer, prototypes per (asset, plaster variant)
     pi = UsdGeom.PointInstancer.Define(st, f'/World/{tid}/Kit')
