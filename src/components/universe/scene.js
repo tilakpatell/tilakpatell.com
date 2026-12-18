@@ -5283,7 +5283,7 @@ export async function create(canvas, ctx) {
   // be fired now (on foot, mid-jump, too soon)
   const portalGun = () => {
     if (!state.kind || !flying() || onFoot() || state.crash || state.jump || state.held || crossing || gunTake || state.view === 'map') return false;
-    if (state.clock - gunAt < GUN.cool || !gunPortal.fire(state.ship)) return false;
+    if (state.clock - gunAt < GUN.cool || !gunPortal.fire(state.ship, null, false, state.kind)) return false;
     gunAt = state.clock;
     heard();
     const home = sectorOf(state.ship.x, state.ship.y, state.ship.z) !== 'rickmorty';

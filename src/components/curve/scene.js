@@ -318,12 +318,16 @@ export function create(canvas, ctx) {
   };
   const out = () => {
     const { to } = state.crossing;
-    state.crossing = null;
-    state.portal = null;
     if (to === 'home') {
+      // (home: the page's ride takes up the portal and the ship where they show as it starts, a moment on
+      // (setJumpShip), so both stay, the ship held in the goo, till the page goes; dropped here, the ship
+      // stood back on the doorstep with no portal, and the ride faded in from nothing over it)
+      state.crossing.at = Infinity;
       emit({ type: 'leave', to: HOME });
       return;
     }
+    state.crossing = null;
+    state.portal = null;
     const place = startOf(to);
     state.ship = { ...spawn(null, arrival(place)), speed: cruiseOf(stats, hull) };
     camQOn = false;
