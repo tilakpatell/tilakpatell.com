@@ -62,13 +62,38 @@ before = set(bpy.data.objects)
 acts = set(bpy.data.actions)
 bpy.ops.import_scene.gltf(filepath=CLIP)
 new_actions = [a for a in bpy.data.actions if a not in acts]
-action = max(new_actions, key=lambda a: len(a.fcurves) if hasattr(a, 'fcurves') else 0)
+
+
+def bone_curves(a):
+    """(slot, number of pose-bone curves) of an action's busiest slot; Blender 5 keeps curves in channelbags only."""
+    best = (None, 0)
+    for slot in getattr(a, 'slots', []):
+        n = 0
+        for layer in a.layers:
+            for strip in layer.strips:
+                bag = strip.channelbag(slot)
+                if bag:
+                    n += sum(1 for fc in bag.fcurves if fc.data_path.startswith('pose.bones['))
+        if n > best[1]:
+            best = (slot, n)
+    if best[1] == 0 and hasattr(a, 'fcurves'):
+        best = (None, sum(1 for fc in a.fcurves if fc.data_path.startswith('pose.bones[')))
+    return best
+
+
+for a in new_actions:
+    log('clip action', a.name, 'slots', [s.identifier for s in getattr(a, 'slots', [])], 'bone curves', bone_curves(a)[1])
+action = max(new_actions, key=lambda a: bone_curves(a)[1])
+slot, ncurves = bone_curves(action)
+if ncurves == 0:
+    sys.exit('no pose-bone curves in the clip')
 for o in [o for o in bpy.data.objects if o not in before]:
     bpy.data.objects.remove(o, do_unlink=True)
 body.animation_data_create()
 body.animation_data.action = action
-if hasattr(body.animation_data, 'action_slot') and action.slots:
-    body.animation_data.action_slot = action.slots[0]
+if slot is not None:
+    body.animation_data.action_slot = slot
+log('action', action.name, 'slot', slot.identifier if slot else '-', 'bone curves', ncurves)
 f0, f1 = (int(round(x)) for x in action.frame_range)
 sc = bpy.context.scene
 sc.frame_start, sc.frame_end = f0, f1
@@ -125,6 +150,21 @@ def blender_bounds(f):
 for f in (f0, (f0 + f1) // 2, f1):
     log('blender bounds at', f, *blender_bounds(f))
 
+
+FOOT = next((b.name for b in body.pose.bones if 'foot' in b.name.lower()), None)
+
+
+def foot(f):
+    sc.frame_set(f)
+    return (body.matrix_world @ body.pose.bones[FOOT].head).copy() if FOOT else None
+
+
+quarter = foot(f0 + (f1 - f0) // 4)
+moved = (foot(f0) - quarter).length if quarter is not None else 0.0
+log('left foot moves', round(moved, 3), 'm between frame', f0, 'and a quarter of the clip')
+if quarter is not None and moved < 0.05:
+    sys.exit('the legs do not move: the clip is not driving the skeleton')
+
 os.makedirs(OUT, exist_ok=True)
 usd = os.path.join(OUT, f'{NAME}_{AS}.usd')
 bpy.ops.wm.usd_export(filepath=usd, selected_objects_only=False, export_animation=True, export_materials=True,
@@ -140,6 +180,11 @@ for f in (f0, (f0 + f1) // 2, f1):
     r = UsdGeom.BBoxCache(Usd.TimeCode(f), ['default', 'render']).ComputeWorldBound(st.GetPseudoRoot()).ComputeAlignedRange()
     log('usd bounds at', f, [round(x, 3) for x in r.GetMin()], [round(x, 3) for x in r.GetMax()])
 log('wrote', usd, 'time codes', st.GetStartTimeCode(), st.GetEndTimeCode())
+from pxr import UsdSkel  # noqa: E402
+samples = [len(UsdSkel.Animation(p).GetRotationsAttr().GetTimeSamples()) for p in st.Traverse() if p.IsA(UsdSkel.Animation)]
+log('SkelAnimation rotation samples', samples)
+if not samples or max(samples) < 2:
+    sys.exit('the USD has no animated joint rotations')
 
 mp = os.path.join(OUT, 'meta.json')
 meta = json.load(open(mp)) if os.path.exists(mp) else {}
