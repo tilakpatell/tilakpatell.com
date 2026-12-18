@@ -10,6 +10,7 @@ import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
 import { portalVoice } from '../components/curve/heard';
+import { sayVoiced, stopVoiced } from '../lib/voiced';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { setHeldProgress } from '../components/hyperspace3d/timeline';
@@ -21,7 +22,11 @@ import { tiersOf } from '../components/universe/shared/fit';
 import { ShipBrief, crewById } from '../components/universe/shared/loading';
 import { SHIP_KEY } from '../components/universe/crews';
 import { RICKS, shipOf } from '../components/curve/ship';
+import { use3D } from '../lib/gpu';
+import { wayOut } from '../components/worlds/worlds';
 import LoadingVeil from '../components/worlds/LoadingVeil';
+import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import WorldFallback from '../components/worlds/WorldFallback';
 import { flightStages } from '../components/worlds/loadingSteps';
 import '../components/curve/curve.css';
 // (Rick and Morty's skin, which the page puts on <html>: its colours and its frames, for a visit
@@ -72,10 +77,12 @@ const BRIEF_TOUCH = { gun: 'Steer with the stick, hold Go · Portal to… opens 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const at = useMemo(() => startOf(new URLSearchParams(search).get('at')).id, [search]);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const reduced = useReducedMotion();
+  const three = use3D();
+  const [attempt, setAttempt] = useState(0);
   // (where it opens, the motion, and the visitor's own ship, as they were: the scene's made once; curve/ship.js)
   const [first] = useState(() => ({ at, reduced, ship: shipOf(local.get(SHIP_KEY)) }));
   const ship = first.ship;
@@ -109,14 +116,20 @@ export default function Curve() {
   // shuts, the rush of going through (curve/heard.js; the hum stops with the page)
   const heard = useRef(null);
   const portalHeard = useCallback((what) => (heard.current ??= portalVoice()).hear(what), []);
-  useEffect(() => () => heard.current?.hear(null), []);
+  useEffect(() => () => {
+    heard.current?.hear(null);
+    stopVoiced();
+  }, []);
 
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'pad') padAction.current?.(e.action);
       else if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
-      else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+      else if (e.type === 'line') {
+        setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+        sayVoiced(e.who, e.text);
+      }
       else if (e.type === 'portal') portalHeard(e.open);
       else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
         portalHeard('through');
@@ -140,10 +153,17 @@ export default function Curve() {
   }, []);
   // (gone before its peak, nothing more of it)
   useEffect(() => () => homeTrip.current?.cancel(), []);
-  const { host, status, progress, rt } = useWorld(curveModule, { props, onEvent });
+  const { host, status, progress, rt, meant } = useWorld(curveModule, { props, onEvent, attempt });
+  const on = status === 'on';
+  const waiting = meant ? !on : Boolean(three.held);
+  const patience = usePrepareWait(curveModule, progress, meant && !on);
   const scene = useCallback(() => (rt?.current?.module === curveModule ? rt.current.world.scene : null), [rt]);
 
-  // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page)
+  // (the portal ride into the Curve holds until it's drawn: curve/ready.js; gone with the page,
+  // and released at once if 3D is held, off or failed so the portal opens onto the card)
+  useEffect(() => {
+    if (!meant) markCurveReady(true);
+  }, [meant]);
   useEffect(() => () => markCurveReady(false), []);
   // (and how far the Curve has got, for the held ride's thin line, as the galaxy hands on its own:
   // a load past 4 s reads as one that's moving, not the vortex alone; hyperspace3d/timeline.js)
@@ -223,24 +243,27 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS[way]} touch={BRIEF_TOUCH[way]} /> : null} />
+        <LoadingVeil className="universe-loading" shown={waiting} progress={on ? 1 : progress.value} step={progress.step} waiting={patience.waiting} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS[way]} touch={BRIEF_TOUCH[way]} /> : null} />
+        {!meant && !three.held && <WorldFallback name="The Central Finite Curve" status={status} three={three} way={wayOut(pathname)} onRetry={() => setAttempt((a) => a + 1)} />}
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
-        <CurveHud
-          gun={gun}
-          touch={touch}
-          near={near}
-          toast={toast}
-          picking={picking}
-          places={PLACES}
-          here={here}
-          where={where}
-          onPick={() => setPicking((p) => !p)}
-          onJump={jump}
-          onHome={home}
-          onLand={land}
-          onStick={(x, y) => scene()?.stick(x, y)}
-          onPress={(key, on) => scene()?.press(key, on)}
-        />
+        {(meant || three.held) && (
+          <CurveHud
+            gun={gun}
+            touch={touch}
+            near={near}
+            toast={toast}
+            picking={picking}
+            places={PLACES}
+            here={here}
+            where={where}
+            onPick={() => setPicking((p) => !p)}
+            onJump={jump}
+            onHome={home}
+            onLand={land}
+            onStick={(x, y) => scene()?.stick(x, y)}
+            onPress={(key, on) => scene()?.press(key, on)}
+          />
+        )}
       </WorldHost>
       <WorldMenu menu={menu} title="The Central Finite Curve" sub="Rick’s dimension" ways={[{ label: gun ? 'Portal home' : 'Jump home', note: 'Out by Rick and Morty’s world on the map', run: home }]} />
     </div>

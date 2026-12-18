@@ -46,7 +46,7 @@ SEPARATOR = "vocals_mel_band_roformer.ckpt"
 SR = 16000  # what the judge hears
 HI = 44100  # what the reference is made at (the separator's own rate)
 PAD = (0.1, 0.15)  # seconds kept before an utterance's first word and after its last
-ANALYSIS = 2  # bump when the per-segment numbers change, to work them out again
+ANALYSIS = 3  # bump when the per-segment numbers change, to work them out again
 CHECKED = 40  # candidates a voice checks a stretch at a time, best first
 
 
@@ -185,7 +185,8 @@ def analyse(src, vocals):
         if b - a >= 3:
             m = len(piece) // 2
             halves = round(float(judge.voiceprint(piece[:m]) @ judge.voiceprint(piece[m:])), 3)
-        segs.append({"start": round(a, 2), "end": round(b, 2), "text": said, "vp": [round(x, 5) for x in judge.voiceprint(piece).tolist()], "halves": halves, **judge.cleanliness(piece), "utmos": judge.naturalness(piece), "clipped": round(judge.clipped(piece), 5)})
+        hyg = pick.audio_hygiene(piece, SR)
+        segs.append({"start": round(a, 2), "end": round(b, 2), "text": said, "vp": [round(x, 5) for x in judge.voiceprint(piece).tolist()], "halves": halves, **judge.cleanliness(piece), "utmos": judge.naturalness(piece), "clipped": round(judge.clipped(piece), 5), "floor": hyg["floor"]})
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps({"v": ANALYSIS, "segments": segs}), encoding="utf-8")
     return segs
@@ -216,7 +217,7 @@ def name(c):
 
 
 def build(who, chosen, vocals):
-    """The reference itself: the chosen segments in order, a quarter second apart, at an even loudness."""
+    """The reference itself: the chosen segments in order, a quarter second apart, high-passed and at an even loudness."""
     import judge
 
     pieces, cache = [], {}
@@ -229,6 +230,11 @@ def build(who, chosen, vocals):
         p[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
         pieces += [p, np.zeros(int(0.25 * HI), dtype=np.float32)]
     ref = np.concatenate(pieces[:-1])
+    raw = CACHE / "ref-raw.wav"
+    write(raw, ref, HI)
+    clean = CACHE / "ref-clean.wav"
+    run([ffmpeg(), "-y", "-hide_banner", "-i", raw, "-af", "highpass=f=60", "-ac", "1", "-ar", str(HI), clean])
+    ref = read(clean, HI)
     ref *= 0.1 / max(float(np.sqrt(np.mean(ref**2))), 1e-6)  # -20 dBFS
     ref *= min(1.0, 0.95 / max(float(np.abs(ref).max()), 1e-6))
     write(REFS / f"{who}.wav", ref, HI)
@@ -341,10 +347,13 @@ def main():
         cands = []
         for s, g in pool[w]:
             sim, margin = pick.identify(np.array(g["vp"]), w, cents)
-            score = pick.segment_score(sim, margin, g["ovrl"], g["utmos"], g["halves"])
-            cands.append({"source": s["id"], "title": s["title"], "start": g["start"], "end": g["end"], "text": g["text"], "sim": round(sim, 3), "margin": round(margin, 3), "halves": g["halves"], "ovrl": g["ovrl"], "bak": g["bak"], "utmos": g["utmos"], "clipped": g["clipped"], "score": round(score, 3)})
+            score = pick.segment_score(sim, margin, g["ovrl"], g["utmos"], g["halves"], bak=g["bak"], floor=g.get("floor"))
+            cands.append({"source": s["id"], "title": s["title"], "start": g["start"], "end": g["end"], "text": g["text"], "sim": round(sim, 3), "margin": round(margin, 3), "halves": g["halves"], "ovrl": g["ovrl"], "bak": g["bak"], "floor": g.get("floor"), "utmos": g["utmos"], "clipped": g["clipped"], "score": round(score, 3)})
         cands.sort(key=lambda c: -c["score"])
         good = [c for c in cands if c["margin"] > 0.05 and c["clipped"] < 0.002 and 1.5 <= c["end"] - c["start"] <= pick.LONGEST + 0.5]
+        quiet = [c for c in good if c["bak"] >= 2.6 and (c["floor"] is None or c["floor"] <= -36.0)]
+        if quiet:
+            good = quiet
         # the best of them a stretch at a time: a short line from someone else at one end
         # hardly moves a segment's voiceprint, but the stretch it's in isn't the speaker
         kept = []

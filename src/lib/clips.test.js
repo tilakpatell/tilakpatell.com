@@ -23,9 +23,17 @@ describe('the films’ own lines', () => {
     expect(wordsOf('I’m going on an adventure!')).toBe('im going on an adventure');
     expect(filmSrc('gandalf', 'Fly, you fools.')).toBe('/audio/clips/fly-you-fools.mp3');
     expect(filmSrc('pippin', 'Great! Where are we going?')).toBe('/audio/clips/where-are-we-going.mp3');
+    expect(filmSrc('vader', 'No. I am your father.')).toBe('/audio/clips/i-am-your-father.mp3');
+    expect(filmSrc('yoda', 'Do, or do not. There is no try.')).toBe('/audio/clips/do-or-do-not.mp3');
+    expect(filmSrc('walt', 'Say my name.')).toBe('/audio/clips/say-my-name.mp3');
+    expect(filmSrc('jesse', 'Yeah, Mr. White! Yeah, science!')).toBe('/audio/clips/yeah-science.mp3');
+    expect(filmSrc('cromulon', 'SHOW ME WHAT YOU GOT.')).toBe('/audio/clips/show-me-what-you-got.mp3');
+    expect(filmSrc('hulk', 'Puny god.')).toBe('/audio/clips/puny-god.mp3');
+    expect(filmSrc('hulk', 'Hulk… smash?')).toBeNull();
   });
   it('are only the speaker’s, and only those words', () => {
     expect(filmSrc('pippin', 'Fly, you fools!')).toBeNull();
+    expect(filmSrc('luke', 'May the Force be with you.')).toBeNull();
     expect(filmSrc('gandalf', 'Fly, you fools, and hurry.')).toBeNull();
     expect(filmSrc(null, 'Fly, you fools!')).toBeNull();
     expect(filmSrc('gandalf', undefined)).toBeNull();
@@ -39,6 +47,6 @@ describe('the films’ own lines', () => {
       expect(seen.get(key), `${id} says what ${seen.get(key)} says`).toBeUndefined();
       seen.set(key, id);
     }
-    expect(seen.size).toBeGreaterThan(20);
+    expect(seen.size).toBeGreaterThan(100);
   });
 });
