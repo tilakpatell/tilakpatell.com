@@ -90,7 +90,8 @@ def develop_frame(raw, output, clipping, size=SIZE):
             "model_bounds_px": box, **check_frame(output, size)}
 
 
-def build_stage(stage_path, model_path, model_name, sky_path, angle_indices, dome_override=None):
+def build_stage(stage_path, model_path, model_name, sky_path, angle_indices,
+                dome_override=None, camera_model=None):
     from pxr import Gf, Usd, UsdGeom, UsdLux, UsdRender, Sdf
 
     source = Usd.Stage.Open(str(model_path))
@@ -117,7 +118,13 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices, dom
     model.GetPrim().GetReferences().AddReference(model_path.as_posix(), asset_prim.GetPath())
 
     cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render])
-    bounds = cache.ComputeWorldBound(model.GetPrim()).ComputeAlignedRange()
+    model_bounds = cache.ComputeWorldBound(model.GetPrim()).ComputeAlignedRange()
+    bounds = model_bounds
+    if camera_model is not None:
+        stage_ref = Usd.Stage.Open(str(camera_model))
+        if not stage_ref or not stage_ref.GetDefaultPrim():
+            raise ValueError(f"Cannot read baseline camera bounds: {camera_model}")
+        bounds = cache.ComputeWorldBound(stage_ref.GetDefaultPrim()).ComputeAlignedRange()
     if bounds.IsEmpty():
         raise ValueError(f"Empty model bounds for {model_path}")
     center = bounds.GetMidpoint()
@@ -168,7 +175,8 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices, dom
     stage.SetStartTimeCode(min(angle_indices))
     stage.SetEndTimeCode(max(angle_indices))
     stage.GetRootLayer().Save()
-    return {"model_prim": str(asset_prim.GetPath()), "bounds_m": list(bounds.GetSize()),
+    return {"model_prim": str(asset_prim.GetPath()), "bounds_m": list(model_bounds.GetSize()),
+            "camera_bounds_m": list(bounds.GetSize()),
             "dome": texture.Get().resolvedPath, "camera_clip_m": list(clipping),
             "focal_length_mm": camera.GetFocalLengthAttr().Get()}
 
@@ -176,7 +184,8 @@ def build_stage(stage_path, model_path, model_name, sky_path, angle_indices, dom
 def render(args):
     root = args.root.resolve(strict=True)
     output = args.output.resolve()
-    model_path = (root / "models" / args.model / "v001" / f"{args.model}.usd").resolve(strict=True)
+    baseline = (root / "models" / args.model / "v001" / f"{args.model}.usd").resolve(strict=True)
+    model_path = args.model_file.resolve(strict=True) if args.model_file else baseline
     sky_path = (root / "sky" / "v003" / "rigs" / f"{args.light}.usda").resolve(strict=True)
     husk = (args.houdini_bin / "husk.exe").resolve(strict=True)
     frame_indices = sorted(set(args.view))
@@ -187,9 +196,13 @@ def render(args):
         dome_source = (root / "sky" / "build-v003" / args.light / "dome.npy").resolve(strict=True)
         dome_override = output / "dome-float.exr"
         write_float_dome(dome_source, dome_override)
+    elif args.dome_file:
+        dome_override = args.dome_file.resolve(strict=True)
     stage_path = output / "look.usda"
-    proof = build_stage(stage_path, model_path, args.model, sky_path, frame_indices, dome_override)
+    proof = build_stage(stage_path, model_path, args.model, sky_path, frame_indices,
+                        dome_override, baseline if args.model_file else None)
     proof.update(model=str(model_path), sky=str(sky_path), resolution=SIZE,
+                 camera_model=str(baseline),
                  dome_source=str(dome_source) if dome_source else None, frames={})
     for frame in frame_indices:
         raw = output / f"frame-{frame}.exr"
@@ -217,8 +230,11 @@ def main():
     run.add_argument("--houdini-bin", type=Path, required=True)
     run.add_argument("--model", choices=MODELS, required=True)
     run.add_argument("--light", choices=("morning", "noon", "sunset"), default="morning")
-    run.add_argument("--float-dome", action="store_true",
-                     help="use a private full-float copy of the selected measured dome")
+    run.add_argument("--model-file", type=Path, help="compare a private asset at the v001 camera")
+    dome = run.add_mutually_exclusive_group()
+    dome.add_argument("--float-dome", action="store_true",
+                      help="use a private full-float copy of the selected measured dome")
+    dome.add_argument("--dome-file", type=Path, help="reuse an already verified dome")
     run.add_argument("--view", action="append", choices=range(1, 5), type=int, required=True)
     check = modes.add_parser("check")
     check.add_argument("path", type=Path)
