@@ -107,6 +107,7 @@ import hashlib
 import heapq
 import json
 import math
+import os
 import sys
 import time
 from collections import OrderedDict
@@ -283,6 +284,65 @@ def chott_floor_at(dirs, mp, recipe):
 
 
 _REGION_CTX = {}
+_CODE = ("landform.py", "backdrop.py", "dunefield.py", "dunes.py", "draa.py", "cube.py", "noise.py", "places.py", "causes.py")
+
+
+def _stat_tree(d):
+    """(relative path, size, mtime_ns) of every file under d, sorted: a manifest that changes when any file does."""
+    d = Path(d)
+    if not d.exists():
+        return [str(d), "absent"]
+    out = []
+    for root, _, files in os.walk(d):
+        for f in files:
+            st = os.stat(os.path.join(root, f))
+            out.append((os.path.relpath(os.path.join(root, f), d).replace("\\", "/"), st.st_size, st.st_mtime_ns))
+    return sorted(out)
+
+
+def _region_disk(key, recipe, mp_dir):
+    """The disk cache's file for one region field (LANDFORM_REGION_CACHE, a folder; None when unset): its name is a
+    sha256 of the field's key, the whole recipe, the code that makes it, the map's meta.json, and the manifests of
+    the region's folder, the map's wind and sand work (r4096h) and the published dunes, so any change to what the
+    field is made from makes a new file and a stale one is never read. The field is the same bytes either way."""
+    root = os.environ.get("LANDFORM_REGION_CACHE")
+    if not root:
+        return None
+    h = hashlib.sha256()
+    h.update(repr(key).encode())
+    h.update(json.dumps(recipe, sort_keys=True).encode())
+    here = Path(__file__).resolve().parent
+    for f in _CODE:
+        fp = here / f
+        h.update(fp.read_bytes() if fp.exists() else b"absent")
+    if mp_dir is not None:
+        meta = Path(mp_dir) / "meta.json"
+        h.update(meta.read_bytes() if meta.exists() else str(mp_dir).encode())
+    regs = {v["region"] for v in (recipe["areas"]["levels"].get("regionContext") or {}, recipe["areas"].get("fromRegion") or {})
+            if isinstance(v, dict) and "region" in v}
+    for r in sorted(regs):
+        h.update(json.dumps(_stat_tree(MASTER / r)).encode())
+    h.update(json.dumps(_stat_tree(MASTER / "planet" / "work" / "r4096h")).encode())
+    cur = MASTER / "planet" / "map" / "dunes" / "current.json"
+    h.update(cur.read_bytes() if cur.exists() else b"absent")
+    return Path(root) / f"region-{key[0]}-{h.hexdigest()[:24]}.npz"
+
+
+def _region_load(path):
+    if path is None or not path.exists():
+        return None
+    with np.load(path) as z:
+        n = int(z["n"])
+        return tuple(z[f"a{i}"][()] if z[f"a{i}"].ndim == 0 else z[f"a{i}"] for i in range(n))
+
+
+def _region_save(path, out):
+    if path is None or out is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".{os.getpid()}.tmp.npz")
+    np.savez(tmp, n=np.int64(len(out)), **{f"a{i}": np.asarray(v) for i, v in enumerate(out)})
+    os.replace(tmp, path)
 
 
 def region_context(recipe, mp):
@@ -300,6 +360,11 @@ def region_context(recipe, mp):
     key = ("h", json.dumps(rc, sort_keys=True), str(mp.dir))
     if key in _REGION_CTX:
         return _REGION_CTX[key]
+    disk = _region_disk(key, recipe, mp.dir)
+    hit = _region_load(disk)
+    if hit is not None:
+        _REGION_CTX[key] = hit
+        return hit
     geo, blocks = region_blocks(recipe, rc, ["height"], rc["blendM"])
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     reg = ndimage.uniform_filter(blocks["height"], int(round(rc["lowpassM"] / G)), mode="nearest")
@@ -310,6 +375,7 @@ def region_context(recipe, mp):
     carried, _ = carry(edge, np.where(edge, delta, 0.0), rc["blendM"] / G, front_scale(dirs, rc, recipe, 1))
     grid = np.where(inside, delta, carried)
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid)
+    _region_save(disk, out)
     log(f"region context: {rc['region']}, {grid.shape[1]} x {grid.shape[0]} at {G:.0f} m, region less map "
         f"{np.percentile(delta[inside], [5, 50, 95]).round(1)} m")
     return out
@@ -446,6 +512,11 @@ def region_areas(recipe):
     key = ("a", json.dumps(rc, sort_keys=True))
     if key in _REGION_CTX:
         return _REGION_CTX[key]
+    disk = _region_disk(key, recipe, None)
+    hit = _region_load(disk)
+    if hit is not None:
+        _REGION_CTX[key] = hit
+        return hit
     names = ["rock", "ledge", "talus", "salt", "sand", "height:std"]
     geo, B = region_blocks(recipe, rc, names, max(rc["blendM"], rc.get("groundBlendM") or 0))
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
@@ -463,6 +534,7 @@ def region_areas(recipe):
     grid, fade = _carry_shares(inside, wr, rc["blendM"] / G, scale=_scales(front_scale(dirs, rc, recipe, 2),
                                                                              region_drift(recipe, rc, geo)))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
+    _region_save(disk, out)
     log(f"region areas: {rc['region']}, mean weights {dict(zip(AREAS, wr.reshape(-1, len(AREAS)).mean(0).round(2)))}")
     return out
 
@@ -501,6 +573,11 @@ def region_ground(recipe):
     key = ("g", json.dumps(rc, sort_keys=True))
     if key in _REGION_CTX:
         return _REGION_CTX[key]
+    disk = _region_disk(key, recipe, None)
+    hit = _region_load(disk)
+    if hit is not None:
+        _REGION_CTX[key] = hit
+        return hit
     geo, B = region_blocks(recipe, rc, list(GROUND), max(rc["blendM"], rc["groundBlendM"]))
     c, e, n, gx0, gn0, G, P, dirs, inside = geo
     k = int(round(rc["lowpassM"] / G))
@@ -508,6 +585,7 @@ def region_ground(recipe):
     grid, fade = _carry_shares(inside, v, rc["groundBlendM"] / G, normalise=False,
                                scale=_scales(front_scale(dirs, rc, recipe, 3), region_drift(recipe, rc, geo)))
     _REGION_CTX[key] = out = (c, e, n, gx0, gn0, G, grid, fade)
+    _region_save(disk, out)
     log(f"region ground: mean shares {dict(zip(GROUND, v.reshape(-1, len(GROUND)).mean(0).round(2)))}")
     return out
 

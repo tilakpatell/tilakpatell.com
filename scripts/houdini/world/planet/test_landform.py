@@ -370,6 +370,28 @@ def test_region_fades_end_inside_their_grid_and_not_in_a_ruled_line():
     assert float(np.abs(np.concatenate([g[0], g[-1], g[:, 0], g[:, -1]])).max()) == 0.0
 
 
+@pytest.mark.skipif(not (L.MASTER / "land" / "region" / "v002" / "meta.json").exists(), reason="no region v002")
+def test_region_fields_from_the_disk_cache_are_the_same_bytes_and_keyed_on_the_recipe(tmp_path, monkeypatch):
+    """The region's fields take ~10 s a process to make (agy-orch Package A measured 348x faster reloaded); the
+    disk cache (LANDFORM_REGION_CACHE) must give the same bytes, and a recipe change must miss it."""
+    import copy
+    monkeypatch.setenv("LANDFORM_REGION_CACHE", str(tmp_path))
+    L._REGION_CTX.clear()
+    a = L.region_ground(RECIPE)
+    files = sorted(tmp_path.glob("region-g-*.npz"))
+    assert len(files) == 1
+    L._REGION_CTX.clear()
+    b = L.region_ground(RECIPE)
+    assert len(a) == len(b)
+    for x, y in zip(a, b):
+        assert np.array_equal(np.asarray(x), np.asarray(y))
+    r2 = copy.deepcopy(RECIPE)
+    r2["areas"]["fromRegion"]["groundBlendM"] = float(r2["areas"]["fromRegion"]["groundBlendM"]) + 1.0
+    key = ("g", __import__("json").dumps(r2["areas"]["fromRegion"], sort_keys=True))
+    assert L._region_disk(key, r2, None) != files[0]
+    L._REGION_CTX.clear()
+
+
 def test_drift_scale_runs_the_fade_on_downwind_and_cuts_it_short_upwind():
     """astra-orch 18 Dec 16:44: the erg's front ran parallel to the region's east side (FAIL). The sand blows east
     there (drift toward 95-110 deg, RDP/DP 0.9): the erg's upwind margin lies downwind of the region's bare ground
