@@ -328,6 +328,55 @@ def halo_index(N, nbr):
     return H.reshape(-1).astype(np.int32)
 
 
+def ghost_halo(N):
+    """The haloed field (6, N + 2, N + 2) read where the neighbour faces' cells really are: each halo cell is the
+    point one cell past its face's edge in the face's own equiangular coordinates, read bilinear on the face that
+    point lies on; a face's own cells read themselves exactly. halo_index's copy of the cell over the edge puts it
+    up to a fraction of a cell off along the edge (more toward the corners), and over the hops that left a jump at
+    every cube edge: with smooth inputs and a solid-body wind 2.8 to 3.2 times a face's interior jump at the same
+    slope (4.9 to 6.8 at the corners), wherever the edges lie (three cubes turned against the planet); read here,
+    1.3 to 1.8 (corners 1.2 to 1.9), and a uniform field still stays exactly uniform.
+    Returns (cells (6 (N + 2)^2, 4) int32, weights (same, 4) float32), for haloed_read."""
+    import cube
+    c = cube.centres(N)
+    e = 1.0 + 1.0 / N
+    ext = np.concatenate([[-e], c, [e]])
+    S, T = np.meshgrid(ext, ext)
+    M = N + 2
+    cells = np.zeros((6, M, M, 4), np.int32)  # filled a face at a time (float64 only per face: N = 2048 stays light)
+    wts = np.zeros((6, M, M, 4), np.float32)
+    own = np.arange(N * N, dtype=np.int64).reshape(N, N)
+    for f in range(6):
+        g, s2, t2 = cube.face_of(cube.dirs_of(f, S, T))
+        fx = np.clip((s2 + 1) * 0.5 * N - 0.5, 0, N - 1)
+        fy = np.clip((t2 + 1) * 0.5 * N - 0.5, 0, N - 1)
+        i0 = np.minimum(np.floor(fx).astype(np.int64), N - 2)
+        j0 = np.minimum(np.floor(fy).astype(np.int64), N - 2)
+        ax, ay = fx - i0, fy - j0
+        b = g.astype(np.int64) * N * N
+        cells[f] = np.stack([b + j0 * N + i0, b + j0 * N + i0 + 1, b + (j0 + 1) * N + i0, b + (j0 + 1) * N + i0 + 1], -1)
+        wts[f] = np.stack([(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay], -1)
+        cells[f, 1:-1, 1:-1, :] = (f * N * N + own)[..., None]
+        wts[f, 1:-1, 1:-1, :] = (1.0, 0.0, 0.0, 0.0)
+    return cells.reshape(-1, 4), wts.reshape(-1, 4)
+
+
+@njit(cache=True, parallel=True)
+def _halo_read(x, cells, wts):
+    n = cells.shape[0]
+    out = np.empty(n, dtype=x.dtype)
+    for c in prange(n):
+        out[c] = wts[c, 0] * x[cells[c, 0]] + wts[c, 1] * x[cells[c, 1]] + wts[c, 2] * x[cells[c, 2]] + wts[c, 3] * x[cells[c, 3]]
+    return out
+
+
+def haloed_read(x, halo):
+    """The haloed copy of a field on the cube's N-grid: halo is halo_index's array or ghost_halo's (cells, weights)."""
+    if isinstance(halo, tuple):
+        return _halo_read(x, halo[0], halo[1])
+    return x[halo]
+
+
 def sl_stencil(d, w, N, step_m, R):
     """The semi-Lagrangian hop's stencil: each cell's sand this hop is what the air held one step (step_m) upwind
     of it, read bilinear on the haloed grid (halo_index), so across a cube edge it interpolates between the cells on
@@ -369,11 +418,11 @@ def _gather(carry, idx, wt):
 
 def sand_step_sl(B, Q, cap, idx, wt, rate, halo):
     """One hop of the blown sand, semi-Lagrangian: settle or lift as sand_step, then each cell takes what the air
-    held one step upwind (sl_stencil on the haloed field, halo = halo_index), and the carried total is held to
+    held one step upwind (sl_stencil on the haloed field, halo = ghost_halo or halo_index), and the carried total is held to
     what it was before the hop (a gather does not conserve by itself where the wind converges or parts), so sand is
     conserved to float32 rounding."""
     carry = _settle(B, Q, cap, rate)
-    out = _gather(carry[halo], idx, wt)
+    out = _gather(haloed_read(carry, halo), idx, wt)
     t0 = float(np.sum(carry, dtype=np.float64))
     t1 = float(np.sum(out, dtype=np.float64))
     if t1 > 0:

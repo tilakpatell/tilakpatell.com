@@ -271,7 +271,7 @@ def main():
     supply = causes.smooth(supply, nbr, 2) * (1 - salt)
     # semi-Lagrangian hops (causes.sl_stencil): routing by direction weights channelled sand along the cube's edges
     sten = [causes.sl_stencil(d, w.astype(np.float64), N, cell_km * 1000.0, R) for w in seasons]
-    halo = causes.halo_index(N, nbr)
+    halo = causes.ghost_halo(N)  # the halo read where the neighbour faces' cells really are
     speed = [np.linalg.norm(w, axis=1) for w in seasons]
     cap = [(Sd["capacity"] * np.maximum(s - Sd["thresholdMS"], 0) ** 3 * (1 - Sd["trap"] * lowness)).astype(np.float32) for s in speed]
     B = supply.copy()
