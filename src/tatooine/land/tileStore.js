@@ -21,8 +21,9 @@
 //       loading, onLoad(fn)
 //     }
 
-import { CELLS, GRID, SAMPLES, decodeHeights, heightFrom, tileKey, tileRect } from './tiles.js'
+import { CELLS, GRID, SAMPLES, decodeHeights, heightFrom, tileAt, tileKey, tileRect } from './tiles.js'
 import { PLANET_R } from './chart.js'
+import { MASK_SAMPLES } from './planetSurface.js'
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 
@@ -33,6 +34,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
   const asked = new Map() // key → priority (lower first)
   const landCoarse = new Map() // the land's coarsest level, for the planet's tiles over the land
   let coarseReady = null
+  const coarseMasks = new Map()
   const listeners = []
   const win = index?.window ?? null
   const chartEdge = Math.PI * PLANET_R
@@ -79,7 +81,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
     return p
   }
 
-  function loadCoarse() {
+  function loadCoarse(withMasks) {
     if (coarseReady || !index) return coarseReady ?? Promise.resolve()
     const d = index.coarsest
     const jobs = []
@@ -88,16 +90,51 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
         const tile = index.get(d, i, j)
         if (!tile) continue
         jobs.push(landBytes(`h/${tile.file}.u16`).then((buf) => landCoarse.set(tileKey(d, i, j), decodeHeights(buf, tile.lo, tile.hi))))
+        if (withMasks) jobs.push(maskBytes(`mt/${tile.file}.png`).then((data) => coarseMasks.set(tileKey(d, i, j), data)))
       }
     }
     coarseReady = Promise.all(jobs)
     return coarseReady
   }
 
+  const planetTile = async (rect) => planet.tile ? planet.tile(rect) : { h: await planet.heights(samplePoints(rect), rect.step) }
+
+  function layCoarseMasks(masks, east, south, target, weight) {
+    const level = index.coarsest
+    const [column, row] = tileAt(level, east, south)
+    const source = coarseMasks.get(tileKey(level, column, row))
+    if (!source || source.length !== masks.length) return
+    const bounds = tileRect(level, column, row)
+    const sample = ((south - bounds.z0) * MASK_SAMPLES + east - bounds.x0) / (2 * bounds.step)
+    const stride = MASK_SAMPLES ** 2 * 4
+    for (let base = 0; base < masks.length; base += stride) {
+      for (let channel = 0; channel < 4; channel++) {
+        const offset = base + target * 4 + channel
+        masks[offset] = Math.round(masks[offset] + (source[base + sample * 4 + channel] - masks[offset]) * weight)
+      }
+    }
+  }
+
+  function blendMasks(rect, land, far) {
+    if (!land || !far || land.length !== far.length) return land ?? far
+    const stride = MASK_SAMPLES ** 2 * 4
+    for (let row = 0; row < MASK_SAMPLES; row++) {
+      for (let column = 0; column < MASK_SAMPLES; column++) {
+        const weight = landWeight(rect.x0 + column * 2 * rect.step, rect.z0 + row * 2 * rect.step)
+        for (let offset = (row * MASK_SAMPLES + column) * 4; offset < land.length; offset += stride) {
+          for (let channel = offset; channel < offset + 4; channel++) {
+            land[channel] = Math.round(far[channel] + (land[channel] - far[channel]) * weight)
+          }
+        }
+      }
+    }
+    return land
+  }
+
   async function build(d, i, j) {
     const t = tileRect(d, i, j)
     const land = index?.get(d, i, j)
-    let h, light = null, masks = null
+    let h, light = null, masks = null, weather = null
     if (land) {
       const [buf, lt, mt] = await Promise.all([
         landBytes(`h/${land.file}.u16`),
@@ -108,7 +145,10 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       light = lt
       masks = mt
       if (planet && !wholeInside(t)) {
-        const far = await planet.heights(samplePoints(t), t.step)
+        const background = await planetTile(t)
+        const far = background.h
+        weather = background.weather ?? null
+        masks = blendMasks(t, masks, background.masks ?? null)
         for (let r = 0, q = 0; r < SAMPLES; r++) {
           for (let c = 0; c < SAMPLES; c++, q++) {
             const w = landWeight(t.x0 + c * t.step, t.z0 + r * t.step)
@@ -117,14 +157,20 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
         }
       }
     } else {
-      h = await planet.heights(samplePoints(t), t.step)
+      const background = await planetTile(t)
+      h = background.h
+      masks = background.masks ?? null
+      weather = background.weather ?? null
       if (touches(t)) {
-        await loadCoarse()
+        await loadCoarse(!!masks)
         for (let r = 0, q = 0; r < SAMPLES; r++) {
           for (let c = 0; c < SAMPLES; c++, q++) {
             const x = t.x0 + c * t.step, z = t.z0 + r * t.step
             const w = landWeight(x, z)
-            if (w > 0) h[q] += (heightFrom(landCoarse, x, z) - h[q]) * w
+            if (w > 0) {
+              h[q] += (heightFrom(landCoarse, x, z, index.coarsest) - h[q]) * w
+              if (masks && !(r % 2 || c % 2)) layCoarseMasks(masks, x, z, (r * MASK_SAMPLES + c) / 2, w)
+            }
           }
         }
       }
@@ -134,7 +180,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       if (h[q] < lo) lo = h[q]
       if (h[q] > hi) hi = h[q]
     }
-    return { d, i, j, h, light, masks, lo, hi, rect: t }
+    return { d, i, j, h, light, masks, weather, lo, hi, rect: t }
   }
 
   function want(d, i, j, priority = 0) {

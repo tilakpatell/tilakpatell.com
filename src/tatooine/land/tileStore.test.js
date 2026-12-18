@@ -69,8 +69,26 @@ describe('the tile store', () => {
     expect(store.land(10, pi, pj)).toBe(false)
   })
 
+  it('feathers the masks with the same weights as height at a land boundary', async () => {
+    const bytes = 129 * 129 * 16
+    const planet = { tile: async () => ({ h: new Float32Array(SAMPLES ** 2), masks: new Uint8Array(bytes) }) }
+    const maskBytes = async () => new Uint8Array(bytes).fill(100)
+    const store = createTileStore({ index, landBytes, maskBytes, planet, feather: 640 })
+    const coords = tileAt(15, 12287, 0)
+    store.want(15, ...coords)
+    await settle(store)
+    const { masks, h } = store.get(15, ...coords)
+    for (const column of [48, 88, 128]) {
+      expect(masks[column * 4]).toBe(h[column * 2])
+      expect(masks[(129 ** 2 * 3 + column) * 4]).toBe(h[column * 2])
+    }
+    expect(masks[88 * 4]).toBe(50)
+  })
+
   it('lays the land into the planet’s coarse tiles over the window', async () => {
-    const store = createTileStore({ index, landBytes, planet: flatPlanet(-50) })
+    const maskBytes = async () => new Uint8Array(129 ** 2 * 16).fill(100)
+    const planet = { tile: async () => ({ h: new Float32Array(SAMPLES ** 2).fill(-50), masks: new Uint8Array(129 ** 2 * 16) }) }
+    const store = createTileStore({ index, landBytes, maskBytes, planet })
     const [i, j] = tileAt(10, 0, 0)
     expect(store.ready(10, i, j)).toBe(false)
     store.want(10, i, j)
@@ -79,5 +97,8 @@ describe('the tile store', () => {
     expect(r.step).toBe(128)
     expect(heightFrom(store.heights, 0, 0, 10)).toBeCloseTo(100, 3)
     expect(heightFrom(store.heights, 15000, 0, 10)).toBeCloseTo(-50, 3)
+    const { masks } = store.get(10, i, j)
+    expect(masks[0]).toBe(100)
+    expect(masks[60 * 4]).toBe(0)
   })
 })

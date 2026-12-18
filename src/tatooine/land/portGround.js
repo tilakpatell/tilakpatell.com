@@ -14,12 +14,14 @@ import { bytes, json, part, url } from '../port/source.js'
 import { groundMaterial } from '../materials/ground.js'
 import { loadGroundAssets } from '../materials/groundAssets.js'
 import { LAND_CHANNELS, WEAR_CHANNELS, layeredMasks } from '../materials/masks.js'
-import { normalize, uniformArray, vec3 } from 'three/tsl'
+import { min, normalize, smoothstep, uniformArray, vec3 } from 'three/tsl'
 import { curveEye } from './curve.js'
 import { decodePNG } from './png.js'
 import { groundRelief, reliefDepths } from './relief.js'
 import { gridMasksLoad, packedTexture } from './texelReads.js'
-import { planetSource } from './planetTiles.js'
+import { planetStream } from './planetStream.js'
+import { PLANET_SETS } from './planetSurface.js'
+import { primeDepth } from './planetView.js'
 import { createTerrain } from './terrain.js'
 import { createTileStore } from './tileStore.js'
 import { landIndex, tileAt, tileKey } from './tiles.js'
@@ -48,9 +50,7 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   const [light, withPlanet, withSurfaces] = await Promise.all([part('land-light').catch(() => null), has('planet'), has('surfaces')])
   const lightMan = light?.for === (await part('land')).path ? await json('land-light', 'manifest.json').catch(() => null) : null
   const lit = new Set(lightMan?.land_id === landMan.id ? lightMan?.tiles : [])
-  const planet = withPlanet
-    ? planetSource({ meta: await json('planet', 'meta.json'), fetchBytes: (p) => bytes('planet', p).catch(() => null) })
-    : null
+  const planet = withPlanet ? await planetStream() : null
   const store = createTileStore({
     index,
     landBytes: (f) => bytes('land', f),
@@ -61,15 +61,15 @@ export async function createPortGround({ renderer, quality = 'high' }) {
 
   // the land's masks, as groundMaterial reads them: in its tiles (mask_tiles), else its mosaics (the near window's
   // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either
-  const maskTiles = landMan.mask_tiles ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) } : null
+  const maskTiles = landMan.mask_tiles ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) } : planet?.surfaces ? { sets: PLANET_SETS } : null
   const grids = []
-  const mos = maskTiles ? {} : landMan.mask_mosaics ?? {}
+  const mos = landMan.mask_tiles ? {} : landMan.mask_mosaics ?? {}
   for (const place of ['near', 'mouth', 'region']) {
     const m = mos[place]
     if (!m) continue
     const textures = {}
     await Promise.all(Object.keys(LAND_CHANNELS).map(async (k) => (textures[k] = await packedPNG(await url('land', `m/${place}_${k}.png`)).catch(() => null))))
-    grids.push({ textures, channels: LAND_CHANNELS, frame: { x0: m.x0, north1: m.z1, step: m.step_m, texels: m.texels } })
+    grids.push({ place, textures, channels: LAND_CHANNELS, frame: { x0: m.x0, north1: m.z1, step: m.step_m, texels: m.texels } })
   }
   let material = null
   if (withSurfaces) {
@@ -97,7 +97,20 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   }
   const masks = {
     // by textureLoad: the material's sets need the stage's samplers
-    nodes: (p, tiles) => layeredMasks([...grids.map((g) => gridMasksLoad(g, p.x, p.z)), ...(tiles ? [tiles] : [])]),
+    nodes: (position, tiles) => {
+      const layers = grids.map((grid) => {
+        const layer = gridMasksLoad(grid, position.x, position.z)
+        if (planet?.surfaces && grid.place === 'region') {
+          const { x0, x1, z0, z1 } = index.window
+          const east = min(position.x.sub(x0), position.x.negate().add(x1))
+          const south = min(position.z.sub(z0), position.z.negate().add(z1))
+          layer.inside = smoothstep(0, 600, min(east, south))
+        }
+        return layer
+      })
+      if (tiles) layers.push(tiles)
+      return layeredMasks(layers)
+    },
   }
   const terrain = createTerrain({ renderer, store, quality, masks, maskTiles, material })
 
@@ -109,8 +122,9 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   }
 
   // the finest tiles under (x, z) in, and their way down from the root, before the first frame stands on them
-  async function prime(x, z) {
-    for (let d = 0; d <= index.finest; d++) {
+  async function prime(x, z, height) {
+    const depth = primeDepth(height, index.finest)
+    for (let d = 0; d <= depth; d++) {
       const [i, j] = tileAt(d, x, z)
       const r = store.resolve(d, i, j)
       if (!r) continue
@@ -122,5 +136,9 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     }
   }
 
-  return { mesh: terrain.mesh, update: terrain.update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, dispose: terrain.dispose }
+  function dispose() {
+    planet?.dispose?.()
+    terrain.dispose()
+  }
+  return { mesh: terrain.mesh, update: terrain.update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, dispose }
 }

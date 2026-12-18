@@ -12,18 +12,23 @@
 
 import { mapWorld } from '../../astra/planet/mapworld.js'
 import { chart } from './chart.js'
+import { decodePNG } from './png.js'
+import { MASK_SAMPLES, PLANET_SETS, packSurface, surfaceReader } from './planetSurface.js'
+import { SAMPLES } from './tiles.js'
 
-export function planetSource({ meta, fetchBytes, ch = chart() }) {
+export function planetSource({ meta, fetchBytes, ch = chart(), coverage = null }) {
   const t = meta.tiles
   const levels = 1 + Math.max(...String(t.levels).match(/\d+/g).map(Number))
-  const have = new Map() // key → Uint16Array | null (null: fetched, not there)
+  const have = new Map()
   const pending = new Map()
-  const misses = new Set()
-  const key = (L, face, tj, ti) => `${L}/${face}/${tj}_${ti}`
+  const misses = new Map()
+  const key = (level, face, row, column) => ((level * 6 + face) * 65536 + row) * 65536 + column
+  const paths = coverage && new Map(coverage.map((path) => [key(...path.split(/[/_]/).map(Number)), path]))
   const getTile = (L, face, tj, ti) => {
     const k = key(L, face, tj, ti)
     if (have.has(k)) return have.get(k)
-    misses.add(k)
+    if (paths && !paths.has(k)) return null
+    misses.set(k, paths?.get(k) ?? `${L}/${face}/${tj}_${ti}`)
     return null
   }
   const world = mapWorld({
@@ -34,18 +39,29 @@ export function planetSource({ meta, fetchBytes, ch = chart() }) {
     heightStepM: t.heightStepM,
     hmin: meta.heightRangeM[0],
     hmax: meta.heightRangeM[1],
-    getTile,
+    getTile: (level, face, row, column) => getTile(level, face, row, column)?.height,
   })
-  const fetchTile = (k) => {
+  async function image(path) {
+    const decoded = await decodePNG(await fetchBytes(path))
+    if (decoded.width !== t.tile || decoded.height !== t.tile) throw new Error(`Bad planet footprint: ${path}`)
+    return decoded.data
+  }
+  async function load(path) {
+    const base = `tiles/${path}`
+    const [buffer, material, weather] = await Promise.all([
+      fetchBytes(`${base}.h.bin`),
+      paths && image(`${base}.m.png`),
+      paths && image(`${base}.w.png`),
+    ])
+    if (!buffer && !paths) return null
+    if (buffer?.byteLength !== t.tile ** 2 * 2) throw new Error(`Bad planet height: ${path}`)
+    return { height: new Uint16Array(buffer), material, weather }
+  }
+  const fetchTile = ([k, path]) => {
     if (!pending.has(k)) {
       pending.set(
         k,
-        fetchBytes(`tiles/${k}.h.bin`)
-          .then((buf) => (buf ? new Uint16Array(buf) : null), () => null)
-          .then((v) => {
-            have.set(k, v)
-            pending.delete(k)
-          }),
+        load(path).then((value) => have.set(k, value)).finally(() => pending.delete(k)),
       )
     }
     return pending.get(k)
@@ -68,5 +84,30 @@ export function planetSource({ meta, fetchBytes, ch = chart() }) {
     }
     return out
   }
-  return { world, heights, cached: () => have.size }
+  const surface = surfaceReader(t.tile, getTile)
+  async function tile(rect) {
+    const points = new Float64Array(SAMPLES ** 2 * 2)
+    for (let row = 0, offset = 0; row < SAMPLES; row++) {
+      for (let column = 0; column < SAMPLES; column++) {
+        points[offset++] = rect.x0 + column * rect.step
+        points[offset++] = rect.z0 + row * rect.step
+      }
+    }
+    const height = await heights(points, rect.step)
+    if (!paths) return { h: height }
+    const weather = new Uint8Array(MASK_SAMPLES ** 2 * 4)
+    const masks = new Uint8Array(weather.length * PLANET_SETS.length)
+    const level = world.levelFor(rect.step)
+    for (let row = 0, index = 0; row < SAMPLES; row += 2) {
+      for (let column = 0; column < SAMPLES; column += 2, index++) {
+        const offset = (row * SAMPLES + column) * 2
+        ch.toDir(points[offset], points[offset + 1], dir)
+        const sample = surface(dir, level)
+        if (!sample) throw new Error('Missing planet surface under height')
+        packSurface(sample, index, masks, weather)
+      }
+    }
+    return { h: height, masks, weather }
+  }
+  return { world, heights, tile, cached: () => have.size }
 }

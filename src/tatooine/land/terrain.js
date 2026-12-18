@@ -34,6 +34,7 @@ import {
 } from 'three/tsl'
 import { curveEye, curved, curvedNormal, curvePoint, setCurveEye } from './curve.js'
 import { PLANET_R } from './chart.js'
+import { MASK_SAMPLES } from './planetSurface.js'
 import { CELLS, MORPH_A, MORPH_B, SAMPLES, dataLevelOf, heightFrom, normalFrom, selectNodes, tileKey } from './tiles.js'
 import { plainGround } from './plainGround.js'
 import { bilinearLoad, packedArray, packedTexture, unpack } from './texelReads.js'
@@ -87,9 +88,6 @@ const crD = (t) => {
   return vec4(t2.mul(-1.5).add(t.mul(2)).sub(0.5), t2.mul(4.5).sub(t.mul(5)), t2.mul(-4.5).add(t.mul(4)).add(0.5), t2.mul(1.5).sub(t))
 }
 const W = ['x', 'y', 'z', 'w']
-
-// a mask tile: 129² samples (every other height sample) of its packed sets stacked top to bottom (maskTiles.sets: four names each)
-export const MASK_SAMPLES = 129
 
 export function createTerrain({ renderer, store, quality = 'ultra', masks = null, maskTiles = null, material = null }) {
   const Q = QUALITY[quality] ?? QUALITY.ultra

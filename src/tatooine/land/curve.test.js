@@ -1,6 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { PLANET_R, curvePoint } from './curve.js'
 import { chart, dirOfLatLon } from './chart.js'
+import { fitPlanetCamera, primeDepth } from './planetView.js'
+
+describe('the view from orbit', () => {
+  it('keeps the limb in frame from orbit through descent and restores ground precision', () => {
+    const camera = { position: {}, updateProjectionMatrix() {} }
+    for (const altitude of [23800000, 400000, 38000, 10000, 2]) {
+      camera.position.y = altitude
+      fitPlanetCamera(camera)
+      expect(camera.far).toBeGreaterThan(Math.sqrt(altitude * (altitude + 2 * PLANET_R)))
+      expect(camera.near).toBeLessThan(altitude)
+    }
+    expect(camera.near).toBe(0.1)
+    expect(camera.far).toBe(300000)
+  })
+
+  it('uses the exported orbit planes and primes only the root from high orbit', () => {
+    const shot = { near: 23800, far: 85671249 }
+    const camera = { position: { y: 23800000 }, updateProjectionMatrix() {} }
+    fitPlanetCamera(camera, shot)
+    expect(camera).toMatchObject(shot)
+    expect(primeDepth(23800000, 19)).toBe(0)
+    expect(primeDepth(2, 19)).toBe(19)
+  })
+})
 
 describe('the land on the sphere', () => {
   it('drops d²/2R near the eye', () => {

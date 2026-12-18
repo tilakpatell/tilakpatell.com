@@ -20,6 +20,7 @@ import { drawRebased } from './origin.js'
 import { loadShots, shotCamera, yawPitch } from './shots.js'
 import { standInGround } from './standInGround.js'
 import { createPortGround } from '../land/portGround.js'
+import { fitPlanetCamera } from '../land/planetView.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
 
@@ -94,7 +95,7 @@ export async function createTatooineWorld({ canvas, view }) {
   const meter = createMeter(renderer, webgpu)
 
   const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
-  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z)
+  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z, shot?.position[1] ?? state.eye)
   if (shot) {
     const { yaw, pitch } = yawPitch(shot.forward)
     Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })
@@ -227,6 +228,7 @@ export async function createTatooineWorld({ canvas, view }) {
       state.bob = s.bob
     } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
     place()
+    if (port) fitPlanetCamera(camera, state.onShot ? shot : null)
     const t = worldTime()
     light.update(t, dt, camera)
     post.shimmer.value = light.shimmer ?? 0
@@ -251,6 +253,7 @@ export async function createTatooineWorld({ canvas, view }) {
       life?.dispose()
       props?.dispose()
       light.dispose()
+      port?.dispose()
       drawn.dispose()
       post.dispose()
       renderer.dispose()
