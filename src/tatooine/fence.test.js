@@ -22,7 +22,7 @@ export function allowed(file, spec) {
   if (spec.startsWith('node:') || spec === 'vitest') return /\.test\.m?js$/.test(file)
   if (!spec.startsWith('.')) return false
   const target = relative(src, resolve(dirname(file), spec))
-  return target.startsWith('tatooine/') || target.startsWith('tatooine\\') || /^astra[/\\].+\.js$/.test(target)
+  return target.startsWith('tatooine/') || target.startsWith('tatooine\\') || /^astra[/\\]/.test(target)
 }
 
 describe('the Tatooine import fence', () => {
@@ -31,6 +31,9 @@ describe('the Tatooine import fence', () => {
     expect(allowed(f, 'three')).toBe(true)
     expect(allowed(f, './field.js')).toBe(true)
     expect(allowed(f, '../../astra/drylands.js')).toBe(true)
+    expect(allowed(f, '../../astra/sky/sky.js')).toBe(true)
+    expect(allowed(f, 'three/webgpu')).toBe(true)
+    expect(allowed(f, 'three/tsl')).toBe(true)
     expect(allowed(f, '../../components/galaxy/shared/index.js')).toBe(false)
     expect(allowed(f, '../../lib/three/picture.js')).toBe(false)
     expect(allowed(f, 'react')).toBe(false)
