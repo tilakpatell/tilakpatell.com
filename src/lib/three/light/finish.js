@@ -209,7 +209,7 @@ const AA = `
   vec3 slDu = dFdx( normal );
   vec3 slDv = dFdy( normal );
   float slKernel = min( ${(2 * SPEC_AA.sigma2).toFixed(8)} * ( dot( slDu, slDu ) + dot( slDv, slDv ) ), ${SPEC_AA.kappa.toFixed(4)} );
-  #ifdef USE_NORMALMAP_TANGENTSPACE
+  #if defined( USE_NORMALMAP_TANGENTSPACE ) && !defined( USE_PACKED_NORMALMAP )
   {
     float slLen = length( texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0 );
     float slLen0 = length( textureLod( normalMap, vNormalMapUv, 0.0 ).xyz * 2.0 - 1.0 );

@@ -61,6 +61,7 @@ describe('finishShader', () => {
     expect(at).toBeGreaterThan(fs.indexOf('material.roughness += geometryRoughness;'));
     expect(at).toBeLessThan(fs.indexOf('#include <lights_fragment_begin>') === -1 ? fs.indexOf('getIBLRadiance( geometryViewDir') : fs.indexOf('#include <lights_fragment_begin>'));
     expect(fs).toContain(`min( ${(2 * SPEC_AA.sigma2).toFixed(8)} * ( dot( slDu, slDu ) + dot( slDv, slDv ) ), ${SPEC_AA.kappa.toFixed(4)} )`);
+    expect(fs).toContain('#if defined( USE_NORMALMAP_TANGENTSPACE ) && !defined( USE_PACKED_NORMALMAP )');
     expect(fs).toContain('textureLod( normalMap, vNormalMapUv, 0.0 )');
     expect(fs).toContain('mix( material.roughness, sqrt( sqrt( saturate( slA2 * slA2 + slKernel ) ) ), uSlSpecAA )');
     expect(fs).toContain('uniform float uSlSpecAA;');
