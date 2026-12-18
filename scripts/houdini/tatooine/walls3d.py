@@ -243,9 +243,11 @@ def density(g, tilt, sd, cap, drop, amp, beds, prof_y0, prof_y1, prof_n, prof_f,
                         q = bin_idx[qq]
                         top = max(top, blk[q, 1] + math.sqrt(blk[q, 3] ** 2 + blk[q, 4] ** 2 + blk[q, 5] ** 2))
             # within a metre of the box's side the ground sinks 0.3 m under the land's own mesh, which overlaps it there: where the
-            # volume's ground stood a few centimetres over the land, its cut side showed as a black ribbon along the box's edge
+            # volume's ground stood a few centimetres over the land, its cut side showed as a black ribbon along the box's edge.
+            # The land keeps 1.2 m (usd_tile.py's BOX_INSET_M) so it covers all but the last 6 cm of the sink: with 0.6 m the sunk
+            # band between two boxes was open, a straight groove with the land strip's dark cut sides (full v003, 18 Dec)
             de = min(min(i, nx - 1 - i), min(k, nz - 1 - k)) * v
-            sink = 0.3 * max(0.0, 1.0 - de / 1.0)
+            sink = 0.3 * max(0.0, 1.0 - de / 1.5)
             for jy in range(ny):
                 y = vy0 + jy * v
                 if y > top + 2 * v:

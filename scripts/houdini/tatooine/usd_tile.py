@@ -19,6 +19,9 @@ import os
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, Vt
 
+# how far in from a wall box's side the land is cut away: walls3d.py sinks the volume's ground over its last 1.5 m
+BOX_INSET_M = 1.2
+
 PRIMVARS = ('rock', 'talus', 'gravel', 'sand', 'silt', 'pavement', 'salt', 'ledge', 'deposit', 'varnish', 'fresh', 'shelter', 'block', 'bed')
 
 
@@ -58,7 +61,7 @@ def main():
                 lo, hi = UsdGeom.Mesh(p).GetExtentAttr().Get()
                 boxes.append((lo[0], hi[0], -hi[2], -lo[2]))
     for e0, e1, n0, n1 in boxes:
-        keep &= ~((ce > e0 + 0.6) & (ce < e1 - 0.6) & (cn > n0 + 0.6) & (cn < n1 - 0.6))
+        keep &= ~((ce > e0 + BOX_INSET_M) & (ce < e1 - BOX_INSET_M) & (cn > n0 + BOX_INSET_M) & (cn < n1 - BOX_INSET_M))
     nd = os.path.join(a.dir, 'near')
     near = json.load(open(os.path.join(nd, 'meta.json'))) if os.path.exists(os.path.join(nd, 'meta.json')) else None
     if near:
@@ -114,7 +117,7 @@ def main():
         ce2, cn2 = wn['x0'] + (q2.ravel() + 0.5) * ncell, wn['z0'] + wn['size'] - (r2.ravel() + 0.5) * ncell
         keep2 = np.ones(len(nquads), bool)
         for e0, e1, n0, n1 in boxes:
-            keep2 &= ~((ce2 > e0 + 0.6) & (ce2 < e1 - 0.6) & (cn2 > n0 + 0.6) & (cn2 < n1 - 0.6))
+            keep2 &= ~((ce2 > e0 + BOX_INSET_M) & (ce2 < e1 - BOX_INSET_M) & (cn2 > n0 + BOX_INSET_M) & (cn2 < n1 - BOX_INSET_M))
         nquads = nquads[keep2]
         nm_ = UsdGeom.Mesh.Define(stage, f"/World/Land/{meta['tile']}/near")
         nm_.CreateSubdivisionSchemeAttr('none')
