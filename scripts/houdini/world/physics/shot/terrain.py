@@ -76,9 +76,15 @@ def ring_fade(X, Z):
 
 
 def relief_at(X, Z, w_sand=None):
+    w = weights(X, Z) if w_sand is None else None
     if w_sand is None:
-        w_sand = weights(X, Z)["sand"]
-    return ripple(X, Z) * w_sand * ring_fade(X, Z)
+        w_sand = w["sand"]
+        w_mud = w["mud"]
+    else:
+        w_mud = weights(X, Z)["mud"]
+    # sand ripples on the sand; the mud is flat plus 2 mm of low noise (wet mud holds no ripples)
+    mud = C.MUD_NOISE * sc.value_noise(X, Z, 0.35, seed=31) * w_mud
+    return (ripple(X, Z) * w_sand + mud) * ring_fade(X, Z)
 
 
 _RELIEF = {}
@@ -160,15 +166,20 @@ def _grid_mesh(xv, zv, Hs, pv):
             {k: v.astype(np.float32) for k, v in pv_all.items()})
 
 
-def _tier(H, layers, z_lo, z_hi, step):
+def _tier_sel(z_lo, z_hi, step):
     z = zs()
     iz = np.where((z >= z_lo - 1e-9) & (z <= z_hi + 1e-9))[0]
     iz = iz[(iz - iz[0]) % step == 0]
     ix = np.arange(0, C.NX, step)
     if abs(z[iz[-1]] - z_hi) > 1e-6:                          # the tier's last row must reach z_hi exactly
         iz = np.append(iz, np.where(np.abs(z - z_hi) < 1e-6)[0][0])
+    return iz, ix
+
+
+def _tier(H, layers, z_lo, z_hi, step):
+    iz, ix = _tier_sel(z_lo, z_hi, step)
     sub = np.ix_(iz, ix)
-    return _grid_mesh(xs()[ix], z[iz], H[sub], {k: v[sub] for k, v in layers.items()})
+    return _grid_mesh(xs()[ix], zs()[iz], H[sub], {k: v[sub] for k, v in layers.items()})
 
 
 def _define_mesh(stage, path, P, N, Q, pv):
@@ -242,3 +253,80 @@ def write_mesh(path, grids):
             api.CreatePrimvar(k, Sdf.ValueTypeNames.FloatArray, UsdGeom.Tokens.constant).Set(Vt.FloatArray([v]))
     stage.GetRootLayer().Save()
     return sizes
+
+
+# ------------------------------------------------------------------ the film: the strip changes with time
+
+ANIMATED = ("tier0n", "tier0p", "tier1p", "tier2p")           # where prints and the speeder's flattening reach
+
+
+def write_mesh_anim(path, frames, hover, footsteps, landings, log=print):
+    """Like write_mesh, but frame f (time (f-1)/24 s) has its own height, normals, wet and disturbed on the tiers
+    the prints and the speeder's pass reach; every print is there from its own contact time on. Time samples are
+    written only where the data changes (a held value is a sample at f-1 as well, so the change takes one frame).
+    Returns {"samples": {tier: n}, "bakeSeconds", "changes": [frames]}."""
+    import time
+    from pxr import Sdf, Usd, UsdGeom, Vt
+    X, Z = np.meshgrid(xs(), zs())
+    w = weights(X, Z)
+    wb = {"w_sand": w["sand"], "w_mud": w["mud"], "w_gravel": w["gravel"], "w_hard": w["hardpan"]}
+    hov_near = [h for h in hover if abs(h["p"][0]) < 9.0]
+    g1 = heights_at(0.0, footsteps, hov_near, landings)
+    path_static = path + ".static.usdc"
+    sizes = write_mesh(path_static, g1)                         # every tier and the ring at frame 1
+    stage = Usd.Stage.Open(path_static)
+    stage.SetStartTimeCode(1)
+    stage.SetEndTimeCode(frames)
+    stage.SetTimeCodesPerSecond(C.FPS)
+    tiers = {}
+    for ti, (a, b, step) in enumerate(C.TIERS):
+        for side, (lo, hi) in (("n", (-b, -a)), ("p", (a, b))):
+            nm = "tier%d%s" % (ti, side)
+            if nm in ANIMATED:
+                tiers[nm] = (lo, hi, step, _tier_sel(lo, hi, step))
+    last_in = {nm: None for nm in tiers}
+    last_val = {nm: None for nm in tiers}
+    last_frame = {nm: None for nm in tiers}
+    nsamp = {nm: 0 for nm in tiers}
+    changes = []
+    key_prev, grids = None, None
+    t0 = time.time()
+
+    def put(nm, f, P, N, pv):
+        m = UsdGeom.Mesh(stage.GetPrimAtPath("/World/Strip/" + nm))
+        m.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(P), float(f))
+        m.GetNormalsAttr().Set(Vt.Vec3fArray.FromNumpy(N), float(f))
+        api = UsdGeom.PrimvarsAPI(m)
+        for k in ("wet", "disturbed"):
+            api.GetPrimvar(k).Set(Vt.FloatArray.FromNumpy(pv[k]), float(f))
+        nsamp[nm] += 1
+
+    for f in range(1, frames + 1):
+        T = (f - 1) / C.FPS
+        key = (sum(1 for s in footsteps if s["t"] <= T), sum(1 for s in hov_near if s["t"] <= T),
+               sum(1 for lp in (landings or []) if lp["t"] <= T and lp["decalRadiusM"] > 0))
+        if key != key_prev:
+            grids = heights_at(T, footsteps, hov_near, landings)
+            key_prev = key
+            changes.append(f)
+        layers = dict(wb, wet=grids["wet"], disturbed=grids["disturbed"])
+        for nm, (lo, hi, step, (iz, ix)) in tiers.items():
+            sub = np.ix_(iz, ix)
+            cur = (grids["height"][sub], grids["wet"][sub], grids["disturbed"][sub])
+            if last_in[nm] is not None and all(np.array_equal(a_, b_) for a_, b_ in zip(cur, last_in[nm])):
+                continue
+            P, N, Q, pv = _grid_mesh(xs()[ix], zs()[iz], cur[0], {k: v[sub] for k, v in layers.items()})
+            if last_val[nm] is not None and last_frame[nm] != f - 1:
+                put(nm, f - 1, *last_val[nm])                       # hold the old value up to the frame before
+            put(nm, f, P, N, pv)
+            last_in[nm], last_val[nm], last_frame[nm] = cur, (P, N, pv), f
+        if f % 10 == 0:
+            log("  strip frame %d (%.0fs)" % (f, time.time() - t0))
+    from pxr import Gf
+    for nm in tiers:                                            # the extent must hold every print: give y a wide band
+        m = UsdGeom.Mesh(stage.GetPrimAtPath("/World/Strip/" + nm))
+        e = m.GetExtentAttr().Get()
+        m.GetExtentAttr().Set(Vt.Vec3fArray([Gf.Vec3f(e[0][0], -0.3, e[0][2]), Gf.Vec3f(e[1][0], 0.3, e[1][2])]))
+    stage.GetRootLayer().Export(path)
+    os.remove(path_static)
+    return {"samples": nsamp, "bakeSeconds": time.time() - t0, "changes": changes, "static": sizes}
