@@ -1,10 +1,13 @@
 import './cloudgate.js'
 import {frontsGLSL} from './fronts.js'
+import {squallGLSL,SQUALL} from './squall.js'
 import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
 import {fogGLSL,FOG} from './fog.js'
+import {aerosolGLSL,aerosolTintGLSL} from './aerosol.js'
+import {haloGLSL} from './halo.js'
 // A number as GLSL writes a float.
 const glf=x=>Number.isInteger(x)?x+'.':String(x)
 // A periodic weather map shares one sampler with a small volume of smooth
@@ -128,17 +131,23 @@ uniform sampler2D uAirNoise;
 // atmospheres retain their own generated scale height from the gas model.
 float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
 const float airAerosol=6.25;
-float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
+float airMie() {return (${elevated('air')?`${aerosolGLSL}`:`.010+.04*uCirrus.x+.023*uRegion.w`}+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
 // Elevation 'air': rain and the humid air over forest are aerosol in the
 // march too (rain about 0.16 per km near the ground, 1.6 km deep), not a
 // blend toward a flat colour, which hid the ground 12 km off.
 // Desert dust is aerosol in the march, 1.6 km deep on an
 // Earth-like world, about 0.07 per km at the ground in calm air and up to
-// 0.2 in wind (visibility 50 to 20 km). Its share of the aerosol scatters
+// 0.2 in wind; with the background haze (aerosol.js) visibility 26 to 14 km. Its share of the aerosol scatters
 // less blue than it removes (single-scattering albedo near .97, .93, .82).
 vec3 airDustTint(float mie){
   float share=clamp((.10+.10*uWeather.y)*uDesert*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
   return mix(vec3(1.),vec3(.97,.93,.82),share);
+}
+// The background haze's colour (aerosol.js): its share of the column scatters
+// and dims by the Ångström spectrum, blue more than red; dust and rain do not.
+vec3 airHazeTint(float mie){
+  float share=clamp((${aerosolGLSL})*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
+  return mix(vec3(1.),${aerosolTintGLSL},share);
 }`:``}
 
 // Approximate a spherical exponential column along a ray to the sun.
@@ -204,7 +213,7 @@ vec2 airNoise(vec3 p) {
   float z=floor(p.z);
   return mix(airSlice(p.xy,z),airSlice(p.xy,mod(z+1.,64.)),fract(p.z))-.5;
 }
-${frontsGLSL}
+${frontsGLSL}${elevated('clouds')?squallGLSL:''}
 vec2 airWeather(vec3 n,float lod) {
   vec2 uv = vec2(atan(n.z,n.x+.0000001)*.159154943,
                  asin(clamp(n.y,-1.,1.))*.318309886) + .5;
@@ -224,7 +233,10 @@ vec2 airWeather(vec3 n,float lod) {
   vec2 w = textureLod(uAirNoise,uv,lod).ba;
   w = mix(w,vec2(.48,.35),smoothstep(.987,1.,abs(n.y)));
   w.x += (uCloud-.55)*.91+.56*uWeather.x;
-  if(uCirrus.z>.5&&uKind==1.)w.x+=.37*smoothstep(.0,.96,dot(n,uLight))-.125;
+  if(uCirrus.z>.5&&uKind==1.)w.x+=.37*smoothstep(.0,.96,dot(n,uLight))-.125;${elevated('clouds')?`
+  // A squall line a host places (squall.js): its band fills with cloud whose
+  // towers reach the tropopause.
+  w+=vec2(${SQUALL.lift.map(x=>String(x)).join(',')})*airSquall(n);`:``}
   return applyFronts(n,w,lod);
 }
 
@@ -270,7 +282,7 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   float top=.37+.82*storm+.21*cells;
   float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
   float body=smoothstep(.352,.735,w.x+cells-${elevated('clouds')?`.5`:`.278`}*rounding);
-  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding))${elevated('clouds')?`
+  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(${elevated('clouds')?`mix(.67,.92,smoothstep(.85,1.,storm))`:`.67`},1.,rounding))${elevated('clouds')?`
     // Elevation 'clouds': a cumulus fills out as it builds above its base.
     *mix(.55,1.,smoothstep(bottom,bottom+.2,h))`:``};
   // Cold or saturated mountain basins retain a separate middle deck.
@@ -281,15 +293,30 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   float deck=smoothstep(.27,.61,w.x+.67*cells+.093*lift)*min(1.,lift);
   deck*=smoothstep(.255,.442,h)*(1.-smoothstep(bank,bank+.104,h));
   // An independently sheared, thin layer, strongest near frontal systems.
-  float cirrus=0.;
+  float cirrus=0.${elevated('clouds')?`,anvil=0.`:``};
   if(h>.92){
     vec3 streak=vec3(q.x*.34+q.z*.23,q.y*1.83+.057*eddy.z,q.z*.68-q.x*.56);
     vec2 filament=airNoise(streak*29.+vec3(uTime*.00011,0.,0.));
     float ice=mix(w.y,w.x,.34)+dot(filament,vec2(.42,.16))+.19*cells;
     cirrus=.083*smoothstep(.324,.762,ice)*smoothstep(.92,1.15,h)
-                 *(1.-smoothstep(1.15,1.46,h));
+                 *(1.-smoothstep(1.15,1.46,h));${elevated('clouds')?`
+    // A storm's anvil: where the broad cells are strong the towers reach the
+    // tropopause (1.4 scale heights, 11 km on Earth) and spread under it in a
+    // flat sheet of ice far wider than they are, its top level, its edges
+    // drawn out along the high wind's fibres; over the strongest towers the
+    // tops overshoot it in a dome.
+    // Along a line the broad cells feed it unevenly, so its anvils merge and
+    // part. Each is a wedge, some 2 km deep over its storm and thinning to a
+    // ragged edge; its top ripples where towers punch it.
+    float broad=smoothstep(.32,.90,w.y+.53*dot(large,vec2(.326,.188))+.21*uRegion.z);
+    if(broad>.45) {
+      float sheet=smoothstep(.85,1.25,broad+.6*large.y+.35*filament.x);
+      float roof=1.4+.06*smoothstep(.9,1.,storm)+.08*cells*sheet;
+      float base=roof-.04-.24*sheet+.03*filament.y;
+      anvil=.36*smoothstep(0.,.3,sheet)*smoothstep(base,base+.06,h)*(1.-smoothstep(roof-.02,roof,h));
+    }`:``}
   }
-  return (max(body,deck)+cirrus)*smoothstep(0.,.27,uCloud);
+  return (max(body,${elevated('clouds')?`max(deck,anvil)`:`deck`})+cirrus)*smoothstep(0.,.27,uCloud);
 }
 
 ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringes fall away and
@@ -297,7 +324,18 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL+precipGLSL+fogGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+// The cloud's optical depth along the sun over a point under it: two coarse
+// taps, on the deck and above it (one on Low), 60 with the sun down. What it
+// takes from the sun is what the air and the fog under the cloud lose: the
+// gaps between clouds are shafts, an overcast deck shades the haze under it.
+float airCloudOver(vec3 p,float h,float mu,float footprint,vec3 sunDir,float H){
+  if(mu<=.02) return 60.;
+  float slant=1./max(mu,.08),wide=max(4.*footprint,.00008);
+  if(uQuality<.6) return slant*.62*cloudBody(airDensity(p+sunDir*(H*max(0.,.35-h)*slant),max(h,.35),2.*wide,false));
+  return slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
+    +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
+}
+`+cloudLightGLSL+precipGLSL+fogGLSL+haloGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -353,6 +391,12 @@ uniform float uAirFrame;
 uniform int uCloudTaps;
 vec3 airThrough=vec3(1.);
 bool airClear=false;
+// airSteady: no jitter along the step (the aerial-perspective volume, airvolume.js,
+// whose cells are too few for the frames to average it out).
+bool airSteady=false;
+// airSteadyShare: the volume cell's slice, 0 nearest to 1 furthest. A near
+// slice's path is short (8 m at the first), so it takes fewer steps.
+float airSteadyShare=1.;
 `:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   if(uAir<=0.) return base;
   float H=airH(), center=-dot(ro,rd);
@@ -375,7 +419,7 @@ bool airClear=false;
   float phaseM=1.02*airPhase(muView,.84);
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
   float mie=airMie();${elevated('air')?`
-  vec3 dustTint=airDustTint(mie);`:``}
+  vec3 dustTint=airDustTint(mie),hazeTint=airHazeTint(mie);`:``}
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
@@ -385,7 +429,8 @@ bool airClear=false;
   int nFront=enter>start ? nHigh : 0, nBack=end>leave ? nHigh : 0;
   float samples=${elevated('clouds')?`mix(40.+120.*uQuality*uQuality,20.+56.*uQuality*uQuality,orbit)`:`mix(7.+19.*uQuality,3.+8.*uQuality,orbit)`};
   if(uCloud<=0.${elevated('clouds')?`||airClear`:``}) samples=3.+2.*uQuality;
-  samples+=min(9.+10.*uQuality,.46*thickness);
+  samples+=min(9.+10.*uQuality,.46*thickness);${elevated('clouds')?`
+  if(airSteady) samples=mix(12.,samples,airSteadyShare);`:``}
   int nBody=leave>enter ? int(ceil(samples)) : 0;
   vec3 trans=vec3(1.), result=vec3(0.);
   float prev=start;
@@ -400,7 +445,7 @@ bool airClear=false;
       float a=float(i+1-nFront-nBody)/float(nBack);
       nextT=mix(leave,end,a*a);
     }
-    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
+    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear||airSteady?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
     float dt=(nextT-prev)/H;${elevated('clouds')?`
     float from=prev;`:``}
@@ -415,9 +460,15 @@ bool airClear=false;
     ${elevated('air')?`
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
-    vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 dS=dM*dustTint;
-    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));
+    vec3 extinction=dR+dM*hazeTint+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
+    vec3 dS=dM*dustTint*hazeTint;${elevated('clouds')?`
+    // Under the cloud the sun reaches the air through it (airCloudOver):
+    // crepuscular rays where it has gaps, a shaded haze under a deck.
+    float cloudOver=-1.;
+    if(uCloud>0.&&!airClear&&h<.5&&i>=nFront&&i<nFront+nBody) cloudOver=airCloudOver(p,h,mu,(t+center)*max(uPx,.0004),sunDir,H);
+    vec3 shafted=cloudOver<0.?direct:direct*exp(-cloudOver);
+    vec3 source=spectral*(shafted*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`:`
+    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dS)+airPsi(r,mu)*(dR+dS));`}
 `:`vec3 extinction=dR+dM;
     vec3 source=direct*(phaseR*dR*spectral+phaseM*dM)+daylight*(dR*.10*spectral+dM*.13);`}
     // Fine suspended dust can forward scatter a blue aureole close to
@@ -477,7 +528,10 @@ bool airClear=false;
           +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
         vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
-        source+=dC*(direct*lit+ambient);
+        // The cirrus is ice: its first scattering throws the halos (halo.js),
+        // as bright as the sun's column to it lets them be.
+        float ice=smoothstep(.92,1.05,h);
+        source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);
         extinction+=dC;
       }
       // Fog on the ground (fog.js): the step's share of the layer in closed
@@ -499,12 +553,7 @@ bool airClear=false;
             float column=uFog.x*bank/uFog.z,over=column*(z<0.?1.-z:exp(-z)),total=column*max(1.,1.-z);
             // The sun at the fog's top: through whatever cloud stands that
             // way, so the gaps between clouds are shafts in it.
-            float cloud=60.;
-            if(mu>.02) {
-              float wide=max(4.*footprint,.00008);
-              cloud=slant*(.22*cloudBody(airDensity(p+sunDir*(H*max(0.,.2-h)*slant),max(h,.2),wide,false))
-                +.4*cloudBody(airDensity(p+sunDir*(H*max(0.,.5-h)*slant),max(h,.5),2.*wide,false)));
-            }
+            float cloud=${elevated('air')?`cloudOver>=0.?cloudOver:`:``}airCloudOver(p,h,mu,footprint,sunDir,H);
             vec3 sun=direct*exp(-cloud)*step(0.,mu);
             vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
             // Once: the droplets' phase, its forward peak (g squared of it)
@@ -514,7 +563,14 @@ bool airClear=false;
             float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
             vec2 many=fogDiffuse(total,over,mu,albedo);
             float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
-            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
+            // In deep cold the fog is ice (halo.js): its tumbling crystals
+            // throw the rings, its level plates the sundogs and the pillar.
+            vec3 crystal=vec3(0.);
+            if(uFogIce.x+uFogIce.y>0.) {
+              crystal=uFogIce.x*airHalo(muView);
+              if(uFogIce.y>0.) crystal+=uFogIce.y*airPlates(p/r,rd,sunDir);
+            }
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*(phase+crystal)+.5*many.x)+.5*sky*many.y);
             extinction+=dF;
           }
         }

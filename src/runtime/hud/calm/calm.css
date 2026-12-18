@@ -1,0 +1,93 @@
+/* The calm screen's parts (the game UI's design, §3.1, §3.2, §7.3 to §7.5, §9, §10.2 to §10.4, §13): words and marks
+   over the picture, never a sheet's. No panel at all: a word holds on a bright picture by the nav map's two-layer
+   shadow, a mark by its casing. Two sizes, the prompt's 16 and the label's 12; the four colour roles and no others
+   (fight/look.js), nothing fainter than the ink; one unit (--hm-u, the kit's: a pixel times the HUD's scale) and every
+   length a multiple of it. Motion by opacity and transform alone; one reduced-motion block at the foot. No filter,
+   backdrop-filter, mask, mix-blend-mode, zoom or clip-path. calm.test.js reads this sheet as text. */
+.hc-root {
+  --hc-ink: rgb(255 255 255 / 0.86);
+  --hc-full: rgb(255 255 255 / 1);
+  --hc-casing: rgb(3 4 10 / 0.7);
+  --hc-shade: rgb(3 4 10 / 0.9);
+  --hc-accent: var(--hm-accent);
+  --hc-warn: #ff4632;
+  --hc-amber: #ffb347;
+  --hc-friend: #6dff9a;
+  --hc-fs-prompt: calc(var(--hm-u) * 16);
+  --hc-fs-label: calc(var(--hm-u) * 12);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hc-root button { pointer-events: auto; }
+
+/* a word over the picture: the shadow under every word, sentence case, a name at full ink, nothing fainter */
+.hc-word {
+  font-size: var(--hc-fs-label);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--hc-ink);
+  text-shadow:
+    0 0 calc(var(--hm-u) * 6) var(--hc-shade),
+    0 var(--hm-u) calc(var(--hm-u) * 2) var(--hc-shade);
+}
+.hc-word[data-size='prompt'] { font-size: var(--hc-fs-prompt); font-weight: 560; }
+.hc-word[data-role='name'] { color: var(--hc-full); font-weight: 600; }
+.hc-word[data-role='accent'] { color: var(--hc-accent); font-weight: 600; }
+.hc-word[data-role='warn'] { color: var(--hc-warn); }
+.hc-word[data-role='amber'] { color: var(--hc-amber); }
+.hc-word[data-role='friend'] { color: var(--hc-friend); }
+.hc-word[data-wrap] { white-space: normal; }
+
+/* a mark in the sight's line: the casing under, the line over, round-ended */
+.hc-mark { overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.hc-mark .hc-k { stroke: var(--hc-casing); stroke-width: 3.5; }
+.hc-mark .hc-l { stroke: var(--hc-ink); stroke-width: 1.5; }
+.hc-mark .hc-acc { stroke: var(--hc-accent); stroke-width: 1.5; }
+.hc-mark .hc-hold { stroke: var(--hc-accent); stroke-width: 2; }
+.hc-mark .hc-dot { fill: var(--hc-full); stroke: none; }
+
+/* the prompt (§9.1): at the foot's middle, the act and a second beside it */
+.hc-prompt { display: flex; align-items: center; gap: calc(var(--hm-u) * 24); opacity: 0; transition: opacity 400ms ease-out; }
+.hc-prompt[data-on] { opacity: 1; transition-duration: 150ms; }
+.hc-act { display: flex; align-items: center; gap: calc(var(--hm-u) * 8); }
+.hc-act[data-second] { gap: calc(var(--hm-u) * 6); }
+.hc-act[data-line] { gap: calc(var(--hm-u) * 16); }
+/* by touch the prompt is its own round button (§7.5): a ring in the sight's line, its words inside */
+.hc-tbtn { display: grid; place-items: center; }
+.hc-tbtn .hc-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hc-tlabel { position: relative; display: grid; justify-items: center; text-align: center; }
+
+/* the mark on a thing (§9.2) */
+.hc-corners { pointer-events: none; }
+
+/* the line of news (§7.3): top centre; it goes in 150 ms when another waits, else in 400 ms (A26) */
+.hc-news { display: grid; justify-items: center; gap: calc(var(--hm-u) * 4); text-align: center; transition: opacity 400ms ease-out; }
+.hc-news[data-going='next'] { transition-duration: 150ms; }
+.hc-told { display: grid; justify-items: center; gap: calc(var(--hm-u) * 4); min-height: calc(var(--hm-u) * 44); }
+
+/* the voice (§7.4): top left; a face is a round picture, 40 u (A5) */
+.hc-voice { display: flex; gap: calc(var(--hm-u) * 12); align-items: flex-start; max-width: calc(var(--hm-u) * 520); }
+.hc-lines { display: grid; gap: calc(var(--hm-u) * 4); }
+.hc-face { width: calc(var(--hm-u) * 40); height: calc(var(--hm-u) * 40); flex: none; border-radius: 50%; object-fit: cover; }
+
+/* a talk (§10.2): the answers above the caption, the caption at the foot above the prompt's place */
+.hc-talk { display: grid; justify-items: center; gap: calc(var(--hm-u) * 20); width: max-content; max-width: calc(var(--hm-u) * 720); }
+.hc-answers { display: grid; justify-items: start; }
+.hc-answer { position: relative; display: flex; align-items: center; gap: calc(var(--hm-u) * 10); min-height: calc(var(--hm-u) * 44); padding: 0 calc(var(--hm-u) * 12); }
+.hc-bar { position: absolute; left: 0; top: calc(var(--hm-u) * 12); width: calc(var(--hm-u) * 3); height: calc(var(--hm-u) * 20); overflow: visible; fill: none; stroke: var(--hc-accent); stroke-width: 3; }
+.hc-room { flex: none; }
+.hc-said { display: grid; justify-items: center; gap: calc(var(--hm-u) * 4); text-align: center; }
+
+/* the gestures' wheel (§10.3): round the middle */
+.hc-wheel { width: 0; height: 0; }
+.hc-wheel-in { position: absolute; width: calc(var(--hm-u) * 224); height: calc(var(--hm-u) * 224); translate: -50% -50%; }
+.hc-gesture { position: absolute; display: grid; justify-items: center; align-content: center; gap: calc(var(--hm-u) * 4); min-width: calc(var(--hm-u) * 64); min-height: calc(var(--hm-u) * 56); translate: -50% -50%; }
+.hc-glyph { width: calc(var(--hm-u) * 24); height: calc(var(--hm-u) * 24); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-prompt,
+  .hc-news { transition: none; }
+}

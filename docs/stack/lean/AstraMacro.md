@@ -1,0 +1,3 @@
+# `proofs/Proofs/AstraMacro.lean`
+
+the flats’ clumps and their darks (`src/astra/surface/macro.js`’s `macroAt` and its GLSL twin `mcMacro`). The low between clumps is `(1 − s · scan − (1 − s) · c)²` and darkens the cover’s tone and sky by `1 − dark · low`; under the pixel it is replaced by `a² − s · a + s² / 3` with `a = 1 − (1 − s) · c`. That replacement is the low’s mean over a scan height uniform on [0, 1], so far turf keeps the darkness near turf has on average (`far_mean`); the low lies in [0, 1] (`low_mem`); the tone lies in [0, 1] (`tone_mem`); and a higher clump is never darker (`tone_mono`). <!-- astra -->

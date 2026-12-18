@@ -78,6 +78,9 @@ describe('the published assets’ manifest', () => {
     put(pub, 'audio/galaxy/bf2017/step-jog-01.mp3', 'step');
     put(pub, 'audio/galaxy/bf2017/notes.txt', 'not a sound');
     put(pub, 'audio/clips/other.mp3', 'the site’s own');
+    // (a ship's baked light: the maps go, the JSON beside them stays committed)
+    put(pub, 'ship-light/destroyer/hull-light-1024.webp', 'light');
+    put(pub, 'ship-light/destroyer/hull-light.json', 'meta');
     put(pub, 'textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2', 'sky');
     put(pub, 'textures/galaxy/bf2017/light/hoth/sunny.lut33.png', 'lut');
     // (the classic surface's 17³ and probes stay committed)
@@ -99,6 +102,7 @@ describe('the published assets’ manifest', () => {
       ['models/galaxy/crew/luke.lod1.glb', 'crew', 'characters/hero/luke/luke_rotj_01/luke_rotj_01_mesh'],
       ['models/galaxy/surface/hilt.glb', 'surface', 'gameplay/hilt_mesh'],
       ['models/galaxy/surface/hilt.ultra.glb', 'ultra', 'gameplay/hilt_mesh'],
+      ['ship-light/destroyer/hull-light-1024.webp', 'light', 'ship-light/destroyer/hull-light-1024.webp'],
       ['textures/galaxy/bf2017/light/hoth/sunny.lut33.png', 'picture', 'textures/galaxy/bf2017/light/hoth/sunny.lut33.png'],
       ['textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2', 'picture', 'textures/galaxy/bf2017/light/hoth/sunny.panorama.ktx2'],
     ]);
@@ -161,6 +165,20 @@ describe('the published assets’ manifest', () => {
     expect(gameFiles({}, pub, rows).map((f) => [f.path, f.tier, f.from])).toEqual([
       ['models/galaxy/hulls/interceptor.bin', 'hull', 'interceptor'],
       ['models/galaxy/hulls/xwing.bin', 'hull', 'xwing'],
+    ]);
+  });
+
+  it('takes Tatooine’s large files (Ultra cuts, 4K and 8K maps, 16-bit heights) and leaves its small cuts in git', () => {
+    const pub = scratch();
+    for (const f of ['rock.ultra.glb', 'rock.hq.glb', 'rock.glb', 'rock.lo.glb', 'manifest.json']) put(pub, `models/tatooine/${f}`, f);
+    for (const f of ['color.webp', 'color.8k.webp', 'color.2k.webp', 'color.1k.webp', 'height.16.png', 'height.webp', 'height.1k.webp']) put(pub, `textures/tatooine/sand/${f}`, f);
+    put(pub, 'textures/tatooine/index.json', '{}');
+    expect(gameFiles({}, pub, {}).map((f) => [f.path, f.tier])).toEqual([
+      ['models/tatooine/rock.ultra.glb', 'tatooine'],
+      ['textures/tatooine/sand/color.8k.webp', 'tatooine'],
+      ['textures/tatooine/sand/color.webp', 'tatooine'],
+      ['textures/tatooine/sand/height.16.png', 'tatooine'],
+      ['textures/tatooine/sand/height.webp', 'tatooine'],
     ]);
   });
 });

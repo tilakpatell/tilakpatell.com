@@ -51,7 +51,7 @@ describe('planetSpecOf', () => {
 
   it('gives every named world three to five biomes, each with a base, and its POIs', () => {
     for (const w of WORLDS) {
-      const s = planetSpecOf(w.id);
+      const s = planetSpecOf(w.id, { handMade: true });
       expect(s.biomes.length, w.id).toBeGreaterThanOrEqual(3);
       expect(s.biomes.length, w.id).toBeLessThanOrEqual(5);
       for (const b of s.biomes) {
@@ -146,10 +146,15 @@ describe('planetSpecOf', () => {
 // seated on gentle ground of the new field, and e:1,0:2:1's wreck moves a few metres. No field of the fifty moved.)
 // (10: a generated planet turned to its star charted round its lit face: e:1,0:0:1 and e:1,0:0:2, and their aliases, move
 // their spot and places. No field of the fifty moved.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec' };
+// (12: Astra's switches on: plates, landforms and drainage move the generated worlds' ground,
+// and their places are seated again on it. 11 is held for #2988. No field of the fifty moved.)
+// (13: the evening's switches on too, dunefields, lavafields and true-ground, with the drylands' gullies and yardangs
+// and the ground fields landed with them: the owner's "nothing should be switched off")
+// (14: gullies on, the owner's decision of 2026-12-17: the generated worlds' ground cut only where it falls)
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '1b00facc', 9: '39b42a72', 10: '2b85c6ec', 12: 'f6cec817', 13: '149553b5', 14: 'cd09aabd' };
 function groundHash() {
   let h = 0x811c9dc5;
-  const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
+  const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id, { handMade: true })).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(16).padStart(8, '0');
 }
@@ -185,11 +190,13 @@ const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
   const text = JSON.stringify(WORLDS.map(({ id }) => {
-    const s = planetSpecOf(id);
+    const s = planetSpecOf(id, { handMade: true });
     const f = planetField(s);
-    // (a landmark part may name its ultra cut, the same model's file with its own maps at their own size, 2026-12-15:
-    // that name is left out here, so the lock still holds every authored world exactly as it was measured)
-    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
+    // (a landmark's part marked `added` is an addition among what stood there, 2026-12-15: the lock is taken without
+    // it, so it still holds every authored world exactly as it was measured; that the rest keeps its place is held
+    // in components/expanse/flight/module.test.js. A part may also name its ultra cut, the same model's file with its
+    // own maps at their own size, 2026-12-15: that name is left out here too)
+    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.filter((p) => !p.added).map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
     return [ROSTER_KEYS.map(held), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
   }));
   let h = 0x811c9dc5;
@@ -260,12 +267,12 @@ describe('ids, moons and the build flag', () => {
     }
     expect(solids).toBe(10);
     expect(looks.size).toBe(10); // three old indices wrap onto the first three worlds
-    for (const { id } of WORLDS) expect(planetSpecOf(id).astra).toBeUndefined();
+    for (const { id } of WORLDS) expect(planetSpecOf(id, { handMade: true }).astra).toBeUndefined();
   });
 
   it('keeps the same buildable addresses and the authored world defaults', () => {
     for (const { id } of PLANETS) expect(planetSpecOf(id).buildable, id).toBe(true);
-    for (const { id } of WORLDS) expect(planetSpecOf(id), id).toMatchObject(ROSTER_EXTRA);
+    for (const { id } of WORLDS) expect(planetSpecOf(id, { handMade: true }), id).toMatchObject(ROSTER_EXTRA);
   });
 
   it('resolves a moon and preserves the original address of a moon wrapped onto its planet', () => {

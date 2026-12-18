@@ -50,7 +50,7 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
-import { FADE, aerialOf, aerialUniforms } from './aerial';
+import { FADE, aerialOf, aerialUniforms, volumeOf } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
@@ -66,7 +66,7 @@ import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
-import { FRAME_METER, GROUND_AO, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, GROUND_AO, hostedShadeOn, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, noonUnder, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -234,6 +234,7 @@ export default {
     // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
     // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
     const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
+    const airFrame = new THREE.Vector2();
     if (hosted) view.sky.visible = false;
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
@@ -247,7 +248,7 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: hosted || !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts, hostedShade: Boolean(hosted && plan) && hostedShadeOn({ dev: Boolean(import.meta.env?.DEV), search: typeof location !== 'undefined' ? location.search : '' }) });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });
@@ -424,6 +425,8 @@ export default {
       meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
+      // one air: on a hosted planet the site's things wear Astra's own (its aerial-perspective volume, ./aerial.js's volumeOf)
+      if (hosted) house.air({ volume: volumeOf(hosted.air, renderer.toneMappingExposure), view: renderer.getDrawingBufferSize(airFrame).toArray() });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
       const snowWeather = snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
       if (snowWeather && snowSky) {

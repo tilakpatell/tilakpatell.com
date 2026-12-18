@@ -32,7 +32,6 @@ import StrainCover from './components/jumps/StrainCover.jsx'; // strain.js sits 
 import { strainOf } from './components/jumps/strain';
 import HomeLanded from './components/HomeLanded.jsx'; // your crew on a page landed on from the universe map
 import Cutscene from './components/cutscene/Cutscene.jsx'; // (an entry cutscene over the way in: cutscene/store.js)
-import ArrivalRoute from './components/rickmorty/ArrivalRoute';
 // (the way between the two views, the pages and the map: lib/viewWay.js)
 import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
@@ -42,13 +41,14 @@ import SettingsHost from './components/settings/SettingsHost';
 import Handheld from './components/handheld/Handheld';
 import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
-import { gpu, mode3D, resolve3D } from './lib/gpu';
 import PageWorldSlot from './runtime/PageWorldSlot';
 import { setPageLoaders } from './lib/pageAhead';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
 const Launch = lazy(() => import('./components/launch/Launch'));
+// (the C-137 pages' layout, lazy as they are: statically it brought lib/gpu and the cruiser's arrival into the shell)
+const ArrivalRoute = lazy(() => import('./components/rickmorty/ArrivalRoute'));
 const WorldGate = lazy(() => import('./components/worlds/WorldGate'));
 const loadFeed = () => import('./components/feed/Feed.jsx');
 const Feed = lazy(loadFeed);
@@ -112,6 +112,7 @@ const Front = lazy(loadFront);
 const Changes = lazy(() => import('./pages/Changes'));
 const Worlds = lazy(() => import('./pages/Worlds'));
 const Dickansh = lazy(() => import('./pages/Dickansh'));
+const Tatooine = lazy(() => import('./pages/Tatooine'));
 const StreamView = lazy(() => import('./components/stream/StreamView.jsx')); // lane R2's spike: a dev route, linked from nowhere
 const NotFound = lazy(() => import('./pages/NotFound'));
 const CommandPalette = lazy(() => import('./components/CommandPalette'));
@@ -414,9 +415,16 @@ const PAGES_LATER_MS = 20000;
 const warmView = (view) => {
   if (view !== 'universe') return void ahead(loadFeed());
   ahead(loadFront());
-  if (handheld() || !resolve3D(mode3D(), gpu())) return;
-  ahead(import('./components/universe/scene'));
-  ahead(import('./runtime'));
+  if (handheld()) return;
+  // (the chip's grade fetched here, not in the shell: lib/gpu brings the
+  // device tables and the probe, about 10 kB gzipped every visit would parse)
+  ahead(
+    import('./lib/gpu').then((g) => {
+      if (!g.resolve3D(g.mode3D(), g.gpu())) return;
+      ahead(import('./components/universe/scene'));
+      ahead(import('./runtime'));
+    }),
+  );
 };
 
 // The map made ahead while a classic page is read (the two sites a step
@@ -615,6 +623,7 @@ function Shell() {
                 <Route path="/changes" element={<Changes />} />
                 <Route path="/worlds" element={<Worlds />} />
                 <Route path="/dickansh" element={<Dickansh />} />
+                <Route path="/tatooine" element={<Tatooine />} />
                 <Route path="/stream" element={<StreamView />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
@@ -624,7 +633,7 @@ function Shell() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      {pathname !== '/terminal' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
+      {pathname !== '/terminal' && pathname !== '/tatooine' && pathname !== '/deathstar' && pathname !== '/deathstar/inside' && page !== '/universe' && page !== '/galaxy' && page !== '/curve' && !pathname.endsWith('/surface') && !pathname.startsWith('/battlefront') && <Footer />}
       <ScrollSaber />
       <Guide />
       <TourHost />

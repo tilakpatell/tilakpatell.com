@@ -82,9 +82,11 @@ async function clipped(io, file, below) {
 async function part(io, name, [uid, budget, as, trim = {}], index, credits) {
   if (existsSync(join(OUT, `${name}.glb`)) && !AGAIN && index[name]) return;
   const got = await sketchfab(name, uid);
-  const credit = got.credit;
+  const { source, id, ...credit } = got.credit;
   const file = trim.below ? await clipped(io, got.file, trim.below) : got.file;
-  credits[`cockpit/${name}`] = { ...credit, as };
+  // (its cuts listed, as the home stations' pieces' are: a credit's own name finds only <name>.glb)
+  const files = ['hq', '', 'lo'].map((suffix) => `public/models/cockpit/parts/${name}${suffix}.glb`);
+  credits[`cockpit/${name}`] = { source, id, files, ...credit, as };
   const row = { src: `sketchfab:${uid}` };
   for (const [suffix, share, tex, data] of [['hq', 1, 2048, 1024], ['', 1, 1024, 512], ['lo', LIGHT, 512, 256]]) {
     const made = await cut(io, file, Math.round(budget * share), tex, data);

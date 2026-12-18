@@ -28,7 +28,7 @@
 
 import { BOLTS, gunAt, gunWorks } from './battle';
 import { effectsOf } from '../../../lib/capital/systems';
-import { fromShip } from './space';
+import { fromShip, turnFromShip } from './space';
 import { lead } from '../../../lib/combat/aim';
 import { velocityOfFighter } from './sortieRules';
 
@@ -189,7 +189,11 @@ export function strikes(watch, fight, dt = 0) {
       continue;
     }
     const hit = takeHit(watch, bolt.aim, bolt.kind);
-    events.push({ type: 'struck', system: hit.system, at: to, local: m.at, kind: bolt.kind, shield: hit.shield });
+    // (the way off the plating there, in space: from the hull's middle, as the plating's mark faces; the part it met)
+    const off = [m.at[0], m.at[1] - 40, m.at[2] - 200];
+    const l = Math.hypot(off[0], off[1], off[2]) || 1;
+    const normal = turnFromShip(watch.pose, off.map((v) => v / l));
+    events.push({ type: 'struck', system: hit.system, at: to, local: m.at, kind: bolt.kind, shield: hit.shield, normal, part: hit.system, from: bolt.from ?? null });
   }
   fight.battle.bolts = kept;
   return events;

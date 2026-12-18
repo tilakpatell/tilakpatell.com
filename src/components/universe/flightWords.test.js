@@ -19,4 +19,9 @@ describe('the flight settings’ words by the hands flying', () => {
   it('says by touch that the stick sets no speed with Drag up and down on Nose', () => {
     expect(settingWords(true, { ...DEFAULTS, throttle: 'set', dragUp: 'pitch' }).throttleHint).toMatch(/stick sets no speed/);
   });
+  it('names the keys by the caps it is handed, a changed key or a layout’s own', () => {
+    const cap = (id) => ({ throttleUp: 'Z', throttleDown: 'S', rollLeft: 'Q', rollRight: 'D' })[id];
+    expect(settingWords(false, DEFAULTS, cap)).toMatchObject({ adLegend: 'Q and D', throttleHint: 'Hold Z to go, let go to coast to a stop' });
+    expect(settingWords(false, { ...DEFAULTS, throttle: 'set' }, cap).throttleHint).toMatch(/^Tap Z and S/);
+  });
 });

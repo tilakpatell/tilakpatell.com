@@ -61,6 +61,8 @@ const REACH=.8
 // a 40 m level's channel head (0.0064 km2) at 0.25 and a square kilometre at
 // 0.026.
 const KS=.026,THETA=.45,SMAX=.5
+// The deepest a bed lies under its node's ground, in its level's spacing.
+const DEEP=.2
 // The rounding of a valley's shoulders, in its level's spacing.
 const ROUND=.05
 
@@ -108,11 +110,13 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
  // The ground at a direction with levels below `upto` cut.
  // The ground at a direction with levels below `upto` cut, and the bank of
  // the nearest channel among them (and the network's, when `bank` says it).
+ // (the bank is summed in a local: a cut below builds other nodes, whose own
+ // groundAt would otherwise leave theirs in parentBank)
  let parentBank=4
  function groundAt(x,y,z,upto){
-  let g=ground(x,y,z)
-  parentBank=bank?bank():4
-  for(let k=0;k<upto&&g>sea;k++){const c=cutLevel(k,x,y,z,g);g-=c.depth;parentBank=min(parentBank,c.bank)}
+  let g=ground(x,y,z),own=bank?bank():4
+  for(let k=0;k<upto&&g>sea;k++){const c=cutLevel(k,x,y,z,g);g-=c.depth;own=min(own,c.bank)}
+  parentBank=own
   return g
  }
  function node(k,f,i,j){
@@ -204,7 +208,11 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
    if(!r||r.water===undefined){m.water=m.ground<=sea?sea:own;continue}
    const L=hypot(r.d[0]-m.d[0],r.d[1]-m.d[1],r.d[2]-m.d[2])*radius
    const A=drained(m)*(spacing[m.k]/1000)**2
-   m.water=max(r.water,min(own,r.water+min(SMAX,KS*A**-THETA)*L))
+   // Never deeper under its own ground than its valley's walls can climb
+   // out of within the valley's reach (DEEP of its spacing): a bed graded
+   // far below stays reachable, so the valley is a V down to it.
+   const reach=m.ground-DEEP*spacing[m.k]
+   m.water=max(r.water,min(own,max(reach,r.water+min(SMAX,KS*A**-THETA)*L)))
   }
   return n.water
  }
@@ -276,12 +284,17 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
  // all, and the bank of the nearest channel of any level.
  // upto: the levels to cut (fewer where a sample stands for more ground than
  // a finer level's spacing).
- function cut(x,y,z,g,upto=LEVELS.length){
+ // foot: metres one sample stands for (a pixel, a map's texel). A level
+ // fades out between a footprint of a quarter and a half of its spacing, as
+ // relief fades its octaves: a valley under two samples is not cut.
+ function cut(x,y,z,g,upto=LEVELS.length,foot=0){
   result.depth=0;result.bank=4;result.distance=0;result.width=0
   let h=g
   for(let k=0;k<upto&&h>sea;k++){
+   const seen=1-smooth(.25*spacing[k],.5*spacing[k],foot)
+   if(seen<=0)break
    const c=cutLevel(k,x,y,z,h)
-   h-=c.depth
+   h-=seen*c.depth
    if(c.bank<result.bank){result.bank=c.bank;result.distance=c.distance;result.width=c.width}
   }
   result.depth=g-h
@@ -294,19 +307,20 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
  // ground, its channel's width and its bend. Levels stack in rows of 2W.
  // Nodes off the window's face are left out (ground -1e9): the shader cuts
  // no stream across a face edge yet.
- function window(dir,W=128){
-  const data=new Float32Array(W*2*W*LEVELS.length*4),frames=[]
-  for(let k=0;k<LEVELS.length;k++){
-   const F=LEVELS[k],c0=cellOf(F,dir[0],dir[1],dir[2],{f:0,i:0,j:0})
-   const f0=c0.f,i0=c0.i-W/2,j0=c0.j-W/2
-   const c=direction(f0,((c0.i+.5)/F)*2-1,((c0.j+.5)/F)*2-1,[0,0,0])
-   const u=FACES[f0][1],dot=u[0]*c[0]+u[1]*c[1]+u[2]*c[2]
-   let e1=[u[0]-dot*c[0],u[1]-dot*c[1],u[2]-dot*c[2]];const l=hypot(...e1);e1=e1.map(v=>v/l)
-   const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]]
-   frames.push({f:f0,i:i0,j:j0,F,spacing:spacing[k],centre:c,e1,e2})
-   for(let b=0;b<W;b++)for(let a=0;a<W;a++){
+ // One level of the window round a direction, written into `data` (the
+ // whole table, levels stacked in rows of 2W) a row at a time: a generator,
+ // so a host can spread a rebuild over frames. Returns the level's frame.
+ function* windowLevel(k,dir,W,data){
+  const F=LEVELS[k],c0=cellOf(F,dir[0],dir[1],dir[2],{f:0,i:0,j:0})
+  const f0=c0.f,i0=c0.i-W/2,j0=c0.j-W/2
+  const c=direction(f0,((c0.i+.5)/F)*2-1,((c0.j+.5)/F)*2-1,[0,0,0])
+  const u=FACES[f0][1],dot=u[0]*c[0]+u[1]*c[1]+u[2]*c[2]
+  let e1=[u[0]-dot*c[0],u[1]-dot*c[1],u[2]-dot*c[2]];const l=hypot(...e1);e1=e1.map(v=>v/l)
+  const e2=[c[1]*e1[2]-c[2]*e1[1],c[2]*e1[0]-c[0]*e1[2],c[0]*e1[1]-c[1]*e1[0]]
+  for(let b=0;b<W;b++){
+   for(let a=0;a<W;a++){
     const i=i0+a,j=j0+b,A=((k*2*W+b)*W+a)*4,B=((k*2*W+W+b)*W+a)*4
-    if(i<0||j<0||i>=F||j>=F){data[A+3]=-1e9;continue}
+    if(i<0||j<0||i>=F||j>=F){data.fill(0,A,A+4);data.fill(0,B,B+4);data[A+3]=-1e9;continue}
     const n=node(k,f0,i,j),d=n.d,z=d[0]*c[0]+d[1]*c[1]+d[2]*c[2]
     data[A]=radius*(d[0]*e1[0]+d[1]*e1[1]+d[2]*e1[2])/z
     data[A+1]=radius*(d[0]*e2[0]+d[1]*e2[1]+d[2]*e2[2])/z
@@ -316,10 +330,30 @@ export function createStreams(ground,seed,radius,{sea=0,held=200000,bank=null}={
     if(r&&r.f===f0)for(let t=0;t<8;t++)if(r.i===i+STEPS[t][0]&&r.j===j+STEPS[t][1])to=t+1
     data[B]=to;data[B+1]=to?cutBy(n):0;data[B+2]=widthOf(n);data[B+3]=n.bend
    }
+   yield b
+  }
+  return {f:f0,i:i0,j:j0,F,spacing:spacing[k],centre:c,e1,e2}
+ }
+ // The nodes round a direction, a window of W x W a level, as the shader
+ // reads them (streamsGLSL). Each node is two texels: its place on the plane
+ // tangent at the window's centre (gnomonic, metres), its water and its
+ // ground; then its receiver (1..8 as STEPS, 0 none), its cut below its
+ // ground, its channel's width and its bend. Levels stack in rows of 2W.
+ // Nodes off the window's face are left out (ground -1e9): the shader cuts
+ // no stream across a face edge yet.
+ function window(dir,W=128){
+  const data=new Float32Array(W*2*W*LEVELS.length*4),frames=[]
+  for(let k=0;k<LEVELS.length;k++){
+   const g=windowLevel(k,dir,W,data)
+   let r=g.next()
+   while(!r.done)r=g.next()
+   frames.push(r.value)
   }
   return {data,W,frames}
  }
- return {cut,window,spacing,node,receiver,water,drained,ends,levels:LEVELS.length}
+ // The cell of a direction on level k (face, column, row).
+ const cellAt=(k,dir)=>cellOf(LEVELS[k],dir[0],dir[1],dir[2],{f:0,i:0,j:0})
+ return {cut,window,windowLevel,cellAt,spacing,node,receiver,water,drained,ends,levels:LEVELS.length}
 }
 const gl=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // The shader's twin of cut(), reading window()'s table from uStreams. The
@@ -328,6 +362,7 @@ const gl=v=>{const s=String(Math.fround(v));return /[.e]/.test(s)?s:s+'.'}
 // tangent frame. A level eases out over the last eighth of its window and
 // is gone within three cells of its edge; off its face it is not cut. Returns x: depth (metres), y: bank,
 // and of the nearest channel z: metres to its centre line, w: its width.
+// foot as cut()'s: metres one sample stands for.
 export const streamsGLSL=/* glsl */`
 uniform highp sampler2D uStreams;
 uniform vec4 uStreamCell[${LEVELS.length}];
@@ -336,7 +371,7 @@ const mat3 stFrames[6]=mat3[6](${FACES.map(F=>'mat3('+F.map(a=>a.map(gl).join(',
 const ivec2 stSteps[8]=ivec2[8](${STEPS.map(s=>'ivec2('+s.join(',')+')').join(',')});
 const float stF[${LEVELS.length}]=float[${LEVELS.length}](${LEVELS.map(gl).join(',')});
 const float stWall[${LEVELS.length}]=float[${LEVELS.length}](${WALL.map(gl).join(',')});
-vec4 trStreams(vec3 n,float g,float radius){
+vec4 trStreams(vec3 n,float g,float radius,float foot){
   float h=g;
   vec3 near=vec3(4.,0.,0.);
   vec3 m=abs(n);
@@ -351,6 +386,8 @@ vec4 trStreams(vec3 n,float g,float radius){
     ivec2 cell=ivec2(floor((ab+1.)*.5*stF[k])-o.yz);
     if(any(lessThan(cell,ivec2(3)))||any(greaterThan(cell,ivec2(W-4))))continue;
     float s=radius*${gl(PI/2)}/stF[k];
+    float seen=1.-smoothstep(.25*s,.5*s,foot);
+    if(seen<=0.)break;
     vec2 p=radius*vec2(dot(n,uStreamE1[k]),dot(n,uStreamE2[k]))/dot(n,uStreamC[k]);
     float surface=1e30,raise=0.;
     for(int t=0;t<25;t++){
@@ -385,7 +422,7 @@ vec4 trStreams(vec3 n,float g,float radius){
     // has no seam where the window ends.
     int edge=min(min(cell.x,cell.y),min(W-1-cell.x,W-1-cell.y));
     float r=${gl(ROUND)}*s,hm=max(r-abs(h-surface),0.)/r;
-    h-=smoothstep(3.,3.+float(W)/8.,float(edge))*(surface<h+r?h-(min(h,surface)-hm*hm*r*.25):-min(raise,surface-h));
+    h-=seen*smoothstep(3.,3.+float(W)/8.,float(edge))*(surface<h+r?h-(min(h,surface)-hm*hm*r*.25):-min(raise,surface-h));
   }
   return vec4(g-h,near);
 }

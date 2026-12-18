@@ -1,0 +1,38 @@
+name: houdini doctor
+
+# Is a machine ready to run Houdini jobs? Runs scripts/houdini/doctor.mjs
+# on a self-hosted runner labelled houdini: it finds hython, checks it
+# starts under a licence, and runs houdini-mcp's tool tests against a
+# headless Houdini. Run it from the Actions tab or
+# `gh workflow run houdini-doctor.yml -f machine=mac`, then read the run's
+# summary. The desktop (Windows) is the default; the MacBook is the other.
+# A job waits in the queue while its machine is off. Setup:
+# scripts/houdini/README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      machine:
+        description: 'Which machine: windows (the desktop) or mac (the MacBook)'
+        type: choice
+        options: [windows, mac]
+        default: windows
+
+permissions:
+  contents: read
+
+concurrency:
+  group: houdini-${{ inputs.machine }}
+  cancel-in-progress: false
+
+jobs:
+  doctor:
+    runs-on: ${{ inputs.machine == 'mac' && fromJSON('["self-hosted","houdini","mac"]') || fromJSON('["self-hosted","houdini","Windows"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/houdini
+          persist-credentials: false
+      - name: Check Houdini
+        run: node scripts/houdini/doctor.mjs --mcp

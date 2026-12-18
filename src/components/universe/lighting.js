@@ -88,7 +88,7 @@ export const FULL = Object.freeze({ sun: 1.2 * orbitOf(1), star: 950 * SPREAD, c
 export const STARS = [
   // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js:
   // whole at Earth's orbit and a fifth past it, where home is, and by the square of the distance from there)
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: orbitOf(120), full: FULL.sun },
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#ffffff', strength: 1, reach: orbitOf(120), full: FULL.sun },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
   ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
