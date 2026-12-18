@@ -20,7 +20,6 @@ What has landed here is recorded in [`landed/game-ui/`](landed/), a file an entr
 
 The design’s order (§15), a pull request a piece, most wanted first:
 
-- **`Esc` in one press wherever the pointer is held** (§4.3): on foot with the pointer held it takes three presses today.
 - **The sheet’s kit** (§5): the parts and the one way through as pure, tested rules and one sheet, new files in a folder of their own, menu, under `src/runtime/hud/`, with `where` beside presence.
 - **The menu on the kit** (§6.1 to §6.3), then the settings (§6.5), then each other tab (§6.4, §6.6).
 - **The calm screen** (§7): the way out and the site’s switch, the one prompt, the line of news, the voice; what leaves.
