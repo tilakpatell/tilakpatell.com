@@ -6,7 +6,7 @@ Each frame goes to renders/<date>-full-<shot>/ (frame.exr raw, frame.png and fra
 tat-weather's camera and air of the sky's own version, stage.usda, render.usda, looks.json, settings.json,
 husk.log); the run's summary, seconds and memory a shot, and a contact sheet go to
 renders/<date>-full-<version>/. Run it inside one place of the queue (take_place.py ... -- hython
-render_full.py ...): it calls husk directly, one shot after another, below normal priority, 4 threads.
+render_full.py ...): it calls husk directly, one shot after another, with the queue's thread limit.
 """
 import argparse
 import datetime
@@ -36,7 +36,7 @@ EXTRA = {'walk_noon': ('walk', 'noon'), 'walk_sunset': ('walk', 'sunset'),
 WORLD = ['world_high', 'world_town', 'world_street', 'world_dusk']
 # the Empire over Tatooine (planet/imperial.json): models not yet published by film-models, cameras and light ready
 IMPERIAL = ['imperial_street', 'imperial_air', 'imperial_tie_pass']
-WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit'}
+WIDE = {'far', 'horizon', 'aerial_heartland', 'orbit', *WORLD}
 WIDE_OFF = {'stones', 'placement-region', 'lineup', 'context', 'weathering', 'cuts', 'ground-patches'}
 AIR_HEIGHT = {'town_street': 2.0, 'town_40m': 40.0, 'world_street': 2.0, 'world_town': 300.0}
 
@@ -103,7 +103,29 @@ def view_from_camera(stage_path, cam_path, width, height, air_height):
     return dict(dirs=d, cos=d @ f, height=air_height, eye=eye, r=r, u=u, f=f, tx=tx, ty=ty)
 
 
-FIGURE_OF = {'walk_noon': 'walk', 'walk_sunset': 'walk', 'figure_front': 'walk', 'figure_close': 'walk'}
+FIGURE_OF = {'walk_noon': 'walk', 'walk_sunset': 'walk', 'figure_front': 'walk', 'figure_close': 'walk',
+             'world_dusk': 'world_high'}
+
+
+def person_path(name):
+    if name in ('world_street', 'imperial_street'):
+        return '/World/MosEisley/prop_00_person_farmer'
+    return '/World/Lineup/person' if name.startswith('lineup') else '/World/Scale/' + FIGURE_OF.get(name, name)
+
+
+def renderer(name, engine):
+    # The full town exceeds the card even at 480x270. Keep the geometry and use host RAM.
+    if engine == 'auto':
+        engine = 'cpu' if name in WORLD + IMPERIAL or name.startswith('town_') else 'xpu'
+    return 'BRAY_HdKarma' if engine == 'cpu' else 'BRAY_HdKarmaXPU'
+
+
+def husk_error(code, saved, log):
+    for line in log.splitlines():
+        if 'registered a critical error' in line:
+            return line.strip()
+    if code or not saved:
+        return f'exit {code}' if code else 'missing EXR'
 
 
 def person_fault(stage_path, name, cam):
@@ -111,7 +133,7 @@ def person_fault(stage_path, name, cam):
     from pxr import Sdf, Usd
     import scale_check
     key = FIGURE_OF.get(name, name)
-    path = '/World/Lineup/person' if name.startswith('lineup') else f'/World/Scale/{key}'
+    path = person_path(name)
     st = Usd.Stage.OpenMasked(stage_path, Usd.StagePopulationMask([Sdf.Path(path)]))
     return scale_check.person(st, key, path)
 
@@ -197,6 +219,7 @@ def main(argv=None):
     ap.add_argument('--version', default='current')
     ap.add_argument('--off', default='')
     ap.add_argument('--label', default='')
+    ap.add_argument('--engine', choices=['auto', 'cpu', 'xpu'], default='auto')
     ap.add_argument('--timeout', type=float, default=14)
     ap.add_argument('--clay-warn', action='store_true', help='let plain grey looks through, listed as warnings (a run posted as it is)')
     a = ap.parse_args(argv)
@@ -214,7 +237,8 @@ def main(argv=None):
     summary_path = os.path.join(run_dir, 'summary.json')
     summary = json.load(open(summary_path)) if os.path.exists(summary_path) else {}
     shots_json = json.load(open(os.path.join(vdir, 'shots.json')))
-    env = dict(os.environ, HOUDINI_MAXTHREADS='4', OMP_NUM_THREADS='4', OPENBLAS_NUM_THREADS='4', KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
+    env = dict(os.environ, KARMA_XPU_DISABLE_EMBREE_DEVICE='1')
+    env.setdefault('HOUDINI_MAXTHREADS', '4')
     checked = None
     eyes = camera_eyes(vdir)
     for name, cam, light in shot_list(a.shots):
@@ -266,22 +290,23 @@ def main(argv=None):
             json.dump(summary, open(summary_path, 'w'), indent=1)
             continue
         log_path = os.path.join(out, 'husk.log')
-        cmd = [os.path.join(render.HOUDINI_BIN, 'husk.exe'), '--renderer', 'BRAY_HdKarmaXPU', '--settings', '/Render/frame',
+        cmd = [os.path.join(render.HOUDINI_BIN, 'husk.exe'), '--renderer', renderer(name, a.engine), '--settings', '/Render/frame',
                '--pixel-samples', str(a.spp), '--frame', '1', '--frame-count', '1', '--output', os.path.join(out, 'frame.exr'),
                '--verbose', '2', '--make-output-path', 'render.usda']
         t0 = time.time()
         with open(log_path, 'w') as lg:
             p = subprocess.Popen(cmd, cwd=out, stdout=lg, stderr=subprocess.STDOUT, env=env, creationflags=0x00004000 if os.name == 'nt' else 0)
             try:
-                code = p.wait(timeout=(45 if name in WORLD else max(a.timeout, 30) if "town" not in skip else a.timeout) * 60)
+                code = p.wait(timeout=max(a.timeout, 45 if name in WORLD else 30 if 'town' not in skip else 0) * 60)
             except subprocess.TimeoutExpired:
                 subprocess.call(['taskkill', '/T', '/F', '/PID', str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 code = 124
         secs = time.time() - t0
         text = open(log_path, errors='replace').read()
-        if code != 0 or not os.path.exists(os.path.join(out, 'frame.exr')) or 'registered a critical error' in text:
-            render.LOG(f'{name}: husk failed ({code}) after {secs:.0f}s')
-            summary[name] = dict(row, rendered=False, seconds=round(secs), husk=code, tail=text[-600:])
+        error = husk_error(code, os.path.exists(os.path.join(out, 'frame.exr')), text)
+        if error:
+            render.LOG(f'{name}: husk failed after {secs:.0f}s: {error}')
+            summary[name] = dict(row, rendered=False, seconds=round(secs), husk=code, error=error, tail=text[-600:])
             json.dump(summary, open(summary_path, 'w'), indent=1)
             continue
         air_h = AIR_HEIGHT.get(name, float(spec['eye'][2]) if spec else 2.0)
@@ -312,7 +337,7 @@ def main(argv=None):
                            note='the farthest land is the edge of the land when that is nearer than the horizon')
         settings = dict(shot=name, camera=cam, light=light, bentOntoSphere=wide, horizon=horizon, width=W, height=H, spp=a.spp, seconds=round(secs, 1), peakMemoryGB=mem,
                         stageVersion=version, land=man['land'], parts=used, off=sorted(off), develop=dev, commit=render.git_commit(),
-                        husk=cmd, env={'KARMA_XPU_DISABLE_EMBREE_DEVICE': '1', 'HOUDINI_MAXTHREADS': '4'},
+                        husk=cmd, env={k: env[k] for k in ('KARMA_XPU_DISABLE_EMBREE_DEVICE', 'HOUDINI_MAXTHREADS')},
                         made=datetime.datetime.now().isoformat(timespec='seconds'))
         json.dump(settings, open(os.path.join(out, 'settings.json'), 'w'), indent=1)
         summary[name] = dict(row, rendered=True, seconds=round(secs), peakMemoryGB=mem, frame=os.path.join(out, 'frame.jpg'))
@@ -321,6 +346,8 @@ def main(argv=None):
     frames = [(n, s['frame']) for n, s in summary.items() if s.get('rendered')]
     sheet(frames, os.path.join(run_dir, 'sheet.jpg'))
     print('summary', summary_path)
+    if any(not summary[name]['rendered'] for name, _, _ in shot_list(a.shots)):
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

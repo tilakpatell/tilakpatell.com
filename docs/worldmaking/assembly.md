@@ -44,6 +44,10 @@ python assemble.py --swap 2              # publish: stage/tatooine.usda points a
 
 ## The whole stage, packaged (`stage/full`)
 
+Inside a `take_place.py` job, `render_full.py --version v004 --shots world` uses the same bent stage for four views. `world_high` looks north from 3 km above the flats, `world_town` looks east from 300 m over Mos Eisley, `world_street` looks out past the farmer and skiff, and `world_dusk` repeats the first camera at sunset. The lineup is a separate studio view. The world views keep the town, placements, surface patches and planet backdrop together.
+
+Use `--shots world_high --size 480x270 --spp 16 --label gate` first. The full town exhausted a 32 GB card even at gate size. The world, town and Imperial views default to Karma CPU at the queue’s thread limit. `--engine xpu` selects the card explicitly. A critical device error fails the job even when husk saves an EXR and exits successfully.
+
 `hython full.py --version v002` builds the world as one package: `stage/full/<version>/tatooine_full.usda`, sublayers only, every part through its own published pointer, resolved at build time to the version folder (a part's `current.json`, or a pointer layer's single sublayer). Each part is its own sublayer, listed with its version, prim count and bytes on disk in `manifest.json`; `stage/full/switches.json` turns a part off. `--swap` publishes: `stage/full/tatooine_full.usda` and `current.json` point at the version.
 
 | part | what | from |
