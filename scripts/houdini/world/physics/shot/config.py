@@ -36,14 +36,17 @@ RING_FADE = 1.0                                                # ripples fade to
 
 # surfaces/surfaces.usda looks used for the bands (mud = the sand look, albedo x 0.55, roughness 0.35)
 LOOK_OF_BAND = {"sand": "wash_sand_rippled", "gravel": "desert_pavement_fine", "hardpan": "desert_pavement"}
-MUD_ALBEDO, MUD_ROUGHNESS, MUD_COAT = 0.45, 0.25, 0.35
+MUD_ALBEDO, MUD_ROUGHNESS, MUD_COAT = 0.6, 0.45, 0.1
 WET_ALBEDO, DISTURBED_LIGHTEN = 0.7, 0.08
+MUD_NOISE = 0.002                                              # mud relief: flat plus 2 mm of low noise
 
 # mesh tiers: (|z| from, |z| to, step in nodes of PX)
 TIERS = [(0.0, 1.0, 1), (1.0, 2.5, 2), (2.5, 4.0, 4)]
 SKIRT = 0.04
 
-CAMERA = {"focal": 35.0, "horizontalAperture": 36.0, "eye": (0.0, 1.6, -6.0), "target": (0.0, 0.3, 0.0)}
+CAMERA = {"focal": 35.0, "horizontalAperture": 36.0, "eye": (0.0, 1.6, -6.0), "target": (0.0, 0.3, 0.0)}      # the gate shot
+# the film: 1.2 m high at z = -4.5, panning to the walker, its aim lagging 0.3 s
+CAMERA_FILM = {"focal": 35.0, "horizontalAperture": 36.0, "eye": (0.0, 1.2, -4.5), "targetY": 0.4, "lagS": 0.3}
 CAMERA_WIDE = {"focal": 35.0, "horizontalAperture": 36.0, "eye": (0.0, 1.6, -13.0), "target": (0.0, 0.3, 0.0)}
 
 WALKER = {"x0": -6.0, "z": 0.0, "heading": math.pi / 2}

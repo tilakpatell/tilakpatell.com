@@ -1,4 +1,4 @@
-"""Rock and debris as rigid bodies: Bullet through the RBD Bullet Solver SOP, rockfall and settle tests, pair presets.
+﻿"""Rock and debris as rigid bodies: Bullet through the RBD Bullet Solver SOP, rockfall and settle tests, pair presets.
 
 Run with hython:
     hython rigid.py calib       calibrate how Bullet combines friction, restitution and spin drag (writes calibration.json)
@@ -33,7 +33,7 @@ OUT = os.path.join(SHARED, "physics", "rigid", "v001")
 FPS = 24.0
 G = 9.80665
 SUBSTEPS = 10
-LIN_SLEEP, ANG_SLEEP, SLEEP_TIME = 0.1, 0.2, 1.0       # m/s, rad/s, s below both before Bullet deactivates a body
+LIN_SLEEP, ANG_SLEEP, SLEEP_TIME = 0.1, 0.2, 0.5       # m/s, rad/s, s below both before Bullet deactivates a body
 MARGIN = 0.01
 
 # published rocks that have a collision proxy (collision.py)
@@ -130,6 +130,29 @@ def quat_matrix(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+def mat_to_quat(Rm):
+    """Rotation matrix (v' = R v) to a unit quaternion (x, y, z, w); the matrix is first orthonormalised."""
+    U, _, Vt = np.linalg.svd(Rm)
+    Rm = U @ Vt
+    if np.linalg.det(Rm) < 0:
+        Rm = U @ np.diag([1, 1, -1]) @ Vt
+    t = np.trace(Rm)
+    if t > 0:
+        s = math.sqrt(t + 1.0) * 2
+        q = [(Rm[2, 1] - Rm[1, 2]) / s, (Rm[0, 2] - Rm[2, 0]) / s, (Rm[1, 0] - Rm[0, 1]) / s, 0.25 * s]
+    elif Rm[0, 0] > Rm[1, 1] and Rm[0, 0] > Rm[2, 2]:
+        s = math.sqrt(1.0 + Rm[0, 0] - Rm[1, 1] - Rm[2, 2]) * 2
+        q = [0.25 * s, (Rm[0, 1] + Rm[1, 0]) / s, (Rm[0, 2] + Rm[2, 0]) / s, (Rm[2, 1] - Rm[1, 2]) / s]
+    elif Rm[1, 1] > Rm[2, 2]:
+        s = math.sqrt(1.0 + Rm[1, 1] - Rm[0, 0] - Rm[2, 2]) * 2
+        q = [(Rm[0, 1] + Rm[1, 0]) / s, 0.25 * s, (Rm[1, 2] + Rm[2, 1]) / s, (Rm[0, 2] - Rm[2, 0]) / s]
+    else:
+        s = math.sqrt(1.0 + Rm[2, 2] - Rm[0, 0] - Rm[1, 1]) * 2
+        q = [(Rm[0, 2] + Rm[2, 0]) / s, (Rm[1, 2] + Rm[2, 1]) / s, 0.25 * s, (Rm[1, 0] - Rm[0, 1]) / s]
+    q = np.array(q)
+    return q / np.linalg.norm(q)
+
+
 def quat_axis_angle(axis, ang):
     a = np.asarray(axis, float) / np.linalg.norm(axis)
     return np.array([*(a * math.sin(ang / 2)), math.cos(ang / 2)])
@@ -177,7 +200,7 @@ def body_dict(name, hull, rock, scale, com_world, quat, bv, v=None, w=None):
     dens = rock["mass"] / rock["hullVolume"] if rock.get("mass") else ROCK_DENSITY
     return {"name": name, "hull": hull, "matrix": m, "friction": float(bv["friction"]), "bounce": float(bv["bounce"]),
             "density": float(dens), "radius": float(np.linalg.norm(P, axis=1).max()), "rock": rock["name"],
-            "scale": float(scale), "com": rock["com"].tolist(), "v": v, "w": w}
+            "scale": float(scale), "com": rock["com"].tolist(), "v": v, "w": w, "quat": q.tolist()}
 
 
 # ----------------------------------------------------------------------------- the sim (RBD Bullet Solver SOP)
@@ -187,10 +210,11 @@ import hou, builtins
 geo = hou.pwd().geometry()
 S = builtins._RIGID[%(key)r]
 geo.addAttrib(hou.attribType.Prim, "name", "")
-for a, d in (("friction", 1.0), ("bounce", 0.5), ("density", 2400.0), ("active", 1), ("computecom", 0)):
+for a, d in (("friction", 1.0), ("bounce", 0.5), ("density", 2400.0), ("active", 1), ("computecom", 0), ("rollrad", 0.1)):
     geo.addAttrib(hou.attribType.Point, a, d)           # RBD Bullet reads these from the packed points
 geo.addAttrib(hou.attribType.Point, "w", (0.0, 0.0, 0.0))
 geo.addAttrib(hou.attribType.Point, "v", (0.0, 0.0, 0.0))
+geo.addAttrib(hou.attribType.Point, "orient", (0.0, 0.0, 0.0, 1.0))
 for b in S["bodies"]:
     pk = geo.createPackedGeometry(S["hulls"][b["hull"]])
     pk.setTransform(hou.Matrix4(b["matrix"]))
@@ -200,6 +224,8 @@ for b in S["bodies"]:
     pt.setAttribValue("bounce", float(b["bounce"]))
     pt.setAttribValue("density", float(b["density"]))
     pt.setAttribValue("computecom", 0)                  # the hull is already centred on its volume centre
+    pt.setAttribValue("rollrad", float(b["radius"]))    # for the rolling-resistance wrangle
+    pt.setAttribValue("orient", tuple(b["quat"]))       # the start rotation, as the sim reads it
     if b.get("w") is not None:
         pt.setAttribValue("w", tuple(b["w"]))
     if b.get("v") is not None:
@@ -231,7 +257,7 @@ def _poly_geo(hou, P, F):
 
 class Sim:
     def __init__(self, tag, hulls, bodies, statics, substeps=SUBSTEPS, iters=10, lin_sleep=LIN_SLEEP,
-                 ang_sleep=ANG_SLEEP, sleeptime=SLEEP_TIME, margin=MARGIN, spinresist=0.0, extra=None):
+                 ang_sleep=ANG_SLEEP, sleeptime=SLEEP_TIME, margin=MARGIN, spinresist=0.0, extra=None, rolling_vex=None):
         """hulls: {key: (P, F)} centred on the body origin; bodies: dicts from body_dict; statics: list of
         dict(name, P, F, friction, bounce) (static convex pieces)."""
         import hou
@@ -254,7 +280,7 @@ class Sim:
         parms = {"substeps": substeps, "numiteration": iters, "sleepingtime": sleeptime,
                  "bullet_linear_sleep_threshold": lin_sleep, "bullet_angular_sleep_threshold": ang_sleep,
                  "margin": margin, "collision_margin": margin, "overwritefromsop": 1,
-                 "overwriteattributes": "active animated deforming friction bounce density computecom",
+                 "overwriteattributes": "active animated deforming friction bounce density computecom rollrad",
                  "collision_overwritefromsop": 1, "collision_overwriteattributes": "active animated deforming friction bounce"}
         if spinresist:
             parms.update({"adddragspin": 1, "dragspin_spinresist": spinresist})
@@ -264,6 +290,17 @@ class Sim:
                 raise KeyError("solver has no parm %s" % k)
             sol.parm(k).set(v)
         self.sol = sol
+        if rolling_vex:
+            # the solver's own spin drag is quadratic (it does not stop a slow roll); rolling resistance is an angular damping
+            # per second, so a POP wrangle is spliced in after the spin-drag force inside the solver
+            sol.parm("adddragspin").set(1)
+            sol.parm("dragspin_spinresist").set(1e-5)
+            sol.allowEditingOfContents()
+            dn = sol.node("dopnet")
+            wr = dn.createNode("popwrangle", "rolling")
+            wr.setInput(0, dn.node("popdragspin"))
+            wr.parm("snippet").set(rolling_vex)
+            dn.node("switch_enable_dragspin").setInput(1, wr)
         imp = self.geo.createNode("dopimport", "sleep")
         imp.parm("doppath").set(sol.path() + "/dopnet")
         self.imp = imp
@@ -292,9 +329,21 @@ class Sim:
             Q = np.array(g.pointFloatAttribValues("orient")).reshape(-1, 4)
             V = np.array(g.pointFloatAttribValues("v")).reshape(-1, 3)
             W = np.array(g.pointFloatAttribValues("w")).reshape(-1, 3)
-            ii = np.array([idx.get(n, -1) for n in nm])
+            ii = np.array([idx.get(n, -1) for n in nm], dtype=int)
             ok = ii >= 0
             pos[f - 1, ii[ok]], quat[f - 1, ii[ok]], vel[f - 1, ii[ok]], angv[f - 1, ii[ok]] = P[ok], Q[ok], V[ok], W[ok]
+            # The packed prims of output 0 carry the solved rotation (the 'orient' point attribute of output 3 is
+            # not updated by the solver after frame 1); intrinsic 'transform' is the 3x3 in row-vector layout
+            g0 = self.sol.geometry(0)
+            if f == 1:
+                for k, b in enumerate(self.bodies):
+                    quat[0, k] = b["quat"]
+            elif g0 is not None and g0.findPrimAttrib("name") is not None:
+                pn = g0.primStringAttribValues("name")
+                for pr, n in zip(g0.prims(), pn):
+                    i = idx.get(n)
+                    if i is not None:
+                        quat[f - 1, i] = mat_to_quat(np.array(pr.intrinsicValue("transform")).reshape(3, 3).T)
             d = self.imp.geometry()
             if d is not None and d.findPointAttrib("bullet_sleeping") is not None:
                 dn = d.pointStringAttribValues("name")
@@ -393,7 +442,8 @@ def final_checks(res, bodies, ground_h, hulls, skip_frames=0):
         d = W[:, 1] - ground_h(W[:, 0], W[:, 2])
         k = int(np.argmin(d))
         out.append({"name": b["name"], "rock": b["rock"], "scale": b["scale"], "minHeightAboveGroundM": float(d[k]),
-                    "speedMs": float(np.linalg.norm(res["vel"][last, i])), "asleep": bool(res["sleeping"][last, i])})
+                    "speedMs": float(np.linalg.norm(res["vel"][last, i])), "spinRads": float(np.linalg.norm(res["angvel"][last, i])),
+                    "asleep": bool(res["sleeping"][last, i])})
     return out
 
 
@@ -514,8 +564,8 @@ def build_rockfall(rocks, bv, seed=7, n=40):
     rng = np.random.default_rng(seed)
     H, ang = 8.0, math.radians(35.0)
     L = H / math.tan(ang)
-    slope = prism_solid([(-6, H), (0, H), (L, 0), (L, -2), (-6, -2)], -25, 25)
-    flat = box_solid((L, -2, -25), (L + 70, 0, 25))
+    slope = prism_solid([(-6, H), (0, H), (L, 0), (L, -2), (-6, -2)], -90, 90)
+    flat = box_solid((L, -2, -90), (L + 200, 0, 90))
     statics = [{"name": "talus_gravel", "P": slope[0], "F": slope[1], "friction": bv["gravel"]["friction"],
                 "bounce": bv["gravel"]["bounce"], "material": "gravel", "color": (150, 138, 122)},
                {"name": "flat_sand", "P": flat[0], "F": flat[1], "friction": bv["sand"]["friction"],
@@ -525,8 +575,8 @@ def build_rockfall(rocks, bv, seed=7, n=40):
         x = np.asarray(x, float)
         return np.where(x < 0, H, np.where(x < L, H - x * math.tan(ang), 0.0))
 
-    cols, rows = 5, 8
-    slots = [(1.0 + 3.0 * c + rng.uniform(-0.3, 0.3), -10.5 + 3.0 * r + rng.uniform(-0.3, 0.3)) for c in range(cols) for r in range(rows)]
+    cols, rows = 4, 10
+    slots = [(1.2 + 3.0 * c + rng.uniform(-0.2, 0.2), -14.4 + 3.2 * r + rng.uniform(-0.2, 0.2)) for c in range(cols) for r in range(rows)]
     rng.shuffle(slots)
     names = list(rocks)
     bodies, hulls = [], {}
@@ -537,7 +587,7 @@ def build_rockfall(rocks, bv, seed=7, n=40):
         x, z = slots[i]
         hp = (rk["P"] - rk["com"]) * s
         low = (hp @ quat_matrix(q).T)[:, 1].min()
-        y = float(ground_h(x, z)) + 6.0 + 0.35 * i - low             # lowest point 6 m (+ stagger) above the slope surface
+        y = float(ground_h(x, z)) + 6.0 + rng.uniform(0.0, 0.4) - low   # lowest point 6 m (+ up to 0.4 m) above the slope surface
         nm = "rock_%02d" % i
         hulls[nm] = hull_for(rk, s)
         b = body_dict(nm, nm, rk, s, np.array([x, y, z]), q, bv["rock"])
@@ -574,8 +624,20 @@ def build_settle(rocks, bv, seed=11, n=200):
     return {"bodies": bodies, "hulls": hulls, "statics": statics, "ground_h": ground_h}
 
 
-def run_test(tag, scene, nframes, spinresist):
-    sim = Sim(tag, scene["hulls"], scene["bodies"], scene["statics"], spinresist=spinresist)
+def rolling_snippet(h_expr, x_split, roll_before, roll_after):
+    """POP wrangle: rolling resistance (materials.json rigid.rolling, a coefficient) as an angular damping on the body
+    while it is within about a body radius of the ground: the spin loses r g / rad rad/s per second, the torque that a
+    rolling-resistance coefficient r gives a rolling body of radius rad (0.7 x the hull's largest radius). The material changes at x_split."""
+    return ("float h = %s;\n"
+            "float rad = 0.7 * f@rollrad;\n"
+            "float r = @P.x < %g ? %g : %g;\n"
+            "float wm = length(v@w);\n"
+            "if (@P.y - h < 1.45 * rad + 0.03 && wm > 1e-6) v@w *= max(wm - r * 9.80665 / rad / 24.0, 0.0) / wm;\n"
+            % (h_expr, x_split, roll_before, roll_after))
+
+
+def run_test(tag, scene, nframes, rolling_vex):
+    sim = Sim(tag, scene["hulls"], scene["bodies"], scene["statics"], rolling_vex=rolling_vex)
     res = sim.run(nframes, every=24, tag=tag)
     return sim, res
 
@@ -641,10 +703,12 @@ def run_all(which):
     t0 = time.time()
     if which in ("test", "rockfall"):
         sc = build_rockfall(rocks, bv)
-        sim, res = run_test("rockfall", sc, 240, 0.30 * SPIN_RESIST_PER_ROLLING)
+        rs = rolling_snippet("(@P.x < 0.0) ? %g : ((@P.x < %g) ? %g - @P.x * %g : 0.0)" % (sc["H"], sc["L"], sc["H"], math.tan(math.radians(35))),
+                             sc["L"], RIGID["gravel"]["rolling"], RIGID["sand"]["rolling"])
+        sim, res = run_test("rockfall", sc, 240, rs)
         s, ck = summarize("rockfall", sim, res, sc, rocks)
-        s["setup"] = {"rocks": 40, "scaleRange": [0.3, 1.0], "dropHeightAboveSlopeM": "6 (+0.35 m stagger per rock)", "slopeDeg": 35,
-                      "slopeMaterial": "gravel", "flatMaterial": "sand", "rollingDamping": "sand 0.30 as a global angular drag (see presets)"}
+        s["setup"] = {"rocks": 40, "scaleRange": [0.3, 1.0], "dropHeightAboveSlopeM": "6 to 6.4", "slopeDeg": 35,
+                      "slopeMaterial": "gravel", "flatMaterial": "sand", "rollingDamping": "gravel 0.06 on the talus, sand 0.30 on the flat, as angular damping per second near the ground"}
         summary["rockfall"] = s
         write_rest(os.path.join(OUT, "rest_rockfall.json"), "rockfall", res, sc["bodies"], {"summary": s, "perBody": ck}, {"rockMass": s["rockMass"]})
         write_usd(os.path.join(OUT, "rockfall.usd"), "rockfall", res, sc["bodies"], sc["statics"])
@@ -653,7 +717,8 @@ def run_all(which):
         print(json.dumps(s, indent=1), flush=True)
     if which in ("test", "settle"):
         sc = build_settle(rocks, bv)
-        sim, res = run_test("settle", sc, 240, 0.30 * SPIN_RESIST_PER_ROLLING)
+        rs = rolling_snippet("-@P.x * %g" % math.tan(math.radians(15)), 1e9, RIGID["sand"]["rolling"], RIGID["sand"]["rolling"])
+        sim, res = run_test("settle", sc, 240, rs)
         s, ck = summarize("settle", sim, res, sc, rocks)
         s["setup"] = {"stones": 200, "scaleRange": [0.05, 0.2], "models": SMALL_STONES, "dropHeightM": 0.3, "slopeDeg": 15, "material": "sand",
                       "note": "shale-01 has no published model or collision proxy, so cap-01 is the second stone"}

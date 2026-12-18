@@ -142,7 +142,14 @@ def build(path, surfaces_usda=None, dust_extinction=40.0):
     fdis = fnode("ND_add_float", "fdis", (fnode("ND_multiply_float", "fdis_m", (w["disturbed"], "out"), C.DISTURBED_LIGHTEN), "out"), 1.0)
     fs = fnode("ND_multiply_float", "fsand", (fwet, "out"), (fdis, "out"))
     a_s = cnode("ND_multiply_color3FA", "a_sand", hx["sand"]["albedo"], (fs, "out"))
-    a_m = cnode("ND_multiply_color3FA", "a_mud", hx["sand"]["albedo"], C.MUD_ALBEDO)
+    # mud: the sand look x 0.45, but mostly its flat mean colour (wet mud has no ripples to see in the texture)
+    a_m0 = cnode("ND_multiply_color3FA", "a_mud_tex", hx["sand"]["albedo"], C.MUD_ALBEDO)
+    # (Karma XPU handles neither ND_mix nor ND_constant here: 0.2 x texture + 0.8 x the flat colour, by multiply and add)
+    a_t = cnode("ND_multiply_color3FA", "a_mud_t", a_m0, 0.2)
+    a_m = shader(mat, "a_mud", "ND_add_color3")
+    connect(a_m, "in1", C3, a_t, "out")
+    a_m.CreateInput("in2", C3).Set(Gf.Vec3f(0.20, 0.152, 0.104))
+    out(a_m, "out", C3)
     t1 = cnode("ND_multiply_color3FA", "t_sand", a_s, (w["w_sand"], "out"))
     t2 = cnode("ND_multiply_color3FA", "t_mud", a_m, (w["w_mud"], "out"))
     t3 = cnode("ND_multiply_color3FA", "t_gravel", hx["gravel"]["albedo"], (w["w_gravel"], "out"))
@@ -179,10 +186,10 @@ def build(path, surfaces_usda=None, dust_extinction=40.0):
     mg = UsdShade.Material.Define(st, "/World/Looks/metal_grey")      # the speeder: plain grey metal
     ms = UsdShade.Shader.Define(st, "/World/Looks/metal_grey/surface")
     ms.CreateIdAttr("ND_standard_surface_surfaceshader")
-    ms.CreateInput("base", F).Set(0.8)
-    ms.CreateInput("base_color", C3).Set(Gf.Vec3f(0.55, 0.56, 0.58))
-    ms.CreateInput("metalness", F).Set(0.85)
-    ms.CreateInput("specular_roughness", F).Set(0.35)
+    ms.CreateInput("base", F).Set(1.0)
+    ms.CreateInput("base_color", C3).Set(Gf.Vec3f(0.35, 0.35, 0.35))        # dusty grey
+    ms.CreateInput("metalness", F).Set(0.3)
+    ms.CreateInput("specular_roughness", F).Set(0.45)
     mg.CreateSurfaceOutput("mtlx").ConnectToSource(ms.CreateOutput("out", Sdf.ValueTypeNames.Token))
     rc = UsdShade.Material.Define(st, "/World/Looks/robe_cloth")        # the cloth robe: plain linen, no texture
     rs = UsdShade.Shader.Define(st, "/World/Looks/robe_cloth/surface")
@@ -192,18 +199,5 @@ def build(path, surfaces_usda=None, dust_extinction=40.0):
     rs.CreateInput("specular_roughness", F).Set(0.85)
     rc.CreateSurfaceOutput("mtlx").ConnectToSource(rs.CreateOutput("out", Sdf.ValueTypeNames.Token))
 
-    # the dust: a participating medium (Henyey-Greenstein scatter, light sand colour); the VDB's density field
-    # multiplies this extinction (per metre), so the extinction is the density gain
-    dv = UsdShade.Material.Define(st, "/World/Looks/dust_volume")
-    vd = UsdShade.Shader.Define(st, "/World/Looks/dust_volume/vdf")
-    vd.CreateIdAttr("ND_anisotropic_vdf")
-    vd.CreateInput("albedo", C3).Set(Gf.Vec3f(0.82, 0.70, 0.52))
-    vd.CreateInput("extinction", C3).Set(Gf.Vec3f(dust_extinction, dust_extinction, dust_extinction))
-    vd.CreateInput("anisotropy", F).Set(0.3)
-    vd.CreateOutput("out", Sdf.ValueTypeNames.Token)
-    vs = UsdShade.Shader.Define(st, "/World/Looks/dust_volume/volume")
-    vs.CreateIdAttr("ND_volume")
-    vs.CreateInput("vdf", Sdf.ValueTypeNames.Token).ConnectToSource(vd.ConnectableAPI(), "out")
-    dv.CreateVolumeOutput("mtlx").ConnectToSource(vs.CreateOutput("out", Sdf.ValueTypeNames.Token))
     st.GetRootLayer().Save()
     return path
