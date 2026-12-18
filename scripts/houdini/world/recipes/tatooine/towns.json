@@ -1,0 +1,1108 @@
+{
+ "about": "tat-towns: Tatooine's other towns, laid out in metres on flat ground about each town's centre (x east, z north, as planet/places.json; y up). Sizes and plans from sources/<town>.json; where a number is ours it says so there. Read by scripts/houdini/world/towns/towns.py.",
+ "assets": {
+  "espahouse": {
+   "from": "hero",
+   "why": "photogrammetry of a real house of the Ong Jemel set, 10 m (town/hero)"
+  },
+  "eisleytower": {
+   "from": "hero"
+  },
+  "eisleydome": {
+   "from": "hero"
+  },
+  "eisleyarch": {
+   "from": "hero"
+  },
+  "dockingbay": {
+   "from": "hero"
+  },
+  "stall": {
+   "from": "hero"
+  },
+  "tanks": {
+   "from": "hero"
+  },
+  "junk": {
+   "from": "hero"
+  },
+  "anakin_home": {
+   "from": "models"
+  },
+  "vaporator": {
+   "from": "models"
+  },
+  "gx8": {
+   "from": "models"
+  },
+  "watto_shop": {
+   "from": "kit"
+  },
+  "espa_dome_annex": {
+   "from": "kit"
+  },
+  "espa_cell_dome": {
+   "from": "kit"
+  },
+  "espa_compound": {
+   "from": "kit"
+  },
+  "garsa_sanctuary": {
+   "from": "kit"
+  },
+  "espa_cityhall": {
+   "from": "kit"
+  },
+  "roof_machine": {
+   "from": "kit"
+  },
+  "arena_stand": {
+   "from": "kit"
+  },
+  "arena_tower": {
+   "from": "kit"
+  },
+  "arena_bridge": {
+   "from": "kit"
+  },
+  "pit_hangar": {
+   "from": "kit"
+  },
+  "anchor_house": {
+   "from": "kit"
+  },
+  "anchor_cistern": {
+   "from": "kit"
+  },
+  "anchor_store": {
+   "from": "kit"
+  },
+  "anchor_cantina": {
+   "from": "kit"
+  },
+  "anchor_shed": {
+   "from": "kit"
+  },
+  "anchor_garage": {
+   "from": "kit"
+  },
+  "tosche_main": {
+   "from": "kit"
+  },
+  "tosche_reactor": {
+   "from": "kit"
+  },
+  "pelgo_saloon": {
+   "from": "kit"
+  },
+  "pelgo_house": {
+   "from": "kit"
+  },
+  "pelgo_tower": {
+   "from": "kit"
+  },
+  "pelgo_mine": {
+   "from": "kit"
+  },
+  "bestine_capitol": {
+   "from": "kit"
+  },
+  "bestine_cantina": {
+   "from": "kit"
+  }
+ },
+ "towns": {
+  "mos_espa": {
+   "name": "Mos Espa",
+   "place": "mos_espa",
+   "sources": [
+    "sources/mos_espa.json",
+    "sources/mos_espa_plan.json",
+    "sources/watto_shop.json",
+    "sources/mos_espa_slave_quarters.json",
+    "sources/mos_espa_grand_arena.json"
+   ],
+   "character": "Softer and rounder than Mos Eisley: warm peach and pale ochre clay plaster, domes on almost every house, bulging walls that lean in, a dense crater heart, a market street in the upper town, stacked vault rows of the slave quarters on the west, the Grand Arena's stands to the north-west.",
+   "plaster": {
+    "chroma": [
+     1.32,
+     0.71
+    ],
+    "lum": 0.29,
+    "why": "sources/watto_shop.json: the set plaster in low sun sRGB about 196,173,148 (linear r/g 1.32, b/g 0.71); luminance ours, near Mos Eisley's wall 0.27"
+   },
+   "variants": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.05,
+     0.95
+    ],
+    [
+     1.1,
+     0.96,
+     1.06
+    ]
+   ],
+   "dust": [
+    0.36,
+    0.27,
+    0.18
+   ],
+   "ground": {
+    "set": "hardpan",
+    "tile_m": 6.0,
+    "size_m": 3200
+   },
+   "extent": [
+    -1300,
+    -1100,
+    1300,
+    1700
+   ],
+   "notes": [
+    "the city's heart lies in a crater 600 m across and 25 m deep (sources/mos_espa_plan.json): laid flat here; layout.json gives the crater for the land lane",
+    "docking bays are 6 m pits like Bay 94: laid at y 0 here, the pits are listed in layout.json"
+   ],
+   "streets": [
+    {
+     "ring": [
+      0,
+      0,
+      360
+     ],
+     "w": 12,
+     "kind": "rim road"
+    },
+    {
+     "ring": [
+      0,
+      0,
+      150
+     ],
+     "w": 8,
+     "kind": "crater ring"
+    },
+    {
+     "radial": [
+      0,
+      0
+     ],
+     "bearings": [
+      0,
+      45,
+      90,
+      180,
+      270
+     ],
+     "r": [
+      366,
+      1150
+     ],
+     "w": 10,
+     "kind": "radial street"
+    },
+    {
+     "radial": [
+      0,
+      0
+     ],
+     "bearings": [
+      22.5,
+      67.5,
+      112.5,
+      157.5,
+      202.5,
+      247.5,
+      292.5,
+      337.5
+     ],
+     "r": [
+      40,
+      354
+     ],
+     "w": 6,
+     "kind": "crater lane"
+    },
+    {
+     "pts": [
+      [
+       -300,
+       450
+      ],
+      [
+       -620,
+       700
+      ],
+      [
+       -900,
+       900
+      ]
+     ],
+     "w": 12,
+     "kind": "market street"
+    },
+    {
+     "pts": [
+      [
+       -254,
+       -254
+      ],
+      [
+       -500,
+       -900
+      ],
+      [
+       -780,
+       -1180
+      ]
+     ],
+     "w": 10,
+     "kind": "road to Mos Eisley"
+    },
+    {
+     "pts": [
+      [
+       -1220,
+       1380
+      ],
+      [
+       -300,
+       1380
+      ]
+     ],
+     "w": 70,
+     "kind": "arena track",
+     "no_front": true
+    }
+   ],
+   "plazas": [
+    [
+     0,
+     0,
+     40
+    ]
+   ],
+   "caps": {
+    "eisleytower": 12,
+    "eisleydome": 10,
+    "espa_compound": 60,
+    "pit_hangar": 40
+   },
+   "caps_why": "towers 12 (sources/mos_espa.json 'tall round tower with a cap'); large compound blocks 30 there, ours 60 for a town twice the set's count",
+   "landmarks": [
+    {
+     "asset": "watto_shop",
+     "at": [
+      -880,
+      900
+     ],
+     "facing": 145,
+     "why": "sources/mos_espa_plan.json"
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -892,
+      922
+     ],
+     "facing": 145,
+     "why": "Watto's junkyard behind the shop"
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -875,
+      930
+     ],
+     "facing": 100
+    },
+    {
+     "asset": "junk",
+     "at": [
+      -905,
+      905
+     ],
+     "facing": 200
+    },
+    {
+     "asset": "anakin_home",
+     "at": [
+      -1000,
+      300
+     ],
+     "facing": 90,
+     "why": "Anakin's hovel, sources/mos_espa_plan.json"
+    },
+    {
+     "asset": "garsa_sanctuary",
+     "at": [
+      0,
+      62
+     ],
+     "facing": 180,
+     "why": "ours: on the crater's plaza"
+    },
+    {
+     "asset": "espa_cityhall",
+     "at": [
+      -60,
+      -70
+     ],
+     "facing": 45,
+     "why": "ours: on the crater's plaza"
+    }
+   ],
+   "builders": [
+    {
+     "kind": "bays",
+     "asset": "dockingbay",
+     "at": [
+      [
+       350,
+       -560
+      ],
+      [
+       470,
+       -720
+      ],
+      [
+       600,
+       -560
+      ],
+      [
+       740,
+       -880
+      ],
+      [
+       860,
+       -640
+      ],
+      [
+       980,
+       -820
+      ]
+     ],
+     "why": "six pits 50 m across, x 300..1000, z -950..-500 (sources/mos_espa_plan.json)"
+    },
+    {
+     "kind": "arena",
+     "centre": [
+      -760,
+      1380
+     ],
+     "length": 900,
+     "track_w": 70,
+     "why": "sources/mos_espa_grand_arena.json: stands 900 m a side, track 70 m, towers, the bridge, 20 pit hangars behind the south stand"
+    },
+    {
+     "kind": "rows",
+     "asset": "anakin_home",
+     "box": [
+      -1200,
+      -200,
+      -800,
+      450
+     ],
+     "pitch": [
+      38,
+      30
+     ],
+     "facing": 90,
+     "jitter": 2.5,
+     "why": "Slave Quarters Row: rows of stacked vaults along alleys 3 to 5 m (sources/mos_espa_slave_quarters.json)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "crater",
+     "circle": [
+      0,
+      0,
+      354
+     ],
+     "cover": 0.45,
+     "front": true,
+     "setback": [
+      0.5,
+      2.0
+     ],
+     "mix": {
+      "espa_dome_annex": 4,
+      "espahouse": 3,
+      "espa_cell_dome": 2,
+      "espa_compound": 1,
+      "eisleydome": 0.4,
+      "eisleytower": 0.25
+     },
+     "alleys": {
+      "pitch": [
+       24,
+       34
+      ],
+      "w": [
+       3,
+       5
+      ],
+      "breaks": 0.18
+     },
+     "why": "alleys 3 to 5 m (sources/mos_espa.json), blocks between them ours"
+    },
+    {
+     "name": "upper town",
+     "box": [
+      -1000,
+      350,
+      -250,
+      1000
+     ],
+     "angle": -38,
+     "cover": 0.36,
+     "front": true,
+     "setback": [
+      0.4,
+      2.0
+     ],
+     "alleys": {
+      "pitch": [
+       26,
+       38
+      ],
+      "w": [
+       3,
+       5
+      ],
+      "breaks": 0.22
+     },
+     "mix": {
+      "espa_dome_annex": 4,
+      "espahouse": 3,
+      "espa_cell_dome": 2,
+      "espa_compound": 0.6,
+      "eisleyarch": 0.4
+     },
+     "why": "the upper area with the market and Watto's shop (sources/mos_espa_plan.json box x -1000..-250, z 350..1000)"
+    },
+    {
+     "name": "town",
+     "annulus": [
+      0,
+      0,
+      366,
+      950
+     ],
+     "cover": 0.36,
+     "front": true,
+     "setback": [
+      0.5,
+      3.0
+     ],
+     "mix": {
+      "espa_dome_annex": 4,
+      "espahouse": 2.5,
+      "espa_cell_dome": 2.5,
+      "espa_compound": 0.8,
+      "eisleyarch": 0.5,
+      "eisleytower": 0.12
+     },
+     "alleys": {
+      "pitch": [
+       28,
+       42
+      ],
+      "w": [
+       3.5,
+       6
+      ],
+      "breaks": 0.25,
+      "ragged": 0.6
+     },
+     "why": "alleys 3 to 5 m (sources/mos_espa.json), blocks between them ours"
+    },
+    {
+     "name": "workers' district",
+     "box": [
+      450,
+      -650,
+      1200,
+      200
+     ],
+     "cover": 0.3,
+     "front": true,
+     "setback": [
+      1.0,
+      4.0
+     ],
+     "mix": {
+      "pit_hangar": 2,
+      "espa_compound": 2,
+      "espa_dome_annex": 3,
+      "espa_cell_dome": 1,
+      "tanks": 0.5,
+      "junk": 0.4
+     },
+     "angle": 12,
+     "alleys": {
+      "pitch": [
+       34,
+       48
+      ],
+      "w": [
+       5,
+       8
+      ],
+      "breaks": 0.3
+     },
+     "why": "alleys 3 to 5 m (sources/mos_espa.json), blocks between them ours"
+    },
+    {
+     "name": "upper sprawl",
+     "annulus": [
+      0,
+      0,
+      950,
+      1250
+     ],
+     "cover": 0.1,
+     "front": true,
+     "setback": [
+      1.0,
+      6.0
+     ],
+     "mix": {
+      "espa_cell_dome": 3,
+      "espa_dome_annex": 2,
+      "espahouse": 1
+     },
+     "alleys": {
+      "pitch": [
+       36,
+       56
+      ],
+      "w": [
+       4,
+       7
+      ],
+      "breaks": 0.45,
+      "ragged": 1.2
+     },
+     "why": "alleys 3 to 5 m (sources/mos_espa.json), blocks between them ours"
+    }
+   ],
+   "street_props": [
+    {
+     "on": "market street",
+     "mix": {
+      "stall": 6,
+      "tanks": 1,
+      "junk": 1
+     },
+     "every": [
+      5,
+      9
+     ],
+     "offset": 0.3
+    },
+    {
+     "on": "rim road",
+     "mix": {
+      "tanks": 2,
+      "junk": 1,
+      "stall": 1
+     },
+     "every": [
+      30,
+      60
+     ],
+     "offset": 0.3
+    },
+    {
+     "on": "radial street",
+     "mix": {
+      "tanks": 2,
+      "junk": 1,
+      "stall": 1
+     },
+     "every": [
+      35,
+      70
+     ],
+     "offset": 0.3
+    },
+    {
+     "on": "crater lane",
+     "mix": {
+      "stall": 2,
+      "tanks": 1,
+      "junk": 1
+     },
+     "every": [
+      20,
+      40
+     ],
+     "offset": 0.3
+    }
+   ],
+   "roofs": {
+    "asset": "roof_machine",
+    "chance": 0.35,
+    "on": [
+     "espa_dome_annex",
+     "espa_compound",
+     "espahouse"
+    ]
+   },
+   "camera": {
+    "eye": [
+     -800,
+     1.65,
+     828.6
+    ],
+    "look": [
+     -880,
+     4.0,
+     900
+    ],
+    "mm": 28,
+    "why": "on the market street's centreline, eye height, up the street to Watto's shop at its end"
+   },
+   "scale_figure": [
+    -808,
+    0,
+    834.3
+   ]
+  },
+  "anchorhead": {
+   "name": "Anchorhead",
+   "place": "anchorhead",
+   "sources": [
+    "sources/anchorhead.json",
+    "sources/cast_anchorhead.json"
+   ],
+   "character": "A small farming town, not a port: low whitewashed Djerba houses with battered walls and single domes along one speeder road, domed cisterns, a general store, a cantina, a meat-packing shed and garages, vaporators at the edge. Whiter and plainer than Mos Eisley, far fewer machines.",
+   "plaster": {
+    "chroma": [
+     1.05,
+     0.93
+    ],
+    "lum": 0.5,
+    "why": "sources/anchorhead.json: lime-washed white over grey stone (Sidi Jemour); aged lime wash about 0.5 albedo, ours"
+   },
+   "variants": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.88,
+     1.03,
+     0.97
+    ],
+    [
+     1.06,
+     0.98,
+     1.02
+    ]
+   ],
+   "dust": [
+    0.4,
+    0.33,
+    0.25
+   ],
+   "ground": {
+    "set": "hardpan",
+    "tile_m": 6.0,
+    "size_m": 1400
+   },
+   "extent": [
+    -320,
+    -260,
+    320,
+    260
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       -330,
+       0
+      ],
+      [
+       -120,
+       6
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       140,
+       -8
+      ],
+      [
+       330,
+       0
+      ]
+     ],
+     "w": 10,
+     "kind": "main road"
+    },
+    {
+     "pts": [
+      [
+       -60,
+       -230
+      ],
+      [
+       -40,
+       -100
+      ],
+      [
+       -20,
+       -5
+      ]
+     ],
+     "w": 6,
+     "kind": "lane"
+    },
+    {
+     "pts": [
+      [
+       40,
+       5
+      ],
+      [
+       70,
+       110
+      ],
+      [
+       80,
+       230
+      ]
+     ],
+     "w": 6,
+     "kind": "lane"
+    },
+    {
+     "pts": [
+      [
+       150,
+       -5
+      ],
+      [
+       190,
+       -140
+      ]
+     ],
+     "w": 6,
+     "kind": "lane"
+    }
+   ],
+   "plazas": [
+    [
+     0,
+     18,
+     22
+    ]
+   ],
+   "landmarks": [
+    {
+     "asset": "anchor_store",
+     "at": [
+      -14,
+      20
+     ],
+     "facing": 180,
+     "why": "Anchorhead General Store (canon)"
+    },
+    {
+     "asset": "anchor_cantina",
+     "at": [
+      26,
+      -20
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_shed",
+     "at": [
+      210,
+      32
+     ],
+     "facing": 180,
+     "why": "the meat-packing plant (Obi-Wan Kenobi)"
+    },
+    {
+     "asset": "anchor_garage",
+     "at": [
+      -150,
+      -22
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_garage",
+     "at": [
+      120,
+      -26
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      -70,
+      60
+     ],
+     "facing": 90
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      60,
+      80
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      -210,
+      50
+     ],
+     "facing": 90
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      250,
+      -60
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      -110,
+      -90
+     ],
+     "facing": 0
+    },
+    {
+     "asset": "anchor_cistern",
+     "at": [
+      160,
+      120
+     ],
+     "facing": 90
+    }
+   ],
+   "builders": [
+    {
+     "kind": "ring_scatter",
+     "mix": {
+      "vaporator": 1,
+      "gx8": 1
+     },
+     "count": 30,
+     "r": [
+      270,
+      330
+     ],
+     "why": "vaporators at the edge of town (sources/anchorhead.json)"
+    }
+   ],
+   "zones": [
+    {
+     "name": "town",
+     "box": [
+      -300,
+      -240,
+      300,
+      240
+     ],
+     "cover": 0.16,
+     "front": true,
+     "setback": [
+      1.0,
+      5.0
+     ],
+     "max": 52,
+     "mix": {
+      "anchor_house": 5,
+      "espa_cell_dome": 1
+     },
+     "alleys": {
+      "pitch": [
+       40,
+       70
+      ],
+      "w": [
+       5,
+       8
+      ],
+      "breaks": 0.55,
+      "ragged": 0
+     }
+    }
+   ],
+   "street_props": [
+    {
+     "on": "main road",
+     "mix": {
+      "tanks": 2,
+      "junk": 1
+     },
+     "every": [
+      25,
+      50
+     ],
+     "offset": 1.0
+    }
+   ],
+   "camera": {
+    "eye": [
+     -60,
+     1.65,
+     -3
+    ],
+    "look": [
+     0,
+     3.0,
+     12
+    ],
+    "mm": 28,
+    "why": "the main road toward the store, eye height"
+   },
+   "scale_figure": [
+    -48,
+    0,
+    0
+   ]
+  },
+  "tosche_station": {
+   "name": "Tosche Station",
+   "place": "tosche_station",
+   "sources": [
+    "sources/tosche_station.json"
+   ],
+   "character": "Three buildings on the salt flat: a whitewashed domed station, a garage and a squat industrial reactor; bare salt pan round them.",
+   "plaster": {
+    "chroma": [
+     1.04,
+     0.95
+    ],
+    "lum": 0.52,
+    "why": "as Anchorhead (Sidi Jemour); salt-white ground"
+   },
+   "variants": [
+    [
+     1.0,
+     1.0,
+     1.0
+    ]
+   ],
+   "dust": [
+    0.55,
+    0.52,
+    0.47
+   ],
+   "ground": {
+    "set": "saltcrust",
+    "tile_m": 4.0,
+    "size_m": 600
+   },
+   "extent": [
+    -60,
+    -60,
+    60,
+    60
+   ],
+   "streets": [
+    {
+     "pts": [
+      [
+       -200,
+       -30
+      ],
+      [
+       -20,
+       -14
+      ]
+     ],
+     "w": 8,
+     "kind": "track to Anchorhead",
+     "no_front": true
+    }
+   ],
+   "landmarks": [
+    {
+     "asset": "tosche_main",
+     "at": [
+      0,
+      0
+     ],
+     "facing": 250,
+     "why": "main building 25 x 18 m (sources/tosche_station.json)"
+    },
+    {
+     "asset": "anchor_garage",
+     "at": [
+      26,
+      -6
+     ],
+     "facing": 250,
+     "why": "the garage beside it"
+    },
+    {
+     "asset": "tosche_reactor",
+     "at": [
+      14,
+      26
+     ],
+     "facing": 250,
+     "why": "the reactor building behind"
+    },
+    {
+     "asset": "tanks",
+     "at": [
+      -14,
+      -16
+     ],
+     "facing": 200
+    },
+    {
+     "asset": "junk",
+     "at": [
+      34,
+      -18
+     ],
+     "facing": 120
+    }
+   ],
+   "camera": {
+    "eye": [
+     -48,
+     1.65,
+     -26
+    ],
+    "look": [
+     0,
+     4.0,
+     0
+    ],
+    "mm": 28
+   },
+   "scale_figure": [
+    -38,
+    0,
+    -20
+   ]
+  }
+ }
+}
