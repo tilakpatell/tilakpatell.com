@@ -48,7 +48,7 @@ export const GUARDS = Object.freeze({
   Juyo: { hilt: [0.3, 0.84, 0], dir: [-0.62, 0.22, 0.75], two: false, off: [-0.22, 0.52, 0.3] },
 });
 export const THREAT = Object.freeze({ soon: 0.3, near: 0.12, low: 0.32, high: 0.94, out: 0.95 });
-const OFF_HAND = 0.115;
+const OFF_HAND = 0.082;
 const HOLD = 0.2; // m: how much nearer the shoulder the other way round must be before the guard turns its blade over
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -167,6 +167,9 @@ const _pole = new T.Vector3();
 export function createGuard({ bones, hands, height }) {
   const side = (name) => ({ upper: bones[`${name}Arm`], fore: bones[`${name}ForeArm`], hand: bones[`${name}Hand`], grip: hands[name.toLowerCase()] });
   const arms = { Right: side('Right'), Left: side('Left') };
+  const chestBone = bones.Spine2 ?? bones.Spine1 ?? null;
+  const _chest = new T.Vector3();
+  const _fwd = new T.Vector3();
   const armLen = (arm) => {
     if (!arm.upper || !arm.fore || !arm.hand) return 0.6;
     const a = arm.upper.getWorldPosition(new T.Vector3());
@@ -230,11 +233,20 @@ export function createGuard({ bones, hands, height }) {
     armLen: reachOf,
     // how far this one's guard has turned to meet a blow (0…1): the other's swing is bent into it
     get threat() { return threat; },
-    step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding = 0, grip, index = 0 }) {
+    step(dt, t, { frame, state, form, me, foe, foeBlade, foeGuarding = 0, grip, index = 0, dual = false }) {
       const g = GUARDS[form] ?? GUARDS['Djem So'];
       const resting = state === 'idle' || state === 'block';
       wR += ((resting ? 1 : 0) - wR) * ease(resting ? 7 : 16, dt);
       guardPoint(form, frame, t, index, goal);
+      // keep the held hilt cleanly clear of a leaning-forward chest/cape/tunic during crouch-walks & stances
+      if (chestBone) {
+        chestBone.updateWorldMatrix(true, false);
+        chestBone.getWorldPosition(_chest);
+        local(frame.yaw, 0, 0, 1, _fwd);
+        const ahead = (goal.at.x - _chest.x) * _fwd.x + (goal.at.z - _chest.z) * _fwd.z;
+        const minClear = 0.3 * (frame.height / 1.86);
+        if (ahead < minClear) goal.at.addScaledVector(_fwd, minClear - ahead);
+      }
       // the blow coming: met
       const coming = foe?.attacking && foe.timeToHit < THREAT.soon && foe.edgeT < foe.liveEnd + 0.05 && foeBlade?.on && (state === 'block' || foe.timeToHit < THREAT.near);
       threat += ((coming ? 1 : 0) - threat) * ease(coming ? 22 : 7, dt);
@@ -271,10 +283,10 @@ export function createGuard({ bones, hands, height }) {
           armTo('Right', aim.at, aim.dir, 1, frame.yaw);
         }
       }
-      // the off hand: on the hilt in a two-handed form, at the off pose at rest in a one-handed one
+      // the off hand: on the hilt in a two-handed form (unless dual-wielding), at the off pose at rest in a one-handed one
       const free = state === 'dead' || state === 'hit' || state === 'stagger' || state === 'dodging';
       let left = 0;
-      if (!free && g.two) {
+      if (!free && g.two && !dual) {
         const hilt = grip();
         if (hilt) {
           offAt.copy(hilt.at).addScaledVector(hilt.dir, -OFF_HAND);

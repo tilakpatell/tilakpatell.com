@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   FORMS, MOVES, TUNING, ZONES, STYLES, styleFor, createFighter, setForm, attackCost, tryAttack, raiseGuard,
-  parryWindow, live, meet, strikeDamage, push, tryPush, pushCost, regen, deflect, PARRY_SCALE, restoreGuard,
+  parryWindow, live, meet, strikeDamage, push, tryPush, pushCost, regen, deflect, deflectDetail,
+  PARRY_SCALE, PERFECT_PARRY, isPerfectParry, restoreGuard,
 } from './sevenForms.js';
 
 describe('the seven forms', () => {
@@ -219,5 +220,26 @@ describe('the combat system’s stances and guard (docs/superpowers/specs/2026-1
     f.posture = 80;
     restoreGuard(f);
     expect(f.posture).toBe(80); // never lowers a guard that came back on its own
+  });
+
+  it('recognises ~180 ms perfect parry & timed blaster deflection return', () => {
+    for (const fm of FORMS) expect(fm.light.length, fm.name).toBeGreaterThanOrEqual(2);
+    expect(PERFECT_PARRY).toBeCloseTo(0.18, 4);
+    expect(isPerfectParry(0.12)).toBe(true);
+    expect(isPerfectParry(0.18)).toBe(true);
+    expect(isPerfectParry(0.21)).toBe(false);
+    // timed blaster bolt return inside ~180 ms vs standard deflection outside the window
+    const f = createFighter({ form: 0 });
+    raiseGuard(f, 5);
+    const perf = deflectDetail(f, 5.12);
+    expect(perf.kind).toBe('return');
+    expect(perf.perfect).toBe(true);
+    expect(perf.postureBonus).toBeGreaterThan(0);
+    const late = deflectDetail(f, 5.20);
+    expect(late.kind).toBe('return');
+    expect(late.perfect).toBe(false);
+    const blk = deflectDetail(f, 5.5);
+    expect(blk.kind).toBe('deflect');
+    expect(blk.perfect).toBe(false);
   });
 });
