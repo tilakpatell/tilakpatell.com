@@ -5735,7 +5735,7 @@ export async function create(canvas, ctx) {
       state.shield = shieldOf(flownHelm.holder);
       if (state.shield > 70) state.lowSaid = false;
     }
-    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
+    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle, strafe: held1.strafe, hover: held1.hover }) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const ran = approach && !flight && !jumpRun.launching ? approachStep(approach, state.ship, dt * state.catchUp) : null; // (E's run in owns the motion, as the portal's pull does)
@@ -5952,13 +5952,13 @@ export async function create(canvas, ctx) {
 
     // the model on the ship's pose, leaning into a turn and dipping its nose with the throttle; its engines on the stick (flightRig.js, every map's)
     const m = state.model;
-    poseShip(m, ship, input, { t, dt, reduced, roll: powers.roll });
+    poseShip(m, ship, drive, { t, dt, reduced, roll: powers.roll });
     const wasStretch = jumpRun.look.stretch;
     jumpRun.stepDrop(dt * state.catchUp);
     if (pendingArriveFx && (!jumpRun.dropping || jumpRun.look.stretch < wasStretch - 1e-6)) triggerArrive();
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, drive, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -5971,8 +5971,8 @@ export async function create(canvas, ctx) {
         input.throttle ||
         input.turn ||
         input.climb ||
-        input.roll ||
-        Math.abs(ship.speed) > 0.01 ||
+        input.roll || input.strafe || input.hover ||
+        Math.abs(ship.speed) > 0.01 || Math.abs(ship.side || 0) > 0.01 || Math.abs(ship.lift || 0) > 0.01 ||
         Math.abs(ship.vy) > 0.01 ||
         Math.abs(ship.rate || 0) > 0.002 ||
         Math.abs(ship.tipRate || 0) > 0.002 ||

@@ -165,7 +165,9 @@ export const hullFlight = (kind) => {
 // A capital ship still has its own engines when the drive opens. It takes a
 // smaller share of the extra speed and builds it over a much longer burn.
 // The drive helps it stop at a fifth of a fighter's rate under manual control.
-const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14 };
+// Maneuvering thrusters give diagonal lateral (`strafeShare`) and vertical (`hoverShare`)
+// translation with smooth inertia over `strafeIn` seconds.
+const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2, stopIn: 3, coastIn: 14, strafeShare: 0.6, hoverShare: 0.35, strafeIn: 2.5 };
 export const pulseLimit = (pulse, boost, hull) => hull?.capital ? boost + (pulse - boost) * CAPITAL.pulse : pulse;
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
@@ -831,10 +833,12 @@ function stepOnce(s, input, dt, solids, space) {
 
   // past the ceiling or the floor (coming home from deep space, say, where
   // they're far higher) it's eased back in; parking, the autopilot can nudge
-  // it up or down a little
+  // it up or down a little; capitals apply dorsal/ventral thruster inertia.
   const lift0 = s.lift || 0;
-  const back = room < 0 ? -side * Math.max(1.5, -room * 1.2) : clamp(input.hover || 0, -1, 1) * SHIP.hover;
-  const push = SHIP.lift * (room < 0 ? 1 + 3 * open : 1) * dt; // (quicker easing back in from past the ceiling where the drive's open; a parking nudge is a nudge)
+  const hoverTop = capital ? Math.min(SHIP.hover, cruise * CAPITAL.hoverShare) : SHIP.hover;
+  const back = room < 0 ? -side * Math.max(1.5, -room * 1.2) : clamp(input.hover || 0, -1, 1) * hoverTop;
+  const liftRate = room < 0 ? SHIP.lift * (1 + 3 * open) : capital ? Math.max(0.01, hoverTop / CAPITAL.strafeIn) : SHIP.lift;
+  const push = liftRate * dt; // (quicker easing back in from past the ceiling where the drive's open; capitals ramp smoothly)
   let lift = lift0 + clamp(back - lift0, -push, push);
 
   // (the way it's going: along the nose, and with less of the assist a slide across it, handling.js; and
@@ -847,9 +851,14 @@ function stepOnce(s, input, dt, solids, space) {
   const slip = [0, 0, 0];
   const along = slide(drift, f0, f, speed, driftAssist(assist, powerSlide), dt, slip);
   const strafeAgile = Math.abs(speed) <= cruise ? 1 : agile;
-  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * strafeAgile, stop, dt);
+  const strafeTop = (capital ? cruise * CAPITAL.strafeShare : SHIP.cruise * STRAFE.share) * strafeAgile;
+  let strafeV = strafeStep(side0, input.strafe, strafeTop, stop, dt);
   if (capital) {
-    const change = SHIP.accel * accelK * dt;
+    // Un-choked capital maneuvering thrust: scaled by `hull.drive` (FLOWN_DRIVE = 4 for the player Destroyer)
+    // and capped to a smooth ~2.5 s inertia ramp up to `cruise * CAPITAL.strafeShare`.
+    const capAccel = SHIP.accel * accelK * hull.drive;
+    const ramp = Math.min(capAccel, (cruise * CAPITAL.strafeShare) / CAPITAL.strafeIn);
+    const change = Math.max(ramp, 0) * dt;
     strafeV = side0 + clamp(strafeV - side0, -change, change);
   }
   if (strafeV) {
