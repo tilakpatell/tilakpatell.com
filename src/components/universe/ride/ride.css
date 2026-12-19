@@ -9,16 +9,18 @@
 .gunner-hud[data-kind='rv'] { --gun-ink: #ffcf6a; }
 
 .gunner-view { display: none; }
-/* (seated, the flight's own cluster and crosshair are the pilot's: the gunner's HUD stands in for them) */
-body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
+/* (seated, the flight's own cluster, crosshair and pilot throttle coach are the pilot's: the gunner's HUD stands in for them) */
+body:has(.gunner-hud[data-on='true']) .universe-cluster,
+body:has(.gunner-hud[data-on='true']) .hc-teach { visibility: hidden; pointer-events: none; }
 .gunner-hud[data-on='true'] .gunner-view { display: block; }
 
-/* the pilot's line: who's on their guns, their face, the swap */
-.gunner-crew { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.2rem); left: 50%; align-items: center; gap: 0.55rem; padding: 0.25rem 0.3rem 0.25rem 0.3rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); white-space: nowrap; }
+/* the pilot's line: sleek frameless callsign (2D cartoon portrait badges hidden, DOM hooks kept for tests) */
+.gunner-crew { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.4rem); left: 50%; align-items: center; gap: 0.7rem; padding: 0.25rem 0.65rem; transform: translateX(-50%); border: 0; border-bottom: 1px solid color-mix(in srgb, var(--gun-ink) 55%, transparent); background: linear-gradient(180deg, rgb(6 10 16 / 0.58), rgb(6 10 16 / 0.12)); backdrop-filter: blur(8px); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; white-space: nowrap; }
 .gunner-hud[data-pilot='true'] .gunner-crew { display: flex; }
-.gunner-crew .gunner-face { width: 1.9rem; height: 1.9rem; }
-.gunner-hud[data-firing='true'] .gunner-crew .gunner-face { box-shadow: 0 0 0 2px var(--gun-ink), 0 0 10px var(--gun-ink); }
-.gunner-crew .gunner-swap { min-height: 2.75rem; padding: 0.2rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 0.74rem; cursor: pointer; pointer-events: auto; }
+.gunner-crew .gunner-face,
+.gunner-who .gunner-face { display: none !important; }
+.gunner-hud[data-firing='true'] .gunner-crew { border-bottom-color: var(--gun-ink); box-shadow: 0 2px 12px -4px var(--gun-ink); }
+.gunner-crew .gunner-swap { min-height: 2rem; padding: 0.15rem 0.65rem; border: 1px solid rgb(255 255 255 / 0.24); border-radius: 2px; background: rgb(8 12 20 / 0.55); color: inherit; font: inherit; font-size: 0.68rem; letter-spacing: 0.08em; cursor: pointer; pointer-events: auto; }
 
 /* the crews' faces: the one in the seat shown (ride.js writes it, as data-face) */
 .gunner-faces { display: contents; }
@@ -42,12 +44,11 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-firing='true'] .gunner-mark::before { border-style: solid; animation: gunner-mark 0.6s ease-in-out infinite alternate; }
 .gunner-mark b { position: absolute; top: 2rem; left: 0; transform: translateX(-50%); color: var(--gun-ink); font-size: 0.72rem; white-space: nowrap; text-shadow: 0 1px 2px #000; }
 
-/* who you are, whose guns, the pilot's face */
-.gunner-who { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); left: 50%; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.9rem 0.35rem 0.4rem; transform: translateX(-50%); border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); }
-.gunner-who .gunner-face { width: 2.5rem; height: 2.5rem; }
-.gunner-who p { display: grid; gap: 0.05rem; margin: 0; }
-.gunner-who b { color: var(--gun-ink); font-size: 0.95rem; }
-.gunner-who span { color: var(--hud-muted, #cfc8b4); font-weight: 500; }
+/* who you are, whose guns: frameless tactical callsign strip (no cartoon bubble) */
+.gunner-who { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); left: 50%; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.9rem; transform: translateX(-50%); border: 0; border-bottom: 1px solid color-mix(in srgb, var(--gun-ink) 55%, transparent); background: linear-gradient(180deg, rgb(6 10 16 / 0.52), rgb(6 10 16 / 0)); backdrop-filter: blur(6px); text-align: center; }
+.gunner-who p { display: flex; align-items: baseline; gap: 0.65rem; margin: 0; white-space: nowrap; }
+.gunner-who b { color: var(--gun-ink); font-size: 0.76rem; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 1px 4px rgb(0 0 0 / 0.85); }
+.gunner-who span { color: var(--hud-muted, #cfc8b4); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 4px rgb(0 0 0 / 0.85); }
 
 /* closing from behind: a line under the crew, a glow at the foot of the view, a blip on the arc */
 .gunner-behind { display: none; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.6rem); left: 50%; margin: 0; padding: 0.3rem 0.85rem; transform: translateX(-50%); border: 1px solid var(--hud-bad, #ff7a5a); border-radius: 999px; background: rgb(60 10 6 / 0.82); color: #ffd9cf; font-size: 0.78rem; letter-spacing: 0.04em; white-space: nowrap; }
@@ -100,7 +101,7 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 
 /* the ship's shields, the pilot's */
 .gunner-shield { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 2.6rem); left: calc(50% + 3.6rem); display: grid; gap: 0.25rem; width: 7rem; }
-.gunner-shield span { color: var(--hud-muted, #cfc8b4); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.gunner-shield span { color: var(--hud-muted, #cfc8b4); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 1px 4px rgb(0 0 0 / 0.92); }
 .gunner-shield i { display: block; height: 0.35rem; border-radius: 999px; background: linear-gradient(90deg, var(--gun-ink) calc(var(--shield) * 100%), rgb(255 255 255 / 0.15) 0); }
 
 .gunner-kill,
@@ -109,11 +110,11 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-jumping { color: #9fd8ff; }
 .gunner-hud[data-jump='true'] .gunner-jumping { opacity: 1; }
 
-/* the way in and the way out */
-.gunner-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 7.6rem); left: 50%; margin: 0; padding: 0.3rem 0.8rem; transform: translateX(-50%); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-muted, #cfc8b4); white-space: nowrap; }
+/* the way in and the way out (clears top-right Classic site / Esc Menu bar cleanly) */
+.gunner-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 6.9rem); left: 50%; margin: 0; padding: 0.22rem 0.75rem; transform: translateX(-50%); border-bottom: 1px solid rgb(255 255 255 / 0.16); background: linear-gradient(180deg, rgb(6 10 16 / 0.45), rgb(6 10 16 / 0.1)); backdrop-filter: blur(6px); color: var(--hud-muted, #cfc8b4); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 1px 3px rgb(0 0 0 / 0.85); }
 .gunner-hud[data-locked='true'] .gunner-hint { display: none; }
-.gunner-seat { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 1rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); display: grid; justify-items: end; gap: 0.5rem; }
-.gunner-leave { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: var(--hud-border, 1px solid rgba(255, 255, 255, 0.22)); border-radius: 999px; background: var(--hud-glass, rgba(8, 12, 20, 0.78)); color: var(--hud-ink, #f6f3ea); font: inherit; cursor: pointer; pointer-events: auto; }
+.gunner-seat { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 4.4rem); right: calc(env(safe-area-inset-right, 0px) + 1rem); display: grid; justify-items: end; gap: 0.4rem; }
+.gunner-leave { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.2rem; padding: 0.25rem 0.75rem; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 2px; background: rgb(8 12 20 / 0.56); backdrop-filter: blur(8px); color: var(--hud-ink, #f6f3ea); font: inherit; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; pointer-events: auto; }
 .gunner-leave:focus-visible { outline: 2px solid var(--gun-ink); outline-offset: 2px; }
 .gunner-key { --hud-key-radius: 0.25rem; border-color: rgb(255 255 255 / 0.35); } /* (the house HUD cap, kbd.hud-cap) */
 /* the swap: its words by who has asked */

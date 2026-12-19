@@ -1185,6 +1185,36 @@
     "license": "Fan model made for this site. Star Wars belongs to Lucasfilm.",
     "use": "the Falcon’s gun station, Chewie’s seat on the universe map (src/components/cockpit/stations/falcon.js)"
   },
+  "aboard/xwing-artoo-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/xwing-artoo-turret.glb",
+    "id": "blender-xwing-artoo-turret",
+    "name": "the X-wing astromech turret collar, blue anodized panels, optic scope housing and twin fluted laser cannon yoke, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Star Wars belongs to Lucasfilm.",
+    "use": "the X-wing astromech gun station, Artoo’s seat on the universe map (src/components/cockpit/stations/xwing.js)"
+  },
+  "aboard/rv-roof-gun": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/rv-roof-gun.glb",
+    "id": "blender-rv-roof-gun",
+    "name": "the RV’s welded roof-hatch ring mount, bolted flange, spade grips, perforated cooling jacket, baffled muzzle brake, ammo box, brass shell belt and tactical sight housing, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders.",
+    "use": "the RV roof gun station, Jesse’s seat on the universe map (src/components/cockpit/stations/rv.js)"
+  },
+  "aboard/cruiser-belly-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/cruiser-belly-turret.glb",
+    "id": "blender-cruiser-belly-turret",
+    "name": "the space cruiser’s ribbed belly turret pod frame, chamfered mullions, contoured stitched-leather bucket backrest, grips, sight mount and twin underside fluted cannons, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Rick and Morty belongs to its rights holders.",
+    "use": "the space cruiser belly gun station, Morty’s seat on the universe map (src/components/cockpit/stations/cruiser.js)"
+  },
   "meshy/summer": {
     "source": "https://www.meshy.ai",
     "id": "01a10a94-eb45-76f2-9dd7-2400bc0349aa",
