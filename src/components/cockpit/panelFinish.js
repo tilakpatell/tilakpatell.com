@@ -4,21 +4,23 @@
 import { Color } from 'three';
 
 // The coat a plate at a time, as the finish map's bytes (green roughness,
-// blue metal). The enamel is paint, so a dielectric: its metal stays near
-// zero (GRAPHICS.md, "paint is not metal"), a satin that the weather
+// blue metal: three reads them there, glTF's packing). Metal is binary: the
+// enamel is paint, so a dielectric, its blue 0 (GRAPHICS.md, "paint is not
+// metal"), and so are its grain, its drips and its grime; a satin that the weather
 // roughens and grime roughens more towards the plate's foot. Bare metal
 // shows only where the coat is worn through, at the scuffs along a panel's
-// lip and on the fasteners' heads: smooth and fully metal, so the worn edges
-// catch the light the paint round them does not.
+// lip, in the seam's bottom and on the fasteners' heads: smooth and fully
+// metal (255), so the worn edges catch the light the paint round them does
+// not, and a painted plate never reads greasy (no part-metal byte between).
 //   COAT: the satin's roughness from a fresh plate to a weathered one, what
 //     grime adds, the paint's metal fresh and grimed, and the bare metal's
 //   plateCoat(weather, grime) → { satin, grimeRough, metal, grimeMetal }  (bytes)
 export const COAT = Object.freeze({
   satin: Object.freeze([92, 182]),
   grime: 56,
-  metal: Object.freeze([10, 30]),
-  grimeMetal: 8,
-  bare: Object.freeze({ rough: 70, metal: 250 }),
+  metal: Object.freeze([0, 0]),
+  grimeMetal: 0,
+  bare: Object.freeze({ rough: 70, metal: 255 }),
 });
 
 export function plateCoat(weather, grime) {
@@ -171,20 +173,20 @@ export function paintPlates(painted, rng, { base = '#8b8a84', size = 512, cols =
     for (const gr of grains) {
       // (a light grain is the coat polished thin, a dark one dulled: neither is bare)
       const gVal = gr.light ? 98 : 168;
-      const bVal = gr.light ? 40 : 6;
-      g.fillStyle = `rgba(0,${gVal},${bVal},0.35)`;
+      // (drawn over the coat at a part alpha: blue 0, so it blends no metal in)
+      g.fillStyle = `rgba(0,${gVal},0,0.35)`;
       g.fillRect(gr.x, gr.y, gr.horizontal ? gr.len : 0.9, gr.horizontal ? 0.9 : gr.len);
     }
     for (const d of drips) {
       const streak = g.createLinearGradient(d.x, d.y, d.x, d.y + d.len);
-      streak.addColorStop(0, 'rgba(0,198,24,0.8)');
-      streak.addColorStop(1, 'rgba(0,198,24,0)');
+      streak.addColorStop(0, 'rgba(0,198,0,0.8)');
+      streak.addColorStop(1, 'rgba(0,198,0,0)');
       g.fillStyle = streak;
       g.fillRect(d.x, d.y, d.w, d.len);
     }
-    g.strokeStyle = 'rgb(0,218,22)';
+    g.strokeStyle = 'rgb(0,218,0)';
     edges(g, 1.7);
-    g.strokeStyle = 'rgb(0,110,224)';
+    g.strokeStyle = `rgb(0,110,${COAT.bare.metal})`;
     edges(g, 0.7);
     g.fillStyle = `rgb(0,${COAT.bare.rough},${COAT.bare.metal})`;
     wornEdges(g);

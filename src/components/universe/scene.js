@@ -396,6 +396,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
+import { walkOf } from './aboard/walks';
 import { projectTactical } from './aboard/commandHolo';
 import { canDockFlagship, canLaunchKind, createFlagshipState, escortOrderState, flagshipPatrolStep, ventralLaunchPose } from './aboard/bayLaunch';
 import { createFlagshipAnchor } from './aboard/flagshipScene';
@@ -6515,6 +6516,8 @@ export async function create(canvas, ctx) {
         home: afterPut?.station?.type === 'home' ? afterPut.station.home : null,
         colour: afterPut?.station?.colour ?? null,
         aboard: isAboard,
+        // (walking a ship from its seat, the way back is that seat's, not a turbolift's: aboard/walks.js's `back`)
+        back: falconWalk.hides() ? (walkOf(falconWalk.kind())?.back ?? null) : null,
         room: afterPut?.room ?? null,
         roomName: afterPut?.roomName ?? null,
       });

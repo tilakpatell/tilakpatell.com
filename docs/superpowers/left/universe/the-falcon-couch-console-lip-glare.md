@@ -1,5 +1,0 @@
-# The Falcon’s couch console lip: what is left
-
-From the session that fixed the walked ships’ load and the RV’s exposure (2026-12-19, branch `claude/sd-other-ships`; [its entry](../../landed/universe/2026-12-19-walked-ships-stand-up-in-seconds-the-rv-unclipped.md)).
-
-The top faces of the angled consoles over the dejarik banquette (`falcon/hold/table.js`, the `steel` box tilted −0.77 rad) clip under the hold’s ceiling strip: 1,582 pixels of the hold’s Ultra frame from (1.4, −4.8). It is the strip’s own light on bare steel at roughness 0.30, and the room’s reflection at half (`envMapIntensity` 0.5) does not change it. A steel of the lip’s own at roughness 0.46 takes it to 21 pixels. But a new material is a new batch in `falcon/hold/kit.js`, and the hold’s baked occlusion (`public/falcon/hold/ambient.bin`, a byte a vertex in batch order, `falcon/hold/finish.js`) would then fall on the wrong vertices after it. To do: give the lip its own steel and bake `ambient.bin` again in the same change, or have `finishHold` read the bake in the order it was made.

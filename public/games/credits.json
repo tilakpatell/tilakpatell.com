@@ -1175,6 +1175,16 @@
     ],
     "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
   },
+  "aboard/falcon-gunner-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/falcon-gunner-turret.glb",
+    "id": "blender-falcon-gunner-turret",
+    "name": "the Millennium Falcon’s dorsal gunner turret from the seat (the drum and its quilted pads, the round porthole’s ribbed frame and gasket, the consoles and their conduits, the grips, the sight on its arm, the yoke and its two barrels), modelled 1:1 and finished for this site in Blender, with its gunmetal, console paint, knurled rubber, braided hose, pad, barrel steel and heat-blued muzzle maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Star Wars belongs to Lucasfilm.",
+    "use": "the Falcon’s gun station, Chewie’s seat on the universe map (src/components/cockpit/stations/falcon.js)"
+  },
   "meshy/summer": {
     "source": "https://www.meshy.ai",
     "id": "01a10a94-eb45-76f2-9dd7-2400bc0349aa",

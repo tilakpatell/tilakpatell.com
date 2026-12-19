@@ -5,17 +5,25 @@
 // revolution (a hull's top, a saucer, a ring). Built from code, as the
 // cockpits are (../kit.js), nothing downloaded.
 //
-//   owner() → { mat(material), geo(geometry), tex(texture), dispose() }:
-//     what a station made, kept to free in one go
+//   owner() → { mat(material), geo(geometry), tex(texture), keep(x), dispose() }:
+//     what a station made, kept to free in one go (`keep`: a thing alone, not
+//     its maps: a copy of a loaded model's material, whose maps the cache holds)
 //   plating(own, { base, cols, rows, seed, rx, ry, metalness, roughness }) →
-//     a plated MeshStandardMaterial (../kit.js's maps, owned here)
+//     a plated MeshStandardMaterial (../kit.js's maps, owned here): roughness
+//     in the finish map's green and metal in its blue, binary (paint 0, bare
+//     metal 255: ../panelFinish.js), so a painted plate is never part metal
 //   grips(own, { metal, rubber, at, apart }) → { group, pull(k) }: two
 //     handles with triggers, pulled as the guns fire (0…1)
-//   sight(own, { w, h, colour, title }) → { mesh, tick(t, read) }: the sight
-//     screen (the design's A3): the heat, where the guns point, the target;
+//   sight(own, { w, h, colour, title, crt }) → { mesh, tick(t, read) }: the sight
+//     screen (the design's A3): the heat, where the guns point, the target
+//     (`crt`: a tube's face, its phosphor's glow and its corners falling dark);
 //     read: { heat, locked, yaw, pitch, blocked, target: { name, range } | null }
 //   ribbedGlass(own, { radius, yaw: [a, b], tilt: [a, b], ribs, rings, frame,
-//     glass }) → Group: a piece of a sphere round the eye, framed
+//     glass }) → Group: a piece of a sphere round the eye, framed (no `frame`:
+//     the pane alone, for a frame a model brings)
+//   capGlass(own, { radius, angle, glass }) → Mesh: a round pane ahead (−z),
+//     `angle` its edge off the axis: a porthole's glass
+//   paneGlass(own) → the stations' glass: clear, a faint rim, no milky wash
 //   barrels(own, { count, length, radius, apart, mat, tip }) → { group, kick(k) }
 //   shell(own, profile, mat, { segments }) → Mesh: a lathe of [r, y] points
 //   lampAt(group, at, colour, size) → a glow sprite at a lamp (its light is
@@ -38,6 +46,7 @@ export function owner() {
     },
     geo: keep,
     tex: keep,
+    keep,
     dispose() {
       for (const x of things) x.dispose?.();
       things.clear();
@@ -47,7 +56,7 @@ export function owner() {
 
 // (the kit's plating maps, cloned to repeat and kept by the station: the kit's
 // own are freed with the cockpits, not with this)
-export function plating(own, { base = '#8b8a84', cols = 4, rows = 3, seed = 3, rx = 1, ry = 1, metalness = 0.92, roughness = 1, grime = 0.35, scuffs = 40, bump = 0.6, color = 0xffffff } = {}) {
+export function plating(own, { base = '#8b8a84', cols = 4, rows = 3, seed = 3, rx = 1, ry = 1, metalness = 1, roughness = 1, grime = 0.35, scuffs = 40, bump = 0.6, color = 0xffffff } = {}) {
   const maps = platingMaps({ base, cols, rows, seed, grime, scuffs });
   const rep = (t) => {
     if (!t) return null;
@@ -97,7 +106,7 @@ export function grips(own, { metal, rubber, at = [0, -0.3, -0.45], apart = 0.36 
   };
 }
 
-export function sight(own, { w = 0.2, h = 0.12, colour = '#7dffb0', title = 'GUNS' } = {}) {
+export function sight(own, { w = 0.2, h = 0.12, colour = '#7dffb0', title = 'GUNS', crt = false } = {}) {
   const px = 320;
   const ph = Math.round((px * h) / w);
   const c = document.createElement('canvas');
@@ -148,6 +157,14 @@ export function sight(own, { w = 0.2, h = 0.12, colour = '#7dffb0', title = 'GUN
       g.fillText(`${r.target.name}`.slice(0, 14).toUpperCase(), 10, 82);
       g.fillText(`${Math.round(r.target.range)} U`, 10, 104);
     }
+    if (crt) {
+      // (the tube's face: its corners fall dark, as a curved screen's do)
+      const edge = g.createRadialGradient(px / 2, ph / 2, ph * 0.35, px / 2, ph / 2, px * 0.62);
+      edge.addColorStop(0, 'rgba(0,0,0,0)');
+      edge.addColorStop(1, 'rgba(0,0,0,0.72)');
+      g.fillStyle = edge;
+      g.fillRect(0, 0, px, ph);
+    }
   };
   draw(0, null);
   tex.needsUpdate = true;
@@ -163,14 +180,28 @@ export function sight(own, { w = 0.2, h = 0.12, colour = '#7dffb0', title = 'GUN
   };
 }
 
-export function ribbedGlass(own, { radius = 1, yaw = [-1.3, 1.3], tilt = [0.08, 1.75], ribs = 9, rings = 2, frame, glass = null, tube = 0.018 } = {}) {
+// (clear: a faint rim where it turns from you, and no smudge or tint to wash the
+// view milky; the live probe's reflection lies over it: ../liveProbe.js)
+export const PANE = Object.freeze({ tint: '#e4ebef', opacity: 0.02, rim: 0.1, smudge: 0 });
+export const paneGlass = (own) => own.mat(glassMat(PANE));
+
+export function capGlass(own, { radius = 0.965, angle = 1.26, glass = null } = {}) {
+  // (three's sphere is round +y: its cap turned to face −z, ahead)
+  const geo = own.geo(new THREE.SphereGeometry(radius, 48, 16, 0, Math.PI * 2, 0, angle).rotateX(-Math.PI / 2));
+  const pane = new THREE.Mesh(geo, glass ?? paneGlass(own));
+  pane.renderOrder = 10;
+  return pane;
+}
+
+export function ribbedGlass(own, { radius = 1, yaw = [-1.3, 1.3], tilt = [0.08, 1.75], ribs = 9, rings = 2, frame = null, glass = null, tube = 0.018 } = {}) {
   const group = new THREE.Group();
   // (three's sphere puts a vertex at x = −cos φ sin θ, z = sin φ sin θ, θ from
   // straight up: φ = 3π/2 + yaw is the way `yaw` turns, left positive, 0 ahead)
   const geo = own.geo(new THREE.SphereGeometry(radius, 48, 24, (3 * Math.PI) / 2 + yaw[0], yaw[1] - yaw[0], tilt[0], tilt[1] - tilt[0]));
-  const pane = new THREE.Mesh(geo, glass ?? own.mat(glassMat({ opacity: 0.06, rim: 0.28 })));
+  const pane = new THREE.Mesh(geo, glass ?? paneGlass(own));
   pane.renderOrder = 10;
   group.add(pane);
+  if (!frame) return group;
   const at = (phi, theta, r = radius) => [-r * Math.sin(theta) * Math.sin(phi), r * Math.cos(theta), -r * Math.sin(theta) * Math.cos(phi)];
   const ribGeo = [];
   for (let i = 0; i <= ribs; i++) {

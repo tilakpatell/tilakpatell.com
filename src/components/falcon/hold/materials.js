@@ -7,7 +7,10 @@
 // not metal, and the bare alloy of conduits, rails, rams and the ladder a fine, fully metal sheen; a coloured paint is
 // a dielectric too, the brass a metal. The dark paints (black, slate) are a lifted charcoal and a scuffed matte, so
 // the banquette's angled consoles keep their seams under the tungsten strips and spread the strip over them, not
-// mirror it.
+// mirror it. The steel of the consoles, rams and frames is brushed (GRADE.steel, 0.46): at 0.30 the ceiling strip's
+// own light clipped on the banquette consoles' lip (1,582 pixels of the hold's Ultra frame from (1.4, −4.8); 21 at
+// 0.46), and as one shared material it keeps the hold's batches, so its baked occlusion (ambient.bin, a byte a vertex
+// in batch order) falls where it was made.
 //
 // The scanned finishes are each paint or metal, never between ("Paint is not metal", docs/health/GRAPHICS.md): the sets
 // ship a colour, a normal and a roughness map and no metalness map (public/falcon/hold), so each is one or the other
@@ -24,8 +27,8 @@ import * as T from 'three'
 import {asset} from '../asset.js'
 import {PI} from './kit.js'
 
-// roughness by kind: fabric pads, painted steel, bare alloy
-export const GRADE=Object.freeze({fabric:.88,paint:.48,alloy:.28})
+// roughness by kind: fabric pads, painted steel, bare alloy, brushed steel
+export const GRADE=Object.freeze({fabric:.88,paint:.48,alloy:.28,steel:.46})
 // the scanned finishes' metalness, each a dielectric (above)
 export const SCAN=Object.freeze({shell:0,skin:0,crates:0,rust:0,ivory:0})
 
@@ -54,7 +57,7 @@ export async function loadMaterials(k){
   k.plate=iron.map
   const {fabric,paint,alloy}=GRADE
   const shell=mat(0xffffff,SCAN.shell,.95,iron), skin=mat(0xbac5d3,SCAN.skin,.87,iron), black=mat(0x2c2f35,.1,paint+.2), rubber=mat(0x221f1e,.02,.8)
-  const steel=mat(0x8d8984,.94,alloy+.02), aluminium=mat(0xc9c4b8,.96,alloy), graphite=mat(0x504e54,.14,paint), bronze=mat(0xa16540,.92,alloy+.06)
+  const steel=mat(0x8d8984,.94,GRADE.steel), aluminium=mat(0xc9c4b8,.96,alloy), graphite=mat(0x504e54,.14,paint), bronze=mat(0xa16540,.92,alloy+.06)
   const rust=mat(0xaa9a90,SCAN.rust,.88,oxide), putty=mat(0xbebbb3,.02,fabric,leather), tan=mat(0xe2d9cc,.02,fabric+.04,leather)
   const ivory=mat(0xede3cf,SCAN.ivory,1.17,leather), crates=mat(0xf0e0c5,SCAN.crates,1.1,iron), slate=mat(0x353941,.1,paint+.2)
   const enamel=mat(0xbcbcaa,.06,paint-.04), orange=mat(0xc76a2e,.04,paint+.08), blue=mat(0x1b527b,.04,paint+.08), brass=mat(0xb89c65,.9,alloy+.1), red=mat(0x812910,.04,paint+.08)

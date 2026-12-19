@@ -7,7 +7,7 @@ import { crewOf, hasGunSeat, pairFor, pairOf } from './pairs';
 
 // (a station's live probe, seen from outside: what it was asked to take and fit)
 const { live, freeGenerator } = vi.hoisted(() => ({ live: {}, freeGenerator: () => {} }));
-vi.mock('../../cockpit/liveProbe', () => ({ createLiveProbe: vi.fn(() => live.probe), sharpen: vi.fn() }));
+vi.mock('../../cockpit/liveProbe', async (original) => ({ createLiveProbe: vi.fn(() => live.probe), sharpen: vi.fn(), seatAniso: (await original()).seatAniso }));
 vi.mock('three', async (original) => ({ ...await original(), PMREMGenerator: class { dispose = freeGenerator; } }));
 
 // (no DOM: a canvas whose 2D context takes every call, enough for a station's textures)

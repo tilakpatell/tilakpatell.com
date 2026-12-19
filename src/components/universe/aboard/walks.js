@@ -9,6 +9,7 @@
 //     reach(x, y, z, room)     the use in reach, or null
 //     ladder(room, dir)        the stop a ladder takes you to, up (1) or down (-1), or null (a ship with none)
 //     words                    what E says at a use, by its id, over the use's own `say`
+//     back                     the way back to fly, on the line on foot (FootHint.jsx): { keys, touch }
 //   } }
 //   walkOf(kind) → its row, or null
 import { FALCON, ladderStop, reachOf } from './falcon';
@@ -27,6 +28,7 @@ export const WALKS = Object.freeze({
       station: 'The engineering station: hyperdrive, shields and the sublight drive',
       ramp: 'The ramp is sealed: we are in space',
     }),
+    back: Object.freeze({ keys: 'at the pilot’s seat, back to the controls', touch: 'Board at the pilot’s seat to fly again' }),
   }),
   rv: Object.freeze({
     name: 'The RV',
@@ -40,6 +42,7 @@ export const WALKS = Object.freeze({
       dinette: 'The dinette booth, tucked behind the cab',
       bed: 'The rear berth at the back of the coach',
     }),
+    back: Object.freeze({ keys: 'at the driver’s seat, back to the wheel', touch: 'Board at the driver’s seat to drive again' }),
   }),
 });
 

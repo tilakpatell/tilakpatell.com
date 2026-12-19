@@ -25,6 +25,7 @@ import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
 import { joinPicture } from '../../../lib/three/picture';
+import { seatAniso, sharpen } from '../../cockpit/liveProbe';
 import { walkOf } from './walks';
 
 const TURN = 2.6; // radians a second, the keys turning you (the dock's)
@@ -104,6 +105,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
           // aboard: light())
           await loadDeck();
           wear(b);
+          sharp(k, b);
           await Promise.all([settle(b.ao), warm(h, b)]);
           h.built = b;
           if (kind === k) [built, picture] = [b, h.picture];
@@ -125,6 +127,11 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     let timer;
     const late = new Promise((r) => (timer = setTimeout(r, SETTLE * 1000)));
     return Promise.race([Promise.resolve(ao).catch(() => null), late]).finally(() => clearTimeout(timer));
+  };
+  // (the room's pictures read at the card's most taps, a panel seen edge-on from a hand's breadth away: before its
+  // pictures are sent to the card, and again as it is first shown, for the models that came in after it was built)
+  const sharp = (k, b) => {
+    if (renderer && b?.root) sharpen(b.root, seatAniso(k, renderer));
   };
   // (rooms/reflect.js, by the build's reflect and mirror: worn as it is built, taken once as it is first drawn, the
   // star aimed and the key's shadow made, by the programs the frame then draws with)
@@ -232,6 +239,7 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
     map.visible = !on;
     built.root.visible = on;
     if (on) {
+      sharp(kind, built);
       picture ??= joinOf(built);
       keyShadows();
       // (the inside's environment, the picture's bake of its own dark sky, worn by the whole scene while the map is
