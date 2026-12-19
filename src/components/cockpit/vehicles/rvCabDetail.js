@@ -8,8 +8,111 @@
 // its own.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grain } from '../../../lib/three/grain';
 
 const V3 = THREE.Vector3;
+
+export const DESERT_SUN = 0xffb85c;
+export const GAUGE_AMBER = 0xffb16a;
+
+export function finishCab(M) {
+  for (const [material, strength] of [[M.tan, 0.28], [M.tanDeep, 0.32], [M.brown, 0.21], [M.pad, 0.42], [M.beige, 0.16]]) {
+    material.bumpMap = null;
+    grain(material, 'plaster', { repeat: 5, strength });
+  }
+  M.brown.color.setHex(0x493127);
+  M.brown.roughness = 0.63;
+  M.beige.roughness = 0.44;
+  grain(M.wood, 'bark', { repeat: [2, 1], strength: 0.12 });
+  grain(M.satin, 'metal', { repeat: 3, strength: 0.16 });
+}
+
+// The two front panes share a specular pass. The existing dirt and Fresnel
+// pass still draws every window, with the roadside view visible through it.
+export function windscreenReflection(inside, std, panes) {
+  const material = grain(std({
+    color: 0x000000, roughness: 0.2, transparent: true, opacity: 0.24,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+  }), 'plaster', { repeat: 4, strength: 0.12 });
+  material.forceSinglePass = true;
+  const reflection = new THREE.Mesh(mergeGeometries(panes.slice(0, 2)), material);
+  reflection.renderOrder = 11;
+  inside.add(reflection);
+  return material;
+}
+
+// Reuse the original road light as the left lamp, keeping both targets in
+// the tilting road scene as the nose rises during take-off.
+export function headlamps(left) {
+  const right = left.clone();
+  left.parent.add(right, right.target);
+  const lamps = [left, right];
+  lamps.forEach((lamp, i) => {
+    const side = i ? 1 : -1;
+    lamp.color.setHex(i ? 0xffe4be : 0xffedcf);
+    lamp.angle = 0.23;
+    lamp.penumbra = 0.66;
+    lamp.position.x = side * 0.8;
+    lamp.target.position.x = side * 1.45;
+  });
+  return lamps;
+}
+
+export function labLight(inside) {
+  const lamp = new THREE.PointLight(0x31b4ff, 0, 3.3, 2);
+  lamp.position.set(0.65, 0.98, 1.96);
+  inside.add(lamp);
+  return lamp;
+}
+
+// Both wing builders attach the same pair of exhaust sprites. Keep the
+// amber outer haze and add a tapered flame behind each blue-white core.
+export function finishExhaust(group, basic, { exterior = false } = {}) {
+  const cores = [];
+  group.traverse((o) => {
+    if (!o.isSprite) return;
+    const colour = o.material.color.getHex();
+    if (colour === 0xff8a3a) o.material.color.setHex(0xffa25c);
+    if (colour === 0xfff0d8) cores.push(o);
+  });
+  if (!cores.length) return () => {};
+
+  const length = exterior ? 3.7 : 2.1;
+  const radius = exterior ? 0.22 : 0.14;
+  const data = new Uint8Array(32 * 4);
+  const colour = new THREE.Color();
+  const blue = new THREE.Color(0x9de9ff);
+  const amber = new THREE.Color(0xff993c);
+  for (let i = 0; i < 32; i++) {
+    const t = i / 31;
+    colour.copy(blue).lerp(amber, t);
+    data.set([255 * colour.r, 255 * colour.g, 255 * colour.b, 240 * (1 - t) ** 1.5], i * 4);
+  }
+  const map = new THREE.DataTexture(data, 1, 32);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const material = basic({
+    map, opacity: 0, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, toneMapped: false,
+  });
+  const geometry = new THREE.ConeGeometry(radius, length, 16, 1, true).rotateZ(-Math.PI / 2);
+  const worldScale = new V3();
+  const flames = cores.map((core) => {
+    core.material.color.setHex(0xf0fbff);
+    const flame = new THREE.Mesh(geometry, material);
+    core.parent.getWorldScale(worldScale);
+    const scale = Math.abs(worldScale.x);
+    flame.position.copy(core.position).x += length / (2 * scale);
+    flame.scale.setScalar(1 / scale);
+    core.parent.add(flame);
+    return flame;
+  });
+  return () => {
+    material.opacity = 0.74 * cores[0].material.opacity;
+    for (const flame of flames) flame.visible = material.opacity > 0;
+  };
+}
 
 // a captain’s chair: pedestal, cushion, high back and fold-down armrests,
 // the cushion’s front and its bolsters piped
