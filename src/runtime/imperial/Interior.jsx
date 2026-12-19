@@ -123,6 +123,11 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   const showHint = !ui.busy && !ui.error && !ui.holoMode;
   const showPrompt = Boolean(ui.door && !ui.busy && !(ui.holoMode && ui.door === 'holo-off'));
   useToolbarRoving(toolbarRef, showSwitch);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute('data-imperial-tour', true);
+    return () => root.removeAttribute('data-imperial-tour');
+  }, []);
   const activeRange = ui.holo?.range ?? HOLO_SCALES[1];
   const locked = ui.holo?.target ?? null;
   const contacts = (ui.holo?.counts?.enemyCapitals ?? 0) + (ui.holo?.counts?.enemyFighters ?? 0);

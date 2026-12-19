@@ -118,7 +118,7 @@ export function create(canvas, ctx) {
       invalidate();
     }
   }, () => {});
-  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoFocus = 0, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null;
+  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoFocus = 0, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null, uiSyncAcc = 0.25;
   let current, busy = false, drag, active = true, door, entering, held, error;
   // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
   // and those a doorway from it, so a door is walked through and nothing loads
@@ -942,27 +942,32 @@ export function create(canvas, ctx) {
       }
       const dt = ms / 1000;
       const snap = holo ? holo.update(dt) : null;
-      const snapKey = snap
+      uiSyncAcc += dt;
+      const syncNow = uiSyncAcc >= 0.25;
+      const snapKey = syncNow && snap
         ? `${snap.range}:${snap.targetInfo?.id ?? ''}:${snap.targetInfo?.shieldPct ?? ''}:${snap.targetInfo?.hullPct ?? ''}:${snap.targetInfo?.distKm ?? ''}:${snap.targetInfo?.part ?? ''}:${snap.counts.enemyCapitals}:${snap.counts.enemyFighters}:${Math.round(snap.own.shieldShare * 100)}`
         : '';
       if (helm) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
-        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '') + (outWords(watch.ship()) ? ` · ${outWords(watch.ship())}` : '');
-        // (each attack and the seconds until it is ready: told again only when a second ticks over)
-        const next = attackRows(watch.ship(), watch.now);
-        const sum = launchSummary(launchDeck, watch, fight);
-        const key2 = next.map((a) => a.wait).join();
-        const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
-        if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
-          said = note;
-          rows = key2;
-          launchKey = lKey;
-          holoKey = snapKey;
-          attacks = next;
-          launchState = sum;
-          holoInfo = holoPayload(snap);
-          inform();
+        if (syncNow) {
+          uiSyncAcc = 0;
+          const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '') + (outWords(watch.ship()) ? ` · ${outWords(watch.ship())}` : '');
+          // (each attack and the seconds until it is ready: told again only when a second ticks over, <= 4 Hz)
+          const next = attackRows(watch.ship(), watch.now);
+          const sum = launchSummary(launchDeck, watch, fight);
+          const key2 = next.map((a) => a.wait).join();
+          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
+          if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
+            said = note;
+            rows = key2;
+            launchKey = lKey;
+            holoKey = snapKey;
+            attacks = next;
+            launchState = sum;
+            holoInfo = holoPayload(snap);
+            inform();
+          }
         }
       } else if (holoMode && snap) {
         // Smooth camera glide onto the bridge tactical hologram while keeping pointer drag active.
@@ -980,24 +985,28 @@ export function create(canvas, ctx) {
             camera.rotation.y += (wantYaw - camera.rotation.y) * k;
           }
         }
-        const note = [aimed, outWords(watch.ship())].filter(Boolean).join(' · ') || null;
-        const next = attackRows(watch.ship(), watch.now);
-        const sum = launchSummary(launchDeck, watch, fight);
-        const key2 = next.map((a) => a.wait).join();
-        const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
-        if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
-          said = note;
-          rows = key2;
-          launchKey = lKey;
-          holoKey = snapKey;
-          attacks = next;
-          launchState = sum;
-          holoInfo = holoPayload(snap);
-          inform();
+        if (syncNow) {
+          uiSyncAcc = 0;
+          const note = [aimed, outWords(watch.ship())].filter(Boolean).join(' · ') || null;
+          const next = attackRows(watch.ship(), watch.now);
+          const sum = launchSummary(launchDeck, watch, fight);
+          const key2 = next.map((a) => a.wait).join();
+          const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
+          if (note !== said || key2 !== rows || lKey !== launchKey || snapKey !== holoKey) {
+            said = note;
+            rows = key2;
+            launchKey = lKey;
+            holoKey = snapKey;
+            attacks = next;
+            launchState = sum;
+            holoInfo = holoPayload(snap);
+            inform();
+          }
         }
       } else {
         watch.walk(id, camera.position.x, camera.position.z);
-        if (id === 'bridge' || id === 'control' || id === 'hangar') {
+        if (syncNow && (id === 'bridge' || id === 'control' || id === 'hangar')) {
+          uiSyncAcc = 0;
           const sum = launchSummary(launchDeck, watch, fight);
           const lKey = `${sum.bayPhase}:${sum.totalActive}:${sum.queuedTotal}:${sum.wings.map((w) => `${w.wait}/${w.active}/${w.queued}`).join(',')}`;
           if (lKey !== launchKey || snapKey !== holoKey || (aimed && aimed !== said)) {

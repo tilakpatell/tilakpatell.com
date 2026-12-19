@@ -666,7 +666,7 @@
 }
 
 /* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */
-:root:has(.imperial-tour) .guide-btn {
+:root[data-imperial-tour] .guide-btn {
   background: rgb(9 13 19 / 0.9);
   color: #e2edf8;
   border: 1px solid rgb(168 192 214 / 0.34);
@@ -674,7 +674,7 @@
   box-shadow: none;
 }
 @media (hover: hover) {
-  :root:has(.imperial-tour) .guide-btn:hover {
+  :root[data-imperial-tour] .guide-btn:hover {
     border-color: #72ccff;
     color: #ffffff;
   }
