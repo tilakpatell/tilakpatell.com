@@ -43,7 +43,7 @@ test('The shader holds the same rings, on the cirrus\'s first scattering alone',
     setElevations(['air','clouds'])
     const {airGLSL}=await import('../air.js?halo')
     assert.ok(airGLSL.includes('vec3 airHalo(float muView)'))
-    assert.ok(airGLSL.includes('float ice=smoothstep(.92,1.05,h);')&&airGLSL.includes('source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient);'))
+    assert.ok(airGLSL.includes('float ice=smoothstep(.92,1.05,h);')&&airGLSL.includes('source+=dC*(direct*(lit+ice*exp(-tau)*airHalo(muView))+ambient+.25*airBolt(p,H));'))
   }finally{setElevations([])}
   assert.ok(!(await import('../air.js?halo-off')).airGLSL.includes('airHalo'),'nothing with the switch off')
 })
