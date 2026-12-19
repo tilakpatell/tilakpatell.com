@@ -160,7 +160,20 @@ class Map:
         if not fp.exists():
             fp = MASTER / "planet" / "work" / "r4096h" / "flow.npy"
         self.flow = np.load(fp, mmap_mode="r") if fp.exists() else None
+        # Continuous 2 km fields for symmetric cross-edge province reconstruction in onehot_at (cube-edge band only).
+        r4dir = fp.parent if fp.exists() else (d.parent.parent / "work" / "r4096h")
+        if not r4dir.exists():
+            r4dir = MASTER / "planet" / "work" / "r4096h"
+        edge_names = ("sand", "salt", "rock", "ranges", "old_sea", "slope", "height")
+        meta_p = r4dir / "meta.json"
+        if meta_p.exists() and self.flow is not None and all((r4dir / f"{k}.npy").exists() for k in edge_names):
+            self.edge_fields = {k: np.load(r4dir / f"{k}.npy", mmap_mode="r") for k in edge_names}
+            self.old_sea_level = float(json.loads(meta_p.read_text(encoding="utf-8"))["oldSeaLevelM"])
+        else:
+            self.edge_fields = None
+            self.old_sea_level = None
         self._cut = {}
+        self._steep_cut = {}
 
     def nearest(self, F, d, ch=None):
         N = F.shape[1]
@@ -176,6 +189,14 @@ class Map:
             F = np.asarray(self.flow[:, ::4, ::4])
             self._cut[share] = float(np.percentile(F[P == 3], 100 * (1 - share)))
         return self._cut[share]
+
+    def steep_cut(self, share):
+        """The slope (deg) above which a bedded sample is in the steepest `share` (province 6 vs 3)."""
+        if share not in self._steep_cut:
+            rk = np.asarray(self.edge_fields["rock"][:, ::4, ::4]) > 0.5
+            sl = np.asarray(self.edge_fields["slope"][:, ::4, ::4])
+            self._steep_cut[share] = float(np.quantile(sl[rk], 1.0 - float(share)))
+        return self._steep_cut[share]
 
 
 MAP_EDGE_CELLS = 2.0   # the band (2 km map cells) over which the map's faces are blended at a cube edge
@@ -514,14 +535,73 @@ def place_warp(dirs, recipe):
     return noise_warp(dirs, Pe, recipe["map"]["seed"] + 951, recipe["body"]["radiusKm"] * 1000.0) if Pe else dirs
 
 
+def _bilinear_f64(G, fy, fx):
+    H, W = G.shape[:2]
+    x0 = np.clip(np.floor(fx).astype(np.int64), 0, W - 2)
+    y0 = np.clip(np.floor(fy).astype(np.int64), 0, H - 2)
+    ax = np.clip(fx - x0, 0, 1)
+    ay = np.clip(fy - y0, 0, 1)
+    g = lambda a, b: np.asarray(G[a, b], np.float64)  # noqa: E731
+    return g(y0, x0) * (1 - ax) * (1 - ay) + g(y0, x0 + 1) * ax * (1 - ay) + g(y0 + 1, x0) * (1 - ax) * ay + g(y0 + 1, x0 + 1) * ax * ay
+
+
+def _edge_blended_prov_flow(dirs, mp, recipe):
+    """Province and log-flow near cube edges, reconstructed symmetrically from continuous 2 km fields blended under
+    face_reads' tents over MAP_EDGE_CELLS. Map v002's faces disagree in province, sand and flow at their shared edges
+    (up to 2 km in sand and >0.8 in log flow), which pinned area boundaries straight along cube edges when read nearest.
+    Returns (prov, flow) with points strictly more than MAP_EDGE_CELLS inside a face untouched (bit-identical)."""
+    prov = mp.nearest(mp.M, dirs, 7).copy()
+    fl = mp.nearest(mp.flow, dirs).copy() if mp.flow is not None else None
+    ef = getattr(mp, "edge_fields", None)
+    if ef is None or fl is None:
+        return prov, fl
+    N = ef["sand"].shape[1]
+    shape = dirs.shape[:-1]
+    nf = np.zeros(shape, np.int8)
+    full = np.zeros(shape, bool)
+    for _, k, _, _, wt in face_reads(dirs, N, MAP_EDGE_CELLS):
+        nf[k] += 1
+        full[k] |= wt >= 1.0
+    near = (nf > 1) | ~full
+    if not near.any():
+        return prov, fl
+    d_near = dirs[near]
+    m = d_near.shape[0]
+    ws = np.zeros(m, np.float64)
+    acc = {k: np.zeros(m, np.float64) for k in ef}
+    f_acc = np.zeros(m, np.float64)
+    for face, k, fx, fy, wt in face_reads(d_near, N, MAP_EDGE_CELLS):
+        ws[k] += wt
+        f_acc[k] += wt * _bilinear_f64(mp.flow[face], fy, fx)
+        for nm, arr in ef.items():
+            acc[nm][k] += wt * _bilinear_f64(arr[face], fy, fx)
+    inv = 1.0 / np.maximum(ws, 1e-12)
+    sv = acc["sand"] * inv
+    sea_m = float(recipe["map"]["sand"]["seaM"])
+    steep = mp.steep_cut(recipe["map"]["badlandsShare"])
+    # Same province precedence as make_map.py: reg, old sea floor, bedded rock, escarpment, mountains, sand sea, salt pan.
+    pb = np.full(m, 1, np.uint8)
+    pb[(acc["old_sea"] * inv > 0.5) & (sv <= sea_m)] = 7
+    rk = acc["rock"] * inv > 0.5
+    pb[rk] = 3
+    pb[rk & (acc["slope"] * inv > steep)] = 6
+    pb[(acc["ranges"] * inv > 0.35) & (acc["height"] * inv > mp.old_sea_level + float(recipe["map"]["mountainAboveSeaM"]))] = 4
+    pb[sv > sea_m] = 2
+    pb[(acc["salt"] * inv > 0.5) & (sv < 2.0 * sea_m)] = 5
+    prov[near] = pb
+    fl[near] = f_acc * inv
+    return prov, fl
+
+
 def onehot_at(dirs, mp, recipe, cell):
     """Each sample's area (0..6) on a regular grid of `cell` metres, before blurring, read at province_warp's
-    places."""
+    places. Near cube edges (within MAP_EDGE_CELLS of the 2 km map), province and flow are reconstructed symmetrically
+    from face_reads' tent-blended continuous fields; strictly inside each face the read is unchanged."""
     F = recipe["areas"]["fromProvince"]
     R = recipe["body"]["radiusKm"] * 1000.0
     pl = {p["id"]: p for p in places.build(recipe)["places"] if "area" in p}
     dirs = province_warp(dirs, recipe)
-    prov = mp.nearest(mp.M, dirs, 7)
+    prov, fl = _edge_blended_prov_flow(dirs, mp, recipe)
     ids = np.full(prov.shape, FLATS, np.int8)
     ids[prov == 2] = ERG
     ids[prov == 6] = JUND
@@ -533,8 +613,8 @@ def onehot_at(dirs, mp, recipe, cell):
     rim = (q["great_mesra_plateau"] >= F["mesraRim"][0]) & (q["great_mesra_plateau"] <= F["mesraRim"][1]) & ((prov == 1) | bedded)
     ids[rim] = MESA
     ids[bedded] = MESA
-    if mp.flow is not None:
-        hi = bedded & (mp.nearest(mp.flow, dirs) >= mp.flow_cut(F["canyonFlowShare"]))
+    if fl is not None:
+        hi = bedded & (fl >= mp.flow_cut(F["canyonFlowShare"]))
         r = int(round(F["canyonWidenKm"] * 1000.0 / cell))
         if r > 0:
             hi = ndimage.binary_dilation(hi, ndimage.generate_binary_structure(2, 1), iterations=r) & bedded
