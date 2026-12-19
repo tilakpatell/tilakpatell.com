@@ -5,7 +5,7 @@ import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
 import { DECK_HATCH, destination, HOLOCOMM, smallScans, tourRatio, TRAINING, walk } from './rules';
-import { createPicture } from './picture';
+import { createPicture, sharpen } from './picture';
 import { createForce, facingOf } from './force';
 import { IN_PLACE, spotOf, stationNear, TOUR_WORLD } from './capital/deck';
 import { attackRows, readyAttack } from './capital/attackRules';
@@ -82,7 +82,8 @@ export function create(canvas, ctx) {
   const ratio = () => tourRatio({ w: width, h: height, level, base: maxRatio(), sharp: sharpness(), phone: handheld() });
   const { invalidate, report, onLeave } = ctx;
   const { samples } = budget();
-  const aniso = Math.min(budget().aniso, frame.renderer.capabilities.getMaxAnisotropy() || 1);
+  // (every map at the card's greatest anisotropy, but where the device row filters none: software GL)
+  const aniso = budget().aniso > 1 ? frame.renderer.capabilities.getMaxAnisotropy() || 1 : 1;
   // the walked rooms through the one chain (./picture.js); the hull outside
   // and the fighter's cockpit draw straight, under three's ACES as before
   const picture = createPicture(frame.renderer, { level: device().detail, samples: Math.min(samples ?? 0, frame.renderer.capabilities.maxSamples ?? 0) });
@@ -414,6 +415,8 @@ export function create(canvas, ctx) {
           return null;
         }
         maps.forEach((map) => { map.anisotropy = aniso; });
+        // (and every map its models and canvases carry: ./picture.js's sharpen)
+        sharpen(room.scene, aniso);
         built.set(id, room);
         // (its baked light, once published for the room as built: ./roomBake.js)
         bakeTourRoom(id, room.scene, level, { invalidate });

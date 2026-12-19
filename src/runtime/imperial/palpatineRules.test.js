@@ -25,7 +25,10 @@ const inChamber = ([x, y, z]) => Math.abs(x) < WALL - 0.3 && Math.abs(z) < WALL 
 describe('the Emperor’s pad', () => {
   it('is plain data, the holocomm chamber’s: the dais in its pit, the hologram on its aperture, the mark before it', () => {
     expect(PALPATINE_PAD.at).toEqual([DAIS.at[0], PIT.y, DAIS.at[1]]);
-    expect(PALPATINE_PAD).toMatchObject({ mount: ANCHORS.emitter_mount[1], floor: -0.9, stand: { x: -0.8, z: 0, yaw: -Math.PI / 2 } });
+    expect(PALPATINE_PAD).toMatchObject({ mount: ANCHORS.emitter_mount[1], floor: -0.9, stand: { yaw: -Math.PI / 2 } });
+    // (the export's mark, set back 0.44 m along his facing: his stride clear of the plinth)
+    expect(PALPATINE_PAD.stand.x).toBeCloseTo(-1.24, 9);
+    expect(PALPATINE_PAD.stand.z).toBeCloseTo(0, 9);
     expect(PALPATINE_PAD.mount).toBeCloseTo(-0.58, 5);
     expect(HOLO_FOOT).toBeCloseTo(PALPATINE_PAD.mount, 5);
     expect(HOLO.height).toBe(3.4);
@@ -35,8 +38,10 @@ describe('the Emperor’s pad', () => {
   it('kneels Vader wholly on the pit’s floor, clear of the dais’s plinth and the stair', () => {
     const { x, z } = PALPATINE_PAD.stand;
     expect(floorY(x, z)).toBe(PIT.y);
-    // (his leading knee lands a stride short of the plinth, 0.34 m off it)
-    expect(Math.hypot(x - DAIS.at[0], z - DAIS.at[1]) - DAIS.radius).toBeGreaterThan(0.3);
+    // (his leading foot, KNEEL.forward ahead of him, lands short of the plinth: set back from the mark)
+    expect(Math.hypot(x - DAIS.at[0], z - DAIS.at[1]) - DAIS.radius).toBeGreaterThanOrEqual(KNEEL.forward - 1e-9);
+    expect(x).toBeLessThan(ANCHORS.kneel_mark.at[0]);
+    expect(PALPATINE_PAD.stand.yaw).toBe(ANCHORS.kneel_mark.yaw);
     // (his trailing toe and his sides, behind and beside the mark, on the walked floor)
     for (let a = Math.PI / 2; a <= (3 * Math.PI) / 2; a += Math.PI / 32) {
       const foot = [x + Math.cos(a) * KNEEL.reach, z + Math.sin(a) * KNEEL.reach];

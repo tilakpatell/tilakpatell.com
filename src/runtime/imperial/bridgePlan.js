@@ -10,7 +10,8 @@
 //     not drawn;  BRIDGE_ROOM: { size: [w, h, d], z } its box in the ship’s plan (./shipPlan.js)
 //   PLAN: { walk, pit: { inner, outer, fore, aft, floor }, outline, hull, bounds, repeater, piett, plot }
 //     outline: one pit’s rim on the starboard side ([|x|, z], the port pit its mirror)
-//   VIEWPORTS: { radius, step, bays, sill, header, struts: { radius, lean } }   the nine bays
+//   VIEWPORTS: { radius, step, bays, sill, header, taper, middle, glass, struts: { radius, slope, foot, head } }
+//     the nine bays;  PIT_WALL: { depth } how far the pits' wall consoles stand in from the outline
 //   REPEATER, ENTRANCE: the lectern at the head of the walk and the aft double door
 //   PIETT_POST: where the admiral stands at the glass;  BRIDGE_CREW: the watch’s posts
 //   PLOT_TABLE: the tactical holotable’s place, radius and clearance (the plot’s own numbers are
@@ -33,7 +34,9 @@ export const PLOT_TABLE = Object.freeze({ at: Object.freeze([2.55, 0, -6.0]), ra
 // The bridge’s watch (./deckCrew.js): one walking the command walk, one in each pit behind its
 // consoles, a trooper each side of the door.
 export const BRIDGE_CREW = Object.freeze([
-  Object.freeze({ id: 'watch-walk', kind: 'officer', at: Object.freeze([0.52, 5.6]), beat: Object.freeze([Object.freeze([0.52, 5.6]), Object.freeze([0.52, -2.6])]) }),
+  // (the walk's watch turns about at z 3.6, short of the Command walk's eye at z 5.48: he never walks
+  // through whoever stands there)
+  Object.freeze({ id: 'watch-walk', kind: 'officer', at: Object.freeze([0.52, 3.6]), beat: Object.freeze([Object.freeze([0.52, 3.6]), Object.freeze([0.52, -2.6])]) }),
   Object.freeze({ id: 'pit-port', kind: 'officer', at: Object.freeze([-4.7, 2.4]), y: -1.7, yaw: -Math.PI / 2 }),
   Object.freeze({ id: 'pit-starboard', kind: 'officer', at: Object.freeze([4.7, -0.4]), y: -1.7, yaw: Math.PI / 2 }),
   Object.freeze({ id: 'door-port', kind: 'trooper', at: Object.freeze([-2.4, 7.6]), yaw: 0 }),
@@ -53,11 +56,19 @@ export const PLAN = Object.freeze({
 });
 
 // The viewports: nine bays 16° apart on a circle of 9 m, their glass from the sill to the header;
-// an armoured strut on each shared edge, leaning as the bays’ trapezoids alternate.
+// an armoured strut on each shared edge, leaning as the bays’ trapezoids alternate. A bay’s glass is
+// a trapezoid `taper` wider at one end than its middle, so the frame between two bays leans `taper`
+// across the glass’s `glass` height either side of its middle (y `middle`): each strut follows that
+// line (`slope` across per metre up), stands on the sill consoles’ crest (`foot`) and meets the header’s
+// underside (`head`), its back far enough in from both bays’ frames to touch neither (`radius`).
 export const VIEWPORTS = Object.freeze({
   radius: 9, step: (Math.PI * 16) / 180, bays: 9, sill: 0.86, header: 3.68,
-  struts: Object.freeze({ radius: 8.86, lean: 0.44 }),
+  taper: 0.44, middle: 2.26, glass: 2.26,
+  struts: Object.freeze({ radius: 8.745, slope: 0.88 / 2.26, foot: 1.04, head: 3.62 }),
 });
+// The crew pits’ walls: consoles stand `depth` in from every wall of the outline, from the deck’s lip
+// to the pit’s floor; where two walls meet, each wall’s run stops short of the other’s face.
+export const PIT_WALL = Object.freeze({ depth: 0.27 });
 
 export const pitEdge = (ax) => (ax < 3.9 ? -4.8 + (ax - 1.2) * (1.3 / 2.7) : -3.5 + (ax - 3.9) * 1.2);
 export function inPit(x, z) {

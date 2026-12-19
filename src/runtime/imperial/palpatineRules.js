@@ -9,7 +9,7 @@
 //     the chamber's frame (./holocommPlan.js's ANCHORS): at its middle on the pit's floor, mount the
 //     emitter's aperture (the hologram's foot), reach the metres round it a call is offered from, the
 //     pit's floor; stand the kneeling mark (yaw the camera's, facing the dais)
-//   KNEEL: { stand, enter, hold, rise, enterSeconds, riseSeconds, reach }   Vader's recorded kneel
+//   KNEEL: { stand, enter, hold, rise, enterSeconds, riseSeconds, reach, forward }   Vader's recorded kneel
 //     (public/models/imperial/vader-holocomm-anims.glb, on his own mixamo rig): stand → enter (1.63 s)
 //     → hold (a loop) → rise (1.53 s) → stand; reach: the metres round the mark his kneel covers
 //   EMPEROR_CLIPS: { idle, speak, command }   the Emperor's three recorded clips
@@ -57,18 +57,24 @@ import { PEOPLE } from './shipPlan';
 import { ANCHORS, PIT, DAIS, aimOf, inPit } from './holocommPlan';
 import { BRANCHES, farewell, opening, readBattle, reply } from './palpatineLines';
 
-// (the dais in the pit, the hologram standing on its aperture, Vader kneeling on the mark 2 m west
-// of it, facing it: the export's own anchors)
+// (the dais in the pit, the hologram standing on its aperture, Vader kneeling facing it: the export's
+// own anchors)
 const MARK = ANCHORS.kneel_mark;
-export const PALPATINE_PAD = Object.freeze({
-  at: Object.freeze([DAIS.at[0], PIT.y, DAIS.at[1]]), mount: ANCHORS.emitter_mount[1], reach: 3.6, floor: PIT.y,
-  stand: Object.freeze({ x: MARK.at[0], z: MARK.at[2], yaw: MARK.yaw }),
-});
-const AT = PALPATINE_PAD.at;
+// Vader's kneel, on his own rig: his leading foot lands `forward` ahead of where he kneels (the hold's
+// right toe, 0.71 m, with its cap), his trailing toe and his cape within `reach` behind and beside
 export const KNEEL = Object.freeze({
   stand: 'vader_stand_idle', enter: 'vader_kneel_enter', hold: 'vader_kneel_hold', rise: 'vader_kneel_rise',
-  enterSeconds: 1.63, riseSeconds: 1.53, reach: 0.65,
+  enterSeconds: 1.63, riseSeconds: 1.53, reach: 0.65, forward: 0.78,
 });
+// He kneels set back from the export's mark along his facing (its 0.34 m to the dais's plinth is
+// short of his stride): far enough that his leading foot stays off the plinth and its rail.
+const FACE = [-Math.sin(MARK.yaw), -Math.cos(MARK.yaw)];
+const SETBACK = Math.max(0, KNEEL.forward - (Math.hypot(MARK.at[0] - DAIS.at[0], MARK.at[2] - DAIS.at[1]) - DAIS.radius));
+export const PALPATINE_PAD = Object.freeze({
+  at: Object.freeze([DAIS.at[0], PIT.y, DAIS.at[1]]), mount: ANCHORS.emitter_mount[1], reach: 3.6, floor: PIT.y,
+  stand: Object.freeze({ x: MARK.at[0] - FACE[0] * SETBACK, z: MARK.at[2] - FACE[1] * SETBACK, yaw: MARK.yaw }),
+});
+const AT = PALPATINE_PAD.at;
 export const EMPEROR_CLIPS = Object.freeze({ idle: 'palpatine_holo_idle', speak: 'palpatine_holo_speak', command: 'palpatine_holo_command' });
 export const CROSSFADE = 0.35;
 // the hologram's own size: 3.4 m tall, standing `base` over the emitter's aperture (PALPATINE_PAD.mount)
@@ -83,7 +89,8 @@ export const CLOSE = KNEEL.riseSeconds;
 export const BEAM_CLOSE = 0.8;
 export const DIM = 0.35;
 export const FLICKER = Object.freeze({ hz: 1.7, depth: 0.12 });
-export const SCAN = Object.freeze({ perMetre: 22, hz: 1.5, depth: 0.2 });
+// (fine lines, 120 a metre of his height, each taking a little under a fifth of the light at its darkest)
+export const SCAN = Object.freeze({ perMetre: 120, hz: 1.5, depth: 0.18 });
 
 const choiceKeys = (who) => Object.freeze(BRANCHES[who].map(({ id, key, alt }) => Object.freeze({ id, key, alt })));
 export const PALPATINE_KEYS = Object.freeze({

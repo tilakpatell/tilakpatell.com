@@ -61,3 +61,15 @@ The Star Destroyer tour’s holocomm chamber off the command passage (`src/runti
 - The chamber came from Blender at 2,103,812 bytes in 360 meshes. The site’s pipeline (`@gltf-transform`: dedup, join, prune, Meshopt with quantised normals and coordinates) cut it to 19 draws, keeping every triangle, its bounds, its maps and its named nodes: the five anchors (`door_in`, `emitter_mount`, `kneel_mark`, `cam_wide`, `cam_kneel`), the vestibule’s two leaves (`VestibulePanel_*`) and the dais’s two lit parts.
 - The Emperor’s file is Draco-compressed as Blender wrote it; the site’s loader decodes it (`src/lib/three/gltf.js`’s `dracoLoader`, loaded only for a file that needs it). Its three clips are `palpatine_holo_idle`, `palpatine_holo_speak` and `palpatine_holo_command`.
 - Vader’s clips (`vader_stand_idle`, `vader_kneel_enter` 1.63 s, `vader_kneel_hold`, `vader_kneel_rise` 1.53 s) name the seven-forms Vader’s own bones, so they bind to his figure as they are. The hold’s and the rise’s first key is the rig’s rest, a standing frame; the tour drops it (`palpatineHolo.js`’s `settleClip`).
+
+## The bridge’s hero kit and the crest
+
+The Star Destroyer bridge’s hero parts and the Empire’s crest (`src/runtime/imperial/bridgeHero.js`), exported from Blender 5.2 by the site’s owner on 2026-12-19, served as exported. Each is credited by its `imperial/<name>` row in `public/games/credits.json`; a file that will not load leaves the bridge its own drawn parts (`bridgeArch.js`) and its painted insignia.
+
+| File | Bytes | Triangles | Maps | Drawn |
+| --- | ---: | ---: | --- | --- |
+| `bridge-hero-kit.glb` | 1,294,036 | 19,084 | twelve 512 px WebP (gunmetal, brushed steel, anodised black, tread plate: colour, normal, roughness) | its four parts, `PitStair`, `WallLampJamb`, `WallLampAft` and `ViewportMullion`, instanced where `bridgeArch.js`’s plan stands them, on every level |
+| `imperial-crest.glb` | 95,392 | 7,504 | six WebP, the steel’s at 1,024 px and the backing’s at 512 | four crests on the side stations’ bulkheads, 1.25 m across, on every level |
+
+- The kit’s parts keep their Blender frames: a lamp faces +z with its back on z 0, the stair’s lip is at its origin and it runs 1.12 m down to −z, the strut stands upright from y 0.86 to 3.68 (the bridge fits and shears it along the bays’ frames). `bridgeHero.test.js` holds the files to those sizes, and `bridgePhasing.test.js` the parts to their places.
+- The crest is Draco-compressed as Blender wrote it; the site’s loader decodes it. Its eleven parts are merged into one draw a material.

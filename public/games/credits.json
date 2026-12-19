@@ -8111,6 +8111,22 @@
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
     "use": "The hull and solar sheets have 4,096 px colour, 2,048 px relief and packed occlusion, roughness and metalness. Low and Mid take tie-striker.lo.glb with maps up to 1,024 px. The distant cut uses vertex colours."
   },
+  "imperial/bridge-hero-kit": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Star Destroyer tour’s bridge hero kit, built in Blender by the site’s owner: the crew pits’ ship’s stair, the side stations’ and the aft door’s wall lamps and the viewports’ armoured struts, in gunmetal, brushed steel, anodised black and tread plate with their own colour, normal and roughness maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its designs belong to Lucasfilm"
+  },
+  "imperial/imperial-crest": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Galactic Empire’s crest on the Star Destroyer bridge’s side bulkheads, modelled in Blender by the site’s owner: six bevelled spokes, the cog ring, the hub and the bezel with its fasteners in brushed steel on a recessed gunmetal backing, with their own colour, normal and packed material maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; the Empire’s crest and Star Wars belong to Lucasfilm"
+  },
   "imperial/holocomm-chamber": {
     "source": "https://github.com/tilakpatell/tilakpatell.com",
     "name": "the Emperor’s holocomm chamber off the Star Destroyer tour’s command passage, built in Blender by the site’s owner: its vestibule, landing, stair, recessed pit and HoloNet dais, the walls’ slits and the Meditation Sphere’s alcove, with the anchors the tour stands its call by (src/runtime/imperial/holocomm.js); re-encoded for the web by the site’s pipeline, its meshes and bounds unchanged (public/models/imperial/README.md)",

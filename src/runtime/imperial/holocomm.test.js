@@ -96,6 +96,8 @@ describe('the holocomm chamber’s file', () => {
     const emperor = glb(MODELS.emperor);
     expect(emperor.animations.map((a) => a.name)).toEqual(Object.values(EMPEROR_CLIPS));
     expect(emperor.skins).toHaveLength(1);
+    // (every part carries the fade his lower robe dissolves by: palpatineHolo.js reads its COLOR_0)
+    for (const m of emperor.meshes) for (const p of m.primitives) expect(p.attributes.COLOR_0, m.name).toBeDefined();
   });
   it('binds Vader’s kneel natively onto the tour’s own Vader: every track on one of his bones, as three names them', () => {
     const kneel = glb(MODELS.kneel);
@@ -107,6 +109,9 @@ describe('the holocomm chamber’s file', () => {
       expect(targets.length, a.name).toBeGreaterThan(0);
       expect(targets.filter((n) => !bones.has(n)), a.name).toEqual([]);
       expect(targets).toContain('mixamorigHips');
+      // (authored on the seven-forms Vader's own mixamo skeleton: its bones' names as exported)
+      const raw = a.channels.map((c) => kneel.nodes[c.target.node].name);
+      expect(raw.filter((n) => !n.startsWith('mixamorig:') && n !== 'headfront'), a.name).toEqual([]);
     }
     // (the enter and the rise as long as the call's connect and close)
     const length = (name) => {
@@ -115,6 +120,81 @@ describe('the holocomm chamber’s file', () => {
     };
     expect(length(KNEEL.enter)).toBeCloseTo(KNEEL.enterSeconds, 1);
     expect(length(KNEEL.rise)).toBeCloseTo(KNEEL.riseSeconds, 1);
+  });
+});
+
+// Vader's own rig posed on his kneel's keys, read straight from the two files (neither compresses
+// its nodes or its clips): where his feet, knees, hands and hips are at every key, set where the call
+// kneels him (PALPATINE_PAD.stand, his figure turned to face the dais as ./deckPerson.js turns it)
+function kneelPoints() {
+  const read = (path) => {
+    const b = readFileSync(new URL(`../../../public/${path}`, import.meta.url));
+    const n = b.readUInt32LE(12);
+    return { json: JSON.parse(b.subarray(20, 20 + n).toString('utf8')), bin: b.subarray(20 + n + 8) };
+  };
+  const vader = read('models/seven-forms/vader.glb').json;
+  const { json: anims, bin } = read(MODELS.kneel);
+  const floats = (i) => {
+    const a = anims.accessors[i], v = anims.bufferViews[a.bufferView], size = { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type];
+    const at = (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    return new Float32Array(bin.buffer.slice(bin.byteOffset + at, bin.byteOffset + at + a.count * size * 4));
+  };
+  const objects = new Map();
+  const build = (i, parent) => {
+    const n = vader.nodes[i], o = new T.Object3D();
+    if (n.translation) o.position.fromArray(n.translation);
+    if (n.rotation) o.quaternion.fromArray(n.rotation);
+    if (n.scale) o.scale.fromArray(n.scale);
+    o.name = n.name ?? '';
+    parent.add(o);
+    objects.set(o.name, o);
+    (n.children ?? []).forEach((c) => build(c, o));
+  };
+  const root = new T.Group();
+  vader.scenes[0].nodes.forEach((i) => build(i, root));
+  const { stand, floor } = PALPATINE_PAD;
+  root.rotation.y = stand.yaw + Math.PI;
+  root.position.set(stand.x, floor, stand.z);
+  const rest = new Map([...objects].map(([k, o]) => [k, [o.position.clone(), o.quaternion.clone(), o.scale.clone()]]));
+  const out = [];
+  const watched = ['LeftToe_End', 'RightToe_End', 'LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg', 'LeftHandMiddle4', 'RightHandMiddle4', 'Hips'].map((b) => `mixamorig:${b}`);
+  for (const name of [KNEEL.enter, KNEEL.hold, KNEEL.rise]) {
+    const a = anims.animations.find((x) => x.name === name);
+    const tracks = a.channels.map((c) => ({ o: objects.get(anims.nodes[c.target.node].name), path: c.target.path, t: floats(a.samplers[c.sampler].input), v: floats(a.samplers[c.sampler].output) }));
+    const times = [...new Set(tracks.flatMap((k) => [...k.t]))].sort((p, q) => p - q);
+    // (the hold's first key is the rig's rest, dropped by palpatineHolo.js's settleClip)
+    for (const time of name === KNEEL.hold ? times.slice(1) : times) {
+      for (const [k, [p, q, sc]] of rest) { const o = objects.get(k); o.position.copy(p); o.quaternion.copy(q); o.scale.copy(sc); }
+      for (const { o, path, t, v } of tracks) {
+        if (!o) continue;
+        let i = t.findIndex((x) => x >= time - 1e-6);
+        if (i < 0) i = t.length - 1;
+        if (path === 'rotation') o.quaternion.fromArray(v, i * 4);
+        else if (path === 'translation') o.position.fromArray(v, i * 3);
+        else if (path === 'scale') o.scale.fromArray(v, i * 3);
+      }
+      root.updateMatrixWorld(true);
+      for (const b of watched) out.push({ clip: name, time, bone: b, at: objects.get(b).getWorldPosition(new T.Vector3()) });
+    }
+  }
+  return out;
+}
+
+describe('Vader’s kneel in the chamber', () => {
+  const points = kneelPoints();
+  it('keeps every foot, knee and hand off the dais’s plinth and its rail, at every key of his kneel', () => {
+    expect(points.length).toBeGreaterThan(100);
+    for (const { clip, time, bone, at } of points) {
+      // (a toe’s cap or a glove’s back reaches 5 cm past its bone’s end)
+      expect(Math.hypot(at.x - DAIS.at[0], at.z - DAIS.at[1]) - DAIS.radius, `${bone} in ${clip} at ${time.toFixed(2)}`).toBeGreaterThan(0.05);
+    }
+  });
+  it('kneels him on the pit’s own floor, his trailing foot short of the stair', () => {
+    for (const { bone, at } of points.filter((p) => /Toe_End|Foot$|Leg$/.test(p.bone))) {
+      expect(at.y, bone).toBeGreaterThan(PIT.y - 0.01);
+      expect(floorY(at.x, at.z), bone).toBe(PIT.y);
+      expect(at.x, bone).toBeGreaterThan(STAIR.foot);
+    }
   });
 });
 

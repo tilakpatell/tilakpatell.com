@@ -62,7 +62,9 @@ describe('the room’s anchors, in the plan', () => {
     expect(PLAN.plot).toEqual({ at: [2.55, -6.0], radius: 0.7 });
   });
   it('lays the viewports’ nine bays and their struts out as the room draws them', () => {
-    expect(VIEWPORTS).toMatchObject({ radius: 9, bays: 9, sill: 0.86, header: 3.68, struts: { radius: 8.86, lean: 0.44 } });
+    expect(VIEWPORTS).toMatchObject({ radius: 9, bays: 9, sill: 0.86, header: 3.68, taper: 0.44, middle: 2.26, glass: 2.26, struts: { radius: 8.745, foot: 1.04, head: 3.62 } });
+    // (a strut leans as the frame between two bays does: the glass’s taper twice across its height)
+    expect(VIEWPORTS.struts.slope).toBeCloseTo((2 * VIEWPORTS.taper) / VIEWPORTS.glass, 12);
     expect(VIEWPORTS.step).toBeCloseTo((16 * Math.PI) / 180, 12);
     // (the struts stand on the glass’s side of the walk, inside the bays’ circle)
     expect(VIEWPORTS.struts.radius).toBeLessThan(VIEWPORTS.radius);

@@ -12,9 +12,10 @@
 //     with a beat walks it end to end and back, waiting WAIT seconds at each end
 //   beatAt(post, seconds) → { x, z, yaw, speed }   where a post's figure is (pure)
 //   lengthOf(beat) → metres (pure)
-//   loadFigure(post, { level, packs, seed }) → Promise<{ post, holder, anim } | null>   one post's
-//     figure at ease on the game's stand (null: its body would not load); ./deckPerson.js stands
-//     Piett with it
+//   loadFigure(post, { level, packs, seed }) → Promise<{ post, holder, anim, stand } | null>   one post's
+//     figure at ease on the game's stand, its kind's (standOf: a trooper to attention, arms at his
+//     sides; null: its body would not load); ./deckPerson.js stands Piett with it
+//   standOf(kind, has?) → the clip a kind stands on (STANDS), the officers' STAND where it has none (pure)
 //   createCrew(scene, posts, { level, camera }) → Promise<{ figures, update(dt), dispose() }>
 //     every figure loaded before it resolves (the loader waits for the room);
 //     a body that will not load leaves its post empty and is named in `missing`
@@ -48,6 +49,11 @@ export const PACE = 1.15; // metres a second: a watch-keeper's walk
 // The game's own unarmed clips (lib/three/walrusSets/npc.js): hands empty, never a rifle's hold.
 export const STAND = 'idle.patrol';
 export const WALK = 'loco.patrol';
+// A trooper stands to attention, arms down at his sides: the officers' parade rest (hands clasped
+// behind the back) puts a trooper's gloves through his own back plate. Each kind's stand, by kind,
+// the officers' where a kind has none of its own or its body lacks the clip.
+export const STANDS = Object.freeze({ trooper: 'idle' });
+export const standOf = (kind, has = () => true) => (STANDS[kind] && has(STANDS[kind]) ? STANDS[kind] : STAND);
 
 export const lengthOf = (beat = []) => beat.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - beat[i][0], p[1] - beat[i][1]), 0);
 
@@ -108,8 +114,9 @@ export async function loadFigure(post, { level = 'high', packs = packUrls(null),
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   const anim = createAnimator(body.model, { clips: body.clips, library: false, seed });
-  if (anim.has(STAND)) anim.base(STAND, { fade: 0 });
-  return { post, holder, anim, walking: false };
+  const stand = standOf(post.kind, (clip) => anim.has(clip));
+  if (anim.has(stand)) anim.base(stand, { fade: 0 });
+  return { post, holder, anim, stand, walking: false };
 }
 
 export async function createCrew(scene, posts, { level = 'high', camera = null } = {}) {
@@ -150,7 +157,7 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
         const walking = at.speed > 0;
         if (walking !== f.walking) {
           f.walking = walking;
-          const clip = walking ? WALK : STAND;
+          const clip = walking ? WALK : (f.stand ?? STAND);
           if (f.anim.has(clip)) f.anim.base(clip, { fade: 0.35 });
         }
         f.anim.locomote({ move: walking ? 0.5 : 0, speed: at.speed, side: 0, turn: 0, down: 0, air: 0 });

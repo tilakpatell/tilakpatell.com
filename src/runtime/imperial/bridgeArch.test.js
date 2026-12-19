@@ -25,9 +25,10 @@ describe('the arch’s plan', () => {
       expect(Math.hypot(PIETT_POST.x - s.x, PIETT_POST.z - s.top)).toBeGreaterThan(10);
       // (compact: no longer than its drop and a little over)
       expect(s.top - s.foot).toBeLessThan(-PLAN.pit.floor);
+      // (outboard of the aftmost chair, |x| 3.64 … 4.20, inboard of the outboard wall’s consoles, |x| 5.13)
       const inboard = Math.abs(s.x) - s.width / 2, outboard = Math.abs(s.x) + s.width / 2;
-      expect(inboard).toBeGreaterThan(3.92 + 0.55);
-      expect(outboard).toBeLessThan(PLAN.pit.outer);
+      expect(inboard).toBeGreaterThanOrEqual(4.42);
+      expect(outboard).toBeLessThanOrEqual(PLAN.pit.outer - 0.27 - 0.05);
       expect(s.top).toBe(PLAN.pit.aft);
       expect(s.foot).toBeGreaterThan(4.88 + 0.3);
       // a ship’s stair: steep, its risers under 25 cm
@@ -37,8 +38,11 @@ describe('the arch’s plan', () => {
   it('leans the viewports’ struts alternately, as the bays’ trapezoids alternate, all beyond the walk', () => {
     expect(MULLIONS).toHaveLength(VIEWPORTS.bays + 1);
     MULLIONS.forEach((m, i) => {
-      expect(Math.abs(m.lean)).toBe(VIEWPORTS.struts.lean);
-      expect([m.foot, m.head]).toEqual([VIEWPORTS.sill, VIEWPORTS.header]);
+      // (each follows the frame between its bays: its foot toward one, its head toward the other)
+      expect(m.along(VIEWPORTS.middle)).toBeCloseTo(0, 12);
+      expect(m.lean).toBeCloseTo(m.sign * VIEWPORTS.struts.slope * (VIEWPORTS.middle - VIEWPORTS.struts.foot), 12);
+      expect(Math.sign(m.along(m.head))).toBe(-Math.sign(m.lean));
+      expect([m.foot, m.head]).toEqual([VIEWPORTS.struts.foot, VIEWPORTS.struts.head]);
       // (on the bays’ shared edges: half a bay off each bay’s middle)
       expect(m.angle / VIEWPORTS.step - 0.5).toBeCloseTo(Math.round(m.angle / VIEWPORTS.step - 0.5), 9);
       if (i) expect(Math.sign(m.lean)).toBe(-Math.sign(MULLIONS[i - 1].lean));

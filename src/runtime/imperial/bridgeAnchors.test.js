@@ -35,7 +35,7 @@ describe('the bridge’s anchors', () => {
     expect(START.vader).toMatchObject({ room: 'bridge', x: 0, z: 5.48, yaw: 0 });
     expect(START.piett).toMatchObject({ room: 'bridge', x: -1.6, z: -6.9, yaw: 0 });
     expect(BRIDGE_CREW.map((c) => [c.id, ...c.at])).toEqual([
-      ['watch-walk', 0.52, 5.6], ['pit-port', -4.7, 2.4], ['pit-starboard', 4.7, -0.4], ['door-port', -2.4, 7.6], ['door-starboard', 2.4, 7.6],
+      ['watch-walk', 0.52, 3.6], ['pit-port', -4.7, 2.4], ['pit-starboard', 4.7, -0.4], ['door-port', -2.4, 7.6], ['door-starboard', 2.4, 7.6],
     ]);
   });
   it('keeps the room where the hull’s own windows are', () => {

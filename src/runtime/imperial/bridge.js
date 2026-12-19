@@ -13,12 +13,14 @@ import { outsideNow, STANDING } from './outsideState'
 import { createCrew } from './deckCrew'
 import { createKit } from './deckKit'
 import { createDisplays } from './deckDisplays'
-import { BRIDGE_CREW, ENTRANCE, PLAN, REPEATER, VIEWPORTS, bridgeFloor } from './bridgePlan'
-import { ARCH_FIXTURES, buildBridgeArch } from './bridgeArch'
+import { BRIDGE_CREW, ENTRANCE, PIT_WALL, PLAN, REPEATER, VIEWPORTS, bridgeFloor } from './bridgePlan'
+import { ARCH_FIXTURES, JAMB, PIT_CORNERS, PIT_RUNS, buildBridgeArch } from './bridgeArch'
+import { HERO_MODELS, mountBridgeHero } from './bridgeHero'
+import { loadGLTF } from '../../lib/three/gltfCache'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-function deck(scene,texture) {
+function deck(scene,texture,aniso) {
   const outline = new T.Shape()
   outline.moveTo(-12,-12); outline.lineTo(12,-12); outline.lineTo(12,10); outline.lineTo(-12,10); outline.closePath()
   // (the crew pits, ./bridgePlan.js's outline: the shape's y is the room's −z)
@@ -29,7 +31,7 @@ function deck(scene,texture) {
     outline.holes.push(h)
   }
   const metal = texture('bridge-metal')
-  metal.wrapS=metal.wrapT=T.RepeatWrapping; metal.anisotropy=8
+  metal.wrapS=metal.wrapT=T.RepeatWrapping; metal.anisotropy=aniso
   const shader = {
     ...Reflector.ReflectorShader,
     uniforms:{...Reflector.ReflectorShader.uniforms,scuffs:{value:null}},
@@ -218,8 +220,13 @@ export const BRIDGE_AIR = Object.freeze({
 // The arch's rows (./bridgeArch.js) with the room's own: every fitting of the bridge, one table.
 const ALL_FIXTURES = Object.freeze([...BRIDGE_FIXTURES, ...ARCH_FIXTURES])
 
-export async function bridge(texture,{renderer}){
+export async function bridge(texture,{renderer,load=loadGLTF,root=import.meta.env?.BASE_URL??'/'}){
   const scene = new T.Scene()
+  const aniso=renderer?.capabilities?.getMaxAnisotropy?.()||8
+  // The owner's Blender kit and the Empire's crest (./bridgeHero.js): a file that will not load leaves
+  // the arch's own parts and the painted insignia in its place
+  const [heroKit,crestKit]=await Promise.all([HERO_MODELS.kit,HERO_MODELS.crest].map(url=>Promise.resolve().then(()=>load(root+url)).catch(()=>null)))
+  const hero=mountBridgeHero({scene,kit:heroKit,crest:crestKit,anisotropy:aniso})
   // (far enough for a fleet's line 5 km off; what the depth keeps near the glass is set by the near
   // plane alone, so the room loses nothing: at 5 km two things must stand 15 m apart to be told apart)
   const camera = new T.PerspectiveCamera(62,1,.06,16000)
@@ -371,7 +378,7 @@ export async function bridge(texture,{renderer}){
     return true
   }
   lookOut(out)
-  const wear=deck(scene,texture)
+  const wear=deck(scene,texture,aniso)
   // Every metal takes the scan as relief, roughness and wear
   // (./deckSurface.js). The contact darkening is the room's own, by plan:
   // the deck edges, the sill and the ceiling junctions.
@@ -495,39 +502,56 @@ export async function bridge(texture,{renderer}){
       box(trim,.461,0,.012,.047,.15,.052)
     },-1.45)
   }
-  function railRun(x1,z1,x2,z2,dir) {
-    const len=Math.hypot(x2-x1,z2-z1)
+  // A pit wall's consoles (./bridgeArch.js's PIT_RUNS, the starboard pit's: local x runs from the run's
+  // first corner there, from its second in the port pit): between the corners' insets, less a stair's
+  // bay, framed by a jamb each side; the deck's lip over all of it but the bays.
+  function railRun(x1,z1,x2,z2,dir,run) {
+    const len=Math.hypot(x2-x1,z2-z1), u=v=>dir<0?len/2-v:v-len/2
+    const open=run.gaps.map(([a,b])=>[Math.min(u(a),u(b)),Math.max(u(a),u(b))])
+    const cut=(spans)=>open.reduce((all,[a,b])=>all.flatMap(([p,q])=>[[p,Math.min(q,a)],[Math.max(p,b),q]]),spans).filter(([p,q])=>q-p>.02)
     frame((x1+x2)/2,0,(z1+z2)/2,-Math.atan2(z2-z1,x2-x1)+(dir<0?Math.PI:0),()=>{
       box(black,0,-.9,-.042,len+.061,1.8,.09)
-      box(gun,0,-.074,0,len+.025,.144,.158)
-      box(trim,0,.006,0,len,.021,.144)
-      box(black,0,.015,0,len,.007,.085)
-      box(gun,0,.02,0,len,.006,.049)
-      const repeat=Math.max(1,Math.round(len/.61))
-      for(let i=0;i<repeat;i++){
-        const x=(i+.5)*len/repeat-len/2
-        box(dark,x,-.893,.064,len/repeat-.01,1.495,.22)
-        box(paint,x,-.61,.135,len/repeat-.024,.779,.111)
-        if(i%3!==0){
-          panel(x,-.597,.18,.46,.693)
-          glow(x,-.615,.264,.59,.79)
-        } else {
-          box(gun,x,-.61,.186,.378,.599,.025)
-          for(let l=0;l<7;l++) box(black,x,-.8+l*.023,.206,.28,.011,.019)
-          indicator(x-.131,-.395,.206,.037,.069,red)
-        }
-        box(black,x,-1.309,.191,len/repeat-.035,.51,.056)
-        if(i%4===0) {
-          box(white,x,-1.53,.245,.235,.021,.042)
-          glow(x,-1.51,.26,.66,.35)
+      for(const [p,q] of cut([[-(len+.025)/2,(len+.025)/2]])){
+        const c=(p+q)/2, w=q-p
+        box(gun,c,-.074,0,w,.144,.158)
+        box(trim,c,.006,0,w,.021,.144)
+        box(black,c,.015,0,w,.007,.085)
+        box(gun,c,.02,0,w,.006,.049)
+      }
+      for(const [p,q] of cut([[Math.min(u(run.start),u(len-run.end)),Math.max(u(run.start),u(len-run.end))]])){
+        const span=q-p, repeat=Math.max(1,Math.round(span/.61))
+        for(let i=0;i<repeat;i++){
+          const x=p+(i+.5)*span/repeat, w=span/repeat
+          box(dark,x,-.893,.064,w-.01,1.495,.22)
+          box(paint,x,-.61,.135,w-.024,.779,.111)
+          if(i%3!==0){
+            panel(x,-.597,.18,.46,.693)
+            glow(x,-.615,.264,Math.min(.59,w),.79)
+          } else {
+            box(gun,x,-.61,.186,.378,.599,.025)
+            for(let l=0;l<7;l++) box(black,x,-.8+l*.023,.206,.28,.011,.019)
+            indicator(x-.131,-.395,.206,.037,.069,red)
+          }
+          box(black,x,-1.309,.191,w-.035,.51,.056)
+          if(i%4===0) {
+            box(white,x,-1.53,.245,.235,.021,.042)
+            glow(x,-1.51,.26,.66,.35)
+          }
         }
       }
+      // (a stair's bay: a jamb of dark gunmetal each side, the consoles' depth, the lip to the floor)
+      for(const [a,b] of open) for(const x of [a+JAMB/2,b-JAMB/2]) box(gun,x,-.85,PIT_WALL.depth/2,JAMB,1.7,PIT_WALL.depth)
     })
   }
   for(const s of [-1,1]){
     box(dark,s*3.15,-1.768,1,5.11,.136,12.1)
     const path=[...PLAN.outline,PLAN.outline[0]]
-    path.slice(1).forEach(([x,z],j)=>railRun(path[j][0]*s,path[j][1],x*s,z,s))
+    path.slice(1).forEach(([x,z],j)=>railRun(path[j][0]*s,path[j][1],x*s,z,s,PIT_RUNS[j]))
+    // (where two walls meet square, the corner their consoles stop short of is a post of its own)
+    for(const c of PIT_CORNERS) if(Math.abs(c.angle-Math.PI/2)<1e-6){
+      const d=PIT_WALL.depth/Math.SQRT2
+      box(dark,s*(c.at[0]+c.bisector[0]*d),-.923,c.at[1]+c.bisector[1]*d,PIT_WALL.depth,1.554,PIT_WALL.depth)
+    }
     for(let i=0;i<3;i++){
       for(let j=0;j<2;j++){
         const x=s*(2.52+1.4*j), z=-1.737+i*2.87
@@ -573,7 +597,8 @@ export async function bridge(texture,{renderer}){
           box(gun,u*4.744,.468+i*.8,1.53,2.49,.784,.041)
           box(dark,u*5.394,.565+i*.8,1.56,.189,.032,.029)
         }
-        box(insignia,u*4.789,1.787,1.595,1.239,1.239,1,flat)
+        // (the Empire's crest, the owner's model, where it loaded: ./bridgeHero.js; the painted one if not)
+        if(!hero.drawn.crest) box(insignia,u*4.789,1.787,1.595,1.239,1.239,1,flat)
         box(decals[u===1?1:2],u*4.789,.974,1.603,.558,.105,1,flat)
         box(black,u*4.789,.274,1.557,1.478,.144,.042)
         box(white,u*4.789,.235,1.581,1.234,.022,.02)
@@ -715,7 +740,7 @@ export async function bridge(texture,{renderer}){
   kit.build(scene)
   // The hero architecture (./bridgeArch.js): the wall lamps, the pits' stairs, the viewports'
   // struts, static and in the room's baked light with the rest of it.
-  const arch=buildBridgeArch({scene,scan:wear,floors:[0,PLAN.pit.floor],fixtures:BRIDGE_FIXTURES})
+  const arch=buildBridgeArch({scene,scan:wear,floors:[0,PLAN.pit.floor],fixtures:BRIDGE_FIXTURES,hero:hero.drawn})
   displays.prime(readout(shipNow()))
   // The ship's own bow, at its true size beyond the glass (./bow.js).
   const bow=await createBow(renderer)
@@ -756,10 +781,11 @@ export async function bridge(texture,{renderer}){
       const lamp=lampOf(state.ship.alarm,clock)
       lamps.set(lamp)
       arch.set(lamp)
+      hero.set(lamp)
       displays.step(dt,state)
       crew.update(dt)
       lookOut(outsideNow())
     },
-    dispose(){ unshadow(); crew.dispose(); bow.dispose(); lamps.dispose(); displays.dispose(); kit.dispose(); arch.dispose() }
+    dispose(){ unshadow(); crew.dispose(); bow.dispose(); lamps.dispose(); displays.dispose(); kit.dispose(); arch.dispose(); hero.dispose() }
   }
 }

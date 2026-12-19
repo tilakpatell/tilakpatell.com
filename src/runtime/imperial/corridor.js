@@ -95,7 +95,14 @@ export const CORRIDOR_FIXTURES = Object.freeze([
 export const CORRIDOR_DOOR = Object.freeze({ plane: 17.99, travel: 1.2, half: 1.15, height: 2.82 })
 // Each side hatch: two leaves that meet at its middle, slid 0.8 m each fore and aft along the wall;
 // its plane 1.9 m out from the passage's middle, behind the leaves' face; its clear opening.
-export const HATCH = Object.freeze({ plane: 1.9, travel: 0.8, half: 0.83, height: 2.71 })
+export const HATCH = Object.freeze({ plane: 1.9, travel: 0.825, half: 0.83, height: 2.71 })
+// A sliding hatch's leaves go into a pocket each side (x from the wall's face to the leaves' back, z
+// from the clear opening's edge past a leaf's whole travel, up to the header's underside): an open
+// leaf is out of sight inside it, never through the jambs or the next rib (./corridor.test.js). A leaf
+// as drawn: 0.823 m wide on a middle 0.417 m off the hatch's, x 1.8135 … 1.919 off the middle line
+// with its strips and rims, its top at 2.714 m.
+export const HATCH_LEAF = Object.freeze({ middle: 0.417, width: 0.823, x: Object.freeze([1.8135, 1.919]), top: 2.714 })
+export const HATCH_POCKET = Object.freeze({ x: Object.freeze([1.805, 2.035]), z: Object.freeze([0.83, 1.67]), top: 2.7375 })
 // The command passage's side hatches, by wall (s: −1 port, +1 starboard) and place along it: each
 // its code, the name on its plate, the name stencilled over it and the doorway it is (./shipWalk.js's
 // JOINS; none for the deck hatch, which still takes its prompt, its leaves standing as built). The
@@ -279,7 +286,7 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
   }
   // Lift access hatch inset between the structural ribs.
   const hatches=[], plates=new Map()
-  function hatch({s,z,code,sign:named}){
+  function hatch({s,z,code,sign:named,join}){
     const label = new T.Mesh(bandLabel,hatchLabels.get(code))
     label.rotation.y=-s*pi/2
     label.position.set(1.822*s,1.615,z+.49)
@@ -308,6 +315,11 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
       box(s*1.816,2.604,z+f*.772,.104,.29,.682,edge,f*.766)
       for(let j=0;j<6;j++)
         box(s*1.797,.33+j*.386,z+f*.987,.046,.044,.109,steel)
+    }
+    // (a sliding hatch's pockets, each side: its open leaf inside, HATCH_POCKET)
+    if(join) for(const f of [-1,1]){
+      const {x:[a,b],z:[n,m],top}=HATCH_POCKET
+      box(s*(a+b)/2,top/2,z+f*(n+m)/2,b-a,top,m-n,edge)
     }
     box(s*1.893,2.889,z,.172,.303,1.768,edge)
     box(s*1.792,2.854,z,.039,.104,.922,black)

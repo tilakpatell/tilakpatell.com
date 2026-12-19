@@ -39,13 +39,19 @@
 //   paintTexture(w, h, pixel(x, y) → [r, g, b, a]) → a CanvasTexture where there is a canvas,
 //     the same pixels as a DataTexture where there is not
 //
-// No ShaderMaterial: the beam, the motes and the figure are three's own basic
+// No ShaderMaterial: the beam, the motes and the figure are three's own
 // materials drawn additively, so the picture's chain treats them as light.
-// The figure's carries a small patch (the room's deckSurface.js does the
-// same): his own colour map as tinted emission, read by its brightness so his
-// face and his robe's folds show, and scan lines laid level by the world's
-// height, not by his unwrap. A depth-only copy of him is drawn first, so only
-// his nearest surface adds: his far robe never shows through his face.
+// The beam is three cones, a bright narrow core, the beam and a faint wide
+// scatter, each fading toward the edges it is seen from. The figure's is a
+// standard material with one small patch (the room's deckSurface.js does the
+// same) that draws him as the films' transmission: his own colour map's light
+// and shade over a slate-blue core, sculpted by his own normal map under a key
+// high to one side, the hood's shadow deep, an ice-blue rim where his surface
+// turns from the eye, fine level scan lines (faded where they would be finer
+// than a pixel) with a slow band rolling up through him and a few torn lines
+// while he speaks, his robe's lower edge dissolving into the beam by his
+// file's own fade (its COLOR_0). A depth-only copy of him is drawn first, so
+// only his nearest surface adds: his far robe never shows through his face.
 
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -62,6 +68,15 @@ export const CORE = '#a3bccb';
 export const SHELL = '#c3d2dc';
 // the figure's own tint: a touch paler and bluer than the beam, so his face reads against the dark
 export const FIGURE = '#9ac2de';
+// his light: a moody slate-blue in the hood's shadow, a pale core where his face takes the light, an
+// ice-white rim where his surface turns from the eye
+export const HOLO_TONES = Object.freeze({ deep: '#2f6f9e', core: '#7bc4ee', rim: '#c8e8ff' });
+// the beam's three cones: [name, radius at the aperture, radius at the top, share of the beam's light]
+export const BEAM_LAYERS = Object.freeze([
+  Object.freeze(['palpatine-beam-core', 0.16, 0.48, 0.9]),
+  Object.freeze(['palpatine-beam', 0.4, 1.3, 1]), // (BEAM_FOOT, BEAM_TOP)
+  Object.freeze(['palpatine-beam-scatter', 0.55, 1.75, 0.35]),
+]);
 export const LAMP_COLOUR = '#a7bdcc';
 export const MOTES = Object.freeze({ low: 40, mid: 80, high: 140, ultra: 200 });
 // the hologram's lamp's shadow map: the same shadow on every level, smaller where it must run
@@ -146,24 +161,23 @@ const owned = () => {
   return { keep: (t) => (things.add(t), t), all: () => [...things] };
 };
 
-// The beam: three's basic material, its height faded by an alphaMap and its sides by a colour per
-// vertex worked out each frame from where the camera stands (no shader of its own): a side seen
-// edge-on goes dark, so the cone has no hard straight edges, only light thickening to its core.
-function buildBeam(make) {
-  const map = make.keep(scanlines());
-  map.repeat.set(1, 7);
-  const geo = make.keep(new T.CylinderGeometry(BEAM_TOP, BEAM_FOOT, BEAM_HEIGHT, 32, 1, true));
+// The beam: three cones of three's basic material, a narrow bright core inside the beam and a faint
+// wide scatter round it, each faded along its height by an alphaMap and toward its sides by a colour
+// per vertex worked out each frame from where the camera stands (no shader of its own): a side seen
+// edge-on goes dark, so no cone has a hard straight edge, only light thickening to the core.
+function buildCone(make, map, fade, [name, foot, top]) {
+  const geo = make.keep(new T.CylinderGeometry(top, foot, BEAM_HEIGHT, 32, 1, true));
   const pos = geo.attributes.position;
   const nrm = geo.attributes.normal;
   const colours = new T.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
   geo.setAttribute('color', colours);
   const mat = make.keep(new T.MeshBasicMaterial({
-    color: CORE, map, alphaMap: make.keep(beamFade()), vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+    color: CORE, map, alphaMap: fade, vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   }));
   // (its foot on the aperture, the mount: inside the emitter ring)
   const cone = new T.Mesh(geo, mat);
   cone.position.y = BEAM_HEIGHT / 2;
-  cone.name = 'palpatine-beam';
+  cone.name = name;
   cone.renderOrder = 2;
   const eye = new T.Vector3();
   const p = new T.Vector3();
@@ -182,7 +196,19 @@ function buildBeam(make) {
     }
     colours.needsUpdate = true;
   };
-  return { cone, mat, map, edges };
+  return { cone, mat, edges };
+}
+function buildBeam(make) {
+  const map = make.keep(scanlines());
+  map.repeat.set(1, 7);
+  const fade = make.keep(beamFade());
+  const layers = BEAM_LAYERS.map((layer) => ({ ...buildCone(make, map, fade, layer), share: layer[3] }));
+  const main = layers.find((l) => l.cone.name === 'palpatine-beam');
+  return {
+    cone: main.cone, mat: main.mat, map, layers,
+    edges: (camera) => layers.forEach((l) => l.edges(camera)),
+    light: (opacity, on) => layers.forEach((l) => { l.mat.opacity = opacity * l.share; l.cone.visible = on; }),
+  };
 }
 
 function buildMotes(make, level) {
@@ -225,26 +251,50 @@ function buildMotes(make, level) {
   return { points, mat, place, pos };
 }
 
-// his own colour map as tinted emission, by its brightness, with level scan lines laid by the world's height
-function holoMaterial(map, scan) {
-  const m = new T.MeshBasicMaterial({
-    color: FIGURE, map, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
+// The films' transmission on his own surface: a standard material for his colour map and normal map
+// (and his file's fade, COLOR_0, where the mesh has it), its output replaced by the hologram's light.
+// `uniforms`: the scan's and the interference's, shared by every part of him.
+function holoMaterial(source, uniforms, { fade = false } = {}) {
+  const m = new T.MeshStandardMaterial({
+    color: 0xffffff, map: source?.map ?? null, normalMap: source?.normalMap ?? null, roughness: 1, metalness: 0,
+    vertexColors: fade, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
   });
+  if (source?.normalScale && m.normalMap) m.normalScale.copy(source.normalScale);
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uScan = scan;
-    shader.uniforms.uScanLines = { value: SCAN.perMetre };
-    shader.uniforms.uScanDepth = { value: SCAN.depth };
+    Object.assign(shader.uniforms, {
+      uScan: uniforms.scan, uInterference: uniforms.interference, uScanLines: { value: SCAN.perMetre }, uScanDepth: { value: SCAN.depth },
+      uHoloDeep: { value: new T.Color(HOLO_TONES.deep) }, uHoloCore: { value: new T.Color(HOLO_TONES.core) }, uHoloRim: { value: new T.Color(HOLO_TONES.rim) },
+    });
     shader.vertexShader = `varying float vHoloY;\n${shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 	vHoloY = ( modelMatrix * vec4( transformed, 1.0 ) ).y;`)}`;
-    shader.fragmentShader = `uniform float uScan;\nuniform float uScanLines;\nuniform float uScanDepth;\nvarying float vHoloY;\n${shader.fragmentShader.replace('#include <map_fragment>', `
-#ifdef USE_MAP
-	vec4 holoTexel = texture2D( map, vMapUv );
-	diffuseColor.rgb *= 0.24 + 1.2 * dot( holoTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-#endif
-	float holoLine = fract( vHoloY * uScanLines - uScan );
-	diffuseColor.rgb *= 1.0 - uScanDepth * ( 0.5 - 0.5 * cos( 6.2831853 * holoLine ) );`)}`;
+    shader.fragmentShader = `uniform float uScan;\nuniform float uScanLines;\nuniform float uScanDepth;\nuniform float uInterference;\nuniform vec3 uHoloDeep;\nuniform vec3 uHoloCore;\nuniform vec3 uHoloRim;\nvarying float vHoloY;\n${shader.fragmentShader
+      // (his file's fade is read below, never multiplied into his colour)
+      .replace('#include <color_fragment>', '')
+      .replace('#include <opaque_fragment>', `
+	vec3 holoView = normalize( vViewPosition );
+	float holoRim = pow( 1.0 - clamp( abs( dot( normal, holoView ) ), 0.0, 1.0 ), 2.1 );
+	// (his map's brightness, softened: the whites of his eyes and teeth never burn to dots)
+	float holoLum = 1.0 - exp( -1.8 * dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+	// a key high and to one side of the eye: brow, cheekbones and the cowl's folds in relief
+	float holoRelief = 0.22 + 0.78 * clamp( dot( normal, normalize( vec3( -0.38, 0.72, 0.58 ) ) ), 0.0, 1.0 );
+	float holoShade = smoothstep( 0.015, 0.32, holoLum );
+	vec3 holoColour = mix( uHoloDeep, uHoloCore, holoShade * holoRelief ) * ( 0.18 + 1.25 * holoLum ) * ( 0.35 + 0.65 * holoRelief );
+	holoColour += uHoloRim * holoRim * ( 0.55 + 0.45 * holoShade );
+	// fine level lines, gone where finer than a pixel; a slow band rolling up through him
+	float holoLines = vHoloY * uScanLines - uScan * 6.0;
+	float holoFine = 1.0 - smoothstep( 0.35, 0.75, fwidth( holoLines ) );
+	holoColour *= 1.0 - uScanDepth * holoFine * ( 0.5 - 0.5 * cos( 6.2831853 * holoLines ) );
+	holoColour *= 0.9 + 0.1 * sin( vHoloY * 2.1 - uScan * 6.2831853 );
+	// the voice's interference: a few thin lines torn out of true while he speaks
+	float holoTear = step( 0.965, fract( sin( floor( vHoloY * 48.0 + uScan * 37.0 ) * 12.9898 ) * 43758.5453 ) );
+	holoColour *= 1.0 - uInterference * 0.45 * holoTear;
+	#ifdef USE_COLOR
+		// his robe's lower edge dissolving into the beam
+		holoColour *= smoothstep( 0.0, 0.35, vColor.r );
+	#endif
+	gl_FragColor = vec4( holoColour, diffuseColor.a );`)}`;
   };
-  m.customProgramCacheKey = () => 'palpatine-holo-figure';
+  m.customProgramCacheKey = () => `palpatine-holo-figure-${fade ? 'fade' : 'whole'}`;
   return m;
 }
 
@@ -279,7 +329,7 @@ export function settleClip(clip) {
 }
 
 // the Emperor in light: his figure scaled to HOLO.height, on his own three clips, crossfaded
-function makeEmperor(gltf, make, scan) {
+function makeEmperor(gltf, make, uniforms) {
   const figure = clone(gltf.scene);
   figure.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(figure);
@@ -292,7 +342,8 @@ function makeEmperor(gltf, make, scan) {
   const meshes = [];
   figure.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
-    const mats = [o.material].flat().map((m) => make.keep(holoMaterial(m?.map ?? null, scan)));
+    const fade = Boolean(o.geometry?.attributes?.color);
+    const mats = [o.material].flat().map((m) => make.keep(holoMaterial(m, uniforms, { fade })));
     glow.push(...mats);
     o.material = Array.isArray(o.material) ? mats : mats[0];
     o.castShadow = false;
@@ -462,7 +513,7 @@ export function createPalpatineHolo({
   group.add(pad);
   const beam = buildBeam(make);
   const motes = buildMotes(make, level);
-  pad.add(beam.cone, motes.points);
+  pad.add(...beam.layers.map((l) => l.cone), motes.points);
   // the Emperor faces the mark, where Vader kneels (−x, toward the chamber's door)
   const holo = new T.Group();
   holo.name = 'palpatine-holo';
@@ -497,6 +548,7 @@ export function createPalpatineHolo({
   lamp.shadow.needsUpdate = true;
   pad.add(lamp, lamp.target);
   const scan = { value: 0 };
+  const interference = { value: 0 };
   (mount ?? scene)?.add(group);
 
   let emperor = null;
@@ -510,7 +562,7 @@ export function createPalpatineHolo({
     safely(() => load(base + EMPEROR_MODEL)).then((gltf) => {
       if (gone || !gltf?.scene) return;
       // (on his recorded idle, or not at all: his file's rest is nobody's posture)
-      const made = makeEmperor(gltf, make, scan);
+      const made = makeEmperor(gltf, make, { scan, interference });
       if (!made) return;
       emperor = made;
       lift.add(emperor.figure);
@@ -548,9 +600,8 @@ export function createPalpatineHolo({
       const flick = w.flicker ?? 1;
       const rate = w.scanRate ?? 0;
       light(w.lightDim);
-      beam.mat.opacity = 0.14 * w.beamAlpha * flick;
+      beam.light(0.14 * w.beamAlpha * flick, on);
       beam.map.offset.y = (beam.map.offset.y - (step * rate) / BEAM_LINES) % 1;
-      beam.cone.visible = on;
       if (on) beam.edges(camera);
       motes.mat.opacity = 0.8 * w.beamAlpha;
       motes.points.visible = on;
@@ -563,6 +614,7 @@ export function createPalpatineHolo({
       lift.position.x = Math.sin(clock * 91.7) * 0.04 * (w.jitter ?? 0);
       holo.visible = w.holoScaleY > 1e-3;
       scan.value = (scan.value + step * rate) % 1;
+      interference.value = Math.max(0, Math.min(1, w.interference ?? 0));
       if (emperor) {
         const o = 0.7 * w.beamAlpha * flick * (1 - 0.5 * w.interference);
         for (const m of emperor.glow) m.opacity = o;

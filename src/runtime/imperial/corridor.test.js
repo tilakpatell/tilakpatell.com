@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORRIDOR_FIXTURES, HATCH, HATCHES } from './corridor';
+import { CORRIDOR_FIXTURES, HATCH, HATCHES, HATCH_LEAF, HATCH_POCKET } from './corridor';
 import { DECK_HATCH, HOLOCOMM, TRAINING } from './rules';
 import { JOINS } from './shipWalk';
 
@@ -27,5 +27,27 @@ describe('the command passage’s side hatches', () => {
       expect(join.a).toMatchObject({ room: 'corridor', mid: [h.s * HATCH.plane, h.z], dir: [h.s, 0] });
       expect(join.half).toBeLessThanOrEqual(HATCH.half);
     }
+  });
+});
+
+describe('a sliding hatch’s leaves', () => {
+  const { middle, width, x, top } = HATCH_LEAF;
+  it('meet at its middle and close against their pockets, nothing in the clear opening once open', () => {
+    // (closed: a leaf’s outer edge at the pocket’s mouth, a millimetre or two short of it)
+    expect(middle + width / 2).toBeLessThanOrEqual(HATCH_POCKET.z[0]);
+    expect(HATCH_POCKET.z[0] - (middle + width / 2)).toBeLessThan(0.003);
+    // (open: its inner edge clear of the walked opening)
+    expect(middle - width / 2 + HATCH.travel).toBeGreaterThanOrEqual(HATCH.half);
+    expect(HATCH_POCKET.z[0]).toBeGreaterThanOrEqual(HATCH.half);
+  });
+  it('slides each leaf wholly into its pocket: not through the jambs, not into the next rib', () => {
+    const open = [middle - width / 2 + HATCH.travel, middle + width / 2 + HATCH.travel];
+    expect(open[0]).toBeGreaterThanOrEqual(HATCH_POCKET.z[0]);
+    expect(open[1]).toBeLessThanOrEqual(HATCH_POCKET.z[1]);
+    expect(x[0]).toBeGreaterThan(HATCH_POCKET.x[0]);
+    expect(x[1]).toBeLessThan(HATCH_POCKET.x[1]);
+    expect(top).toBeLessThan(HATCH_POCKET.top);
+    // (the pocket is the hatch’s height: up to the header’s underside, 2.7375 m)
+    expect(HATCH_POCKET.top).toBeCloseTo(2.889 - 0.303 / 2, 9);
   });
 });

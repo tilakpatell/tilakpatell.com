@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as T from 'three';
 import {
-  CLOSE, CONNECT, CROSSFADE, EMPEROR_CLIPS, HOLO, HOLO_FOOT, KNEEL, PALPATINE_PAD, beginTransmission, chooseBranch, createTransmission,
+  CLOSE, CONNECT, CROSSFADE, EMPEROR_CLIPS, HOLO, HOLO_FOOT, KNEEL, PALPATINE_PAD, SCAN, beginTransmission, chooseBranch, createTransmission,
   endTransmission, speakingOf, stepTransmission, toggleView,
 } from './palpatineRules';
 import { HOLO_SPOT, MODELS } from './holocommPlan';
-import { BEAM_FOOT, CORE, FIGURE, HOLO_SHADOW_LAYER, MOTES, SHADOW_MAP, bindsTo, createHoloAudio, createPalpatineHolo, paintTexture, settleClip } from './palpatineHolo';
+import { BEAM_FOOT, BEAM_LAYERS, CORE, FIGURE, HOLO_SHADOW_LAYER, MOTES, SHADOW_MAP, bindsTo, createHoloAudio, createPalpatineHolo, paintTexture, settleClip } from './palpatineHolo';
 
 const run = (s, seconds, dt = 1 / 30) => {
   let out = s;
@@ -254,22 +254,39 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(Math.sin(turn)).toBeCloseTo((stand.x - at[0]) / Math.hypot(stand.x - at[0], stand.z - at[2]), 6);
     expect(turn).toBeCloseTo(-Math.PI / 2, 6);
   });
-  it('keeps his own colour map as tinted light, with level scan lines, his nearest surface alone adding', async () => {
+  it('draws him as the films’ transmission on his own maps: relief, rim, fine level lines, his robe dissolving, his nearest surface alone adding', async () => {
     const { holo } = make();
     await holo.ready;
     const glow = glowOf(holo);
     expect(glow.length).toBeGreaterThan(0);
     for (const m of glow) {
+      expect(m.isMeshStandardMaterial).toBe(true);
       expect(m.map).toBeTruthy();
+      expect(m).toMatchObject({ roughness: 1, metalness: 0, transparent: true, toneMapped: false });
       expect(m.blending).toBe(T.AdditiveBlending);
       expect(m.depthWrite).toBe(false);
       expect(m.depthTest).toBe(true);
-      const shader = { uniforms: {}, vertexShader: T.ShaderLib.basic.vertexShader, fragmentShader: T.ShaderLib.basic.fragmentShader };
+      const shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader };
       m.onBeforeCompile(shader);
       expect(shader.vertexShader).toMatch(/vHoloY = \( modelMatrix \* vec4\( transformed, 1\.0 \) \)\.y/);
-      expect(shader.fragmentShader).toMatch(/fract\( vHoloY \* uScanLines/);
-      expect(shader.fragmentShader).toMatch(/texture2D\( map, vMapUv \)/);
+      const f = shader.fragmentShader;
+      // (his own surface’s normal against the eye: the rim; a key high to one side: the relief)
+      expect(f).toMatch(/pow\( 1\.0 - clamp\( abs\( dot\( normal, holoView \) \), 0\.0, 1\.0 \), 2\.1 \)/);
+      expect(f).toMatch(/holoRelief/);
+      // fine lines, faded under a pixel; the file’s fade read, never multiplied into his colour
+      expect(f).toMatch(/vHoloY \* uScanLines/);
+      expect(f).toMatch(/fwidth\( holoLines \)/);
+      expect(f).toMatch(/smoothstep\( 0\.0, 0\.35, vColor\.r \)/);
+      expect(f).not.toMatch(/#include <color_fragment>/);
+      expect(f).not.toMatch(/#include <opaque_fragment>/);
+      expect(shader.uniforms.uScanLines.value).toBe(SCAN.perMetre);
     }
+    // (every part of him on the one scan and the one interference)
+    const shaders = glow.map((m) => { const sh = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '' }; m.onBeforeCompile(sh); return sh; });
+    expect(new Set(shaders.map((sh) => sh.uniforms.uScan)).size).toBe(1);
+    expect(new Set(shaders.map((sh) => sh.uniforms.uInterference)).size).toBe(1);
+    expect(SCAN.perMetre).toBeGreaterThanOrEqual(115);
+    expect(SCAN.perMetre).toBeLessThanOrEqual(130);
     const depth = all(holo.figures().emperor, 'holo-depth');
     expect(depth.length).toBeGreaterThan(0);
     for (const d of depth) {
@@ -338,6 +355,23 @@ describe('the Emperor’s holocomm, drawn', () => {
     }
     expect(edge).toBe(0);
     expect(face).toBe(1);
+  });
+  it('layers its beam: a bright narrow core inside it and a faint wide scatter round it, each lit and faded with it', () => {
+    const { holo } = make();
+    const cones = BEAM_LAYERS.map(([name]) => named(holo.group, name));
+    expect(cones.every(Boolean)).toBe(true);
+    const [core, beam, scatter] = cones;
+    expect(core.geometry.parameters.radiusTop).toBeLessThan(beam.geometry.parameters.radiusTop);
+    expect(scatter.geometry.parameters.radiusTop).toBeGreaterThan(beam.geometry.parameters.radiusTop);
+    expect(beam.geometry.parameters.radiusBottom).toBe(BEAM_FOOT);
+    holo.update(1 / 30, { state: active(), camera: new T.PerspectiveCamera() });
+    for (const c of cones) {
+      expect(c.visible).toBe(true);
+      expect(c.material.vertexColors && c.material.alphaMap && c.material.blending === T.AdditiveBlending).toBeTruthy();
+    }
+    expect(scatter.material.opacity).toBeLessThan(beam.material.opacity);
+    holo.update(1 / 30, { state: createTransmission() });
+    for (const c of cones) expect(c.visible).toBe(false);
   });
   it('is the chamber’s one spot, a fixture of its own', () => {
     const lamp = named(make().holo.group, 'palpatine-lamp');

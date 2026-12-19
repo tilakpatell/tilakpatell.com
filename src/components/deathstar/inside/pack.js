@@ -29,6 +29,8 @@ export const PACK = {
     '/models/imperial/holocomm-chamber.glb', // the Emperor's holocomm chamber off the command passage (runtime/imperial/holocomm.js)
     '/models/imperial/palpatine-holocomm.glb', // the Emperor in light, his three clips (runtime/imperial/palpatineHolo.js)
     '/models/imperial/vader-holocomm-anims.glb', // Vader's kneel, on the tour's own Vader's rig (runtime/imperial/palpatineHolo.js)
+    '/models/imperial/bridge-hero-kit.glb', // the bridge's pit stairs, wall lamps and viewport struts, the owner's Blender kit (runtime/imperial/bridgeHero.js)
+    '/models/imperial/imperial-crest.glb', // the Empire's crest on the bridge's side bulkheads (runtime/imperial/bridgeHero.js)
     '/models/cockpit/chewie.glb', // Chewbacca: the cockpit's Meshy model, rigged as the crew are
     '/models/deathstar/c3po.glb', // C-3PO, rigged again on the crew's skeleton
     '/models/galaxy/surface/gonk.glb',
