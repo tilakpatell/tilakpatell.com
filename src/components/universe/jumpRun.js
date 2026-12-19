@@ -26,13 +26,15 @@
 
 import * as THREE from 'three';
 import { dropAt, glideAt, launchAt, launchTime } from '../../lib/flight/jump';
+import { fromAngles, slerp, toAngles } from '../../lib/flight/orient';
 
 const _fwd = new THREE.Vector3();
 const _eye = new THREE.Vector3();
+const _nose = new THREE.Vector3();
 
 export function createJumpRun({ length = 1 } = {}) {
-  let launch = null; // { t, dur, pace, first, from, nose, eye, dist, k }
-  let drop = null; // { t, glide, first, told }
+  let launch = null; // { t, dur, pace, first, length, from, v0, nose, q0, q1, targetHeading, targetPitch, eye, dist, k }
+  let drop = null; // { t, glide, first, told, length }
   let shaped = false; // (the model last drawn stretched: put back to size once it isn't)
   const look = { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 };
   const rest = () => Object.assign(look, { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 });
@@ -44,7 +46,7 @@ export function createJumpRun({ length = 1 } = {}) {
       return g.done;
     }
     const d = dropAt(t);
-    Object.assign(look, { stretch: d.stretch, thin: d.thin, fov: d.fov, shake: 0, back: 0 });
+    Object.assign(look, { stretch: d.stretch, thin: d.thin, fov: d.fov, shake: 0, back: drop.first ? 0 : d.back });
     return d.done;
   };
 
@@ -62,8 +64,14 @@ export function createJumpRun({ length = 1 } = {}) {
     get k() {
       return launch ? launch.k : 0;
     },
-    start(ship, nose, { pace = 0, first = false } = {}) {
-      launch = { t: 0, dur: launchTime(pace), pace, first, from: { ...ship }, v0: Math.max(0, ship.speed || 0), nose: [...nose], eye: null, dist: null, k: 0 };
+    start(ship, nose, { pace = 0, first = false, length: shipLength } = {}) {
+      const len = shipLength > 0 ? shipLength : length;
+      const [nx, ny, nz] = nose;
+      const targetPitch = Math.asin(Math.max(-1, Math.min(1, ny)));
+      const targetHeading = Math.hypot(nx, nz) > 1e-6 ? Math.atan2(-nx, -nz) : (ship.heading || 0);
+      const q0 = fromAngles(ship.heading || 0, ship.pitch || 0, ship.bank || 0);
+      const q1 = fromAngles(targetHeading, targetPitch, 0);
+      launch = { t: 0, dur: launchTime(pace), pace, first, length: len, from: { ...ship }, v0: Math.max(0, ship.speed || 0), nose: [...nose], q0, q1, targetHeading, targetPitch, eye: null, dist: null, k: 0 };
       drop = null;
       rest();
     },
@@ -75,15 +83,37 @@ export function createJumpRun({ length = 1 } = {}) {
       l.k = a.k;
       Object.assign(look, { stretch: a.stretch, thin: a.thin, fov: a.fov, shake: a.shake, hold: a.hold });
       const [nx, ny, nz] = l.nose;
+      const len = l.length;
       // (the way it had on as well, so a ship at speed never slows into it;
       // and on at its last speed past the flash, till the page's peak: never stopped under it)
-      const d = (a.go + a.speed * Math.max(0, l.t - l.dur)) * length + l.v0 * l.t;
-      const v = a.speed * length + l.v0;
-      return { ...l.from, x: l.from.x + nx * d, y: l.from.y + ny * d, z: l.from.z + nz * d, speed: v, vy: ny * v, slip: [0, 0, 0], lift: 0, rate: 0, tipRate: 0, rollRate: 0 };
+      const d = (a.go + a.speed * Math.max(0, l.t - l.dur)) * len + l.v0 * l.t;
+      const v = a.speed * len + l.v0;
+      const settle = a.hold;
+      const angles =
+        settle >= 1
+          ? { heading: l.targetHeading, pitch: l.targetPitch, bank: 0 }
+          : settle <= 0
+          ? { heading: l.from.heading || 0, pitch: l.from.pitch || 0, bank: l.from.bank || 0 }
+          : toAngles(slerp(l.q0, l.q1, settle));
+      return {
+        ...l.from,
+        ...angles,
+        x: l.from.x + nx * d,
+        y: l.from.y + ny * d,
+        z: l.from.z + nz * d,
+        speed: v,
+        vy: ny * v,
+        slip: [0, 0, 0],
+        lift: 0,
+        rate: 0,
+        tipRate: 0,
+        rollRate: 0,
+        lean: (l.from.lean || 0) * (1 - settle),
+        leanV: 0,
+      };
     },
-    // from behind, the camera stays where the launch found it (eased in, so a
-    // ship already moving doesn't jolt it to a stop), looking on up the line
-    // as it was; from the seat, it goes with the ship
+    // from behind, the camera glides smoothly along the entry velocity vector
+    // as the ship holds taut then lunges into lightspeed; from the seat, it goes with the ship
     view(v, { first = false } = {}) {
       const l = launch;
       if (!l || first || !v?.quat) return v;
@@ -91,14 +121,18 @@ export function createJumpRun({ length = 1 } = {}) {
       l.dist ??= v.dist;
       _eye.copy(v.target).addScaledVector(_fwd, -v.dist);
       l.eye ??= _eye.clone();
-      _eye.lerp(l.eye, look.hold ?? 0);
+      const k = l.dur > 0 ? Math.min(1, l.t / l.dur) : 1;
+      const glide = l.v0 * l.dur * (k - 0.35 * k * k) + l.v0 * 0.3 * Math.max(0, l.t - l.dur);
+      _nose.set(l.nose[0], l.nose[1], l.nose[2]);
+      _eye.copy(l.eye).addScaledVector(_nose, glide);
       return { ...v, target: _eye.clone().addScaledVector(_fwd, l.dist), dist: l.dist };
     },
     // out, `wait` s on (the page's tunnel clearing: timeline.js's clearAfter),
     // drawn long under it till then (or, gliding, short of its park)
-    dropIn(wait = 0, { glide = false, first = false } = {}) {
+    dropIn(wait = 0, { glide = false, first = false, length: shipLength } = {}) {
+      const len = shipLength > 0 ? shipLength : length;
       launch = null;
-      drop = { t: -Math.max(0, wait || 0), glide, first };
+      drop = { t: -Math.max(0, wait || 0), glide, first, told: false, length: len };
       dropLook(0);
     },
     // not before `wait` s from now (a tunnel held on: begun under it, it
@@ -127,8 +161,9 @@ export function createJumpRun({ length = 1 } = {}) {
     shape(group, nose) {
       const on = Boolean(launch || drop) && (look.stretch !== 1 || look.thin !== 1 || look.back > 0);
       if (on) {
+        const len = launch?.length ?? drop?.length ?? length;
         group.scale.set(look.thin, look.thin, look.stretch);
-        const back = ((look.stretch - 1) * length) / 2 + look.back * length;
+        const back = ((look.stretch - 1) * len) / 2 + look.back * len;
         group.position.x -= nose[0] * back;
         group.position.y -= nose[1] * back;
         group.position.z -= nose[2] * back;

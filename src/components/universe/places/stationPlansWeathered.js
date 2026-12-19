@@ -7,7 +7,7 @@
 // dome(h, r, { slot, color, ribs, glass, shell, rings })   a dome on y 0: its shell (or none: a lattice), ribs
 //   down it, rings round it, a band of glass
 
-import { LIGHT, PAINT, approach, cargoRack, dish, drum, flood, greenhouse, habBlock, mast, navLight, pipe, radiator, ringHab, spire, tank, truss, turret } from './stationParts';
+import { LIGHT, PAINT, cargoRack, dish, drum, flood, greenhouse, habBlock, mast, navLight, pipe, radiator, ringHab, spire, tank, truss, turret } from './stationParts';
 import { hangarBay } from './stationHangars';
 import { engines, prow, section } from './shipWrecks';
 
@@ -71,8 +71,7 @@ function rustRing(h, R, w, y, { n = 14, skip = 0.55 } = {}) {
 function hangar(h, at, rot, { paint = GREY, kind } = {}) {
   let mouth = null;
   h.at(at, rot, (q) => {
-    mouth = hangarBay(q, kind, { w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.rust, strip: LIGHT.amber });
-    q.at([0, -5.8, 0.5], null, (m) => approach(m, 17, 9, { light: LIGHT.amber }));
+    mouth = hangarBay(q, kind, { lamp: LIGHT.amber, w: 20, hgt: 9, depth: 22, wall: 3, paint, accent: PAINT.rust, strip: LIGHT.amber });
     for (const s of [-1, 1]) q.at([s * 12.6, 7.6, -1], null, (m) => navLight(m, s < 0 ? LIGHT.red : LIGHT.green));
     // (rust round its mouth: the shell's face patched)
     q.fine((f) => {

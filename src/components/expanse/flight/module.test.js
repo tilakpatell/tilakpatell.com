@@ -1,3 +1,4 @@
+import { GROUND_AO } from './lightRules';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import flight, { AXES, KEYS, inputOf, modelSources, placeLandmark, settle, spawnOf, tierAt, tinted } from './module';
@@ -258,7 +259,7 @@ describe('the flight module', () => {
     const shipFace = async () => ({ loadHeroShip: async (opts) => (asked.push(opts), hero) });
     const world = await flight.create(rt, { spec: planetSpecOf('hoth'), shipFace });
     const wedge = world.scene.getObjectByName('flight-ship').children[0];
-    expect(wedge.visible).toBe(true); // (the wedge, till the ship is in)
+    expect(wedge.visible).toBe(false); // (never the wedge first: the ship's own model, or its built hull where none comes)
     await vi.waitFor(() => expect(world.scene.getObjectByName('flight-ship-worn')).toBeDefined());
     expect(wedge.visible).toBe(false);
     // (its shaders made behind the frames, in the house look, before it shows: the module's warm-up, lent to the loader too)
@@ -305,8 +306,9 @@ describe('the flight module', () => {
     rt.gfx.compile = vi.fn(() => Promise.resolve());
     const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
     expect(chains.length).toBe(1);
-    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'output']);
-    expect(chains[0][1].develop).toEqual({ level: 'mid' });
+    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'ao', 'output']);
+    expect(chains[0][1]).toMatchObject({ radius: GROUND_AO.radius, intensity: GROUND_AO.intensity });
+    expect(chains[0][2].develop).toEqual({ level: 'mid' });
     // (the dome and the air write light: worked back from this frame's exposure)
     const { scene } = chains[0][0];
     const sky = scene.children.find((o) => o.material?.uniforms?.uShown);
@@ -364,6 +366,9 @@ describe('the flight module', () => {
     expect(modelSources(m, { strong: true })).toEqual(['/models/a.ultra.glb', '/models/a.lod1.glb']);
     expect(modelSources(m, { strong: false })).toEqual(['/models/a.lod1.glb']);
     expect(modelSources({ url: '/models/b.glb' }, { strong: true })).toEqual(['/models/b.glb']);
+    // (and on Low a part's lightest cut first where it names one, `lo`)
+    expect(modelSources({ url: '/models/c.glb', lo: 'models/c.lo.glb', hq: 'models/c.hq.glb' }, { strong: false, low: true })).toEqual(['/models/c.lo.glb', '/models/c.glb']);
+    expect(modelSources({ url: '/models/c.glb', lo: 'models/c.lo.glb' }, { strong: false })).toEqual(['/models/c.glb']);
     // (a part's ultra cut, at the ultra level alone and before everything else; High never asks for it)
     const u = { url: '/models/c.glb', ultra: 'models/c.ultra.glb' };
     expect(modelSources(u, { strong: true, ultra: true })).toEqual(['/models/c.ultra.glb', '/models/c.glb']);
@@ -394,6 +399,16 @@ describe('the flight module', () => {
       expect(d).toBeLessThanOrEqual(0.7 * 260 + 1e-9);
     }
     expect(settle(poi, parts, seeded(4))).toEqual(a);
+  });
+
+  it('stands a part at each of its own spots, as written, and takes nothing from the seed for it', () => {
+    const poi = { at: [900, 600], r: 260 };
+    const seeded20 = { url: 'b', count: 20 };
+    const placed = { url: 'c', spots: [[10, -20, 1.5], [-40, 5]] };
+    const a = settle(poi, [placed, seeded20], seeded(4));
+    expect(a.slice(0, 2)).toEqual([{ part: placed, x: 910, z: 580, yaw: 1.5 }, { part: placed, x: 860, z: 605, yaw: 0 }]);
+    // (the seeded part's places are what they were with no placed part before it)
+    expect(a.slice(2)).toEqual(settle(poi, [seeded20], seeded(4)));
   });
 
   it('scales a landmark by its longest side, asked to', () => {
@@ -1026,5 +1041,30 @@ describe('a hosted planet', () => {
     expect(astraFake.made).toHaveLength(0);
     expect(world.hosted).toBeNull();
     world.dispose();
+  });
+});
+
+describe('an addition to a place that was already built', () => {
+  it('moves nothing that stood there: every authored part keeps its spot and its turn with the added parts in', () => {
+    // (the owner's towns are his: a part marked `added`, lib/land/flight/planetTables.js, goes in among what stood)
+    let checked = 0;
+    for (const id of ['tatooine']) {
+      const spec = planetSpecOf(id);
+      for (const l of spec.landmarks) {
+        const added = l.parts.filter((p) => p.added);
+        if (!added.length) continue;
+        const poi = spec.pois.find((p) => p.id === l.at);
+        const was = l.parts.filter((p) => !p.added);
+        const rng = () => seeded(spec.seed ^ (l.id.length * 7919));
+        const key = (s) => `${s.part.url}|${s.x.toFixed(2)}|${s.z.toFixed(2)}|${s.yaw.toFixed(4)}`;
+        const before = settle(poi, was, rng()).map(key);
+        const after = settle(poi, l.parts, rng());
+        expect(after.filter((s) => !s.part.added).map(key)).toEqual(before);
+        // (and every added copy found a place)
+        expect(after.filter((s) => s.part.added)).toHaveLength(added.reduce((n, p) => n + p.count, 0));
+        checked += before.length;
+      }
+    }
+    expect(checked).toBe(98);
   });
 });

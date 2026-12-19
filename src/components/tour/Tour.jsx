@@ -11,6 +11,8 @@ import { THINGS_TO_DO, isDone } from '../../data/todo';
 import { chapterReady, clearOf, litBox, placeCard, resolveChapter, resolveSteps, waitUntil } from '../../lib/tour';
 import { isPaletteKey, shortcutLabel } from '../../lib/palette';
 import { local, prefersReducedMotion } from '../../lib/hooks';
+import { wrapFocus } from '../../lib/focus';
+import { focusables } from '../../lib/useDialog';
 import { VISITED_KEY, storedKey } from '../../lib/visited';
 import { isMapPath } from '../../lib/view';
 import { WORLD_MB } from '../worlds/worlds';
@@ -305,11 +307,11 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
       if (act.current.asking) return; // (a world's gate has the keys while it asks)
       e.stopImmediatePropagation();
       if (e.key === 'Tab') {
-        const els = [...(card.current?.querySelectorAll('button:not(:disabled), a[href]') ?? [])];
-        const at = els.indexOf(document.activeElement);
-        const to = e.shiftKey ? (at <= 0 ? els.length - 1 : at - 1) : at === els.length - 1 ? 0 : at + 1;
-        e.preventDefault();
-        els[to]?.focus();
+        const to = wrapFocus(focusables(card.current), document.activeElement, e.shiftKey);
+        if (to) {
+          e.preventDefault();
+          to.focus();
+        }
       } else if (e.key === 'Escape') {
         e.preventDefault();
         act.current.skip();
@@ -331,10 +333,9 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  // The lit box and the card follow the target, a frame at a time (the nav
-  // slides back in, the page scrolls, the window changes size), setting
-  // state only when something's moved. A target out of view (the ships, low
-  // in the panel) is scrolled to first.
+  // The lit box and the card follow the target only while moving or resizing
+  // (resize, scroll, target/card ResizeObserver or DOM changes), resting at
+  // zero rAF calls once stationary. A target out of view is scrolled to first.
   useLayoutEffect(() => {
     const at = step?.at && !waiting ? step.at : null;
     let el = at ? targetOf(at) : null;
@@ -345,6 +346,8 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       });
     let frame = 0;
+    let retryTimer = 0;
+    let stillFrames = 0;
     let was = null;
     // (a stop with no side that fits scrolls its target to the far edge, so
     // the card, cut short, sits clear of it: lib/tour's placeCard; again, a
@@ -353,8 +356,22 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
     let tried = 0;
     let from = null; // (where the target was when it was last scrolled)
     let settled = false;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => schedule()) : null;
+    let observedTarget = null;
+    const observeTarget = (nextEl) => {
+      if (!ro || nextEl === observedTarget) return;
+      if (observedTarget) ro.unobserve(observedTarget);
+      observedTarget = nextEl;
+      if (nextEl) ro.observe(nextEl);
+    };
+    const schedule = () => {
+      stillFrames = 0;
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
     const measure = () => {
+      frame = 0;
       if (at && !el?.isConnected) el = targetOf(at);
+      observeTarget(el);
       const r = el?.getBoundingClientRect();
       const view = {
         w: document.documentElement.clientWidth,
@@ -362,6 +379,7 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
       };
       const lit = r && r.width >= 1 ? litBox(r, view, PAD) : null;
       const c = card.current;
+      let moved = false;
       if (c) {
         // (placed by its whole height, not the height a cap left it, so a
         // card once cut short isn't then found to fit and let out again)
@@ -380,13 +398,19 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
         );
         const atEdge = lit && (p.scroll === 'end' ? lit.top + lit.height >= view.h - PAD - 4 : lit.top <= PAD + 4);
         const since = performance.now() - tried;
-        if (p.scroll && el && lit && !atEdge && !settled && since > 500) {
-          if (tries >= 3 || (from != null && Math.abs(lit.top - from) < 2)) settled = true;
-          else {
-            tries += 1;
-            tried = performance.now();
-            from = lit.top;
-            el.scrollIntoView({ block: p.scroll, inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        if (p.scroll && el && lit && !atEdge && !settled) {
+          if (since > 500) {
+            if (tries >= 3 || (from != null && Math.abs(lit.top - from) < 2)) settled = true;
+            else {
+              tries += 1;
+              tried = performance.now();
+              from = lit.top;
+              el.scrollIntoView({ block: p.scroll, inline: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+              moved = true;
+            }
+          } else {
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(schedule, Math.max(16, 510 - since));
           }
         }
         const now = {
@@ -395,14 +419,38 @@ export default function Tour({ list, chapters, start, pathname, onEnd, onProgres
         };
         if (!same(now, was)) {
           was = now;
+          moved = true;
           setBox(now.lit);
           setPos(now.at);
         }
       }
-      frame = requestAnimationFrame(measure);
+      if (moved) {
+        stillFrames = 0;
+        frame = requestAnimationFrame(measure);
+      } else if (++stillFrames < 2) {
+        frame = requestAnimationFrame(measure);
+      }
     };
+    if (card.current) ro?.observe(card.current);
+    observeTarget(el);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, { passive: true, capture: true });
+    const nav = document.querySelector('.site-nav');
+    const navMo = nav && typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+    navMo?.observe(nav, { attributes: true, attributeFilter: ['data-hidden'] });
+    const main = document.getElementById('main');
+    const mainMo = main && typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+    mainMo?.observe(main, { childList: true, subtree: true });
     measure();
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(retryTimer);
+      ro?.disconnect();
+      navMo?.disconnect();
+      mainMo?.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, { capture: true });
+    };
   }, [step, waiting]);
 
   // A card in the middle, nothing lit: the 3D under it holds still (as under

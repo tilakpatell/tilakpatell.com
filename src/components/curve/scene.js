@@ -22,7 +22,7 @@
 // swinging round behind it, and the stick is handed back; the portal stays
 // open behind it, the way home (emergeOut.js’s homeFrom and keepHome).
 //
-// create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
+// create(canvas, ctx) → { render(ms, now, unseen), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
 // visitor's flight settings (universe/useControls.js's); ctx.tiers: the crew's
 // tiers for the ship, Mk I to V (ships/tiers.js's tiersOf), both kept up
@@ -450,7 +450,8 @@ export function create(canvas, ctx) {
     return r;
   };
   let lastFrame = 0;
-  const render = (ms, now = performance.now()) => {
+  // (`unseen`: a beat nobody sees under a whole cover (runtime.js): stepped, its picture left out)
+  const render = (ms, now = performance.now(), unseen = false) => {
     const dt = Math.max(ms, 0) / 1000;
     state.catchUp = catchUp(ms, lastFrame ? now - lastFrame : ms);
     lastFrame = now;
@@ -529,7 +530,8 @@ export function create(canvas, ctx) {
     else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
     untoned();
-    post.render(size.w, size.h);
+    // (not on a beat nobody sees, three in four under a crossing's whole cover; its first frame always)
+    if (!saidReady || !unseen) post.render(size.w, size.h);
     if (!saidReady) {
       saidReady = true;
       emit({ type: 'ready' });

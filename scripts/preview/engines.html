@@ -24,9 +24,9 @@
          its one exposure) draws the frame; the key is one sun at the map's full
          strength with a little even light standing in for the map's sky (a stage: the
          shade is not the map's).
-           ?mode=hero|fleet &kind=destroyer &quality=ultra|low &w=1280&h=720 &air=0
+           ?mode=hero|fleet &kind=destroyer &quality=ultra|low &w=1280&h=720 &air=0 &foils=0…1 (an X-wing's wings)
          window.__engines = { state: { ready, error }, kinds: { hero, fleet }, info(), shot(view, state), measure(state) }
-           view: close (dead astern, the nozzles filling the frame), chase (the chase seat), astern, quarter,
+           view: close (dead astern, the nozzles filling the frame), chase (the chase seat), astern, quarter, front,
              side, below, far
            state: idle, cruise or boost
            measure(state) → the numbers of docs/architecture/engines.md's table: each
@@ -49,6 +49,7 @@
       import { choose, createLightPool } from '/src/lib/three/light/lightPool.js';
       import { imperialEngines } from '/src/lib/three/imperial.js';
       import { bankOf } from '/src/lib/three/engineBank.js';
+      import { createScratchEngines } from '/scripts/preview/engineScratch.js';
       import { exposureOf } from '/src/lib/three/filmTone.js';
       import { exhaustOf } from '/src/lib/flight/exhaustSpec.js';
       import { hullOf } from '/src/data/hulls.js';
@@ -61,6 +62,12 @@
       const W = Number(q.get('w') ?? 1280);
       const H = Number(q.get('h') ?? 720);
       const air = Number(q.get('air') ?? 0);
+      // (foils=0…1: an X-wing's wings held that far open, lib/flight/foils.js; none: as the ship has them)
+      const foilsAt = q.has('foils') ? Number(q.get('foils')) : null;
+      // (renderer=scratch: the engines drawn from scratch, scripts/preview/engineScratch.js, in place of the bank's glow and light, to compare)
+      const scratch = q.get('renderer') === 'scratch';
+      // (renderer=hybrid: the bank's glow with its light on the hull `light` times as strong, default 6: the scratch light's reach)
+      const hybrid = q.get('renderer') === 'hybrid' ? Number(q.get('light') ?? 6) : 0;
       const state = { ready: false, error: null };
       const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
       renderer.setPixelRatio(1);
@@ -130,6 +137,7 @@
         if (mode === 'hero') {
           const model = buildShip(kind, {});
           map.add(model.group);
+          if (foilsAt !== null) model.foils?.hold(foilsAt);
           exhaust = createShipExhaust({ parent: map, engines, small: level === 'low' });
           exhaust.mount(kind, model);
           exhaust.paint(null, 1);
@@ -221,6 +229,8 @@
           astern: [aft.clone(), centre, fit(whole * 0.75)],
           quarter: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 0.8)],
           side: [right.clone().addScaledVector(aft, 0.12), centre, fit(whole * 0.8)],
+          // (the front quarter: ahead, to the side and a little above, where an X-wing's open wings read as an X)
+          front: [aft.clone().negate().addScaledVector(right, 0.85).addScaledVector(up, 0.35), centre, fit(whole * 0.8)],
           below: [aft.clone().multiplyScalar(0.55).addScaledVector(up, -1), centre, fit(whole * 0.8)],
           far: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 4.5)],
           // (the chase seat: behind and a little over the ship, as flightRig.js's chaseViewOf has it, the stern low in the frame)
@@ -443,8 +453,56 @@
       }
 
       window.__engines = { state, info, shot, moment, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
+      // From scratch: each bank on the ship is put out (its glow and its light) and the scratch engines drawn on its
+      // nozzles take its thrust, so both ways are measured on the same ship, from the same cameras.
+      function useScratch() {
+        const seen = new Set();
+        ship?.traverse((o) => {
+          if (o.userData.engineBank !== true) return;
+          const bank = bankOf(o.parent);
+          if (!bank || seen.has(bank)) return;
+          seen.add(bank);
+          let uniforms = null;
+          o.parent.traverse((m) => (uniforms ??= m.material?.userData?.engineBank?.uniforms ?? null));
+          const colour = uniforms?.uBankColour.value.toArray() ?? [0.6, 0.8, 1];
+          const drawn = createScratchEngines(o.parent, { kind: bank.kind, nozzles: bank.nozzles, colour });
+          const step = bank.step.bind(bank);
+          bank.step = (at) => {
+            step(at);
+            if (uniforms) {
+              uniforms.uBankGlow.value.set(0, 0, 0, 0);
+              uniforms.uBankLight.value.x = 0;
+            }
+            drawn.set(Math.sqrt(bank.state.glow));
+          };
+          state.scratch = (state.scratch ?? 0) + drawn.lights.length;
+        });
+      }
+      state.renderer = scratch ? 'scratch' : hybrid ? `hybrid ${hybrid}` : 'bank';
       build().then(
-        () => (state.ready = true),
+        () => {
+          if (scratch) useScratch();
+          if (hybrid) {
+            const seen = new Set();
+            ship?.traverse((o) => {
+              if (o.userData.engineBank !== true) return;
+              const bank = bankOf(o.parent);
+              if (!bank || seen.has(bank)) return;
+              seen.add(bank);
+              let uniforms = null;
+              o.parent.traverse((m) => (uniforms ??= m.material?.userData?.engineBank?.uniforms ?? null));
+              const step = bank.step.bind(bank);
+              let last = null;
+              bank.step = (at = bank.clock()) => {
+                step(at);
+                // (once a step: the bank writes its light afresh only when its clock moves)
+                if (uniforms && at !== last) uniforms.uBankLight.value.x *= hybrid;
+                last = at;
+              };
+            });
+          }
+          state.ready = true;
+        },
         (err) => {
           state.error = String(err?.stack ?? err);
           state.ready = true;

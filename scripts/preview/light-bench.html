@@ -20,7 +20,7 @@
          &light=deep|planet|sky&frame=edge&plate=1&shadow=hero&w=&h=
          The subject stands where src/lib/light/benchScene.js puts it, under its star, so the reference
          (scripts/light/trace.mjs) draws the same. Each path is built from the site's own code where the
-         code can be reached (joinPicture, houseOn, the livery, finishShip, tune, dressShip, lightImperial);
+         code can be reached (joinPicture, houseOn, the livery, finishShip, tune, settle, dressShip, lightImperial);
          where a path's numbers live inside a scene, they are copied here with the file and line, and
          scripts/light/paths.test.js holds them to the source. The page draws scene-linear light into a
          float target (three maps tone only on the way to the screen), and hands it back as
@@ -34,6 +34,7 @@
       import * as THREE from 'three';
       import { gltfLoader } from '/src/lib/three/gltf.js';
       import { SHIP_PROFILE, tune } from '/src/lib/three/gltf.js';
+      import { settle } from '/src/lib/three/shipClass.js';
       import { dressShip } from '/src/lib/three/shipLook.js';
       import { joinPicture } from '/src/lib/three/picture.js';
       import { houseOn } from '/src/lib/three/house.js';
@@ -41,12 +42,26 @@
       import { createLivery } from '/src/components/universe/livery.js';
       import { PAINTABLE } from '/src/components/universe/shipModelsCore.js';
       import { finishShip } from '/src/components/galaxy/models.js';
+      import { SUN_DISC, createHullShadow } from '/src/components/galaxy/hullShadow.js';
       import { createStageSky } from '/src/components/universe/shipyard/stageSky.js';
       import { DOCK, HULL_OFFSET, SPAN } from '/src/components/universe/shipyard/shipStage.js';
       import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
       import { SKY_REFLECT, createSkyReflect, reflectTier } from '/src/components/universe/skyReflect.js';
       import { createSpaceEnvironment } from '/src/components/universe/spaceEnvironment.js';
-      import { createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
+      import { SHADOW_TYPE, createHeroShadow, shadowRoles } from '/src/lib/three/light/heroShadow.js';
+      import { pcssKey, pcssPatch } from '/src/lib/three/light/starShadow.js';
+// (the bench's own hook for the star's edge: on the site it rides finish.js's compile hook, which the bench's
+// plain materials do not take; starShadow.js's pcssPatch is the same kernel)
+const pcssOn = (m, detail) => {
+  if (!m || m.userData.slPcss) return;
+  const before = m.onBeforeCompile;
+  const key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { before?.call(this, sh, r); pcssPatch(sh, detail); };
+  m.customProgramCacheKey = function () { return `${key ? key.call(this) : ''}${pcssKey(detail)}`; };
+  m.userData.slPcss = detail;
+  m.needsUpdate = true;
+};
+      import { SPACE } from '/src/lib/light/physics.js';
       import { keyOffsets } from '/src/lib/three/pictureRules.js';
 
       const q = new URLSearchParams(location.search);
@@ -180,13 +195,15 @@
         light.shadow.bias = off.bias;
         holder.traverse((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
       };
-      // The hero's own shadow as the universe map casts it (spaceLight.js:200–240 and 385–392): lib/three/light/
-      // heroShadow.js's box round what takes the shadow, its bias and its edge, three's PCF, each mesh casting
-      // and taking by its material
+      // The hero's own shadow as the universe map casts it (spaceLight.js's C): lib/three/light/heroShadow.js's
+      // box round what takes the shadow and its bias, its edge lib/three/light/starShadow.js's from the star's
+      // angular radius (the bench's star, physics.js's SPACE.sunRadius, as the reference traces it), three's basic
+      // map under it, each mesh casting and taking by its material
       const heroShadowOn = (light) => {
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFShadowMap;
+        renderer.shadowMap.type = SHADOW_TYPE;
         const shadow = createHeroShadow(light, { size: 2048 });
+        shadow.star(SPACE.sunRadius);
         const round = new THREE.Box3().setFromObject(holder, true).getBoundingSphere(new THREE.Sphere());
         shadow.fit(round.center, round.radius);
         holder.traverse((o) => {
@@ -194,6 +211,7 @@
           const { cast, receive } = shadowRoles(o.material);
           o.castShadow = cast;
           o.receiveShadow = receive;
+          if (receive) for (const m of [o.material].flat()) pcssOn(m, tier);
         });
       };
       // The sky a hull mirrors as the universe map makes it (scene.js:568 and 625–628): the sky drawn into a cube
@@ -236,12 +254,17 @@
             const paintable = PAINTABLE[kind];
             const asMade = kind === 'xwing' || kind === 'destroyer';
             for (const m of materials()) {
-              // (FINISH: the X-wing's paint loses its maps for a satin, the Falcon's takes the satin over its maps)
-              if (paintable?.test(m.name) && (kind === 'xwing' || kind === 'falcon')) {
-                Object.assign(m, kind === 'xwing' ? { metalnessMap: null, roughnessMap: null } : {}, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
+              // (FINISH: the Falcon's paint takes the satin over its maps; the X-wing's only where it carries no metal-rough map)
+              if (paintable?.test(m.name) && (kind === 'falcon' || (kind === 'xwing' && !m.roughnessMap && !m.metalnessMap))) {
+                Object.assign(m, { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1], needsUpdate: true });
                 m.userData.finished = true;
               }
-              if (!m.userData.finished && !asMade) tune(m, SHIP_PROFILE);
+              // (shipModelsCore.js: each read as what it is, lib/three/shipClass.js; not the Destroyer, its file's own.
+              // The TIE keeps the ship profile it was benched with, though the map's fleet draws it as its file is:
+              // docs/superpowers/left/universe/the-benchs-tie-is-not-the-maps.md)
+              if (kind === 'tie') tune(m, SHIP_PROFILE);
+              else if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: asMade ? undefined : SHIP_PROFILE.roughness });
+              else if ('envMapIntensity' in m) m.envMapIntensity = 1;
               // (glbFleet.js:198–207: a fleet TIE's roughness held at 0.7 at most)
               if (kind === 'tie') m.roughness = Math.min(m.roughness, 0.7);
             }
@@ -249,7 +272,7 @@
             if (kind !== 'tie' && kind !== 'destroyer') {
               const livery = createLivery();
               // (shipModelsCore.js's FIT, the paint's reading of each model's plates; no coat is set, so only the rim shows)
-              const FIT = { xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 }, falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 } };
+              const FIT = { xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 }, falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 } };
               livery.apply(root, FIT[kind], { only: paintable });
               livery.rim({ colour: new THREE.Color(0, 0, 0), dir: starDir.clone().negate(), key: new THREE.Color('#fff8f0'), back: { dir: starDir.clone(), strength: 2.35 } });
               info.notes.push('livery rim and starlight back-light on');
@@ -261,27 +284,31 @@
         async fleet() {
           return PATHS.universe();
         },
-        // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js:219–236, 322–339, 2774–2776):
-        // the key at 2.2, an ambient of 0.34 at full light, the house look, the system's environment (its sun a
-        // sphere eight times white, a blue fill sphere opposite), finishShip (models.js:422).
+        // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js):
+        // key at 2.2, vacuum floor with 0.006 * key starlight fill, directional planet-shine hemisphere,
+        // pitch-black orbital environment, houseOn physical look (mix: 0), finishShip (models.js:422).
         async galaxy() {
           const key = keyAt(new THREE.DirectionalLight('#ffffff', 2.2));
-          const ambient = new THREE.AmbientLight('#9fb0d8', 0.34);
-          scene.add(ambient);
+          const ambient = new THREE.AmbientLight('#c7dcff', 2.2 * 0.006);
+          const planetShine = new THREE.HemisphereLight('#f0c896', '#000000', 0);
+          scene.add(ambient, planetShine);
           const env = new THREE.Scene();
-          env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide })));
-          const sun = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(8) }));
+          env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide })));
+          const sun = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(6) }));
           sun.position.copy(starDir).multiplyScalar(7);
-          const fill = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }));
-          fill.position.set(starDir.x, -starDir.y * 0.5, starDir.z).multiplyScalar(-7);
-          env.add(sun, fill);
+          env.add(sun);
           scene.environment = pmrem.fromScene(env, 0.02).texture;
-          houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
-          shadowOn(key, 2048);
+          houseOn({ renderer, scene, sun: key, hemi: planetShine, ambient, toneMap: false, look: { fog: false, physical: true, mix: 0 } });
+          // (&shadow=hero: by the galaxy's own shadow code, galaxy/hullShadow.js, fitted round the subject as the
+          // flown ship, its edge the bench's star (physics.js's SPACE.sunRadius, as a system's sun size); without
+          // it, the stand-in the first cases were measured under)
+          const hero = q.get('shadow') === 'hero';
+          if (!hero) shadowOn(key, 2048);
           if (ship) {
             const galaxyKind = { xwing: 'xwing', tie: 'tie', destroyer: 'destroyer', falcon: 'falcon' }[kind];
             await finishShip(galaxyKind, root);
           }
+          if (hero) createHullShadow(renderer, key, tier).frame(camera, holder, [], Math.tan(SPACE.sunRadius) / SUN_DISC);
           return { tone: 'shoulder', exposure: 1 };
         },
         // The hangar and the shipyard (src/components/universe/shipyard/shipStage.js:68–96): joined to the one

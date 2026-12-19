@@ -20,15 +20,15 @@ describe('the schema', () => {
     }
   });
 
-  it('the presets draw what the code drew, but high takes TRAA', () => {
+  it('the presets draw what the code drew, with TRAA on high and SMAA plus 4× anisotropy on low', () => {
     expect(presetValues('high').aa).toBe('traa');
     expect(presetValues('mid').aa).toBe('smaa');
-    expect(presetValues('low').aa).toBe('off');
+    expect(presetValues('low').aa).toBe('smaa');
     expect(presetValues('ultra')).toMatchObject({ shadows: 'ultra', shadowDistance: 140, gi: 'high', volumetric: 'high', fogQuality: 'high', godRays: 'on', lensFlare: 'on' });
     expect(presetValues('high')).toMatchObject({ shadows: 'medium', shadowDistance: 30, gi: 'medium', volumetric: 'low', godRays: 'off' });
     expect(presetValues('mid')).toMatchObject({ gi: 'ssao', shadows: 'low', contactShadows: 'off', cloudShadows: 'on', anisotropy: '4' });
-    // (Low is the floor since 2026-10-13, the most compressed web settings: no bloom, as BUDGETS.low.bloom on the classic renderer)
-    expect(presetValues('low')).toMatchObject({ gi: 'off', shadows: 'off', bloom: 'off', filmGrain: 'off', aberration: 'off', anisotropy: '1' });
+    // (Low keeps bloom off for now; SMAA and 4× anisotropy stay on so weak laptops and MacBooks avoid jagged edges and oblique shimmer)
+    expect(presetValues('low')).toMatchObject({ gi: 'off', shadows: 'off', bloom: 'off', filmGrain: 'off', aberration: 'off', anisotropy: '4' });
     expect(presetValues('mid').bloom).toBe('on');
   });
 });

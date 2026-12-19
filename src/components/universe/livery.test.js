@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BIASED, biased, complement, createLivery } from './livery';
 import { SPATIAL, setSpatialScale } from '../../lib/three/mipBias';
-import { BACK } from './liveryCore';
+import { BACK, BACK_EDGE, EDGE_FROM } from './liveryCore';
 
 const FIT = { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 };
 // what three hands a MeshStandardMaterial's onBeforeCompile
@@ -99,7 +99,9 @@ describe('the hull’s light ratio', () => {
     const livery = createLivery();
     livery.apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
     const shader = compiled(m);
-    expect(shader.fragmentShader).toContain('uBackColour * edge * graze * saturate(-dot(backV, eyeV))');
+    // (a thin Fresnel edge in the hull's own colour: the last of grazing from EDGE_FROM, squared, times albedo and BACK_EDGE)
+    expect(shader.fragmentShader).toContain(`float thin = smoothstep(${EDGE_FROM.toFixed(3)}, 1.0, graze);`);
+    expect(shader.fragmentShader).toContain(`uBackColour * ${BACK_EDGE.toFixed(3)} * diffuseColor.rgb * thin * thin * saturate(-dot(backV, eyeV))`);
     // (bare metal takes it by 1 − metalness, its reflection already drawing that edge;
     // only a standard material has a metalness to read)
     expect(shader.fragmentShader).toMatch(/#ifdef STANDARD\s+backPaint = 1\.0 - metalnessFactor;\s+#endif/);
@@ -203,5 +205,37 @@ describe('the hull’s maps at the picture’s mip bias', () => {
     expect(shader.uniforms.uHullFill.value).toBeCloseTo(HULL_FILL / Math.PI, 12);
     livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0] });
     expect(shader.uniforms.uHullFill.value).toBe(0);
+  });
+  it('shares space shadow fill with shade-only hull parts while keeping custom paint off them', async () => {
+    const { HULL_FILL } = await import('./liveryCore');
+    const livery = createLivery();
+    const hull = new THREE.MeshStandardMaterial({ name: 'Painted alloy' });
+    const galleries = new THREE.MeshStandardMaterial({ name: 'Service galleries' });
+    const ports = new THREE.MeshStandardMaterial({ name: 'Warm lights' });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), hull), new THREE.Mesh(new THREE.BoxGeometry(), galleries), new THREE.Mesh(new THREE.BoxGeometry(), ports));
+    livery.apply(root, FIT, { only: /^Painted alloy$/, shade: /^(Service galleries|Drive casings)$/ });
+    livery.set({ hull: '#336699', trim: '#ffcc00' });
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0], shade: 1 });
+    const shHull = compiled(hull);
+    const shGal = compiled(galleries);
+    expect(shHull.uniforms.paintOn.value).toBe(1);
+    expect(shGal.uniforms.paintOn.value).toBe(0);
+    expect(shGal.uniforms.uHullFill.value).toBeCloseTo(HULL_FILL / Math.PI, 12);
+    expect(ports.userData.painted).toBeUndefined();
+  });
+});
+
+describe('a livery’s markings by red’s lead', () => {
+  it('a fit that names it sets the band; one that does not leaves it past any texel (no ship changes)', () => {
+    const red = new THREE.MeshStandardMaterial();
+    createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), red), { ...FIT, red: [0.18, 0.26] });
+    const shader = compiled(red);
+    expect(shader.uniforms.paintRed.value.toArray()).toEqual([0.18, 0.26]);
+    expect(shader.fragmentShader).toMatch(/redLead[\s\S]*smoothstep\(paintRed\.x, paintRed\.y, redLead\)/);
+    const plain = new THREE.MeshStandardMaterial();
+    createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), plain), FIT);
+    // (red's lead is at most 1)
+    expect(compiled(plain).uniforms.paintRed.value.x).toBeGreaterThan(1);
   });
 });

@@ -1,0 +1,6 @@
+{
+  "sting": {
+    "name": "Sting",
+    "description": "The sword from J. R. R. Tolkien's Middle-earth. The mesh and surface maps were made for this site in Blender with scripts/middleearth/build_sting_glb.py. The packer adds vertex colours to the silver fittings and leather grip."
+  }
+}

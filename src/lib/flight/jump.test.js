@@ -27,19 +27,24 @@ describe('the jump: how fast the ship is going into it', () => {
 
 describe('the jump: coming round onto it', () => {
   const base = { cruise: 3.3, boost: 12 };
-  it('eases a slow ship up a little, as it always did', () => {
-    expect(alignInput({ ...base, speed: 1, aligned: 0 })).toEqual({ throttle: 0.35, boost: false });
+  it('maintains smooth forward cruise momentum while turning onto the line', () => {
+    expect(alignInput({ ...base, speed: 1, aligned: 0 })).toEqual({ throttle: 0.5, boost: false });
+    expect(alignInput({ ...base, speed: 40, aligned: 0.2 })).toEqual({ throttle: 0.5, boost: false });
   });
   it('keeps a fast ship’s way once it’s near the line, boosting if it was', () => {
     expect(alignInput({ ...base, speed: 40, aligned: 0.97 })).toEqual({ throttle: 1, boost: true });
     expect(alignInput({ ...base, speed: 3.6, aligned: 0.97 })).toEqual({ throttle: 1, boost: false });
-  });
-  it('still eases off a fast ship pointing well away, so it can come round', () => {
-    expect(alignInput({ ...base, speed: 40, aligned: 0.2 })).toEqual({ throttle: 0, boost: false });
+    expect(alignInput({ ...base, speed: 1, aligned: 0.97 })).toEqual({ throttle: 1, boost: false });
   });
 });
 
 describe('the jump: its length', () => {
+  it('never holds a jump’s tunnel for a blink: even a hop has seconds of it (the owner saw one frame)', () => {
+    // (the tunnel's own 650 ms and this: 2 s at least, and the far side of the map over 4)
+    expect(lengthOf(10)).toBeGreaterThanOrEqual(1.4);
+    expect(lengthOf(LENGTH.far)).toBeGreaterThanOrEqual(3.4);
+  });
+
   it('is a breath for a hop and grows by the log of the distance to its most', () => {
     expect(lengthOf(10)).toBe(LENGTH.least);
     expect(lengthOf(LENGTH.near)).toBe(LENGTH.least);
@@ -114,17 +119,21 @@ describe('the jump: the launch, before the flash', () => {
 });
 
 describe('the jump: dropping out at the far end', () => {
-  it('comes in drawn long and snaps to its size, the lens closing back', () => {
+  it('comes in drawn long and snaps forward from back to park, the lens closing back', () => {
     const start = dropAt(0);
     const end = dropAt(DROP.time);
+    expect(DROP.time).toBeCloseTo(0.35, 6);
     expect(start.stretch).toBeCloseTo(DROP.stretch, 9);
+    expect(start.back).toBeCloseTo(DROP.back, 9);
     expect(start.thin).toBeLessThan(1);
     expect(end.stretch).toBe(1);
     expect(end.thin).toBe(1);
+    expect(end.back).toBe(0);
     expect(end.done).toBe(true);
     expect(start.done).toBe(false);
-    // most of the snap is early: halfway, most of the stretch has gone
+    // most of the snap is early: halfway, most of the stretch and back offset have gone
     expect(dropAt(DROP.time / 2).stretch - 1).toBeLessThan((DROP.stretch - 1) * 0.25);
+    expect(dropAt(DROP.time / 2).back).toBeLessThan(DROP.back * 0.25);
     expect(dropAt(DROP.time * 2).stretch).toBe(1);
   });
 });

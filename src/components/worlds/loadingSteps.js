@@ -45,7 +45,8 @@ export function stageFills(stages, value) {
 export function throttled(set) {
   let shown = { value: -1, step: '' };
   return (value, step) => {
-    if (step === shown.step && value - shown.value < 0.01 && value < 1) return;
+    const restarted = value === 0 && step === 'load' && shown.value > 0;
+    if (!restarted && step === shown.step && value - shown.value < 0.01 && value < 1) return;
     shown = { value, step };
     set(shown);
   };

@@ -1,7 +1,8 @@
 // The cover elevation: one rule table, compiled to GLSL and to JavaScript.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {COVER_LAYERS,COVER_BIOMES,COVER_RULES,COVER_SIZE,COVER_DEPTH,coverRule,coverBiome,coverWeights,coverGrowth,coverLevel,coverMemory,coverGLSL,coverCall} from '../cover.js'
+import {existsSync} from 'node:fs'
+import {COVER_LAYERS,COVER_BIOMES,COVER_RULES,COVER_SIZE,COVER_DEPTH,COVER_KINDS,coverRule,coverBiome,coverWeights,coverGrowth,coverLevel,coverMemory,coverGLSL,coverCall,coverMaterials,coverWorldRule,coverBareOf} from '../cover.js'
 
 const L=Object.fromEntries(COVER_LAYERS.map((n,i)=>[n,i]))
 const B=Object.fromEntries(COVER_BIOMES.map((n,i)=>[n,i]))
@@ -70,8 +71,9 @@ test('Plants stand on grass and soil, not on rock, snow or scree',()=>{
  assert.ok(g({})>.9);assert.ok(g({s:1.3})<.05);assert.ok(g({warmth:-.2})<.05);assert.ok(g({s:.7})<.2)
 })
 test('Levels change size, samples and steps only',()=>{
- assert.deepEqual(coverLevel(.22),{size:1024,taps:1,steps:0})
- assert.deepEqual(coverLevel(.6),{size:2048,taps:4,steps:0})
+ assert.deepEqual(coverLevel(.22),{size:1024,taps:1,steps:1})
+ assert.deepEqual(coverLevel(.6),{size:2048,taps:4,steps:1})
+ assert.deepEqual(coverLevel(.7),{size:2048,taps:9,steps:2})
  assert.deepEqual(coverLevel(1),{size:2048,taps:9,steps:3})
  assert.equal(coverMemory(1024),64);assert.equal(coverMemory(2048),256)
 })
@@ -79,7 +81,7 @@ test('The shader holds the same table as the JavaScript twin and uses one sample
  const body=coverRule.toString()
  for(const line of body.split('\n').filter(l=>/return \d;/.test(l)))assert.ok(coverGLSL.includes(line.trim()),line)
  assert.equal((coverGLSL.match(/uniform[^;]*sampler/g)||[]).length,1)
- assert.ok(/^coverShade\(.*\);$/.test(coverCall))
+ assert.ok(/^coverShade\(.*\);castLight\*=cvSun;$/.test(coverCall))
 })
 test('Snow lies only where the far ground has frost, whatever the height band says',()=>{
  // A high, cold-looking slope on a world whose regional ground shows no ice.
@@ -88,4 +90,64 @@ test('Snow lies only where the far ground has frost, whatever the height band sa
  const frozen=coverWeights(1,{...flat,warmth:-.1,ice:1},9,.4,-.2,.3)
  assert.ok(frozen[L.snow]>.9)
  assert.ok(coverGLSL.includes('ice+(8.*cold+.25*e2)*smoothstep(0.,.15,ice)>.5?4'))
+})
+test('A kind without water has a ground of its own: its scans shipped, its rules whole',()=>{
+ assert.deepEqual(Object.keys(COVER_KINDS).sort(),['0','2','6'])
+ for(const [kind,spec] of Object.entries(COVER_KINDS)){
+  const m=coverMaterials(spec)
+  assert.ok(m.rows.length>=3,kind)
+  for(const layer of spec.layers)for(const end of ['.webp','_n.webp'])assert.ok(existsSync(new URL('../../../public'+layer.maps+end,import.meta.url)),layer.maps+end)
+  // every sample gets a layer, steep ground is rock and the angle of repose scree or broken ice
+  const rule=coverWorldRule(m)
+  for(let i=0;i<2000;i++){
+   const r=rule(+kind===6?6:5,Math.random()*2,Math.random(),50,Math.random(),Math.random())
+   assert.ok(Number.isInteger(r)&&r>=0&&r<6)
+  }
+  assert.equal(rule(5,1.4,.1,50,0,0),L.rock,kind)
+  assert.equal(rule(5,.7,.1,50,0,0),L.scree,kind)
+ }
+})
+test('An ice world is bare ice where its far ground is blue or the wind scours it, firn round that, snow in the lee, broken ice at its cracks',()=>{
+ const rule=coverWorldRule(coverMaterials(COVER_KINDS[6]))
+ const at=f=>{const [wet,wood]=coverBareOf(6,f);return rule(6,f.s||.05,.1,50,wet,wood)}
+ // white frost, by the drift: deep snow, then firn, then scoured ice
+ assert.equal(at({blue:.08,ice:.97,drift:-.9}),L.snow)
+ assert.equal(at({blue:.08,ice:.97,drift:.1}),L.grass)
+ assert.equal(at({blue:.08,ice:.97,drift:1.1}),L.soil)
+ // a blue core of the far ground is bare ice whatever the drift, unless snow fills a hollow
+ assert.equal(at({blue:.6,ice:.97,drift:-.4}),L.soil)
+ assert.notEqual(at({blue:.6,ice:.97,drift:-.9,hollow:1}),L.soil)
+ // a crack of the far ground is broken ice
+ assert.equal(at({blue:.3,ice:.4,drift:0}),L.scree)
+ // the two fields stay in 0..1 for the rule's boxes
+ for(let i=0;i<2000;i++){
+  const f=coverBareOf(Math.random()<.5?6:2,{blue:Math.random()*2-.5,ice:Math.random(),drift:Math.random()*3-1.5,hollow:Math.random(),z:Math.random()})
+  assert.ok(f[0]>=0&&f[0]<=1&&f[1]>=0&&f[1]<=1)
+ }
+ // the shader reads the same body
+ assert.ok(coverGLSL.includes('bare=clamp(.34+.5*smoothstep(.12,.4,blue)+.36*drift-.5*hollow,0.,1.);'))
+ assert.ok(coverGLSL.includes('wet=bare.x;wood=bare.y;'))
+})
+test('A dry world is cracked mud on its basin floors, pavement on open ground and sand between',()=>{
+ const rule=coverWorldRule(coverMaterials(COVER_KINDS[2]))
+ const at=f=>{const [wet,wood]=coverBareOf(2,f);return rule(5,f.s||.05,f.z??.3,50,wet,wood)}
+ assert.equal(at({z:0,drift:-1,hollow:.6}),L.soil)
+ assert.equal(at({z:.5,drift:1}),L.grass)
+ assert.equal(at({z:.1,drift:-.5}),L.sand)
+ // mud does not lie on a slope
+ assert.notEqual(at({z:0,drift:-1,hollow:.6,s:.3}),L.soil)
+})
+test('Every level finds the displaced surface: fewer steps on a lower level, never none',()=>{
+ for(const q of [.4,.5,.7,1])assert.ok(coverLevel(q).steps>=1,String(q))
+ assert.ok(coverLevel(1).steps>coverLevel(.5).steps)
+})
+test('The displaced surface shades itself at every level, by the sun handed to the cover',()=>{
+ assert.ok(coverGLSL.includes('vec3 rd,vec3 sunDir,float z'))
+ assert.ok(coverCall.includes(',rd,sunDir,h/H,'))
+ // reach is the level's steps and one more: four, three and two taps toward the sun
+ assert.ok(coverGLSL.includes('int reach=int(uCoverInfo.y)+1;'))
+ assert.deepEqual([1,.7,.5].map(q=>coverLevel(q).steps+1),[4,3,2])
+ // the shade is a share of the sun in 0..1, whole where nothing is displaced
+ assert.ok(coverGLSL.includes('cvSun=1.-near*clamp(shade,0.,1.);'))
+ assert.ok(/float px=pixel\*uRadius\*1000\.;\n  cvSun=1\.;/.test(coverGLSL))
 })

@@ -82,3 +82,30 @@ test('water and high flight skip land contact, and disabled weather skips render
   assert.equal(capture(weather,{...v,clouds:false}),undefined)
   assert.equal(capture(weather,{...v,climate:{...v.climate,precipitation:0}}),undefined)
 })
+
+test('snow lying on the ground drifts in the wind though none falls, white and without dust devils',async()=>{
+  // (behind the 'weather' elevation: its module read again with the switch on)
+  globalThis.__ASTRA_ELEVATE__='weather'
+  const {setElevations}=await import('../elevate.js')
+  setElevations('weather')
+  const lifted=await import('../weather.js?weather')
+  setElevations([])
+  delete globalThis.__ASTRA_ELEVATE__
+  const weather=lifted.createWeather(T)
+  const dry=(snow,wind,alt=1)=>{const v=frame(-12,alt);v.climate={temp:-12,precipitation:0,wind,snow};return v}
+  // (a calm cold day: nothing in the air)
+  let drawn=false
+  weather.draw({domElement:{height:2160},render(){drawn=true}},dry(.9,2))
+  assert.equal(drawn,false)
+  // (a wind over snow: the saltation population, as snow)
+  const u=capture(weather,dry(.9,14))
+  assert.ok(u.sand.value>.9)
+  assert.equal(u.frost.value,1)
+  // (bare rock in the same wind lifts nothing; high over the snow, nothing either)
+  drawn=false
+  weather.draw({domElement:{height:2160},render(){drawn=true}},dry(0,14))
+  assert.equal(drawn,false)
+  drawn=false
+  weather.draw({domElement:{height:2160},render(){drawn=true}},dry(.9,14,60))
+  assert.equal(drawn,false)
+})

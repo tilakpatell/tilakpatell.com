@@ -1,0 +1,67 @@
+{
+  "kelvane-station": {
+    "task": "01a27d72-2e52-7626-b733-a2a9ddd16995",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-icecut": {
+    "task": "01a27d76-f10c-77c5-8032-559163f8414f",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-cabins": {
+    "task": "01a27da8-ca6e-74db-be0a-61c764f4062b",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-blockyard": {
+    "task": "01a27da8-dcb5-76d5-b766-95742a7daf16",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-haul": {
+    "task": "01a27da8-eef4-751a-9c3f-4114bfbb4f3c",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-stores": {
+    "task": "01a27da8-ff9c-77a9-a20c-c7f5d33e02c7",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-windwall": {
+    "task": "01a27da9-1119-72d6-aadc-90a2e019fc15",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-lampmast": {
+    "task": "01a27da9-2458-729f-943f-a80920fca80a",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "kelvane-watertower": {
+    "task": "01a27da9-394d-7469-8e20-1fd4ba7b6e0c",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "tessarim-gnomon": {
+    "task": "01a27d92-113a-7134-956a-602dc7ae8fe8",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "tessarim-ring": {
+    "task": "01a27d92-2685-70a1-842e-a79320231563",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "thalmere-sailhall": {
+    "task": "01a27d79-6de3-728c-9f64-8f86c6008d74",
+    "asked": "2026-12-16",
+    "credits": 35
+  },
+  "thalmere-beacon": {
+    "task": "01a27d79-8251-7263-9dfe-cc84965e78d2",
+    "asked": "2026-12-16",
+    "credits": 35
+  }
+}

@@ -1,0 +1,120 @@
+// Where the site's gun kit stands on each capital ship whose own model names no gun, in the fight's frame
+// (bow −z, one long, the box's middle at the origin): written by scripts/capital-kit-mounts.mjs from the
+// models' own files. Do not edit by hand.
+//
+//   KIT_MOUNTS: { [kind]: [{ at: [x, y, z], gun: 'heavy-twin' | 'heavy-twin-sep' | 'point-defence' | 'ion-cannon', size }] }
+//     size: the gun's width as a share of the ship's length
+//   UNPLACED: { [kind]: [index] } the places no level, clear place was found for within reach: left where the plan
+//     put them
+
+export const KIT_MOUNTS = Object.freeze({
+  moncal: [
+    { at: [-0.0137, 0.0433, -0.1705], gun: 'heavy-twin', size: 0.0167 },
+    { at: [0.012, 0.0445, -0.2118], gun: 'heavy-twin', size: 0.0167 },
+    { at: [-0.092023, 0.008231, 0.017477], gun: 'heavy-twin', size: 0.0167 },
+    { at: [0.094928, 0.008327, 0.030206], gun: 'heavy-twin', size: 0.0167 },
+    { at: [-0.0959, 0.0064, 0.2083], gun: 'heavy-twin', size: 0.0167 },
+    { at: [0.0999, 0.0031, 0.2338], gun: 'heavy-twin', size: 0.0167 },
+    { at: [-0.0207, 0.0125, -0.396], gun: 'point-defence', size: 0.0042 },
+    { at: [0.0115, 0.0392, -0.2735], gun: 'point-defence', size: 0.0042 },
+    { at: [-0.0465, 0.0319, -0.144], gun: 'point-defence', size: 0.0042 },
+    { at: [0.1016, 0.0079, -0.0558], gun: 'point-defence', size: 0.0042 },
+    { at: [-0.1371, 0.0026, 0.0543], gun: 'point-defence', size: 0.0042 },
+    { at: [0.1443, 0.0029, 0.1629], gun: 'point-defence', size: 0.0042 },
+    { at: [-0.0035, 0.0599, 0.2704], gun: 'point-defence', size: 0.0042 },
+    { at: [0.0098, 0.056, 0.3677], gun: 'point-defence', size: 0.0042 },
+    { at: [0.007759, 0.048805, 0.141242], gun: 'ion-cannon', size: 0.0117 },
+    { at: [0, 0.0593, 0.3], gun: 'ion-cannon', size: 0.0117 },
+  ],
+  providence: [
+    { at: [-0.0269, -0.019, -0.2018], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [0.0269, -0.019, -0.2018], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [-0.0024, -0.0182, 0.021], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [0.008, -0.0196, 0.0063], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [-0.0369, 0.0014, 0.2482], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [0.0369, 0.0014, 0.2482], gun: 'heavy-twin-sep', size: 0.0165 },
+    { at: [-0.025, -0.0273, -0.3569], gun: 'point-defence', size: 0.0046 },
+    { at: [0.0578, -0.043, -0.2783], gun: 'point-defence', size: 0.0046 },
+    { at: [-0.0322, -0.0216, -0.155], gun: 'point-defence', size: 0.0046 },
+    { at: [0.0294, -0.0243, -0.0634], gun: 'point-defence', size: 0.0046 },
+    { at: [-0.0238, 0.0077, 0.0594], gun: 'point-defence', size: 0.0046 },
+    { at: [0.0341, -0.001, 0.1533], gun: 'point-defence', size: 0.0046 },
+    { at: [-0.0353, 0.0001, 0.2793], gun: 'point-defence', size: 0.0046 },
+    { at: [0.0329, -0.0074, 0.3569], gun: 'point-defence', size: 0.0046 },
+    { at: [0, 0.0076, 0.15], gun: 'ion-cannon', size: 0.0119 },
+    { at: [0.0118, 0.0077, 0.3014], gun: 'ion-cannon', size: 0.0119 },
+  ],
+  munificent: [
+    { at: [-0.0127, 0.0234, -0.1955], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [0.0127, 0.0234, -0.1955], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [-0.0518, -0.0254, 0.1477], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [0.0273, 0.0096, 0.2023], gun: 'heavy-twin-sep', size: 0.0182 },
+    { at: [-0.0268, -0.0646, -0.3836], gun: 'point-defence', size: 0.0048 },
+    { at: [0.0632, 0.0207, -0.2345], gun: 'point-defence', size: 0.0048 },
+    { at: [-0.058, -0.05, -0.0981], gun: 'point-defence', size: 0.0048 },
+    { at: [0.2246, -0.0256, 0.076], gun: 'point-defence', size: 0.0048 },
+    { at: [-0.0602, -0.0687, 0.1782], gun: 'point-defence', size: 0.0048 },
+    { at: [0.0084, -0.0301, 0.3776], gun: 'point-defence', size: 0.0048 },
+    { at: [0, -0.0208, 0.15], gun: 'ion-cannon', size: 0.0133 },
+    { at: [0.0121, -0.0195, 0.1432], gun: 'ion-cannon', size: 0.0133 },
+  ],
+  acclamator: [
+    { at: [-0.0793, -0.0118, -0.2139], gun: 'heavy-twin', size: 0.0186 },
+    { at: [0.0761, -0.0121, -0.2021], gun: 'heavy-twin', size: 0.0186 },
+    { at: [-0.148, -0.0116, 0.2558], gun: 'heavy-twin', size: 0.0186 },
+    { at: [0.148, -0.0116, 0.2558], gun: 'heavy-twin', size: 0.0186 },
+    { at: [-0.0512, -0.0122, -0.38], gun: 'point-defence', size: 0.0053 },
+    { at: [0.1004, -0.0121, -0.228], gun: 'point-defence', size: 0.0053 },
+    { at: [-0.1372, -0.0112, -0.076], gun: 'point-defence', size: 0.0053 },
+    { at: [0.1858, -0.0118, 0.076], gun: 'point-defence', size: 0.0053 },
+    { at: [-0.211, -0.0113, 0.228], gun: 'point-defence', size: 0.0053 },
+    { at: [0.0485, -0.0414, 0.3722], gun: 'point-defence', size: 0.0053 },
+  ],
+  interdictor: [
+    { at: [-0.02, -0.0114, -0.2274], gun: 'heavy-twin', size: 0.0183 },
+    { at: [0.0717, -0.0227, -0.2023], gun: 'heavy-twin', size: 0.0183 },
+    { at: [-0.1076, 0.0431, 0.3141], gun: 'heavy-twin', size: 0.0183 },
+    { at: [0.1076, 0.0432, 0.3141], gun: 'heavy-twin', size: 0.0183 },
+    { at: [-0.0286, -0.0225, -0.3782], gun: 'point-defence', size: 0.0058 },
+    { at: [0.0679, -0.0231, -0.2247], gun: 'point-defence', size: 0.0058 },
+    { at: [-0.0994, -0.0203, -0.0766], gun: 'point-defence', size: 0.0058 },
+    { at: [0.1449, -0.0229, 0.0746], gun: 'point-defence', size: 0.0058 },
+    { at: [-0.1701, -0.019, 0.2127], gun: 'point-defence', size: 0.0058 },
+    { at: [0.1874, -0.0134, 0.3794], gun: 'point-defence', size: 0.0058 },
+  ],
+  lightcruiser: [
+    { at: [-0.1019, -0.0091, 0.0465], gun: 'heavy-twin', size: 0.0215 },
+    { at: [0.1019, -0.0091, 0.0465], gun: 'heavy-twin', size: 0.0215 },
+    { at: [-0.0543, -0.023, -0.38], gun: 'point-defence', size: 0.0092 },
+    { at: [0.1149, -0.0181, -0.1446], gun: 'point-defence', size: 0.0092 },
+    { at: [-0.1253, -0.0073, 0.1174], gun: 'point-defence', size: 0.0092 },
+    { at: [0.1468, 0.0022, 0.3881], gun: 'point-defence', size: 0.0092 },
+  ],
+  hammerhead: [
+    { at: [-0.013557, 0.112247, 0.058234], gun: 'heavy-twin', size: 0.0222 },
+    { at: [0.0015, 0.0971, 0.0093], gun: 'heavy-twin', size: 0.0222 },
+    { at: [-0.066, 0.044, -0.38], gun: 'point-defence', size: 0.0095 },
+    { at: [0.0844, -0.0048, -0.1781], gun: 'point-defence', size: 0.0095 },
+    { at: [-0.0213, 0.1122, 0.0725], gun: 'point-defence', size: 0.0095 },
+    { at: [0.1174, 0.0659, 0.38], gun: 'point-defence', size: 0.0095 },
+  ],
+  nebulon: [
+    { at: [-0.0313, 0.0817, 0.12], gun: 'heavy-twin', size: 0.02 },
+    { at: [0.0003, 0.1007, 0.074], gun: 'heavy-twin', size: 0.02 },
+    { at: [-0.0707, 0.0978, -0.3932], gun: 'point-defence', size: 0.01 },
+    { at: [0.0026, 0.0777, -0.1278], gun: 'point-defence', size: 0.01 },
+    { at: [-0.0061, 0.111, 0.375], gun: 'point-defence', size: 0.01 },
+    { at: [0.0084, 0.111, 0.3775], gun: 'point-defence', size: 0.01 },
+  ],
+  corvette: [
+    { at: [0, 0.0259, -0.0284], gun: 'heavy-twin', size: 0.0267 },
+    { at: [-0.0025, 0.031, -0.3819], gun: 'point-defence', size: 0.0167 },
+    { at: [0.1183, 0.0737, 0.38], gun: 'point-defence', size: 0.0167 },
+  ],
+  gozanti: [
+    { at: [-0.0113, 0.0597, -0.3835], gun: 'point-defence', size: 0.0313 },
+    { at: [0.001, 0.0632, 0.3765], gun: 'point-defence', size: 0.0313 },
+  ],
+});
+
+export const UNPLACED = Object.freeze({});

@@ -263,7 +263,7 @@ const ENGINE = { falcon: 'falcon', xwing: 'xwing', cruiser: 'cruiser' };
 // the clips each launch plays, fetched and decoded as you sit down: a clip's
 // start is worked out before it's loaded, so a first launch's boom came late
 // by the time its file took to come
-const LAUNCH_CLIPS = { falcon: ['hyperspaceEnter'], xwing: ['hyperspaceEnter'], cruiser: ['portalGun', 'portalOpen'], rv: ['bbIntro'] };
+const LAUNCH_CLIPS = { falcon: ['hyperspaceEnter'], xwing: ['hyperspaceEnter'], cruiser: ['portalGun', 'portalOpen'], rv: ['bbIntro'], destroyer: ['hyperspaceEnter'] };
 
 // The sound of one cockpit. set() every frame; launch(plan, t) when you go
 // (t: ms already into the launch); skip(plan, to) when the launch is skipped
@@ -311,6 +311,8 @@ export function cockpitSound(id) {
       jump(plan, t);
     } else if (id === 'xwing') {
       if (t < 100) chirps(0, 7);
+      jump(plan, t);
+    } else if (id === 'destroyer') {
       jump(plan, t);
     } else if (id === 'cruiser') {
       // Rick fires, the portal opens, and you're through
@@ -362,7 +364,7 @@ export function cockpitSound(id) {
       timers.forEach(clearTimeout);
       timers.length = 0;
       clips.splice(0).forEach((h) => h.stop());
-      if (id === 'falcon' || id === 'xwing') jump(plan, to);
+      if (id === 'falcon' || id === 'xwing' || id === 'destroyer') jump(plan, to);
       else if (id === 'rv') clip('bbIntro', { offset: to / 1000, duration: 6, keep: true, gain: 0.85 });
       else if (id === 'cruiser') portalSound();
     },

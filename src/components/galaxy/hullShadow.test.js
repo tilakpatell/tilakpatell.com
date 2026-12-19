@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { OPEN, SHEET_DEPTH, openShare, sheetDepthMaterial } from '../../lib/three/light/sheetShadow';
-import { createHullShadow } from './hullShadow';
+import { PCSS_UNIFORMS } from '../../lib/three/light/starShadow';
+import { SUN_DISC, createHullShadow, sunAngle } from './hullShadow';
 
 function rig(detail = 'high') {
   const scene = new THREE.Scene();
@@ -30,11 +31,30 @@ function rig(detail = 'high') {
   return { renderer, key, shadows, camera, hero, ship, pane, flare, capital };
 }
 
+describe('the sun’s size', () => {
+  it('is the disc the sky draws: about 0.43° a unit of a system’s size, so the edge widens with it', () => {
+    expect((sunAngle(1) * 180) / Math.PI).toBeCloseTo(0.4255, 3);
+    expect(sunAngle(2)).toBeGreaterThan(sunAngle(1));
+    expect(sunAngle(1)).toBeCloseTo(Math.atan(SUN_DISC), 12);
+  });
+  it('sets the edge’s scale as the box is fitted: tan θ in the cube', () => {
+    const { shadows, hero, camera } = rig();
+    shadows.frame(camera, hero, [], 1.5);
+    expect(PCSS_UNIFORMS.uSlPenumbra.value).toBeCloseTo(Math.tan(sunAngle(1.5)), 9);
+  });
+});
+
 describe('the first sun over the galaxy', () => {
   it('frames the flown hull as it moves and refits on a model swap', () => {
     const { renderer, key, shadows, hero, ship, pane, flare, camera } = rig();
     shadows.frame(camera, hero, []);
-    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: THREE.PCFShadowMap, needsUpdate: true });
+    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: THREE.BasicShadowMap, needsUpdate: true }); // (raw depth: the star's edge)
+    // (what takes the shadow takes the traced part of the finish and the star's edge; nothing of the map's look)
+    for (const m of [ship.material, pane.material]) {
+      expect(m.userData.slPcss).toBe('high');
+      expect(m.customProgramCacheKey()).toContain('|parts:traced,aa|pcss12.20');
+    }
+    expect(flare.material.userData.slPcss).toBeUndefined();
     expect(key.castShadow && ship.castShadow && ship.receiveShadow).toBe(true);
     expect(pane.receiveShadow && !pane.castShadow).toBe(true);
     expect(flare.castShadow || flare.receiveShadow).toBe(false);

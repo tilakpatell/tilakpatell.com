@@ -34,6 +34,8 @@
 export const GRADE = {
   falcon: { tone: 'neutral', exposure: 1.25, bloom: { threshold: 1.8, knee: 0.7, strength: 0.55, veil: 0.025, sharpness: 0.55 } },
   xwing: { tone: 'neutral', exposure: 1.2, bloom: { threshold: 1.8, knee: 0.7, strength: 0.55, veil: 0.025, sharpness: 0.55 } },
+  // (the bridge's cold lamps and the bow lit by the sun beyond the glass)
+  destroyer: { tone: 'neutral', exposure: 1.1, bloom: { threshold: 1.7, knee: 0.7, strength: 0.5, veil: 0.02, sharpness: 0.55 } },
   // (the portal's green and the street's lamps, over flat paint that clips)
   cruiser: { tone: 'none', exposure: 1, bloom: { threshold: 1.0, knee: 0.3, strength: 0.45, veil: 0.015, sharpness: 0.6 } },
   // (the desert at dusk and the drive into the night: its own sky lights it)
@@ -44,7 +46,7 @@ export const gradeOf = (id) => GRADE[id] ?? GRADE.falcon;
 
 export function whiteOutAt(flash = 0) {
   const f = Math.min(1, Math.max(0, flash));
-  return { lift: 1 + 2.5 * f * f, glow: 1 + 2.5 * f };
+  return { lift: 1 + 4.5 * f * f, glow: 1 + 3.5 * f };
 }
 
 export function bloomSize(w, h, cap = 640) {

@@ -16,6 +16,10 @@ import * as THREE from 'three';
 //   readAnim(buffer) → { fps, bones, clips: { name → { name, dur, n, end, hp, root, q } } }
 //   sampleAnim(anim, clip, t, out?) → { q: Float32Array(bones×4), hip: [x, y, z] }   the game's sample
 //   rootAt(anim, clip, t) → [x, z]   the clip's ground travel at t (the game's root)
+//   STAND: { from, spans }   where a figure's own file holds a stand at ease: the victory clip starts and ends
+//     settled on its feet, hands at its sides (frames 218 … 256, then 0 … 17: the clip's end runs into its start)
+//   standClip(anim, { name = 'stand', from, spans, prefix, hips }) → THREE.AnimationClip   those keys, forth
+//     and back, closed on its first key: a loop of the game's own recorded stand, nothing posed here
 //   toClip(anim, name, { prefix = 'mixamorig', hips = true }) → THREE.AnimationClip
 //     (the prefix as GLTFLoader names the bones: three drops the ':' a track path can't hold)
 //     a quaternion track a bone and, with `hips`, the hips' height (in place: x and z held at 0,
@@ -89,4 +93,40 @@ export function toClip(anim, name, { prefix = 'mixamorig', hips = true } = {}) {
     tracks.push(new THREE.VectorKeyframeTrack(`${prefix}Hips.position`, times, values));
   }
   return new THREE.AnimationClip(name, clip.dur, tracks);
+}
+
+// The files hold fight clips and no idle. The victory clip begins and ends on
+// the same settled stand, 1.3 s of it at the end and 0.6 s at the start, the
+// end running into the start (no bone turns a degree between two of those
+// keys): played forth and then back they are a stand that loops with no seam.
+export const STAND = Object.freeze({ from: 'victory', spans: Object.freeze([Object.freeze([218, 256]), Object.freeze([0, 17])]) });
+
+export function standFrames({ spans = STAND.spans } = {}) {
+  const forth = spans.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i));
+  return [...forth, ...forth.slice(1, -1).reverse(), forth[0]];
+}
+
+export function standClip(anim, { name = 'stand', from = STAND.from, spans = STAND.spans, prefix = 'mixamorig', hips = true } = {}) {
+  const clip = anim.clips[from];
+  if (!clip) throw new Error('no clip ' + from);
+  const frames = standFrames({ spans });
+  if (frames.some((f) => f < 0 || f >= clip.n)) throw new Error('a stand frame outside ' + from);
+  const nb = anim.bones.length;
+  const times = Float32Array.from(frames, (_, i) => i / anim.fps);
+  const tracks = anim.bones.map((bone, b) => {
+    const values = new Float32Array(frames.length * 4);
+    frames.forEach((f, i) => {
+      const at = (f * nb + b) * 4;
+      const x = clip.q[at], y = clip.q[at + 1], z = clip.q[at + 2], w = clip.q[at + 3];
+      const s = 1 / (Math.hypot(x, y, z, w) || 1);
+      values.set([x * s, y * s, z * s, w * s], i * 4);
+    });
+    return new THREE.QuaternionKeyframeTrack(`${prefix}${bone}.quaternion`, times, values);
+  });
+  if (hips) {
+    const values = new Float32Array(frames.length * 3);
+    frames.forEach((f, i) => { values[i * 3 + 1] = clip.hp[f * 3 + 1]; });
+    tracks.push(new THREE.VectorKeyframeTrack(`${prefix}Hips.position`, times, values));
+  }
+  return new THREE.AnimationClip(name, (frames.length - 1) / anim.fps, tracks);
 }

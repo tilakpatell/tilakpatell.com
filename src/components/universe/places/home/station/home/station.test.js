@@ -50,4 +50,21 @@ it('builds every room, its things to use and what blocks the walker, each in the
   expect(hots.filter((h) => !h.slot && !h.use).map((h) => h.label).sort()).toEqual(['Go outside', 'Turn the orrery']);
   for (const h of hots) expect(Object.keys(mod.zones(createZone)), h.label).toContain(h.zone);
 });
+it('throws the sun’s shadow over every room it reaches inside, and over the hull only from outside', async () => {
+  const mod = (await import('./station')).default;
+  const { AB, CB, GB, HB, LB, OB, SB } = await import('./plan');
+  const [[x0, x1], [y0, y1], [z0, z1]] = mod.sun.bounds;
+  for (const B of [HB, LB, AB, CB, GB, SB, OB]) {
+    expect(B.x0).toBeGreaterThanOrEqual(x0);
+    expect(B.x1).toBeLessThanOrEqual(x1);
+    expect(B.z0).toBeGreaterThanOrEqual(z0);
+    expect(B.z1).toBeLessThanOrEqual(z1);
+    expect(B.h).toBeLessThan(y1);
+    expect(y0).toBeLessThan(0);
+  }
+  // (no wider than the rooms and their walls: the hull’s box is the one out in space)
+  expect(x1 - x0).toBeLessThanOrEqual(GB.x1 - CB.x0 + 2);
+  const [[ox0, ox1], [oy0, oy1]] = mod.sun.outside;
+  expect((x1 - x0) * (y1 - y0)).toBeLessThan((ox1 - ox0) * (oy1 - oy0) * 0.5);
+});
 });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { guard, heldBack, holdNone } from './frameGuard';
-import { markLinked, warmDraw } from './gpuWork';
+import { markLinked, passes, things, warmDraw } from './gpuWork';
 import { fakeGl, fakeRenderer, now } from './gpuFake.fixture';
 import { wear } from './core';
 
@@ -128,6 +128,36 @@ describe('frameGuard', () => {
     expect(g.pending()).toBe(1);
     await frames(r, scene, 8);
     expect(r.draws).toEqual([m, late]);
+  });
+
+  it("leaves another renderer's passes alone (gpuWork's passes), and still readies the world's things drawn into them", async () => {
+    const { r, g, scene } = setup({ linkAfter: 1 });
+    // (a planet's ground pass: a Scene of its own, never compiled, reading a table never sent)
+    const ground = new THREE.Scene(), resolve = new THREE.Scene();
+    const table = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+    table.needsUpdate = true;
+    ground.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial({ uniforms: { table: { value: table } } })));
+    resolve.add(new THREE.Mesh(new THREE.PlaneGeometry(), new THREE.ShaderMaterial()));
+    const thing = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ color: 3 }));
+    scene.add(thing);
+    const frame = async () => {
+      r.draws.length = 0;
+      passes(() => {
+        r.render(ground, camera);
+        things(() => r.render(scene, camera));
+        r.render(resolve, camera);
+      });
+      await new Promise((done) => setTimeout(done, 0));
+    };
+    await frame();
+    // the two passes drawn at once, the world's thing held back
+    expect(r.draws.length).toBe(2);
+    expect(g.pending()).toBe(1);
+    // (readied in the world's scene, though a pass was the last drawn; then drawn with the passes)
+    for (let i = 0; i < 4; i++) await frame();
+    expect(r.draws.length).toBe(3);
+    expect(g.pending()).toBe(0);
+    g.dispose();
   });
 
   it("draws a warm draw whole (gpuWork's warmDraw: there to send everything before it's seen), and what it drew at once after", async () => {
@@ -414,5 +444,22 @@ describe('frameGuard', () => {
   it('is installed once per renderer', () => {
     const { r, g } = setup();
     expect(guard(r)).toBe(g);
+  });
+
+  it('does not treat a stale-version material as already linked/ready', async () => {
+    const { r, g, scene } = setup({ linkAfter: 1 });
+    const m = new THREE.MeshStandardMaterial();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    scene.add(mesh);
+    r.compile(mesh);
+    markLinked(r.properties.get(m).currentProgram);
+    // Simulate a material patch/needsUpdate after precompile (bumping m.version)
+    m.needsUpdate = true;
+    await frames(r, scene);
+    expect(r.draws).toEqual([]);
+    expect(g.pending()).toBe(1);
+    await frames(r, scene, 3);
+    expect(r.draws).toEqual([m]);
+    expect(g.pending()).toBe(0);
   });
 });

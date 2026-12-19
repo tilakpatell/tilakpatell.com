@@ -40,12 +40,13 @@
 import * as THREE from 'three';
 import { createCloth, normalsOf, topology, weld } from './cloth.js';
 import { CAPE_BONES, LIMB_MOST, capeColliders, pinShares, pinWeights } from './capeRig.js';
+import { loadNedoWeights } from './nedoCloth.js';
 
 export const CAPE_LEVELS = {
-  low: { step: 1 / 60, iterations: 3, most: 4, settle: 24 },
-  mid: { step: 1 / 90, iterations: 4, most: 5, settle: 36 },
-  high: { step: 1 / 120, iterations: 5, most: 8, settle: 40 },
-  ultra: { step: 1 / 120, iterations: 8, most: 8, settle: 40 },
+  low: { step: 1 / 60, iterations: 3, nedoIterations: 1, most: 4, settle: 24, selfCollision: true },
+  mid: { step: 1 / 90, iterations: 4, nedoIterations: 2, most: 5, settle: 36, selfCollision: true },
+  high: { step: 1 / 120, iterations: 5, nedoIterations: 3, most: 8, settle: 40, selfCollision: true },
+  ultra: { step: 1 / 120, iterations: 8, nedoIterations: 4, most: 8, settle: 40, selfCollision: true },
 };
 
 const GRAVITY = 9.81;
@@ -177,10 +178,12 @@ function sizeOf(b, model, metre) {
   return within > 0 ? scaleOf(b.mesh.skeleton.bones[b.anchor].matrixWorld.elements) / (metre * within) : 0;
 }
 
-export function capeOf(model, { level = 'high', metre = 1 } = {}) {
+export function capeOf(model, { level = 'high', metre = 1, nedoWeights = null } = {}) {
   let mesh = capeMeshOf(model);
   if (!mesh) return null;
-  const options = CAPE_LEVELS[level] ?? CAPE_LEVELS.high;
+  if (!nedoWeights && typeof location === 'object' && /^https?:/.test(location?.protocol ?? '')) loadNedoWeights();
+  const base = CAPE_LEVELS[level] ?? CAPE_LEVELS.high;
+  const options = nedoWeights ? { ...base, nedoWeights } : base;
   // The cape made ready here, as the figure loads, where a pause is not
   // seen; put on the mesh at the first step, once the figure stands
   // somewhere (one never stepped is drawn as it came).

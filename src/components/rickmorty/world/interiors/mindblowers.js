@@ -14,7 +14,7 @@ import { hot } from '../../stage';
 import { FURNITURE, MEMORY_COLORS, RINGS } from '../rules';
 import { at, rng } from '../kit';
 import { BOX, PLANE, TAU, makeRoom, tiledPaint } from './shell';
-import { softLight } from './basement';
+import { softLight } from './glow';
 import { ringAt, ringCeiling, ringFloor, ringWall } from './round';
 
 const RING = RINGS.mindblowers;

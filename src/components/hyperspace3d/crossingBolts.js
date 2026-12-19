@@ -18,8 +18,8 @@
 //
 // The two sides keep their own art: through the gates the films’ soft light
 // (fireballs, a blue-white shield with a hex lattice), through the Rift the
-// show’s flat colour and ink (a pop in two tones inked round, a lime shield
-// in bands with an ink rim).
+// portal’s own lime plasma (a shield of it flowing over the ship, bright
+// threads in it and a hot rim; a burst of it where a bolt turned back lands).
 //
 // A crossing copies a single TIE for its whole wave. The map’s builder
 // supplies the Gromflomites and a stand-in TIE for a late or failed load.
@@ -32,7 +32,7 @@
 // rest before the first frame, and unseen till the fire has something to
 // show.
 //
-// warmFoes(look, load) → Promise: the foes’ builder, here (and kept)
+// warmFoes(look, load, loadModel) → Promise: the foes’ builder, here (and kept), and their files (the TIE's, the Gromflomite's: FOE_FILES) through loadModel
 // crossingBolts(look, { make, rand }) → { holder, pictures(), update(s, { target,
 //   firing }), press(s), incoming(), takeEvents(), holding, state, shake, dispose() } | null
 //   `s` the crossing’s seconds from its pull; `target` where the ship is
@@ -42,6 +42,7 @@
 //   or let through, and the way each came), for the ship to answer
 
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { imperialHull } from '../../lib/three/imperial';
 import { copyShip } from './shipCopy';
 import { BACK, FIRE, GUARD, TUMBLE, boltAt, createGuard, foeBank, foeKindOf, foesOf, promptAt, shooterAt, shootersOf, shotsBy, strayAt, straysBy } from './crossingFire';
@@ -51,6 +52,13 @@ import { clamp, ease } from './timeline';
 let built = null; // universe/shared/foes.js’s buildTraffic, once here
 
 let fighter = null; // the page’s parse: the crossing owns only its copy
+
+// The Rift's Gromflomites: the Meshy model of the Federation's fly-headed soldier (the owner, 2026-12-16: "everything
+// has to be proper meshy and sketchfab highest quality textures and models … We are not doing cartoon stuff"), in place
+// of the one built in code, which stays only where the file can't be had. Its own file, skinned; laid head-first along
+// the way it flies, as the built one is.
+export const FOE_FILES = Object.freeze({ gromflomite: '/games/meshy/gromflomite.glb' });
+let figure = null; // (its parse, the page's: the crossing owns only its copy)
 
 export function warmFoes(look, load = () => import('../universe/shared/foes'), loadModel = null) {
   const kind = foeKindOf(look);
@@ -66,7 +74,12 @@ export function warmFoes(look, load = () => import('../universe/shared/foes'), l
         .then((gltf) => { if (gltf?.scene) fighter = gltf.scene; })
         .catch(() => {}) // keep the stand-in
     : null;
-  return Promise.all([standIn, tie]);
+  const grom = FOE_FILES[kind] && !figure && loadModel
+    ? Promise.resolve().then(() => loadModel(FOE_FILES[kind]))
+        .then((gltf) => { if (gltf?.scene) figure = gltf.scene; })
+        .catch(() => {}) // (the built one, only where the file can't be had)
+    : null;
+  return Promise.all([standIn, tie, grom]);
 }
 
 function makeFoe(kind) {
@@ -79,8 +92,31 @@ function makeFoe(kind) {
       return { group: copy.root, update() {}, dispose: copy.dispose };
     }
   }
+  if (figure && FOE_FILES[kind]) {
+    // (its copy, with bones of its own: shipCopy.js's ownBones; upright in its file, laid head-first along +z as it flies)
+    const copy = copyShip(figure);
+    if (copy) {
+      const lying = new THREE.Group();
+      copy.root.rotation.x = Math.PI / 2;
+      copy.root.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(copy.root);
+      const size = box.getSize(new THREE.Vector3());
+      const k = 1 / Math.max(size.x, size.y, size.z, 1e-6);
+      lying.add(copy.root);
+      lying.scale.setScalar(k);
+      copy.root.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-1);
+      return { group: lying, update() {}, dispose: copy.dispose, file: FOE_FILES[kind] };
+    }
+  }
   return built?.(kind);
 }
+
+// a foe's copy for each shooter: a skinned one with bones of its own (a plain clone would draw on the first's)
+const foeCopy = (group) => {
+  let skinned = false;
+  group.traverse((o) => (skinned ||= Boolean(o.isSkinnedMesh)));
+  return skinned ? cloneSkinned(group) : group.clone(true);
+};
 
 // light added to what’s there: premultiplied colour, its alpha the canvas’s cover
 const added = {
@@ -93,7 +129,7 @@ const added = {
 };
 // (a sprite’s: its colour times its alpha, added)
 const addedSprite = { ...added, blendSrc: THREE.SrcAlphaFactor };
-// (the show’s flat pops, laid over what’s there: ink must darken)
+// (the Rift’s plasma, laid over what’s there: its thin edges shade the flume’s light behind them)
 const laid = {
   blending: THREE.CustomBlending,
   blendEquation: THREE.AddEquation,
@@ -115,7 +151,7 @@ export const BOLT_LOOK = Object.freeze({
   gromflomite: Object.freeze({ len: 1.25, core: 0.032, glow: 0.13 }),
 });
 const GROW = 1 / 9;
-// each side’s deflector: its colour (linear, over 1 for the glow) and whether it’s drawn in the show’s bands and ink
+// each side’s deflector: its colour (linear, over 1 for the glow) and whether it’s the Rift’s flowing plasma
 export const SHIELD_LOOK = Object.freeze({
   starwars: Object.freeze({ colour: Object.freeze([0.45, 0.85, 1.7]), toon: 0 }),
   rickmorty: Object.freeze({ colour: Object.freeze([0.62, 1.25, 0.3]), toon: 1 }),
@@ -207,7 +243,8 @@ void main() {
 // the deflector: a rim of light round the ship as it’s raised, a lattice of
 // hexagons over it, a pulse out from the side a bolt is coming from as it’s
 // raised, and where a bolt meets it a bright spot and a ripple running out
-// over it; the show’s in flat bands with an ink rim
+// over it; the Rift’s is plasma instead of a lattice: currents of the portal’s
+// lime flowing over the shell, bright threads where they fold, hot at the rim
 const SHIELD_FRAG = /* glsl */ `
 uniform vec3 uColour;
 uniform float uUp;
@@ -234,6 +271,16 @@ float lattice(vec3 p) {
   float e = w.x * hexEdge(p.yz * 4.0) + w.y * hexEdge(p.zx * 4.0) + w.z * hexEdge(p.xy * 4.0);
   return smoothstep(0.07, 0.0, e);
 }
+float sHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(sHash(i), sHash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sHash(i + vec3(0.0, 1.0, 0.0)), sHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+    mix(mix(sHash(i + vec3(0.0, 0.0, 1.0)), sHash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sHash(i + vec3(0.0, 1.0, 1.0)), sHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+    f.z);
+}
 void main() {
   float facing = abs(dot(vN, vV));
   float rim = pow(1.0 - facing, 2.2);
@@ -251,16 +298,46 @@ void main() {
   a = clamp(a, 0.0, 1.0);
   vec3 c = uColour * (1.0 + 0.6 * (spot * uHit + pulse));
   if (uToon > 0.5) {
-    // the show’s: two flat bands of lime, an ink line at the rim, nothing in between
-    float band = step(0.18, a) * 0.55 + step(0.55, a) * 0.45;
-    float ink = smoothstep(0.06, 0.0, abs(facing - 0.16)) * step(0.001, uUp + uHit);
-    c = mix(uColour, vec3(0.86, 1.0, 0.46), step(0.55, a));
-    gl_FragColor = vec4(c * band * (1.0 - ink), max(band, ink * 0.9));
+    // the Rift’s: the plasma’s currents going over the shell, folded by their own flow, bright threads
+    // where they fold; thin face on and gathered to a hot rim; all of it brighter where a bolt meets it
+    float on = step(0.001, uUp + uHit);
+    vec3 fp = vP * 3.2 + vec3(0.0, uTime * 0.9, uTime * 0.35);
+    float n = sNoise(fp + sNoise(fp * 2.1 - uTime * 0.6) * 1.4);
+    float thread = pow(1.0 - abs(2.0 * n - 1.0), 6.0);
+    float heat = clamp(rim * 0.7 + (spot * uHit + pulse + wave) * 0.9 + thread * 0.45, 0.0, 1.0);
+    vec3 pc = mix(uColour * (0.55 + 0.6 * n), vec3(0.95, 1.25, 0.55), heat) * (1.0 + 0.7 * thread * rim);
+    float pa = (rim * ripple * (0.25 + 0.75 * uUp) + (0.1 + 0.5 * thread) * uUp * (0.35 + 0.65 * n)) * on
+      + spot * (uHit * 1.4 + uUp * 0.25) + rim * uHit * 0.5 + wave * (0.4 + uHit) * 0.9 + pulse * 0.8;
+    gl_FragColor = vec4(pc, clamp(pa, 0.0, 0.92));
     return;
   }
   gl_FragColor = vec4(c * a, a);
 }
 `;
+
+// a soft luminous radial halo ring, for the deflector cue closing on the ship (replaces harsh 2px wireframe RingGeometry)
+function ringPicture(n = 128) {
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = (x + 0.5) / n * 2 - 1;
+      const dy = (y + 0.5) / n * 2 - 1;
+      const r = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      // feathered glowing energy band around r = 0.84 with gentle 4-quadrant deflector arc modulation
+      const band = Math.exp(-(((r - 0.84) / 0.055) ** 2)) + 0.32 * Math.exp(-(((r - 0.84) / 0.14) ** 2));
+      const arc = 0.58 + 0.42 * Math.pow(0.5 + 0.5 * Math.cos(a * 4), 0.7);
+      const edge = r < 0.99 ? 1 : 0;
+      const alpha = Math.min(1, band * arc * edge);
+      data.set([255, 255, 255, Math.round(alpha * 255)], (y * n + x) * 4);
+    }
+  }
+  const t = new THREE.DataTexture(data, n, n);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 // a soft round dot, for the sparks and the films’ flashes and fireballs
 function dotPicture() {
@@ -279,20 +356,33 @@ function dotPicture() {
   return t;
 }
 
-// The show’s pop: a lumpy star of flat colour, pale at its heart, inked round
-export function popPicture(n = 64) {
+// The Rift’s pop, where a bolt turned back lands: a burst of the plasma, a
+// lumpy star of it white-hot at its heart and thinning to nothing at its
+// points, in a short fall of its own light. Near white, so the sprite’s
+// colour is the plasma’s (POP).
+const POP = new THREE.Color(0.72, 1.35, 0.3);
+export function popPicture(n = 128) {
   const data = new Uint8Array(n * n * 4);
+  const mix = (a, b, k) => a + (b - a) * k;
+  const step = (a, b, x) => {
+    const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const dx = (x + 0.5) / n - 0.5;
       const dy = (y + 0.5) / n - 0.5;
       const a = Math.atan2(dy, dx);
-      const edge = 0.36 + 0.09 * Math.cos(a * 7) + 0.03 * Math.cos(a * 13 + 1);
-      const r = Math.hypot(dx, dy) / edge;
-      const ink = r > 0.86 && r <= 1;
-      const pale = r < 0.5;
-      const c = ink ? [10, 14, 8] : pale ? [255, 252, 200] : [255, 210, 60];
-      data.set([...c, r <= 1 ? 255 : 0], (y * n + x) * 4);
+      const far = Math.hypot(dx, dy);
+      const edge = 0.33 + 0.08 * Math.cos(a * 7) + 0.03 * Math.cos(a * 13 + 1);
+      const r = far / edge;
+      const pale = step(0.2, 0.62, r);
+      const thin = step(0.6, 1, r);
+      const c = [mix(mix(255, 232, pale), 118, thin), mix(mix(255, 255, pale), 205, thin), mix(mix(238, 180, pale), 92, thin)];
+      const body = 1 - step(0.7, 1, r);
+      const halo = 0.3 * Math.exp(-Math.max(r - 0.85, 0) / 0.22);
+      const alpha = Math.max(body, halo) * (1 - step(0.4, 0.5, far));
+      data.set([...c.map(Math.round), Math.round(alpha * 255)], (y * n + x) * 4);
     }
   }
   const t = new THREE.DataTexture(data, n, n);
@@ -401,15 +491,17 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   shield.scale.setScalar(1e-4);
   holder.add(shield);
 
-  // the ring closing on the ship as a bolt comes in
-  const ringMat = keep(new THREE.MeshBasicMaterial({ color: colour.clone(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, ...addedSprite }));
-  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.965, 1, 64)), ringMat);
+  // the ring closing on the ship as a bolt comes in (soft glowing deflector energy halo, not a sharp wireframe)
+  const ringTex = keep(ringPicture());
+  const ringMat = keep(new THREE.MeshBasicMaterial({ map: ringTex, color: colour.clone(), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, side: THREE.DoubleSide, ...addedSprite }));
+  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.62, 1.05, 64)), ringMat);
   ring.renderOrder = ORDER + 0.03;
   ring.frustumCulled = false;
   ring.scale.setScalar(1e-4);
   holder.add(ring);
   const ringColour = new THREE.Color();
   const WHITE = new THREE.Color(1.4, 1.4, 1.4);
+  const RING_READY = new THREE.Color(1.08, 1.2, 1.42);
 
   // the sparks: a splash on the shields, a burst where a bolt turned back lands
   const sparkAt = new Float32Array(SPARKS * 3);
@@ -438,10 +530,10 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   };
   const FIREBALL = new THREE.Color(1.6, 0.75, 0.3);
 
-  // the flashes: a muzzle’s as a bolt is fired, a fireball or the show’s pop where one lands
+  // the flashes: a muzzle’s as a bolt is fired, a fireball or the Rift’s pop where one lands
   const flashes = [];
   for (let i = 0; i < FLASHES; i++) {
-    const big = toon && i >= FLASHES / 2; // (half the pool the show’s pops, laid on; the rest light, added)
+    const big = toon && i >= FLASHES / 2; // (half the pool the Rift’s pops, laid on; the rest light, added)
     const m = keep(new THREE.SpriteMaterial({ map: big ? pop : dot, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false, fog: false, ...(big ? laid : addedSprite) }));
     const sp = new THREE.Sprite(m);
     sp.renderOrder = ORDER + (big ? 0.01 : 0.05);
@@ -473,7 +565,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
     });
     foeShooters.forEach((sh) => {
       const turn = new THREE.Object3D();
-      turn.add(model.group.clone(true));
+      turn.add(foeCopy(model.group));
       const h = new THREE.Object3D();
       h.rotation.order = 'ZYX';
       h.add(turn);
@@ -515,7 +607,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
   return {
     holder,
     pictures: () => {
-      const out = [dot, ...(pop ? [pop] : [])];
+      const out = [dot, ringTex, ...(pop ? [pop] : [])];
       model?.group.traverse((o) => {
         for (const m of [].concat(o.material ?? [])) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) if (m?.[k]?.isTexture) out.push(m[k]);
       });
@@ -638,7 +730,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
               if (by?.foe) {
                 struck.set(`${done.by}:${done.round}`, s);
                 burst(at, 22, 3.5, s, 1.6, toon ? colour : FIREBALL);
-                if (toon) flashAt(at, s, { size: 1.8 * far, life: 0.45, pop: true, grow: 1.5, follow: () => shooterAt(shooters[done.by], last.s) });
+                if (toon) flashAt(at, s, { size: 1.8 * far, life: 0.45, c: POP, pop: true, grow: 1.5, follow: () => shooterAt(shooters[done.by], last.s) });
                 else {
                   flashAt(at, s, { size: 1.4 * far, life: 0.18, c: WHITE, grow: 2 });
                   flashAt(at, s, { size: 2.4 * far, life: 0.6, c: FIREBALL, grow: 1.8, follow: () => shooterAt(shooters[done.by], last.s) });
@@ -702,9 +794,9 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
         ring.position.set(...target.at);
         ring.lookAt(0, 0, 0);
         ring.scale.setScalar(r * (1 + (RING_FROM - 1) * (1 - ease(k))));
-        ringColour.copy(toon ? shieldU.uColour.value : colour).lerp(WHITE, now ? 1 : 0);
+        ringColour.copy(toon ? shieldU.uColour.value : colour).lerp(RING_READY, now ? 1 : 0.12);
         ringMat.color.copy(ringColour);
-        ringMat.opacity = (now ? 0.75 : 0.2 + 0.35 * k) * (up > 0 ? 0.3 : 1);
+        ringMat.opacity = (now ? 0.52 : 0.14 + 0.22 * k) * (up > 0 ? 0.25 : 1);
         ring.visible = true;
       } else {
         ringMat.opacity = 0;

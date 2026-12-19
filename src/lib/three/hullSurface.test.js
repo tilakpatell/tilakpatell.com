@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ASTRA } from './filmTone';
 import { LEVEL, paintGain } from './hullLevel';
-import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, setHullLight, scar, surfaceShader, turretAt } from './hullSurface';
+import { softLum } from './hullPaint';
+import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, blockTone, fieldTone, plateHull, setHullLight, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -41,7 +42,7 @@ describe('the paint’s level follows the scene, its hue is the file’s', () =>
     const u = mats['Painted alloy'].userData.hullSurface;
     expect(u.uHsGain.value).toBe(1);
     expect(setHullLight(root, ASTRA.exposure)).toBeCloseTo(paintGain(ASTRA.exposure), 12);
-    expect(u.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(u.uHsGain.value).toBeCloseTo(paintGain(ASTRA.exposure), 12);
     expect(mats['Drive casings'].userData.hullSurface.uHsGain).toBe(u.uHsGain); // (one number a hull)
     setHullLight(root, 1.2);
     expect(u.uHsGain.value).toBeCloseTo(paintGain(1.2), 12);
@@ -49,9 +50,25 @@ describe('the paint’s level follows the scene, its hue is the file’s', () =>
     expect(u.uHsGain.value).toBe(1);
     const other = hull();
     plateHull(other.root, { white: ASTRA.exposure });
-    expect(other.mats['Painted alloy'].userData.hullSurface.uHsGain.value).toBeCloseTo(1.9516, 3);
+    expect(other.mats['Painted alloy'].userData.hullSurface.uHsGain.value).toBeCloseTo(paintGain(ASTRA.exposure), 12);
     expect(u.uHsGain.value).toBe(1); // (another hull's light is its own)
     expect(setHullLight(new THREE.Group(), 0.84)).toBe(1);
+  });
+  it('breaks the hull into panel blocks that read from 2 to 20 km, a sixth lighter or darker, the mean unmoved', () => {
+    // (a block a quarter of the hull long or less, and wide enough to stay over a pixel at 20 km on a 70° view
+    // 1,080 high: 384 m there is about 21 pixels)
+    expect(SURFACE.block[0]).toBeGreaterThanOrEqual(200);
+    expect(SURFACE.block[0]).toBeLessThanOrEqual(400);
+    expect((SURFACE.block[0] / (2 * 20000 * Math.tan((35 * Math.PI) / 180))) * 1080).toBeGreaterThan(10);
+    expect(blockTone(0)).toBeCloseTo(0.82, 12);
+    expect(blockTone(1)).toBeCloseTo(1.18, 12);
+    let sum = 0;
+    for (let i = 0; i <= 100; i++) sum += blockTone(i / 100);
+    expect(sum / 101).toBeCloseTo(1, 12);
+    // (in the tone the colour is multiplied by, beside the fields and the plates: the level moves, never the hue)
+    const fs = surfaceShader(physical()).fragmentShader;
+    expect(fs).toContain(`vec3 hsK = hsCell( hsQ + 41.9, vec2( ${SURFACE.block[0]}.0, ${SURFACE.block[1]}.0 ) );`);
+    expect(fs).toContain(`hsK.z * ${SURFACE.blockDepth} * ( hsHash( hsK.xy + 53.1 ) - 0.5 )`);
   });
   it('keeps a field within a tenth of its neighbours’ mean', () => {
     expect(fieldTone(0)).toBeCloseTo(0.9, 12);
@@ -88,11 +105,14 @@ describe('the layer in three’s own physical shader', () => {
 describe('teaching a hull', () => {
   it('teaches the paint and the casings, once, and nothing else', () => {
     const { root, mats } = hull();
-    expect(plateHull(root)).toBe(2);
+    expect(plateHull(root)).toBe(3);
     expect(plateHull(root)).toBe(0);
     expect(mats['Painted alloy'].userData.hullSurface).toBeTruthy();
     expect(mats['Drive casings'].userData.hullSurface).toBeTruthy();
-    expect(mats['Service galleries'].userData.hullSurface).toBeUndefined();
+    // (the galleries take the level alone: his paint's level beside the plating, no fields on their instanced boxes)
+    expect(mats['Service galleries'].userData.hullSurface.uHsLayer.value).toBe(0);
+    expect(mats['Painted alloy'].userData.hullSurface.uHsLayer.value).toBe(1);
+    expect(mats['Service galleries'].userData.hullSurface.uHsGain).toBe(mats['Painted alloy'].userData.hullSurface.uHsGain);
     expect(mats['Warm lights'].customProgramCacheKey()).not.toContain('hullSurface');
     expect(mats['Painted alloy'].customProgramCacheKey()).toContain('|hullSurface');
     // (a copy's userData does not carry it: a copy is taught again)
@@ -159,5 +179,19 @@ describe('the marks a hit leaves', () => {
     expect(Object.keys(HARDPOINTS)).toHaveLength(8);
     expect(turretAt(hull().root, 'port-1').position.toArray()).toEqual([-207, 59.4, 162]);
     expect(turretAt(hull().root, 'ion-1')).toBeNull();
+  });
+  it('softens only the dark outlier tail while preserving normal hull plating and order', () => {
+    const alloy = SURFACE.soften['Painted alloy'];
+    const galleries = SURFACE.soften['Service galleries'];
+    // Normal and bright Painted alloy plates stay untouched (exact 47b filmic hull)
+    expect(softLum(0.32, alloy)).toBeCloseTo(0.32, 6);
+    expect(softLum(0.48, alloy)).toBeCloseTo(0.48, 6);
+    // Dark COLOR_0 outliers lift smoothly above the floor without inverting order
+    expect(softLum(0.05, alloy)).toBeGreaterThanOrEqual(alloy.ref * alloy.floor - 1e-6);
+    expect(softLum(0.18, alloy)).toBeLessThanOrEqual(softLum(0.24, alloy));
+    // Service galleries outliers floor cleanly without blowing past ceiling
+    expect(softLum(0.02, galleries)).toBeCloseTo(galleries.ref * galleries.floor, 6);
+    expect(softLum(0.8, galleries)).toBeCloseTo(galleries.ref * galleries.ceil, 6);
+    expect(softLum(0.3, null)).toBe(0.3);
   });
 });

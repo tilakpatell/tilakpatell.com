@@ -31,7 +31,12 @@ describe('what each level asks of Astra', () => {
   it('moves the ground at every level or at none, so every visitor stands on the same ground', () => {
     const moving = (row) => row.elevate.filter((name) => TERRAIN_ELEVATIONS.includes(name)).sort();
     for (const row of Object.values(LEVEL)) expect(moving(row)).toEqual(moving(LEVEL.ultra));
-    // none is on yet: a saved visit still names the baseline ground
-    expect(moving(LEVEL.ultra)).toEqual([]);
+    // every switch that moves the ground, since the evening of 2026-12-16 (the owner: "nothing should be switched
+    // off"): a saved visit names that ground (planetSpec.js's TERRAIN_VERSION 13)
+    // (streams follows on its own once #3157 lands: astraSwitches.js's STREAMS_AFTER)
+    expect(moving(LEVEL.ultra)).toEqual(TERRAIN_ELEVATIONS.filter((name) => name !== 'streams').sort());
+    expect([...LEVEL.ultra.elevate, 'streams'].sort()).toEqual([...ELEVATIONS].sort());
+    // the near ground's layers go with the relief they lie on
+    expect(LEVEL.ultra.elevate).toContain('cover');
   });
 });

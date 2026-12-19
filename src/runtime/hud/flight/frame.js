@@ -6,10 +6,12 @@
 // z, out)` → out { x, y (px), z (depth in front) }.
 //
 //   createFrame() → the record, made once and filled in place every frame:
-//     { on, static, rect,
-//       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
+//     { on, static, rect, h and tanHalf (the view's height in px and the lens's half angle's tangent, for a mark
+//       drawn in the scene: sightLayer.js), layered (the pick's mark is drawn there this frame: the overlay's is put away), pipLayered (the lead pip likewise), ringLayered (the missile's ring likewise), reticleLayered (the reticle and its ticks likewise), accent (the map's --hot, as the writer
+//       read it off the overlay: the locked ring's colour in the scene), foot (on foot: none drawn there),
+//       reticle: { on, x, y, z (its depth in front), hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r (its size on the screen, px), hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
-//       lead:    { on, x, y, hot, q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
+//       lead:    { on, x, y, z (its depth in front), hot, eased (q as the writer draws it, eased: flightHud.js), q (0–1: how far the rules trust it, sight.quality(); 1 where a map says none),
 //                  cut (motion reduced: the pip's halves are set, not eased) },
 //       incoming: { on, x, y, z, dist, shaken }: the nearest missile on you (lane 2, slice 6), its mark or its arrow;
 //         shaken: one just thrown off, none on you now (the warning says so in its place)
@@ -21,7 +23,7 @@
 //       pod:     { on, x, y, z, name }: your cargo pod, its tag where it is or an arrow at the edge (the universe's),
 //       nav:     { on, x, y, z, r, way, name, dist, text },
 //       the parts round the overlay, each the scene's but the target's, null where it's left as it is:
-//       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; kills;
+//       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; autoFire (assisted fire is on: the AUTO lamp); kills;
 //       alt: { on, alt (−1…1 of the ceiling), moving }; wanted: { on, stars, word, search, bounty };
 //       damage: the ship's four systems, each 1 → 0 ({ engines, wings, guns, shields }: lib/combat/flight/shipDamage.js's
 //         record, the scene's own, read not copied), for the lamps; null on foot;
@@ -46,6 +48,8 @@
 //   LAMPS        the four systems a lamp each, in the row's order, with the word each is said by
 //   LAMP         { amber: 0.6, red: 0.25 }: a lamp is amber under the first, red under the second
 //   lampOf(h)    0 (sound), 1 (amber) or 2 (red) for a system's share
+//   hushTags(frame, unit), TAG_CLEAR: one tag at the sight (below); fillFlight calls it, v.sightU its unit (else hudZoom)
+//   hudZoom(w, h) the HUD's scale for a view (flight.css's --hud-zoom, the same steps: sight.test.js holds the two together)
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
 //   BRACKET      the pick's mark in flight: the target's own size on the screen (×1), up to 0.84 of the view's height
 //                (`share`), so a capital ship's corners stay in the picture; the sheet adds the margin round it and the
@@ -58,6 +62,13 @@ export const BRACKET = { k: 1, min: 0, share: 0.84 };
 export const LAMPS = Object.freeze([['engines', 'Engines'], ['wings', 'Wings'], ['guns', 'Guns'], ['shields', 'Shields']]);
 export const LAMP = Object.freeze({ amber: 0.6, red: 0.25 });
 export const lampOf = (h) => (h < LAMP.red ? 2 : h < LAMP.amber ? 1 : 0);
+// (width, height, scale: the last step a view reaches is its scale)
+export const ZOOM_STEPS = Object.freeze([[2400, 1200, 1.3333], [3000, 1500, 1.6667], [3600, 1800, 2]]);
+export const hudZoom = (w, h) => {
+  let z = 1;
+  for (let i = 0; i < ZOOM_STEPS.length; i++) if (w >= ZOOM_STEPS[i][0] && h >= ZOOM_STEPS[i][1]) z = ZOOM_STEPS[i][2];
+  return z;
+};
 const THREATS = 3;
 const NONE = Object.freeze([]);
 const MATES = 4;
@@ -72,18 +83,28 @@ export function createFrame() {
     on: false,
     static: false,
     rect: null,
-    reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
+    h: 0,
+    tanHalf: 1,
+    layered: false,
+    pipLayered: false,
+    ringLayered: false,
+    reticleLayered: false,
+    accent: '',
+    foot: false,
+    reticle: { on: false, x: 0, y: 0, z: 0, hot: false, hit: false, kill: false, crit: false },
     path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
-    lead: { on: false, x: 0, y: 0, hot: false, q: 1, cut: false },
+    lead: { on: false, x: 0, y: 0, z: 0, hot: false, q: 1, cut: false, eased: 1 },
     incoming: { on: false, x: 0, y: 0, z: 0, dist: 0, shaken: false },
     arc: { on: false, angle: 0 },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
-    mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '' })) },
-    pod: { on: false, x: 0, y: 0, z: 0, name: '' },
-    nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null },
+    mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '', hush: false })) },
+    pod: { on: false, x: 0, y: 0, z: 0, name: '', hush: false },
+    lost: false,
+    nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null, hush: false },
     cluster: null,
     speed: null,
+    autoFire: false,
     kills: null,
     damage: null,
     target: null,
@@ -151,6 +172,13 @@ export function fillFlight(frame, v, project) {
   frame.on = v.on;
   frame.static = v.static;
   frame.rect = v.rect;
+  frame.h = v.h;
+  frame.tanHalf = v.tanHalf;
+  frame.foot = Boolean(v.foot);
+  frame.layered = false;
+  frame.pipLayered = false;
+  frame.ringLayered = false;
+  frame.reticleLayered = false; // (a scene with the sight's layer says so after this: sightLayer.js)
   // the gun line: out along the nose, where the guns meet
   const ret = frame.reticle;
   const reach = v.reach ?? 6;
@@ -160,6 +188,7 @@ export function fillFlight(frame, v, project) {
     project(s.x + gun[0] * reach, s.y + gun[1] * reach, s.z + gun[2] * reach, pt);
     ret.x = pt.x;
     ret.y = pt.y;
+    ret.z = pt.z;
     ret.hot = v.hot;
     ret.hit = v.hit;
     ret.kill = v.kill;
@@ -263,6 +292,7 @@ export function fillFlight(frame, v, project) {
     lead.on = onScreen(pt, v.rect, 8);
     lead.x = pt.x;
     lead.y = pt.y;
+    lead.z = pt.z;
     lead.hot = v.hot;
     const q = v.quality ?? 1;
     lead.q = q < 0 ? 0 : q > 1 ? 1 : q;
@@ -300,5 +330,23 @@ export function fillFlight(frame, v, project) {
     nav.dist = g.dist ?? (s ? apart(g.at[0], g.at[1], g.at[2], s.x, s.y, s.z) : 0);
     nav.text = g.text ?? null;
   }
+  frame.lost = Boolean(v.lost); // (your ship lost, as the scene says: the fight's down, presence.js)
+  hushTags(frame, v.sightU ?? hudZoom(v.rect?.w ?? 0, v.rect?.h ?? 0));
   return frame;
+}
+
+// One tag at the sight (the combat UI's design, §4.1): while the pick's tag is out, no other label stands within
+// TAG_CLEAR of the sight's units of the reticle: the way's name, a mate's and the pod's are hushed there (`hush`, the
+// writer's data-hush), their marks kept. `unit`: a px of the sight (flight.css's --sight-u: the HUD's zoom).
+export const TAG_CLEAR = 80;
+export function hushTags(frame, unit = 1) {
+  const { lock, reticle, rect } = frame;
+  const out = Boolean(lock.on && rect && onScreen(lock, rect));
+  const cx = reticle.on ? reticle.x : rect ? rect.x + rect.w / 2 : 0;
+  const cy = reticle.on ? reticle.y : rect ? rect.y + rect.h / 2 : 0;
+  const reach = TAG_CLEAR * unit;
+  const near = (p) => out && Math.hypot(p.x - cx, p.y - cy) < reach;
+  frame.nav.hush = frame.nav.on && near(frame.nav);
+  if (frame.pod) frame.pod.hush = frame.pod.on && near(frame.pod);
+  if (frame.mates) for (let i = 0; i < frame.mates.at.length; i++) frame.mates.at[i].hush = i < frame.mates.n && near(frame.mates.at[i]);
 }

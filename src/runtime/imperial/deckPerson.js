@@ -1,0 +1,125 @@
+// The one of the two people who is not walked (./people.js), stood where he
+// was left: someone to meet. Vader is the owner's own figure (public/models/
+// seven-forms/vader.glb, 2.02 m, as his game made it: nothing of it is
+// changed), standing at ease on his own recorded keys (lib/three/
+// sevenFormsAnim's standClip: his file holds fight clips and no idle).
+// Piett is the generated admiral the bridge's watch had at its glass
+// (./deckCrew.js's `admiral` body, made at his 1.73 m), at ease on the game's
+// own stand: one of the two people now, not one of the watch, so he stands
+// wherever he was left and is never drawn while he is the one walked.
+//
+//   BODY_OF: { vader: { model, clips }, piett: { crew } }   the people who have a figure:
+//     a file of his own and its keys, or a body of the decks' crew (./deckCrew.js's BODIES)
+//   facing(yaw) → the figure's turn for a camera's yaw (0 looks to the bow, −z; a figure faces +z)
+//   stoodAt(people, room) → { who, x, z, yaw } | null   who stands in this room to be met: the one
+//     not walked, if he was left here and has a figure (pure)
+//   createPerson(who, { base, level }) → Promise<person | null>   null: no figure, or it would not load
+//     person: { who, root, height, put({ x, z, yaw, floor }, scene), away(), update(dt), dispose() }
+//     (floor: where the room's deck stands in its own metres; flight control's is 9.4 m up)
+//     one figure, moved to whatever room's scene he stands in; `away` takes him out of it
+//     (before that room is freed: he is not the room's to free)
+
+import * as T from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { loadGLTF } from '../../lib/three/gltfCache';
+import { readAnim, standClip } from '../../lib/three/sevenFormsAnim';
+import { PEOPLE } from './shipPlan';
+import { loadFigure } from './deckCrew';
+
+export const BODY_OF = Object.freeze({
+  vader: Object.freeze({ model: 'models/seven-forms/vader.glb', clips: 'models/seven-forms/vader.anim' }),
+  piett: Object.freeze({ crew: 'admiral' }),
+});
+export const facing = (yaw = 0) => yaw + Math.PI;
+
+export function stoodAt(people, room) {
+  const who = people.other;
+  const at = people.at(who);
+  if (!at || at.room !== room || !BODY_OF[who]) return null;
+  return { who, x: at.x, z: at.z, yaw: at.yaw };
+}
+
+// a person made as one of the crew: the crew's own loader and clip, in a root that is moved
+// from room to room (his materials are his own copies, as the crew's are)
+async function crewPerson(who, kind, level) {
+  const made = await loadFigure({ id: who, kind }, { level });
+  if (!made) return null;
+  const root = new T.Group();
+  root.name = 'deck-person';
+  root.add(made.holder);
+  const own = new Set();
+  made.holder.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.userData.person = who;
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => own.add(m));
+  });
+  made.anim.update(0);
+  return {
+    who, root, height: PEOPLE[who].height,
+    put({ x, z, yaw, floor = 0 }, scene) {
+      root.position.set(x, floor, z);
+      // (the crew's holder already faces +z: the same turn as a crew post's)
+      root.rotation.y = facing(yaw);
+      if (root.parent !== scene) scene.add(root);
+    },
+    away() { root.parent?.remove(root); },
+    update(dt) { if (root.parent) made.anim.update(dt); },
+    dispose() {
+      root.parent?.remove(root);
+      made.anim.dispose?.();
+      own.forEach((m) => m.dispose());
+    },
+  };
+}
+
+export async function createPerson(who, { base = import.meta.env.BASE_URL, level = 'high' } = {}) {
+  const body = BODY_OF[who];
+  if (!body) return null;
+  if (body.crew) return crewPerson(who, body.crew, level);
+  const [gltf, keys] = await Promise.all([
+    loadGLTF(base + body.model),
+    fetch(base + body.clips).then((r) => (r.ok ? r.arrayBuffer() : null), () => null),
+  ]);
+  if (!gltf?.scene || !keys) return null;
+  const figure = clone(gltf.scene);
+  const root = new T.Group();
+  root.name = 'deck-person';
+  root.add(figure);
+  // his own height, to the plan's (the file is his 2.02 m: this is a check, not a resize)
+  const box = new T.Box3().setFromObject(figure);
+  const height = box.max.y - box.min.y;
+  const want = PEOPLE[who].height;
+  if (height > 0 && Math.abs(height - want) / want > 0.02) figure.scale.multiplyScalar(want / height);
+  figure.position.y -= new T.Box3().setFromObject(figure).min.y;
+  const own = [];
+  figure.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    // (a room's shadow is drawn once: whoever stands in it casts none, as its crew)
+    o.castShadow = false;
+    o.userData.person = who;
+    // his materials are this figure's own copies: a room freed never frees the cache's
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+    own.push(...(Array.isArray(o.material) ? o.material : [o.material]));
+  });
+  const mixer = new T.AnimationMixer(figure);
+  mixer.clipAction(standClip(readAnim(keys))).play();
+  mixer.update(0);
+  return {
+    who, root, height: want,
+    put({ x, z, yaw, floor = 0 }, scene) {
+      root.position.set(x, floor, z);
+      root.rotation.y = facing(yaw);
+      if (root.parent !== scene) scene.add(root);
+    },
+    away() { root.parent?.remove(root); },
+    update(dt) { if (root.parent) mixer.update(dt); },
+    dispose() {
+      root.parent?.remove(root);
+      mixer.stopAllAction();
+      own.forEach((m) => m.dispose());
+    },
+  };
+}

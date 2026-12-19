@@ -1,0 +1,7 @@
+# The bay a visitor walks out into is not the bay the ship flies into
+
+Since #3340, a generated station’s ship flies through a freighter’s mouth of 50 by 16 m into the stations’ table’s hangar, 72 m wide, 104 m deep and 24 m high (`src/data/stationSizes.js`’s `HANGAR.freighter`, built by `src/components/universe/places/stationParts.js`’s `bayHousing`). The ship then lands, and the visitor walks out into a different room: `src/components/universe/places/interior.js`’s `bay`. That room is 8 to 12 steps of `GRID` (4 m) across, so 32 to 48 m wide, and 6 to 9 steps deep, so 24 to 36 m, under 14 m (`PLAN.bay`, `src/components/universe/places/interior.js:60`; Rick and Morty’s a step wider and a quarter taller, Star Wars’ a step deeper). Its open side faces +z, with the pad a quarter of the way in.
+
+So the room flown into is 1.5 to 2.3 times as wide, 3 to 4 times as deep and 1.7 times as tall as the room walked. The pad flown to sits about 57 m behind the mouth (`src/components/universe/places/stationHangars.js`’s fit-outs lay it at 0.55 of the room’s depth), while the pad walked from sits 6 to 9 m behind the open side.
+
+Owed (piece 5 of the lane’s scale design, comment 7799185835 on #3001): the walked bay is the table’s `HANGAR.freighter`, and its pad is the table’s, so outside is inside. `interiorOf` reads the room from the table and not from `PLAN.bay`, and the lobby’s door sits on the hangar’s back wall where `bay()` draws its door (a third of the wall wide, at its middle). Until then, the cut from the run in to the walk out changes the room’s size.

@@ -2,9 +2,10 @@
 // of the one the page flies (lib/jumpShip.js; shipCopy.js copies it into this
 // renderer’s own), banking gently, its engines alight. As the way out opens
 // it flies on into the opening and is gone before the place beyond shows.
-// Its engines burn: a glow at each nozzle and a plume out of it
-// (rideFlames.js), longer as it weaves or flies on into the light, cut as it
-// brakes out of hyperspace.
+// Its engines burn as the page's do: its own engines' bank (lib/three/engineBank.js,
+// copied with it by shipCopy.js), its thrust up as it weaves or flies on into
+// the light, down as it brakes out of hyperspace; a plume (rideFlames.js) only
+// for a kind that has one. A ship with no bank yet keeps a glow of the ride's own.
 //
 // Through hyperspace’s tunnel it rides ahead of the camera, low and to the
 // left, lit by the tunnel round it, its materials their classic twins.
@@ -37,8 +38,11 @@ import { T, clamp, ease } from './timeline';
 import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
+import { shipInTube } from './tunnelStage';
+import { HULLS } from '../../data/hulls';
 import { engineFlames } from './rideFlames';
 import { exhaustOf, rgbOf } from '../../lib/flight/exhaustSpec';
+import { ENGINE_KINDS, LEVELS, kindOf } from '../../lib/flight/engineKinds';
 
 export { copyShip, ownMaterial } from './shipCopy';
 
@@ -51,13 +55,21 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 const PLACE = { x: -0.36, y: -0.4, z: -SHIP_NEAR };
 const SPAN = 0.8;
 const MOST = 1.8;
-// how far on it has flown by the time the way out has opened, and by when
-// (a share of the way out) it has faded: gone before the place beyond shows
+const FALCON_IN_TUBE = (34.75 / 100) * 2; // shipInTube(34.75), true tube length of the Falcon
+const MIN_RIDE_DIST = 0.68;
+// Smaller ships keep their true size in the tube (shipInTube), and the ride
+// places them closer along -z so they read clearly (~15–22% of frame height)
+// while keeping the Falcon and larger ships at SHIP_NEAR.
+export function rideDistance(len) {
+  if (!(len > 0)) return SHIP_NEAR;
+  if (len >= FALCON_IN_TUBE) return Math.max(SHIP_NEAR, len * 1.55);
+  return Math.max(MIN_RIDE_DIST, SHIP_NEAR * (len / FALCON_IN_TUBE) ** 0.82, len * 1.55);
+}
+// how far on it has flown by the time the way out has opened
 const AWAY = -13;
-const GONE_BY = 0.6;
 // the engines’ glow, across, as a share of the ship’s length
 const GLOW = 0.12;
-const BANK = 0.08; // rad, the gentle roll either way
+const BANK = 0.035; // rad, subtle heroic slow cant in hyperspace
 // the jolt as it drops out of hyperspace (reversion.js’s lurch, at its height): thrown this
 // share of its distance nearer the camera, which brakes after it, this far down the screen
 // (half-heights) and its nose this far down (rad), back at rest as it hands over
@@ -98,11 +110,11 @@ const rgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpa
 // at its far end, its small white heart, the ship flying into it. Aimed at
 // a mark of its own where the ship rides (the picture moves its key's
 // target with the shadow's square), never at the ship.
-function tunnelKey(look) {
-  const key = new THREE.DirectionalLight(rgb(look.core ?? look.pale), 1);
+function tunnelKey(look, place = PLACE) {
+  const key = new THREE.DirectionalLight(rgb(look?.core ?? look?.pale ?? [1, 1, 1]), 1);
   key.target = new THREE.Object3D();
-  key.target.position.set(PLACE.x, PLACE.y, PLACE.z);
-  key.position.set(PLACE.x + 0.5, PLACE.y + 1.1, PLACE.z - 14);
+  key.target.position.set(place.x, place.y, place.z);
+  key.position.set(place.x + 0.5, place.y + 1.1, place.z - 14);
   return key;
 }
 
@@ -140,6 +152,38 @@ function engineGlows(root, engines, colour, size) {
   return glowMat;
 }
 
+// How hard the engines burn (the ride's push: a cruise 0.2, boosting 1, braking 0)
+// as the bank's thrust (engineKinds.js's LEVELS): idle to cruise, cruise to boost.
+export function levelOf(push) {
+  const p = clamp(Number(push) || 0);
+  return p <= 0.2 ? LEVELS.idle + ((LEVELS.cruise - LEVELS.idle) * p) / 0.2 : LEVELS.cruise + ((LEVELS.boost - LEVELS.cruise) * (p - 0.2)) / 0.8;
+}
+
+// The ride ship's engines. Where the page's ship has a bank (lib/three/engineBank.js), the copy carries its own
+// (shipCopy.js): the same glow on the same faces, its thrust set here, and a plume only for a kind that has one
+// (engineKinds.js: an ion drive has none). Only a ship with no bank yet keeps the ride's own glow and plume.
+function rideEngines(copy, ship, look, length) {
+  const engine = engineColour(ship, look);
+  const bank = copy.bank ?? null;
+  const row = ENGINE_KINDS[kindOf(bank?.kind ?? ship?.kind) ?? ''] ?? null;
+  const glowMat = bank ? null : engineGlows(copy.root, ship.engines, engine, GLOW * length);
+  const flames = bank && !row?.plume ? null : engineFlames(copy.root, ship.engines, engine, length, { kind: ship.kind });
+  return {
+    bank,
+    materials: [...(glowMat ? [[glowMat, 1]] : []), ...(flames ? [[flames.material, 1]] : [])],
+    pictures: () => (glowMat ? [glowMat.map] : []),
+    update(clock, push) {
+      bank?.set(levelOf(push));
+      flames?.update(clock, push);
+    },
+    dispose() {
+      glowMat?.map.dispose();
+      glowMat?.dispose();
+      flames?.dispose();
+    },
+  };
+}
+
 // faded, not hidden, so its shaders still link with the rest (a compile
 // passes over what's hidden); unseen till its first update says how much of
 // it shows: a frame drawn before then (the check of the shaders in
@@ -155,7 +199,11 @@ function fader(materials, holder) {
   };
 }
 
+// A ship still veiled (its own model not yet on: universe/shipSwap.js hides its
+// pivot over the built stand-in) rides as nothing: the stand-in is never the
+// first of it a player sees, in a tunnel either.
 export function rideShip(ship, look, { crossing = null } = {}) {
+  if (ship?.object?.visible === false) return null;
   return crossing ? crossShip(ship, look, crossing) : tunnelShip(ship, look);
 }
 
@@ -163,8 +211,12 @@ function tunnelShip(ship, look) {
   const copy = copyShip(ship?.object);
   if (!copy) return null;
   const { root, length, width, centre } = copy;
-  // its size (PLACE), its middle where the holder is
-  const k = Math.min(Math.max(1, (SPAN * length) / Math.max(width, 1e-6)), MOST) / length;
+  // its size: its true length in the tube where its kind's is known (tunnelStage.js's shipInTube: an
+  // X-wing 13.4 m, the Falcon 34.75 m, in a tube of 100 m), else as wide as PLACE's span; its middle
+  // where the holder is
+  const true_ = shipInTube(HULLS[ship?.kind]?.metres);
+  const targetLen = true_ ?? Math.min(Math.max(1, (SPAN * length) / Math.max(width, 1e-6)), MOST);
+  const k = targetLen / length;
   root.scale.setScalar(k);
   root.position.copy(centre).multiplyScalar(-k);
   // (after the stars, under the flash: scene.js’s order. A group sets the
@@ -172,40 +224,65 @@ function tunnelShip(ship, look) {
   root.traverse((o) => {
     o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
   });
-  const engine = engineColour(ship, look);
-  const glowMat = engineGlows(root, ship.engines, engine, GLOW * length);
-  const flames = engineFlames(root, ship.engines, engine, length, { kind: ship.kind });
+  const engines = rideEngines(copy, ship, look, length);
+
+  const dist = rideDistance(targetLen);
+  const ratio = dist / SHIP_NEAR;
+  const place = { x: PLACE.x * ratio, y: PLACE.y * ratio, z: -dist };
+  const span = Math.min(2, Math.max(0.25, Math.max(targetLen, width * k) * 0.9));
 
   const holder = new THREE.Object3D(); // (not a group: its order is its parts’)
   holder.add(root);
-  holder.position.set(PLACE.x, PLACE.y, PLACE.z);
+  holder.position.set(place.x, place.y, place.z);
 
   // Lit by the tunnel, in the one picture (scene.js joins it, ./ridePicture.js):
   // its walls round it and, ahead, the heart it's flying into, the key. Never
   // switched off (a light more or less is another shader): it fades by its
   // materials instead.
-  const key = tunnelKey(look);
-  const lights = [key];
-  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
+  const key = tunnelKey(look, place);
+  // and the walls as they pass (ridePicture.js's wallPass): two lights taking turns
+  const walls = [0, 1].map(() => {
+    const l = new THREE.DirectionalLight(rgb(look.azure ?? look.pale), 0);
+    l.target = holder;
+    return l;
+  });
+  const lights = [key, ...walls];
+  const fade = fader([...copy.materials, ...engines.materials], holder);
 
   return {
     holder,
     lights,
     key,
+    span,
+    engines,
+    // the tunnel's light on it this frame (tunnelStage.js's `light`), at the level the picture set
+    // the key (`base`): the heart's on the key, the walls' on the two passing lights
+    lightBy(light, base) {
+      key.intensity = base * light.key.level;
+      walls.forEach((l, i) => {
+        const { dir, level, colour } = light.walls[i] ?? { dir: [0, 0, -1], level: 0 };
+        l.position.set(holder.position.x + dir[0] * 10, holder.position.y + dir[1] * 10, holder.position.z + dir[2] * 10);
+        if (colour) l.color.setRGB(colour[0], colour[1], colour[2], THREE.LinearSRGBColorSpace);
+        l.intensity = base * level;
+      });
+    },
     // every picture it draws, for the renderer to send ahead of its first frame
-    pictures: () => [...copy.pictures, glowMat.map],
+    pictures: () => [...copy.pictures, ...engines.pictures()],
     // `t` ms along the jump, `clock` the tunnel’s own seconds, `amount` how
     // much of the tunnel is there (it comes in with it, under the flash)
     update(t, clock, amount) {
       const out = t > T.tunnel ? clamp((t - T.tunnel) / (T.end - T.tunnel)) : 0;
-      const on = ease(out);
-      const roll = BANK * Math.sin(clock * 0.7);
-      // banking into a slow drift either way, and on into the way out
-      holder.position.set((PLACE.x - 0.25 * roll) * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * (1 - on), PLACE.z + (AWAY - PLACE.z) * on);
-      holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
-      fade(amount * (1 - ease(clamp(out / GONE_BY))));
+      const rush = ease(clamp(out / 0.28));
+      const roll = BANK * Math.sin(clock * 0.45);
+      const humX = 0.002 * Math.sin(clock * 17.3);
+      const humY = 0.002 * Math.cos(clock * 13.7);
+      // locked on its hyperspace rail; accelerates straight down -z and clears before the opening reveals the page's own ship
+      holder.position.set(place.x + humX * ratio, place.y + humY * ratio, place.z + (AWAY - SHIP_NEAR) * Math.max(1, ratio) * rush);
+      holder.rotation.set(0.015, 0, roll);
+      const clearOut = out >= 0.24 ? 0 : 1 - ease(clamp((out - 0.06) / 0.18));
+      fade(amount * clearOut);
       // (a cruise through the tunnel, opened up as it flies on into the way out)
-      flames.update(clock, 0.25 + 0.75 * on);
+      engines.update(clock, 0.25 + 0.75 * rush);
     },
     dispose() {
       holder.removeFromParent();
@@ -213,10 +290,8 @@ function tunnelShip(ship, look) {
         l.removeFromParent();
         l.dispose();
       }
+      engines.dispose();
       copy.dispose();
-      glowMat.map.dispose();
-      glowMat.dispose();
-      flames.dispose();
     },
   };
 }
@@ -237,9 +312,7 @@ function crossShip(ship, look, crossing) {
   const { root, length } = copy;
   // as big as the page flies it, turned about its pivot as the page turns it
   root.scale.setScalar(ship.object.getWorldScale(new THREE.Vector3()).x || 1);
-  const engine = engineColour(ship, look);
-  const glowMat = engineGlows(root, ship.engines, engine, GLOW * length);
-  const flames = engineFlames(root, ship.engines, engine, length, { kind: ship.kind });
+  const engines = rideEngines(copy, ship, look, length);
   const holder = new THREE.Object3D();
   holder.add(root);
 
@@ -249,7 +322,7 @@ function crossShip(ship, look, crossing) {
   const camera = new THREE.PerspectiveCamera(place.fov, 1, 0.01, 400);
   const tan = Math.tan(THREE.MathUtils.degToRad(place.fov / 2));
   const unit = place.depth / SHIP_NEAR; // (the page’s units to a ride unit)
-  const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
+  const fade = fader([...copy.materials, ...engines.materials], holder);
   const bank = new THREE.Quaternion();
   const turn = new THREE.Euler();
   let pose = null;
@@ -263,10 +336,30 @@ function crossShip(ship, look, crossing) {
   let evading = 0;
   let evadeTo = 0;
   let lastClock = null;
+  // optional tunnel lighting override (lightBy({ key, walls }, base)): pre-added for Star Wars gate crossings so shaders compile once
+  const baseLights = lit.lights.map((l) => [l, l.intensity]);
+  const baseEnv = lit.intensity;
+  let tunnelLights = null;
+  const ensureTunnelLights = () => {
+    if (tunnelLights) return tunnelLights;
+    const tKey = tunnelKey(look);
+    tKey.intensity = 0;
+    const tWalls = [0, 1].map(() => {
+      const l = new THREE.DirectionalLight(rgb(look?.azure ?? look?.pale ?? [0.6, 0.8, 1]), 0);
+      l.target = holder;
+      return l;
+    });
+    const tHemi = new THREE.HemisphereLight(0x6eb8ff, 0x1a3e9c, 0);
+    scene.add(tKey, tKey.target, ...tWalls, tHemi);
+    tunnelLights = { key: tKey, walls: tWalls, hemi: tHemi };
+    return tunnelLights;
+  };
+  if (crossing?.name === 'gate' || crossing?.name === 'gatehome') ensureTunnelLights();
 
   return {
     holder,
     lights: [],
+    engines,
     scene,
     camera,
     // what its metal reflects, made on the overlay’s renderer before its shaders are
@@ -274,10 +367,40 @@ function crossShip(ship, look, crossing) {
       const env = await lit.environment(renderer).catch(() => null);
       if (env) scene.environment = env;
     },
-    pictures: () => [...copy.pictures, glowMat.map],
+    pictures: () => [...copy.pictures, ...engines.pictures()],
     // where it is on the screen now ({ x, y } from the middle, `half` its half size across and up,
     // half-heights), and how much of it shows
     screen: () => seen,
+    // optional tunnel light override for gate crossings inside the blue tunnel
+    lightBy(light, base = 1.5) {
+      if (!light) {
+        for (const [l, intensity] of baseLights) l.intensity = intensity;
+        scene.environmentIntensity = baseEnv;
+        if (tunnelLights) {
+          tunnelLights.key.intensity = 0;
+          tunnelLights.hemi.intensity = 0;
+          for (const l of tunnelLights.walls) l.intensity = 0;
+        }
+        return;
+      }
+      const tl = ensureTunnelLights();
+      for (const [l] of baseLights) l.intensity = 0;
+      scene.environmentIntensity = baseEnv * 0.72;
+      const keyLevel = light.key?.level ?? 0;
+      tl.hemi.intensity = Math.min(2.6, base * 1.45 * Math.max(0.45, keyLevel));
+      if (light.key?.dir) tl.key.position.set(holder.position.x + light.key.dir[0] * 10, holder.position.y + Math.max(0.35, light.key.dir[1]) * 10, holder.position.z + light.key.dir[2] * 10);
+      if (light.key?.colour) tl.key.color.setRGB(light.key.colour[0], light.key.colour[1], light.key.colour[2], THREE.LinearSRGBColorSpace);
+      tl.key.intensity = base * keyLevel;
+      tl.walls.forEach((l, i) => {
+        const { dir, level, colour } = light.walls?.[i] ?? { dir: [0, 0, -1], level: 0 };
+        // lift and bring wall lights slightly camera-side so upper hull, dish and mandibles catch rich blue hyperspace reflections
+        const wy = Math.max(0.38, dir[1] + 0.35);
+        const wz = i === 0 ? Math.max(0.35, dir[2] + 0.45) : dir[2];
+        l.position.set(holder.position.x + dir[0] * 10, holder.position.y + wy * 10, holder.position.z + wz * 10);
+        if (colour) l.color.setRGB(colour[0], colour[1], colour[2], THREE.LinearSRGBColorSpace);
+        l.intensity = base * 2.15 * level;
+      });
+    },
     // the ship held where the chase view has it, not flown on into the way out, while the crossing
     // drops out of hyperspace onto the page’s own (reversion.js): fn(t) → { fade, lurch } as it
     // does, null till then (it rides as ever, but stays)
@@ -325,13 +448,15 @@ function crossShip(ship, look, crossing) {
       const wx = evading * 0.075 * Math.sin(clock * 1.15);
       const wy = evading * 0.03 * Math.sin(clock * 1.9 + 0.6);
       const wroll = -evading * 0.075 * 1.15 * Math.cos(clock * 1.15) * 3.2;
-      const roll = BANK * Math.sin(clock * 0.7) + wroll + kick.r;
+      const roll = BANK * Math.sin(clock * 0.45) + wroll + kick.r;
+      const humX = 0.002 * Math.sin(clock * 17.3);
+      const humY = 0.002 * Math.cos(clock * 13.7);
       // caught up with: its place on the screen, as far off as it is (crossing.js)
       const { side, depth } = chaseAt(t, crossing.from, crossing.name);
       const [ex, ey] = shipFrom(t, crossing.name, crossing.aspect?.(), crossing.from);
       // (where on the screen, half-heights: from the eye to the chase view’s own place)
-      const sx = ex * (1 - side) + (-0.18 * BANK * Math.sin(clock * 0.7) + wx + kick.x) * side;
-      const sy = ey * (1 - side) + (place.eye + 0.01 * Math.sin(clock * 1.3) + wy + kick.y - LURCH.dip * jolt) * side;
+      const sx = ex * (1 - side) + (humX + wx + kick.x) * side;
+      const sy = ey * (1 - side) + (place.eye + humY + wy + kick.y - LURCH.dip * jolt) * side;
       // and on into the way out, ahead down its view to the light it’s flying into
       const d = depth * unit * (1 + 6 * on) * (1 - LURCH.near * jolt);
       holder.position.set(sx * (1 - on) * tan * d, sy * (1 - on) * tan * d, -d);
@@ -339,20 +464,24 @@ function crossShip(ship, look, crossing) {
       seen.x = sx * (1 - on);
       seen.y = sy * (1 - on);
       seen.half = [across, across * 0.42];
-      bank.setFromEuler(turn.set(0.01 * Math.sin(clock * 1.3 + 1) - LURCH.nose * jolt, 0.35 * roll, roll));
+      bank.setFromEuler(turn.set(0.015 - LURCH.nose * jolt, 0, roll));
       holder.quaternion.copy(frame).multiply(bank);
       seen.shown = amount * (held ? held.fade : 1 - ease(out));
       fade(seen.shown);
       // (a cruise; harder as it weaves under fire and as it flies on into the light; cut as it brakes)
-      flames.update(clock, (0.2 + 0.45 * evading + 0.8 * on) * (1 - jolt));
+      engines.update(clock, (0.2 + 0.45 * evading + 0.8 * on) * (1 - jolt));
     },
     dispose() {
       holder.removeFromParent();
+      if (tunnelLights) {
+        for (const l of [tunnelLights.key, tunnelLights.key.target, tunnelLights.hemi, ...tunnelLights.walls]) {
+          l.removeFromParent();
+          l.dispose?.();
+        }
+      }
       lit.dispose();
+      engines.dispose();
       copy.dispose();
-      glowMat.map.dispose();
-      glowMat.dispose();
-      flames.dispose();
     },
   };
 }

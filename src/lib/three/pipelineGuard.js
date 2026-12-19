@@ -124,14 +124,20 @@ export function guardPipelines(renderer, { invalidate = null, run = RUN, framed 
     pending--;
     invalidate?.();
   };
+  // (one array for every lookup: this runs once per render object per pass,
+  // thousands of times a frame, and a fresh [] each time was that many
+  // arrays for the collector; both backends push their promises into it
+  // before getForRender returns and keep no hold on it)
+  const made = [];
   pipelines.getForRender = function (renderObject, promises = null) {
     if (promises !== null || !holds()) return origGet.call(this, renderObject, promises);
-    const made = [];
+    made.length = 0;
     const pipeline = origGet.call(this, renderObject, made);
-    for (const p of made) {
+    for (let i = 0; i < made.length; i++) {
       pending++;
-      p.then(landed, landed);
+      made[i].then(landed, landed);
     }
+    made.length = 0;
     return pipeline;
   };
   const nodes = renderer._nodes;

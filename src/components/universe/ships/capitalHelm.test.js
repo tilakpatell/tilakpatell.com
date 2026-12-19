@@ -10,6 +10,13 @@ const run = (helm, input, seconds, opts, dt = 1 / 30) => {
 };
 
 describe('a capital ship’s helm on the map', () => {
+  it('is the flown one when asked (the Destroyer, the one ship), and the true one by default', () => {
+    expect(capitalHelm('destroyer').turnMax).toBe(helmFor({ length: 1600 }).turnMax);
+    const fast = capitalHelm('destroyer', { flown: true });
+    expect(fast.turnMax).toBe(helmFor({ length: 1600, flown: true }).turnMax);
+    expect(fast.timeToTurn).toBeCloseTo(8 / 3, 12);
+  });
+
   it('is the Star Destroyer’s alone among the hulls flown: a fighter keeps its own turns', () => {
     expect(capitalHelm('destroyer')).not.toBeNull();
     for (const kind of ['xwing', 'falcon', 'rv', 'cruiser', 'nonsense']) expect(capitalHelm(kind), kind).toBeNull();
@@ -56,5 +63,11 @@ describe('a capital ship’s helm on the map', () => {
     const helm = capitalHelm('destroyer', { scale: 'true' });
     const better = run(helm, { yaw: 1 }, helm.timeToTurn * 2, { agility: 1.5 });
     expect(better.yawRate).toBeCloseTo(helm.turnMax * 1.5, 9);
+  });
+
+  it('takes a held ship’s rates as they are: one inertia, the ship’s own', () => {
+    const helm = capitalHelm('destroyer', { scale: 'true' });
+    const motion = { yawRate: 0.01, pitchRate: -0.02, speed: 3 };
+    expect(stepTurns({ yawRate: 0, pitchRate: 0 }, { yaw: 1, pitch: 1 }, helm, 1, { motion, agility: 2 })).toEqual({ yawRate: 0.01, pitchRate: -0.02 });
   });
 });

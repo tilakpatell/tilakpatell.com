@@ -1,0 +1,280 @@
+/* Controls & Accessibility sheet styles: strictly follows menu.css discipline.
+   Every length is an integer multiple of --hm-u; only the three sheet sizes
+   (--hm-fs-title, --hm-fs-row, --hm-fs-note); only the fight's four colour
+   roles via menu.css tokens; zero backdrop-filter, filter, mask, mix-blend-mode,
+   zoom, clip-path, border-radius, uppercase transforms or extra letter-spacing;
+   opacity-only transitions with one reduced-motion block at the foot. */
+
+.hm-controls {
+  display: grid;
+  gap: calc(var(--hm-u) * 16);
+  padding: calc(var(--hm-u) * 16) 0 calc(var(--hm-u) * 8);
+  color: var(--hm-ink);
+  min-width: 0;
+}
+
+.hm-controls-head {
+  display: grid;
+  gap: calc(var(--hm-u) * 6);
+}
+
+.hm-controls-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--hm-u) * 12);
+}
+
+.hm-controls-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--hm-u) * 12);
+  font-size: var(--hm-fs-note);
+  color: var(--hm-quiet);
+}
+
+.hm-controls-badge-warn {
+  color: var(--hm-amber);
+  font-weight: 600;
+}
+
+.hm-controls-badge-ok {
+  color: var(--hm-friend);
+  font-weight: 600;
+}
+
+.hm-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--hm-u) * 12);
+}
+
+.hm-controls-hands {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--hm-u) * 4);
+}
+
+.hm-controls-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--hm-u) * 6);
+  min-height: var(--hm-row);
+  min-width: var(--hm-row);
+  padding: 0 calc(var(--hm-u) * 12);
+  font-size: var(--hm-fs-note);
+  color: var(--hm-quiet);
+}
+
+.hm-controls-pill[aria-pressed='true'] {
+  color: var(--hm-full);
+  font-weight: 600;
+}
+
+.hm-controls-pill[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--hm-u) * 8);
+  right: calc(var(--hm-u) * 8);
+  bottom: calc(var(--hm-u) * 6);
+  height: calc(var(--hm-u) * 2);
+  background: var(--hm-accent);
+}
+
+.hm-controls .hm-tabbar {
+  margin-top: 0;
+}
+
+.hm-controls .hm-tabs {
+  flex-wrap: wrap;
+  height: auto;
+  gap: calc(var(--hm-u) * 4) calc(var(--hm-u) * 20);
+}
+
+.hm-controls .hm-tab {
+  font-size: var(--hm-fs-note);
+}
+
+.hm-controls-split {
+  display: grid;
+  grid-template-columns: calc(var(--hm-u) * 200) minmax(0, 1fr);
+  gap: calc(var(--hm-u) * 24);
+  align-items: start;
+  min-width: 0;
+}
+
+.hm-controls-panel {
+  display: grid;
+  gap: calc(var(--hm-u) * 12);
+  min-width: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.hm-controls-group {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.hm-bind-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(var(--hm-u) * 4) calc(var(--hm-u) * 16);
+}
+
+.hm-bind-row[data-clash] .hm-note {
+  color: var(--hm-amber);
+}
+
+.hm-bind-meta {
+  display: grid;
+  gap: calc(var(--hm-u) * 2);
+  min-width: 0;
+}
+
+.hm-bind-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--hm-u) * 8);
+}
+
+.hm-bind-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--hm-u) * 6);
+  min-height: var(--hm-row);
+  min-width: var(--hm-row);
+  padding: 0 calc(var(--hm-u) * 10);
+  color: var(--hm-ink);
+  font-size: var(--hm-fs-note);
+}
+
+.hm-bind-btn[data-active] {
+  background: var(--hm-wash);
+  color: var(--hm-accent);
+  font-weight: 600;
+}
+
+.hm-bind-btn[data-warn] {
+  color: var(--hm-amber);
+  font-weight: 600;
+}
+
+.hm-bind-btn[disabled] {
+  color: var(--hm-quiet);
+  cursor: default;
+}
+
+.hm-bind-plus {
+  font-size: var(--hm-fs-note);
+  color: var(--hm-quiet);
+}
+
+.hm-bind-unbound {
+  font-size: var(--hm-fs-note);
+  color: var(--hm-quiet);
+}
+
+.hm-capture {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--hm-u) * 12);
+  padding: calc(var(--hm-u) * 12) calc(var(--hm-u) * 16);
+  background: var(--hm-wash);
+  color: var(--hm-full);
+  transition: opacity 150ms ease-out;
+}
+
+.hm-capture-copy {
+  display: grid;
+  gap: calc(var(--hm-u) * 2);
+}
+
+.hm-capture-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--hm-u) * 8);
+}
+
+.hm-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--hm-u) * 16);
+  padding: calc(var(--hm-u) * 8) calc(var(--hm-u) * 16);
+  font-size: var(--hm-fs-note);
+  color: var(--hm-quiet);
+}
+
+.hm-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--hm-u) * 6);
+}
+
+.hm-swatch-dot {
+  display: inline-block;
+  width: calc(var(--hm-u) * 12);
+  height: calc(var(--hm-u) * 12);
+}
+
+.hm-controls-notice {
+  padding: calc(var(--hm-u) * 8) calc(var(--hm-u) * 16);
+  font-size: var(--hm-fs-note);
+  color: var(--hm-amber);
+}
+
+.hm-controls-reduced {
+  padding: calc(var(--hm-u) * 8) calc(var(--hm-u) * 16);
+  font-size: var(--hm-fs-note);
+  color: var(--hm-ink);
+  background: var(--hm-wash);
+}
+
+.hm-controls .hm-choice {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hm-controls .hm-choice > button {
+  padding: 0 calc(var(--hm-u) * 8);
+  font-size: var(--hm-fs-note);
+}
+
+.hm-controls .hm-legend {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .hm-controls-split {
+    grid-template-columns: 1fr;
+    gap: calc(var(--hm-u) * 16);
+  }
+
+  .hm-bind-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-bind-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-controls-panel,
+  .hm-capture {
+    transition: none;
+  }
+}

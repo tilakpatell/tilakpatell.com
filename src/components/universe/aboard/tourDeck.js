@@ -8,14 +8,17 @@ import { BODY } from '../../../lib/rooms/walker';
 import { DECK, HANGAR_DOOR, LIFT_DOOR } from './destroyer';
 import { createDeckWalk, deckExit } from './deckWalk';
 import { buildShip } from './shipDock';
+import { briefingHoloAnchor } from './commandHolo';
 import { aboardOf } from './index';
 
 const spot = (name, room, x, z, yaw) => ({
   name, room, position: [x, BODY.eyes, z], target: [x - Math.sin(yaw), BODY.eyes, z - Math.cos(yaw)],
 });
+const holoSpot = briefingHoloAnchor(DECK);
 const spots = [
   spot('Bridge lift', 'lift', LIFT_DOOR.x, DECK.starts.imperial.z - 1.25, 0),
   spot('Junction', 'cross', HANGAR_DOOR.x, 0, Math.PI / 2),
+  spot('Tactical hologram', holoSpot.room, holoSpot.standX, holoSpot.standZ, holoSpot.standYaw),
   spot('Hangar lift', 'spur', HANGAR_DOOR.x, HANGAR_DOOR.z + 1.25, Math.PI),
 ];
 
@@ -23,7 +26,7 @@ export async function deck(_, { renderer, invalidate }) {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(72, 1, 0.035, 60);
   const ship = buildShip(aboardOf('destroyer'), { tier: detailLevel() });
-  const { lamps, inside, layout } = ship;
+  const { lamps, inside, layout, holo } = ship;
   let reflection;
   function dispose() {
     scene.environment = null; // owned by the probe
@@ -61,12 +64,13 @@ export async function deck(_, { renderer, invalidate }) {
     },
     nearby: () => deckExit(body, camera.rotation.y),
     drawMap: (ctx, size, target) => drawPlan(ctx, size, body, camera.rotation.y, guide(target)),
-    advance(dir, run, dt) {
+    advance(dir, run, dt, tactical = null) {
       step(dir, run, dt);
       camera.position.set(body.x, body.y + BODY.eyes, body.z);
       inside.doors(doors);
       inside.stream(body.room, ajar);
       lamps.update(dt, body, inside.shows);
+      holo?.update(dt, tactical);
       const room = layout.rooms.get(body.room);
       const mask = room.doors.reduce((value, id, i) => value | (Number(ajar(id)) << i), 0);
       // A cube takes six frames. Allow a pending capture to complete, then
@@ -78,7 +82,7 @@ export async function deck(_, { renderer, invalidate }) {
         if (texture) scene.environment = texture;
         remaining--;
       }
-      return remaining > 0;
+      return remaining > 0 || body.room === 'briefing';
     },
   };
 }

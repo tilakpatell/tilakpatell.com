@@ -36,7 +36,7 @@ describe('the 3D models that are other people’s', () => {
   it('are each in the site, and each used by a page that shows its credit', () => {
     const GAME_FILES = new Set(Object.keys(USED).map((n) => gameUrl(n)));
     const code = sources().join('\n');
-    const shown = { universe: 'components/universe/UniversePanel.jsx', 'middle-earth': 'components/middleearth/MapHub.jsx', invincible: 'pages/Invincible.jsx', avengers: 'pages/AvengersCompound.jsx', earth: 'pages/Earth.jsx', galaxy: 'components/galaxy/GalaxyPanel.jsx', 'galaxy-surface': 'pages/GalaxySurface.jsx', 'c-137': 'components/rickmorty/wardrobe/WardrobeControls.jsx', cybertron: 'pages/Cybertron.jsx', dickansh: 'pages/Dickansh.jsx', mario64: 'pages/Mario64.jsx', hogwarts: 'pages/Hogwarts.jsx' };
+    const shown = { universe: 'components/universe/UniversePanel.jsx', 'middle-earth': 'components/middleearth/MapHub.jsx', invincible: 'pages/Invincible.jsx', avengers: 'pages/AvengersCompound.jsx', earth: 'pages/Earth.jsx', galaxy: 'components/galaxy/GalaxyPanel.jsx', 'galaxy-surface': 'pages/GalaxySurface.jsx', 'c-137': 'components/rickmorty/wardrobe/WardrobeControls.jsx', cybertron: 'pages/Cybertron.jsx', dickansh: 'pages/Dickansh.jsx', mario64: 'pages/Mario64.jsx', hogwarts: 'pages/Hogwarts.jsx', tatooine: 'pages/Tatooine.jsx' };
     for (const [name, m] of Object.entries(CREDITS)) {
       // (a pack credited whole, a level's hundreds of meshes: its folders,
       // each in the site and loaded from by the code)
@@ -66,8 +66,9 @@ describe('the 3D models that are other people’s', () => {
       // (or one of the Imperial fleet's hulls, whose path lib/three/imperial.js builds from its table of names)
       const hull = /^\/models\/imperial\/([a-z-]+)\.glb$/.exec(file);
       const hullUsed = Boolean(hull) && code.includes("'/models/imperial/' + models[kind]") && code.includes(`'${hull?.[1]}'`);
-      // (or a form of an Astra sourced plant, whose files astra/sourced.js reads from the species' folder it names)
-      const plant = /^(\/astra\/plants\/[a-z-]+)\/[a-z0-9-]+\.near\.glb$/.exec(file);
+      // (or a form of an Astra sourced plant, or a scanned stone, whose files astra/sourced.js and astra/stones.js
+      // read from the species' or set's folder they name)
+      const plant = /^(\/astra\/(?:plants|rocks)\/[a-z-]+)\/[a-z0-9-]+\.near\.glb$/.exec(file);
       const plantUsed = Boolean(plant) && code.includes(`'${plant?.[1]}'`);
       expect(code.includes(file) || surface || game || farUsed || hullUsed || plantUsed || (code.includes('/models/sketchfab/${name}.glb') && code.includes(`'${name}'`)), `${name} is used`).toBe(true);
       expect(shown[m.where], `${name}: ${m.where}`).toBeTruthy();

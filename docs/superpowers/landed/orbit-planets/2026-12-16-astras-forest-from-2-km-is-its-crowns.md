@@ -1,0 +1,9 @@
+# Astra's forest from 2 km is its crowns
+
+**Astra's forest from 2 km is its crowns** (2026-12-16, `claude/astra-forest-from-2km`). The first fix for the world generation checklist's "a forest reads from 2 km" (`docs/health/WORLD-GENERATION.md`, line 5), and the cover audit's worst fault: from 2 km a forest was a flat green wash with tan blotches.
+
+- **What.** With the `plants` switch, `terrain.js`'s woodland block (past the near trees, 0.2 to 24 km) calls `canopyFar` (`src/astra/canopyfar.js`) instead of its value noise. The stand is two cellular fields: crowns about 6 m across on a world of Earth's size, and the clumps they grow in, four times that. Each crown is a dome of its own tone, its normal leaning out from its centre, so the sun lights one side. The gaps between crowns are dark and deepest where a crown stands between them and a low sun. A stand's clearings are meadow, not bare soil.
+- **Precision and shimmer.** Each cell is a power of two of the planet's radius, so the camera's split position (`trCamera`, `uTerrainLo`) gives the cell exactly, as `glacier.js` does. The field repeats every 4,096 cells, 25 km on Earth. Each scale fades to its own mean where a crown is under two pixels; Low draws the mean alone.
+- **Measured** in software GL at 1280 x 720 (`scripts/astra-cover-proof.mjs plants`, `forest-from-2km`): the turn shimmer is 0.277 against main's 0.281, so the crowns add none. The tan patches that remain come from the ground under the woods layer (Astra ground up close's), not from it.
+- **Seam.** The call site sits in ground up close's `terrain.js`. The lane was sent the proposal and this diff: it owns the ground under the canopy, where forest is (`woods`) and its fade distances; this lane owns the crowns.
+- **Next.** The stand's edge with its shadow where forest meets open ground; the owner's 4K frame (PICTURE REQUEST in the lane's #2900 comment).

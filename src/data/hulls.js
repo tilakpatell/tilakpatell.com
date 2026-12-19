@@ -97,6 +97,11 @@ export const HULLS = Object.freeze({
   vwing: row(7.9, ICS3, 'interceptor'),
   hyena: row(8.8, 'estimate: no figure in the references here; a bomber the size of a vulture droid scaled up, as the Clone Wars draws it', 'bomber'),
   skiff: row(9.1, `${ICS} (the Bantha-II cargo skiff)`, 'van'),
+  // the bounty hunters' ships and the Imperial gunboat the hunters fly (universe/sides.js)
+  gunboat: row(10, 'the Alpha-class Xg-1 Star Wing (assault gunboat) spec sheets: 10 m (rpggeneration.fandom.com “Assault Gunboat”; Wookieepedia refused the fetch)', 'fighter'),
+  ig2000: row(20, 'the Aggressor assault fighter (IG-2000) spec sheets: 20 m (swd6.fandom.com and xwing-miniatures.fandom.com “IG-2000”)', 'fighter'),
+  houndstooth: row(29.2, 'estimate: no figure reachable from here; a YT-2000 (the YT line, a third longer than the Falcon’s disc), the commonly given 29.2 m', 'freighter'),
+  punishingone: row(20.1, 'the JumpMaster 5000 in the D6 conversions (rancorpit.com, Starships and Speeders D6): 20.1 m', 'fighter'),
   gunship: row(17.4, `${ICS2} (the LAAT/i)`, 'transport', { cruise: 220, boost: 420, turn: 1.0 }),
   transport: row(90, `${WP('GR-75 medium transport')}`, 'transport'),
   corvette: row(150, ICS, 'frigate', { cruise: 160, boost: 280, turn: 0.35 }),
@@ -117,6 +122,7 @@ export const HULLS = Object.freeze({
   // ── Rick and Morty (no published lengths: estimates, from how the show draws each beside its people) ──
   saucer: row(6, 'estimate: a saucer the size of Rick’s cruiser, as the show draws them', 'rick', { cruise: 320, boost: 640 }),
   councilship: row(6, 'estimate: another Rick’s cruiser, the same car-sized saucer', 'rick', { cruise: 380, boost: 820 }),
+  citadelsaucer: row(6, 'estimate: the Council cruiser under a name of its own (fleetRickmorty.js draws it as the councilship)', 'rick', { cruise: 380, boost: 820 }),
   patrol: row(9, 'estimate: a one-seat Federation fighter, an X-wing’s size less its wings', 'fighter'),
   gromflomite: row(8, 'estimate: a Gromflomite’s one-seat fighter, a little under the patrol’s', 'interceptor'),
   mortyfighter: row(7, 'estimate: a one-seat Morty fighter, a TIE’s size', 'interceptor'),
@@ -135,6 +141,8 @@ export const HULLS = Object.freeze({
 
   // ── Breaking Bad (the cars, flying, at their makers' lengths; the rest estimates) ──
   suv: row(5.13, CAR('2007 Chevrolet Tahoe'), 'car'),
+  suvace: row(5.13, CAR('2007 Chevrolet Tahoe (Hank’s, the suv with a spotlight)'), 'car'),
+  deachopper: row(12.9, 'estimate: a light utility helicopter nose to tail rotor, as the Bell 407 (12.7 m) and the Eurocopter AS350 (12.9 m) are published', 'van'),
   lowrider: row(5.33, CAR('1964 Chevrolet Impala'), 'car', { cruise: 270, boost: 560 }),
   mikesedan: row(5.0, CAR('2005 Chrysler 300'), 'car'),
   saulcaddy: row(5.33, CAR('1997 Cadillac DeVille'), 'car', { cruise: 270, boost: 560 }),

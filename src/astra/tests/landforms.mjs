@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setElevations} from '../elevate.js'
 import {hashCorner,hashWide,craterProfile,craterShape,complexWidth,formsOf,formsAt,formBound,basinsAt,icePoles,iceProfile,formUniforms,
- CRATER_DEPTH,CRATER_RIM,CRATER_EJECTA,CRATER_FIRST,CRATER_LAST,CRATER_SMALL,CRATER_SPAN,CRATER_JITTER,CRATER_REACH,ICE_TRAINS,BASIN_CELL} from '../landforms.js'
+ CRATER_DEPTH,CRATER_RIM,CRATER_EJECTA,CRATER_CREST,CRATER_WANDER,craterOutline,CHAOS_RAFTS,CHAOS_SHARE,CHAOS_SUNK,chaosBound,raftAt,craterFresh,CRATER_FIRST,CRATER_LAST,CRATER_SMALL,CRATER_SPAN,CRATER_JITTER,CRATER_REACH,ICE_TRAINS,BASIN_CELL} from '../landforms.js'
 import {reliefPhase,RELIEF_TOP} from '../relief.js'
 import {terrainHeight} from '../terrain.js'
 
@@ -22,21 +22,44 @@ test('A corner hashes to the same 32 bits everywhere, and the lattice wraps at 5
  for(let i=0;i<4096;i++)for(let b=0;b<32;b++)ones+=(hashCorner(i,i*7,i*13,99)>>>b)&1
  assert.ok(Math.abs(ones/(4096*32)-.5)<.01,'bits are even')
 })
-test('A fresh simple crater has the Moon\'s measured shape (Pike 1977)',()=>{
- const floor=craterProfile(0,0),rim=craterProfile(1,0)
- assert.ok(Math.abs(rim-CRATER_RIM)<1e-12,'the rim stands 0.036 of the width')
- assert.ok(Math.abs(rim-floor-CRATER_DEPTH)<1e-12,'a fifth of its width deep, rim to floor')
- assert.ok(Math.abs(craterProfile(1-1e-9,0)-craterProfile(1+1e-9,0))<1e-7,'no step at the rim')
+test('A fresh simple crater has the Moon\'s measured shape (Pike 1977), with a rounded crest',()=>{
+ const floor=craterProfile(0,0)
+ let rim=-1,at=0,steep=0,jump=0
+ for(let i=0;i<4000;i++){
+  const x=i/2000,h=craterProfile(x,0),next=craterProfile(x+1/2000,0)
+  if(h>rim){rim=h;at=x}
+  if(x<1)steep=Math.max(steep,(next-h)*2*2000)
+  jump=Math.max(jump,Math.abs(next-h))
+ }
+ assert.ok(rim>.85*CRATER_RIM&&rim<=CRATER_RIM&&Math.abs(at-1)<CRATER_CREST,`the rim stands ${rim} of the width at ${at}`)
+ assert.ok(Math.abs(rim-floor-CRATER_DEPTH)<.006,'a fifth of its width deep, rim to floor')
+ assert.ok(jump<2e-4,'no step anywhere, the crest\'s two ends included')
+ // the crest meets the wall and the ejecta in slope too
+ for(const x of [1-CRATER_CREST,1+CRATER_CREST]){
+  const d=1e-6,left=(craterProfile(x,0)-craterProfile(x-d,0))/d,right=(craterProfile(x+d,0)-craterProfile(x,0))/d
+  assert.ok(Math.abs(left-right)<1e-3,`no crease at ${x}`)
+ }
  // ejecta thins as the cube of the distance (McGetchin 1973) and ends
- assert.ok(Math.abs(craterProfile(1.25,0)/rim-1.25**-3)<1e-12)
+ assert.ok(Math.abs(craterProfile(1.25,0)/CRATER_RIM-1.25**-3)<1e-12)
  assert.equal(craterProfile(CRATER_EJECTA[1],0),0)
  // the wall is no steeper than loose rock stands: under 40 degrees (rise over the width, run in radii)
- let steep=0
- for(let i=0;i<1000;i++)steep=Math.max(steep,(craterProfile((i+1)/1000,0)-craterProfile(i/1000,0))*2*1000)
  assert.ok(Math.atan(steep)*180/Math.PI<40,`wall ${Math.atan(steep)*180/Math.PI}`)
  // age fills the bowl and wears the rim, never reverses either
  for(const x of [0,.5,1,1.3])assert.ok(Math.abs(craterProfile(x,1))<Math.abs(craterProfile(x,0)))
  assert.ok(craterProfile(0,1)<0&&craterProfile(1,1)>0)
+})
+test('A rim wanders from a circle by its own harmonics, within its bounds, and no crater has a true circle',()=>{
+ // a crater's outline over the bearing round a ground whose normal is up: within 1 ± the wander, and never round
+ const up=[0,0,1]
+ for(const c of [0,0x12345678,0xdeadbeef,0x7fffffff]){
+  let low=9,high=0
+  for(let a=0;a<6.283;a+=.01){const o=craterOutline(Math.cos(a),Math.sin(a),0,...up,c);low=Math.min(low,o);high=Math.max(high,o)}
+  assert.ok(low>=1-CRATER_WANDER[1]-1e-9&&high<=1+CRATER_WANDER[1]+1e-9,`${low} to ${high}`)
+  assert.ok(high-low>CRATER_WANDER[0]*.5,`not round: ${high-low}`)
+ }
+ // a direction and its scaling give the same outline; the centre is a circle's
+ assert.equal(craterOutline(0,0,0,...up,5),1)
+ assert.ok(Math.abs(craterOutline(3,4,0,...up,77)-craterOutline(.3,.4,0,...up,77))<1e-12)
 })
 test('Over a width that falls with gravity a crater is complex: shallower for its width, flat-floored, peaked',()=>{
  assert.equal(complexWidth(1737),16000)
@@ -64,7 +87,8 @@ test('What a world carries comes from what its height is asked with, and only wi
  assert.deepEqual(formsOf(0,5,1700,250),moon)
  assert.equal(formsOf(1,5,6000,288),null,'a world with a water cycle keeps its own ground')
  assert.equal(formsOf(2,5,6000,1500),null,'a lava world has no old craters')
- assert.equal(formsOf(2,5,6000,600).rills,1)
+ // a dry world's floods are rare: its slopes carry a share of a wet world's gullies (drylands.js's DRY_RILLS)
+ assert.ok(formsOf(2,5,6000,600).rills>0&&formsOf(2,5,6000,600).rills<1)
  assert.equal(formUniforms(null).uLandform[3],1,'gullies stay where no forms are laid')
  assert.deepEqual(formUniforms(moon).uLandform,[moon.craters,0,5*1024,0])
  setElevations([])
@@ -113,19 +137,62 @@ test('A crater is whole: the province deepens or mantles it and never cuts it',(
   assert.ok(Math.abs(flat-.45*rough)<1e-9,'the same craters, mantled')
  }
 })
-test('Paint follows form: where the ice stands on a ridge or in a crack is given with its height',()=>{
- const marks={ridge:0,crack:0}
- let ridges=0,cracks=0,plain=0
- for(let d=0;d<40000;d+=5){
+test('Paint follows form: where the ice stands on a ridge, in a crack or on broken ground is given with its height',()=>{
+ const marks={}
+ let ridges=0,cracks=0,plain=0,broken=0,matrix=0,n=0
+ for(let d=0;d<60000;d+=5){
   const h=formsAt(reliefPhase(2.4e6,d,d*.3),[1,0,0],ice,0,0,0,marks)
-  assert.ok(marks.ridge>=0&&marks.ridge<=1&&marks.crack>=0&&marks.crack<=1)
+  n++
+  for(const k of ['ridge','crack','chaos','matrix','fresh'])assert.ok(marks[k]>=0&&marks[k]<=1)
+  assert.ok(marks.matrix<=marks.chaos+1e-12)
+  if(marks.chaos>.5){broken++;if(marks.matrix>.5)matrix++}
+  if(marks.chaos>0)continue
   if(marks.ridge>.5){ridges++;if(marks.crack<.2)assert.ok(h>0)}
   if(marks.crack>.5)cracks++
   if(marks.ridge===0&&marks.crack===0){plain++;assert.equal(h,0)}
  }
  assert.ok(ridges>100&&cracks>20&&plain>1000,`${ridges} on ridges, ${cracks} in cracks, ${plain} on plain ice`)
+ // chaos covers about its share of the shell, and some of it is the matrix between rafts
+ assert.ok(broken/n>.5*CHAOS_SHARE&&broken/n<1.8*CHAOS_SHARE,`${broken/n} of the ice is chaos`)
+ assert.ok(matrix>20&&matrix<broken)
  formsAt(reliefPhase(2.4e6,0,0),[1,0,0],null,0,0,0,marks)
- assert.deepEqual(marks,{ridge:0,crack:0})
+ assert.deepEqual(marks,{ridge:0,crack:0,chaos:0,matrix:0,fresh:0})
+})
+test('Chaos: rafts of every outline, lifted and tilted, sunk to nothing where two meet, under their bound',()=>{
+ const [k,lift,tilt]=CHAOS_RAFTS[0],wave=RELIEF_TOP/2**k
+ let high=-1e9,low=1e9,prev=null,worst=0,onRaft=0,n=0
+ for(let d=0;d<200;d+=.002){
+  // a slanted line through the lattice
+  const h=raftAt(d*.61+3.2,d*.52+7.7,d*.6+1.1,99,lift,tilt,wave)
+  high=Math.max(high,h);low=Math.min(low,h)
+  if(prev!==null)worst=Math.max(worst,Math.abs(h-prev))
+  prev=h;n++
+ }
+ assert.ok(high>.3*lift&&high<=.65*lift+1.5*tilt*wave,`a raft stands ${high}`)
+ assert.ok(low<0,'some lie under the plain')
+ // no step anywhere along 77 km of lattice at 77 cm: the steepest edge is under 60 degrees
+ assert.ok(worst<1.4*.002*wave,`the steepest step ${worst} m over ${.002*wave} m`)
+ // rafts are some hundreds of metres across and tens of metres high, as Conamara's are
+ assert.ok(wave>=200&&wave<=800&&lift>=10&&lift<=100)
+ assert.ok(chaosBound()<150&&CHAOS_SUNK>0)
+ // outlines are not the lattice's: along a lattice axis, edges do not fall a cell apart
+ const edges=[]
+ let was=1
+ for(let x=0;x<60;x+=.002){raftAt(x,.37,.71,99,lift,tilt,wave);const on=raftAt(x,.37,.71,99,lift,tilt,wave)!==0?1:0;if(was&&!on)edges.push(x);was=on}
+ const gaps=edges.slice(1).map((e,i)=>e-edges[i])
+ const mean=gaps.reduce((a,b)=>a+b,0)/gaps.length,spread=Math.sqrt(gaps.reduce((a,b)=>a+(b-mean)**2,0)/gaps.length)
+ assert.ok(gaps.length>20&&spread>.25*mean,`raft widths vary: ${spread} about ${mean}`)
+})
+test('A young crater is freshly dug: bright walls and ejecta that weather away in a third of its life',()=>{
+ assert.equal(craterFresh(.5,0),.75)
+ assert.equal(craterFresh(1,0),1)
+ assert.equal(craterFresh(CRATER_EJECTA[1],0),0)
+ assert.equal(craterFresh(1,.34),0)
+ assert.ok(craterFresh(1.2,.1)<craterFresh(1.2,0))
+ const marks={}
+ let lit=0,n=0
+ for(let d=0;d<20000;d+=7){formsAt(reliefPhase(2.4e6,d,d*.4),[1,0,0],rock,30,0,0,marks);n++;assert.ok(marks.fresh>=0&&marks.fresh<=1);if(marks.fresh>.3)lit++}
+ assert.ok(lit/n>.005&&lit/n<.3,`${lit/n} of an old surface is freshly dug`)
 })
 test('A form under two pixels fades, and a coarser one is not moved by that',()=>{
  const p=reliefPhase(2.4e6,1234,5678)
@@ -150,8 +217,8 @@ test('Ice: a double ridge with its trough, a single ridge and a crack, at Europa
  // ridges stand somewhere on a run of ice, and nowhere higher than both ridge trains together
  let high=0,low=0
  for(let d=0;d<40000;d+=5){const h=formsAt(reliefPhase(2.4e6,d,d*.3),[1,0,0],ice);high=Math.max(high,h);low=Math.min(low,h)}
- assert.ok(high>40&&high<=double[2]+single[2]+1e-9,`ridges ${high}`)
- assert.ok(low<-2&&low>=-crack[2]-1e-9,`cracks ${low}`)
+ assert.ok(high>40&&high<=double[2]+single[2]+chaosBound()+1e-9,`ridges ${high}`)
+ assert.ok(low<-2&&low>=-crack[2]-CHAOS_SUNK-chaosBound()-1e-9,`cracks and sunk rafts ${low}`)
 })
 test('Large craters stand in the base ground of an airless world, deterministic, and none on a small moon\'s widest lattice',()=>{
  const forms={craters:.6,ice:0,seed:5,rills:0}

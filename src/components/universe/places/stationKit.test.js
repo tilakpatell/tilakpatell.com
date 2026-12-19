@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ARCHETYPES, FAMILIES, SPAN, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf } from './stationKit';
-import { PLANS, planned } from './stationPlans';
+import { ARCHETYPES, FAMILIES, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf } from './stationKit';
+import { PLANS, lengthOf, planned } from './stationPlans';
+import { MAP_METRE } from '../../../data/hulls';
+import { MOUTH } from '../../../data/stationSizes';
 import { AREAS } from '../market/areas';
 import { stationFor } from '../market/trade';
 import { STATION_MODELS } from '../../../../scripts/meshy-stations.mjs';
@@ -74,26 +76,27 @@ describe('a station’s look', () => {
     for (const model of models) expect(planned(model), model).toBe(true);
     for (const model of models) {
       const { at, face, r } = mouthIn(model);
-      for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(0.5);
+      const L = lengthOf(model);
+      for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(L / 2);
       expect(Math.hypot(...face), model).toBeCloseTo(1, 9);
       expect(face[1], model).toBe(0);
-      expect(r, model).toBeGreaterThan(0.04);
-      expect(r, model).toBeLessThanOrEqual(0.15);
+      expect(r, model).toBeCloseTo(MOUTH.freighter.width / 2, 9);
     }
   });
 
-  it('puts a station’s mouth where the map draws it: turned, tipped and SPAN × its size across, as three.js would', () => {
+  it('puts a station’s mouth where the map draws it: turned, tipped and its plan’s metres on the one ruler, whatever its size, as three.js would', () => {
     const at = [1000, -40, 250];
     for (const id of ids.slice(0, 40)) {
       const kind = stationKindOf({ id }, area(['core', 'rift', 'maelstrom', 'haven'][id.length % 4]));
       const got = mouthOf(kind, at, 25);
+      expect(mouthOf(kind, at, 36)).toEqual(got); // (a planned station is its plan's size: its row's size sizes nothing of it)
       const mouth = mouthIn(kind.model);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(kind.tilt[0], kind.yaw, kind.tilt[1]));
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(25 * SPAN, 25 * SPAN, 25 * SPAN));
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(MAP_METRE, MAP_METRE, MAP_METRE));
       const want = new THREE.Vector3(...mouth.at).applyMatrix4(m);
       expect(new THREE.Vector3(...got.at).distanceTo(want)).toBeLessThan(1e-9);
       expect(new THREE.Vector3(...got.face).distanceTo(new THREE.Vector3(...mouth.face).applyQuaternion(q))).toBeLessThan(1e-12);
-      expect(got.r).toBeCloseTo(mouth.r * 25 * SPAN, 9);
+      expect(got.r).toBeCloseTo(mouth.r * MAP_METRE, 9);
     }
     // (the built station: its cradle under the pole, as big as it's drawn)
     expect(mouthOf(null, [0, 10, 0], 20)).toEqual({ at: [0, 10 - 0.79 * 20, 0], face: [0, -1, 0], r: 0.17 * 20 });

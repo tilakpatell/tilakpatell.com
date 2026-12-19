@@ -1,0 +1,313 @@
+// Tatooine, the standalone world: its renderer, camera, ground and frame
+// loop. Nothing here comes from the site's other worlds (the import fence,
+// fence.test.js). It draws on three's node renderer (renderer.js) through one
+// post chain (post.js: the scene, TRAA, the Houdini camera), camera-relative
+// (origin.js), lit by Houdini's sky v003 (sky/nodeLight.js).
+
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
+import { createGroundMesh, PATCH_CELLS } from '../land/groundMesh.js'
+import { loadSurfaces } from '../land/surfaceTextures.js'
+import { layersOf } from '../land/surfaces.js'
+import { readInstances } from '../land/instances.js'
+import { placeProps } from '../land/props.js'
+import { createProps } from '../land/propsDraw.js'
+import { createTatooineLight, portBase } from '../sky/nodeLight.js'
+import { fly, lookDirection, walk, WALK } from './view.js'
+import { createMeter, createRenderer } from './renderer.js'
+import { createPost } from './post.js'
+import { drawRebased } from './origin.js'
+import { loadShots, shotCamera, yawPitch } from './shots.js'
+import { standInGround } from './standInGround.js'
+import { createPortGround } from '../land/portGround.js'
+import { fitPlanetCamera } from '../land/planetView.js'
+import { createLivingDesertEcology } from '../ecology/livingTownDressing.js'
+import { createLivingWorldDirector } from '../ai/livingWorldDirector.js'
+import { createAiHud } from '../ai/hud.js'
+
+const LIFE = import.meta.glob('../life/draw.js')
+
+export async function createTatooineWorld({ canvas, view }) {
+  const { renderer, webgpu } = await createRenderer(canvas, { forceWebGL: view.webgl })
+
+  const scene = new THREE.Scene()
+  // everything the world draws hangs here, so the frame can be drawn about an origin near the camera
+  const root = new THREE.Group()
+  root.name = 'tatooine-root'
+  scene.add(root)
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300000)
+  // the baked land; slice 1's test land if it cannot be fetched
+  const ground = await loadGround(`${import.meta.env?.BASE_URL ?? '/'}tatooine/land/`).catch((e) => {
+    console.warn(e.message)
+    return groundWorld()
+  })
+  const drawn = createGroundMesh(ground, { quality: view.quality })
+  // the land lane's ground is GLSL until its TSL ground lands: a node ground in its place (standInGround.js)
+  const cells = PATCH_CELLS[view.quality] ?? PATCH_CELLS.high
+  if (!drawn.mesh.material.isNodeMaterial) {
+    drawn.mesh.material = standInGround(ground, { cells })
+    drawn.mesh.customDepthMaterial = undefined
+  }
+  // the Houdini land from the port (site-terrain) when it is exported, the baked land otherwise
+  const port = await createPortGround({ renderer, quality: view.quality }).catch((e) => (console.warn('tatooine: the port ground', e), null))
+  const groundHeight = port ? (x, z) => (Number.isFinite(port.heightAt(x, z)) ? port.heightAt(x, z) : 0) : tatooineHeight
+  const groundUpdate = (cam) => (port ? (port.update(cam), port.stats.nodes) : drawn.update(cam))
+  root.add(port ? port.mesh : drawn.mesh)
+  // the scanned surfaces stream in after the first frames; the ground draws plain till then
+  // (a proof reads which: false while they come, true, or 'missing')
+  let surfaces = false
+  if (ground.classes) {
+    loadSurfaces(`${import.meta.env?.BASE_URL ?? '/'}textures/tatooine/`, layersOf(ground.classes.names), view.quality)
+      .then((s) => {
+        drawn.setSurfaces(s)
+        surfaces = true
+      })
+      .catch((e) => {
+        surfaces = 'missing'
+        console.warn(e.message)
+      })
+  }
+
+  // The sky's instant is the world's, shared by every player: seconds since the
+  // epoch, or a proof's own instant (?t=) running on from when the page opened.
+  const opened = performance.now()
+  const worldTime = () => (view.t ?? null) !== null ? view.t + (view.after ?? 0) + (performance.now() - opened) / 1000 : Date.now() / 1000
+
+  // a Houdini shot camera (?shot=), from web-port's export; its light is the shot's unless a pin says
+  const shots = view.shot ? await loadShots(portBase()) : null
+  const shot = shots ? shotCamera(view.shot, shots.cameras) : null
+  if (view.shot && !shot) console.warn(`tatooine: no shot camera '${view.shot}'`)
+  const pinName = view.pin ?? (shot ? { morning: 'low', noon: 'noon', sunset: 'sunset' }[shot.light] : null)
+
+  const light = createTatooineLight({ scene, root, quality: view.quality, pinName, csm: true })
+  light.applyAir(drawn.mesh.material, { ground: true })
+  light.setGround(groundHeight)
+  const loadLife = LIFE['../life/draw.js']
+  const life = loadLife
+    ? (await loadLife()).createLife({ scene: root, light, quality: view.quality, groundHeight, allowed: groundAllows })
+    : null
+
+  // the rocks, the homestead, the vaporators, the sandcrawler and the houses: where
+  // Houdini placed them when its land carries an instance list (instances.js), else props.js
+  const base = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
+  const manifest = await fetch(`${base}/models/tatooine/manifest.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  const props = ground.classes
+    ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
+    : null
+  const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
+  const fixedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const ecology = createLivingDesertEcology({
+    heightFn: groundHeight, seed: ground.seed ?? 1977,
+    // out to the mesas round the town, so their faces stand out and their feet carry talus
+    bounds: 640,
+    maxRocks: view.quality === 'low' ? 1400 : 3600,
+    loader: fixedLoader, fixedAssetBase,
+    textureBase: `${base}/textures/tatooine/`,
+    textureQuality: view.quality === 'ultra' || view.quality === 'high' ? '2k' : '1k',
+    showSilhouettes: false,
+  })
+  root.add(ecology.group)
+  // the ground wears the ecology's scans once they come: the rocks' sandstone on its cliffs, sand and flats on its floor
+  ecology.texturesReady.then((sets) => {
+    const old = drawn.mesh.material
+    if (!sets || !old.userData.tatooine) return
+    drawn.mesh.material = standInGround(ground, { cells, sets })
+    old.userData.tatooine.dispose()
+    old.dispose()
+  })
+  const ai = createLivingWorldDirector({
+    seed: ground.seed ?? 1977,
+    fixedAssets: fixedAssetBase ? { base: fixedAssetBase } : {},
+  })
+  // the AI on the screen: the lock-on, the subtitle, Wanted and the witnesses' eyes (ai/hud.js)
+  const aiHud = createAiHud({ parent: document.body, ai })
+
+  const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
+  const meter = createMeter(renderer, webgpu)
+
+  const state = { ...view, mode: view.walk ? 'walk' : 'fly', stride: 0, bob: 0, onShot: Boolean(shot) }
+  if (port) await port.prime(shot ? shot.position[0] : state.x, shot ? shot.position[2] : state.z, shot?.position[1] ?? state.eye)
+  if (shot) {
+    const { yaw, pitch } = yawPitch(shot.forward)
+    Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })
+  }
+  const keys = new Set()
+  const at = [0, 0, 0, 0]
+  const sampleAt = (x, z) => (port ?? ground).sample(x, z)
+  const place = () => {
+    if (state.onShot) {
+      // the shot's own camera, exactly: its position, its up and its lens
+      camera.position.fromArray(shot.position)
+      camera.up.fromArray(shot.up)
+      camera.lookAt(camera.position.x + shot.forward[0], camera.position.y + shot.forward[1], camera.position.z + shot.forward[2])
+      if (camera.fov !== shot.vfovDeg) {
+        camera.fov = shot.vfovDeg
+        camera.updateProjectionMatrix()
+      }
+      return
+    }
+    camera.up.set(0, 1, 0)
+    ;(port ?? ground).sample(state.x, state.z, at)
+    const eye = state.mode === 'walk' ? WALK.eye + state.bob : state.eye
+    camera.position.set(state.x, at[0] + eye, state.z)
+    const d = lookDirection(state.yaw, state.pitch)
+    camera.lookAt(camera.position.x + d[0], camera.position.y + d[1], camera.position.z + d[2])
+  }
+
+  const resize = () => {
+    const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  window.addEventListener('resize', resize)
+
+  // F switches between walking on the ground and flying over it; walking
+  // looks round with the pointer locked, as a game does. Any key or drag leaves a shot's camera.
+  const down = (e) => {
+    keys.add(e.code)
+    state.onShot = false
+    if (e.code === 'KeyF' && !e.repeat) {
+      state.mode = state.mode === 'walk' ? 'fly' : 'walk'
+      if (state.mode === 'fly') document.exitPointerLock?.()
+    }
+  }
+  const up = (e) => keys.delete(e.code)
+  let drag = null
+  const press = (e) => {
+    state.onShot = false
+    if (state.mode === 'walk') canvas.requestPointerLock?.()
+    else drag = [e.clientX, e.clientY]
+  }
+  const move = (e) => {
+    if (document.pointerLockElement === canvas) {
+      state.yaw += e.movementX * 0.12
+      state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - e.movementY * 0.12))
+      return
+    }
+    if (!drag) return
+    state.yaw += (e.clientX - drag[0]) * 0.15
+    state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - (e.clientY - drag[1]) * 0.15))
+    drag = [e.clientX, e.clientY]
+  }
+  const release = () => (drag = null)
+  window.addEventListener('keydown', down)
+  window.addEventListener('keyup', up)
+  canvas.addEventListener('pointerdown', press)
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', release)
+
+  const draw = () => {
+    if (drawRebased(root, camera, post.render)) post.resetHistory()
+  }
+
+  const hook = {
+    ready: false,
+    frames: 0,
+    patches: 0,
+    view: state,
+    webgpu,
+    shot: shot ? view.shot : null,
+    shotsFrom: shots?.from ?? null,
+    temporal: post.temporal,
+    ao: post.ao,
+    get surfaces() {
+      return surfaces
+    },
+    get dome() {
+      return light.dome
+    },
+    get air() {
+      return light.air
+    },
+    get daylight() {
+      return light.daylight
+    },
+    get fps() {
+      return meter.fps
+    },
+    get frameMs() {
+      return meter.frameMs
+    },
+    get gpuMs() {
+      return meter.gpuMs
+    },
+    get ground() {
+      return port ? { ...port.stats } : null
+    },
+    ecology,
+    ai,
+    aiHud,
+  }
+  // a proof's picture: a frame drawn and read back at once, before the buffer clears
+  hook.snap = (type = 'image/png') => {
+    place()
+    hook.patches = groundUpdate(camera)
+    props?.update(camera)
+    draw()
+    return canvas.toDataURL(type)
+  }
+  if (import.meta.env?.DEV || /[?&]proof\b/.test(location.hash)) window.__tatooine__ = hook
+
+  let last = performance.now()
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    if (state.mode === 'walk' && !state.onShot) {
+      const s = walk(state, keys, dt, sampleAt)
+      state.x = s.x
+      state.z = s.z
+      state.stride = s.stride
+      state.bob = s.bob
+    } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
+    place()
+    if (port) fitPlanetCamera(camera, state.onShot ? shot : null)
+    const t = worldTime()
+    light.update(t, dt, camera)
+    post.shimmer.value = light.shimmer ?? 0
+    life?.update(t, dt, camera, light.state, light.heat)
+    const dir = lookDirection(state.yaw, state.pitch)
+    const weather = { ...(light.state ?? {}), groundHeight }
+    ecology.update(t, dt, camera, weather)
+    drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, light.state?.weather?.windSpeed ?? 0))
+    const told = ai.update(t, dt, aiHud.player([camera.position.x, camera.position.y, camera.position.z], dir), weather)
+    const felt = aiHud.step(told, dt, camera.position)
+    for (const o of felt.onsets) ecology.burst(o.at)
+    hook.patches = groundUpdate(camera)
+    props?.update(camera)
+    camera.position.x += felt.shake[0]
+    camera.position.y += felt.shake[1]
+    camera.position.z += felt.shake[2]
+    draw()
+    aiHud.paint(camera)
+    meter.frame(now)
+    hook.frames++
+    hook.ready = hook.frames > 2
+  })
+
+  return {
+    dispose() {
+      renderer.setAnimationLoop(null)
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      canvas.removeEventListener('pointerdown', press)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', release)
+      aiHud.dispose()
+      ecology.dispose()
+      life?.dispose()
+      props?.dispose()
+      light.dispose()
+      port?.dispose()
+      drawn.mesh.material.userData.tatooine?.dispose()
+      drawn.dispose()
+      post.dispose()
+      renderer.dispose()
+      if (window.__tatooine__ === hook) delete window.__tatooine__
+    },
+  }
+}

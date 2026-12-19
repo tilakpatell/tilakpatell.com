@@ -34,11 +34,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seg as segments } from '../../lib/detail';
-import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
+import { SHIP_PROFILE } from '../../lib/three/gltf';
+import { liftShade } from '../../lib/three/bakedShade';
+import { settle } from '../../lib/three/shipClass';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
 import { findBank, makeBank } from '../../lib/three/bankHook';
+import { rigFoils } from '../../lib/three/foilRig';
+import { createFoilMotion } from '../../lib/flight/foils';
 import { imperialEngines, imperialHull, imperialNozzles } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
@@ -276,7 +280,10 @@ const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer }
 // the RV's and the cruiser's stand-ins (and the tiers that show: modules.js).
 const FIT = {
   built: { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 },
-  xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
+  // (the X-wing's stripes: on its own colour maps 56% of the fuselage's red texels and 40% of the wings' sit under
+  // 0.62 saturation, so a chosen paint took them for hull; with the band at 0.5 and red's lead, 82% and 97% are
+  // marks and 0.06% and 0.3% of the plain hull's texels)
+  xwing: { mid: 0.36, marks: [0.5, 0.62], red: [0.18, 0.26], keep: 0.04 },
   falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },
   rv: { mid: 0.32, marks: [0.58, 0.7], dark: [0.06, 0.1, 0.7], keep: 0.03 },
   cruiser: { mid: 0.28, marks: [0.5, 0.7], keep: 0.05 },
@@ -297,10 +304,14 @@ const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer
 // gear; the Falcon's hull and its details, not its windows; the Star
 // Destroyer's hull and its plating, not its windows, its bells or its greebles)
 export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/, destroyer: /^Painted alloy$/ };
+// Hull parts that never take a custom paint coat yet share its space fill and rim (liveryCore.js's uHullFill):
+// without it, the Star Destroyer's shadowed belly, bridge-neck and stern greebles sit 4x darker than the plating.
+const SHADED = { destroyer: /^(Service galleries|Drive casings)$/ };
 // a model whose other surfaces were given their values as it was cut
 // (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
-// which the ship profile's satin and metal would undo: only its paint is
-// finished here
+// which the ship profile's satin would undo: its paint is finished here, and
+// the rest only read into their classes' whole ranges (lib/three/shipClass.js),
+// not the satin's; the Star Destroyer's not at all (its hull lane's)
 const AS_MADE = new Set(['xwing', 'destroyer']);
 // the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
 // Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
@@ -319,7 +330,11 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
 // A fighter's cans are a few pixels across from the chase seat: at a bell's radiance its thrust did not read as it
 // flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 9 } };
+// (the Falcon's grille sits flush in its hull: the plating either side takes its light at a graze, and at the full
+// LIGHT_K it bloomed, so its light is 0.12 of it: engineBank.js; with the light as the thrust, at a third the plating beside it still bloomed)
+// (the X-wing's: the films' red-orange, not its file's engine layer's pink: exhaustSpec.js's too; the ships manager on the
+// RTX 5090's frames, 2026-12-17)
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4, light: 0.12 }, xwing: { colour: '#ff6a3c', gain: 9 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
@@ -351,6 +366,10 @@ export const nozzlesOf = (kind) => HERO_NOZZLES[kind] ?? null;
 // stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
 // white (the starburst over each engine): the nozzle's light is the bank's.
 const MOUTH_CARD = { xwing: /^xwingEngineGlowTrans$/ };
+// A ship whose wings open (the X-wing's S-foils: lib/flight/foils.js): today's file split by its wings onto pivots
+// of their own when it is mounted (lib/three/foilRig.js), each nozzle on its wing's pivot, so the bank's glow and
+// light ride with it. The ship's `foils` is the one number, `open`, its wings' motion (want, hold, step).
+const FOILED = new Set(['xwing']);
 const MOUTH_GLOW = 1.8; // (its emissive at full thrust: over the film's white, so it blooms a little; under the starburst's 3.3)
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
@@ -360,7 +379,11 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // profile (lib/three/gltf: a satin at its roughest, no metal in it; the
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
-const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
+// (the X-wing's hull carries its own metal-rough map, read from its own colour: scripts/xwing-maps.mjs, its clean
+// paint at that same 0.6. It keeps it, and takes the flat paint only where it has none. The Falcon takes the satin
+// over its maps, as it always has: the light bench holds its look, scripts/light/bench.mjs.)
+export const FINISH = { xwing: PAINT, falcon: PAINT };
+const OWN_MAPS = new Set(['xwing']);
 // The Star Destroyer you fly carries no light of its own on its hull (#2701, the Photoreal rule): no fill, no
 // exhaust from lib/three/imperial.js's lightImperial, which is not called on it. Its paint and steel are the file's
 // (AS_MADE), its sky the scene's (ENV), its bells their authored strength (`bells` below, #2699), and its lamps
@@ -370,8 +393,17 @@ const finish = (kind, model) =>
   FINISH[kind] &&
   model.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (PAINTABLE[kind]?.test(m.name) && !m.userData.finished && !(OWN_MAPS.has(kind) && (m.roughnessMap || m.metalnessMap))) Object.assign(m, FINISH[kind], { needsUpdate: true }).userData.finished = true;
+    // (the Falcon's decks carry their baked occlusion in their vertex colours, which glTF multiplies into the paint:
+    // half the star's light gone from the sunlit side. Lifted for a star's light, lib/three/bakedShade.js; the file's
+    // own colours, and every other place that draws the hull, are as they were)
+    // (its side wall, `Rim`, has its paint in those colours too, so it takes the decks' lift as a plain gain: by area
+    // their shade goes 0.58 → 0.85)
+    const lift = SUNLIT_SHADE[kind];
+    if (lift && [o.material].flat().some((m) => PAINTABLE[kind]?.test(m.name))) o.geometry = liftShade(o.geometry);
+    else if (lift?.gain && [o.material].flat().some((m) => lift.gain.test(m.name))) o.geometry = liftShade(o.geometry, { scale: lift.by });
   });
+const SUNLIT_SHADE = { falcon: { gain: /^Rim$/, by: 0.85 / 0.58 } };
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the
@@ -409,6 +441,10 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   // liners. Their exported strengths are independent of the nozzle plume.
   const bells = new Map();
   let parked = false;
+  const foils = FOILED.has(kind) ? createFoilMotion() : null;
+  if (foils) group.userData.foils = foils; // (what lib/flight/foils.js's openOf reads)
+  let rig = null;
+  let lastT = null;
   const glow = () => {
     const k = parked ? 0.15 : 0.5 + 2.8 * throttle; // (past 1 at speed, so it blooms)
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
@@ -424,6 +460,11 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   return {
     length: LENGTH * size, // (map units, nose to tail: its true length, hulls.js through SHIP_SIZE)
     update(t) {
+      if (foils) {
+        foils.step(lastT === null ? 0 : Math.min(0.25, Math.max(0, t - lastT)));
+        lastT = t;
+        rig?.pose(foils.open);
+      }
       mounted?.update?.(t);
       ship.update?.(t);
     },
@@ -440,6 +481,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       mounted?.setLooks?.(looks);
     },
     engines, // (where its exhaust leaves, in BUILT units)
+    foils, // (its wings, where they open: { open, want(to, { quick, delay }), hold(open) }; null for a ship without)
     group,
     pivot,
     setThrottle(k) {
@@ -489,7 +531,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     // materials are shared with others
     dress(model, { clone = false } = {}) {
       if (!model) return model;
-      livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind] });
+      livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind], shade: SHADED[kind] });
       finish(kind, model);
       return model;
     },
@@ -505,7 +547,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     mount(model, extra = {}) {
       if (!ship.stand || !model) return false;
       mounted = extra;
-      livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind] }); // (if it wasn't dressed already)
+      livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind], shade: SHADED[kind] }); // (if it wasn't dressed already)
       finish(kind, model);
       if (coat) extra.tint?.(coat.glow);
       const box = new THREE.Box3().setFromObject(model);
@@ -521,7 +563,12 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: HERO_NOZZLES[kind], ...HERO_BANK[kind] })) : null;
+      if (foils && !rig && !findBank(model)) {
+        rig = rigFoils(model, { inner: (m) => m?.name === 'xwing_wings' }); // (shut, as the file stands, so the bank finds each nozzle's faces where its row says)
+        model.updateMatrixWorld(true);
+      }
+      const rows = rig ? HERO_NOZZLES[kind].map((n) => ({ ...n, node: rig.nodeAt(n.at) })) : HERO_NOZZLES[kind];
+      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: rows, ...HERO_BANK[kind] })) : null;
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -531,8 +578,12 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           // Only the Star Destroyer's bell cores and liners glow, at their own strength; no other of its
           // materials is taken for an engine light.
           if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
-          if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
-          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
+          // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
+          // metal, glass never rough, black paint never a hole, the sky in it the scene's own, 1 (not the ship
+          // profile's half metal 0.65 or its sky at 1.3). Not a paint this file has finished above, nor the Star
+          // Destroyer's, the captain's own file's paint and steel (AS_MADE): those keep their own and the sky at 1.
+          if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
+          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? 1;
           sharpenMaterial(m);
           // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
           // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a

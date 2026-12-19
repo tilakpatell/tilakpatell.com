@@ -63,23 +63,24 @@ export const AIM = {
   bolt: 60, // a bolt's own speed, over the ship's (scene.js adds the ship's)
   life: 0.85, // seconds a bolt flies
   gateFull: 0.4, // of full stick: a push toward the lead this hard gets all of a gated nudge, a lighter one less
+  gatedMax: 0.12, // max gentle stick assist for pad/touch gated tracking (prevents 2.25× whiplash)
 };
 
 // The help by the hand that aims (the living cast's lane B, 2026-12-13; the
 // design's table). The cones above bent a shot fully inside 8° and steered
 // the nose with no hand on the stick, the same for a mouse as for a thumb,
-// so a pilot who held the trigger and never steered won every fight. Here a
-// mouse, which points the nose as finely as the eye, gets a bend no wider
-// than a fighter looks at the fight's range (`assist`, fading by `edge`) and
-// no nudge; a pad more, and a nudge only while the stick already pushes
-// toward the lead (trackNudge's `gate`); touch more again, with its
-// tap-to-pick. All of it fades past the guns' effective reach (REACH), and
-// none of it works on a lock that is slipping (its target out of the hold).
+// so a pilot who held the trigger and never steered won every fight. A pad
+// more than a mouse, touch more again, with its tap-to-pick. A mouse now gets
+// a gated nudge and a slightly wider bend (the owner's ask, #3001 comment
+// 7819759367, 2026-12-17); the nudge stays gated (trackNudge's `gate`),
+// because it amplifies the pilot's own push toward the lead and never aims
+// for one. All of it fades past the guns' effective reach (REACH), and none
+// of it works on a lock that is slipping (its target out of the hold).
 // The flight menu's setting scales each as before: these are what 1 means.
 export const ASSIST_BY = {
-  mouse: { assist: 0.012, edge: 0.026, nudge: false },
-  pad: { assist: 0.052, edge: 0.115, nudge: true },
-  touch: { assist: 0.087, edge: 0.175, nudge: true },
+  mouse: { assist: 0.02, edge: 0.045, nudge: false, friction: false },
+  pad: { assist: 0.052, edge: 0.115, nudge: true, friction: true },
+  touch: { assist: 0.087, edge: 0.175, nudge: true, friction: true },
 };
 // The same help measured in the target itself (the space combat design, §3.5): a cone that was one width for a
 // fighter filling the sight and for a dot at the bolts' reach gave a mouse 0.7° onto a TIE 2.5° across at the range
@@ -88,19 +89,21 @@ export const ASSIST_BY = {
 // inside `full` radii and the floor, none past `edge` radii and twice the floor. The floors are set so that at 20
 // units a fighter is hot where ASSIST_BY had it hot and not where it had it not (scripts/fight-aim-check.mjs's
 // angles: a mouse 0.5° and not 3°, a pad 2.5° and not 7°, touch 4.5° and not 11°); nearer, a mouse's and a pad's
-// are more.
+// are more. Pad's floor (0.042) and radii (1.6 / 3.2, matching the design's §3.5) keep a true-scale TIE
+// (mapLength('tie') = 0.1955) at 20 units at 2.85° / 5.71°, matching the 2.80° / 5.78° it had when oversized.
 export const HELP_BY = {
-  mouse: { floor: 0.007, full: 1, edge: 1.8, nudge: false },
-  pad: { floor: 0.0384, full: 1.4, edge: 3.2, nudge: true },
-  touch: { floor: 0.087, full: 0, edge: 0, nudge: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
+  mouse: { floor: 0.016, full: 1.35, edge: 2.5, nudge: false, friction: false },
+  pad: { floor: 0.042, full: 1.6, edge: 3.2, nudge: true, friction: true },
+  touch: { floor: 0.087, full: 0, edge: 0, nudge: true, friction: true }, // (a thumb keeps the cone it had, 5° and none by 10°: it was the best served already, and a wider one near lets a pilot who never steers win, scripts/ai-e2e/fight-bench.test.mjs)
 };
-// the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge }, as ASSIST_BY's rows (into `out`)
-export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false }) {
+// the hand's cone onto a target `size` long, `dist` away: { assist, edge, nudge, friction }, as ASSIST_BY's rows (into `out`)
+export function helpCone(hand, size, dist, out = { assist: 0, edge: 0, nudge: false, friction: false }) {
   const h = Object.hasOwn(HELP_BY, hand) ? HELP_BY[hand] : HELP_BY.mouse;
   const r = size > 0 && dist > 1e-6 ? Math.atan2(size / 2, dist) : 0;
   out.assist = h.full * r + h.floor;
   out.edge = h.edge * r + 2 * h.floor;
   out.nudge = h.nudge;
+  out.friction = h.friction;
   return out;
 }
 // which of them is aiming: a controller while one flies the ship (lib/padInUse.js), else touch
@@ -111,6 +114,11 @@ export const REACH = { full: 34, none: 50 };
 export function helpAt(dist) {
   return clamp((REACH.none - dist) / (REACH.none - REACH.full), 0, 1);
 }
+// The stick's own turn and climb are scaled down near the lead, to `least` of themselves on it, back to all of
+// themselves at `reach` times the hand's help edge (slower aim near the mark, as dogfighting games have it; it
+// Subtle stick damping near the lead for pad/touch only (`friction` in HELP_BY and ASSIST_BY):
+// mouse stays 1.0 (zero drag/slowdown) so pointer steering remains 100% sovereign.
+export const FRICTION = { least: 0.82, reach: 2.5 };
 
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Y = (p) => (Array.isArray(p) ? p[1] : p.y);
@@ -477,7 +485,28 @@ export function assistAmount(dir, want, strength = 1, cone = null) {
   const off = Math.sqrt(yaw * yaw + dp * dp);
   const full = (cone ? cone.assist : AIM.assist) * strength;
   const edge = (cone ? cone.edge : AIM.assistEdge) * strength;
-  return off <= full ? 1 : off >= edge ? 0 : 1 - (off - full) / (edge - full);
+  if (off <= full) return 1;
+  if (off >= edge) return 0;
+  const u = 1 - (off - full) / (edge - full);
+  return u * u * (3 - 2 * u); // C¹ smoothstep gimbal falloff
+}
+
+// How much of the stick's own turn and climb is left with a shot along `dir` this far off `want` (the way to the
+// lead): FRICTION.least on it, 1 from FRICTION.reach times the cone's edge out, eased between (smoothstep), and
+// scaled by `strength`. The angle is measured as assistAmount measures it.
+export function aimFriction(dir, want, cone = null, strength = 1) {
+  const edge = (cone ? cone.edge : AIM.assistEdge) * FRICTION.reach;
+  if (!(strength > 0) || !(edge > 0)) return 1;
+  const a = aimAngles(dir);
+  const b = aimAngles(want);
+  const yaw = Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading)) * Math.cos((a.pitch + b.pitch) / 2);
+  const dp = (b.pitch - a.pitch) / AIM.vertical;
+  const off = Math.sqrt(yaw * yaw + dp * dp);
+  if (off >= edge) return 1;
+  let k = 1 - off / edge;
+  k = k * k * (3 - 2 * k);
+  k *= Math.min(1, strength);
+  return 1 - (1 - FRICTION.least) * k;
 }
 
 // A shot's direction, helped onto `want` that much.
@@ -500,7 +529,7 @@ export function assist(dir, want, strength = 1, cone = null) {
 // grows with the push up to AIM.gateFull of full stick.
 export function trackNudge(s, lead, strength = 1, stick = null, gate = false) {
   const none = { turn: 0, climb: 0 };
-  if (!(strength > 0) || !lead) return none;
+  if (!(strength > 0) || !lead || gate === 'mouse') return none;
   const d = dirTo(s, lead);
   const q = fromAngles(s.heading || 0, s.pitch || 0, s.bank || 0);
   const [x, y, z] = rotate(conj(q), d); // in the ship's frame: nose −z, up +y, right +x
@@ -520,7 +549,15 @@ export function trackNudge(s, lead, strength = 1, stick = null, gate = false) {
     climb = against(climb, stick.climb);
   }
   if (gate) {
-    const toward = (n, v) => (n * (v || 0) > 0 && Math.abs(v) > AIM.trackDead ? n * Math.min(1, Math.abs(v) / AIM.gateFull) : 0);
+    // C¹-smooth bounded pull for pad/touch: zero value and zero slope across trackDead and gateFull.
+    const cap = AIM.gatedMax * Math.min(1.6, strength);
+    const toward = (n, v) => {
+      const p = v || 0;
+      if (!(n * p > 0)) return 0;
+      const u = clamp((Math.abs(p) - AIM.trackDead) / Math.max(1e-6, AIM.gateFull - AIM.trackDead), 0, 1);
+      const s = u * u * (3 - 2 * u);
+      return Math.sign(n) * Math.min(Math.abs(n), cap) * s;
+    };
     turn = toward(turn, stick?.turn);
     climb = toward(climb, stick?.climb);
   }
@@ -582,4 +619,32 @@ export function edgeOf(p, rect, pad = 28, out = { x: 0, y: 0, angle: 0 }) {
 // with a margin
 export function onScreen(p, rect, margin = 24) {
   return p.z > 0.3 && p.x >= rect.x + margin && p.x <= rect.x + rect.w - margin && p.y >= rect.y + margin && p.y <= rect.y + rect.h - margin;
+}
+
+// Capital subsystem target priority: live dome/shield → turret/battery → engine → hangar → bridge/reactor → other.
+function subtargetRank(part) {
+  const k = String(part.kind ?? part.role ?? part.type ?? part.group ?? part.id ?? '').toLowerCase();
+  if (/dome|shield/.test(k)) return 0;
+  if (/turret|battery|gun|cannon/.test(k)) return 1;
+  if (/engine|thruster|drive/.test(k)) return 2;
+  if (/hangar|bay/.test(k)) return 3;
+  if (/bridge|reactor|core|command/.test(k)) return 4;
+  return 5;
+}
+
+const isLivePart = (part) => Boolean(part && part.id !== undefined && part.id !== null && !part.dead && !part.destroyed && part.alive !== false && (part.hp === undefined || part.hp > 0));
+
+// Cycle through live capital ship subsystems in priority order (`dir = 1` forward, `-1` backward).
+// Returns the chosen subsystem's `id`, or `null` when no live subsystems remain.
+export function cycleSubtarget(parts, currentId, dir = 1) {
+  if (!Array.isArray(parts) || !parts.length) return null;
+  const live = parts
+    .map((part, index) => ({ part, index, rank: subtargetRank(part) }))
+    .filter((entry) => isLivePart(entry.part))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index);
+  if (!live.length) return null;
+  const step = dir < 0 ? -1 : 1;
+  const idx = live.findIndex((entry) => entry.part.id === currentId);
+  if (idx < 0) return (step < 0 ? live[live.length - 1] : live[0]).part.id;
+  return live[(idx + step + live.length) % live.length].part.id;
 }

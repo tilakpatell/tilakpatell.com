@@ -19,7 +19,7 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
+// buildPlanet(u, T, { sun, tier, key, renderer, prepare }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null, flare(k) | null (the gate's) }
 // orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids (heldSolids.js)
 
 import * as THREE from 'three';
@@ -292,6 +292,7 @@ const BUILDERS = {
     p.group.add(gate.group, stand(fleet.group, face));
     // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
     p.flare = (k) => (p.flared = k);
+    p.crossing = (camera) => gate.crossing(camera);
     p.tick.push((t, camera, flow = t) => {
       fleet.update(flow, camera);
       gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));
@@ -1216,7 +1217,7 @@ export { orbitSolids } from './heldSolids';
 // the ship, given back to a world still in its own star's light (universe/keyShade.js).
 // (its air's sun by luminance: the shell's own white sun, atmosphere.js's, at a share of 1)
 const AIR_SUN = 1.2;
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, orientation = null, share = null, fix = null } = {}) {
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, orientation = null, share = null, fix = null, renderer = null, prepare = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1264,7 +1265,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   BUILDERS[u.id]?.(p, { u, T, tier });
   // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
   if (core && typeof document !== 'undefined') {
-    p.bay = buildHomeBay(p, u, { tier });
+    p.bay = buildHomeBay(p, u, { tier, renderer, prepare });
     p.tick.push((t, camera) => p.bay.tick(t, camera));
   }
 

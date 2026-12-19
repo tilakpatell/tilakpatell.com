@@ -49,7 +49,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased } from '../../lib/three/grain';
-import { GRIME, HullMaterial, fineNormal, hullMapUrl } from '../../lib/three/hull/materials';
+import { HullMaterial, fineNormal, hullMapUrl } from '../../lib/three/hull/materials';
+
+// the ring's weathering: none, its grey as the owner liked it
+export const GATE_GRIME = 0;
 import { loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 
@@ -74,15 +77,15 @@ export function lightsOf(n) {
   // the nodes, one a section, at its middle on the inner rim (the crackle runs between them)
   for (let k = 0; k < n; k++) {
     const a = k * step;
-    out.push({ kind: 'node', at: [Math.cos(a) * NODE_AT, Math.sin(a) * NODE_AT, 0.03], size: 0.032, seq: 0 });
+    out.push({ kind: 'node', at: [Math.cos(a) * NODE_AT, Math.sin(a) * NODE_AT, 0.03], size: 0.019, seq: 0 });
   }
   // an emitter at each pylon's head, facing in over the mouth
-  for (const a of PYLON.angles) out.push({ kind: 'tip', at: [Math.cos(a) * PYLON.head, Math.sin(a) * PYLON.head, PYLON.fore - 0.1], size: 0.045, seq: 0 });
+  for (const a of PYLON.angles) out.push({ kind: 'tip', at: [Math.cos(a) * PYLON.head, Math.sin(a) * PYLON.head, PYLON.fore - 0.1], size: 0.026, seq: 0 });
   // the running lights, two a section on the outer rim's front edge, red and white by turns, in sequence round it
   for (let i = 0; i < n * 2; i++) {
     const a = (i + 0.5) * (step / 2);
     const r = RING.outer - 0.03;
-    out.push({ kind: i % 2 ? 'white' : 'red', at: [Math.cos(a) * r, Math.sin(a) * r, RING.depth - 0.005], size: 0.016, seq: i / (n * 2) });
+    out.push({ kind: i % 2 ? 'white' : 'red', at: [Math.cos(a) * r, Math.sin(a) * r, RING.depth - 0.005], size: 0.01, seq: i / (n * 2) });
   }
   return out;
 }
@@ -219,11 +222,11 @@ function sectionGeometry(n, small) {
   const floor = depth * 0.55;
   const parts = [
     // (the core, dark in the joints and the trench's floor)
-    shaded(swept([[inner + 0.01, -depth * 0.7], [outer - 0.02, -depth * 0.7], [outer - 0.02, floor], [inner + 0.01, floor], [inner + 0.01, -depth * 0.7]], -h, h, segs), 0.32),
-    shaded(swept([[inner, -depth * 0.85], [t0, -depth * 0.85], [t0, depth * 0.62], [t0 - 0.025, depth], [inner + 0.05, depth], [inner, depth * 0.6], [inner, -depth * 0.85]], -h + g, h - g, segs), 0.84),
-    shaded(swept([[t1, -depth * 0.8], [outer, -depth * 0.8], [outer, depth * 0.3], [outer - 0.045, depth * 0.84], [t1 + 0.02, depth * 0.84], [t1, depth * 0.6], [t1, -depth * 0.8]], -h + g, h - g, segs), 0.72),
+    shaded(swept([[inner + 0.01, -depth * 0.7], [outer - 0.02, -depth * 0.7], [outer - 0.02, floor], [inner + 0.01, floor], [inner + 0.01, -depth * 0.7]], -h, h, segs), 0.16),
+    shaded(swept([[inner, -depth * 0.85], [t0, -depth * 0.85], [t0, depth * 0.62], [t0 - 0.025, depth], [inner + 0.05, depth], [inner, depth * 0.6], [inner, -depth * 0.85]], -h + g, h - g, segs), 0.82),
+    shaded(swept([[t1, -depth * 0.8], [outer, -depth * 0.8], [outer, depth * 0.3], [outer - 0.045, depth * 0.84], [t1 + 0.02, depth * 0.84], [t1, depth * 0.6], [t1, -depth * 0.8]], -h + g, h - g, segs), 0.62),
     // the node's housing, at the section's middle, standing in off the inner rim
-    shaded(block(inner - 0.012, 0, 0.0, [0.05, 0.085, depth * 1.4]), 0.5),
+    shaded(block(inner - 0.012, 0, 0.0, [0.05, 0.085, depth * 1.4]), 0.38),
   ];
   // raised plates on the two faces and round the rim, each its own shade, a gap between them: the panelling that
   // carries from far off (a small device has them broader and fewer)
@@ -234,7 +237,7 @@ function sectionGeometry(n, small) {
       const a0 = -h + g + 0.006 + (span * i) / cols + 0.004;
       const a1 = -h + g + 0.006 + (span * (i + 1)) / cols - 0.004;
       const t = lift * (0.6 + plate() * 0.8);
-      parts.push(shaded(swept([[r0, z0], [r1, z0], [r1, z0 + t], [r0, z0 + t], [r0, z0]], a0, a1, small ? 1 : 2), 0.66 + plate() * 0.3));
+      parts.push(shaded(swept([[r0, z0], [r1, z0], [r1, z0 + t], [r0, z0 + t], [r0, z0]], a0, a1, small ? 1 : 2), 0.54 + plate() * 0.36));
     }
   };
   plates(inner + 0.055, t0 - 0.03, depth, small ? 2 : 3, 0.009);
@@ -251,12 +254,13 @@ function sectionGeometry(n, small) {
   };
   ribs(inner + 0.045, t0 - 0.02, depth + 0.009, small ? 2 : 3, 0.016);
   ribs(t1 + 0.015, outer - 0.04, depth * 0.84 + 0.01, small ? 3 : 5, 0.014);
-  // and a band round each face between its rows of plates
-  parts.push(shaded(swept([[t1 + 0.084, depth * 0.84], [t1 + 0.092, depth * 0.84], [t1 + 0.092, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84]], -h + g, h - g, segs), 0.36));
+  // and a band round each face between its rows of plates, plus crisp metallic edge highlights on the inner lip and outer rim bevel
+  parts.push(shaded(swept([[t1 + 0.084, depth * 0.84], [t1 + 0.092, depth * 0.84], [t1 + 0.092, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84]], -h + g, h - g, segs), 0.3));
+  parts.push(shaded(swept([[inner + 0.036, depth - 0.002], [inner + 0.054, depth - 0.002], [inner + 0.054, depth + 0.006], [inner + 0.036, depth + 0.006], [inner + 0.036, depth - 0.002]], -h + g, h - g, segs), 0.94));
   if (!small) {
     // a conduit along the trench's floor, beside its machinery
     const at = (t0 + t1) / 2 + 0.022;
-    parts.push(shaded(swept([[at - 0.007, floor], [at + 0.007, floor], [at + 0.007, floor + 0.014], [at - 0.007, floor + 0.014], [at - 0.007, floor]], -h, h, segs), 0.3));
+    parts.push(shaded(swept([[at - 0.007, floor], [at + 0.007, floor], [at + 0.007, floor + 0.014], [at - 0.007, floor + 0.014], [at - 0.007, floor]], -h, h, segs), 0.14));
   }
   // (round the rim: a course of plates standing a little out of it)
   for (let i = 0; i < (small ? 2 : 3); i++) {
@@ -265,25 +269,25 @@ function sectionGeometry(n, small) {
     const a0 = -h + g + 0.006 + (span * i) / cols + 0.004;
     const a1 = -h + g + 0.006 + (span * (i + 1)) / cols - 0.004;
     const t = 0.004 + plate() * 0.005;
-    parts.push(shaded(swept([[outer, -depth * 0.72], [outer + t, -depth * 0.72], [outer + t, depth * 0.24], [outer, depth * 0.24], [outer, -depth * 0.72]], a0, a1, small ? 1 : 2), 0.6 + plate() * 0.3));
+    parts.push(shaded(swept([[outer, -depth * 0.72], [outer + t, -depth * 0.72], [outer + t, depth * 0.24], [outer, depth * 0.24], [outer, -depth * 0.72]], a0, a1, small ? 1 : 2), 0.5 + plate() * 0.34));
   }
   if (!small) {
     const roll = dice(66 * n);
     // in the trench: machinery, boxes of all sizes along its floor
     for (let i = 0; i < 5; i++) {
       const a = -h + (2 * h * (i + 0.2 + roll() * 0.6)) / 5;
-      parts.push(shaded(block((trench[0] + trench[1]) / 2, a, floor + 0.012, [0.035 + roll() * 0.02, 0.03 + roll() * 0.05, 0.02 + roll() * 0.03]), 0.42 + roll() * 0.2));
+      parts.push(shaded(block((trench[0] + trench[1]) / 2, a, floor + 0.012, [0.035 + roll() * 0.02, 0.03 + roll() * 0.05, 0.02 + roll() * 0.03]), 0.24 + roll() * 0.18));
     }
     // on the outer plate: raised panels, and a heavier block or two
     for (let i = 0; i < 4; i++) {
       const a = -h + (2 * h * (i + 0.15 + roll() * 0.7)) / 4;
       const big = roll() < 0.3;
-      parts.push(shaded(block(trench[1] + 0.04 + roll() * 0.1, a, depth * 0.86 + (big ? 0.022 : 0.008), big ? [0.07, 0.06, 0.045] : [0.05 + roll() * 0.05, 0.03 + roll() * 0.04, 0.016]), 0.6 + roll() * 0.25));
+      parts.push(shaded(block(trench[1] + 0.04 + roll() * 0.1, a, depth * 0.86 + (big ? 0.022 : 0.008), big ? [0.07, 0.06, 0.045] : [0.05 + roll() * 0.05, 0.03 + roll() * 0.04, 0.016]), 0.52 + roll() * 0.32));
     }
     // on the inner plate: a row of vents either side of the node
-    for (const s of [-1, 1]) parts.push(shaded(block(inner + 0.09, s * h * 0.5, depth + 0.006, [0.06, 0.1, 0.012]), 0.55));
+    for (const s of [-1, 1]) parts.push(shaded(block(inner + 0.09, s * h * 0.5, depth + 0.006, [0.06, 0.1, 0.012]), 0.42));
     // and the back: plainer, a few ribs
-    for (let i = 0; i < 2; i++) parts.push(shaded(block((inner + outer) / 2, -h * 0.5 + i * h, -depth - 0.01, [outer - inner - 0.08, 0.025, 0.02]), 0.45));
+    for (let i = 0; i < 2; i++) parts.push(shaded(block((inner + outer) / 2, -h * 0.5 + i * h, -depth - 0.01, [outer - inner - 0.08, 0.025, 0.02]), 0.3));
   }
   const geo = mergeGeometries(parts);
   for (const p of parts) p.dispose();
@@ -318,14 +322,14 @@ function pylonGeometry(small) {
     g.translate(x, y, z);
     return shaded(g, shade);
   };
-  const parts = [shaded(body, 0.56)];
+  const parts = [shaded(body, 0.48)];
   if (!small) {
     parts.push(
-      box(1.47, 0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.36), // conduits up the arm
-      box(1.47, -0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.36),
-      box(1.55, 0, 0.18, [0.12, 0.14, 0.03], 0.5), // a hatch on the root
-      box(1.75, 0, 0.07, [0.08, 0.1, 0.03], 0.45), // and a block on the fin
-      box(1.25, 0, fore + 0.008, [0.24, 0.1, 0.016], 0.55), // a panel on the head
+      box(1.47, 0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.24), // conduits up the arm
+      box(1.47, -0.07, (0.19 + fore) / 2, [0.02, 0.025, fore - 0.24], 0.24),
+      box(1.55, 0, 0.18, [0.12, 0.14, 0.03], 0.42), // a hatch on the root
+      box(1.75, 0, 0.07, [0.08, 0.1, 0.03], 0.36), // and a block on the fin
+      box(1.25, 0, fore + 0.008, [0.24, 0.1, 0.016], 0.72), // a crisp metallic panel on the head
     );
   }
   const geo = mergeGeometries(parts);
@@ -344,11 +348,11 @@ const safeLevel = () => {
     return 'high';
   }
 };
-const RED = new THREE.Color(2.6, 0.16, 0.1);
-const WHITE = new THREE.Color(2.3, 2.3, 2.4);
-const DIM = 0.12; // (a running light between its blinks: there, but dark)
+const RED = new THREE.Color(1.15, 0.08, 0.05);
+const WHITE = new THREE.Color(1.02, 1.02, 1.08);
+const DIM = 0.08; // (a running light between its blinks: there, but dark)
 
-export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05, 0.12, 0.3], tile = TILE, level = null, load = loadTexture } = {}) {
+export function buildRing({ small = false, node = [0.72, 1.0, 1.3], glow = [0.05, 0.12, 0.3], tile = TILE, level = null, load = loadTexture } = {}) {
   const n = sectionsOf(small);
   const group = new THREE.Group();
   group.name = 'gate-ring';
@@ -362,15 +366,16 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
   ramp.channel = 1;
   ramp.needsUpdate = true;
   const fieldGain = top * GLOW_GAIN;
-  // (the kit's own lit material: weathered as the lattice's built things are, its relief read again DETAIL times finer)
-  const hull = own(new HullMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain, grime: GRIME.thing, fine: DETAIL }));
+  // (the kit's own lit material, its relief read again DETAIL times finer; unweathered: the owner, 2026-12-16, of the
+  // tan-aged ring, “I dont like the gate the old gate was good”: its Imperial grey, as before the weathering)
+  const hull = own(new HullMaterial({ color: '#82878e', vertexColors: true, metalness: 0.45, roughness: 0.44, lightMap: ramp, lightMapIntensity: fieldGain, grime: GATE_GRIME, fine: DETAIL }));
   // its plating, at the level's size: laid on as it comes in (the ring is far off when a visit first sees it)
   let gone = false;
   const size = level ?? (small ? 'mid' : safeLevel());
   const ready = Promise.all(['color', 'normal', 'arm'].map((role) => load(hullMapUrl('plating', role, size), { color: role === 'color', wrap: true })))
     .then(([map, normalMap, arm]) => {
       if (gone) return false;
-      Object.assign(hull, { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 1, metalness: 0.5 });
+      Object.assign(hull, { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: 0.85, metalness: 0.72 });
       hull.needsUpdate = true;
       return true;
     })
@@ -401,7 +406,7 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
     const charge = chargeOf(pulse, surge);
     all.forEach(({ kind, seq }, i) => {
       if (kind === 'node') c.copy(nodeHue).multiplyScalar(charge);
-      else if (kind === 'tip') c.copy(nodeHue).multiplyScalar(charge * (1.2 + surge * 0.8));
+      else if (kind === 'tip') c.copy(nodeHue).multiplyScalar(charge * (1.0 + surge * 0.45));
       else c.copy(kind === 'red' ? RED : WHITE).multiplyScalar(DIM + (1 - DIM) * blinkAt(seq, t));
       lit.setColorAt(i, c);
     });

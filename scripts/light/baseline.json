@@ -545,21 +545,21 @@
   "agree": 0
  },
  "xwing-shade/deep/universe": {
-  "error": 1.419,
-  "energy": 0.302,
-  "lit": 0.282,
-  "shade": 3.997,
-  "stray": 0.035
+  "error": 2.527,
+  "energy": 1.346,
+  "lit": 0.685,
+  "shade": 5.053,
+  "stray": 0.05
  },
  "xwing-shade/deep/galaxy": {
-  "error": 1.479,
-  "energy": 0.793,
-  "lit": 0.399,
-  "shade": 4.331,
+  "error": 2.13,
+  "energy": 1.001,
+  "lit": 0.471,
+  "shade": 4.965,
   "stray": 0.04
  },
  "xwing-shade/deep/universe~galaxy": {
-  "agree": 0.491
+  "agree": 0.575
  },
  "falcon-shade/deep/universe": {
   "error": 8.559,

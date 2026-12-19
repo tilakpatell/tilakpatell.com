@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { HORIZON_LINE, LIFT, SHADOW_LINE, SUN_LOOP, shadowFilter, teachShade } from './flightShade';
-import { FLOOR, PENUMBRA } from './sunShadowRules';
+import { CONTACT, FLOOR, PENUMBRA, SUN_HALF } from './sunShadowRules';
 
 // a material's fragment shader as three hands it to the hook, its includes still to be written out
 const compiled = (material) => {
@@ -22,14 +22,17 @@ describe('what the flight’s light adds to a shader', () => {
   });
 
   it('lays the sun’s two squares on the sun’s own light, with the level’s samples and one edge in metres, and leaves the black light’s loop out', () => {
-    shadowFilter({ taps: 8, penumbra: PENUMBRA });
+    shadowFilter({ taps: 8, penumbra: PENUMBRA, search: 4 });
     const m = new THREE.MeshStandardMaterial();
     expect(teachShade(m)).toBe(true);
     const { fragmentShader: f } = compiled(m);
     expect(f).toContain('float flightSunShadow(');
     expect(f).toContain('UNROLLED_LOOP_INDEX == 0 && directLight.visible && receiveShadow ) directLight.color *= flightSunShadow( sunShadowMap[ 0 ], sunLightShadows[ 0 ], 0 )');
     expect(f).toContain('vogelDiskSample(k, 8, phi)');
-    expect(f).toContain(`half_ < ${PENUMBRA.toFixed(4)}`);
+    // (the edge by the gap: the search for the casters, and the edge clamped from contact to the widest)
+    expect(f).toContain('vogelDiskSample(k, 4, phi + 1.7)');
+    expect(f).toContain(`clamp(gap * ${SUN_HALF.toFixed(6)}, ${CONTACT.toFixed(4)}, ${PENUMBRA.toFixed(4)})`);
+    expect(f).toContain('half_ < pen');
     expect(f).toContain(`: ${FLOOR.toFixed(2)};`);
     expect(f).toContain(`${LIFT.toFixed(2)} * texel`);
     expect(f).not.toContain(SUN_LOOP);
@@ -67,5 +70,17 @@ describe('what the flight’s light adds to a shader', () => {
     const { fragmentShader: f, vertexShader: v } = compiled(m);
     expect(f).toContain('directLight.color *= FLIGHT_SUN;');
     expect(v).toContain('vFlightLight = aLight;');
+  });
+});
+
+describe('the contact edge, off until its cost is measured', () => {
+  it('draws the edge PENUMBRA wide, with no search, where a level searches with no taps', () => {
+    shadowFilter({ taps: 8, penumbra: PENUMBRA, search: 0 });
+    const m = new THREE.MeshStandardMaterial();
+    expect(teachShade(m)).toBe(true);
+    const { fragmentShader: f } = compiled(m);
+    expect(f).toContain(`float pen = ${PENUMBRA.toFixed(4)};`);
+    expect(f).not.toContain('phi + 1.7');
+    shadowFilter(null);
   });
 });

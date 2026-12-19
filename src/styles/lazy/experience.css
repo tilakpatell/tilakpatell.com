@@ -1,11 +1,11 @@
 /* Split out of styles/extras.css so it loads with the components that use it
    (each imports it), not with every page. */
 .dundie-trophy { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-text); }
-.crawl-controls { position: absolute; top: 16px; right: 16px; z-index: 2; display: flex; gap: 0.5rem; }
+.crawl-controls { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); z-index: 2; display: flex; gap: 0.5rem; }
 /* (by touch its Sound on and Close are a thumb's 44 px: .btn-sm's is the pages' own) */
 @media (pointer: coarse) { .crawl-controls .btn-sm { min-height: 44px; } }
 .crawl[data-variant='intro'] .crawl-stage .crawl-text { animation-duration: 31s; }
-.crawl-static-go { position: absolute; left: 0; right: 0; bottom: 2rem; display: flex; justify-content: center; }
+.crawl-static-go { position: absolute; left: 0; right: 0; bottom: max(2rem, calc(1rem + env(safe-area-inset-bottom))); display: flex; justify-content: center; }
 .crawl-intro {
   position: absolute;
   top: 42%;
@@ -43,7 +43,7 @@
   align-items: center;
   gap: 0.55rem;
   padding: 0.4rem 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgba(10, 10, 14, 0.72);
   color: #ffffff;
   font-size: 0.8125rem;
@@ -58,7 +58,7 @@
 .role-banner-play { position: relative; display: inline-flex; align-items: center; gap: 0.55rem; color: inherit; font: inherit; }
 /* (the whole chip is the button's to press) */
 .role-banner-play::after { content: ''; position: absolute; inset: -12px -14px; }
-.role-banner-play:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: 999px; }
+.role-banner-play:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: var(--r-btn); }
 .role-banner-chip:has(.role-banner-play) { cursor: pointer; }
 
 /* Experience: highlighting one track dims the other roles, without moving anything */
@@ -76,5 +76,5 @@
 
 /* the keyframes only this sheet names (they were in the entry sheet, styles/extras.css, for every visit) */
 @keyframes crawl-intro { 15%, 72% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes crawl { from { transform: rotateX(26deg) translateY(0); } to { transform: rotateX(26deg) translateY(-290vh); } }
+@keyframes crawl { from { transform: rotateX(26deg) translateY(0); } to { transform: rotateX(26deg) translateY(-290dvh); } }
 @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }

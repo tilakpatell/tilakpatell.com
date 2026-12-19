@@ -31,6 +31,12 @@
 // starRadius(suns) → u
 // orbitOf(au) → u from its star; auOf(u) → back
 // moonOrbitOf(planetRadiusU, orbitInPlanetRadii) → u from its planet
+// ECLIPTIC_TILT → the Solar System's ecliptic against the galactic plane, the map's (60.2°, radians)
+// systemPlane(seed) → { up, toMap(v) }: a generated system's own plane, at its own inclination to the galactic plane
+//   (isotropic, as real systems' are: its north uniform on the sphere, from the seed), and a vector laid with that
+//   plane's north up (+y) turned onto the map
+// eclipticToMap([x, y, z]) → a vector laid with the ecliptic's north up (+y), the Sun on −x from Earth, turned onto the
+//   map: about the map's z by ECLIPTIC_TILT, so the Sun stands that far above a level ship at home; mapToEcliptic back
 // holeShadow(suns) → u: a black hole's shadow (SHADOW Schwarzschild radii), on the body's law
 // (how big and how bright a far body is drawn is not here: that law is lib/space/apparent.js, the star field's)
 // IN_SYSTEM_JUMP, jumpSeconds(lightYears) → how long the jump's tunnel is between stars
@@ -68,6 +74,45 @@ export const starRadius = (suns) => bodyRadius(suns * SUNS);
 export const orbitOf = (au) => EARTH_ORBIT * au ** POWER;
 export const auOf = (u) => (u / EARTH_ORBIT) ** (1 / POWER);
 export const moonOrbitOf = (planetRadius, orbitInRadii) => planetRadius * orbitInRadii ** POWER;
+
+// The ecliptic is inclined 60.2° to the galactic plane (the angle between the IAU's north galactic pole and the
+// ecliptic's north pole). With the map's plane the galaxy's and every ship level in it, the home system laid in the map's
+// plane put its Sun on a level deck's horizon, edge-on (docs/decisions/2026-12-15-the-key-meets-a-level-ship-edge-on-
+// till-systems-are-inclined.md). The turn is about the map's z, which keeps the Sun-to-Earth line in the map's x-y
+// plane and lifts the Sun by the whole of the tilt as seen from home.
+export const ECLIPTIC_TILT = (60.2 * Math.PI) / 180;
+const TILT_COS = Math.cos(ECLIPTIC_TILT);
+const TILT_SIN = Math.sin(ECLIPTIC_TILT);
+export const eclipticToMap = ([x, y, z]) => [x * TILT_COS + y * TILT_SIN, -x * TILT_SIN + y * TILT_COS, z];
+export const mapToEcliptic = ([x, y, z]) => [x * TILT_COS - y * TILT_SIN, x * TILT_SIN + y * TILT_COS, z];
+
+// A generated system's plane: real systems' planes point every way, the Solar System's at 60.2° to the galaxy's, so a
+// system's north is drawn uniform on the sphere from its seed (two numbers from a small mixer of it). Its frame: `up`
+// that north, `east` level in the map's plane (or the map's x where `up` is the map's), `north` their cross.
+// (the real-scale relayout's step 2: docs/superpowers/plans/2026-12-16-the-real-scale-relayout.md)
+function mix(seed) {
+  // (a generator's seed is a BigInt, hash64.js's: its low 32 bits; a number's own)
+  let a = (typeof seed === 'bigint' ? Number(seed & 0xffffffffn) ^ Number((seed >> 32n) & 0xffffffffn) : Math.floor(Math.abs(seed))) >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function systemPlane(seed) {
+  const r = mix(seed);
+  const y = 2 * r() - 1;
+  const a = 2 * Math.PI * r();
+  const s = Math.sqrt(1 - y * y);
+  const up = [s * Math.cos(a), y, s * Math.sin(a)];
+  const lx = Math.hypot(up[0], up[2]) > 1e-9 ? [-up[2], 0, up[0]] : [1, 0, 0];
+  const ll = Math.hypot(...lx);
+  const east = lx.map((v) => v / ll);
+  const north = [up[1] * east[2] - up[2] * east[1], up[2] * east[0] - up[0] * east[2], up[0] * east[1] - up[1] * east[0]];
+  const toMap = ([x, yy, z]) => [east[0] * x + up[0] * yy + north[0] * z, east[1] * x + up[1] * yy + north[1] * z, east[2] * x + up[2] * yy + north[2] * z];
+  return { up, east, north, toMap };
+}
 
 // a hole's shadow is SHADOW of its Schwarzschild radii across (2.95325 km to a sun's mass)
 export const SHADOW = 2.6;

@@ -79,25 +79,26 @@ const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i;
 // as long as the frames keep up: each renderer's watchdog drops it when not.
 // No row leaves a feature out (the owner, 2026-12-14: "Give low everything
 // too just make it work"; docs/health/RULES.md, "Photoreal"): Low has its
-// edges smoothed, its shadows and its bloom, each at the least amount (two
-// samples, a 512 map, a quarter of the glow), and is made to run by its
-// resolution and its counts.
+// edges smoothed, its shadows, its bloom and 4× anisotropic filtering, each at
+// the least amount (two samples, a 512 map, a quarter of the glow), and is
+// made to run by its resolution and its counts.
 export const BUDGETS = {
   ultra: { tier: 'high', ratio: 2, minRatio: 1.5, antialias: true, samples: 8, shadows: true, shadowMap: 4096, bloom: 1, aniso: 16, stars: 1 },
   high: { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 },
   mid: { tier: 'mid', ratio: 1.5, antialias: true, samples: 2, shadows: true, shadowMap: 1024, bloom: 0.5, aniso: 4, stars: 0.6 },
-  low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
+  low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 4, stars: 0.35 },
 };
 
 // Low on a software renderer (SwiftShader, llvmpipe: lib/gpu's `software`,
-// the device's why 'software'): Low's row without the multisampling. There
-// every sample of every pixel is a turn of the processor, so the two samples
-// that cost a graphics chip next to nothing cost a software one most of its
-// frame again (measured over a planet at Low, two pages on four cores:
-// 137 ms a frame without, 232 ms with; on CI's runner a frame went from
-// 0.1 s to 0.8 s). Low is the only level that has this floor: a software renderer is
-// Low by Auto, and a higher level there is one the visitor pinned.
-const SOFTWARE_LOW = Object.freeze({ ...BUDGETS.low, antialias: false, samples: 0 });
+// the device's why 'software'): Low's row without the multisampling or
+// anisotropic filtering. There every sample and extra texture tap of every
+// pixel is a turn of the processor, so the two samples that cost a graphics
+// chip next to nothing cost a software one most of its frame again (measured
+// over a planet at Low, two pages on four cores: 137 ms a frame without,
+// 232 ms with; on CI's runner a frame went from 0.1 s to 0.8 s). Low is the
+// only level that has this floor: a software renderer is Low by Auto, and a
+// higher level there is one the visitor pinned.
+const SOFTWARE_LOW = Object.freeze({ ...BUDGETS.low, antialias: false, samples: 0, aniso: 1 });
 
 // The row a level draws by on this device, or null where it names no level.
 export const rowOf = (level, d = device()) => {

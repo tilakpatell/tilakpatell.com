@@ -23,7 +23,8 @@
 // stateOf(kind, level, { glow, heat }, dt) → { glow, heat }: the glow and the metal's heat a step on (pure)
 // uniformsOf(kind, state) → { glow: [throat, lip, metal, flicker depth], light: [strength, reach, hz, 0] } (pure)
 // depthsOf(found, nozzles) → each nozzle's depth, from the faces found in it (pure)
-// createEngineBank(root, { kind, nozzles, level, colour }) → the bank, or null with no nozzles:
+// createEngineBank(root, { kind, nozzles, level, colour, gain, light }) → the bank (`light`: its light on the hull's share of
+//   LIGHT_K, for a nozzle flush in the hull whose plating takes it at a graze: the Falcon's grille), or null with no nozzles:
 //   { kind, nozzles, found: { count, unmapped }, lights(), level, set(level), teach() → how many materials
 //     were taught this time (again after a livery copies them), copy(rootCopy) → a bank of its own for a
 //     copy of the model (its materials copied, so each copy has its own thrust), driver (its mark on the model: an
@@ -41,7 +42,10 @@ import { setBanks } from './bankHook';
 import { DEPTH, facesIn, mapped, placeIn } from './nozzleFaces';
 import { BANK_TIME, GLOW, MOST, taughtNozzles, teachNozzles } from './nozzleGlow';
 
-export const LIGHT_K = 14;
+// (a nozzle's light on the hull at full thrust: 84, six times what it was, from the comparison with the engines drawn
+// from scratch, docs/superpowers/left/universe-flight/engines-from-scratch-against-the-bank.md: the bank's glow kept,
+// its light given the reach a real light had; till then the hull beside every engine read all but unlit on the owner's GPU)
+export const LIGHT_K = 84;
 
 const rowOf = (kind) => ENGINE_KINDS[kindOf(kind) ?? 'ion'] ?? ENGINE_KINDS.ion;
 
@@ -54,7 +58,7 @@ export function dimsOf(count, health = 1) {
 export function lightsOf(nozzles, kind, level) {
   const row = rowOf(kind);
   const colour = linearOf(exhaustOf(kind).rim);
-  const strength = LIGHT_K * brightness(kindOf(kind) ?? 'ion', level);
+  const strength = LIGHT_K * Math.sqrt(brightness(kindOf(kind) ?? 'ion', level)); // (as the thrust: uniformsOf's light)
   // (a slot's section lights as a disc of its own area: its height by its length)
   return nozzles.map((n) => {
     const r = n.wide > 0 ? Math.sqrt(n.r * n.wide) : n.r;
@@ -77,11 +81,13 @@ export function stateOf(kind, level, last = { glow: 0, heat: 0 }, dt = 0) {
 
 // (`gain`: how much brighter than its kind a ship's own engine burns: the Falcon's grille, a sheet of light where a
 // bell has a throat)
-export function uniformsOf(kind, state, gain = 1) {
+export function uniformsOf(kind, state, gain = 1, light = 1) {
   const row = rowOf(kind);
   return {
     glow: [gain * row.glow.throat * state.glow, row.glow.lip * state.glow, GLOW.heat * Math.sqrt(Math.max(0, state.heat)), row.flicker.depth],
-    light: [gain * LIGHT_K * state.glow, row.light.reach, row.flicker.hz, 0],
+    // (the light on the hull goes as the thrust itself, the glow's square root: the bell's look goes as its square, but
+    // at idle and cruise that left the hull beside it unlit, the owner's RTX 5090 on all eight ships, 2026-12-16)
+    light: [gain * light * LIGHT_K * Math.sqrt(Math.max(0, state.glow)), row.light.reach, row.flicker.hz, 0],
   };
 }
 
@@ -139,12 +145,59 @@ function positionsOf(geometry) {
   return out;
 }
 
-function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1 }) {
+// (a twin of a material: the same shader as its teachers left it before the bank, and what they left on it)
+function twinOf(m) {
+  const t = taughtNozzles(m);
+  const c = m.clone();
+  c.onBeforeCompile = t ? (t.before ?? THREE.Material.prototype.onBeforeCompile) : m.onBeforeCompile;
+  c.customProgramCacheKey = t ? (t.key ?? THREE.Material.prototype.customProgramCacheKey) : m.customProgramCacheKey;
+  for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m.userData))) if (!d.enumerable && k !== 'engineBank') Object.defineProperty(c.userData, k, d);
+  return c;
+}
+const frameOf = (from) => ({ uBankFromModel: { value: from.clone() }, uBankToModel: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(from).invert()) } });
+
+function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 1, light = 1, nodes = [], moving = [] }) {
   let state = stateOf(kind, level);
+  // A nozzle on a part that moves (a wing: `node`, under the model) keeps its place and direction in that part's
+  // frame, and a mesh that moves (userData.moves) its own material and frame; pose() puts both where the parts are
+  // now, once a frame as the bank steps, or when a driver that moves the parts itself asks.
+  const posed = nozzles.map((n) => ({ ...n, at: [...n.at], aft: [...n.aft] }));
+  const movers = new Map(moving.map((e) => [e.key, e]));
+  const invRoot = new THREE.Matrix4();
+  const rel = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const pose = () => {
+    if (!movers.size && !nodes.some(Boolean)) return;
+    invRoot.copy(root.matrixWorld).invert();
+    nozzles.forEach((n, i) => {
+      const node = nodes[i];
+      if (!node || !n.local) return;
+      rel.multiplyMatrices(invRoot, node.matrixWorld);
+      v.set(...n.local.at).applyMatrix4(rel);
+      posed[i].at[0] = v.x;
+      posed[i].at[1] = v.y;
+      posed[i].at[2] = v.z;
+      uniforms.uBankAt.value[i].set(v.x, v.y, v.z, n.r);
+      v.set(...n.local.aft).transformDirection(rel);
+      posed[i].aft[0] = v.x;
+      posed[i].aft[1] = v.y;
+      posed[i].aft[2] = v.z;
+      uniforms.uBankAft.value[i].set(v.x, v.y, v.z, n.depth);
+      if (n.local.side) {
+        v.set(...n.local.side).transformDirection(rel);
+        uniforms.uBankSide.value[i].set(v.x, v.y, v.z, n.wide);
+      }
+    });
+    for (const { mesh, frame } of movers.values()) {
+      rel.multiplyMatrices(invRoot, mesh.matrixWorld);
+      frame.uBankFromModel.value.copy(rel);
+      frame.uBankToModel.value.setFromMatrix4(rel.invert());
+    }
+  };
   let last = null;
   const followers = [];
   const write = () => {
-    const u = uniformsOf(kind, state, gain);
+    const u = uniformsOf(kind, state, gain, light);
     uniforms.uBankGlow.value.set(...u.glow);
     uniforms.uBankLight.value.set(...u.light);
     for (const f of followers) f.material.emissiveIntensity = f.idle + (f.full - f.idle) * state.glow;
@@ -157,22 +210,31 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
   root.add(driver);
   const bank = {
     kind,
-    nozzles,
+    // (each nozzle where it is now: a nozzle on a moving part, as last posed)
+    get nozzles() {
+      return posed;
+    },
     found,
     driver,
+    pose,
     get level() {
       return level;
     },
     get state() {
       return state;
     },
-    lights: () => lightsOf(nozzles, kind, level).map((l, i) => ({ ...l, strength: l.strength * (uniforms.uBankDim.value[i] ?? 1) })),
-    // A part of the model that glows with the engines without being a nozzle's inside (the part the X-wing's file
-    // lays across each mouth): its own emissive, in its own colour, from `idle` with the engines out to `full`
-    // at full thrust, by the bank's glow, so it spools and cools with it.
+    lights: () => lightsOf(posed, kind, level).map((l, i) => ({ ...l, strength: l.strength * (uniforms.uBankDim.value[i] ?? 1) })),
+    // A part the model's file lays across a mouth (the X-wing's): drawn as the hot gas between the throat and the
+    // mouth (nozzleGlow.js's uBankHaze), brightest down the axis and as bright as the throat, not as a flat pane of
+    // its own emissive (at boost that was a pink-white disc over each bell, hiding the throat and its vanes). Its own
+    // emissive still follows the glow from `idle` to `full`, for a shader that has not taken the bank.
     follow(material, idle, full) {
       followers.push({ material, idle, full });
       material.emissiveIntensity = idle + (full - idle) * state.glow;
+      if (!material.userData.engineHaze) {
+        material.userData.engineHaze = true;
+        material.needsUpdate = true;
+      }
     },
     set(next) {
       level = Math.max(0, Math.min(1, Number.isFinite(next) ? next : 0));
@@ -198,6 +260,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
       last = at;
       state = stateOf(kind, level, state, bank.clock === now ? Math.min(dt, 0.25) : dt);
       BANK_TIME.value = prefersReducedMotion() ? 0 : at;
+      pose();
       write();
     },
     teach() {
@@ -212,17 +275,30 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
         const one = (m) => {
           if (!lit(m)) return m;
           const t = taughtNozzles(m);
+          // (a mesh that moves: a material and a frame of its own, shared only by meshes that move with it, set alike)
+          if (o.userData.moves) {
+            const key = `${o.parent?.uuid}|${o.matrix.elements.map((e) => e.toFixed(4)).join()}|${(t?.from ?? m).uuid}`;
+            const had = movers.get(key);
+            if (t && t.uniforms === uniforms && had && t.frame === had.frame) return m;
+            if (had?.material && taughtNozzles(had.material)?.frame === had.frame && !t) return had.material;
+            const c = twinOf(m);
+            const frame = had?.frame ?? frameOf(from);
+            if (teachNozzles(c, uniforms, nozzles.length, frame, { parts })) {
+              c.onBeforeRender = stepBank;
+              taught++;
+            }
+            Object.defineProperty(c.userData, 'engineBank', { value: { ...taughtNozzles(c), from: t?.from ?? m }, enumerable: false, configurable: true });
+            movers.set(key, { key, mesh: o, frame, material: c });
+            return c;
+          }
           if (t) {
             // (taught for another mesh that sits elsewhere in the model, or is not instanced as this is: a copy for this one)
             if (t.uniforms !== uniforms || (t.parts === parts && near(t.frame.uBankFromModel.value, from))) return m;
-            const kept = (shared[`${m.uuid}|${parts}|${from.elements.map((v) => v.toFixed(4)).join()}`] ??= m.clone());
-            if (taughtNozzles(kept)) return kept;
-            kept.onBeforeCompile = t.before ?? THREE.Material.prototype.onBeforeCompile;
-            kept.customProgramCacheKey = t.key ?? THREE.Material.prototype.customProgramCacheKey;
-            for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m.userData))) if (!d.enumerable && k !== 'engineBank') Object.defineProperty(kept.userData, k, d);
-            m = kept;
+            const sk = `${m.uuid}|${parts}|${from.elements.map((v) => v.toFixed(4)).join()}`;
+            if (shared[sk] && taughtNozzles(shared[sk])) return shared[sk];
+            m = shared[sk] ??= twinOf(m);
           }
-          const frame = { uBankFromModel: { value: from.clone() }, uBankToModel: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(from).invert()) } };
+          const frame = frameOf(from);
           if (teachNozzles(m, uniforms, nozzles.length, frame, { parts })) {
             m.onBeforeRender = stepBank;
             taught++;
@@ -235,9 +311,13 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
     },
     // a copy of the model (made by Object3D.clone, which shares its materials): its own materials and its own thrust
     copy(rootCopy) {
-      const own = { ...uniforms, uBankGlow: { value: new THREE.Vector4() }, uBankLight: { value: new THREE.Vector4() }, uBankDim: { value: nozzles.map(() => 1) } };
+      // (its own places too where its nozzles ride moving parts: a copy's wings move apart from the template's; else shared)
+      const places = (u) => (nodes.some(Boolean) ? { value: u.value.map((x) => x.clone()) } : u);
+      const own = { ...uniforms, uBankAt: places(uniforms.uBankAt), uBankAft: places(uniforms.uBankAft), uBankSide: places(uniforms.uBankSide), uBankGlow: { value: new THREE.Vector4() }, uBankLight: { value: new THREE.Vector4() }, uBankDim: { value: nozzles.map(() => 1) } };
       const copies = new Map();
-      const copyOf = (m) => {
+      const moverFrames = new Map([...movers.values()].map((e) => [e.frame, e]));
+      const copiedMoving = [];
+      const copyOf = (m, o) => {
         const t = taughtNozzles(m);
         if (!t) return m;
         if (!copies.has(m)) {
@@ -247,7 +327,10 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
           c.onBeforeRender = stepBank;
           // (what the other teachers left on it, not enumerable either, goes with it: a copy taught twice would not compile)
           for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m.userData))) if (!d.enumerable) Object.defineProperty(c.userData, k, d);
-          Object.defineProperty(c.userData, 'engineBank', { value: { ...t, uniforms: own }, enumerable: false, configurable: true });
+          const mover = moverFrames.get(t.frame);
+          const frame = mover ? frameOf(t.frame.uBankFromModel.value) : t.frame;
+          if (mover) copiedMoving.push({ key: mover.key, mesh: o, frame, material: c });
+          Object.defineProperty(c.userData, 'engineBank', { value: { ...t, uniforms: own, frame }, enumerable: false, configurable: true });
           copies.set(m, c);
         }
         return copies.get(m);
@@ -255,12 +338,13 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
       let old = null;
       rootCopy.traverse((o) => {
         if (o instanceof BankMark) old = o;
-        else if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(copyOf) : copyOf(o.material);
+        else if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((m) => copyOf(m, o)) : copyOf(o.material, o);
       });
       // (its driver where the template's was: in the model's own frame, the nozzles' frame)
       const frame = old?.parent ?? rootCopy;
       old?.removeFromParent();
-      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames, gain });
+      const ownNodes = nodes.map((n) => (n ? (rootCopy.getObjectByName(n.name) ?? null) : null));
+      const made = makeBank(frame, { kind, nozzles, level, found, uniforms: own, frames, gain, light, nodes: ownNodes, moving: copiedMoving });
       made.copies = [...copies.values()];
       return made;
     },
@@ -275,11 +359,11 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames, gain = 
   return bank;
 }
 
-export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null, gain = 1 } = {}) {
+export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null, gain = 1, light = 1 } = {}) {
   const list = (table ?? []).slice(0, MOST).map((n) => {
     const l = Math.hypot(...n.aft) || 1;
     const sl = n.side ? Math.hypot(...n.side) || 1 : 1;
-    return { at: [...n.at], aft: n.aft.map((v) => v / l), r: n.r, depth: n.depth, ...(n.wide > 0 && n.side ? { side: n.side.map((v) => v / sl), wide: n.wide } : {}) };
+    return { at: [...n.at], aft: n.aft.map((v) => v / l), r: n.r, depth: n.depth, ...(n.wide > 0 && n.side ? { side: n.side.map((v) => v / sl), wide: n.wide } : {}), node: n.node ?? null };
   });
   if (!root || !list.length) return null;
   // the model's own faces in each nozzle, and how deep each bell is by them
@@ -327,7 +411,16 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
     }
   });
   const depths = depthsOf(deepest, list);
-  const nozzles = list.map((n, i) => Object.freeze({ ...n, depth: depths[i] }));
+  // (a nozzle on a moving part: its place and direction in that part's frame, as the model stands now)
+  const nodes = list.map((n) => n.node);
+  const nozzles = list.map(({ node, ...n }, i) => {
+    if (!node) return Object.freeze({ ...n, depth: depths[i] });
+    const back = new THREE.Matrix4().multiplyMatrices(inv, node.matrixWorld).invert();
+    const at = new THREE.Vector3(...n.at).applyMatrix4(back).toArray();
+    const aft = new THREE.Vector3(...n.aft).transformDirection(back).toArray();
+    const side = n.side ? new THREE.Vector3(...n.side).transformDirection(back).toArray() : undefined;
+    return Object.freeze({ ...n, depth: depths[i], local: Object.freeze({ at, aft, ...(side ? { side } : {}) }) });
+  });
   const found = { count, unmapped: mapped(nozzles, { count }) };
   const uniforms = {
     uBankAt: { value: nozzles.map((n) => new THREE.Vector4(...n.at, n.r)) },
@@ -339,7 +432,7 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
     uBankLight: { value: new THREE.Vector4() },
     uBankDim: { value: nozzles.map(() => 1) },
   };
-  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain });
+  const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {}, gain, light, nodes });
   bank.authored = layer?.colour ?? null;
   bank.teach();
   return bank;

@@ -34,9 +34,16 @@ CACHE = unboxed(os.environ.get("VOICES_CACHE", HERE / "cache"))
 REFS = unboxed(os.environ.get("VOICES_REFS", HERE / "refs"))
 AUDIO = {".wav", ".mp3", ".m4a", ".flac", ".ogg", ".opus", ".webm", ".aac"}
 # who has a voice to make (scripts/voices/export-lines.mjs keeps the same list)
-VOICED = ["rick", "morty", "luke", "han", "walt", "jesse", "hank"]
+VOICED = ["rick", "morty", "luke", "han", "walt", "jesse", "hank", "vader", "piett"]
 # and the worlds' speakers with voices of their own (export-lines.mjs's WORLD_VOICED)
-WORLD_VOICED = ["gandalf", "aragorn", "sam", "frodo", "galadriel", "boromir", "pippin", "gimli", "saruman", "gollum", "elrond", "merry", "butterbur", "theoden", "legolas", "arwen", "bilbo", "hama", "haldir", "denethor", "grima", "celeborn", "michael", "jim", "erin"]
+WORLD_VOICED = [
+    "gandalf", "aragorn", "sam", "frodo", "galadriel", "boromir", "pippin", "gimli", "saruman", "gollum", "elrond", "merry",
+    "butterbur", "theoden", "legolas", "arwen", "bilbo", "hama", "haldir", "denethor", "grima", "celeborn",
+    "michael", "jim", "erin",
+    "badger", "pete", "tuco", "mike", "gus", "lydia", "declan", "saul",
+    "thor", "natasha", "hulk",
+    "ratchet", "bulkhead", "arcee", "jazz", "grimlock", "jetfire", "magnus", "zeta", "soundwave", "shockwave", "barricade", "starscream",
+]
 
 _ffmpeg = None
 
