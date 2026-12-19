@@ -45,6 +45,7 @@ One session a part. A part’s page is written by its holder as it works: what g
 | rocks and plants | [models](models.md) | `scripts/houdini/world/models/` |
 | buildings, machines, props | [built things](built-things.md) | `scripts/houdini/world/built/` |
 | where everything stands, and why | [placement](placement.md) | `scripts/houdini/world/placement/` |
+| erosion and weathering below 1 m: traces on the ground (prints, tracks, worn paths, stains, dried mud, crust, salt, rills), then wear on rock, walls and models | [traces](traces.md) | `scripts/houdini/world/weathering/` |
 | people, droids, animals, the crew on foot, the ship on the ground | [people and creatures](people-and-creatures.md) | `scripts/houdini/world/life/` |
 | suns, sky, dust, sand in the air, storms, night | [weather and light](weather-and-light.md) | `scripts/houdini/world/sky/` |
 | the research, the true sizes, the planet | [planet](planet.md), [making planets different](making-planets-different.md) | `scripts/houdini/world/planet/` |

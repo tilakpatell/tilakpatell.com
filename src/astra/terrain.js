@@ -18,6 +18,7 @@ import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BO
 import {lavaCharacter,lavaSeaNoise,lavaVentHoldGLSL} from './lavafields.js'
 import {worldSand} from './dunes.js'
 import {formsOf,formUniforms,basinsAt} from './landforms.js'
+import {BASE_FALL_REACH,BASE_FALL_REFRESH} from './coldforms.js'
 import {STRATA_BEDS,STRATA_CANYONS} from './strata.js'
 import {curveOf,crestOf,rockShare,groundFieldsGLSL} from './groundfields.js'
 import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
@@ -266,7 +267,24 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
   if(plain||building||streaming||regional||mapped||!elevated('relief')||kind===2&&climate>1100&&!elevated('lavafields'))return base
-  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,formsOf(kind,seed,radiusKm,climate),climate,seed).h/(radiusKm*1000)
+  const forms=formsOf(kind,seed,radiusKm,climate)
+  // Elevation 'landforms' on ice: the base ground's slope, which the relief on ice barely has, for its glaciers.
+  const baseFall=forms&&forms.ice>0?baseSlope(x,y,z,kind,seed,radiusKm,mapped,climate,tide,dry,regional):null
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level,worldSand(kind,seed,radiusKm,climate),footprint,forms,climate,seed,baseFall).h/(radiusKm*1000)
+}
+// The base ground's slope at a unit direction, along the ground in the world's frame, metres a metre: a
+// centred difference over BASE_FALL_REACH each way on two axes (four base heights).
+function baseSlope(x,y,z,kind,seed,radiusKm,mapped,climate,tide,dry,regional){
+  const m=radiusKm*1000,k=BASE_FALL_REACH/m
+  let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
+  const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
+  const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex
+  plain++
+  try{
+    const at=(a,b,c)=>terrainHeight({x:x+a*k,y:y+b*k,z:z+c*k},kind,seed,radiusKm,mapped,climate,tide,dry,regional)*m
+    const ge=(at(ex,ey,ez)-at(-ex,-ey,-ez))/(2*BASE_FALL_REACH),gn=(at(nx,ny,nz)-at(-nx,-ny,-nz))/(2*BASE_FALL_REACH)
+    return [ex*ge+nx*gn,ey*ge+ny*gn,ez*ge+nz*gn]
+  }finally{plain--}
 }
 // Elevation 'streams' (streams.js): the levels of drainage below the
 // network's. Their nodes stand on the ground as the network left it, without
@@ -383,7 +401,7 @@ export function drainageSampler(T,o) {
 }
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
-function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null,climate=0,seed=0) {
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,forms=null,climate=0,seed=0,baseFall=null) {
   const zr=base/H,m=radiusKm*1000
   const mountain=kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),region=noise(x*9+s,y*9-s,z*9+2*s)
   // Elevation 'lavafields': a molten world's ground (lavafields.js), held flat at its seas and on its volcanoes.
@@ -394,6 +412,8 @@ function reliefGround(x,y,z,kind,s,radiusKm,H,base,level,sand=0,footprint=0,form
   character.sand=sand
   // Elevation 'landforms': what the world's ground carries (landforms.js).
   character.forms=forms
+  // and on ice, the base ground's slope for its glaciers (terrainHeight's baseSlope)
+  if(baseFall)character.baseFall=baseFall
   return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z],footprint),character}
 }
 function baseHeight(n,o,tide) {
@@ -1239,6 +1259,12 @@ ${elevated('true-ground')?`  // Elevation 'true-ground': the dive does not grow 
   float lastT=t, lastD=1., nearest=1.e8, tangentError=.0011;
 ${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.${elevated('lavafields')?`&&false`:``});
   vec3 reliefFar=vec3(0.,0.,1.),reliefSeed=fract(uSeed*(35./2048.))*13.*vec3(1.,-1.,2.);
+`:``}${(elevated('landforms')&&elevated('relief'))?`  // Elevation 'landforms' on ice: the base ground's slope for its glaciers, taken at the ray's first step
+  // inside the relief's bound and again every BASE_FALL_REFRESH along it (terrainHeight's baseSlope on the
+  // CPU, at the point itself).
+  bool baseFallOn=uLandform.y>0.;
+  float baseFallT=-1.e9;
+  trBaseFall=vec3(0.);
 `:``}  // Close to tangency, a few metres of elevation can hide a distant range.
   // Concentrate extra samples there, leaving the nadir and empty sky cheap.
   float grazing=(1.-smoothstep(.04,.42,abs(b)))*(1.-smoothstep(.024,.18,r-1.));
@@ -1276,7 +1302,13 @@ ${elevated('relief')?`    if(reliefOn){
       float bound=${RELIEF_BOUND.toFixed(1)}*character.x${elevated('dunes')?`+trDuneBound()`:``}${(elevated('landforms')&&elevated('relief'))?`+trFormBound()`:``};
       if(d*metres>2.*bound)d-=bound/metres;
       else{
-        vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
+        vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));${(elevated('landforms')&&elevated('relief'))?`
+        if(baseFallOn&&(t-baseFallT)*metres>${BASE_FALL_REFRESH.toFixed(1)}){
+          baseFallT=t;
+          vec3 n=point/pr,e=normalize(cross(n,vec3(.31,.82,.48))),q=cross(n,e);
+          float k=${BASE_FALL_REACH.toFixed(1)}/metres;
+          trBaseFall=(e*(trHeight(normalize(n+e*k),H)-trHeight(normalize(n-e*k),H))+q*(trHeight(normalize(n+q*k),H)-trHeight(normalize(n-q*k),H)))*(metres/${(2*BASE_FALL_REACH).toFixed(1)});
+        }`:``}
         float detail=trReliefDetail(rel,point/pr,character,t*metres*uReliefPixel,.25*t*.00024*metres);
         d-=(detail-${elevated('true-ground')?`(anchored?uReliefGround:0.)`:`local*uReliefGround`})*reliefScale/metres;
       }
