@@ -36,8 +36,8 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
         [x, 1.72, 0.3],
       ],
     ])
-      bin.put(M.rubber, beam(new V3(...a), new V3(...b), 0.03, 0.05, new V3(0, 1, 1)));
-    bin.put(M.satin, beam(new V3(x - sx * 0.02, 0.99, -0.42), new V3(x - sx * 0.02, 1.72, -0.42), 0.025, 0.02, new V3(0, 0, 1)));
+      bin.put(M.rubber, beam(new V3(...a), new V3(...b), 0.03, 0.05, new V3(0, 1, 1)), undefined, 'keep');
+    bin.put(M.satin, beam(new V3(x - sx * 0.02, 0.99, -0.42), new V3(x - sx * 0.02, 1.72, -0.42), 0.025, 0.02, new V3(0, 0, 1)), undefined, 'keep');
     // the sill, the door's woodgrain strip and its armrest
     bin.add(M.tanDeep, roundedBox(0.07, 0.03, 1.45, 0.01), [x - sx * 0.025, 0.985, -0.4]);
     bin.add(M.wood, roundedBox(0.02, 0.05, 1.3, 0.006), [x - sx * 0.022, 0.86, -0.4]);
@@ -60,11 +60,13 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
   // a styrofoam cup of coffee in one of them
   bin.add(M.styro, new THREE.CylinderGeometry(0.044, 0.033, 0.11, 20), [-0.11, 0.53, -0.18]);
   bin.add(M.styro, new THREE.CylinderGeometry(0.046, 0.046, 0.008, 20), [-0.11, 0.586, -0.18]);
-  // the pedals
+  // the pedals (the code's whatever cab is drawn)
+  bin.zone('keep');
   bin.add(M.rubber, roundedBox(0.1, 0.07, 0.02, 0.008), [-0.75, 0.2, -0.98], [-0.5, 0, 0]);
   bin.add(M.rubber, roundedBox(0.06, 0.15, 0.015, 0.006), [-0.44, 0.15, -1.05], [-0.7, 0, 0]);
   bin.add(M.satin, new THREE.BoxGeometry(0.02, 0.25, 0.02), [-0.75, 0.32, -1.04], [0.4, 0, 0]);
   bin.add(M.rubber, roundedBox(0.07, 0.05, 0.015, 0.006), [-1.0, 0.26, -1.0], [-0.4, 0, 0]);
+  bin.zone('cab');
 
   // the sun visors, folded up; yours is down a little, papers under its strap
   for (const sx of [-1, 1]) {
@@ -81,9 +83,11 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
       bin.put(M.brown, new THREE.BoxGeometry(0.02, 0.18, 0.004).translate(0.12, 0.095, -0.018), vm);
     }
   }
-  // the dome light
+  // the dome light (kept, as the pedals)
+  bin.zone('keep');
   bin.add(M.tanDeep, roundedBox(0.3, 0.035, 0.14, 0.015), [0, 2.01, -0.25]);
   bin.add(M.styro, new THREE.BoxGeometry(0.24, 0.006, 0.1), [0, 1.99, -0.25]);
+  bin.zone('cab');
 
   // the rear-view mirror on the header, and the little pine tree hanging from it
   bin.add(M.black, new THREE.CylinderGeometry(0.008, 0.01, 0.1, 8), [0, 1.8, -1.03]);
@@ -159,6 +163,8 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
   cabDetail(bin, M, kit);
 
   // ── the coach behind: the door, the dinette, the galley, cabinets ──
+  // (the coach, and all after it, the code's whatever cab is drawn)
+  bin.zone('keep');
   bin.add(M.lino, new THREE.BoxGeometry(2.36, 0.04, 2.9), [0, -0.02, 2.0]);
   // the right side: the door behind the passenger's seat, its window and grab handle
   bin.add(M.tan, roundedBox(0.05, 1.95, 0.72, 0.02), [1.15, 0.975, 0.92]);
@@ -245,9 +251,8 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
   // a curtain across the doorway to the back
   bin.add(M.curtain, new THREE.BoxGeometry(0.8, 1.9, 0.03), [0, 0.98, 3.38]);
 
-  bin.build(inside);
-  wbin.build(wheel);
-  sbin.build(spin);
+  const cabParts = [...bin.build(inside), ...wbin.build(wheel)].filter((m) => m.userData.zone === 'cab');
+  const spinParts = sbin.build(spin);
 
   // all the glass in one draw, last
   const glass = new THREE.Mesh(
@@ -263,5 +268,5 @@ export function buildCoach({ inside, std, M, glassM, bin, glassParts, wheel, spi
   glass.renderOrder = 10;
   inside.add(glass);
 
-  return { rearGlass, tree, sideGlass };
+  return { rearGlass, tree, sideGlass, mirror, string, treeMesh, cabParts, spinParts };
 }

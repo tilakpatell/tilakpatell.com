@@ -22,7 +22,8 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, asin, atan, clamp, degrees, dot, exp, float, materialColor, materialReference, max, mix, normalize, positionLocal, positionView, pow, select, sin, smoothstep, texture, vec2, vec3, vec4 } from 'three/tsl';
 import { asNode, onLight } from '../../../lib/three/hookNodes';
 import { rng, tubeAlong } from '../kitNodes';
-import { LANE, POLE_GAP, POLE_X, POST_GAP, ROAD_Y, TAU, V3, beam } from './rvNodesKit';
+import { DUSK_SINK, LANE, POLE_GAP, POLE_X, POST_GAP, ROAD_Y, TAU, V3, beam } from './rvNodesKit';
+import { SKY } from './rvCabHero';
 
 // ── the sky ──
 
@@ -32,11 +33,11 @@ import { LANE, POLE_GAP, POLE_X, POST_GAP, ROAD_Y, TAU, V3, beam } from './rvNod
 // land fades into. `uLift` is the RV rising: the far ranges go, and the
 // land’s haze (landMaterial, below the horizon) is all that’s left of the
 // ground. SKY_FRAG’s photo() and ridge(), as nodes.
-const photoOf = (u, d) => {
-  const el = degrees(asin(clamp(d.y, -1, 1))).add(u.uSink);
+const photoOf = (u, d, map = u.uPhoto, sink = u.uSink) => {
+  const el = degrees(asin(clamp(d.y, -1, 1))).add(sink);
   const pu = atan(d.z, d.x).div(6.2831853).add(0.5).add(u.uShift);
-  const pv = float(1).sub(float(90).sub(clamp(el, -11, 90)).div(101.25));
-  const l = pow(u.uPhoto.sample(vec2(pu, clamp(pv, 0.002, 0.998))).rgb, vec3(2.2));
+  const pv = float(1).sub(float(90).sub(clamp(el, -11, 90)).div(SKY.span));
+  const l = pow(map.sample(vec2(pu, clamp(pv, 0.002, 0.998))).rgb, vec3(2.2));
   return l.div(max(vec3(1).sub(l), vec3(0.004)));
 };
 const ridge = (a) =>
@@ -51,7 +52,8 @@ const ridge = (a) =>
   );
 
 // u: { uPhoto (a texture node, or none), uHasPhoto, uShift, uSink, uDusk,
-// uNight, uSunK, uLift, uTint, uSun, uSunCol, uHaze }, uniform nodes
+// uNight, uSunK, uLift, uTint, uSun, uSunCol, uHaze }, uniform nodes; and
+// where the dusk's rendered sky came, uPhotoDusk (its texture node) and uHasDusk
 export function skyMaterial(u) {
   // (vDir: the dome’s own position, its direction from your eye)
   const d = normalize(positionLocal);
@@ -65,6 +67,8 @@ export function skyMaterial(u) {
   const glow = mix(vec3(0.42, 0.16, 0.12), vec3(1.15, 0.42, 0.13), pow(toward, 3));
   let dusk = mix(glow, vec3(0.16, 0.11, 0.27), smoothstep(0, 0.2, h));
   dusk = mix(dusk, vec3(0.03, 0.045, 0.12), smoothstep(0.12, 0.65, h));
+  // (rendered, the sun just down, sinking on with the evening; else painted)
+  if (u.uPhoto?.isTextureNode && u.uPhotoDusk?.isTextureNode) dusk = select(u.uHasDusk.greaterThan(0.5), photoOf(u, d, u.uPhotoDusk, u.uSink.sub(DUSK_SINK)).mul(mix(vec3(1), u.uTint, 0.3)).mul(0.55), dusk);
   const night = mix(vec3(0.028, 0.04, 0.09).add(vec3(0.05, 0.022, 0.018).mul(pow(toward, 4))), vec3(0.003, 0.005, 0.016), smoothstep(0, 0.4, h));
   let c = mix(day, mix(day.mul(0.22), dusk, 0.85), u.uDusk);
   c = mix(c, night, u.uNight);
@@ -112,7 +116,7 @@ export function horizonColour(img, shift, tint) {
     c.height = 72;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(img, 0, 0, 256, 72);
-    const row = x.getImageData(0, Math.round(((90 - 2) / 101.25) * 72), 256, 1).data;
+    const row = x.getImageData(0, Math.round(((90 - 2) / SKY.span) * 72), 256, 1).data;
     const dec = (v) => {
       const l = (v / 255) ** 2.2;
       return l / Math.max(1 - l, 0.004);
@@ -162,77 +166,8 @@ export function hazy(material, haze, key, extra, { rush = false } = {}) {
   return mat;
 }
 
-// A mesa: a flat cap of pale rock, a cliff, and the slope of fallen rock
-// round its foot, on a ragged footprint. Faceted, coloured by height.
-export function mesaGeometry(r, { radius, height }) {
-  const prof = [
-    [0, 1],
-    [0.9, 1],
-    [0.96, 0.985],
-    [1.0, 0.9],
-    [1.03, 0.62],
-    [1.2, 0.46],
-    [1.55, 0.2],
-    [1.95, 0],
-  ];
-  const tones = [
-    [0.96, 0.9, 0.82],
-    [0.96, 0.9, 0.82],
-    [0.94, 0.84, 0.76],
-    [0.98, 0.66, 0.54],
-    [0.92, 0.6, 0.5],
-    [0.86, 0.66, 0.54],
-    [0.82, 0.68, 0.56],
-    [0.8, 0.7, 0.58],
-  ];
-  const seg = 44;
-  const ph = Array.from({ length: 6 }, () => r() * TAU);
-  const foot = (a) => 1 + 0.16 * Math.sin(2 * a + ph[0]) + 0.09 * Math.sin(3 * a + ph[1]) + 0.05 * Math.sin(7 * a + ph[2]);
-  const rings = prof.map(([f, hf], j) =>
-    Array.from({ length: seg }, (_, i) => {
-      const a = (i / seg) * TAU;
-      const cliff = j >= 2 && j <= 4 ? 0.05 * Math.sin(a * 17 + ph[3]) + 0.03 * Math.sin(a * 31 + ph[4]) : 0;
-      const rr = radius * f * foot(a) * (1 + cliff + (j > 4 ? (r() - 0.5) * 0.06 : 0));
-      return [Math.cos(a) * rr, height * hf + (j > 4 && j < 7 ? (r() - 0.5) * height * 0.05 : 0), Math.sin(a) * rr];
-    }),
-  );
-  const pos = [];
-  const col = [];
-  const uv = [];
-  const put = (p, j, a) => {
-    pos.push(...p);
-    col.push(...tones[j]);
-    uv.push(j <= 1 ? p[0] / 40 : (a * radius) / 40, j <= 1 ? p[2] / 40 : p[1] / 40);
-  };
-  for (let j = 0; j < rings.length - 1; j++)
-    for (let i = 0; i < seg; i++) {
-      const i2 = (i + 1) % seg;
-      const a0 = (i / seg) * TAU;
-      const a1 = ((i + 1) / seg) * TAU;
-      if (j === 0) {
-        put([0, height, 0], 0, a0);
-        put(rings[1][i2], 1, a1);
-        put(rings[1][i], 1, a0);
-        continue;
-      }
-      const A = rings[j][i];
-      const B = rings[j][i2];
-      const C = rings[j + 1][i2];
-      const D = rings[j + 1][i];
-      put(A, j, a0);
-      put(B, j, a1);
-      put(C, j + 1, a1);
-      put(A, j, a0);
-      put(C, j + 1, a1);
-      put(D, j + 1, a0);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  return g;
-}
+// a mesa (./rvMesa.js, shared with ./rv.js)
+export { mesaGeometry } from './rvMesa';
 
 // A model scattered beside the road in a band that recycles as you drive:
 // each copy that falls behind comes back at the far end, somewhere new
