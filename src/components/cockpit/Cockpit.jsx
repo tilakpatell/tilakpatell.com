@@ -8,12 +8,14 @@ import { useMouth } from '../../lib/mouth';
 import { preloadVoiced, voicedSrc } from '../../lib/voiced';
 import { SHIP_KEY, parseShip } from '../universe/crews';
 import { audioContext } from '../../lib/audio';
-import { noteArrival } from '../../lib/arrival';
+import { awayPath, noteArrival } from '../../lib/arrival';
 import { shipState } from '../../lib/shipReady';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
+import { pageAhead } from '../../lib/pageAhead';
 import { isMapPath } from '../../lib/view';
 import Hyperspace from '../Hyperspace';
 import Face from '../universe/Faces';
+import { curveReady } from '../curve/ready';
 import { VEHICLES, firstVehicle, stepVehicle, vehicleById } from './vehicles';
 import { cockpitPossible, cockpitScene, preloadCockpit } from './load';
 import { plan } from './timeline';
@@ -22,6 +24,17 @@ import { speak } from '../universe/sounds';
 import './cockpit.css';
 
 const KEY = 'tp-cockpit'; // the last one you sat in
+
+// the page a vehicle's launch goes straight on to, when it isn't the map
+// (Rick's portal: the Curve's, lib/arrival.js), or null
+const awayOf = (id) => awayPath(vehicleById(id)?.arrive);
+// the ship a vehicle's launch comes out in, kept for the page it comes out
+// on (universe/crews.js's SHIP_KEY), or null
+const seatIn = (id) => {
+  const ship = parseShip(vehicleById(id)?.ship);
+  if (ship) local.set(SHIP_KEY, ship);
+  return ship;
+};
 
 // The page underneath uncovered (App covers it under the intro with
 // html[data-covered], which holds its scenes still, and lets it go at the
@@ -53,8 +66,17 @@ const reveal = () => {
 // would have, and the launch has the page underneath read it in at full
 // speed. A key or a click in it flies on; Skip and Esc leave it for the flash.
 //
+// Rick's cruiser goes through his portal onto the Curve's own page, never
+// the map (lib/arrival.js's awayPath), and every callback is told that page
+// (`onPeak(to)`, `onCruise(on, to)`, `onDone(to)`; null for the map). Its
+// cruise always flies, down the flume (timeline.js's `least`), till the
+// Curve has drawn (curve/ready.js), and the launch takes the page there
+// under it (components/launch), the ship you fly kept before it goes, so
+// the Curve is made with it. Its code is fetched as you sit in the cruiser.
+//
 // Where WebGL can't draw it (or it fails), the plain jump to lightspeed
-// plays instead, with the same callbacks.
+// plays instead, with the same callbacks (told no page: the launch goes on
+// to whichever it has gone to already).
 
 export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
   const [id, setId] = useState(() => start ?? firstVehicle(local.get(KEY, null)));
@@ -84,18 +106,20 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
   // the flash: into the universe, in this vehicle's ship
   const peak = useCallback(() => {
     const vehicle = vehicleById(idNow.current);
-    const ship = parseShip(vehicle?.ship);
+    const away = awayOf(idNow.current);
+    const ship = seatIn(idNow.current);
     if (ship) {
-      local.set(SHIP_KEY, ship);
-      // (and out where its launch went: Rick's portal opens on his dimension)
-      noteArrival(vehicle.arrive ?? null);
+      // (and out where its launch went: a sector the map takes on to, noted;
+      // Rick's portal has gone straight on to the Curve's page, and leaves
+      // the map nothing to take back there later)
+      noteArrival(away ? null : (vehicle.arrive ?? null));
       window.dispatchEvent(new CustomEvent('tp:arrive', { detail: { ship } }));
     }
     // (the crew's last line goes with the cockpit as the flash clears onto
     // the map, rather than staying over it and vanishing at the end)
     const p = plan(idNow.current);
     root.current?.querySelector('.cockpit-hud')?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: (p.end - p.peak) * 0.72, easing: 'ease-out', fill: 'forwards' });
-    cbs.current.onPeak?.();
+    cbs.current.onPeak?.(away);
   }, []);
 
   // the scene module: here already (fetched during the crawl), or now
@@ -156,20 +180,24 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
         onLine: say,
         onReveal: () => onMap.current && uncover(),
         onPeak: peak,
-        onDone: () => cbs.current.onDone?.(),
+        onDone: () => cbs.current.onDone?.(awayOf(idNow.current)),
         onFail: () => setFallback(true),
-        // (the universe it comes out in, and the ship it comes out in: cruise keeps flowing until both are ready)
-        made: () => mapMade(mapState().state),
+        // (the universe it comes out in, and the ship it comes out in: cruise keeps flowing until both are ready;
+        // Rick's portal comes out on the Curve, ready once it has drawn, with its ship made in it)
+        made: () => (awayOf(idNow.current) ? curveReady() : mapMade(mapState().state)),
         shipReady: () => {
-          if (!onMap.current) return true;
+          if (!onMap.current || awayOf(idNow.current)) return true;
           const ship = parseShip(vehicleById(idNow.current)?.ship);
           if (!ship) return true;
           const s = shipState();
           return !s || (s.kind === ship && s.whole);
         },
         onCruise: (on) => {
+          const away = awayOf(idNow.current);
+          // (the ship kept before the launch takes the page on to it: the Curve reads it as it's made)
+          if (on && away) seatIn(idNow.current);
           setCruising(on);
-          cbs.current.onCruise?.(on);
+          cbs.current.onCruise?.(on, away);
         },
       });
     } catch (err) {
@@ -195,10 +223,14 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
 
   // sat down: the page underneath is told the ship this launches into, so on
   // a first visit the universe makes it (and fetches its model) while you
-  // sit here, not at the flash (pages/Universe)
+  // sit here, not at the flash (pages/Universe); and the code of a page the
+  // launch goes straight on to (Rick's portal, the Curve's) fetched now, so
+  // its flume waits on the Curve being made, not on its download
   useEffect(() => {
     const ship = boarded && parseShip(vehicleById(boarded)?.ship);
     if (ship) window.dispatchEvent(new CustomEvent('tp:board', { detail: { ship } }));
+    const away = boarded && awayOf(boarded);
+    if (away) pageAhead(away);
   }, [boarded]);
 
   // the crew's first words, once you're sat down, one after another
@@ -249,7 +281,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
     const c = ctl.current;
     if (!c) {
       peak();
-      cbs.current.onDone?.();
+      cbs.current.onDone?.(awayOf(idNow.current));
       return;
     }
     if (c.launching) {
@@ -266,7 +298,7 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
     delete document.documentElement.dataset.intro;
     if (onMap.current) uncover();
     peak();
-    cbs.current.onDone?.();
+    cbs.current.onDone?.(awayOf(idNow.current));
   }, [id, peak, uncover]);
 
   const pick = (to) => {
@@ -355,6 +387,8 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
   };
 
   if (fallback) return <Hyperspace entry sound onPeak={() => cbs.current.onPeak?.()} onDone={() => cbs.current.onDone?.()} />;
+  // (flying on while the map is made: its progress on the button; Rick's portal waits on the Curve, and says where it goes)
+  const charting = cruising && !awayOf(id);
 
   return createPortal(
     <div
@@ -427,12 +461,12 @@ export default function Cockpit({ start, onPeak, onDone, onReveal, onCruise }) {
             aria-disabled={!ready && !launching ? 'true' : undefined}
             data-queued={queued || undefined}
             data-cruising={cruising || undefined}
-            style={cruising ? { '--cruise': map.value } : undefined}
+            style={charting ? { '--cruise': map.value } : undefined}
           >
             <span className="cockpit-go-ring" aria-hidden="true" />
-            <span className="cockpit-go-text">{cruising ? 'Charting the universe' : launching ? v.going : ready ? v.go : queued ? 'Launching once seated…' : 'Boarding…'}</span>
+            <span className="cockpit-go-text">{charting ? 'Charting the universe' : launching ? v.going : ready ? v.go : queued ? 'Launching once seated…' : 'Boarding…'}</span>
             {!launching && <kbd className="hud-cap cockpit-key" aria-hidden="true">Space</kbd>}
-            {cruising && <span className="cockpit-go-bar" aria-hidden="true" />}
+            {charting && <span className="cockpit-go-bar" aria-hidden="true" />}
           </button>
           <p className="cockpit-hint" aria-hidden="true">
             <span className="cockpit-hint-mouse">Move the mouse to look around</span>

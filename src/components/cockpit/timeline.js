@@ -24,11 +24,18 @@
 // while everything that moves by the clock (the tunnel, the swirl, the
 // shudder) goes on; then on to the flash. The RV's long drive is wait
 // enough, and has none.
+//
+// `least`: a cruise this launch always flies, this long at the least, with
+// whatever it comes out on ready or not. The cruiser's: Rick's portal is the
+// Curve's loading (lib/arrival.js), so you go through it and ride the flume a
+// beat (its way through, peak − cruise, and a second inside) even onto a
+// Curve already drawn. None with reduced motion, nor once skipped out of
+// (leastOf).
 
 export const PLANS = {
   falcon: { spool: 1000, peak: 3050, end: 3500, cruise: 2520 },
   xwing: { spool: 800, peak: 2850, end: 3300, cruise: 2360 },
-  cruiser: { spool: 1500, peak: 3300, end: 3750, cruise: 2900 },
+  cruiser: { spool: 1500, peak: 3300, end: 3750, cruise: 2900, least: 1400 },
   // (the bow holds while the great ship spools up; the tunnel later, round it)
   destroyer: { spool: 1300, peak: 3400, end: 3850, cruise: 2700 },
   rv: { spool: 1100, wings: 3800, jets: 5700, lift: 7900, cut: 9300, peak: 12600, end: 13050 },
@@ -58,10 +65,18 @@ export const LEAD = 350;
 export const skipTo = (p, t, { cruise = false } = {}) => Math.max(t, cruise && p.cruise != null ? p.cruise : p.peak - LEAD);
 
 // How much longer a cruise begun at `since` (ms) goes on at `now`: none once
-// the universe is made, and none past CRUISE_MOST (the arrival's card, with
-// its bar and its way in anyway, takes over then).
+// the universe is made (or what else it comes out on: the Curve drawn, for
+// Rick's portal) and the plan's `least` is flown, and none past CRUISE_MOST
+// (the arrival's card, or the Curve's own, with its bar, takes over then).
 export const CRUISE_MOST = 20000;
-export const cruiseLeft = ({ since, now, made }) => (made ? 0 : Math.max(0, CRUISE_MOST - Math.max(0, now - since)));
+export const cruiseLeft = ({ since, now, made, least = 0 }) => {
+  const flown = Math.max(0, now - since);
+  return Math.max(0, made ? Math.min(least, CRUISE_MOST) - flown : CRUISE_MOST - flown);
+};
+// The cruise a launch flies whatever (its plan's `least`, ms): none with
+// reduced motion, or once the launch is skipped out of (Skip, Esc), where a
+// cruise is only for what's still being made.
+export const leastOf = (p, { reduced = false, out = false } = {}) => (reduced || out ? 0 : (p?.least ?? 0));
 
 // How often the cockpit draws in a cruise: as often as the launch did, at
 // the screen's rate, never less. It used to draw a beat less often once its
