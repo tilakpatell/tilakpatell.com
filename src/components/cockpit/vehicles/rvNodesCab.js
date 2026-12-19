@@ -221,7 +221,8 @@ export function buildCab({ inside, bench, panelling, lino }) {
     emissiveMap: painted(FACE.px, FACE.py, (g, W, H) => paintCluster(g, W, H, true)),
     emissive: 0x7fe2c8,
     emissiveIntensity: 0,
-    roughness: 0.45,
+    roughness: 0.72,
+    envMapIntensity: 0.18,
   });
   cluster.add(new THREE.Mesh(new THREE.PlaneGeometry(FACE.w, FACE.h), faceM));
   // bezels round each dial, and the caps over the needles' pivots

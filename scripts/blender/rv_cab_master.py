@@ -43,6 +43,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--samples", type=int, default=64)
 ap.add_argument("--skip-renders", action="store_true")
+ap.add_argument("--skip-bakes", action="store_true")
 args = ap.parse_args(argv)
 
 OUT = os.path.abspath(args.out)
@@ -698,17 +699,17 @@ def build_cab_hero(mats):
     link_obj(bk, col)
 
     dials = [
-        ("speed", 512, 183, 138, 0.009),
-        ("fuel", 268, 183, 86, 0.007),
-        ("temp", 756, 183, 86, 0.007),
-        ("oil", 112, 183, 66, 0.006),
-        ("volts", 912, 183, 66, 0.006),
+        ("speed", 512, 176, 158, 0.0038),
+        ("fuel", 172, 106, 64, 0.0028),
+        ("temp", 172, 262, 64, 0.0028),
+        ("oil", 852, 106, 64, 0.0028),
+        ("volts", 852, 262, 64, 0.0028),
     ]
-    for nm, px, py, pr, depth in dials:
+    for nm, px, py, pr, tube in dials:
         lx = (px / 1024.0 - 0.5) * 0.56
         ly = (0.5 - py / 366.0) * 0.20
-        rr = (pr / 1024.0) * 0.56 + 0.003
-        bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=0.0042, major_segments=40, minor_segments=12, location=(0.0, 0.0, 0.0))
+        rr = (pr / 1024.0) * 0.56 + 0.002
+        bpy.ops.mesh.primitive_torus_add(major_radius=rr, minor_radius=tube, major_segments=40, minor_segments=12, location=(0.0, 0.0, 0.0))
         bz = bpy.context.active_object
         bz.name = f"GaugeBezel_{nm}"
         bz.rotation_euler = Euler((math.pi / 2.0, 0.0, 0.0), "XYZ")
@@ -1149,8 +1150,9 @@ def render_cycles_lookdev(cab_col, wheel_col, pine_col):
 # MAIN PIPELINE
 # ==============================================================================
 clear_scene()
-bake_procedural_pbr_maps(bpy.context.scene)
-render_physical_nm_sky(bpy.context.scene)
+if not args.skip_bakes:
+    bake_procedural_pbr_maps(bpy.context.scene)
+    render_physical_nm_sky(bpy.context.scene)
 
 # Fresh scene for hero cab authoring & GLB export
 clear_scene()
