@@ -279,6 +279,11 @@ describe('the Emperor’s holocomm, drawn', () => {
       expect(f).toMatch(/smoothstep\( 0\.0, 0\.35, vColor\.r \)/);
       expect(f).not.toMatch(/#include <color_fragment>/);
       expect(f).not.toMatch(/#include <opaque_fragment>/);
+      // (his black wool lit whatever his map holds, and his foot dissolved by his height)
+      expect(f).toMatch(/uHoloCloth \* \( 1\.0 - holoShade \)/);
+      expect(f).toMatch(/smoothstep\( 0\.08, 0\.45, vHoloLocalY \)/);
+      expect(shader.uniforms.uHoloTall.value).toBe(HOLO.height);
+      expect(shader.uniforms.uHoloFoot.value).toBeCloseTo(HOLO_FOOT, 9);
       expect(shader.uniforms.uScanLines.value).toBe(SCAN.perMetre);
     }
     // (every part of him on the one scan and the one interference)

@@ -274,9 +274,9 @@ describe('the holocomm chamber, built', () => {
     }
     expect(unlit(HOLOCOMM_FIXTURES)).toEqual([]);
     expect(HOLOCOMM_FIXTURES.map((f) => f.id)).not.toContain(HOLO_SPOT);
-    // (low and cool: no lamp in it a quarter as strong as the passage's)
+    // (moody and cool: no lamp in it over a third of the passage's roof banks, 36)
     for (const f of HOLOCOMM_FIXTURES) {
-      expect(f.power).toBeLessThan(2);
+      expect(f.power).toBeLessThanOrEqual(12);
       expect(f.colour[2]).toBeGreaterThan(f.colour[0]);
     }
     const before = lights.map((l) => l.intensity);
@@ -299,6 +299,18 @@ describe('the holocomm chamber, built', () => {
     expect(cached.emissiveIntensity).toBe(2);
     room.holocomm.glow(0);
     expect(ring.emissiveIntensity).toBe(2);
+  });
+  it('swells the emitter’s bounce with the beam, through a dimmed room too', async () => {
+    const room = await holocomm(null, { load: () => Promise.resolve(chamberFile()), base: '/' });
+    const bounce = lightsOf(room.scene).find((l) => l.userData.fixture === EMITTER.bounce);
+    const rest = bounce.intensity;
+    room.holocomm.glow(1);
+    expect(bounce.intensity).toBeCloseTo(rest * (1 + EMITTER.swell), 9);
+    room.holocomm.dim(0.35);
+    expect(bounce.intensity).toBeGreaterThan(rest);
+    room.holocomm.dim(1);
+    room.holocomm.glow(0);
+    expect(bounce.intensity).toBeCloseTo(rest, 9);
   });
   it('stands as a dark room with its lamps and its floor when its file will not load, never a throw', async () => {
     const room = await holocomm(null, { load: () => Promise.reject(new Error('no file')), base: '/' });

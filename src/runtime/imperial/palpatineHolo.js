@@ -47,10 +47,12 @@
 // same) that draws him as the films' transmission: his own colour map's light
 // and shade over a slate-blue core, sculpted by his own normal map under a key
 // high to one side, the hood's shadow deep, an ice-blue rim where his surface
-// turns from the eye, fine level scan lines (faded where they would be finer
-// than a pixel) with a slow band rolling up through him and a few torn lines
-// while he speaks, his robe's lower edge dissolving into the beam by his
-// file's own fade (its COLOR_0). A depth-only copy of him is drawn first, so
+// turns from the eye, his black hood and robe given a slate-blue core of
+// their own so they stand in the light with his face, fine level scan lines
+// (faded where they would be finer than a pixel) with a slow band rolling up
+// through him and a few torn lines while he speaks, his robe's lower edge
+// dissolving into the beam by his file's own fade (its COLOR_0) and by his
+// height (HOLO_FADE). A depth-only copy of him is drawn first, so
 // only his nearest surface adds: his far robe never shows through his face.
 
 import * as T from 'three';
@@ -69,8 +71,12 @@ export const SHELL = '#c3d2dc';
 // the figure's own tint: a touch paler and bluer than the beam, so his face reads against the dark
 export const FIGURE = '#9ac2de';
 // his light: a moody slate-blue in the hood's shadow, a pale core where his face takes the light, an
-// ice-white rim where his surface turns from the eye
-export const HOLO_TONES = Object.freeze({ deep: '#2f6f9e', core: '#7bc4ee', rim: '#c8e8ff' });
+// ice-blue rim where his surface turns from the eye; `cloth` is the translucent core of what his map
+// draws near black (the hood and the robe), which light alone would leave unseen
+export const HOLO_TONES = Object.freeze({ deep: '#2f6f9e', core: '#7bc4ee', rim: '#b8e0f8', cloth: '#3b7fb0' });
+// the bust's foot dissolving into the beam, as shares of his height: nothing below the first, whole
+// above the second (his file's own fade leaves cut edges there that catch light from the side)
+export const HOLO_FADE = Object.freeze([0.08, 0.45]);
 // the beam's three cones: [name, radius at the aperture, radius at the top, share of the beam's light]
 export const BEAM_LAYERS = Object.freeze([
   Object.freeze(['palpatine-beam-core', 0.16, 0.48, 0.9]),
@@ -264,10 +270,11 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
     Object.assign(shader.uniforms, {
       uScan: uniforms.scan, uInterference: uniforms.interference, uScanLines: { value: SCAN.perMetre }, uScanDepth: { value: SCAN.depth },
       uHoloDeep: { value: new T.Color(HOLO_TONES.deep) }, uHoloCore: { value: new T.Color(HOLO_TONES.core) }, uHoloRim: { value: new T.Color(HOLO_TONES.rim) },
+      uHoloCloth: { value: new T.Color(HOLO_TONES.cloth) }, uHoloFoot: uniforms.foot, uHoloTall: uniforms.tall,
     });
     shader.vertexShader = `varying float vHoloY;\n${shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 	vHoloY = ( modelMatrix * vec4( transformed, 1.0 ) ).y;`)}`;
-    shader.fragmentShader = `uniform float uScan;\nuniform float uScanLines;\nuniform float uScanDepth;\nuniform float uInterference;\nuniform vec3 uHoloDeep;\nuniform vec3 uHoloCore;\nuniform vec3 uHoloRim;\nvarying float vHoloY;\n${shader.fragmentShader
+    shader.fragmentShader = `uniform float uScan;\nuniform float uScanLines;\nuniform float uScanDepth;\nuniform float uInterference;\nuniform vec3 uHoloDeep;\nuniform vec3 uHoloCore;\nuniform vec3 uHoloRim;\nuniform vec3 uHoloCloth;\nuniform float uHoloFoot;\nuniform float uHoloTall;\nvarying float vHoloY;\n${shader.fragmentShader
       // (his file's fade is read below, never multiplied into his colour)
       .replace('#include <color_fragment>', '')
       .replace('#include <opaque_fragment>', `
@@ -279,7 +286,10 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
 	float holoRelief = 0.22 + 0.78 * clamp( dot( normal, normalize( vec3( -0.38, 0.72, 0.58 ) ) ), 0.0, 1.0 );
 	float holoShade = smoothstep( 0.015, 0.32, holoLum );
 	vec3 holoColour = mix( uHoloDeep, uHoloCore, holoShade * holoRelief ) * ( 0.18 + 1.25 * holoLum ) * ( 0.35 + 0.65 * holoRelief );
-	holoColour += uHoloRim * holoRim * ( 0.55 + 0.45 * holoShade );
+	// the hood and robe, whatever their wool's own colour: a translucent core shaded by their folds
+	// (squared, so the cowl's inside stays deep), and the rim on every edge
+	holoColour += uHoloCloth * ( 1.0 - holoShade ) * ( 0.1 + 1.15 * holoRelief * holoRelief );
+	holoColour += uHoloRim * holoRim * ( 0.85 + 0.15 * holoShade );
 	// fine level lines, gone where finer than a pixel; a slow band rolling up through him
 	float holoLines = vHoloY * uScanLines - uScan * 6.0;
 	float holoFine = 1.0 - smoothstep( 0.35, 0.75, fwidth( holoLines ) );
@@ -292,6 +302,9 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
 		// his robe's lower edge dissolving into the beam
 		holoColour *= smoothstep( 0.0, 0.35, vColor.r );
 	#endif
+	// and by his height, so no cut edge of the bust is left hanging in the beam
+	float vHoloLocalY = ( vHoloY - uHoloFoot ) / uHoloTall;
+	holoColour *= smoothstep( ${HOLO_FADE[0].toFixed(2)}, ${HOLO_FADE[1].toFixed(2)}, vHoloLocalY );
 	gl_FragColor = vec4( holoColour, diffuseColor.a );`)}`;
   };
   m.customProgramCacheKey = () => `palpatine-holo-figure-${fade ? 'fade' : 'whole'}`;
@@ -549,6 +562,9 @@ export function createPalpatineHolo({
   pad.add(lamp, lamp.target);
   const scan = { value: 0 };
   const interference = { value: 0 };
+  // where his foot stands in the world and how tall he stands now: the foot's dissolve reads them
+  const foot = { value: PALPATINE_PAD.mount + HOLO.base };
+  const tall = { value: HOLO.height };
   (mount ?? scene)?.add(group);
 
   let emperor = null;
@@ -562,7 +578,7 @@ export function createPalpatineHolo({
     safely(() => load(base + EMPEROR_MODEL)).then((gltf) => {
       if (gone || !gltf?.scene) return;
       // (on his recorded idle, or not at all: his file's rest is nobody's posture)
-      const made = makeEmperor(gltf, make, { scan, interference });
+      const made = makeEmperor(gltf, make, { scan, interference, foot, tall });
       if (!made) return;
       emperor = made;
       lift.add(emperor.figure);
@@ -611,6 +627,8 @@ export function createPalpatineHolo({
       lamp.intensity = on ? LAMP * w.beamAlpha * flick : 0;
       lamp.shadow.autoUpdate = on;
       lift.scale.y = Math.max(1e-3, w.holoScaleY);
+      foot.value = group.getWorldPosition(where).y + HOLO.base;
+      tall.value = HOLO.height * lift.scale.y;
       lift.position.x = Math.sin(clock * 91.7) * 0.04 * (w.jitter ?? 0);
       holo.visible = w.holoScaleY > 1e-3;
       scan.value = (scan.value + step * rate) % 1;

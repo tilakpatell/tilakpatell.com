@@ -18,9 +18,9 @@
 //     floorAt(x, z) → the walked floor's height (./holocommPlan.js's floorY): the tour sets the eye by it
 //   findAnchors(root) → the anchors as read from a loaded chamber, the plan's in place of any missing
 //
-// Its light is its own, nothing else: low cool points off the wall slits and a faint rim in the
-// alcove (HOLOCOMM_FIXTURES), the walls' own emissive slits and step strips, a dim reflection for
-// its metal; no ambient and no hemisphere light. The Emperor's shadow-casting spot is the
+// Its light is its own, nothing else: cool points off the wall slits, the stair's strips, the
+// emitter's bounce and a rim in the alcove (HOLOCOMM_FIXTURES), the walls' own emissive slits and
+// step strips, a dim reflection for its metal; no ambient and no hemisphere light. The Emperor's shadow-casting spot is the
 // hologram's (./palpatineHolo.js). A chamber that will not load leaves a dark room with its lamps
 // and its walked floor, never a throw.
 
@@ -33,9 +33,15 @@ import { ANCHORS, BOUNDS, DOOR, HOLOCOMM_FIXTURES, MODELS, floorY, walkable } fr
 export const HOLOCOMM_AIR = Object.freeze({
   beams: Object.freeze([]), haze: Object.freeze([0.0062, 0.0072, 0.0092]), sigma: 0.022, reach: 14, exposure: DECK_EXPOSURE,
 });
+// the walls' steel and their ribs' dark trim, on the room's own copy: rough enough that a lamp
+// spreads down a rib as a sheen, never a pin of glare that reads as a lamp of its own
+export const WALLS = Object.freeze([
+  Object.freeze({ material: 'WallBrutalistSteel', rough: 1.7, coatRough: null }),
+  Object.freeze({ material: 'BrushedDarkTrim', rough: 0.5, coatRough: 0.4 }),
+]);
 // the dais's emitter: its two lit materials in the export, and how far over their own glow the beam
 // drives them
-export const EMITTER = Object.freeze({ ring: 'HoloEmitterRing', core: 'HoloEmitterCore', boost: 3.2 });
+export const EMITTER = Object.freeze({ ring: 'HoloEmitterRing', core: 'HoloEmitterCore', boost: 3.2, bounce: 'emitter-bounce', swell: 1.2 });
 const SLIT_TINT = Object.freeze([0.46, 0.62, 0.86]);
 const env = new T.Vector3();
 
@@ -78,7 +84,7 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
   scene.background = new T.Color(0x010203);
   const camera = new T.PerspectiveCamera(66, 1, 0.03, 40);
   scene.environment = lampEnv(SLIT_TINT);
-  scene.environmentIntensity = 0.22;
+  scene.environmentIntensity = 0.9;
   const gltf = await Promise.resolve().then(() => load(base + MODELS.room)).catch(() => null);
   const chamber = gltf?.scene ? cloneScene(gltf) : new T.Group();
   chamber.name = 'holocomm-chamber';
@@ -91,6 +97,12 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
     o.castShadow = false;
   });
   const anchors = findAnchors(chamber);
+  for (const { material, rough, coatRough } of WALLS) {
+    for (const m of materialsOf(chamber, material)) {
+      m.roughness = rough;
+      if (coatRough !== null) m.clearcoatRoughness = coatRough;
+    }
+  }
 
   // the vestibule's two leaves, each in a group at the chamber's origin, slid along z as the hatch opens
   const leaves = [];
@@ -110,11 +122,6 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
   const emitters = [EMITTER.ring, EMITTER.core].flatMap((name) => materialsOf(chamber, name))
     .filter((m) => m.emissive)
     .map((m) => ({ m, rest: m.emissiveIntensity ?? 1 }));
-  const glow = (share) => {
-    const k = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 0));
-    for (const { m, rest } of emitters) m.emissiveIntensity = rest * (1 + EMITTER.boost * k);
-  };
-
   // the hologram's foot: the aperture's centre
   const mount = new T.Object3D();
   mount.name = 'holocomm-mount';
@@ -124,10 +131,20 @@ export async function holocomm(_texture, { load = loadGLTF, base = import.meta.e
   const kneel = { x: kx, y: ky, z: kz, yaw: anchors.kneel_mark.yaw };
 
   const lamps = createLamps(scene, HOLOCOMM_FIXTURES, { face: SLIT_TINT.map((c) => c * 2.2) });
-  let lit = 1;
+  // the emitter's bounce off the dais swells with the beam, as its ring does
+  const bounce = lamps.lights.find((l) => l.userData.fixture === EMITTER.bounce);
+  let beam = 0;
+  let rest = bounce.intensity;
+  const swell = () => { bounce.intensity = rest * (1 + EMITTER.swell * beam); };
+  const glow = (share) => {
+    beam = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 0));
+    for (const e of emitters) e.m.emissiveIntensity = e.rest * (1 + EMITTER.boost * beam);
+    swell();
+  };
   const dim = (share) => {
-    lit = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 1));
-    lamps.set({ white: lit, red: 0 });
+    lamps.set({ white: Math.max(0, Math.min(1, Number.isFinite(share) ? share : 1)), red: 0 });
+    rest = bounce.intensity;
+    swell();
   };
 
   const [dx, , dz] = anchors.door_in;
