@@ -10,16 +10,22 @@
 //     { x, y, z, heading, pitch, bank }, her size on the map MAP_METRE's (data/hulls.js)
 //   entryPoint(from, box) → where the line from `from` (her frame) toward her middle first meets the
 //     box; `from` itself when it is inside
-//   strikeHer(holder, { pose, from, kind = 'heavy' }) → { system, shield, amount, at, section }
+//   strikeHer(holder, { pose, from, kind = 'heavy' }) → { system, shield, amount, at, section, broke }
 //     from: where the shot came from, on the map; kind: battle.js's BOLTS (heavy, ion, defence,
-//     fighter); at: where it landed, her frame; section: the hull section it fell in (sections.js's
-//     sectionAt), told back for whoever keeps her sections' health
+//     fighter, missile, ram, rock); at: where it landed, her frame; section: the hull section it fell in
+//     (sections.js's sectionAt), taking SECTION_HIT off holder.sectionHealth once her shields are down
 //   panelOf(holder) → { engines, wings, guns, shields }   her systems under the shared damage names
 //     (lib/capital/sharedNames.js), the state the map's panel lamps already read (frame.damage)
+//   shieldOf(holder) → 0 … 100   her one ship's shield health, for the map's shield bar
+//   lostOf(holder) → bool   whether two hull sections have broken or every core system is out (outcome.js's shipLost)
+//   wornOf(holder) → { speed, accel, turn, roll, boost, cadence, regen }   what her engines, batteries
+//     and shields leave of her map drive (systems.js's effectsOf; her turn rate is already stepped by holder.step)
 
 import { HULLS, MAP_METRE } from '../../../data/hulls';
-import { sectionAt, sectionsOf } from '../../../lib/capital/sections';
+import { shipLost } from '../../../lib/capital/outcome';
+import { SECTION_HIT, sectionAt, sectionsOf } from '../../../lib/capital/sections';
 import { sharedNames } from '../../../lib/capital/sharedNames';
+import { ENGINE_FLOOR, effectsOf } from '../../../lib/capital/systems';
 import { partsOf } from '../../../lib/combat/shipParts';
 import { conj, fromAngles, rotate } from '../../../lib/flight/orient';
 import { mountsOf, nearestSystem, takeHit } from '../../../runtime/imperial/capital/damageRules';
@@ -60,7 +66,27 @@ export function strikeHer(holder, { pose, from, kind = 'heavy' }) {
   const at = entryPoint(inHerFrame(pose, from), BOX);
   const system = nearestSystem(at, mountsOf(holder.ship()));
   const r = takeHit({ ship: () => holder.ship(), holder }, system, kind);
-  return { ...r, at, section: sectionAt(SECTIONS, toParts(at)) };
+  const section = sectionAt(SECTIONS, toParts(at));
+  const hit = !r.shield && section && holder.sectionHealth ? holder.sectionHealth.hurt(section, SECTION_HIT) : { broke: false };
+  return { ...r, at, section, broke: Boolean(hit.broke) };
 }
 
 export const panelOf = (holder) => sharedNames(holder.ship().systems);
+export const shieldOf = (holder) => holder.ship().systems.shields?.health ?? 0;
+export const lostOf = (holder) => Boolean(shipLost({ systems: holder.ship().systems, broken: holder.sectionHealth?.broken() ?? [], sections: SECTIONS.hull.length }));
+
+export function wornOf(holder) {
+  const ship = holder.ship();
+  const fx = effectsOf(ship.systems);
+  const total = Object.keys(ship.batteries ?? {}).length;
+  const guns = total > 0 ? fx.batteries.length / total : 1;
+  return {
+    speed: fx.thrust,
+    accel: fx.thrust,
+    turn: 1,
+    roll: 1,
+    boost: fx.thrust > ENGINE_FLOOR,
+    cadence: 1.6 - 0.6 * guns,
+    regen: fx.shields ? 1 : 0.35,
+  };
+}
