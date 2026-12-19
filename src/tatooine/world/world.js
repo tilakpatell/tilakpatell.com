@@ -27,6 +27,9 @@ import { createLivingDesertEcology } from '../ecology/livingTownDressing.js'
 import { createLivingWorldDirector } from '../ai/livingWorldDirector.js'
 import { createAiHud } from '../ai/hud.js'
 import { createLivePhysics } from '../physics/livePhysics.js'
+import { createSpeederController } from '../vehicles/speederController.js'
+import { createSpeederVisuals } from '../vehicles/speederVisuals.js'
+import { combineShimmer } from '../air/shimmer.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
 const PATH = import.meta.glob('../path/walk.js')
@@ -147,6 +150,24 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     const { yaw, pitch } = yawPitch(shot.forward)
     Object.assign(state, { x: shot.position[0], z: shot.position[2], yaw, pitch, eye: Math.max(0.3, shot.position[1] - groundHeight(shot.position[0], shot.position[2])) })
   }
+  const sampleTerrain = (x, z, out) => (port ?? ground).sample(x, z, out)
+  const speeder = createSpeederController({
+    physicsWorld: physics.world,
+    sampleGround: sampleTerrain,
+    surfaceAt: (x, z) => physics.world.telemetry(x, z).surface.id,
+    windAt: physics.field.at,
+    initial: { x: state.x + 8, z: state.z + 4, yaw: state.yaw },
+  })
+  const speederVis = createSpeederVisuals({
+    root,
+    heightFn: groundHeight,
+    windAt: physics.field.at,
+    loader: fixedLoader,
+    fixedAssetBase,
+    quality: view.quality,
+    exposure: light.exposure,
+  })
+  if (/[?&]speeder=1\b/.test(location.hash)) speeder.mount(state)
   const path = /[?&]path\b/.test(location.hash) && PATH['../path/walk.js']
     ? (await PATH['../path/walk.js']()).createPath({ scene: root, camera, canvas, ground: port ?? ground, light, quality: view.quality, state })
     : null
@@ -182,12 +203,27 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   resize()
   window.addEventListener('resize', resize)
 
-  // F switches between walking on the ground and flying over it; walking
-  // looks round with the pointer locked, as a game does. Any key or drag leaves a shot's camera.
+  // F switches between walking on the ground and flying over it; B boards or
+  // dismounts the hover-speeder without breaking walk or flight.
   const down = (e) => {
     keys.add(e.code)
     state.onShot = false
+    if (e.code === 'KeyB' && !e.repeat) {
+      speeder.toggleMount(state)
+      if (state.mode !== 'speeder') {
+        camera.fov = 50
+        camera.updateProjectionMatrix()
+      }
+      return
+    }
     if (e.code === 'KeyF' && !e.repeat) {
+      if (state.mode === 'speeder') {
+        speeder.dismount(state, 'fly')
+        camera.fov = 50
+        camera.updateProjectionMatrix()
+        document.exitPointerLock?.()
+        return
+      }
       state.mode = state.mode === 'walk' ? 'fly' : 'walk'
       if (state.mode === 'fly') document.exitPointerLock?.()
     }
@@ -206,6 +242,11 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
       return
     }
     if (!drag) return
+    if (state.mode === 'speeder') {
+      speeder.addOrbit((e.clientX - drag[0]) * 0.18, -(e.clientY - drag[1]) * 0.14)
+      drag = [e.clientX, e.clientY]
+      return
+    }
     state.yaw += (e.clientX - drag[0]) * 0.15
     state.pitch = Math.min(89.9, Math.max(-89.9, state.pitch - (e.clientY - drag[1]) * 0.15))
     drag = [e.clientX, e.clientY]
@@ -259,10 +300,31 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     ai,
     aiHud,
     physics: physics.hook,
+    speeder: {
+      state: speeder.state,
+      config: speeder.config,
+      mount: () => speeder.mount(state),
+      dismount: (targetMode = 'walk') => {
+        speeder.dismount(state, targetMode)
+        camera.fov = 50
+        camera.updateProjectionMatrix()
+      },
+      place: speeder.place,
+      drive: speeder.setScriptedInput,
+    },
+    weather: {
+      set: (next) => light.setWeatherOverride(next),
+      clear: () => light.clearWeatherOverride(),
+      state: () => light.state,
+      daylight: () => light.daylight,
+    },
+    vorticles: light.vorticles,
+    sampleWindAndVorticles: light.sampleWindAndVorticles,
   }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
-    place()
+    if (state.mode === 'speeder') speeder.applyCamera(camera)
+    else place()
     hook.patches = groundUpdate(camera)
     props?.update(camera)
     draw()
@@ -275,7 +337,10 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     if (path) path.update(dt)
-    else if (state.mode === 'walk' && !state.onShot) {
+    else if (state.mode === 'speeder' && !state.onShot) {
+      speeder.update(dt, keys, state)
+      speeder.applyCamera(camera)
+    } else if (state.mode === 'walk' && !state.onShot) {
       // the legs' intent on flat ground (view.js), then the ground's own say (physics/: grip, sink, repose, a jump, rocks)
       const s = walk(state, keys, dt, flatGround)
       const p = physics.walk(state, s, keys, dt)
@@ -284,16 +349,38 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
       state.lift = p.lift
       state.stride = s.stride
       state.bob = p.grounded ? s.bob : 0
-    } else if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
-    if (!path) place()
+      speeder.update(dt, null, null)
+    } else {
+      if (keys.size) [state.x, state.z, state.eye] = fly(state, keys, dt)
+      speeder.update(dt, null, null)
+    }
+    if (!path && state.mode !== 'speeder') place()
     if (port) fitPlanetCamera(camera, state.onShot ? shot : null)
     const t = worldTime()
-    light.update(t, dt, camera)
-    post.shimmer.value = light.shimmer ?? 0
+    if (speeder.state.speed > 4) {
+      const sy = (speeder.state.yaw * Math.PI) / 180
+      light.vorticles.push({
+        kind: 'speeder',
+        x: speeder.state.x - Math.sin(sy) * 2.2,
+        y: speeder.state.y,
+        z: speeder.state.z + Math.cos(sy) * 2.2,
+        vx: -speeder.state.v[0] * 0.35,
+        vy: 1.2 + speeder.state.boost * 1.4,
+        vz: -speeder.state.v[1] * 0.35,
+        radius: 4.5 + speeder.state.boost * 2.5,
+        height: 5.5,
+        spin: (speeder.state.steer || 0.3) * 4.5,
+        strength: Math.min(1.5, speeder.state.wakeIntensity * 0.7),
+        ttl: 1.2,
+      })
+    }
+    light.update(t, dt, camera, physics.field)
+    post.shimmer.value = combineShimmer(light.shimmer ?? 0, speeder.state.mounted ? speeder.state.heatShimmer : 0, light.state.weather?.storm ?? 0)
+    speederVis.update(speeder.state, dt, t, camera, light.state)
     life?.update(t, dt, camera, light.state, light.heat)
     const dir = lookDirection(state.yaw, state.pitch)
     physics.update(t, dt, camera, state, keys, dir)
-    const weather = { ...(light.state ?? {}), groundHeight, haboobIntensity: physics.haboob }
+    const weather = { ...(light.state ?? {}), groundHeight, haboobIntensity: Math.max(physics.haboob, light.state.weather?.storm ?? 0) }
     ecology.update(t, dt, camera, weather)
     drawn.mesh.material.userData.tatooine?.tick(t, Math.max(6, physics.windSpeed))
     const told = ai.update(t, dt, aiHud.player([camera.position.x, camera.position.y, camera.position.z], dir), weather)
@@ -321,6 +408,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
       path?.dispose()
+      speederVis.dispose()
       aiHud.dispose()
       physics.dispose()
       ecology.dispose()
