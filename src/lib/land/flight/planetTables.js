@@ -271,16 +271,23 @@ const GALAXY = [
       biome('works', [0.8, 0.3], -40, [level(), channels(900, 60, 0.1)]),
       biome('plateau', [0.3, 0.7], 0, [level(), mesas(1200, 30, 0.5, 0.02)]),
     ],
-    pois: [poi('senate', 'The Senate', [0, 0], 300, 120, -30), poi('jedi-temple', 'The Jedi Temple', [1400, -600], 260, 100, 50), poi('platform', 'A landing platform', [-800, 500], 60, 30, 100)],
-    palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#f0a070', skyHigh: '#4a3a5a' },
+    // (at the planet's true size, 2026-12-16, docs/superpowers/specs/2026-12-16-coruscant-mapped.md: the Senate's dome
+    // over 2 km across, the Temple a kilometre tall and 6 km north of it in its own precinct, the platform clear of both)
+    pois: [poi('senate', 'The Senate', [0, 0], 1250, 300, -30), poi('jedi-temple', 'The Jedi Temple', [0, -6000], 800, 300, 50), poi('platform', 'A landing platform', [-1900, 900], 60, 30, 100)],
+    // (met at night, the owner, 2026-12-16: "fix the lighting and coruscant at night? It's also a enucompolis": the
+    // sky near black over a horizon the city's own glow lifts, a moon for the key, and the city the light)
+    palette: { low: '#4a3a3e', high: '#6a5a5e', rock: '#3a2e30', accent: '#ff9a50', skyLow: '#4a3226', skyHigh: '#060912' },
+    // (its sun is where its ground has it, galaxy/shared/suns, and down for the flight: the key is a moon, the
+    // other three of its four hang in the sky; `lamps` is the light its landmarks stand in, at their feet)
     suns: [{ az: -1.9, el: 0.07, color: '#ffb072', size: 0.03 }],
+    night: { sky: '#3d4a70', ground: '#4c4038', skyStrength: 0.85, moon: 1.1, key: { az: -1.9, el: 0.55, color: '#c9d6ff', size: 0.011 }, moons: [{ az: 0.7, el: 0.32, color: '#d8c8b0', light: 0.9 }, { az: 2.6, el: 0.7, color: '#b8c4e0', light: 0.6 }, { az: -0.6, el: 0.18, color: '#e0b090', light: 0.7 }], lamps: 420 },
     fog: { near: 600, far: 13000 },
     clutter: [{ kinds: ['tower', 'slab', 'needle'], grid: 150, cover: 0.82, scale: [1.6, 6.2], depth: 3 }],
     // the galaxy's film-made models (galaxy/surface/catalog), standing at their places; `hq` is the
     // high-detail file the site carries too, for a strong machine
     landmarks: [
-      landmark('senate', 'senate', [part('senate.lod1', 460, 1, { centre: true, hq: 'models/galaxy/surface/senate.ultra.glb' })]),
-      landmark('jedi-temple', 'jedi-temple', [part('jeditemple.lod1', 420, 1, { centre: true, yaw: Math.PI, hq: 'models/galaxy/surface/jeditemple.glb' })]),
+      landmark('senate', 'senate', [part('senate.lod1', 2100, 1, { centre: true, hq: 'models/galaxy/surface/senate.ultra.glb' })]),
+      landmark('jedi-temple', 'jedi-temple', [part('jeditemple.lod1', 1275, 1, { centre: true, yaw: Math.PI, hq: 'models/galaxy/surface/jeditemple.glb' })]),
     ],
     // the city's nearest towers (lib/three's instanced pools: one draw)
     hero: { url: '/models/galaxy/surface/corutower.glb' },

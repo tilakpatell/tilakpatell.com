@@ -479,9 +479,14 @@ export const SUBSYSTEMS = {
 };
 
 // batteries down the flanks and along the top, as shares of the length
+// (the Imperial II's eight heavy barbettes sit on the owner's own drum stacks, lib/capital/destroyerHardpoints.js,
+// in the fitted bow +z, port +x unit frame of lib/combat/shipParts.js)
+const ISD_FRAME = { L: 1601.892, y: 103.075, z: 0.254 };
+const isdPoint = ([x, y, z]) => [Math.round((-x / ISD_FRAME.L) * 1e5) / 1e5, Math.round(((y - ISD_FRAME.y) * 1e5) / ISD_FRAME.L) / 1e5, Math.round(((-z - ISD_FRAME.z) * 1e5) / ISD_FRAME.L) / 1e5];
+const ISD_STACKS = [[207, 59.4, 162], [209, 62.2, 209], [211, 65, 256], [213, 67.8, 303]];
 const flanks = (w, h, zs) => zs.flatMap((z) => [[-w, h, z], [w, h, z]]);
 export const TURRETS = {
-  destroyer: [...flanks(0.17, 0.05, [-0.3, -0.18, -0.06, 0.06, 0.18]), [0, 0.12, -0.2], [0, 0.08, 0]],
+  destroyer: ISD_STACKS.flatMap(([x, y, z]) => [isdPoint([-x, y, z]), isdPoint([x, y, z])]),
   moncal: [...flanks(0.09, 0.04, [-0.3, -0.1, 0.1, 0.28])],
   executor: [...flanks(0.07, 0.02, [-0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36]), [0, 0.04, -0.3], [0, 0.03, 0]],
   interdictor: [...flanks(0.17, 0.05, [-0.25, 0, 0.2])],

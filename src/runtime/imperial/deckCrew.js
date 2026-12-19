@@ -116,6 +116,7 @@ export async function createCrew(scene, posts, { level = 'high', camera = null }
   const packs = packUrls(null);
   const root = new T.Group();
   root.name = 'deck-crew';
+  root.userData.noLightmap = true;
   const missing = [];
   const figures = (await Promise.all(posts.map(async (post, n) => {
     const figure = await loadFigure(post, { level, packs, seed: 17 + n * 31 });
