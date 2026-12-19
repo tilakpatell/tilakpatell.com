@@ -5,6 +5,8 @@
 // (origin.js), lit by Houdini's sky v003 (sky/nodeLight.js).
 
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { groundAllows, groundWorld, loadGround, tatooineHeight } from '../land/ground.js'
 import { createGroundMesh } from '../land/groundMesh.js'
 import { loadSurfaces } from '../land/surfaceTextures.js'
@@ -21,6 +23,8 @@ import { loadShots, shotCamera, yawPitch } from './shots.js'
 import { standInGround } from './standInGround.js'
 import { createPortGround } from '../land/portGround.js'
 import { fitPlanetCamera } from '../land/planetView.js'
+import { createLivingDesertEcology } from '../ecology/livingTownDressing.js'
+import { createLivingWorldDirector } from '../ai/livingWorldDirector.js'
 
 const LIFE = import.meta.glob('../life/draw.js')
 
@@ -90,6 +94,21 @@ export async function createTatooineWorld({ canvas, view }) {
   const props = ground.classes
     ? createProps({ scene: root, light, placements: ground.instances ? readInstances(ground.instances.data, ground.instances.models).placements : placeProps(ground.share, ground.seed, 12288, ground.sites), ground, quality: view.quality, manifest, base })
     : null
+  const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
+  const fixedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const ecology = createLivingDesertEcology({
+    heightFn: groundHeight, seed: ground.seed ?? 1977,
+    maxRocks: view.quality === 'low' ? 400 : 1000,
+    loader: fixedLoader, fixedAssetBase,
+    textureBase: `${base}/textures/tatooine/`,
+    textureQuality: view.quality === 'ultra' || view.quality === 'high' ? '2k' : '1k',
+    showSilhouettes: false,
+  })
+  root.add(ecology.group)
+  const ai = createLivingWorldDirector({
+    seed: ground.seed ?? 1977,
+    fixedAssets: fixedAssetBase ? { base: fixedAssetBase } : {},
+  })
 
   const post = createPost(renderer, scene, camera, { temporal: webgpu, film: view.film, quality: view.quality })
   const meter = createMeter(renderer, webgpu)
@@ -205,6 +224,8 @@ export async function createTatooineWorld({ canvas, view }) {
     get ground() {
       return port ? { ...port.stats } : null
     },
+    ecology,
+    ai,
   }
   // a proof's picture: a frame drawn and read back at once, before the buffer clears
   hook.snap = (type = 'image/png') => {
@@ -233,6 +254,10 @@ export async function createTatooineWorld({ canvas, view }) {
     light.update(t, dt, camera)
     post.shimmer.value = light.shimmer ?? 0
     life?.update(t, dt, camera, light.state, light.heat)
+    const dir = lookDirection(state.yaw, state.pitch)
+    const weather = { ...(light.state ?? {}), groundHeight }
+    ecology.update(t, dt, camera, weather)
+    ai.update(t, dt, { position: [camera.position.x, camera.position.y, camera.position.z], facing: dir }, weather)
     hook.patches = groundUpdate(camera)
     props?.update(camera)
     draw()
@@ -250,6 +275,7 @@ export async function createTatooineWorld({ canvas, view }) {
       canvas.removeEventListener('pointerdown', press)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', release)
+      ecology.dispose()
       life?.dispose()
       props?.dispose()
       light.dispose()
