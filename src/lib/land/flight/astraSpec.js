@@ -78,6 +78,7 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
     step: 0,
     landmarks: [],
     hero: null,
+    night: null,
     suns: null,
     kind: o.primary ? 'moon' : 'planet',
     parent: o.primary?.id ?? null,

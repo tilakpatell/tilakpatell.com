@@ -9,7 +9,8 @@
 // made while flying. The numbers are pure (./flightFxRules.js); this draws
 // them, relative to the floating origin (`at`).
 //
-//   createFlightFx(scene, { spec, tier, reduced }) → { update(dt, { ship, at, camera, phase, under, water }),
+//   createFlightFx(scene, { spec, tier, reduced, rush }) → (rush false: no streaks at any speed)
+//     { update(dt, { ship, at, camera, phase, under, water }),
 //     dispose() }
 //   under: the ground's height under the ship (NaN: not in yet); water: the sea's level or null
 
@@ -18,7 +19,7 @@ import { BURST, DUST, STREAK, VAPOUR, burstOf, dustColourOf, dustRate, puffAlpha
 import { descentAir } from '../../../lib/space/descentAir';
 import { seeded } from '../../../lib/seeded';
 
-export function createFlightFx(scene, { spec, tier = 'mid', reduced = false } = {}) {
+export function createFlightFx(scene, { spec, tier = 'mid', reduced = false, rush = true } = {}) {
   const small = tier === 'low';
   const rnd = seeded((spec?.seed ?? 1) ^ 0x6a09e667);
   const group = new THREE.Group();
@@ -90,7 +91,7 @@ export function createFlightFx(scene, { spec, tier = 'mid', reduced = false } = 
     update(dt, { ship, at, camera, phase, under, water }) {
       if (!ship || !camera) return;
       // Reduced motion keeps the wash and dust on the ground, away from the camera.
-      const look = streakLook(!reduced && phase === 'fly' ? ship.speed : 0);
+      const look = streakLook(rush && !reduced && phase === 'fly' ? ship.speed : 0);
       lines.visible = look.opacity > 0;
       if (lines.visible) {
         lineMat.opacity = look.opacity;

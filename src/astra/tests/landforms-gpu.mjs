@@ -15,17 +15,19 @@ for(let i=0;i<96;i++){
  const t=[rnd()-.5,rnd()-.5,rnd()-.5],d=t[0]*up[0]+t[1]*up[1]+t[2]*up[2]
  const reach=i%3===0?60:6000,rel=t.map((v,k)=>(v-d*up[k])*reach*rnd())
  const amp=i%4===1?8*rnd():60*rnd(),p=x0.map((v,k)=>v+rel[k]),l=Math.hypot(...p),u=p.map(v=>v/l)
+ // a slope along the ground up to 0.4 (22 degrees): ice flows, cracks and falls on it
+ const g=[rnd()-.5,rnd()-.5,rnd()-.5],gu=g[0]*u[0]+g[1]*u[1]+g[2]*u[2],fall=g.map((v,k)=>(v-gu*u[k])*.8*rnd())
  const uniforms=formUniforms(forms)
  cases.push({phase:Array.from(reliefPhase(...x0)),rel,up:u,amp,land:uniforms.uLandform,poles:uniforms.uIcePoles,cold:uniforms.uCold,mare:uniforms.uMare,
-  cpu:formsAt(reliefPhase(...p),u,forms,amp),basin:basinsAt(...u,forms,M/1000)})
+  fall,cpu:formsAt(reliefPhase(...p),u,forms,amp,0,0,null,fall),basin:basinsAt(...u,forms,M/1000)})
 }
 const frag=`#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D uTerrainNoise;
 ${reliefGLSL}
-uniform vec3 R0,U0;uniform float A0,M0;
+uniform vec3 R0,U0,G0;uniform float A0,M0;
 out vec4 o;
-void main(){o=vec4(trForms(R0,U0,A0,0.,0.),trBasins(U0,M0),0.,1.);}`
+void main(){o=vec4(trForms(R0,U0,A0,0.,0.,G0),trBasins(U0,M0),0.,1.);}`
 const b=await chromium.launch({executablePath:process.env.CHROME??'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 const page=await b.newPage()
 const out=await page.evaluate(({frag,cases,M})=>{
@@ -42,7 +44,7 @@ const out=await page.evaluate(({frag,cases,M})=>{
  const at=n=>gl.getUniformLocation(pr,n),res=[],buf=new Float32Array(4)
  for(const k of cases){
   gl.uniform3fv(at('uReliefPhase'),new Float32Array(k.phase))
-  gl.uniform3fv(at('R0'),k.rel);gl.uniform3fv(at('U0'),k.up);gl.uniform1f(at('A0'),k.amp);gl.uniform1f(at('M0'),M/1000)
+  gl.uniform3fv(at('R0'),k.rel);gl.uniform3fv(at('G0'),k.fall);gl.uniform3fv(at('U0'),k.up);gl.uniform1f(at('A0'),k.amp);gl.uniform1f(at('M0'),M/1000)
   gl.uniform4fv(at('uLandform'),k.land);gl.uniform3fv(at('uIcePoles'),k.poles);gl.uniform4fv(at('uCold'),k.cold);gl.uniform4fv(at('uMare'),k.mare)
   gl.drawArrays(gl.POINTS,0,1);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,buf);res.push([buf[0],buf[1]])
  }
