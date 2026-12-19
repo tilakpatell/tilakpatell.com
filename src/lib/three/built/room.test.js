@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createLibrary, glow } from './library';
 import { createMaps, sizeOf } from './maps';
 import { mirrorPose } from './mirror';
-import { DETAIL_U, HOOKS, PLANAR_U, createZone } from './room';
+import { DETAIL_U, HOOKS, PLANAR_U, WEAR, createZone } from './room';
 import { LEVELS, MIRROR } from './roomRules';
 
 const ORDER = ['low', 'mid', 'high', 'ultra'];
@@ -116,7 +116,8 @@ describe('the library', () => {
 
 describe('a room', () => {
   it('leans on lines three’s own shader still has, each once: an upgrade that moves one fails here', () => {
-    for (const k of ['pars', 'rough', 'normal', 'end']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
+    for (const k of ['pars', 'rough', 'normal', 'end', 'maps']) expect(count(FRAGMENT, HOOKS[k]), k).toBe(1);
+    expect([count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.lightmap), count(THREE.ShaderChunk.lights_fragment_maps, HOOKS.ibl)]).toEqual([1, 1]);
     expect([count(THREE.ShaderChunk.envmap_physical_pars_fragment, HOOKS.unboxed), count(THREE.ShaderChunk.normal_fragment_maps, HOOKS.scaled)]).toEqual([1, 1]);
     // (the cube’s ray is boxed where a surface’s reflection is read; the mirror is mixed into what three then hands the surface)
     expectInOrder(THREE.ShaderChunk.envmap_physical_pars_fragment, ['vec3 getIBLRadiance(', HOOKS.unboxed, 'textureCubeUV( envMap, envMapRotation * reflectVec, roughness )']);
@@ -145,7 +146,9 @@ describe('a room', () => {
     expectInOrder(f, [HOOKS.rough, '#ifdef USE_DETAIL', 'roughnessFactor = clamp( roughnessFactor + ( dt_.b - 0.5 ) * uDetail.z, 0.04, 1.0 );', '#include <metalnessmap_fragment>']);
     expectInOrder(f, ['#include <metalnessmap_fragment>', HOOKS.scaled, 'mapN.xy += ( dt_.xy * 2.0 - 1.0 ) * uDetail.y;', 'normal = normalize( tbn * mapN );']);
     // the mirror, each of its taps, before three hands the radiance to the surface
-    expectInOrder(f, ['#include <lights_fragment_maps>', '#ifdef USE_PLANAR', 'radiance = mix( radiance, min( pc_, vec3(', HOOKS.end]);
+    expectInOrder(f, ['#ifdef LIGHTMAP_RGBM', 'iblIrradiance += lmx_ * lmx_ * ( LIGHTMAP_RGBM * lightMapIntensity );', '#ifndef LIGHTMAP_RGBM', HOOKS.ibl, '#ifdef USE_PLANAR', 'radiance = mix( radiance, min( pc_, vec3(', HOOKS.end]);
+    // (a baked room’s lightmap in place of the cube’s diffuse fill: three’s own chunk, read once)
+    expect([count(f, HOOKS.maps), count(f, HOOKS.lightmap), count(f, HOOKS.ibl)]).toEqual([0, 1, 1]);
     expect([count(f, 'reflectVec = boxProject('), count(f, 'textureLod( tPlanar,')]).toEqual([1, MIRROR.taps.length]);
     expect(Object.keys(s.uniforms).sort().join()).toBe('tDetail,tPlanar,uBoxMax,uBoxMin,uDetail,uPlanarMatrix,uPlanarStrength,uProbePos');
     expect(['uBoxMin', 'uBoxMax', 'uProbePos', 'uDetail'].flatMap((k) => s.uniforms[k].value.toArray())).toEqual([-10, 0, -20, 10, 8, 20, 0, 3, 2, 16, 0.1, 0.05]);
@@ -167,6 +170,24 @@ describe('a room', () => {
     const lamp = glow('#fff0dc', 4.5);
     expect(zone.own(lamp)).toBe(lamp);
     expect([lamp.defines, lamp.userData.keepEnv, zone.own(null), zone.mats.has(lamp), zone.mats.size]).toEqual([undefined, undefined, null, false, 7]);
+  });
+
+  it('wears a scanned surface where its wear has a cause: a floor by its walls and its ways, a wall at its foot; the old looks as they were', async () => {
+    const blank = (size) => ({ width: size, height: size });
+    const paint = (name, size) => ({ size, colour: blank(size), normal: blank(size), orm: blank(size), cut: null });
+    const maps = createMaps({ paint, decode: () => Promise.resolve({ close() {} }) });
+    const L = createLibrary(maps);
+    const zone = hangar();
+    const [deck, wall, old] = [zone.own(L.sDeck), zone.own(L.sWall), zone.own(L.deck)];
+    expect([deck.defines.USE_WEAR, deck.defines.WEAR_FLOOR, wall.defines.USE_WEAR, wall.defines.WEAR_FLOOR, old.defines.USE_WEAR]).toEqual(['', '', '', undefined, undefined]);
+    const set = L.roomSet('sWall', 'sDeck', 0xffffff, { wallTile: 4, floorTile: 4 });
+    const painted = L.roomSet('wall', 'deck');
+    expect([set.wall.userData.wear, set.floor.userData.wear, set.ceil.userData.wear, painted.wall.userData.wear, painted.floor.userData.wear]).toEqual(['wall', 'floor', undefined, undefined, undefined]);
+    const f = compiled(deck);
+    expectInOrder(f.fragmentShader, ['uniform vec3 uWear;', HOOKS.rough, '#ifdef USE_DETAIL', '#ifdef USE_WEAR', 'diffuseColor.rgb *= 1.0 - grime_;', '#include <metalnessmap_fragment>']);
+    expect(f.uniforms.uWear.value.toArray()).toEqual([...WEAR.floor]);
+    expect(compiled(wall).uniforms.uWear.value.toArray()).toEqual([...WEAR.wall]);
+    expect(compiled(old).uniforms.uWear).toBeUndefined();
   });
 
   it('one mirror and one grain serve every room of a page, each room its own box, wherever it is stood', () => {

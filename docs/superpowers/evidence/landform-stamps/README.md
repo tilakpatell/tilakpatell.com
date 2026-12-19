@@ -67,3 +67,26 @@ The recipes in `scripts/stamps/recipes.json`, cleaned the same way.
 - **Left for the bake to show:**
   - from orbit and at 10 km on a baked world;
   - each stamp's contrast against eroded ground of its own roughness (here the ground is smoother than the stamps, so they stand out more than they will).
+
+## Tatooine's filming places (16 Dec, evening)
+
+![eight stamps from the places the films were shot](2026-12-16-tatooine-filming-places.webp)
+
+The owner put Tatooine first (#3001, 7783848902), so these come from the real places the films were shot, from Copernicus GLO-30 at 512 a side. All eight are on R2 and in `library.json`.
+
+| stamp | kind | the place | window | relief | what it is for |
+| --- | --- | --- | --- | --- | --- |
+| `chott-el-djerid` | salt pan | Chott el Djerid, Tunisia, and the ridge on its north shore | 50 km | 415 m | the chotts |
+| `lars-homestead` | salt pan | the Lars homestead's site on the chott's edge, by Nefta | 8 km | 19 m | the homestead's flat |
+| `sidi-bouhlel` | canyon | Sidi Bouhlel ("Star Wars canyon"), Jebel en Negueb, by Tozeur | 12 km | 257 m | Jundland, Beggar's Canyon |
+| `matmata` | badlands | Matmata, Tunisia | 10 km | 174 m | badland hills round the homestead's crater |
+| `twenty-mule-team` | badlands | Twenty Mule Team Canyon, Death Valley | 10 km | 402 m | Jundland's badlands |
+| `dantes-view` | canyon (escarpment) | Dantes View, Death Valley, the Mos Eisley overlook | 16 km | 935 m | the escarpment over Mos Eisley |
+| `mesquite-flat-dunes` | star dunes | Mesquite Flat dunes, Death Valley | 6 km | 78 m | dune fields |
+| `buttercup-valley` | barchan dunes | the Algodones dunes at Buttercup Valley | 12 km | 62 m | the Dune Sea at Carkoon |
+
+**What was dropped or corrected:**
+- Mos Espa's dunes and Ong Jemel: too small for GLO-30 to show.
+- Sidi Bouhlel's first window sat on the chott's flat edge; it was moved onto the ridge after a 70 km relief map of Tozeur.
+- Buttercup Valley's first window showed Interstate 8 and the All-American Canal; it was moved north, off them.
+- Mesquite Flat was moved twice onto its dunes, with a round mask that keeps out the fans below.

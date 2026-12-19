@@ -70,7 +70,7 @@ export const RV = Object.freeze({
   doors: DOORS,
   lifts: [],
   starts: { rebel: SEAT, imperial: SEAT },
-  spots: { seat: SEAT },
+  spots: { seat: SEAT, saloon: { room: 'saloon', x: 0.25, z: 0.85, yaw: Math.PI }, bedroom: { room: 'bedroom', x: -0.45, z: 4.72, yaw: Math.PI } },
   uses: USES,
   solids: SOLIDS,
 });

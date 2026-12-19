@@ -57,6 +57,7 @@ export function createDoorView(renderer, { level = 'high' } = {}) {
     if (panes.has(key)) return panes.get(key);
     const mesh = new T.Mesh(new T.PlaneGeometry(half * 2, height), material);
     mesh.name = 'door-view';
+    mesh.userData.noLightmap = true;
     // at the door's plane, facing into the room: back along the way a walker leaves by
     const f = frameOf(side);
     mesh.position.set(f.mid[0], f.y + height / 2, f.mid[1]);

@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import PageTitle from '../components/PageTitle';
 import { Link, useParams } from 'react-router-dom';
 import { RiFileTextLine, RiMovie2Line } from 'react-icons/ri';
@@ -34,7 +34,7 @@ function TrackSwitch({ className = '', align = 'center' }) {
   const { track, setTrack } = useTrack();
   const justify = align === 'center' ? 'justify-center' : 'justify-start';
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${justify} ${className}`}>
+    <div className={`flex flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-3 ${justify} ${className}`}>
       <span className="text-sm text-muted">Highlight</span>
       <div className={`seg ${justify}`} data-tour="experience-track" role="group" aria-label="Highlight roles">
         {TRACKS.map((t) => (
@@ -225,12 +225,18 @@ export default function Experience() {
   const page = useRef(null);
   const [crawl, setCrawl] = useState(false);
   const track = TRACKS.some((t) => t.id === params.get('track')) ? params.get('track') : 'all';
-  const setTrack = (t) => {
-    const next = new URLSearchParams(params);
-    if (t === 'all') next.delete('track');
-    else next.set('track', t);
-    setParams(next, { replace: true });
-  };
+  const setTrack = useCallback(
+    (t) => {
+      const next = new URLSearchParams(params);
+      if (t === 'all') next.delete('track');
+      else next.set('track', t);
+      setParams(next, { replace: true });
+    },
+    [params, setParams],
+  );
+  // (one value while the track holds: a fresh object each render re-rendered
+  // every chapter and the timeline at each of the feed's page boundaries)
+  const trackValue = useMemo(() => ({ track, setTrack }), [track, setTrack]);
 
   useSectionThemes(page);
 
@@ -244,7 +250,7 @@ export default function Experience() {
   }, [linked]);
 
   return (
-    <TrackContext.Provider value={{ track, setTrack }}>
+    <TrackContext.Provider value={trackValue}>
       <div ref={page} className="relative">
         <RouteLine containerRef={page} />
         <CurrentRole

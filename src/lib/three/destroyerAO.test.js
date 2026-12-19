@@ -81,6 +81,15 @@ describe('the Imperial II’s baked occlusion', () => {
     expect(baked.array.some((v) => v > 200)).toBe(true);
   });
 
+  it('keeps the signature of the model it was baked for on the plating, for the light baked on its second UVs', async () => {
+    const ship = await hullGeometry();
+    const data = bake();
+    const { signature } = JSON.parse(data.subarray(0, data.indexOf(10)).toString());
+    await applyDestroyerAO(ship, () => data);
+    expect(ship.getObjectByName('Hull').geometry.userData.aoSignature).toBe(signature);
+    expect(ship.getObjectByName('box').geometry.userData.aoSignature).toBeUndefined();
+  });
+
   it('refuses a truncated bake or a different mesh without applying any partial shadows', async () => {
     const ship = await hullGeometry();
     await applyDestroyerAO(ship, () => bake().subarray(0, -1));

@@ -18,6 +18,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -31,6 +32,9 @@ import { FIGURE, groundTown, townStage } from '../grounded';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { gallop } from '../weathertop/props';
 import { createMinasKit } from './props';
+import { applyCobbleDetail, applyStoneDetail } from '../../nodes/fx/stoneDetailNode';
+import { makeVerge } from './verge';
+import { applyJaggedRock, rockHeight } from '../../nodes/fx/jaggedRockNode';
 import { createMinasFolk } from './folk';
 import { createCitadel } from './citadel';
 import { createCourtFolk } from './court';
@@ -80,7 +84,7 @@ const AT = { city: V(0, 0, 0), hall: V(0, -900, 0) };
 
 // ── the light of each place, and each time of day ──
 const MOODS = {
-  ride: { top: 0x5c86c4, horizon: 0xe6dccb, sun: [0.7, 0.42, 0.25], sunColour: 0xfff0d8, sunPower: 2.8, hemiSky: 0xc4d4ec, hemiGround: 0x7a6a50, hemi: 1.35, fog: 0xc4ccd8, fogNear: 260, fogFar: 2600, cloud: 0.35, cloudColour: 0xf4f0ea, stars: 0, exposure: 1.1 },
+  ride: { top: 0x5c86c4, horizon: 0xf0d8b4, sun: [0.7, 0.3, 0.25], sunColour: 0xffe2b8, sunPower: 2.8, hemiSky: 0xc4d4ec, hemiGround: 0x7a6a50, hemi: 1.35, fog: 0xc4ccd8, fogNear: 260, fogFar: 2600, cloud: 0.35, cloudColour: 0xf4f0ea, stars: 0, exposure: 1.1 },
   court: { top: 0x5078b8, horizon: 0xeed6ae, sun: [-0.35, 0.45, 0.55], sunColour: 0xffdcae, sunPower: 2.6, hemiSky: 0xc8d2e6, hemiGround: 0x8a7258, hemi: 1.35, fog: 0xd6ccbc, fogNear: 260, fogFar: 2600, cloud: 0.4, cloudColour: 0xfbefe0, stars: 0, exposure: 1.1 },
   hall: { top: 0x06080c, horizon: 0x0c0e12, sun: [-0.3, 0.8, 0.4], sunColour: 0xc4d2ea, sunPower: 1.4, hemiSky: 0x7a8498, hemiGround: 0x2a2620, hemi: 1.1, fog: 0x0e1014, fogNear: 30, fogFar: 140, cloud: 0, cloudColour: 0x000000, stars: 0, exposure: 1.45 },
   beacon: { top: 0x18224a, horizon: 0xd0784a, sun: [-0.85, 0.07, -0.25], sunColour: 0xff9a62, sunPower: 1.5, hemiSky: 0x6a7aa8, hemiGround: 0x4a3a3a, hemi: 1.55, fog: 0x5a5068, fogNear: 260, fogFar: 2800, cloud: 0.45, cloudColour: 0xb07a6a, stars: 0.25, exposure: 1.5 },
@@ -119,6 +123,8 @@ function landHeight(x, z) {
   // Mindolluin, behind, and the White Mountains running away north-west
   let h = 640 * smooth(30, -820, x) * (0.7 + 0.6 * rough) * (0.55 + 0.45 * Math.exp(-((z / 900) ** 2)));
   h = Math.max(h, 360 * Math.exp(-((fromRange(x, z) / 300) ** 2)) * (0.6 + 0.8 * rough) * smooth(-40, -420, x));
+  // (broken into ridged buttresses and spurs up high: an alpine cliff, not a smooth dome)
+  if (h > 60) h += (rockHeight(x, 0, z, { scale: 70, seed: 7, octaves: 5, sharp: 1.6 }) - 0.35) * 150 * smooth(60, 320, h);
   // the knee of the mountain the city is built on: behind the ends of each
   // level the rock stands over it, rising round the back
   const behind = smooth(SPAN - 0.02, SPAN + 0.2, a);
@@ -163,6 +169,8 @@ const C = (hex) => {
 };
 const FIELD = C(0x6a8a3a);
 const GOLD = C(0xb0a050);
+const DEEP = C(0x2f4a1e);
+const STRAW = C(0x9c9858);
 const DIRT = C(0x8a7a5a);
 const ROCK = C(0x8a8680);
 const DARK = C(0x5a5652);
@@ -171,7 +179,14 @@ const RIVER = C(0x3a5a6a);
 function landPaint(x, z, h, out) {
   const fields = fbm(noise, x * 0.012, z * 0.012, { octaves: 2 });
   const strip = Math.sin(x * 0.05 + fbm(noise, x * 0.003, z * 0.003) * 9) * 0.5 + 0.5;
-  for (let i = 0; i < 3; i++) out[i] = FIELD[i] + (GOLD[i] - FIELD[i]) * smooth(0.45, 0.62, fields) * strip;
+  // (tussock and clearing at the scale of a stride, deep green, fresh and straw, so the grass is never one tone)
+  const tuft = fbm(noise, x * 0.45 + 40, z * 0.45, { octaves: 3 });
+  const blot = fbm(noise, x * 0.09, z * 0.09 + 17, { octaves: 2 });
+  for (let i = 0; i < 3; i++) {
+    const field = FIELD[i] + (GOLD[i] - FIELD[i]) * smooth(0.45, 0.62, fields) * strip;
+    const lush = field + (DEEP[i] - field) * smooth(0.5, 0.7, tuft);
+    out[i] = lush + (STRAW[i] - lush) * smooth(0.52, 0.78, blot) * 0.8;
+  }
   // tracks across the field, and the trodden ground by the walls
   const near = 1 - smooth(WALL_R[0] + 6, WALL_R[0] + 40, Math.hypot(x, z));
   for (let i = 0; i < 3; i++) out[i] += (DIRT[i] - out[i]) * Math.max(near * 0.7, Math.abs(z) < 8 && x > 0 ? 0.8 : 0);
@@ -208,7 +223,7 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0xc4ccd8, 260, 2600);
@@ -230,6 +245,9 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   // the site's core kit of surfaces on its stone, wood, bark, plaster and
   // iron (lib/three/core), by their names
   dress(kit.mats ?? {}, rolesFor(kit.mats ?? {}), { strength: 0.3, normal: 0.6, keep: true });
+  // the white stone's courses, grain and relief up close (../../nodes/fx/stoneDetailNode.js)
+  for (const m of [kit.mats?.wall, kit.mats?.trim]) if (m) applyStoneDetail(m);
+  if (kit.mats?.road) applyCobbleDetail(kit.mats.road); // (the ramp's cobbles quiet at a distance, not stripes)
   const folk = createMinasFolk(renderer, { tier });
   const zones = { city: new THREE.Group(), hall: new THREE.Group() };
   for (const [k, g] of Object.entries(zones)) {
@@ -241,8 +259,11 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   // ── the city and its land ──
   const land = makeLand(renderer, tier === 'high' ? 300 : tier === 'mid' ? 230 : 170);
   zones.city.add(land);
+  // (Mindolluin's steep faces: fractured, bedded limestone with a dusting of snow; the Pelennor stays grass)
+  applyJaggedRock(land.material, { palette: 'limestone', scale: 9, strata: 0.3, relief: 1.2, slopeLo: 0.3, slopeHi: 0.62, snowLine: 430, snowSoft: 30, soot: 0.5, seed: 4 });
   const city = kit.city();
   zones.city.add(city.group);
+  zones.city.add(makeVerge({ mats: kit.mats, height: landHeight, tier }).group); // (kerb, scree and tussocks along the causeway: ./verge.js)
   // the streets and the court are the city's floor too, with the land: its
   // light is baked on them (../grounded.js)
   const streets = [];

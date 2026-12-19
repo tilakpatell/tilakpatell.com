@@ -15,6 +15,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -26,6 +27,7 @@ import { makeAtmosphere, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { makeTerrain } from '../../nodes/towns/ground';
+import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createMarshesKit } from './props';
@@ -84,11 +86,11 @@ const GATE_SKY = { top: 0x1a1210, horizon: 0x8a4a2a, fog: 0x4a3a30 };
 export function createMarshesWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 52, near: 0.1, far: 1400, bloom: BLOOMS.marshes, onLost });
+  const stage = createStage(canvas, { shadows: true, lit: true, fov: 52, near: 0.1, far: 1400, bloom: BLOOMS.marshes, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; the moods move it
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x4a525a, 20, 140);
@@ -815,6 +817,7 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
     sun.position.copy(camera.position).addScaledVector(sunDir, 80);
     sun.target.position.copy(camera.position);
     for (const g of grounds) g.update();
+    sunShadows.frame(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -839,13 +842,16 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked in each zone outdoors when it's first shown ──
+  const sunPass = chapterSunPass(stage);
   const grounds = [
-    groundTown({ renderer, scene, terrain: emynLand, outdoors: zones.emyn, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true }),
-    groundTown({ renderer, scene, terrain: marshLand, outdoors: zones.marsh, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true }),
-    groundTown({ renderer, scene, terrain: gateLand, outdoors: zones.gate, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true }),
+    groundTown({ renderer, scene, terrain: emynLand, outdoors: zones.emyn, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true, sunPass }),
+    groundTown({ renderer, scene, terrain: marshLand, outdoors: zones.marsh, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true, sunPass }),
+    groundTown({ renderer, scene, terrain: gateLand, outdoors: zones.gate, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x22261e, clip: true, sunPass }),
   ];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
+  // the sun's real shadows over what stands under the sky (../chapterShadows.js)
+  const sunShadows = chapterShadows({ renderer, scene, stage, sun, zones: [zones.emyn, zones.marsh, zones.gate], floor: [emynLand, marshLand, gateLand], movers, skip: [sky.dome, ghosts.group], grounds });
 
   const nearby = chapterCast([
     ['Sam', sam],
@@ -873,6 +879,7 @@ export function createMarshesWorld(canvas, { onLost } = {}) {
     },
     dispose() {
       shake.dispose();
+      sunShadows.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
       stage.dispose();

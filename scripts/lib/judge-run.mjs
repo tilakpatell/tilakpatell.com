@@ -1,3 +1,4 @@
+import path from 'node:path';
 // The photoreal judge's run, the parts that need no browser: the size a
 // survey draws at, the shots a world gets, and when a placed camera has
 // settled. Pure; tested in judge-run.test.mjs. scripts/astra-judge.mjs
@@ -8,6 +9,18 @@
 export const DIAGNOSTIC = Object.freeze({ width: 512, height: 288 });
 /** The owner's size for a proof frame. */
 export const NATIVE = Object.freeze({ width: 3840, height: 2160 });
+
+/**
+ * `--minutes n`: whether a new world may start, n minutes after the run began. A desktop script is stopped at 40
+ * minutes, so a long survey starts no world past its budget, writes what it reached, and the next run resumes with
+ * `--keep`. No budget (null, 0 or absent) is no limit.
+ */
+export function mayStart(startMs, nowMs, minutes) {
+  if (minutes == null || minutes === '') return true;
+  const m = Number(minutes);
+  if (!Number.isFinite(m) || m < 0) throw new Error(`--minutes wants a number of minutes, 0 for no limit; got "${minutes}"`);
+  return m === 0 || nowMs - startMs < m * 60000;
+}
 
 /** `--size WxH` as { width, height }; the diagnostic size when it is not given. */
 export function parseSize(text) {
@@ -98,6 +111,15 @@ export function waterPlan() {
   ];
 }
 
+/**
+ * A folder named on the command line: under `root` when relative, as given when absolute. `join` would double an
+ * absolute one (run 49830870904 on the desktop's Windows runner: `subject\\C:\\…\\subject\\lab\\…`). `paths` is
+ * `node:path` (its `win32` in the test).
+ */
+export function dirOf(root, dir, paths = path) {
+  return paths.resolve(root, dir);
+}
+
 /** A shot the measures may read: captured, and not captured before its camera settled. */
 export function usable(shot) {
   return !!shot.ok && shot.settled !== false;
@@ -154,3 +176,7 @@ export function verdict(worlds, records, faults) {
   if (high) why.push(`${high} high fault${high === 1 ? '' : 's'}`);
   return { complete, measured: whole, part, notMeasured, high, switchMayFlip: complete && high === 0, why: why.join('; ') || 'the survey is complete and reports no high fault' };
 }
+
+// The survey's own worlds: worlds.json less its `named` rows (a named world drawn as the site makes it), which are
+// judged only when asked for by name, into their own folder, so the survey's verdict is always over the same list.
+export const surveyWorlds = (worlds) => worlds.filter((w) => !w.named);

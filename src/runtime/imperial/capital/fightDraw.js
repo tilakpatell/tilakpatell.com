@@ -23,124 +23,43 @@
 //     `frame`: the group the fight is hung in where its space is not the scene's own (the bridge's:
 //     ./bridgeGlass.js), for what is worked out in the world
 //   FIRE_EVERY: seconds between a burning system's bursts
+//   The look (every name above but createFightDraw and FOE_SLEW) is ./fightFx.js's, moved there as it was on
+//   17 December and lent here; this file keeps the frame: the foes' models, their turrets and the hull's own
 
+import { HULLS } from '../../../data/hulls';
 import { elevation, slewTo } from './foeAim';
 import * as T from 'three';
-import { chainOf } from '../../../lib/three/fx/blastChain';
-import { boltGeometry, boltMaterials } from '../../../lib/three/bolts';
-import { createExplosions } from '../../../lib/three/explosions';
-import { createHullScars, scarTexture } from '../../../lib/three/fx/hullScars';
-import { choose, createLightPool } from '../../../lib/three/light/lightPool';
-import { scarsOf } from '../../../lib/capital/systems';
-import { scar } from '../../../lib/three/hullSurface';
-import { mountsOf } from './damageRules';
+import { setTurretOut } from '../../../lib/three/destroyerTurrets';
 import { createTurretsAim } from './turretsAim';
-import { fromShip } from './space';
+import { createFightFx } from './fightFx';
 
-// A bolt is coloured by whose it is, as the films': Imperial fire green, Rebel and Separatist fire red,
-// Republic fire blue (a foe's own side, where the galaxy names it: bolt.side), and ion fire
-// blue-white whoever's (the owner, 2026-12-15: "make sure the actual bullets and stuff are correct").
-export const SIDE_COLOUR = Object.freeze({ empire: Object.freeze([0.35, 6.5, 0.55]), rebel: Object.freeze([6.5, 0.4, 0.3]), republic: Object.freeze([0.45, 1.5, 6.5]), separatist: Object.freeze([6.5, 0.4, 0.3]) });
-export const ION_COLOUR = Object.freeze([1.6, 3.4, 6.5]);
-export const BOLT_LOOK = Object.freeze({
-  heavy: Object.freeze({ radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
-  defence: Object.freeze({ radius: 0.45, length: 22, max: 384, candela: 9000, reach: 90, blast: 7 }),
-  ion: Object.freeze({ radius: 2.2, length: 46, max: 96, candela: 70000, reach: 300, blast: 42 }),
-  // a fighter's own guns
-  fighter: Object.freeze({ radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
-});
-// whose a bolt is: the ship's own and her squadron's are hers; the enemy's are the other side's
-export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : (bolt.side ?? enemy));
-export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
-export const FIRE_EVERY = 0.7;
+// The look is ./fightFx.js's (the ships' detail and destruction lane's): its names are lent here as they were
+export { BOLT_LOOK, ION_COLOUR, SIDE_COLOUR, boltLights, colourOf, shieldSize, sideOf, FIRE_EVERY, SECTION_BLAST, POOL } from './fightFx';
 // radians a second a foe's own turret turns at
 export const FOE_SLEW = 0.5;
-// a hull section's blast: the size of each burst its chain walks along it (metres, before the chain's own spread)
-export const SECTION_BLAST = 70;
 const TAU = Math.PI * 2;
-export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
-
-export function boltLights(bolts, cap = 12, sides = undefined) {
-  const out = [];
-  const seen = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
-  for (let i = bolts.length - 1; i >= 0; i--) {
-    const b = bolts[i];
-    if (seen[b.kind]++ >= cap) continue;
-    const look = BOLT_LOOK[b.kind];
-    out.push({ at: { x: b.at[0], y: b.at[1], z: b.at[2] }, colour: colourOf(b.kind, sideOf(b, sides)).map((c) => c / 6.5), strength: look.candela, reach: look.reach });
-  }
-  return out;
-}
-
-export const shieldSize = (metres) => [metres * 0.36, metres * 0.2, metres * 0.56];
-
-const SHELL_VERT = 'varying vec3 vLocal; varying vec3 vNormal; varying vec3 vView; void main() { vLocal = normalize(position); vNormal = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vView = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }';
-const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNormal; varying vec3 vView;
-  void main() {
-    float light = 0.0;
-    for (int i = 0; i < 4; i++) {
-      float age = uHits[i].w;
-      if (age < 0.0 || age > 1.2) continue;
-      float d = acos(clamp(dot(vLocal, uHits[i].xyz), -1.0, 1.0));
-      // the flash where it struck, and a ring running out over the shell from it
-      float flash = exp(-d * d * 90.0) * exp(-age * 9.0) * 6.0;
-      float ring = exp(-pow((d - age * 1.1) * 14.0, 2.0)) * (1.0 - age / 1.2);
-      light += flash + ring * 0.9;
-    }
-    float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.0);
-    gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
-  }`;
 
 export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null, model = null, frame = null }) {
   const { battle } = fight;
-  const meshes = {};
-  const counts = {};
-  const dummy = new T.Object3D();
   const way = new T.Vector3();
-  // one instanced draw a kind and a side (an ion bolt is one colour, so one draw)
-  const sides = { own: fight.side ?? 'empire', enemy: fight.enemy ?? 'rebel' };
-  const keyOf = (b) => (b.kind === 'ion' ? 'ion' : `${b.kind}:${sideOf(b, sides)}`);
-  for (const [kind, look] of Object.entries(BOLT_LOOK)) {
-    for (const side of kind === 'ion' ? [null] : Object.keys(SIDE_COLOUR)) {
-      const mesh = new T.InstancedMesh(boltGeometry(look.radius, look.length), boltMaterials(new T.Color(...colourOf(kind, side))), look.max);
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      mesh.renderOrder = 4;
-      scene.add(mesh);
-      meshes[side ? `${kind}:${side}` : kind] = mesh;
-    }
-  }
-  const pool = createLightPool(scene, POOL[tier] ?? 8);
-  const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
-  // a broken section's blasts still to come, each at its own moment of the draw's clock
-  const chained = [];
-  const chains = [];
-  let clock = 0;
-  const shellGeo = new T.SphereGeometry(1, 48, 32);
+  // the look: the bolts, the light pool, the blasts, the shells, the marks and the fires (./fightFx.js)
+  const fx = createFightFx({ scene, fight, tier, hull, watch, model });
   const drawn = new Map(); // foe id → { root, shell, hits, at }
-  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28, scorch: true }) : null;
-  const at = new T.Vector3(), out = new T.Vector3(), aimAt = new T.Vector3(), local = new T.Vector3();
-  let burn = 0;
-  // the hull's own turrets worked, and its standing damage burnt into its plating (the hull lane's scar)
+  const aimAt = new T.Vector3(), local = new T.Vector3();
+  // the hull's own turrets worked
   const turrets = model && watch ? createTurretsAim({ model, watch, fight }) : null;
-  const scarred = new Set();
-  const glows = [];
-  const eye = new T.Vector3();
   let dead = false;
 
   function add(foe) {
     const root = new T.Group();
     scene.add(root);
     const row = { root, shell: null, hits: null, slot: 0, foe };
-    if (!foe.small) {
-      const hits = [0, 1, 2, 3].map(() => new T.Vector4(0, 1, 0, -1));
-      const shell = new T.Mesh(shellGeo, new T.ShaderMaterial({ uniforms: { uHits: { value: hits } }, vertexShader: SHELL_VERT, fragmentShader: SHELL_FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
-      shell.scale.fromArray(shieldSize(foe.metres ?? foe.radius * 3));
-      shell.renderOrder = 5;
-      shell.visible = false;
-      root.add(shell);
-      row.shell = shell;
-      row.hits = hits;
+    // a capital's shield shell, the look's, hung on it
+    const shield = fx.shellFor(foe);
+    if (shield) {
+      root.add(shield.shell);
+      row.shell = shield.shell;
+      row.hits = shield.hits;
     }
     drawn.set(foe.id, row);
     loadFoe?.(foe.kind).then(
@@ -160,12 +79,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
 
   return {
     update(dt, camera, height = 720) {
-      clock += Math.max(0, dt);
-      for (let i = chained.length - 1; i >= 0; i--) {
-        if (chained[i].t > clock) continue;
-        blasts.burst(new T.Vector3().fromArray(chained[i].at), chained[i].size, null);
-        chained.splice(i, 1);
-      }
+      fx.chain(dt);
       turrets?.update(dt);
       // the enemy, where the battle has them, each heading the way it moves
       for (const foe of battle.foes) {
@@ -175,9 +89,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
         way.fromArray(foe.velocity);
         if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position)); // (lookAt points +z at it: the bow is −z)
       }
-      // the ship's own squadron, out: the fleet's TIE, each heading the way it flies
+      // the ship's own squadrons, out: TIE fighters, interceptors and bombers at their true hull lengths
       for (const fr of battle.friends) {
-        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: 7.24 });
+        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: fr.metres ?? HULLS[fr.kind]?.metres ?? 7.24 });
         const { root } = drawn.get(fr.id);
         root.position.fromArray(fr.at);
         way.fromArray(fr.velocity);
@@ -192,13 +106,16 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
           if (!row.turrets?.length) continue;
           for (const t of row.turrets) {
             const alive = !row.foe.gunHealth || t.gun < 0 || row.foe.gunHealth[t.gun] > 0;
+            if (t.house) setTurretOut(t.mount, !alive);
             if (!alive) {
-              if (!t.dark) {
+              if (!t.house && !t.dark) {
                 // (its own copy of the material, so its neighbours keep their light)
                 const mesh = t.pivot.children[0];
-                mesh.material = mesh.material.clone();
-                mesh.material.color.multiplyScalar(0.18);
-                if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                if (mesh?.material) {
+                  mesh.material = mesh.material.clone();
+                  mesh.material.color.multiplyScalar(0.18);
+                  if (mesh.material.emissive) mesh.material.emissive.setScalar(0);
+                }
                 t.dark = true;
               }
               continue;
@@ -208,115 +125,29 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', h
             const want = Math.atan2(local.x, local.z) - Math.atan2(t.rest[0], t.rest[2]);
             const off = ((((want - t.pivot.rotation.y + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
             t.pivot.rotation.y += Math.sign(off) * Math.min(Math.abs(off), FOE_SLEW * dt);
-            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x)
-            if (t.barrels) t.barrels.rotation.x = -slewTo(-t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            // (a gun with barrels of its own lifts them to the ship: the kit's, +x down, so up is −x; the house's, −z ahead, so up is +x)
+            if (t.barrels) {
+              const sign = t.house ? 1 : -1;
+              t.barrels.rotation.x = sign * slewTo(sign * t.barrels.rotation.x, elevation(local, t.pitch), FOE_SLEW * dt);
+            }
           }
         }
       }
+      // every event as it looks (./fightFx.js's EFFECTS, by its type); a foe killed leaves the frame
       for (const e of fight.drain()) {
-        const look = BOLT_LOOK[e.kind];
-        if (e.type === 'part') {
-          // a hit on one of its guns: on the shield while that stands, on the gun itself after, and a larger burst as it goes
-          blasts.burst(way.fromArray(e.at), look.blast * (e.out ? 2.2 : e.shield ? 0.5 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
-          continue;
-        }
-        if (e.type === 'struck') {
-          if (marks) {
-            // on the plating where it landed, facing out from the ship's middle
-            at.fromArray(e.local);
-            out.copy(at).sub(way.set(0, 40, 200)).normalize();
-            marks.add(hull, at, out, { size: look.blast * (e.shield ? 3 : 1.6), life: e.shield ? 1.2 : 5, shield: e.shield });
-          }
-          blasts.burst(way.fromArray(e.at), look.blast * (e.shield ? 0.4 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
-          continue;
-        }
-        if (e.type === 'section-break') {
-          // a hull section going: the damage lane's chain of blasts walked along it (lib/three/fx/blastChain.js)
-          for (const b of chainOf(e.at, { seed: chains.length + 1, size: 1 })) chained.push({ at: b.at, t: clock + b.t, size: SECTION_BLAST * b.size });
-          chains.push(e.id);
-          continue;
-        }
-        if (e.type === 'fighter-hit') {
-          // on the flown fighter: a small burst where it was met
-          blasts.burst(way.fromArray(e.at), look.blast * 0.5, null);
-          continue;
-        }
-        if (!e.foe) continue;
-        const row = drawn.get(e.foe.id);
-        if (e.type === 'kill') {
-          blasts.burst(way.fromArray(e.foe.at), (e.foe.metres ?? 20) * 0.9, null);
-          if (row) {
-            scene.remove(row.root);
-            row.shell?.material.dispose();
-            drawn.delete(e.foe.id);
-          }
-          continue;
-        }
-        if (e.shield && row?.hits) {
-          // on the shield's own shape: the way from the ship's middle to where the bolt met it
-          const h = row.hits[row.slot = (row.slot + 1) % 4];
-          way.fromArray(e.at).sub(row.root.position).applyQuaternion(row.root.quaternion.clone().invert()).divide(row.shell.scale).normalize();
-          h.set(way.x, way.y, way.z, 0);
-          blasts.burst(way.fromArray(e.at), look.blast * 0.5, [0.5, 0.8, 1.6]);
-        } else if (e.type === 'hit') blasts.burst(way.fromArray(e.at), look.blast, e.kind === 'ion' ? [0.5, 0.8, 1.6] : null);
-      }
-      for (const row of drawn.values()) {
-        if (!row.hits) continue;
-        let live = false;
-        for (const h of row.hits) {
-          if (h.w < 0) continue;
-          h.w += dt;
-          if (h.w > 1.2) h.w = -1;
-          else live = true;
-        }
-        row.shell.visible = live;
-      }
-      // every bolt of a kind, one draw
-      for (const key of Object.keys(meshes)) counts[key] = 0;
-      for (const b of battle.bolts) {
-        const key = keyOf(b);
-        const mesh = meshes[key];
-        if (counts[key] >= mesh.instanceMatrix.count) continue;
-        dummy.position.fromArray(b.at);
-        dummy.lookAt(way.fromArray(b.velocity).add(dummy.position));
-        dummy.updateMatrix();
-        mesh.setMatrixAt(counts[key]++, dummy.matrix);
-      }
-      for (const [key, mesh] of Object.entries(meshes)) {
-        mesh.count = counts[key];
-        mesh.instanceMatrix.needsUpdate = true;
-      }
-      marks?.update(dt);
-      // what is knocked out burns where it sits
-      burn -= dt;
-      if (watch && burn <= 0) {
-        burn = FIRE_EVERY;
-        const ship = watch.ship();
-        for (const s of scarsOf(ship.systems, mountsOf(ship, fight.mounts))) {
-          // (a mark is burnt in once, when it first shows: the plating keeps it)
-          if (model && !scarred.has(`${s.id}:${s.kind}`) && scar(model, { kind: s.kind, at: [...s.at], size: s.size })) scarred.add(`${s.id}:${s.kind}`);
-          if (s.kind === 'fire') blasts.burst(way.fromArray(fromShip(watch.pose, s.at)), Math.min(60, s.size * 0.5), [1.6, 0.7, 0.3]);
+        const row = e.foe ? drawn.get(e.foe.id) : null;
+        fx.event(e, row ?? null);
+        if (e.type === 'kill' && row) {
+          scene.remove(row.root);
+          row.shell?.material.dispose();
+          drawn.delete(e.foe.id);
         }
       }
-      blasts.update(dt);
-      blasts.glows(glows);
-      camera.getWorldPosition(eye);
-      const focal = height / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
-      pool.set(choose([...boltLights(battle.bolts, 12, sides), ...glows.map((g) => ({ at: g.at, colour: g.colour, strength: g.strength * 40000, reach: g.size * 6 }))], pool.lights.length, { eye, focal }));
+      fx.update(dt, { camera, height, drawn });
     },
     dispose() {
       dead = true;
-      for (const mesh of Object.values(meshes)) {
-        mesh.removeFromParent();
-        mesh.geometry.dispose();
-        mesh.material.forEach((m) => m.dispose());
-        mesh.dispose();
-      }
-      for (const row of drawn.values()) row.shell?.material.dispose();
-      marks?.dispose();
-      shellGeo.dispose();
-      pool.dispose();
-      blasts.dispose();
+      fx.dispose(drawn);
     },
   };
 }

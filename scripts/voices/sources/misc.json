@@ -17,7 +17,20 @@
       "Invincible season 1 Mark and Eve rooftop conversation scene",
       "Invincible season 2 Mark and Amber breakup scene"
     ],
-    "avoid": ["walking dead", "glenn", "nope", "beef", "minari", "burning", "okja", "mortal kombat", "fan animation", "motion comic", "comic dub", "fan dub"]
+    "avoid": [
+      "walking dead",
+      "glenn",
+      "nope",
+      "beef",
+      "minari",
+      "burning",
+      "okja",
+      "mortal kombat",
+      "fan animation",
+      "motion comic",
+      "comic dub",
+      "fan dub"
+    ]
   },
   "jack": {
     "show": "pirates-of-the-caribbean",
@@ -49,7 +62,24 @@
       "Pirates of the Caribbean Dead Man's Chest Jack Sparrow jar of dirt scene",
       "Pirates of the Caribbean Jack Sparrow dishonest man you can always trust scene"
     ],
-    "avoid": ["kingdom hearts", "disneyland", "sea of thieves", "trial", "court", "testimony", "amber heard", "deposition", "impersonator", "lookalike", "cosplay", "sweeney todd", "willy wonka", "edward scissorhands", "fantastic beasts", "grindelwald"]
+    "avoid": [
+      "kingdom hearts",
+      "disneyland",
+      "sea of thieves",
+      "trial",
+      "court",
+      "testimony",
+      "amber heard",
+      "deposition",
+      "impersonator",
+      "lookalike",
+      "cosplay",
+      "sweeney todd",
+      "willy wonka",
+      "edward scissorhands",
+      "fantastic beasts",
+      "grindelwald"
+    ]
   },
   "wedge": {
     "show": "star-wars",
@@ -57,19 +87,36 @@
     "quotes": [
       "Look at the size of that thing!",
       "Red Two standing by",
-      "I'm hit! I can't stay with you"
+      "I'm hit! I can't stay with you",
+      "That is impossible, even for a computer",
+      "Good shot, Janson"
     ],
     "search": [
       "Star Wars A New Hope look at the size of that thing Death Star approach scene",
       "Star Wars A New Hope Red Squadron standing by report in scene",
       "Star Wars A New Hope trench run Wedge I'm hit I can't stay with you scene",
-      "Star Wars 1977 Battle of Yavin rebel pilots radio chatter"
+      "Star Wars 1977 Battle of Yavin rebel pilots radio chatter",
+      "A New Hope Wedge Antilles Rebel briefing room Yavin 4 scene",
+      "Empire Strikes Back Wedge Antilles Hoth briefing room scene",
+      "Return of the Jedi Wedge Antilles Home One briefing scene"
     ],
-    "avoid": ["empire strikes back", "return of the jedi", "rise of skywalker", "denis lawson", "lawson", "star wars rebels", "star wars squadrons", "battlefront", "rogue squadron", "x-wing vs tie fighter"]
+    "avoid": [
+      "rise of skywalker",
+      "denis lawson",
+      "lawson",
+      "star wars rebels",
+      "star wars squadrons",
+      "battlefront",
+      "rogue squadron",
+      "x-wing vs tie fighter"
+    ],
+    "per_query": 5
   },
   "redleader": {
     "show": "star-wars",
-    "clips": ["public/audio/clips/almost-there.mp3"],
+    "clips": [
+      "public/audio/clips/almost-there.mp3"
+    ],
     "quotes": [
       "All wings report in",
       "Cut the chatter, Red Two. Accelerate to attack speed",
@@ -84,7 +131,15 @@
       "Star Wars 1977 Battle of Yavin cut the chatter Red Two accelerate to attack speed",
       "Star Wars A New Hope Red Leader attack run on the exhaust port"
     ],
-    "avoid": ["rogue one", "battlefront", "star wars squadrons", "star wars rebels", "x-wing vs tie fighter", "kinect", "rogue squadron"]
+    "avoid": [
+      "rogue one",
+      "battlefront",
+      "star wars squadrons",
+      "star wars rebels",
+      "x-wing vs tie fighter",
+      "kinect",
+      "rogue squadron"
+    ]
   },
   "toad": {
     "show": "super-mario-bros-movie",
@@ -104,7 +159,19 @@
       "The Super Mario Bros Movie Rainbow Road Toad too cute to die scene",
       "The Super Mario Bros Movie Toad and Peach training course scene"
     ],
-    "avoid": ["key and peele", "key & peele", "jack black", "peaches", "toadette", "captain toad", "mario party", "mario kart 8", "super show", "1993", "toadsworth"]
+    "avoid": [
+      "key and peele",
+      "key & peele",
+      "jack black",
+      "peaches",
+      "toadette",
+      "captain toad",
+      "mario party",
+      "mario kart 8",
+      "super show",
+      "1993",
+      "toadsworth"
+    ]
   },
   "kingbobomb": {
     "show": "super-mario",
@@ -130,7 +197,23 @@
       "Super Mario Galaxy all Mario voice clips",
       "Super Mario 64 DS Mario voice lines"
     ],
-    "avoid": ["kevin afghani", "afghani", "wonder", "chris pratt", "pratt", "movie", "super show", "lou albano", "bob hoskins", "1993", "smg4", "ytp", "youtube poop", "panel", "convention"]
+    "avoid": [
+      "kevin afghani",
+      "afghani",
+      "wonder",
+      "chris pratt",
+      "pratt",
+      "movie",
+      "super show",
+      "lou albano",
+      "bob hoskins",
+      "1993",
+      "smg4",
+      "ytp",
+      "youtube poop",
+      "panel",
+      "convention"
+    ]
   },
   "dmnana": {
     "show": "dot-matrix",

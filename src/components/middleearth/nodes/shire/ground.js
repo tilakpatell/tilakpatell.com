@@ -37,6 +37,11 @@ const DIRT = C(0x9a7a52);
 const SOIL = C(0x6a4a30);
 const MUD = C(0x4f4432);
 const BED = C(0x5a5a40);
+const GRASS_GOLD = C(0xc9bb55);
+const CLOVER = C(0x2f6a2a);
+const RUT = C(0x4c3a28);
+const DUST = C(0xb59a6c);
+const PEBBLE = C(0xaaa08c);
 
 // The floor's grain: the relief of blades and clover, tiling.
 function grassTextures(renderer) {
@@ -80,6 +85,14 @@ export function groundAt(x, z, out) {
   lerp3(out, GRASS_DEEP, GRASS, smooth(-0.6, 1.6, h + (patch - 0.5) * 2));
   lerp3(out, out, GRASS_SUN, smooth(2.5, 9, h) * 0.55 + smooth(0.62, 0.8, patch) * 0.35);
   lerp3(out, out, DRY, smooth(0.66, 0.84, fbm(n, x * 0.09, z * 0.09 + 7, { octaves: 2 })) * 0.45);
+  // sunlit variation at the scale of a few metres: swards gone gold, clover and shade-green clumps, and the
+  // fine mottle of single tussocks over it, so a meadow is never one tone
+  lerp3(out, out, GRASS_GOLD, smooth(0.58, 0.82, fbm(n, x * 0.21 + 11, z * 0.21, { octaves: 3 })) * 0.5);
+  lerp3(out, out, CLOVER, smooth(0.66, 0.86, fbm(n, x * 0.33 + 3, z * 0.33 + 19, { octaves: 2 })) * 0.4);
+  const tussock = 0.86 + fbm(n, x * 1.9 + 5, z * 1.9, { octaves: 2 }) * 0.3;
+  out[0] *= tussock;
+  out[1] *= tussock;
+  out[2] *= tussock;
   // Maggot's field: tilled rows running east-west
   const inF = Math.max(Math.abs(x - fieldMidX) - (FIELD.x1 - FIELD.x0) / 2, Math.abs(z - fieldMidZ) - (FIELD.z1 - FIELD.z0) / 2);
   const tilled = 1 - smooth(-0.6, 0.4, inF);
@@ -94,6 +107,16 @@ export function groundAt(x, z, out) {
   if (road > 0) {
     lerp3(out, out, DIRT, road * (0.82 + fbm(n, x * 0.4, z * 0.4, { octaves: 2 }) * 0.18));
     grass *= 1 - smooth(0.05, 0.6, road);
+    // the wheel ruts: two worn, damper lines either side of the lane's crown (where the lane's own amount
+    // falls through the middle of its edge), a pale crown of dust between them, the verges' grass tufting in
+    const rut = smooth(0.46, 0.6, road) * (1 - smooth(0.74, 0.9, road));
+    lerp3(out, out, RUT, rut * 0.55);
+    const crown = smooth(0.9, 1, road);
+    lerp3(out, out, DUST, crown * 0.28);
+    // and pebbles in it: pale and dark flecks that stand out of the dirt, thickest where it is most worn
+    const fleck = fbm(n, x * 7.3 + 21, z * 7.3, { octaves: 1 });
+    lerp3(out, out, PEBBLE, smooth(0.72, 0.86, fleck) * road * 0.55);
+    lerp3(out, out, SOIL, smooth(0.28, 0.14, fleck) * road * 0.35);
   }
   // round the doors: trodden; and no grass on the mounds' fronts
   for (const hole of DOORS) {

@@ -38,6 +38,8 @@ import { createAmbience } from './ambience';
 import { loadKit } from '../../../lib/three/kitNodes';
 import { createWind } from '../../../lib/three/windNodes';
 import { chainFor, createRoadHouse, gradeNode } from './hooks';
+import { MIDDLE_EARTH_LOOK } from '../look';
+import { createRim } from '../nodes/fx/rimNode';
 import { newVision, stepVision } from './vision';
 import { forgetCast, walker } from './cast';
 import { clipFor, walkers as walkersAt } from './fellowship';
@@ -114,11 +116,11 @@ export default {
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 4500);
     scene.fog = new THREE.FogExp2(0xc0c8d0, 0.004);
     const tier = rt.quality?.tier ?? 'high';
-    // the house's look on the ground (and, with the post chain, on the rest);
+    // the house's look on the ground (and, with the post chain, on the rest): the physical one, three's own light;
     // the lands: the stage you are in and its two neighbours, built and placed
-    // (the shade’s edge low: under a low sun the lit ground stood half in
-    // the look’s shade already, and a shadow cast on it barely showed)
-    const road = createRoadHouse({ edge: [0.1, 0.55] });
+    const road = createRoadHouse(MIDDLE_EARTH_LOOK);
+    // the light behind the company, as the camera sees it, in the sun's colour: a crisp rim on those who walk
+    const rim = createRim({ color: 0xffd9a0, strength: 1.1, power: 3, edge: 0.5 });
     const house = road.house;
     // the nature kits (the MegaKit, and the older pack’s maples, birches and
     // dead trees), one a kit and a tint (a season's recolouring), in the house and the wind
@@ -294,6 +296,7 @@ export default {
         for (const { id } of line) {
           if (cast.has(id)) continue;
           const w = walker(id, { rt, seed: ++seeds });
+          w.ready.then(() => rim.apply(w.group));
           cast.set(id, w);
           scene.add(w.group);
         }
@@ -323,6 +326,9 @@ export default {
       const l = seam ? mixLight(seam.from, want, THREE.MathUtils.smoothstep(seam.t, 0, SEAM)) : want;
       daylight = l;
       sky.set(l);
+      // (the sun's colour, as strong as the sun is high; the moon's cool thread by night)
+      rim.uniforms.uRimColor.value.setRGB(...l.sun.colour);
+      rim.uniforms.uRimStrength.value = 0.35 + 0.95 * Math.min(1, Math.max(0, (l.sun.el + 0.1) / 0.5)) * (1 - (l.murk ?? 0));
       mountains.set(l);
       weather.light(l);
       // the sun by day, the moon by night (daylight.js’s keyLight)
@@ -378,6 +384,8 @@ export default {
       // file, the rest ahead of him in their order, so none comes between
       // him and the camera
       const lead = Math.max(0, line.findIndex((w) => w.id === 'frodo'));
+      const frodoFig = cast.get('frodo');
+      if (frodoFig) rim.aim(camera, frodoFig.group);
       const ahead = line.filter((_, i) => i !== lead);
       const leadAt = { x: -ABREAST, z: here.local };
       // (keeping still at a deed: the company down with the visitor, where the beat isn't placing them itself)

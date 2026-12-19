@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { createBuilder, mesh, glow, screenMat, canvasTex, seeded, TAU, S, P, hot } from '../../../../../../lib/three/built/kit';
-import { CB, POSTCARD_AT, SHELLS } from './plan';
+import { CANTINA_TABLES, CB, POSTCARD_AT, SHELLS } from './plan';
 import { PROFILE } from './data';
 import { candle, postcard, wallPanel } from './surfaces';
 
@@ -113,13 +113,7 @@ export function buildCantina(ctx, M) {
   P.barrel(ctx, Z, -42.2, 9.3);
   P.barrel(ctx, Z, -41.3, 9.25, { ry: 1 });
   P.barrel(ctx, Z, -41.75, 9.3, { y: 0.93, ry: 2 });
-  const tables = [
-      [-31.8, 10.6, 0],
-      [-36.4, 12.2, 1],
-      [-31.8, 24.2, 0],
-      [-36.4, 22.6, 1],
-      [-28.2, 21.4, 1],
-    ],
+  const tables = CANTINA_TABLES,
     tb = createBuilder(Z.group);
   P.sofa(ctx, Z, -31.8, 9.02, 0, { w: 2.8, mat: PM.oxblood, base: PM.darkwood });
   P.sofa(ctx, Z, -31.8, 25.78, Math.PI, { w: 2.8, mat: PM.oxblood, base: PM.darkwood });

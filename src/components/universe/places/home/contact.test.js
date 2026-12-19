@@ -127,10 +127,10 @@ describe('embassy row’s envoys', () => {
     }
   });
 
-  it('keeps the lightest envoys on the low tier, enough for the coordinates’ row', () => {
-    const low = castOf(contact, plan, things, { tier: 'low' }).filter((p) => p.room === 'row' && Object.values(ENVOYS).includes(p.who));
-    expect(low.map((p) => p.who).sort()).toEqual(LOW_ENVOYS.map((w) => ENVOYS[w]).sort());
-    expect(low.length).toBeGreaterThanOrEqual(5);
+  it('stands every envoy on every level, the lightest among them (a level cuts who is alive, never who is there)', () => {
+    const row = castOf(contact, plan, things).filter((p) => p.room === 'row' && Object.values(ENVOYS).includes(p.who));
+    expect(row.map((p) => p.who)).toEqual(expect.arrayContaining(LOW_ENVOYS.map((w) => ENVOYS[w])));
+    expect(row.length).toBeGreaterThanOrEqual(5);
   });
 
   it('gives each envoy their world’s coordinates from the map', () => {

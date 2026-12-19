@@ -10,7 +10,8 @@ import { creased, facing } from './normals';
 import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
-import { TRIM, houseOf, recolour } from './house';
+import { TRIM, houseOf } from './house';
+import { createHouseDyeMaterial, prepareHouseDyeMask } from './houseDyeNode';
 import { headOf, lifted } from './cloth';
 import { lit } from './eyes';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
@@ -137,7 +138,7 @@ async function made(name, g, files, entry = null, { bare = false } = {}) {
   // (and its hair, the triangles bound to the head, lifted less and warmer: the rig is what tells hair from robe)
   const pictures = new Map(); // map → the skinned meshes painted with it
   scene.traverse((o) => o.isMesh && o.material?.map && pictures.set(o.material.map, [...(pictures.get(o.material.map) ?? []), o]));
-  for (const [map, meshes] of pictures) liftCloth(map, meshes);
+  for (const [map, meshes] of pictures) liftCloth(map, meshes, TRIM[name]);
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)
@@ -220,13 +221,21 @@ function hullOf(g) {
 // along a sleeve), which a plain matte doesn't have. Low keeps the model's own, as cheap as it was.
 const SHEEN = { sheen: 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(0.2, 0.22, 0.26) };
 function clothed(m, tier) {
-  if (tier === 'low' || !m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m.clone();
-  const p = new THREE.MeshPhysicalMaterial();
-  THREE.MeshStandardMaterial.prototype.copy.call(p, m);
-  p.defines = { STANDARD: '', PHYSICAL: '' }; // (the standard's copy leaves its own)
-  p.sheen = SHEEN.sheen;
-  p.sheenRoughness = SHEEN.sheenRoughness;
-  p.sheenColor.copy(SHEEN.sheenColor);
+  const wool = tier !== 'low' && m?.isMeshStandardMaterial && !m.isMeshPhysicalMaterial;
+  const p = wool ? new THREE.MeshPhysicalMaterial() : m.clone();
+  if (wool) {
+    THREE.MeshStandardMaterial.prototype.copy.call(p, m);
+    p.defines = { STANDARD: '', PHYSICAL: '' }; // (the standard's copy leaves its own)
+    p.sheen = SHEEN.sheen;
+    p.sheenRoughness = SHEEN.sheenRoughness;
+    p.sheenColor.copy(SHEEN.sheenColor);
+  }
+  // (the files carry their own roughness, painted in the green of the ORM map: skin 0.58 to 0.72, cloth 0.76 to 0.9;
+  // the factor is the map's to scale, so it stays 1 where there is a map, and was 0.85 over it, which dragged the cloth
+  // and the skin both down toward a sheen; and the room's reflection kept small, the figure lit by its lights)
+  if ('roughness' in p) p.roughness = p.roughnessMap ? 1 : 0.8;
+  if ('envMapIntensity' in p) p.envMapIntensity = Math.min(p.envMapIntensity ?? 0.2, 0.2);
+  if ('metalness' in p) p.metalness = 0;
   return p;
 }
 
@@ -261,7 +270,7 @@ function hairOf(meshes, width, height) {
   return mask;
 }
 
-function liftCloth(map, meshes = []) {
+function liftCloth(map, meshes, trim) {
   const img = map?.image;
   if (!img || map.userData.lifted || typeof document === 'undefined') return;
   try {
@@ -275,7 +284,7 @@ function liftCloth(map, meshes = []) {
     // (a light in each eye first, while the eyes are still their own black: eyes.js)
     data.data.set(lifted(lit(data.data, c.width), { hair }));
     // (kept for the house dye: the hair is never the trim, whatever its colour)
-    if (hair) map.userData.hair = hair;
+    if (trim) prepareHouseDyeMask(map, data.data, c.width, c.height, hair);
     g.putImageData(data, 0, 0);
     map.image = c;
     map.userData.lifted = true;
@@ -285,41 +294,21 @@ function liftCloth(map, meshes = []) {
   }
 }
 
-// A body’s picture in a house’s trim (house.js), made once a picture and a
-// house and shared by every figure that wears it; null where there is
-// nothing to change (Gryffindor’s own, a body with no trim, no canvas).
-const dyed = new Map(); // `${texture.uuid}|${house}` → Texture
-function dyedMap(map, body, house) {
+// A body's house trim is shared by every clone that wears the same cloth.
+const robeBases = new WeakMap();
+function dyedCloth(material, tier, body, house) {
   const h = houseOf(house);
-  if (!map?.image || !h || h === 'gryffindor' || !TRIM[body] || typeof document === 'undefined') return null;
-  const key = `${map.uuid}|${h}`;
-  if (dyed.has(key)) return dyed.get(key);
-  let out = null;
-  try {
-    const img = map.image;
-    const w = img.width;
-    const hgt = img.height;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = hgt;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0);
-    const data = g.getImageData(0, 0, w, hgt);
-    const keep = map.userData.hair?.length === w * hgt ? map.userData.hair : null;
-    data.data.set(recolour(data.data, h, { ...TRIM[body], width: w, keep }));
-    g.putImageData(data, 0, 0);
-    out = new THREE.CanvasTexture(c);
-    for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'channel', 'anisotropy', 'magFilter', 'minFilter', 'generateMipmaps']) out[k] = map[k];
-    out.needsUpdate = true;
-  } catch {
-    out = null;
-  }
-  dyed.set(key, out);
-  return out;
+  const trim = TRIM[body];
+  if (!material?.map || !h || h === 'gryffindor' || !trim) return null;
+  if (!robeBases.has(material)) robeBases.set(material, {});
+  const bases = robeBases.get(material);
+  const slot = tier === 'low' ? 'plain' : 'wool';
+  bases[slot] ??= clothed(material, tier);
+  return createHouseDyeMaterial(bases[slot], h, trim);
 }
 
 export const forgetFigures = () => {
-  // (the dyed pictures stay: a figure still standing, yours, wears one, and there are four at most a cut)
+  // (the dyed materials stay: a figure still standing, yours, wears one)
   templates.clear();
 };
 
@@ -341,7 +330,7 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null, house = null, speaker = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = false, material: given = null, house = null, speaker = null } = {}) {
   // (a teacher who is a ghost wears the ghosts’ stuff unless told otherwise: Binns)
   const ghosted = !given && dressOf(name)?.ghost ? [] : null;
   const material = given ?? (ghosted ? () => ghosted[ghosted.push(ghostMaterial([0.82, 0.86, 0.95])) - 1] : null);
@@ -362,15 +351,15 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     const materials = new Set();
     model.traverse((o) => {
       if (!o.isMesh) return;
-      o.material = material ? material(o.material) : clothed(o.material, rt?.quality?.tier ?? 'high');
+      const tier = rt?.quality?.tier ?? 'high';
       // (a student in their own house’s trim: house.js)
-      const dye = !material && house ? dyedMap(o.material.map, tpl.name, house) : null;
-      if (dye) o.material.map = dye;
-      if (!material) {
-        if ('roughness' in o.material) o.material.roughness = 0.85;
-        if ('metalness' in o.material) o.material.metalness = 0;
+      const dye = !material && house ? dyedCloth(o.material, tier, tpl.name, house) : null;
+      if (dye) {
+        o.material = dye;
+      } else {
+        o.material = material ? material(o.material) : clothed(o.material, tier);
+        materials.add(o.material);
       }
-      materials.add(o.material);
       o.castShadow = !material;
     });
     // (the height asked for, else Lane B’s for its figure, else the cast’s as this lane reads it)

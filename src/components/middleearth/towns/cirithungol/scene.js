@@ -16,6 +16,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -27,6 +28,7 @@ import { LOOKS, sit } from '../../shire/people';
 import { lookFrom, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { makeTerrain } from '../../nodes/towns/ground';
+import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createGollum } from '../marshes/props';
@@ -145,11 +147,11 @@ const stairFace = (s) => {
 export function createCirithUngolWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 52, near: 0.1, far: 2000, bloom: BLOOMS.cirithungol, onLost });
+  const stage = createStage(canvas, { shadows: true, lit: true, fov: 52, near: 0.1, far: 2000, bloom: BLOOMS.cirithungol, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x0c1c16, 40, 560);
@@ -852,6 +854,7 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
     sun.target.position.copy(camera.position);
     stage.grade({ saturation: zone === 'lair' ? 0.75 : 0.9, contrast: 0.12, vignette: zone === 'lair' && lead === frodo ? 0.55 : 0.32, grain: 0.02 });
     for (const g of grounds) g.update();
+    sunShadows.frame(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -892,12 +895,15 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked in each zone outdoors when it's first shown ──
+  const sunPass = chapterSunPass(stage);
   const grounds = [
-    groundTown({ renderer, scene, terrain: valeLand, outdoors: zones.vale, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2420, clip: true }),
-    groundTown({ renderer, scene, terrain: passLand, outdoors: zones.lair, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2420, clip: true }),
+    groundTown({ renderer, scene, terrain: valeLand, outdoors: zones.vale, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2420, clip: true, sunPass }),
+    groundTown({ renderer, scene, terrain: passLand, outdoors: zones.lair, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x1e2420, clip: true, sunPass }),
   ];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
+  // the sun's real shadows over what stands under the sky (../chapterShadows.js)
+  const sunShadows = chapterShadows({ renderer, scene, stage, sun, zones: [zones.vale, zones.lair], floor: [valeLand, passLand], movers, skip: [sky.dome, ghosts.group], grounds });
 
   const nearby = chapterCast([
     ['Sam', sam],
@@ -927,6 +933,7 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
     },
     dispose() {
       shake.dispose();
+      sunShadows.dispose();
       for (const g of grounds) g.dispose();
       ghosts.dispose();
       stage.dispose();

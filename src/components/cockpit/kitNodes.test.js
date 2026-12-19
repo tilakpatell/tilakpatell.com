@@ -59,6 +59,12 @@ describe('the cockpit kit as nodes, the twin of ./kit', () => {
     expect(Object.keys(n.uniforms).sort()).toEqual(['uDirt', 'uLight']);
     n.userData.setLight(new THREE.Color(0, 0.5, 1));
     expect(n.uniforms.uLight.value.toArray()).toEqual([0, 0.5, 1]);
+
+    const da = glsl.glassMat();
+    const dn = nodes.glassMat();
+    same(da, dn);
+    expect(dn.color.getHex()).toBe(0xb9d2e6);
+    expect(dn.color.getHex()).toBe(da.color.getHex());
   });
 
   it('blinkers, screens and glows: node materials, ticking their uniforms', () => {

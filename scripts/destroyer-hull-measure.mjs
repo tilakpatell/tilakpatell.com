@@ -21,6 +21,7 @@ import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { parseArgs } from './lib/args.mjs';
 import { hullStats, CLIP } from './lib/hull-stats.mjs';
+import { VIEWS } from './lib/destroyer-views.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const quality = args.quality ?? 'ultra';
@@ -29,19 +30,7 @@ const W = Number(process.env.W ?? 1280);
 const H = Number(process.env.H ?? 720);
 mkdirSync(out, { recursive: true });
 
-// A view is where the eye stands, in ship lengths, in a frame of the ship and
-// its star: `sun` towards the star, `up` the ship's up, `side` across both.
-// `at` is where it looks, along the ship's own axis (0 the middle, +1 a
-// length astern), and `lift` above the keel line.
-export const VIEWS = {
-  sun: { eye: { sun: 1.1, up: 0.55, side: 0.7 }, at: 0, fov: 40 },
-  shadow: { eye: { sun: -1.0, up: 0.45, side: 0.8 }, at: 0, fov: 40 },
-  against: { eye: { sun: -1.45, up: 0.12, side: 0.1 }, at: 0, fov: 40 },
-  side: { eye: { sun: 0.25, up: 0.08, side: 1.5 }, at: 0, fov: 40 },
-  below: { eye: { sun: 0.2, up: -1.0, side: 0.5 }, at: 0, fov: 40 },
-  plates: { eye: { sun: 0.12, up: 0.16, side: 0.14 }, at: -0.08, fov: 36 },
-  engines: { eye: { sun: 0.1, up: 0.1, side: 0.22 }, at: 0.52, back: 0.42, fov: 36 },
-};
+export { VIEWS };
 const views = (args.views ? String(args.views).split(',') : Object.keys(VIEWS)).filter((v) => VIEWS[v]);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=4096'] });
@@ -150,10 +139,20 @@ try {
       d.state.held = { name: 'hull', view: { target: at, quat, dist: eye.distanceTo(at) }, t: 0 };
       await window.__universe().frames(3);
     }, v);
+  // Hidden for the frame without it, then each mesh back as it was: the ship's group also holds the stand-in
+  // the model replaced (its wedge, and the flat discs across its mouths), which the site keeps hidden. Set
+  // visible all round, the stand-in's discs covered every bell and its wedge showed through the plating.
   const hull = (on) =>
     page.evaluate((on) => {
       window.__universeDebug.state.model.group.traverse((o) => {
-        if (o.isMesh && !o.userData.imperialExhaust && !/core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) o.visible = on;
+        if (!o.isMesh || o.userData.imperialExhaust || /core|liner|vane|exhaust/i.test(`${o.name} ${o.material?.name ?? ''}`)) return;
+        if (!on) {
+          o.userData.measureWas ??= o.visible;
+          o.visible = false;
+        } else if ('measureWas' in o.userData) {
+          o.visible = o.userData.measureWas;
+          delete o.userData.measureWas;
+        }
       });
     }, on);
 

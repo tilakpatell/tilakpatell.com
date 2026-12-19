@@ -73,7 +73,7 @@ for (const p of pages(rows)) {
   for (const row of p.rows) {
     const v = row.view;
     const t = Date.now();
-    const shot = { h: v.h, look: v.look, sun: v.sun, sunUp: v.sunUp, level: row.level, heading: 0, precip: v.precip, fog: v.fog };
+    const shot = { h: v.h, look: v.look, sun: v.sun, sunUp: v.sunUp, level: row.level, heading: 0, precip: v.precip, fog: v.fog, squall: v.squall, lightning: v.lightning };
     // placed once to learn where the sun stands over the site, then again facing as the view asks
     const first = await page.evaluate((s) => window.shots.place(s), shot);
     const spot = await page.evaluate((s) => window.shots.place(s), { ...shot, heading: headingOf(v.face, first.sunAzimuth) });

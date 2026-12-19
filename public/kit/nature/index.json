@@ -531,7 +531,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "BirchTree_Leaves": {
@@ -539,7 +541,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "MapleTree_Bark": {
@@ -548,7 +553,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "MapleTree_Leaves": {
@@ -556,7 +563,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "NormalTree_Bark": {
@@ -565,7 +575,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     },
     "PalmTree_Leaves": {
@@ -573,7 +585,10 @@
       "leaf": true,
       "wind": "tree",
       "maps": {
-        "colour": "512x512"
+        "colour": "512x512",
+        "normal": "512x512",
+        "mr": "512x512",
+        "occlusion": "512x512"
       }
     },
     "PalmTree_Trunk": {
@@ -582,7 +597,9 @@
       "wind": "tree",
       "maps": {
         "colour": "1024x1024",
-        "normal": "1024x1024"
+        "normal": "1024x1024",
+        "mr": "1024x1024",
+        "occlusion": "1024x1024"
       }
     }
   }

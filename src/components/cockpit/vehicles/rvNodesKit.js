@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { loadTexture } from '../../../lib/three/textures';
+import { SKY } from './rvCabHero';
 
 export const TAU = Math.PI * 2;
 export const V3 = THREE.Vector3;
@@ -30,10 +31,12 @@ export const POLE_X = LANE + 13;
 export const POST_GAP = 5;
 
 // the sun: its bearing right of dead ahead (radians), and its height and
-// place in the photographed sky (degrees, and across the photograph)
+// place in the rendered sky (degrees, and across the panorama, ./rvCabHero.js)
 export const SUN_BEARING = 0.62;
 export const SUN_EL = 8.17;
-export const SKY_U = 0.6077;
+export const SKY_U = SKY.u;
+// how far the evening has sunk the sun when the dusk's rendered sky is as it was rendered (degrees)
+export const DUSK_SINK = 7.2;
 
 // the windshield: its foot on the dash, its top under the header, its outer
 // ends a little further back than the middle (a shallow V)
@@ -286,31 +289,43 @@ function creased(geo, crease) {
 
 // Static parts gathered by material and merged at the end, one draw each.
 // A material's userData.tri = { size, swap } gives its parts triUV's UVs.
+// Each part goes in under the zone it was put in (`zone(name)`, 'cab' to
+// begin with, the last zone given back): a zone's parts are merged apart
+// and their meshes carry it (`userData.zone`), so the parts a finished
+// model stands in for (the cab's, ./rvCabHero.js) can be put away together.
 export function partsBin() {
   const bins = new Map();
+  let zone = 'cab';
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const p = new V3();
   const s = new V3();
-  const put = (mat, geo) => {
-    if (!bins.has(mat)) bins.set(mat, []);
-    bins.get(mat).push(geo);
+  const put = (mat, geo, as = zone) => {
+    const key = `${as}|${mat.uuid}`;
+    if (!bins.has(key)) bins.set(key, { mat, zone: as, list: [] });
+    bins.get(key).list.push(geo);
     return geo;
   };
   return {
+    zone(name) {
+      const was = zone;
+      zone = name;
+      return was;
+    },
     add(mat, geo, at = [0, 0, 0], rot = [0, 0, 0], scale = 1) {
       q.setFromEuler(e.set(rot[0], rot[1], rot[2], rot[3] ?? 'XYZ'));
       m4.compose(p.set(at[0], at[1], at[2]), q, typeof scale === 'number' ? s.setScalar(scale) : s.set(scale[0], scale[1], scale[2]));
       return put(mat, geo.applyMatrix4(m4));
     },
-    // already placed, or placed by a matrix (a part of a tilted group)
-    put(mat, geo, matrix) {
-      return put(mat, matrix ? geo.applyMatrix4(matrix) : geo);
+    // already placed, or placed by a matrix (a part of a tilted group);
+    // `as`, a zone for this part alone
+    put(mat, geo, matrix, as) {
+      return put(mat, matrix ? geo.applyMatrix4(matrix) : geo, as);
     },
     build(parent, { cast = true, receive = true } = {}) {
       const out = [];
-      for (const [mat, list] of bins) {
+      for (const { mat, zone: part, list } of bins.values()) {
         const geos = list.map((g) => {
           const n = g.index ? g.toNonIndexed() : g;
           if (n !== g) g.dispose();
@@ -326,6 +341,7 @@ export function partsBin() {
         geos.forEach((g) => g.dispose());
         mesh.castShadow = cast && !mat.transparent;
         mesh.receiveShadow = receive;
+        mesh.userData.zone = part;
         parent.add(mesh);
         out.push(mesh);
       }

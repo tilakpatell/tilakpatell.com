@@ -42,6 +42,7 @@
       import { createLivery } from '/src/components/universe/livery.js';
       import { PAINTABLE } from '/src/components/universe/shipModelsCore.js';
       import { finishShip } from '/src/components/galaxy/models.js';
+      import { SUN_DISC, createHullShadow } from '/src/components/galaxy/hullShadow.js';
       import { createStageSky } from '/src/components/universe/shipyard/stageSky.js';
       import { DOCK, HULL_OFFSET, SPAN } from '/src/components/universe/shipyard/shipStage.js';
       import { FRAMES, partsOf, planetRadiance, plateFor, skyMap, stageOf } from '/src/lib/light/benchScene.js';
@@ -283,27 +284,31 @@ const pcssOn = (m, detail) => {
         async fleet() {
           return PATHS.universe();
         },
-        // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js:219–236, 322–339, 2774–2776):
-        // the key at 2.2, an ambient of 0.34 at full light, the house look, the system's environment (its sun a
-        // sphere eight times white, a blue fill sphere opposite), finishShip (models.js:422).
+        // The galaxy map, its battles and the warfront (src/components/galaxy/scene.js):
+        // key at 2.2, vacuum floor with 0.006 * key starlight fill, directional planet-shine hemisphere,
+        // pitch-black orbital environment, houseOn physical look (mix: 0), finishShip (models.js:422).
         async galaxy() {
           const key = keyAt(new THREE.DirectionalLight('#ffffff', 2.2));
-          const ambient = new THREE.AmbientLight('#9fb0d8', 0.34);
-          scene.add(ambient);
+          const ambient = new THREE.AmbientLight('#c7dcff', 2.2 * 0.006);
+          const planetShine = new THREE.HemisphereLight('#f0c896', '#000000', 0);
+          scene.add(ambient, planetShine);
           const env = new THREE.Scene();
-          env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide })));
-          const sun = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(8) }));
+          env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.MeshBasicMaterial({ color: '#000000', side: THREE.BackSide })));
+          const sun = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(6) }));
           sun.position.copy(starDir).multiplyScalar(7);
-          const fill = new THREE.Mesh(new THREE.SphereGeometry(2.4, 16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 0.38, 0.9) }));
-          fill.position.set(starDir.x, -starDir.y * 0.5, starDir.z).multiplyScalar(-7);
-          env.add(sun, fill);
+          env.add(sun);
           scene.environment = pmrem.fromScene(env, 0.02).texture;
-          houseOn({ renderer, scene, sun: key, ambient, toneMap: false, look: { fog: false } });
-          shadowOn(key, 2048);
+          houseOn({ renderer, scene, sun: key, hemi: planetShine, ambient, toneMap: false, look: { fog: false, physical: true, mix: 0 } });
+          // (&shadow=hero: by the galaxy's own shadow code, galaxy/hullShadow.js, fitted round the subject as the
+          // flown ship, its edge the bench's star (physics.js's SPACE.sunRadius, as a system's sun size); without
+          // it, the stand-in the first cases were measured under)
+          const hero = q.get('shadow') === 'hero';
+          if (!hero) shadowOn(key, 2048);
           if (ship) {
             const galaxyKind = { xwing: 'xwing', tie: 'tie', destroyer: 'destroyer', falcon: 'falcon' }[kind];
             await finishShip(galaxyKind, root);
           }
+          if (hero) createHullShadow(renderer, key, tier).frame(camera, holder, [], Math.tan(SPACE.sunRadius) / SUN_DISC);
           return { tone: 'shoulder', exposure: 1 };
         },
         // The hangar and the shipyard (src/components/universe/shipyard/shipStage.js:68–96): joined to the one

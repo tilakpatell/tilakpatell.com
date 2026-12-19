@@ -128,7 +128,7 @@ export default commonRoom({
   // shade's own green washed the whole room one green)
   light: { hemi: [0x6ab89c, 0x060c08, 0.42], points: [[-W + 1.8, 0.9, 0, 0xff9a4a, 7], [-2.4, 2.6, 3.0, 0xa8dcc0, 9], [4.8, 2.6, 3.0, 0xa8dcc0, 9], [0.5, 2.7, -2.4, 0xb4ecc8, 4], [-7.2, 2.6, 0, 0xb4ecc8, 3]] },
   full: 0.85,
-  exposure: 1.45,
+  exposure: 1.1,
   shade: 0x08140f,
   // (for the paintings lane: the north wall over the panelling, clear of the sconces, the passage and the cabinet)
   hangs: [-6.6, -0.6, 4.2, 7].map((x) => ({ at: [x, 2.05, -L + 0.02], ry: 0, w: 1.0, h: 1.1 })),

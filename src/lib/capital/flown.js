@@ -9,21 +9,36 @@
 //   holder.give(o, now, ctx) → { ok, why }   ./orders.js's `order`; the ship kept when accepted
 //   holder.step(dt, now, opts) → ship        ./orders.js's `stepShip`, once a frame by whoever draws
 //   holder.hurt(id, amount) → ship           ./orders.js's `damage`
+//   holder.end(end) → ship                   ./orders.js's `endShip`: the engagement's end, once
+//   holder.begin() → ship                    a new engagement: the last one's end taken off (./orders.js's
+//     `beginShip`), her damage kept; a ship that was lost is made again whole, as at first
 //   holder.subscribe(fn) → off               told of every accepted order and every refusal:
 //     fn({ ok, why, order, ship })
 //   release(hull)   the holder forgotten (a test, or a hull that is gone)
 
 import { HULLS } from '../../data/hulls';
-import { createShip, damage, order, stepShip } from './orders';
+import { partsOf } from '../combat/shipParts';
+import { beginShip, createShip, damage, endShip, order, stepShip } from './orders';
+import { createSectionHealth, sectionsOf } from './sections';
 
 const held = new Map();
 
 export function flown(hull, make) {
   if (held.has(hull)) return held.get(hull);
-  let ship = make ? make() : createShip({ length: HULLS[hull]?.metres });
+  const fresh = () => (make ? make() : createShip({ length: HULLS[hull]?.metres }));
+  const sections = sectionsOf(partsOf(hull));
+  let ship = fresh();
+  let hullState = createSectionHealth(sections);
+  const hullHealth = {
+    health: (id) => hullState.health(id),
+    hurt: (id, amount) => hullState.hurt(id, amount),
+    broken: () => hullState.broken(),
+  };
   const heard = new Set();
   const holder = {
     hull,
+    sections,
+    sectionHealth: hullHealth,
     ship: () => ship,
     give(o, now, ctx) {
       const r = order(ship, o, now, ctx);
@@ -37,6 +52,17 @@ export function flown(hull, make) {
     },
     hurt(id, amount) {
       ship = damage(ship, id, amount);
+      return ship;
+    },
+    end(end) {
+      ship = endShip(ship, end);
+      return ship;
+    },
+    begin() {
+      if (ship.end?.how === 'lost') {
+        ship = fresh();
+        hullState = createSectionHealth(sections);
+      } else ship = beginShip(ship);
       return ship;
     },
     subscribe(fn) {

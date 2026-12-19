@@ -8,7 +8,7 @@
 // and the HUD are whoever stages it (the site’s dock; the kit’s check,
 // scripts/fixtures/station-classic.js).
 //
-//   createStation({ renderer, scene, root, camera, level, module, act, ship, load, models, stations, step, now }) → Promise<{
+//   createStation({ renderer, scene, root, camera, level, module, act, ship, load, models, stations, step, now, lightmaps }) → Promise<{
 //     ctx, zones, pool, planar, maps,
 //     zoneAt(point) → the room a point stands in, or null
 //     walkable(x, z, feet), floorY(x, z, feet): the station’s own frame (./walk.js; the module’s floorY)
@@ -21,10 +21,16 @@
 //       and moved in it: a point given to zoneAt is in the station’s own frame, `local(point)`)
 //     level: lib/three/built/roomRules.js’s row (tex, deck, cube, mirror, sun, shadow, …)
 //     module: his station module’s contract, what of it the dock needs: { id, hub, zoneOrder, farZones,
-//       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]] }, zones(createZone) → { [name]: zone } (its `ext` the
+//       sun: { center, bounds: [[x0, x1], [y0, y1], [z0, z1]], outside?: the same, the box while the eye is out in
+//       space, round the hull }, zones(createZone) → { [name]: zone } (its `ext` the
 //       space outside; a zone may give rigAt(eye) → one of its rigs, chosen by where the eye is), build(ctx, step) →
 //       Promise, cones?: the box the cones it stands tumble in, walkMask?(x, z) → false where a room is cut away (a round
-//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs }
+//       wall, a well), floorY?(x, z, feet) → the floor there, for decks and stairs, scans?: { [zone]: names }, the
+//       scanned surfaces each room wears (lib/three/built/scanned.js), fetched from the bucket (VITE_ASSET_BASE; a check's
+//       VITE_SCAN_BASE points the scans alone at it) at
+//       the level’s size for the room the eye is in and its neighbours, so a room’s are in before its door is seen,
+//       and freed once well away (scanned.js’s wantScans; the hub’s as the station is built, in the run in, and
+//       kept); until a set comes its surface is the painted one it stands for }
 //     camera: the camera, for a build that aims something at it (his ctx.camera); stations: the six, for the
 //       departures board ([{ id, name, what, accent, built }])
 //     act: { role(id), stop(id), fly(point, look), card(info), stations(info), toast(words) }: what a use asks of
@@ -32,22 +38,29 @@
 //     ship(ctx) → Promise: stands the ship in the hangar (ctx.ship, ctx.noProbe, ctx.blocks) or nothing
 //     load(url) → Promise<gltf>, models: { [name]: url }: the station’s own models, fetched by name (ctx.loadModel)
 //     step(share, words) → Promise: told as the build goes, awaited (a frame let through)
+//     lightmaps(id) → Promise<a bake | null>: the station’s light baked ahead (lib/three/built/bakeLoad.js’s loadBake unless
+//       given; ctx.baked says how many meshes took a lightmap, lib/three/built/lightmap.js)
 
 import * as THREE from 'three';
 import { createLibrary } from '../../../../../lib/three/built/library';
 import { createMaps } from '../../../../../lib/three/built/maps';
 import { createMirror } from '../../../../../lib/three/built/mirror';
 import { bakeRooms } from '../../../../../lib/three/built/probe';
+import { applyLightmaps } from '../../../../../lib/three/built/lightmap';
+import { loadBake } from '../../../../../lib/three/built/bakeLoad';
 import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/room';
 import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
+import { LEVELS } from '../../../../../lib/three/built/roomRules';
+import { decodeScan } from '../../../../../lib/three/built/scanDecode';
+import { wantScans } from '../../../../../lib/three/built/scanned';
 import { SUN } from './worldSky';
 import { knock, stepCone } from './cones';
 import { walkable } from './walk';
 
 const CUT_M = 6; // metres the eye moves in a frame that is a cut, not a walk (frame())
 
-export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0 }) {
+export async function createStation({ renderer, scene, root = scene, camera = null, level, module, act = {}, ship = null, load = null, models = {}, stations = [], step = async () => {}, now = () => 0, lightmaps = null }) {
   // (everything the station makes stands under `root`: the scene itself, or a group whoever stages it has
   // turned and moved; `ctx.turn` is that turn, for what follows the eye, the sky)
   root.updateWorldMatrix(true, false);
@@ -58,7 +71,19 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
 
   await fontsReady(); // (the signs are painted on canvases: in the page’s own faces, once it has them)
   await step(0.1, 'Rolling steel: generating surface textures');
-  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now });
+  // (a check's switch: `tp-scans` "off" in the page's storage builds the station with the painted surfaces alone, the
+  // picture before the scans, from the same build)
+  let scansOff = false;
+  try {
+    scansOff = globalThis.localStorage?.getItem('tp-scans') === 'off';
+  } catch {
+    scansOff = false;
+  }
+  const scanning = Boolean(module.scans) && !scansOff;
+  const scanLevel = Object.keys(LEVELS).find((k) => LEVELS[k] === level) ?? 'high';
+  const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now, scanLevel, scanBase: import.meta.env?.VITE_SCAN_BASE || import.meta.env?.VITE_ASSET_BASE || '', decode: scanning ? decodeScan : null });
+  // (the hub's sets come while the station is built and the ship runs in)
+  if (scanning) maps.want(module.scans[module.hub] ?? []);
   DETAIL_U.tDetail.value = maps.grain();
   // (the painted maps by their surfaces’ names, as the rooms ask for the few they use bare)
   ctx.T = new Proxy({}, { get: (_, name) => maps.of(name) });
@@ -103,13 +128,16 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
 
   await step(0.66, 'Rigging lights');
   for (const z of Object.values(Z)) z.localize();
+  // (the light that does not move, baked ahead where the station has a bake: put on before the cubes are taken, so
+  // what they mirror is lit by it too)
+  const bake = await (lightmaps ?? loadBake)(module.id).catch(() => null);
+  ctx.baked = bake ? applyLightmaps(Z, bake) : 0;
 
   // ── the lights: the sun through the door and the windows, and the pool ──
   const sun = new THREE.DirectionalLight(0xfff3e4, 11);
   pool.sun = sun;
   {
     const c = new THREE.Vector3(...module.sun.center);
-    const [BX, BY, BZ] = module.sun.bounds;
     sun.position.copy(c).addScaledVector(SUN, 160);
     sun.target.position.copy(c);
     root.add(sun, sun.target);
@@ -125,6 +153,15 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
     cam.position.copy(sun.position);
     cam.lookAt(c);
     cam.updateMatrixWorld();
+  }
+  // (the sun’s shadow box: what it reaches inside, or, out in space, the hull round it where the module says how far
+  // that is: a shadow’s texel is the box’s width over the map’s)
+  let sunBox = null;
+  const fitSun = (bounds) => {
+    if (bounds === sunBox) return;
+    sunBox = bounds;
+    const cam = sun.shadow.camera;
+    const [BX, BY, BZ] = bounds;
     const inv = cam.matrixWorld.clone().invert();
     const b = new THREE.Box3();
     const v = new THREE.Vector3();
@@ -136,7 +173,9 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
     cam.near = Math.max(1, -b.max.z - 5);
     cam.far = -b.min.z + 5;
     cam.updateProjectionMatrix();
-  }
+    sun.shadow.needsUpdate = true;
+  };
+  fitSun(module.sun.bounds);
   for (let i = 0; i < 4; i++) {
     const s = new THREE.SpotLight(0xffffff, 0, 30, 0.8, 0.6, 2);
     s.castShadow = true;
@@ -160,6 +199,8 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   // (a room’s rig, or the one its rigAt(eye) chooses where the eye is: his Zone.rigAt, a room that lights what you
   // stand by; the cubes are taken under the room’s own)
   const at = new THREE.Vector3();
+  // (the eye in the station’s own frame, as frame() last saw it: his ctx.camera, for what a room redraws only near it)
+  ctx.eye = at;
   const rigOf = (z) => (z.rigAt ? z.rigAt(at) : z.rig);
   const applyRig = (z, rig = rigOf(z)) => {
     pool.rig = rig;
@@ -235,6 +276,10 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
   pool.applied = pool.target = HUB;
   pool.k = 1;
 
+  // (the rooms that wear scanned sets, their boxes in the station's own frame: wantScans's)
+  const scanRooms = Object.entries(module.scans ?? {})
+    .filter(([k]) => Z[k])
+    .map(([k, scans]) => ({ min: Z[k].min.toArray(), max: Z[k].max.toArray(), scans, keep: k === module.hub }));
   const zoneAt = (p) => {
     for (const k of module.zoneOrder) if (Z[k].contains(p)) return Z[k];
     return null;
@@ -299,6 +344,11 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
       // (the eye, in the station’s own frame)
       const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       at.copy(cp);
+      if (scanning && frames % 20 === 1) {
+        const r = wantScans(scanRooms, cp.toArray(), maps.held());
+        if (r.fetch.length) maps.want(r.fetch);
+        if (r.release.length) maps.release(r.release);
+      }
       const z = zoneAt(cp) || (outside ? Z.ext : pool.applied === Z.ext ? HUB : pool.applied);
       if (z !== pool.target) pool.target = z;
       // (a cut, the eye further in a frame than anyone walks: the room it lands in is lit at once, where a walk
@@ -323,6 +373,7 @@ export async function createStation({ renderer, scene, root = scene, camera = nu
       } else setPoolK(Math.min(1, pool.k + dt / 0.55));
       exposure = lerp(exposure, pool.applied.exposure, Math.min(1, dt * 1.6));
       const out = pool.applied === Z.ext;
+      fitSun(out ? (module.sun.outside ?? module.sun.bounds) : module.sun.bounds);
       for (const zn of Object.values(Z)) {
         const far = out && module.farZones.includes(zn.name);
         zn.slow = far && zn !== HUB ? 4 : 1;

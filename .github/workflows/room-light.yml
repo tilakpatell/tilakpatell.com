@@ -1,0 +1,103 @@
+name: Room light
+
+# The Star Destroyer's walked rooms take their baked light in every engine a
+# visitor has (#3001, the ships manager's proof for the rooms' signature).
+# The rows are signed once from the tour's own meshes in Chromium
+# (scripts/imperial-room-export.mjs --rows); then each engine opens the same
+# rooms, and its own page's loader (src/runtime/imperial/roomBake.js) is
+# served a sheet from those rows and must refuse none of them (--check). A
+# number another engine works out a hair apart (its sine, a float32 step)
+# must never cost a mesh its light: src/lib/light/roomSignature.js.
+#
+# The hangar is left out until it is exported again with the true-size
+# fighters (#3302). No chip: software GL, on GitHub's runners.
+on:
+  pull_request:
+    paths:
+      - 'src/lib/light/roomSignature.js'
+      - 'src/lib/three/roomLight.js'
+      - 'src/lib/three/roomLightLoad.js'
+      - 'src/runtime/imperial/**'
+      - 'scripts/imperial-room-export.mjs'
+      - '.github/workflows/room-light.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ROOMS: bridge,corridor,gunnery,control,lift
+
+jobs:
+  rows:
+    name: Rows signed in Chromium
+    runs-on: ubuntu-24.04 # Playwright has no chromium for ubuntu-latest (26.04) yet, as worlds.yml
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - shell: bash
+        run: |
+          CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")" node scripts/imperial-room-export.mjs --rows --rooms "$ROOMS" --out rows 2>&1 | tee rows.log
+          exit ${PIPESTATUS[0]}
+        env:
+          # (the public bucket on R2, as deploy.yml builds with it)
+          VITE_ASSET_BASE: https://assets.tilakpatell.com
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-rows
+          path: |
+            rows/
+            rows.log
+          if-no-files-found: ignore
+
+  check:
+    name: Taken in ${{ matrix.engine }}
+    needs: rows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps ${{ matrix.engine }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: room-rows
+          path: .
+      - shell: bash
+        run: |
+          if [ "${{ matrix.engine }}" = chromium ]; then
+            export CHROME="$(node -e "console.log(require('playwright-core').chromium.executablePath())")"
+            node scripts/imperial-room-export.mjs --check rows --browser chromium --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          elif [ "${{ matrix.engine }}" = firefox ]; then
+            # Firefox disables WebGL under --headless on Linux: run headed on a virtual display with software GL.
+            if ! command -v xvfb-run >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y xvfb; fi
+            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" node scripts/imperial-room-export.mjs --check rows --browser firefox --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          else
+            node scripts/imperial-room-export.mjs --check rows --browser "${{ matrix.engine }}" --rooms "$ROOMS" --out rows 2>&1 | tee check.log
+          fi
+          exit ${PIPESTATUS[0]}
+        env:
+          VITE_ASSET_BASE: https://assets.tilakpatell.com
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-check-${{ matrix.engine }}
+          path: |
+            rows/check-*.json
+            check.log
+          if-no-files-found: ignore

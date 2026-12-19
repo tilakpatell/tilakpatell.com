@@ -17,6 +17,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -78,7 +79,7 @@ function landPaint(x, z, h, out) {
 const WARP = { half: 3000, lin: 0.26 };
 const warp = (u) => Math.sign(u) * WARP.half * (WARP.lin * Math.abs(u) + (1 - WARP.lin) * Math.abs(u) ** 3);
 function makeLand(renderer, seg) {
-  const mesh = makeTerrain(renderer, { size: 2, seg, height: (u, v) => hillHeight(warp(u), warp(v)), paint: (u, v, h, out) => landPaint(warp(u), warp(v), h, out), blades: 0.45 });
+  const mesh = makeTerrain(renderer, { size: 2, seg, height: (u, v) => hillHeight(warp(u), warp(v)), paint: (u, v, h, out) => landPaint(warp(u), warp(v), h, out), blades: 0.45, rock: { palette: 'limestone', scale: 5, slopeLo: 0.34, slopeHi: 0.66, soot: 0.4 } });
   const p = mesh.geometry.attributes.position;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, warp(p.getX(i)), p.getY(i), warp(p.getZ(i)));
   mesh.geometry.computeVertexNormals();
@@ -110,7 +111,7 @@ export function createEdorasWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0xbcc4c4, 220, 2600);

@@ -30,7 +30,9 @@
 //   or built; the cast's own kind if none).
 
 // a weighted pick from [[id, weight]…]
+import { classOf, classRow } from '../../lib/combat/flight/classes';
 import { bodyOf, cutsOf } from '../../lib/cast/bodies';
+import { HULLS, mapLength } from '../../data/hulls';
 import { pacedAll } from './ship';
 
 // A troop on the 2017 game's own body: its row of the site's one cast table
@@ -70,38 +72,38 @@ const STARWARS = {
     isb: { role: 'police', weight: 1, kinds: [['isbpatrol', 2], ['isbenforcer', 1], ['isbgunboat', 1], ['isbshuttle', 1]], laser: [0.5, 5.5, 0.9], size: [2, 4] },
   },
   kinds: {
-    tie: { size: 0.3, speed: 19, accel: 17, hp: 1, fire: [0.8, 1.6] },
-    interceptor: { size: 0.32, speed: 25, accel: 20, hp: 1, fire: [0.7, 1.3], tail: 0.25 },
+    tie: { speed: 19, accel: 17, hp: 1, fire: [0.8, 1.6] },
+    interceptor: { speed: 25, accel: 20, hp: 1, fire: [0.7, 1.3], tail: 0.25 },
     // Vader: hurt to half, he stops playing: faster, closer, on your tail
-    tieadvanced: { size: 0.36, speed: 26, accel: 22, hp: 7, fire: [0.45, 0.8], tail: 0.45, lead: 0.9, spread: 0.8, stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.3, 0.55], tail: 0.8, lead: 0.97 }] },
+    tieadvanced: { speed: 26, accel: 22, hp: 7, fire: [0.45, 0.8], tail: 0.45, lead: 0.9, spread: 0.8, stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.3, 0.55], tail: 0.8, lead: 0.97 }] },
     // Fett: hurt to half, Slave I drops its seismic charges instead
-    slave1: { size: 0.55, speed: 24, accel: 20, hp: 8, fire: [0.5, 0.9], tail: 0.45, lead: 0.9, spread: 0.85, stages: [{ below: 0.5, trait: 'bomber', fire: [1.4, 2.0], speed: 22 }] },
+    slave1: { speed: 24, accel: 20, hp: 8, fire: [0.5, 0.9], tail: 0.45, lead: 0.9, spread: 0.85, stages: [{ below: 0.5, trait: 'bomber', fire: [1.4, 2.0], speed: 22 }] },
     // slow, and it means it: one bomb a run (hunterRules.js's traits)
-    tiebomber: { size: 0.34, speed: 16, accel: 13, hp: 3, fire: [2.2, 3.2], trait: 'bomber' },
-    gunboat: { size: 0.42, speed: 18, accel: 15, hp: 4, fire: [0.45, 0.8], spread: 1.3, trait: 'holdoff' },
+    tiebomber: { speed: 16, accel: 13, hp: 3, fire: [2.2, 3.2], trait: 'bomber' },
+    gunboat: { speed: 18, accel: 15, hp: 4, fire: [0.45, 0.8], spread: 1.3, trait: 'holdoff' },
     // IG-88 overclocks; Bossk stands off and pounds you; Dengar's jammer hides him when he's hit
-    ig2000: { size: 0.5, speed: 25, accel: 21, hp: 7, fire: [0.45, 0.8], tail: 0.4, lead: 0.95, spread: 0.7, stages: [{ below: 0.5, speed: 29, accel: 24, fire: [0.3, 0.5], spread: 0.5 }] },
-    houndstooth: { size: 0.62, speed: 22, accel: 18, hp: 9, fire: [0.6, 1.0], tail: 0.3, lead: 0.85, spread: 0.9, stages: [{ below: 0.5, trait: 'holdoff', fire: [0.4, 0.7] }] },
-    punishingone: { size: 0.52, speed: 24, accel: 20, hp: 7, fire: [0.5, 0.9], tail: 0.5, lead: 0.9, spread: 0.85, stages: [{ below: 0.5, trait: 'flicker', speed: 27 }] },
-    skiff: { size: 0.32, speed: 17, accel: 15, hp: 1, fire: [1.0, 1.8], spread: 1.4 },
+    ig2000: { speed: 25, accel: 21, hp: 7, fire: [0.45, 0.8], tail: 0.4, lead: 0.95, spread: 0.7, stages: [{ below: 0.5, speed: 29, accel: 24, fire: [0.3, 0.5], spread: 0.5 }] },
+    houndstooth: { speed: 22, accel: 18, hp: 9, fire: [0.6, 1.0], tail: 0.3, lead: 0.85, spread: 0.9, stages: [{ below: 0.5, trait: 'holdoff', fire: [0.4, 0.7] }] },
+    punishingone: { speed: 24, accel: 20, hp: 7, fire: [0.5, 0.9], tail: 0.5, lead: 0.9, spread: 0.85, stages: [{ below: 0.5, trait: 'flicker', speed: 27 }] },
+    skiff: { speed: 17, accel: 15, hp: 1, fire: [1.0, 1.8], spread: 1.4 },
     // the missile boat: stands off, and its missiles come round after you
-    missileboat: { size: 0.42, speed: 17, accel: 14, hp: 5, fire: [0.9, 1.5], spread: 1.1, traits: ['holdoff', 'missile'], model: 'gunboat' },
+    missileboat: { speed: 17, accel: 14, hp: 5, fire: [0.9, 1.5], spread: 1.1, traits: ['holdoff', 'missile'], model: 'gunboat' },
     // a Lambda that patches up the TIEs round it: shoot it first
-    repairshuttle: { size: 0.55, speed: 15, accel: 12, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'shuttle' },
+    repairshuttle: { speed: 15, accel: 12, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'shuttle' },
     // the ISB: a patrol TIE, an interceptor with ion cannons that hold your
     // drive down, a gunboat with missiles, a shuttle that keeps them flying
-    isbpatrol: { size: 0.3, speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'tie' },
-    isbenforcer: { size: 0.32, speed: 26, accel: 22, hp: 2, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'interceptor' },
-    isbgunboat: { size: 0.42, speed: 18, accel: 15, hp: 6, fire: [0.5, 0.9], spread: 1.1, traits: ['holdoff', 'missile'], model: 'gunboat' },
-    isbshuttle: { size: 0.55, speed: 16, accel: 13, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'shuttle' },
+    isbpatrol: { speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'tie' },
+    isbenforcer: { speed: 26, accel: 22, hp: 2, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'interceptor' },
+    isbgunboat: { speed: 18, accel: 15, hp: 6, fire: [0.5, 0.9], spread: 1.1, traits: ['holdoff', 'missile'], model: 'gunboat' },
+    isbshuttle: { speed: 16, accel: 13, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'shuttle' },
   },
   names: { isbpatrol: 'ISB patrol', isbenforcer: 'ISB enforcer', isbgunboat: 'ISB gunboat', isbshuttle: 'ISB support shuttle', missileboat: 'Missile boat', repairshuttle: 'Repair shuttle', tie: 'TIE fighter', interceptor: 'TIE interceptor', tieadvanced: 'TIE Advanced', slave1: 'Slave I', tiebomber: 'TIE bomber', gunboat: 'Assault gunboat', ig2000: 'IG-2000', houndstooth: 'Hound’s Tooth', punishingone: 'Punishing One', skiff: 'Pirate skiff' },
   allies: {
-    xwing: { speed: 24, accel: 20, turn: 2.6, fire: [0.9, 1.6], spread: 0.15, size: 0.36, colour: [5.5, 0.6, 0.5] },
+    xwing: { speed: 24, accel: 20, turn: 2.6, fire: [0.9, 1.6], spread: 0.15, colour: [5.5, 0.6, 0.5] },
     // Gold Squadron: slow, and their bolts hit hard
-    ywing: { speed: 21, accel: 16, turn: 2.0, fire: [1.3, 2.1], spread: 0.1, size: 0.38, damage: 2, colour: [5.5, 1.2, 0.4] },
+    ywing: { speed: 21, accel: 16, turn: 2.0, fire: [1.3, 2.1], spread: 0.1, damage: 2, colour: [5.5, 1.2, 0.4] },
     // Green Squadron: quick, a few passes and gone
-    awing: { speed: 30, accel: 26, turn: 3.2, fire: [0.6, 1.1], spread: 0.2, size: 0.3, stay: 3, tour: 18, colour: [5.5, 0.6, 0.5] },
+    awing: { speed: 30, accel: 26, turn: 3.2, fire: [0.6, 1.1], spread: 0.2, stay: 3, tour: 18, colour: [5.5, 0.6, 0.5] },
   },
   traffic: ['tie', 'interceptor', 'tiebomber', 'xwing', 'ywing', 'awing', 'shuttle', 'destroyer', 'slave1'],
   civil: ['freighter', 'transport', 'corvette'],
@@ -146,35 +148,35 @@ const RICKMORTY = {
     krombopulos: { role: 'bounty', weight: 1, kinds: [['krombopulos', 1]], laser: [5.5, 0.6, 2.4], size: [1, 1] },
   },
   kinds: {
-    patrol: { size: 0.34, speed: 19, accel: 17, hp: 2, fire: [0.8, 1.5] },
-    councilship: { size: 0.42, speed: 24, accel: 19, hp: 3, fire: [0.6, 1.1], tail: 0.2 },
-    gromflomite: { size: 0.3, speed: 18, accel: 16, hp: 1, fire: [0.9, 1.7] },
+    patrol: { speed: 19, accel: 17, hp: 2, fire: [0.8, 1.5] },
+    councilship: { speed: 24, accel: 19, hp: 3, fire: [0.6, 1.1], tail: 0.2 },
+    gromflomite: { speed: 18, accel: 16, hp: 1, fire: [0.9, 1.7] },
     // Phoenixperson: hurt to half, the Federation's upgrades kick in
-    phoenixperson: { size: 0.42, speed: 25, accel: 21, hp: 6, fire: [0.55, 1.0], tail: 0.4, lead: 0.9, stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.35, 0.6], tail: 0.7 }] },
-    gunship: { size: 0.44, speed: 17, accel: 14, hp: 4, fire: [0.45, 0.8], spread: 1.3, trait: 'holdoff' },
-    mortyfighter: { size: 0.28, speed: 24, accel: 22, hp: 1, fire: [0.8, 1.4], spread: 1.2 },
+    phoenixperson: { speed: 25, accel: 21, hp: 6, fire: [0.55, 1.0], tail: 0.4, lead: 0.9, stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.35, 0.6], tail: 0.7 }] },
+    gunship: { speed: 17, accel: 14, hp: 4, fire: [0.45, 0.8], spread: 1.3, trait: 'holdoff' },
+    mortyfighter: { speed: 24, accel: 22, hp: 1, fire: [0.8, 1.4], spread: 1.2 },
     // Evil Morty: hurt to half, he falls back and his guard comes in
-    evilmortyship: { size: 0.4, speed: 27, accel: 23, hp: 8, fire: [0.4, 0.75], tail: 0.5, lead: 0.95, spread: 0.7, stages: [{ below: 0.5, trait: 'holdoff', summon: 'mortys' }] },
-    zigerion: { size: 0.38, speed: 21, accel: 18, hp: 3, fire: [0.8, 1.4], trait: 'flicker' },
+    evilmortyship: { speed: 27, accel: 23, hp: 8, fire: [0.4, 0.75], tail: 0.5, lead: 0.95, spread: 0.7, stages: [{ below: 0.5, trait: 'holdoff', summon: 'mortys' }] },
+    zigerion: { speed: 21, accel: 18, hp: 3, fire: [0.8, 1.4], trait: 'flicker' },
     // Krombopulos Michael: hurt to half, he goes dark between shots
-    krombopulos: { size: 0.42, speed: 25, accel: 21, hp: 7, fire: [0.45, 0.8], tail: 0.5, lead: 0.95, spread: 0.7, trait: 'quietUntilFired', stages: [{ below: 0.5, trait: 'flicker', speed: 28 }] },
+    krombopulos: { speed: 25, accel: 21, hp: 7, fire: [0.45, 0.8], tail: 0.5, lead: 0.95, spread: 0.7, trait: 'quietUntilFired', stages: [{ below: 0.5, trait: 'flicker', speed: 28 }] },
     // no guns: straight at you, and it goes off
-    wardrone: { size: 0.3, speed: 26, accel: 24, hp: 1, fire: [9, 9], trait: 'rammer', model: 'gromflomite' },
-    fedmedic: { size: 0.44, speed: 16, accel: 13, hp: 5, fire: [1.2, 2.0], traits: ['medic', 'holdoff'], model: 'gunship' },
-    mortysniper: { size: 0.28, speed: 22, accel: 20, hp: 2, fire: [1.8, 2.6], trait: 'sniper', model: 'mortyfighter' },
+    wardrone: { speed: 26, accel: 24, hp: 1, fire: [9, 9], trait: 'rammer', model: 'gromflomite' },
+    fedmedic: { speed: 16, accel: 13, hp: 5, fire: [1.2, 2.0], traits: ['medic', 'holdoff'], model: 'gunship' },
+    mortysniper: { speed: 22, accel: 20, hp: 2, fire: [1.8, 2.6], trait: 'sniper', model: 'mortyfighter' },
     // the Federation's police: patrol cruisers, enforcers with stun guns,
     // wardens with missiles (and their medic ship)
-    fedcop: { size: 0.34, speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'patrol' },
-    fedenforcer: { size: 0.42, speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'citadelsaucer' },
-    fedwarden: { size: 0.44, speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.2, traits: ['holdoff', 'missile'], model: 'gunship' },
+    fedcop: { speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'patrol' },
+    fedenforcer: { speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'citadelsaucer' },
+    fedwarden: { speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.2, traits: ['holdoff', 'missile'], model: 'gunship' },
   },
   names: { fedcop: 'Federation police', fedenforcer: 'Federation enforcer', fedwarden: 'Federation warden', wardrone: 'Kamikaze drone', fedmedic: 'Federation medic ship', mortysniper: 'Morty sharpshooter', patrol: 'Federation patrol', councilship: 'Council cruiser', gromflomite: 'Gromflomite', phoenixperson: 'Phoenixperson', gunship: 'Federation gunship', mortyfighter: 'Morty fighter', evilmortyship: 'Evil Morty', zigerion: 'Zigerion ship', krombopulos: 'Krombopulos Michael' },
   allies: {
-    birdperson: { speed: 22, accel: 22, turn: 3, fire: [1, 1.8], spread: 0.16, size: 0.4, colour: [0.7, 5.5, 1.2] },
+    birdperson: { speed: 22, accel: 22, turn: 3, fire: [1, 1.8], spread: 0.16, colour: [0.7, 5.5, 1.2] },
     // Squanchy: close in, and every bolt counts
-    squanchship: { speed: 23, accel: 21, turn: 2.8, fire: [0.7, 1.2], spread: 0.25, size: 0.36, damage: 2, colour: [6.0, 2.5, 0.5] },
+    squanchship: { speed: 23, accel: 21, turn: 2.8, fire: [0.7, 1.2], spread: 0.25, damage: 2, colour: [6.0, 2.5, 0.5] },
     // Mr. Poopybutthole: quick and cheerful, and off again before long
-    poopyship: { speed: 28, accel: 25, turn: 3.2, fire: [1.1, 1.8], spread: 0.3, size: 0.3, stay: 3, tour: 16, colour: [5.5, 1.5, 3.5] },
+    poopyship: { speed: 28, accel: 25, turn: 3.2, fire: [1.1, 1.8], spread: 0.3, stay: 3, tour: 16, colour: [5.5, 1.5, 3.5] },
   },
   // (other Ricks go by in cruisers like yours, and the Zigerions in theirs,
   // looking for someone to scam: not only the Federation and your friends)
@@ -217,32 +219,32 @@ const BREAKINGBAD = {
     apd: { role: 'police', weight: 1, kinds: [['apdcruiser', 2], ['deatactical', 1], ['swattruck', 1], ['apdsupport', 1]], laser: [0.8, 1.8, 6.2], size: [2, 4] },
   },
   kinds: {
-    suv: { size: 0.34, speed: 19, accel: 17, hp: 2, fire: [0.8, 1.5] },
+    suv: { speed: 19, accel: 17, hp: 2, fire: [0.8, 1.5] },
     // Hank: hurt to half, he falls back and calls in the DEA
-    suvace: { size: 0.36, speed: 25, accel: 21, hp: 7, fire: [0.5, 0.9], tail: 0.4, lead: 0.9, spread: 0.85, trait: 'spotlight', stages: [{ below: 0.5, trait: 'holdoff', summon: 'dea' }] },
-    lowrider: { size: 0.34, speed: 25, accel: 20, hp: 1, fire: [0.6, 1.1], tail: 0.3, spread: 1.6 },
-    pollostruck: { size: 0.5, speed: 17, accel: 14, hp: 4, fire: [0.9, 1.5], trait: 'holdoff' },
+    suvace: { speed: 25, accel: 21, hp: 7, fire: [0.5, 0.9], tail: 0.4, lead: 0.9, spread: 0.85, trait: 'spotlight', stages: [{ below: 0.5, trait: 'holdoff', summon: 'dea' }] },
+    lowrider: { speed: 25, accel: 20, hp: 1, fire: [0.6, 1.1], tail: 0.3, spread: 1.6 },
+    pollostruck: { speed: 17, accel: 14, hp: 4, fire: [0.9, 1.5], trait: 'holdoff' },
     // Gus himself: he doesn't fire first, and he doesn't miss
     // Gus: hurt to half, he keeps his distance and his trucks come; the Cousins just get faster
-    gusvolvo: { size: 0.36, speed: 24, accel: 20, hp: 8, fire: [0.5, 0.85], tail: 0.3, lead: 0.95, spread: 0.6, trait: 'quietUntilFired', stages: [{ below: 0.5, trait: 'holdoff', fire: [0.35, 0.6], summon: 'pollos' }] },
-    cousins: { size: 0.6, speed: 25, accel: 21, hp: 9, fire: [0.5, 0.9], tail: 0.5, lead: 0.9, spread: 0.8, trait: 'quietUntilFired', stages: [{ below: 0.5, fire: [0.3, 0.55], tail: 0.85, speed: 28 }] },
-    pickup: { size: 0.32, speed: 18, accel: 16, hp: 1, fire: [0.9, 1.7] },
+    gusvolvo: { speed: 24, accel: 20, hp: 8, fire: [0.5, 0.85], tail: 0.3, lead: 0.95, spread: 0.6, trait: 'quietUntilFired', stages: [{ below: 0.5, trait: 'holdoff', fire: [0.35, 0.6], summon: 'pollos' }] },
+    cousins: { speed: 25, accel: 21, hp: 9, fire: [0.5, 0.9], tail: 0.5, lead: 0.9, spread: 0.8, trait: 'quietUntilFired', stages: [{ below: 0.5, fire: [0.3, 0.55], tail: 0.85, speed: 28 }] },
+    pickup: { speed: 18, accel: 16, hp: 1, fire: [0.9, 1.7] },
     // Albuquerque PD's cruisers, the DEA's tactical team with tasers, a
     // SWAT truck with rockets, and a support van that keeps them going
-    apdcruiser: { size: 0.34, speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'suv' },
-    deatactical: { size: 0.34, speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'suv' },
-    swattruck: { size: 0.5, speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], traits: ['holdoff', 'missile'], model: 'pollostruck' },
-    apdsupport: { size: 0.4, speed: 16, accel: 13, hp: 4, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'pestvan' },
-    deachopper: { size: 0.5, speed: 18, accel: 15, hp: 4, fire: [1.6, 2.4], trait: 'sniper' },
-    carbomb: { size: 0.34, speed: 27, accel: 23, hp: 1, fire: [9, 9], trait: 'rammer', model: 'lowrider' },
-    pollosrocket: { size: 0.5, speed: 16, accel: 13, hp: 5, fire: [1.0, 1.6], traits: ['holdoff', 'missile'], model: 'pollostruck' },
+    apdcruiser: { speed: 20, accel: 18, hp: 2, fire: [0.7, 1.3], model: 'suv' },
+    deatactical: { speed: 25, accel: 21, hp: 3, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'suv' },
+    swattruck: { speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], traits: ['holdoff', 'missile'], model: 'pollostruck' },
+    apdsupport: { speed: 16, accel: 13, hp: 4, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'pestvan' },
+    deachopper: { speed: 18, accel: 15, hp: 4, fire: [1.6, 2.4], trait: 'sniper' },
+    carbomb: { speed: 27, accel: 23, hp: 1, fire: [9, 9], trait: 'rammer', model: 'lowrider' },
+    pollosrocket: { speed: 16, accel: 13, hp: 5, fire: [1.0, 1.6], traits: ['holdoff', 'missile'], model: 'pollostruck' },
   },
   names: { apdcruiser: 'APD cruiser', deatactical: 'DEA tactical', swattruck: 'SWAT truck', apdsupport: 'APD support van', deachopper: 'DEA chopper', carbomb: 'Car bomb', pollosrocket: 'Pollos rocket truck', suv: 'DEA SUV', suvace: 'Hank’s SUV', lowrider: 'Cartel lowrider', pollostruck: 'Pollos truck', cousins: 'The Cousins', pickup: 'Jack’s pickup', gusvolvo: 'Gus’s Volvo' },
   allies: {
-    saulcaddy: { speed: 24, accel: 20, turn: 2.6, fire: [0.9, 1.6], spread: 0.15, size: 0.36, colour: [5.5, 5.0, 1.2] },
-    mikesedan: { speed: 21, accel: 18, turn: 2.2, fire: [1.6, 2.4], spread: 0.05, size: 0.36, damage: 2, colour: [4.5, 3.6, 2.2] },
+    saulcaddy: { speed: 24, accel: 20, turn: 2.6, fire: [0.9, 1.6], spread: 0.15, colour: [5.5, 5.0, 1.2] },
+    mikesedan: { speed: 21, accel: 18, turn: 2.2, fire: [1.6, 2.4], spread: 0.05, damage: 2, colour: [4.5, 3.6, 2.2] },
     // Badger and Skinny Pete: chatty, and they miss a lot
-    beater: { speed: 21, accel: 17, turn: 2.3, fire: [0.6, 1.1], spread: 0.6, size: 0.36, colour: [1.2, 3.5, 6.0] },
+    beater: { speed: 21, accel: 17, turn: 2.3, fire: [0.6, 1.1], spread: 0.6, colour: [1.2, 3.5, 6.0] },
   },
   traffic: ['suv', 'lowrider', 'beater', 'gusvolvo'],
   civil: ['pollostruck', 'madrigal', 'pestvan', 'balloon'],
@@ -288,29 +290,29 @@ const IMPERIAL = {
     alliance: { role: 'police', weight: 1, kinds: [['rebelpatrol', 2], ['rebelinterceptor', 1], ['rebelbomber', 1], ['rebelmedic', 1]], laser: [5.5, 0.6, 0.5], size: [2, 4] },
   },
   kinds: {
-    xwing: { size: 0.36, speed: 21, accel: 18, hp: 3, fire: [0.8, 1.5] },
-    awing: { size: 0.3, speed: 26, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.3 },
+    xwing: { speed: 21, accel: 18, hp: 3, fire: [0.8, 1.5] },
+    awing: { speed: 26, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.3 },
     // slow, and it means it: one bomb a run
-    ywing: { size: 0.42, speed: 16, accel: 13, hp: 3, fire: [2.2, 3.2], trait: 'bomber' },
+    ywing: { speed: 16, accel: 13, hp: 3, fire: [2.2, 3.2], trait: 'bomber' },
     // Wedge, with the TIE Advanced's numbers: hurt to half, he stops playing
-    redleader: { size: 0.36, speed: 26, accel: 22, hp: 7, fire: [0.45, 0.8], tail: 0.45, lead: 0.9, spread: 0.8, model: 'xwing', stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.3, 0.55], tail: 0.8, lead: 0.97 }] },
+    redleader: { speed: 26, accel: 22, hp: 7, fire: [0.45, 0.8], tail: 0.45, lead: 0.9, spread: 0.8, model: 'xwing', stages: [{ below: 0.5, speed: 29, accel: 25, fire: [0.3, 0.55], tail: 0.8, lead: 0.97 }] },
     // Gold Leader: hurt to half, the guns go quiet and the bombs come
-    goldleader: { size: 0.42, speed: 22, accel: 18, hp: 8, fire: [0.6, 1.0], tail: 0.3, lead: 0.85, spread: 0.9, model: 'ywing', stages: [{ below: 0.5, trait: 'bomber', fire: [1.4, 2.0], speed: 20 }] },
+    goldleader: { speed: 22, accel: 18, hp: 8, fire: [0.6, 1.0], tail: 0.3, lead: 0.85, spread: 0.9, model: 'ywing', stages: [{ below: 0.5, trait: 'bomber', fire: [1.4, 2.0], speed: 20 }] },
     skiff: STARWARS.kinds.skiff,
     // the strike group: a patrol X-wing, an A-wing with ion cannons that hold
     // your drive down, a Y-wing with missiles, a transport that keeps them flying
-    rebelpatrol: { size: 0.36, speed: 22, accel: 19, hp: 2, fire: [0.7, 1.3], model: 'xwing' },
-    rebelinterceptor: { size: 0.3, speed: 27, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'awing' },
-    rebelbomber: { size: 0.42, speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.1, traits: ['holdoff', 'missile'], model: 'ywing' },
-    rebelmedic: { size: 0.9, speed: 15, accel: 12, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'transport' },
+    rebelpatrol: { speed: 22, accel: 19, hp: 2, fire: [0.7, 1.3], model: 'xwing' },
+    rebelinterceptor: { speed: 27, accel: 23, hp: 2, fire: [0.6, 1.1], tail: 0.35, trait: 'ion', model: 'awing' },
+    rebelbomber: { speed: 17, accel: 14, hp: 6, fire: [0.5, 0.9], spread: 1.1, traits: ['holdoff', 'missile'], model: 'ywing' },
+    rebelmedic: { speed: 15, accel: 12, hp: 5, fire: [1.4, 2.2], traits: ['medic', 'holdoff'], model: 'transport' },
   },
   names: { xwing: 'X-wing', awing: 'A-wing', ywing: 'Y-wing', redleader: 'Wedge Antilles', goldleader: 'Gold Leader', skiff: 'Pirate skiff', rebelpatrol: 'Rebel patrol', rebelinterceptor: 'Rebel interceptor', rebelbomber: 'Rebel bomber', rebelmedic: 'Rebel medical transport' },
   allies: {
-    tie: { speed: 23, accel: 20, turn: 2.8, fire: [0.9, 1.6], spread: 0.18, size: 0.3, colour: [0.5, 5.5, 0.9] },
+    tie: { speed: 23, accel: 20, turn: 2.8, fire: [0.9, 1.6], spread: 0.18, colour: [0.5, 5.5, 0.9] },
     // bombers: slow, and their bolts hit hard
-    tiebomber: { speed: 21, accel: 16, turn: 2.0, fire: [1.3, 2.1], spread: 0.1, size: 0.34, damage: 2, colour: [0.5, 5.5, 0.9] },
+    tiebomber: { speed: 21, accel: 16, turn: 2.0, fire: [1.3, 2.1], spread: 0.1, damage: 2, colour: [0.5, 5.5, 0.9] },
     // interceptors: quick, a few passes and gone
-    interceptor: { speed: 30, accel: 26, turn: 3.2, fire: [0.6, 1.1], spread: 0.2, size: 0.32, stay: 3, tour: 18, colour: [0.5, 5.5, 0.9] },
+    interceptor: { speed: 30, accel: 26, turn: 3.2, fire: [0.6, 1.1], spread: 0.2, stay: 3, tour: 18, colour: [0.5, 5.5, 0.9] },
   },
   traffic: ['tie', 'interceptor', 'tiebomber', 'shuttle', 'destroyer', 'xwing', 'ywing', 'awing'],
   civil: ['freighter', 'transport'],
@@ -337,13 +339,44 @@ const IMPERIAL = {
 // of that, never under PLATING.floor: a fighter is a moment of holding
 // the sights on it, a heavy a second or more, an ace a fight
 export const PLATING = { per: 4, floor: 4 };
-export const plated = (kind) => ({ ...kind, hp: Math.max(PLATING.floor, Math.round((kind.hp ?? 1) * PLATING.per)) });
+// And how long a ship lasts is its class's (the space combat design, §4.4; lib/combat/flight/classes.js's `lasts`,
+// seconds under fire that is on it): a bot's pilot by pad or by thumb cleared four TIEs in under eight seconds and
+// was never shot down, because a fighter was four hits. A kind is never under its class's hull, `lasts` × ON_TARGET
+// hits (a fighter's guns land about seven a second held on a target); a row tuned above that (an ace, a rebel with
+// shields) keeps its own. A kind with no class, and a corvette or a capital ship (fought by their parts), keep the row's.
+export const ON_TARGET = 7;
+// Only the gunship for now (the orchestrator's ruling on #2883, way (b), its first step: #3001, 7797934434).
+// The bomber was to come with it, but the fight bench's packs fly TIE bombers, and at their class's hull a
+// pad's jinking pilot won 27 of 40 against the line's 28 (30 before): it comes with the fighters' step, which
+// slows the hunters' hit budget on Normal to pay for the longer fight. A gunship at its class's hull leaves
+// every line of the bench where it was.
+export const HEAVY = new Set(['gunship']);
+export const classHull = (id, tuned = Infinity) => {
+  const row = id && HEAVY.has(classOf(id)) ? classRow(id) : null;
+  // (and never more than a second of that fire for each hit its row was tuned at: a pickup with a gun on it, tuned
+  // as a one-hit kill, is not made a gunship's hull by flying as one)
+  return row && !row.parts && Number.isFinite(row.lasts) ? Math.min(Math.round(row.lasts * ON_TARGET), Math.round(tuned * ON_TARGET)) : 0;
+};
+export const plated = (kind, id = null) => ({ ...kind, hp: Math.max(PLATING.floor, Math.round((kind.hp ?? 1) * PLATING.per), classHull(id, kind.hp ?? 1)) });
+
+// How big a ship flies: the length of the model it is drawn with, nose to tail, from data/hulls.js, as the
+// fleet fits it (shipFit.js: along its nose, or the few BY_SPAN by their biggest side, measured so in the
+// table), never a number typed here (hunters.sized.test.js). Owed: the rows #3353 gives as it remakes those
+// ships; the Federation's gunship is still drawn under the LAAT/i's row's name until its own, `fedgunship`
+export const OWED_SIZE = Object.freeze({ evilmortyship: 0.4, krombopulos: 0.42, gunship: 0.44 });
+const sized = (kind, v) => {
+  const drawn = v.model ?? kind;
+  if (Object.hasOwn(OWED_SIZE, drawn)) return { ...v, size: OWED_SIZE[drawn] };
+  if (!HULLS[drawn]) throw new Error(`sides.js: ${kind} is drawn as ${drawn}, which hulls.js has no row for`);
+  return { ...v, size: mapLength(drawn) };
+};
+const sizedAll = (rows) => Object.fromEntries(Object.entries(rows).map(([k, v]) => [k, sized(k, v)]));
 
 const finish = (s) => {
   // (their speeds as tuned, at the ship's pace: ship.js's PACE; their hulls
   // against the guns' rate: PLATING)
-  s.kinds = Object.fromEntries(Object.entries(pacedAll(s.kinds)).map(([k, v]) => [k, plated(v)]));
-  s.allies = pacedAll(s.allies);
+  s.kinds = Object.fromEntries(Object.entries(pacedAll(sizedAll(s.kinds))).map(([k, v]) => [k, plated(v, v.model && !classRow(k) ? v.model : k)]));
+  s.allies = pacedAll(sizedAll(s.allies));
   const roles = new Set(Object.values(s.factions).map((f) => f.role));
   // what the director's events need of a side
   s.has = (need) => roles.has(need) || s.pieces.includes(need) || (need === 'pirates' && Boolean(s.distress.pirates)) || (need === 'leviathan' && Boolean(s.leviathan));

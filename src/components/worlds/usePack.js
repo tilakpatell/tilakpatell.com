@@ -46,10 +46,14 @@ export function usePack(to, inst = installer()) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const last = useRef(0);
+  const activeTo = useRef(to);
+  activeTo.current = to;
 
   const look = useCallback(() => {
     if (!to || !inst?.supported) return Promise.resolve();
-    return Promise.all([inst.pack(to), inst.installed(to)]).then(([p, i]) => {
+    const target = to;
+    return Promise.all([inst.pack(target), inst.installed(target)]).then(([p, i]) => {
+      if (activeTo.current !== target) return;
       setPack(p);
       setInstalled(i);
     });
@@ -60,6 +64,7 @@ export function usePack(to, inst = installer()) {
     setPack(null);
     setInstalled(null);
     setProgress(null);
+    setBusy(false);
     setError(null);
     if (!to || !inst?.supported) return undefined;
     const again = () => look().catch(() => {});
@@ -75,11 +80,13 @@ export function usePack(to, inst = installer()) {
 
   const install = useCallback(() => {
     if (!to || !inst?.supported) return Promise.resolve(null);
+    const target = to;
     setBusy(true);
     setError(null);
     return inst
-      .install(to, {
+      .install(target, {
         onProgress: (p) => {
+          if (activeTo.current !== target) return;
           // (a few times a second is plenty for a bar)
           const t = Date.now();
           if (p.done < p.total && t - last.current < 120) return;
@@ -88,17 +95,24 @@ export function usePack(to, inst = installer()) {
         },
       })
       .then((done) => {
-        setInstalled(done);
+        if (activeTo.current === target) setInstalled(done);
         return done;
       })
       .catch((e) => {
-        setError(e?.message ?? 'The install stopped.');
+        if (activeTo.current === target) setError(e?.message ?? 'The install stopped.');
         return null;
       })
-      .finally(() => setBusy(false));
+      .finally(() => {
+        if (activeTo.current === target) setBusy(false);
+      });
   }, [to, inst]);
 
-  const uninstall = useCallback(() => inst?.uninstall(to).then(() => setInstalled(null)), [to, inst]);
+  const uninstall = useCallback(() => {
+    const target = to;
+    return inst?.uninstall(target).then(() => {
+      if (activeTo.current === target) setInstalled(null);
+    });
+  }, [to, inst]);
 
   return { pack, installed, progress, busy, error, install, uninstall, supported: Boolean(inst?.supported) };
 }

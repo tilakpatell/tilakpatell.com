@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildLayout, validateStation } from '../../../../../../lib/rooms/layout';
 import { homeInteriorOf } from '../../../homePlan';
 import { padFor } from '../../../hangarRun';
-import { AB, AT, BAY, BERTH, DOORS, HANGAR, HB, HULL, LB, PAD, PANELS, POCKETS, ROOMS, SHELLS, TURN, fromDock, roomOf, solidsOf, toDock, yawToDock } from './plan';
+import { AB, AT, BAY, BERTH, CANTINA_SEATS, CANTINA_TABLES, CB, DOORS, HANGAR, HB, HULL, LB, PAD, PANELS, POCKETS, ROOMS, SHELLS, TURN, fromDock, roomOf, solidsOf, toDock, yawToDock } from './plan';
 import { BERTH as PROJECTS } from '../projects/plan';
 
 describe('the Home station, stood in the dock', () => {
@@ -87,6 +87,27 @@ describe('the Home station, stood in the dock', () => {
       expect(p.a + p.w / 2, key).toBeLessThanOrEqual(hi);
       expect(p.y + p.h / 2, key).toBeLessThan(b.h);
       expect(p.y - p.h / 2, key).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the cantina’s seats, for its crowd', () => {
+  it('has a seat at each of the counter’s five stools, round each table and on the two sofas, all in the cantina', () => {
+    const round = CANTINA_TABLES.reduce((n, t) => n + (t[2] ? 3 : 2), 0);
+    expect(CANTINA_SEATS.length).toBe(5 + round + 4);
+    for (const [x, z] of CANTINA_SEATS) {
+      expect(x).toBeGreaterThan(CB.x0);
+      expect(x).toBeLessThan(CB.x1);
+      expect(z).toBeGreaterThan(CB.z0);
+      expect(z).toBeLessThan(CB.z1);
+    }
+  });
+
+  it('turns each seat round a table toward it', () => {
+    for (const [x, z, yaw] of CANTINA_SEATS.slice(5, -4)) {
+      const t = CANTINA_TABLES.find(([tx, tz]) => Math.hypot(tx - x, tz - z) < 0.9);
+      expect(t).toBeTruthy();
+      expect(Math.sin(yaw) * (t[0] - x) + Math.cos(yaw) * (t[1] - z)).toBeGreaterThan(0.8);
     }
   });
 });

@@ -1,5 +1,5 @@
 {
-  "_readme": "The judge's worlds: a type the survey reads it as, an Astra address, and for Astra's own surveyed biome sites (src/astra/biomes.js) the site in degrees. The same list every run. node scripts/astra-judge.mjs",
+  "_readme": "The judge's worlds: a type the survey reads it as, an Astra address, and for Astra's own surveyed biome sites (src/astra/biomes.js) the site in degrees. A `named` world (a row of the named worlds' table, its base at `at`, its spot as the site) is judged only when --only names it. The same list every run. node scripts/astra-judge.mjs",
   "worlds": [
     { "id": "pelara-jungle", "type": "jungle", "at": "u1:mw:0:2", "site": [-56.045, 6.18] },
     { "id": "pelara-forest", "type": "forest", "at": "u1:mw:0:2", "site": [-160.2, -28.2] },
@@ -30,6 +30,16 @@
     { "id": "gas-giant", "type": "gas giant", "at": "u1:mw:8:3" },
     { "id": "ringed-giant", "type": "gas giant", "at": "u1:mw:0:3" },
     { "id": "ice-giant", "type": "gas giant", "at": "u1:mw:0:4" },
-    { "id": "hot-jupiter", "type": "gas giant", "at": "u1:mw:101:0" }
+    { "id": "hot-jupiter", "type": "gas giant", "at": "u1:mw:101:0" },
+    { "id": "gazorpazorp", "type": "desert", "named": "gazorpazorp", "at": "u1:mw:4772:4:0", "site": [25, 12], "style": "rick-and-morty" },
+    { "id": "birdworld", "type": "ocean", "named": "birdworld", "at": "u1:mw:7195:1", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "cronenberg", "type": "temperate", "named": "cronenberg", "at": "u1:mw:16470:3", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "squanch", "type": "ocean", "named": "squanch", "at": "u1:mw:13483:3", "site": [147, 12], "style": "rick-and-morty" },
+    { "id": "pluto", "type": "ice", "named": "pluto", "at": "u1:mw:11986:5", "site": [101, 12], "style": "rick-and-morty" },
+    { "id": "gearworld", "type": "desert", "named": "gearworld", "at": "u1:mw:2869:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "resort", "type": "temperate", "named": "resort", "at": "u1:mw:5932:4", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "nuptia", "type": "temperate", "named": "nuptia", "at": "u1:mw:3966:5", "site": [147, 12], "style": "rick-and-morty" },
+    { "id": "purge", "type": "grassland", "named": "purge", "at": "u1:mw:18017:1", "site": [170, 12], "style": "rick-and-morty" },
+    { "id": "snakeplanet", "type": "jungle", "named": "snakeplanet", "at": "u1:mw:16206:2", "site": [147, 12], "style": "rick-and-morty" }
   ]
 }

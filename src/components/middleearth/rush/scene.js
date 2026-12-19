@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { createStage, hot } from '../nodes/stage';
 import { houseOn } from '../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../look';
 import { pose } from '../mapFigures';
 import { makePerson } from '../shire/people';
 import { B, ball, createShireKit, parts } from '../shire/props';
@@ -326,7 +327,7 @@ export function createRushScene(canvas, level, { onLost } = {}) {
   // the house look (lib/three/house), as in Middle-earth's towns: the house
   // tone mapper, the shade one colour from the kitchen's sky light; its own fog kept
   // (the stage starts at the house's exposure already: lifting it again would wash the kitchen out)
-  const house = houseOn({ renderer, scene, sun: sun, hemi, keepExposure: true, look: { fog: false } });
+  const house = houseOn({ renderer, scene, sun: sun, hemi, keepExposure: true, toneMap: false, look: { ...MIDDLE_EARTH_LOOK, fog: false } });
   let houseFrames = 0;
 
   const render = (view, ms = 16) => {

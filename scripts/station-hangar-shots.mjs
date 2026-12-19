@@ -44,12 +44,16 @@ try {
   for (const model of models) {
     for (const level of levels) {
       const page = await open(browser, `model=${model}&level=${level}`, port);
-      const mouth = await page.evaluate(async (m) => (await import('/src/components/universe/places/stationPlans.js')).planMouth(m), model);
+      // (the mouth in metres, and the view framed in the station's longest sides, as the preview frames it)
+      const { mouth, long } = await page.evaluate(async (m) => {
+        const plans = await import('/src/components/universe/places/stationPlans.js');
+        return { mouth: plans.planMouth(m), long: plans.lengthOf(m) };
+      }, model);
       if (!mouth) throw new Error(`${model} has no mouth`);
       const az = deg(Math.atan2(mouth.face[0], mouth.face[2]));
       const el = deg(Math.asin(mouth.face[1]));
       for (const v of VIEWS.filter((x) => !only || only.includes(x.id))) {
-        const view = { az: az + v.da, el: el + v.de, dist: v.dist, look: mouth.at, sun: [az + 40, 30] };
+        const view = { az: az + v.da, el: el + v.de, dist: v.dist, look: mouth.at.map((c) => c / long), sun: [az + 40, 30] };
         const { png, info } = await draw(page, view);
         const file = `hangar-${model.replace(/^st-/, '')}-${v.id}-${level}.jpg`;
         const saved = await saveUnder(png, join(out, file), { w: info.target[0], h: info.target[1] });

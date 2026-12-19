@@ -5,9 +5,9 @@
   margin-inline: auto;
   padding: clamp(1.4rem, 4vw, 3.4rem) clamp(1.1rem, 4.5vw, 3.6rem);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--r-card);
   background: var(--surface);
-  box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--text) 55%, transparent);
+  box-shadow: 0 30px 60px -40px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
   color: var(--text-body);
   font-size: 0.9375rem;
   line-height: 1.5;

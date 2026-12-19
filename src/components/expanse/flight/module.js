@@ -50,9 +50,10 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
-import { FADE, aerialOf, aerialUniforms } from './aerial';
+import { FADE, aerialOf, aerialUniforms, volumeOf } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
+import { cityModelsOf, cityShipsOf } from '../../../lib/land/flight/cityModels';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS, budget, device } from '../../../lib/device';
 import { local } from '../../../lib/hooks';
@@ -234,6 +235,7 @@ export default {
     // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
     // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
     const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
+    const airFrame = new THREE.Vector2();
     if (hosted) view.sky.visible = false;
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
@@ -287,6 +289,14 @@ export default {
             obj.position.set(at.x, field.heightAt(at.x, at.z) + (part.lift ?? 0), at.z);
             ground.root.add(obj);
             house?.adopt(obj);
+            // (met at night, a landmark stands in its own light: two lamps at its foot, either side, as strong as it is large)
+            if (spec.night?.lamps && !spec.astra)
+              for (const side of [-1, 1]) {
+                const lamp = new THREE.PointLight('#ffd9a8', (spec.night.lamps * part.metres) / 460, part.metres * 3, 1);
+                lamp.name = 'flight-lamp';
+                lamp.position.set(obj.position.x + side * part.metres * 0.55, obj.position.y + part.metres * 0.12, obj.position.z + side * part.metres * 0.35);
+                ground.root.add(lamp);
+              }
           }
         });
       }
@@ -297,6 +307,28 @@ export default {
         const made = got && !gone ? heroOf(got.scene) : null;
         const mesh = made ? ground.heroTower(made) : null;
         if (mesh) house?.adopt(mesh);
+      });
+    // (the city's own models, a kind and a ring each: ground.js's cityModel. Low draws the light and far cuts alone.
+    // Until they are all in or given up on, no code-built shape stands in for one that is coming)
+    const cityAsks = [];
+    for (const [kind, rings] of Object.entries(cityModelsOf(spec.id) ?? {}))
+      for (const [ring, m] of Object.entries(rings)) {
+        if (tier === 'low' && ring === 'near') continue;
+        cityAsks.push(
+          fetchModel(modelSources(m, { strong })).then((got) => {
+            const made = got && !gone ? heroOf(got.scene) : null;
+            const mesh = made ? ground.cityModel(kind, ring, made) : null;
+            if (mesh) house?.adopt(mesh);
+          }),
+        );
+      }
+    Promise.allSettled(cityAsks).then(() => !gone && ground.citySettled());
+    // (and the vehicle its nearest traffic is drawn as, on every level but Low, whose traffic is its lights)
+    const cab = tier === 'low' ? null : cityShipsOf(spec.id);
+    if (cab)
+      Promise.all([fetchModel(modelSources(cab.near, { strong })), fetchModel(modelSources(cab.lo, { strong }))]).then(([near, lo]) => {
+        if (gone || !near || !lo) return;
+        for (const mesh of ground.cityShips({ near: near.scene, lo: lo.scene })) house?.adopt(mesh);
       });
     // the planet's own field, here on the page, for where to start and to come
     // back up to before the ground under the ship is in (a few samples, not a mesh)
@@ -424,6 +456,8 @@ export default {
       meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
+      // one air: on a hosted planet the site's things wear Astra's own (its aerial-perspective volume, ./aerial.js's volumeOf)
+      if (hosted) house.air({ volume: volumeOf(hosted.air, renderer.toneMappingExposure), view: renderer.getDrawingBufferSize(airFrame).toArray() });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
       const snowWeather = snowAir?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
       if (snowWeather && snowSky) {
@@ -483,7 +517,8 @@ export default {
     const capital = walkable ? props.capital : null;
     const flown = createFlownShip(view, { capital, load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
-    const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced });
+    // (no streaks at speed over a planet, the owner, 2026-12-16: "Get rid of the acceleration effect on the planet")
+    const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced, rush: false });
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;

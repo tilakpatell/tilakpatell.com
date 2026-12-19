@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { FINE } from '../../../lib/three/hull/build';
 import { DETAIL, FAR, FINE_READ, SHADOW, stationMeshes } from './stationMeshes';
 import { GRIME, HullMaterial } from '../../../lib/three/hull/materials';
 
@@ -10,12 +11,12 @@ describe('a planned station’s meshes', () => {
   it('is one instanced mesh a slot and one for its rock, hidden and empty till drawn, each tinted by instance', async () => {
     const cut = await stationMeshes('st-own-mining', { level: 'high', max: 4, materials });
     const names = cut.meshes.map((m) => m.name.split(':')[1]).sort();
-    expect(names).toEqual(['bay', 'blink', 'dark', 'glow', 'pane', 'plating', 'rock', 'worn']);
+    expect(names).toEqual(['bay', 'blink', 'dark', 'glints', 'glow', 'plating', 'rock', 'rows', 'worn']);
     for (const m of cut.meshes) {
       expect(m.isInstancedMesh).toBe(true);
       expect([m.count, m.visible, m.frustumCulled]).toEqual([0, false, false]);
       expect(m.instanceColor.count).toBe(4);
-      expect(m.geometry.attributes.uv.count).toBe(m.geometry.attributes.position.count);
+      if (!m.name.endsWith(':glints')) expect(m.geometry.attributes.uv.count).toBe(m.geometry.attributes.position.count); // (the glints are points of light: no map)
     }
     expect(cut.blink.name).toBe('st-own-mining:blink');
     // (its own materials: one station model's blink is not another's)
@@ -28,7 +29,7 @@ describe('a planned station’s meshes', () => {
   it('throws the key’s shadow from its hull and its rock and takes it there and in its bay; glass and lamps neither', async () => {
     const cut = await stationMeshes('st-own-mining', { level: 'high', max: 1, materials });
     const role = Object.fromEntries(cut.meshes.map((m) => [m.name.split(':')[1], [m.castShadow, m.receiveShadow]]));
-    expect(role).toEqual({ plating: [true, true], worn: [true, true], dark: [true, true], rock: [true, true], bay: [false, true], pane: [false, false], glow: [false, false], blink: [false, false] });
+    expect(role).toEqual({ plating: [true, true], worn: [true, true], dark: [true, true], rock: [true, true], bay: [false, true], rows: [false, false], glints: [false, false], glow: [false, false], blink: [false, false] });
     expect(SHADOW.cast).not.toContain('room');
     expect(SHADOW.receive).not.toContain('room');
     cut.dispose();
@@ -51,6 +52,7 @@ describe('a planned station’s meshes', () => {
     expect(DETAIL.ultra).toBe(1);
     expect(DETAIL.mid).toBeLessThan(DETAIL.high);
     expect(DETAIL.low).toBeLessThan(DETAIL.mid);
+    expect(DETAIL.low).toBeGreaterThanOrEqual(FINE); // (Low draws the same parts: only fewer segments round)
     expect(FAR).toBeLessThan(DETAIL.low);
     const tris = async (o) => {
       const cut = await stationMeshes('st-own-mining', { materials, ...o });

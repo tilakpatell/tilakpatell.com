@@ -23,14 +23,28 @@ const SHORT = 760;
 export default function QuestList({ title = 'Things to do', label = title, sub = null, under = null, quests, next, onClose, onGo, canGo = () => false, side = [], className = '', padMenu = false, children = null }) {
   const ref = useRef(null);
   const close = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
+    const el = ref.current;
     const was = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     close.current?.focus({ preventScroll: true });
     return () => {
       // (only if the focus is still in the list, or was dropped: one put elsewhere since stays there)
       const now = document.activeElement;
-      if ((!now || now === document.body || !now.isConnected) && was?.isConnected) was.focus({ preventScroll: true });
+      if ((!now || now === document.body || !now.isConnected || el?.contains(now)) && was?.isConnected) was.focus({ preventScroll: true });
     };
+  }, []);
+  useEffect(() => {
+    const esc = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeRef.current?.();
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
   }, []);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -62,10 +76,19 @@ export default function QuestList({ title = 'Things to do', label = title, sub =
     };
   }, [under]);
   return (
-    <div ref={ref} className={`hud-list ${className}`.trim()} role="dialog" aria-label={label} data-pad-menu={padMenu ? '' : undefined}
-      onKeyDown={padMenu ? e => {
-        if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); onClose(); }
-      } : undefined}>
+    <div
+      ref={ref}
+      className={`hud-list ${className}`.trim()}
+      role="dialog"
+      aria-label={label}
+      data-pad-menu={padMenu ? '' : undefined}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+        e.stopPropagation();
+        e.preventDefault();
+        onClose?.();
+      }}
+    >
       <div className="hud-list-head">
         <p>{title}</p>
         <button ref={close} type="button" className="hud-btn" onClick={onClose}>

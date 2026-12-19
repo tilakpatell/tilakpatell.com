@@ -19,6 +19,8 @@ import { fbm, makeCanvas, makeNoise } from '../../lib/paint';
 import { EMBER, FIRE, createParticles, lavaMaterial, skyDome } from './nodes/kit';
 import { ringGeometry } from './ringShape';
 import { BLOOMS } from './look';
+import { ringGoldMaterial } from './nodes/fx/ringGoldNode';
+import { drawTengwar } from './nodes/fx/tengwarStrokes';
 
 const INSCRIPTION = 'Ash nazg durbatulûk · ash nazg gimbatul · ash nazg thrakatulûk · agh burzum-ishi krimpatul ·';
 const LAVA_Y = -3.4;
@@ -70,36 +72,19 @@ function letters(renderer, band) {
   const c = makeCanvas(4096, 512);
   const ctx = c.getContext('2d');
   const tex = canvasTexture(c, renderer, { srgb: true });
-  const draw = () => {
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, c.width, c.height);
-    // the texture is flipped: v = 1 is the canvas's top row
-    const top = (1 - band[1]) * c.height;
-    const h = (band[1] - band[0]) * c.height;
-    const mid = top + h / 2;
-    // fit the line to the circumference
-    let size = h * 0.62;
-    ctx.font = `600 ${size}px Cinzel, Georgia, serif`;
-    const w = ctx.measureText(INSCRIPTION).width;
-    const gap = c.width * 0.02;
-    const k = (c.width - gap) / w;
-    ctx.save();
-    ctx.translate(gap / 2, mid);
-    ctx.scale(k, 1);
-    ctx.textBaseline = 'middle';
-    // a soft glow under, then the letter's core
-    ctx.shadowColor = 'rgba(255,255,255,0.9)';
-    ctx.shadowBlur = size * 0.35;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(INSCRIPTION, 0, 0);
-    ctx.shadowBlur = 0;
-    ctx.fillText(INSCRIPTION, 0, 0);
-    ctx.restore();
-    tex.needsUpdate = true;
-  };
-  draw();
-  // the inscription's face, once it has loaded
-  document.fonts?.load?.('600 64px Cinzel').then(draw, () => {});
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, c.width, c.height);
+  // the texture is flipped: v = 1 is the canvas's top row
+  const top = (1 - band[1]) * c.height;
+  const h = (band[1] - band[0]) * c.height;
+  // once round, in the band's middle, in flowing Elvish-style strokes (./nodes/fx/tengwarStrokes.js):
+  // a soft glow under, then the letters' cores
+  const line = { x: c.width * 0.01, y: top + h * 0.14, width: c.width * 0.98, height: h * 0.72, seed: 29 };
+  ctx.shadowColor = 'rgba(255,255,255,0.9)';
+  ctx.shadowBlur = h * 0.14;
+  drawTengwar(ctx, INSCRIPTION, line);
+  ctx.shadowBlur = 0;
+  drawTengwar(ctx, INSCRIPTION, line);
   sharpen(tex, { renderer });
   return tex;
 }
@@ -149,22 +134,19 @@ export function createRing3D(canvas, { soft = false, reduced = false, onLost } =
   scene.fog = new THREE.FogExp2(0x0c0503, 0.085);
   scene.add(skyDome(60, { top: 0x010000, horizon: 0x0c0503, bottom: 0x3a1004 }));
   scene.environment = environment(renderer);
-  scene.environmentIntensity = 1;
+  // (0.24: the scene's own IBL for whatever has no envMap of its own, held to the dark-room band of 0.08-0.28 so diffuse never
+  // washes out; the gold keeps its own envMap at its envMapIntensity, nodes/fx/ringGoldNode.js, where the reflections are the
+  // whole point of a metal: pure specular, with no diffuse to wash out)
+  scene.environmentIntensity = 0.24;
   stage.grade({ contrast: 0.16, saturation: 1.06, vignette: 0.5, shadow: [0.008, 0.003, 0], high: [0.03, 0.014, 0] });
 
   // ── the Ring ──
   const { geo, band } = ringGeometry();
-  const gold = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color().setRGB(1, 0.77, 0.36),
-    metalness: 1,
-    roughness: 0.2,
-    roughnessMap: polishTexture(renderer, soft ? 1024 : 2048),
-    emissive: new THREE.Color(0xff6a10),
-    emissiveMap: letters(renderer, band),
-    emissiveIntensity: 0,
-    envMapIntensity: 1.25,
-  });
+  // (./nodes/fx/ringGoldNode.js: the gold, and the letters' fire by uHeat)
+  const gold = ringGoldMaterial({ roughnessMap: polishTexture(renderer, soft ? 1024 : 2048), emissiveMap: letters(renderer, band) });
   sharpen(gold.roughnessMap, { renderer });
+  // (its own envMap, so its envMapIntensity counts)
+  gold.envMap = scene.environment;
   const ring = new THREE.Mesh(geo, gold);
   const holder = new THREE.Group(); // tilts towards the pointer
   const spin = new THREE.Group(); // turns
@@ -234,7 +216,8 @@ export function createRing3D(canvas, { soft = false, reduced = false, onLost } =
     // the heat: the letters come up slowly, and go slowly
     A.heat = ease(A.heat, S.heat || S.fate === 'falling' ? 1 : S.fate === 'gone' ? 0.3 : 0, S.heat ? 0.9 : 0.6, dt);
     const flicker = 0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.3 + 1);
-    gold.emissiveIntensity = A.heat * 2.4 * flicker;
+    gold.uniforms.uHeat.value = A.heat;
+    gold.uniforms.uTime.value = reduced ? 0 : t;
     lavaMat.uniforms.uHeat.value = 0.1 + A.heat * 0.28 + A.flare * 0.55;
     lavaMat.uniforms.uTime.value = t;
     fireLight.intensity = (A.heat * 14 + A.flare * 40) * flicker;

@@ -28,6 +28,7 @@ import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 import { namedRow } from './namedAstra.js';
 import { chartOf } from './sphere.js';
 import { styleOf } from './worldStyles.js';
+import { namedOver } from './namedWorld.js';
 
 export const NAMED = 'n1:';
 export const namedAddress = (id) => `${NAMED}${id}`;
@@ -40,13 +41,8 @@ export function namedWorldOf(row) {
   if (all.has(address)) return all.get(address);
   const base = lookup(row.base);
   if (!base || base.k === 7) return null;
-  // (the base's own object underneath: what Astra moves on it, its place and its star's, is read through)
-  // (a world with an art style: the style's colours, air and ground rules first, ./worldStyles.js, then what the row
-  // itself says, which is the last word)
-  const styled = styleOf(row, base);
-  const world = Object.assign(Object.create(base), styled?.astra, row.astra, { id: address, named: row.id, base: row.base });
-  if (styled?.astra.world || row.astra.world) world.world = { ...base.world, ...styled?.astra.world, ...row.astra.world };
-  if (styled?.materials) world.materials = styled.materials;
+  // (the base's own object underneath, the style over it, the row's own last: ./namedWorld.js)
+  const world = namedOver(row, base);
   all.set(address, world);
   return world;
 }
@@ -83,6 +79,8 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     step: 0,
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
+    // (on Astra's ground the hour is Astra's own sky's: an authored night is the hand-made world's)
+    night: null,
     suns: w.suns ?? null,
     // (a moon where its base is one, Endor's or Yavin 4's: it goes round its base's giant, which hangs in its sky)
     kind: o.primary ? 'moon' : 'planet',

@@ -53,8 +53,33 @@ const angleOf = (x, z) => Math.atan2(z, x);
 
 // ── canvases ──
 
-// the floor: rings of deck plates cut radially, seams, rivets, and two
-// lit rings (the colour; the glow is a canvas of its own)
+// the light set in the deck: three rings, and spokes between them
+// ([from, to, how many, the first one's angle])
+const INLAY = { rings: [7.2, 15.5, 33], spokes: [[8.6, 14.1, 6, 0.26], [17.2, 31.4, 12, 0.13]] };
+function strokeInlay(g, m, k, ring, spoke) {
+  g.lineWidth = k * ring;
+  for (const r of INLAY.rings) {
+    g.beginPath();
+    g.arc(m, m, r * k, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.lineWidth = k * spoke;
+  g.lineCap = 'round';
+  for (const [r0, r1, n, a0] of INLAY.spokes) {
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i / n) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(m + Math.cos(a) * r0 * k, m + Math.sin(a) * r0 * k);
+      g.lineTo(m + Math.cos(a) * r1 * k, m + Math.sin(a) * r1 * k);
+      g.stroke();
+    }
+  }
+}
+
+// the floor: rings of deck plates cut radially, mint steel with a slate
+// plate every third, each brushed along its length, seams with a bright
+// edge, rivets that catch the light, scuffs, and the inlaid strips (the
+// colour; the glow is a canvas of its own)
 function paintDeck(size) {
   const c = makeCanvas(size, size);
   const g = c.getContext('2d');
@@ -72,18 +97,49 @@ function paintDeck(size) {
       const a1 = ((i + 1) / n) * Math.PI * 2;
       const shade = (ring + i) % 2 ? 0 : 10;
       const tint = (i * 37 + ring * 11) % 7;
-      g.fillStyle = `rgb(${170 + shade + tint}, ${194 + shade + tint}, ${172 + shade + tint})`;
+      const slate = (ring * 2 + i) % 3 === 0;
+      g.fillStyle = slate ? `rgb(${128 + tint}, ${150 + tint}, ${150 + tint})` : `rgb(${174 + shade + tint}, ${200 + shade + tint}, ${182 + shade + tint})`;
       g.beginPath();
       g.arc(m, m, r1, a0, a1);
       g.arc(m, m, r0, a1, a0, true);
       g.closePath();
       g.fill();
-      // a rivet at each plate's corner
-      g.fillStyle = 'rgba(40, 70, 60, 0.45)';
+      // brushed along its length: a band of sheen, and a duller one beside it
+      const pad = 0.5 / Math.max(1, ring * 2.6);
+      g.lineWidth = (r1 - r0) * 0.34;
+      g.strokeStyle = `rgba(255, 255, 255, ${0.05 + ((i * 13 + ring * 5) % 5) * 0.022})`;
       g.beginPath();
-      g.arc(m + Math.cos(a0 + 0.02) * (r0 + 3), m + Math.sin(a0 + 0.02) * (r0 + 3), Math.max(1, k * 0.06), 0, Math.PI * 2);
-      g.fill();
+      g.arc(m, m, r0 + (r1 - r0) * 0.36, a0 + pad, a1 - pad);
+      g.stroke();
+      g.strokeStyle = 'rgba(20, 46, 44, 0.07)';
+      g.beginPath();
+      g.arc(m, m, r0 + (r1 - r0) * 0.78, a0 + pad, a1 - pad);
+      g.stroke();
+      // rivets at the plate's inner corners, each with a glint
+      for (const ra of [a0 + 0.02, a1 - 0.02]) {
+        const rx = m + Math.cos(ra) * (r0 + 3);
+        const ry = m + Math.sin(ra) * (r0 + 3);
+        const rr = Math.max(1, k * 0.06);
+        g.fillStyle = 'rgba(34, 62, 56, 0.6)';
+        g.beginPath();
+        g.arc(rx, ry, rr, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        g.beginPath();
+        g.arc(rx - rr * 0.3, ry - rr * 0.3, rr * 0.4, 0, Math.PI * 2);
+        g.fill();
+      }
     }
+  }
+  // scuffs where the crowd walks: short dull strokes
+  for (let i = 0; i < 520; i++) {
+    const a = i * 2.39996;
+    const r = (6 + ((i * 7919) % 3300) / 100) * k;
+    g.strokeStyle = i % 3 ? 'rgba(40, 60, 54, 0.1)' : 'rgba(255, 255, 255, 0.09)';
+    g.lineWidth = Math.max(1, k * 0.03);
+    g.beginPath();
+    g.arc(m, m, r, a, a + 0.9 / (r / k));
+    g.stroke();
   }
   // seams
   g.strokeStyle = 'rgba(46, 84, 72, 0.6)';
@@ -92,6 +148,13 @@ function paintDeck(size) {
     g.beginPath();
     g.arc(m, m, ring * 2.6 * k, 0, Math.PI * 2);
     g.stroke();
+    // (the joint's far edge, bright where the plate is bevelled)
+    g.save();
+    g.strokeStyle = 'rgba(240, 255, 250, 0.34)';
+    g.beginPath();
+    g.arc(m, m, ring * 2.6 * k + g.lineWidth, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
     const n = 8 + ring * 5;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -101,14 +164,11 @@ function paintDeck(size) {
       g.stroke();
     }
   }
-  // the inlaid light rings (drawn pale here; they glow from the glow map)
-  for (const r of [7.2, 15.5, 33]) {
-    g.strokeStyle = '#e4fffb';
-    g.lineWidth = k * 0.22;
-    g.beginPath();
-    g.arc(m, m, r * k, 0, Math.PI * 2);
-    g.stroke();
-  }
+  // the inlaid strips in their dark channels (drawn pale here; they glow from the glow map)
+  g.strokeStyle = 'rgba(24, 56, 58, 0.8)';
+  strokeInlay(g, m, k, 0.34, 0.24);
+  g.strokeStyle = '#dcfffb';
+  strokeInlay(g, m, k, 0.2, 0.12);
   // a walkway band from the portal up to the core, and the core's apron
   g.fillStyle = 'rgba(255, 255, 255, 0.10)';
   g.fillRect(m - 2.2 * k, m + 6 * k, 4.4 * k, 30 * k);
@@ -121,13 +181,61 @@ function paintDeckGlow(size) {
   const k = size / (R * 2 + 4);
   g.fillStyle = '#000';
   g.fillRect(0, 0, size, size);
-  for (const r of [7.2, 15.5, 33]) {
-    g.strokeStyle = '#fff';
-    g.lineWidth = k * 0.16;
-    g.beginPath();
-    g.arc(m, m, r * k, 0, Math.PI * 2);
-    g.stroke();
+  // a soft halo on the plates beside each strip, then the strip itself
+  g.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  strokeInlay(g, m, k, 0.9, 0.6);
+  g.strokeStyle = '#fff';
+  strokeInlay(g, m, k, 0.16, 0.1);
+  return c;
+}
+
+// What the core's glass reflects, wrapped round it: long pale highlights
+// down it, the terrace's cyan, a warm smear from Simple Rick's side (the
+// sheet's middle faces +x), and the joints between its panes
+function paintGlass() {
+  const w = 1024;
+  const h = 256;
+  const c = makeCanvas(w, h);
+  const g = c.getContext('2d');
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'lighter';
+  const streak = (x, half, rgb, a) => {
+    const gr = g.createLinearGradient(x - half, 0, x + half, 0);
+    gr.addColorStop(0, `rgba(${rgb}, 0)`);
+    gr.addColorStop(0.5, `rgba(${rgb}, ${a})`);
+    gr.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = gr;
+    g.fillRect(x - half, 0, half * 2, h);
+  };
+  for (let i = 0; i < 12; i++) {
+    const x = ((i * 0.618 + 0.07) % 1) * w;
+    streak(x, 10 + (i % 4) * 9, i % 3 ? '170, 255, 240' : '235, 255, 250', 0.1 + (i % 5) * 0.035);
+    streak(x + 14, 3, '255, 255, 255', 0.3);
   }
+  streak(w * 0.5, 70, '255, 190, 110', 0.2);
+  // the panes' joints, and the sheen fading toward the foot
+  g.fillStyle = 'rgba(190, 255, 240, 0.2)';
+  for (let y = 0; y < h; y += h / 4) g.fillRect(0, y, w, 2);
+  g.globalCompositeOperation = 'multiply';
+  const fade = g.createLinearGradient(0, 0, 0, h);
+  fade.addColorStop(0, '#fff');
+  fade.addColorStop(1, '#555');
+  g.fillStyle = fade;
+  g.fillRect(0, 0, w, h);
+  return c;
+}
+
+// a pool of lamplight for the floor: bright under the lamp and gone by its edge
+function paintPool() {
+  const c = makeCanvas(128, 128);
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  gr.addColorStop(0.35, 'rgba(255, 255, 255, 0.42)');
+  gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 128, 128);
   return c;
 }
 
@@ -419,7 +527,27 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     const s = mesh(cellPlane(9, 2.25, 0), M.signs);
     s.position.set(Math.cos(a) * (R + 0.52), 7.2, Math.sin(a) * (R + 0.52));
     s.rotation.y = t;
-    lights.push([Math.cos(a) * (R - 3), 3, Math.sin(a) * (R - 3), 0xffd9a0]);
+    // its light, warm as a kitchen's against the plaza's cyan (and it stays
+    // warm on red alert: the advert never stops): amber under the cornice
+    // and down the doorway, bulbs round the sign, a lamp on each stack of
+    // wafers, and the doorway's glow pooled on the deck
+    const amber = new THREE.MeshBasicMaterial({ color: hot(0xffb24a, 1.7) });
+    const bulb = new THREE.MeshBasicMaterial({ color: hot(0xffd27a, 1.5) });
+    const on = (m, r, u, y) => m.position.set(Math.cos(a) * r + Math.cos(t) * u, y, Math.sin(a) * r - Math.sin(t) * u);
+    on(box(13.6, 0.14, 0.1, amber, 0, 0, 0, t), R + 0.56, 0, 10.08);
+    for (const e of [-1, 1]) {
+      on(box(0.14, 4.4, 0.1, amber, 0, 0, 0, t), R + 0.55, e * 2.55, 2.2);
+      on(mesh(new THREE.SphereGeometry(0.27, 16, 12), bulb), R + 0.55, e * 5.6, 4.96);
+      on(box(0.7, 0.1, 0.56, brown, 0, 0, 0, t), R + 0.55, e * 5.6, 4.72);
+    }
+    for (let i = 0; i < 18; i++) for (const y of [5.93, 8.47]) on(mesh(new THREE.SphereGeometry(0.085, 12, 8), bulb), R + 0.5, -4.6 + (i * 9.2) / 17, y);
+    const pool = mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({ map: tex(paintPool()), color: hot(0xffb060, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), group);
+    pool.rotation.x = -Math.PI / 2;
+    pool.rotation.z = -a;
+    pool.scale.set(4.4, 6.4, 1);
+    pool.position.set(Math.cos(a) * (R - 3.6), 0.025, Math.sin(a) * (R - 3.6));
+    hide.push(pool);
+    lights.push([Math.cos(a) * (R - 3), 3, Math.sin(a) * (R - 3), 0xffc27a]);
   }
   // the Council of Ricks' hall: tall, dark teal and gold, columns before its doors
   {
@@ -602,6 +730,14 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     // the fluid itself
     const col = mesh(new THREE.CylinderGeometry(3.6, 3.6, CAP_Y - 1.2, 64, 1, true), fluid, group);
     col.position.y = 1.2 + (CAP_Y - 1.2) / 2;
+    // the glass that holds it, and what the city puts on it
+    const sheen = tex(paintGlass());
+    sheen.wrapS = THREE.RepeatWrapping;
+    const pane = mesh(new THREE.CylinderGeometry(3.64, 3.64, CAP_Y - 1.2, 64, 1, true), new THREE.MeshBasicMaterial({ map: sheen, color: hot(0xffffff, 0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), group);
+    pane.position.y = col.position.y;
+    pane.rotation.y = -Math.PI / 2;
+    pane.renderOrder = 1;
+    hide.push(pane);
     // its frame: ribs up it and rings round it
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.26;
@@ -972,7 +1108,7 @@ export async function buildConcourse(renderer, { models, tier = 'high', cruiser 
     curve.update(t);
     fluid.uniforms.uTime.value = t;
     stemFluid.uniforms.uTime.value = t;
-    fluid.uniforms.uAgitate.value = mood === 'red' ? 1 : 0;
+    fluid.uniforms.uAgitate.value = stemFluid.uniforms.uAgitate.value = mood === 'red' ? 1 : 0;
     swirl.mat.uniforms.uTime.value = t;
     gateK += ((gateOpen ? 1 : 0) - gateK) * Math.min(1, dt * 3);
     for (const h of gate) h.rotation.y = -h.userData.side * gateK * 1.6; // out, to the east

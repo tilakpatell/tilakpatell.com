@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helmFor, stepHelm } from './helm';
+import { FLOWN, helmFor, stepHelm } from './helm';
 
 const deg = (r) => (r * 180) / Math.PI;
 const run = (helm, input, seconds, opts, dt = 0.1) => {
@@ -63,5 +63,32 @@ describe('a capital hull’s helm', () => {
     s = stepHelm(s, { throttle: 0 }, big, 10);
     expect(big.speedMax - s.speed).toBeCloseTo(big.decel * 10, 6);
     expect(big.decel).toBeGreaterThan(big.accel);
+  });
+});
+
+describe('a capital the player flies', () => {
+  it('leaves a hull that is not flown exactly as it was', () => {
+    const was = helmFor({ length: 1600 });
+    expect(helmFor({ length: 1600, flown: false })).toEqual(was);
+    expect(was.turnMax).toBeCloseTo((3 * Math.PI) / 180, 12);
+    expect(was.timeToTurn).toBeCloseTo(8, 12);
+    expect(was.turnAccel).toBeCloseTo(was.turnMax / 8, 12);
+  });
+
+  it('turns three times her true rate and builds it three times as fast: 9° a second, 8/3 s', () => {
+    expect(FLOWN).toEqual({ turn: 3, build: 3, buildLeast: 2 });
+    const h = helmFor({ length: 1600, flown: true });
+    expect(Math.abs(h.turnMax - (9 * Math.PI) / 180)).toBeLessThan(1e-9);
+    expect(h.timeToTurn).toBeCloseTo(8 / 3, 12);
+    expect(h.turnAccel).toBeCloseTo(h.turnMax / h.timeToTurn, 12);
+  });
+
+  it('never turns past 12° a second nor builds it in under two seconds, and drives are untouched', () => {
+    const h = helmFor({ length: 400, flown: true });
+    expect(h.turnMax).toBeLessThanOrEqual((12 * Math.PI) / 180 + 1e-12);
+    expect(h.timeToTurn).toBeGreaterThanOrEqual(FLOWN.buildLeast);
+    const was = helmFor({ length: 1600 });
+    const now = helmFor({ length: 1600, flown: true });
+    for (const k of ['speedMax', 'accel', 'decel', 'timeToFull']) expect(now[k]).toBe(was[k]);
   });
 });

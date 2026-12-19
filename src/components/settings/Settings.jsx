@@ -74,7 +74,7 @@ export default function Settings({ onClose, at = null }) {
   };
 
   return (
-    <div className="settings-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="settings-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={sheet} className="settings-sheet card dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <header className="settings-head">
           <h2 id="settings-title" className="dialog-title">

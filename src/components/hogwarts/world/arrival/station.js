@@ -99,7 +99,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const surfaceMaps = new Map();
   const surface = (...args) => arrivalSurface(K, surfaceMaps, ...args);
   // (a warm grey stone, darker than it was: a pale flag under the moon read as frost, and the lamps' pools barely showed on it)
-  const paving = surface('flags', '#7d7367', 4.8, 0.86);
+  const paving = surface('flags', '#7d7367', 4.8, 0.5); // (rain-wet: the lamps and the moon lie on it)
   const M = {
     // (the Express a deep scarlet enamel: with a third of metal the engine mirrored the night sky and read pink,
     // and the carriages' red a mauve; and a red as light as a scarlet swatch, lit by the lamps, the house's
@@ -119,7 +119,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     boards: K.mat('board'),
     varnish: K.paint('#8a5a2e', { rough: 0.45 }),
     glass,
-    lamp: K.glow('#fff0c4', 2.6),
+    lamp: K.glow('#ffe2a8', 3.4),
     fire: K.glow('#ff8a2a', 3.2),
     fireglass: K.glow('#ff9a48', 0.9),
     lampglass: K.glow('#ffc070', 1.25, { transparent: true, opacity: 0.85 }),
@@ -332,6 +332,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   if (fire) {
     fire.position.set(E + ENGINE.cab[0], by + ENGINE.cab[1], T.z);
     group.add(fire);
+  }
+
+  // the head lamp's own warm light on the smokebox, the buffer beam and the flags before it
+  if (!low) {
+    const head = new THREE.PointLight(0xffc477, 16, 15, 1.6);
+    head.position.set(E + ENGINE.headlamp[0] + 0.5, by + ENGINE.headlamp[1], T.z);
+    group.add(head);
   }
 
   // the students streaming down the platform toward Hagrid; Hagrid with his lantern up

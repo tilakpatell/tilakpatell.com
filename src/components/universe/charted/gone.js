@@ -13,7 +13,7 @@
 //     place) is never gone, nor a station or a nebula; a thing, a list's row, a
 //     wonder or a gargantuan is gone only where the Maw has eaten.
 
-import { parseSpaceId, spaceId } from '../../../lib/space/address';
+import { parseSpaceId } from '../../../lib/space/address';
 import { STATION_BASE } from '../../expanse/shared/gen';
 
 const GONE = 'gone';
@@ -28,11 +28,14 @@ export function goneRow({ sun = null, record = null, eaten = null } = {}) {
     // (a thing, a list's row, a wonder or a gargantuan the Maw has torn up: not its stations, nor a nebula's cloud)
     if (p.wonder !== undefined) return p.wonder < STATION_BASE && row.kind !== 'nebula' && eatenAt(row);
     if (p.system === undefined) return false;
-    const cell = [p.sx, p.sy, p.sz];
-    if (sunGone(spaceId(cell, p.system))) return true;
+    // (the ids from the key the parse already made: spaceId(cell, …)'s
+    // strings, without building each again for every row of every sweep)
+    const sunId = `${p.key}:${p.system}`;
+    if (sunGone(sunId)) return true;
     if (p.planet !== undefined) {
-      if (worldGone(spaceId(cell, p.system, p.planet))) return true;
-      if (p.moon !== undefined && worldGone(spaceId(cell, p.system, p.planet, p.moon))) return true;
+      const worldId = `${sunId}:${p.planet}`;
+      if (worldGone(worldId)) return true;
+      if (p.moon !== undefined && worldGone(`${worldId}:${p.moon}`)) return true;
     }
     return eatenAt(row);
   };

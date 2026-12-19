@@ -28,6 +28,7 @@ import { createCeiling, skyAt } from './ceiling';
 import { createHourglasses } from './hourglasses';
 import { createBanners } from './banners';
 import { createWindows } from './parts/glass';
+import { createGodrays } from './parts/godrays';
 import { createFlames, createPools, createShades, createWashes } from './parts/light';
 import { cresset, hallShell } from './hallShell';
 import { createFire } from './parts/fire';
@@ -39,13 +40,13 @@ import { createCastBudget } from '../cast/budget';
 import { hallPictures } from './hallPictures';
 import { hangPictures } from './paintings/hung';
 
-// the hall's light by night: the candles' warm fill from above, paler than it was; the moon's, a little
-const HEMI_NIGHT = 0xffd8ae;
-const MOON = 0.22;
+// At night the candles warm the tables and the moon picks out the stone from the side.
+const HEMI_NIGHT = 0xffdfc2;
+const MOON = 0.21;
 const STONE_COOL = [
-  ['ashlar', [0.76, 0.84, 1.0]],
-  ['freestone', [0.8, 0.86, 0.98]],
-  ['flags', [0.82, 0.88, 0.98]],
+  ['ashlar', [0.75, 0.84, 1.04]],
+  ['freestone', [0.73, 0.84, 1.06]],
+  ['flags', [0.84, 0.9, 1.04]],
 ];
 
 const W = HALL.width / 2;
@@ -334,18 +335,21 @@ function build(rt, ctx = {}) {
   const pictures = hangPictures(kit, { renderer, tier, rt, seed: 56 });
   if (pictures) group.add(pictures.group);
   const statics = kit.build(group);
-  // (the hall's stone its own grey under the candles' warm: the scans' beige cooled a little, this room's kit alone)
-  if (tier !== 'low') for (const [name, c] of STONE_COOL) kit.tune(name, (m) => m.color.multiply(new THREE.Color(...c)));
+  // The hall’s stone keeps its cool grey under the warm candles at every tier.
+  for (const [name, c] of STONE_COOL) kit.tune(name, (m) => m.color.multiply(new THREE.Color(...c)));
   const candles = createCandles({ count: plan.candles.count, box: plan.candles.box, tier });
   const ceiling = createCeiling({ width: HALL.width, length: HALL.length, spring: HALL.wall + 0.3, rise: HALL.peak - HALL.wall, tier });
   const hang = (cup) => createBanners(cup ? plan.banners.map((s) => ({ ...s, house: cup })) : plan.banners, { renderer, w: plan.banners[0].w, h: plan.banners[0].h });
   let banners = hang(opts.cup ?? null);
   let cupFor = opts.cup ?? null;
   const windows = createWindows(shell.glass);
-  // what the light does that no shadow is cast to say: the moon through the east windows lying on the
+  // (and the light hanging in the air between the glass and the flags: feathered shafts, moon-silver by night)
+  const rays = tier === 'low' ? null : createGodrays(shell.glass, { lean: 0.62 });
+  // what the light does that no shadow is cast to say: light through the east windows lying on the
   // flags, the dark under the tables, the cressets’ fires and their wash up the stone
   const east = plan.windows.filter((w) => w.side < 0);
-  const pools = createPools(east.map((w) => ({ at: [-W + w.y * 0.62, 0.02, w.z + 1.1], w: w.w, h: w.h, ry: Math.PI / 2, lean: 0.62, lights: 2 })));
+  const windowLean = 0.62;
+  const pools = createPools(east.map((w) => ({ at: [-W + w.y * windowLean, 0.02, w.z], w: w.w, h: w.h, ry: Math.PI / 2, lean: windowLean, lights: 2 })));
   const shades = createShades([
     ...plan.tables.map((t) => ({ at: [t.x, 0, (t.z0 + t.z1) / 2], w: 3.5, d: t.z1 - t.z0 + 1.2 })),
     { at: [0, HALL.dais.height, plan.staffZ - 0.3], w: 19, d: 3.4 },
@@ -355,18 +359,18 @@ function build(rt, ctx = {}) {
   const flames = createFlames(shell.cressets.map((c) => [c.at[0], c.at[1] - 0.02, c.at[2]]));
   const tapersLit = createFlames(tapers, { w: 0.05, h: 0.11 });
   const washes = createWashes(shell.cressets.map((c) => ({ at: [c.side * (W - 0.16), c.at[1] + 0.7, c.at[2]], ry: c.side > 0 ? -Math.PI / 2 : Math.PI / 2, w: 3.2, h: 4.4 })));
-  const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier }));
+  const fires = firesAt.map((at) => createFire({ at, w: 1.6, h: 1.25, tongues: 5, tier, colour: '#ff9c56' }));
   const trees = christmas(plan, { load: opts.load ?? ((url) => rt?.assets?.gltf?.(url)) });
   // the room’s own light: the candles’ warmth from above, the stone’s cool bounce from below
   // (the candles are the light: warm on what faces up to them, a dimmer warmth up under the roof)
   // (on low, with no lamps hung in the field, the fill is all the light there is: paler, so stone stays stone)
   // (the warmth is the candles' light, not the stone's paint: a paler warm from above and a cool grey bounce off
   // the flags, so stone reads grey, wood brown and the banners their own colours under it)
-  const hemi = tier === 'low' ? new THREE.HemisphereLight(0xffe9d2, 0x5c5a58, 0.9) : new THREE.HemisphereLight(HEMI_NIGHT, 0x3a3e48, 0.5);
-  // (the sun through the windows by day; by night the moon, a little cool light from the east windows' side)
-  const daylight = new THREE.DirectionalLight(0xdfe6f0, 0);
-  daylight.position.set(-20, 30, 6);
-  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
+  const hemi = tier === 'low' ? new THREE.HemisphereLight(0xffe9d2, 0x555960, 0.86) : new THREE.HemisphereLight(HEMI_NIGHT, 0x404852, 0.43);
+  // The east key and the pools carry the same slant from the window to the floor.
+  const daylight = new THREE.DirectionalLight(0xffebcb, 0);
+  daylight.position.set(-30 * windowLean, 30, 0);
+  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, ...(rays ? [rays.group] : []), pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
   let gone = false;
   // (the models in: the stand-ins go, and the house’s look goes on the models)
   dressed.ready.then((ok) => {
@@ -401,19 +405,20 @@ function build(rt, ctx = {}) {
     .catch(() => {});
 
   let upNow = 0;
-  const DAY_FILL = new THREE.Color(0xf0eee6);
-  const MOON_COLOUR = new THREE.Color(0x8ea8dc);
-  const SUN_COLOUR = new THREE.Color(0xdfe6f0);
+  const DAY_FILL = new THREE.Color(0xe7ebf2);
+  const MOON_COLOUR = new THREE.Color(0xb1c6eb);
+  const SUN_COLOUR = new THREE.Color(0xffebcb);
+  const DUSK_COLOUR = new THREE.Color(0xffbd83);
   let points = opts.points ?? {};
   hourglasses.jump(points);
   const room = {
     id: 'greatHall',
     name: 'The Great Hall',
     // (the exposure the host sees the hall at: the night’s, stopped down as the day comes in at the windows)
-    // (the look's shade in the hall a cool dark, not the rooms' warm brown: the warm is the candles')
+    // The hall’s shade stays cool under the candles.
     shade: tier === 'low' ? undefined : 0x1e2129,
     get exposure() {
-      return 1.6 - upNow * 0.5;
+      return 1.2 - upNow * 0.25;
     },
     group,
     plan,
@@ -478,18 +483,21 @@ function build(rt, ctx = {}) {
         ceiling.set(sky);
         const up = Math.max(0, Math.min(1, (sky.sun.dir[1] + 0.05) / 0.4));
         const dusk = Math.max(0, 1 - Math.abs(sky.sun.dir[1]) / 0.2) * (sky.sun.dir[1] > -0.2 ? 1 : 0);
-        windows.set({ day: up * (1 - (sky.rain ?? 0) * 0.4), dusk: dusk * 0.6 });
+        const rain = sky.rain ?? 0;
+        windows.set({ day: up * (1 - rain * 0.4), dusk: dusk * 0.6 });
+        rays?.set({ k: (0.8 + up * 0.5) * (1 - rain * 0.6), colour: daylight.color });
         // (the moon’s light on the flags by night, the sun’s by day, none under rain)
-        pools.set({ k: (0.16 + up * 0.14) * (1 - (sky.rain ?? 0)), colour: up > 0.5 ? '#ffe9c4' : '#8fa6d8' });
+        daylight.color.copy(MOON_COLOUR).lerp(SUN_COLOUR, up).lerp(DUSK_COLOUR, dusk * 0.55);
+        pools.set({ k: (0.17 + up * 0.18 + dusk * 0.035) * (1 - rain), colour: daylight.color });
         // (by day the windows are the light: a pale fill, the fires’ wash on the stone gone faint, the eye stopped down)
-        daylight.intensity = tier === 'low' ? up * 0.4 : Math.max(up * 0.4, MOON * (1 - (sky.rain ?? 0)));
-        daylight.color.copy(MOON_COLOUR).lerp(SUN_COLOUR, up);
-        washes.set({ k: 1 - up * 0.65 });
+        daylight.intensity = THREE.MathUtils.lerp(tier === 'low' ? 0.12 : MOON, 0.56, up) * (1 - rain * 0.55);
+        washes.set({ k: 1.06 - up * 0.74 });
+        for (const f of fires) f.set({ k: 1 - up * 0.25 });
         upNow = up;
         // (by day the candles burn low; at night they are the light)
-        candles.set({ dim: 1 - up * 0.45 });
+        candles.set({ dim: 1 - up * 0.48 });
         hemi.color.set(tier === 'low' ? 0xffe9d2 : HEMI_NIGHT).lerp(DAY_FILL, up);
-        hemi.intensity = (tier === 'low' ? 0.9 : 0.5) + up * 0.25;
+        hemi.intensity = (tier === 'low' ? 0.86 : 0.43) + up * 0.16;
       }
     },
     info: () => ({ ...countOf(group), candles: candles.count, hourglasses: hourglasses.shown(), crowd: folk?.crowd.info() ?? null }),
@@ -502,6 +510,7 @@ function build(rt, ctx = {}) {
       hourglasses.dispose();
       banners.dispose();
       windows.dispose();
+      rays?.dispose();
       for (const x of [pools, shades, flames, tapersLit, washes]) x.dispose();
       for (const f of fires) f.dispose();
       trees.dispose();

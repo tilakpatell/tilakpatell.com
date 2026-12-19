@@ -3,6 +3,7 @@
 // The point sources and selectable systems are rendered separately.
 import { ASTRA_SKY_LIGHT } from './astraLight';
 import { SEEN_GLSL } from './seen';
+import { TRIANGULAR_DITHER_GLSL } from '../../../astra/post/ditherNode';
 
 export const ASTRA_BAND = /* glsl */ `
 #include <common>
@@ -13,6 +14,7 @@ uniform float uLit,uBand,uDeep,uGas,uGasMix;
 ${SEEN_GLSL}
 uniform samplerCube uGasA,uGasB;
 ${ASTRA_SKY_LIGHT}
+${TRIANGULAR_DITHER_GLSL}
 #ifdef SKY_SURVEY
 uniform sampler2D uStars;
 uniform float uSurveyGain,uAllSkyGain;
@@ -343,7 +345,8 @@ void main() {
     if (uGasMix<1.) gas=mix(textureCube(uGasA,d),gas,uGasMix);
     col=col*(1.-.5*gas.a)+seenChroma(gas.rgb)*uSeenBand;
   }
-  gl_FragColor=vec4(col*uLit*exp2(-uDeep)*seenLit(),1.);
+  vec3 outCol = max(vec3(0.), col*uLit*exp2(-uDeep)*seenLit() + triangularBlueDither(gl_FragCoord.xy, 255.0));
+  gl_FragColor=vec4(outCol,1.);
   #include <colorspace_fragment>
 }
 `;

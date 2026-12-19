@@ -19,7 +19,8 @@ import { FURNITURE, LINKS, PEOPLE, RINGS } from '../rules';
 import { at, mergeParts, rng } from '../kit';
 import { BALL, BALL8, BOX, CYL, CYL8, PLANE, TAU, fitText, lathe, makeRoom, tiledPaint, tube } from './shell';
 import { LADDER, hazardStripes } from './lab';
-import { crossed, fadeUp, glowSpot } from './glow';
+import { hexFloor } from './labpaint';
+import { crossed, fadeUp, glowRing, softLight } from './glow';
 import { hologram, needCast, onEntry } from './people';
 import { angleOf, inward, ringAt, ringCeiling, ringFloor, ringWall } from './round';
 
@@ -37,8 +38,9 @@ const PLAN = {
   mid: { seg: 16, haze: false, hz: 6, bubbles: 6, hoses: 10 },
   low: { seg: 12, haze: false, hz: 4, bubbles: 4, hoses: 8 },
 };
-const NAVY = 0x14304a;
-const NAVY_DARK = 0x0c1e30;
+const NAVY = 0x112b45;
+const NAVY_DARK = 0x081726;
+const AMBER = 0xffb347; // the hazard lamps
 const DESK = 0x7cc6da;
 const DESK_DARK = 0x2a6a84;
 const HOSE = 0x1b1f26;
@@ -69,9 +71,9 @@ export async function buildBasement(kit) {
     top.glow(BOX, 0x3fb6ff, 1.25, mid.x + Math.sin(r.turn) * 0.08, H - 0.93, mid.z + Math.cos(r.turn) * 0.08, r.ry, r.len, 0.035, 0.02);
   }
   const ceil = tiledPaint(m, 'c137-clonelab-ceiling', 256, 3, (g, w, h) => {
-    g.fillStyle = '#0a1724';
+    g.fillStyle = '#071220';
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(80,140,190,0.22)';
+    g.strokeStyle = 'rgba(80,140,190,0.2)';
     g.lineWidth = 3;
     for (let i = 0; i <= 4; i++) {
       g.beginPath();
@@ -100,6 +102,12 @@ export async function buildBasement(kit) {
   ]) {
     top.glow(PLANE, 0xffe6bc, 0.75, x, H + RISE - 0.35, z, ry, 1.2, 0.7);
     top.glow(PLANE, 0xd8bf96, 0.36, x, H + RISE - 0.95, z, ry, 1.2, 0.5);
+  }
+  // amber hazard lamps on the ceiling either side of the shaft's mouth, and a strip up each of its corners
+  for (const e of [-1, 1]) {
+    top.box(0x22262c, UP.x + e * 0.82, H - 0.07, SHAFT.z0 + 0.3, 0.2, 0.07, 0.34).glow(BOX, AMBER, 1.8, UP.x + e * 0.82, H - 0.09, SHAFT.z0 + 0.3, 0, 0.13, 0.04, 0.27);
+    top.glow(BOX, AMBER, 1.5, UP.x + e * 0.585, H + RISE / 2, SHAFT.z0 + 0.015, 0, 0.03, RISE - 0.2, 0.02);
+    spills.push([UP.x + e * 0.82, H - 0.012, SHAFT.z0 + 0.3, 1.5, 1.5, Math.PI / 2, 0, AMBER, 0.3]);
   }
   spills.push([UP.x, 0.012, SHAFT.z1 - 0.7, 2.2, 2.0, -Math.PI / 2, 0, 0xffe2b0, 0.5]);
   hazardBox(top, UP.x, SHAFT.z1 - 0.62, 1.3, 1.1);
@@ -147,37 +155,11 @@ export async function buildBasement(kit) {
   holo.children[0].position.set(diane.x, 0.02, diane.z);
   onEntry(R, () => hologram(R, 'diane', diane, { h: 1.85, flat: holo }));
 
-  return R.build({ light: { sun: [0xbfe8ff, 0.45], hemi: [0x8fd0ff, 0x0b1a26, 1.5], fog: [0x040b12, 16, 48], background: 0x02060b } });
+  // (little light of its own: the room is lit by what glows in it)
+  return R.build({ light: { sun: [0xb4e0ff, 0.4], hemi: [0x7cc4ff, 0x050d16, 1.22], fog: [0x030910, 15, 46], background: 0x02050a } });
 }
 
 // ── paint ──
-
-// dark hexagon tiles with lit seams
-function hexFloor(g, w, h) {
-  g.fillStyle = '#0d2533';
-  g.fillRect(0, 0, w, h);
-  const r = w / 8;
-  const dx = r * Math.sqrt(3);
-  for (let row = -1; row < h / (r * 1.5) + 1; row++)
-    for (let col = -1; col < w / dx + 1; col++) {
-      const cx = col * dx + (row % 2 ? dx / 2 : 0);
-      const cy = row * r * 1.5;
-      g.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = (Math.PI / 3) * k + Math.PI / 6;
-        const x = cx + Math.cos(a) * (r - 2);
-        const y = cy + Math.sin(a) * (r - 2);
-        if (k) g.lineTo(x, y);
-        else g.moveTo(x, y);
-      }
-      g.closePath();
-      g.fillStyle = (row + col) % 3 ? '#11303f' : '#0f2a38';
-      g.fill();
-      g.strokeStyle = 'rgba(70,190,220,0.35)';
-      g.lineWidth = 2;
-      g.stroke();
-    }
-}
 
 // the pictures: the grate before the machine, the hazard stripe, the door's sign, the desk's things
 function paintCells(R) {
@@ -507,6 +489,12 @@ function ceilingPipes(R, plan) {
     const p = ringAt(RING, t, 0.5);
     f.cyl(0x22262c, p.x, H - 0.55, p.z, 0.16, 0.2).glow(BALL, 0xff3a3a, 2.2, p.x, H - 0.6, p.z, 0, 0.26, 0.14, 0.26);
   }
+  // a hazard band where each big pipe turns down the wall, and an amber lamp round its foot
+  for (const [t, r] of [[Math.PI * 1.08, 0.22], [Math.PI * 1.92, 0.22], [Math.PI * 0.95, 0.18], [Math.PI * 0.05, 0.18]]) {
+    const p = ringAt(RING, t, 0.35);
+    f.cyl(LADDER, p.x, y - 1.15, p.z, r * 1.14, 0.22).cyl(0x1e1e22, p.x, y - 1.08, p.z, r * 1.16, 0.08);
+    f.glow(CYL, AMBER, 1.7, p.x, y - 1.6, p.z, 0, r * 2.5, 0.05, r * 2.5);
+  }
 }
 
 // ── the door on to the Mind Blowers ──
@@ -632,14 +620,25 @@ function cloneMachine(R, it, plan, spills) {
   // the tube: glass glowing cyan, a brighter rim at top and foot (no ink: it's glass)
   const glass = new THREE.Mesh(
     R.own(new THREE.CylinderGeometry(TUBE.r, TUBE.r, TUBE.y1 - TUBE.y0, plan.seg * 2, 1, true)),
-    R.own(new THREE.MeshBasicMaterial({ map: R.own(fadeUp()), color: hot(CYAN, 0.55), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })),
+    R.own(new THREE.MeshBasicMaterial({ map: R.own(fadeUp()), color: hot(CYAN, 0.7), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })),
   );
   glass.position.set(x, (TUBE.y0 + TUBE.y1) / 2, z);
   glass.renderOrder = 2;
   R.add(glass, { ink: false });
+  // the column of light up its middle, brightest at the foot, and the glass's own highlights down its lit side
+  const core = new THREE.Mesh(R.own(crossed(TUBE.r * 1.3, TUBE.y1 - TUBE.y0)), R.own(glass.material.clone()));
+  core.material.color.copy(hot(CYAN, 0.42));
+  core.position.copy(glass.position);
+  R.add(core, { ink: false });
+  for (const [a, k] of [[0.55, 1.5], [0.8, 1.1]]) g.glow(BOX, 0xeaffff, k, Math.sin(a) * (TUBE.r + 0.005), (TUBE.y0 + TUBE.y1) / 2, Math.cos(a) * (TUBE.r + 0.005), a, 0.02, TUBE.y1 - TUBE.y0 - 0.5, 0.004);
   for (const y of [TUBE.y0 + 0.03, TUBE.y1 - 0.03]) g.glow(new THREE.TorusGeometry(0.5, 0.03, 6, 32), CYAN, 1.8, 0, y, 0, 0, TUBE.r * 2, TUBE.r * 2, TUBE.r * 2, Math.PI / 2);
-  spills.push([x, 0.012, z + 1.7, 3.2, 2.2, -Math.PI / 2, 0, CYAN, 0.55]);
+  spills.push([x, 0.012, z + 1.8, 4.4, 3.0, -Math.PI / 2, 0, CYAN, 0.62]);
   spills.push([x, TUBE.y1 + 0.3, z, 3.6, 3.6, -Math.PI / 2, 0, CYAN, 0.25]);
+  // the status rings round the base, amber, and their light on the floor about it
+  for (const [r, y, k] of [[1.63, 0.1, 1.5], [1.47, 0.44, 1.9], [0.99, 0.6, 1.6]]) g.glow(new THREE.TorusGeometry(r, 0.018, 6, plan.seg * 3), ORANGE, k, 0, y, 0, 0, 1, 1, 1, Math.PI / 2);
+  spills.push([x, 0.011, z, 5.2, 5.2, -Math.PI / 2, 0, ORANGE, 0.2]);
+  // the tube's caustics, thrown across the hexagons before it: rings of light that swell and fade
+  const caustic = softLight(R, [[0, 2.0, 2.6, 0.5], [-1.5, 2.7, 1.7, 0.36], [1.4, 2.9, 1.9, 0.36], [0.3, 3.6, 1.3, 0.26]].map(([u, v, w, k]) => [x + u, 0.014, z + v, w, w * 0.72, -Math.PI / 2, 0, CYAN, k]), glowRing());
 
   // the orange lights round the base, and on the cap: chasing round
   const N = 16;
@@ -656,12 +655,16 @@ function cloneMachine(R, it, plan, spills) {
   for (let k = 0; k < N * 2; k++) lamps.setColorAt(k, on);
   R.add(lamps, { ink: false });
   // the bubbles in the tube
-  const bubbles = R.own(new THREE.InstancedMesh(BALL8, R.own(new THREE.MeshBasicMaterial({ color: hot(0xd8ffff, 1.5) })), plan.bubbles));
+  // (each a rim seen from any side, two hoops crossed, and the glint on it)
+  const hoop = new THREE.TorusGeometry(0.5, 0.045, 6, 20);
+  const bubble = R.own(mergeGeometries([hoop, hoop.clone().rotateY(Math.PI / 2), new THREE.SphereGeometry(0.1, 8, 6).translate(-0.2, 0.26, 0.3)], false));
+  const bubbles = R.own(new THREE.InstancedMesh(bubble, R.own(new THREE.MeshBasicMaterial({ color: hot(0xd8ffff, 1.7) })), plan.bubbles));
   R.add(bubbles, { ink: false });
   const seeds = Array.from({ length: plan.bubbles }, (_, i) => [(i * 2.39) % TAU, 0.25 + ((i * 0.37) % 0.4), 0.35 + ((i * 0.53) % 0.5), 0.05 + 0.03 * Math.sin(i)]);
   return (t) => {
     for (let k = 0; k < N * 2; k++) lamps.setColorAt(k, Math.sin(t * 5 - (k % N) * 0.8) > 0.2 ? on : off);
     lamps.instanceColor.needsUpdate = true;
+    caustic.opacity = 0.62 + Math.sin(t * 2.3) * 0.2 + Math.sin(t * 5.9) * 0.12;
     for (let i = 0; i < seeds.length; i++) {
       const [a, rr, sp, s] = seeds[i];
       const k = (t * sp + i * 0.31) % 1;
@@ -786,15 +789,4 @@ function hazardBox(f, x, z, w, d, skip = '', band = 0.14) {
     if (!skip.includes(s < 0 ? 'n' : 's')) f.decal('hazard', x, 0.003, z + s * (d / 2 - band / 2), w, band, { rx: -Math.PI / 2 });
     if (!skip.includes(s < 0 ? 'w' : 'e')) f.decal('hazard', x + s * (w / 2 - band / 2), 0.003, z, d - band * 2, band, { rx: -Math.PI / 2, ry: Math.PI / 2 });
   }
-}
-
-// Soft light on the floor and the walls (each spill [x, y, z, w, h, rx, ry,
-// colour, k]): one additive mesh, its brightness humming
-export function softLight(R, spills) {
-  const parts = spills.map(([x, y, z, w, h, rx, ry, color, k]) => ({ geo: PLANE, color: hot(color, k), matrix: at(x, y, z, ry, w, h, 1, rx) }));
-  const mat = R.own(new THREE.MeshBasicMaterial({ map: R.own(glowSpot()), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  const mesh = new THREE.Mesh(R.own(mergeParts(parts)), mat);
-  mesh.renderOrder = 1;
-  R.add(mesh, { ink: false });
-  return mat;
 }

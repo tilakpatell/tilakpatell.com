@@ -17,6 +17,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -26,6 +27,7 @@ import { LOOKS, makePerson, sit } from '../../shire/people';
 import { lookFrom, makeSky } from '../../nodes/shire/sky';
 import { createFx } from '../../nodes/shire/fx';
 import { makeTerrain } from '../../nodes/towns/ground';
+import { chapterShadows, chapterSunPass } from '../chapterShadows';
 import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createGhosts } from '../../nodes/towns/ghosts';
@@ -101,11 +103,11 @@ function isenPaint(x, z, h, out) {
 export function createOrthancWorld(canvas, { onLost } = {}) {
   const dev = device();
   const tier = dev.tier;
-  const stage = createStage(canvas, { shadows: false, fov: 50, near: 0.05, far: 3200, bloom: BLOOMS.orthanc, onLost });
+  const stage = createStage(canvas, { shadows: true, lit: true, fov: 50, near: 0.05, far: 3200, bloom: BLOOMS.orthanc, onLost });
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x040506, 24, 90);
@@ -986,6 +988,7 @@ export function createOrthancWorld(canvas, { onLost } = {}) {
       high: [0, 0, 0],
     });
     for (const g of grounds) g.update();
+    sunShadows.frame(ms);
     // the people on the cast (../../cast3d.js), drawn for this frame
     tickCast(scene, camera, dt);
     renderer.info.reset();
@@ -1028,11 +1031,14 @@ export function createOrthancWorld(canvas, { onLost } = {}) {
   };
 
   // ── the floor's light, baked in each zone outdoors when it's first shown ──
+  const sunPass = chapterSunPass(stage);
   const grounds = [
-    groundTown({ renderer, scene, terrain: isenLand, outdoors: zones.tower, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x2a2a26, clip: true }),
+    groundTown({ renderer, scene, terrain: isenLand, outdoors: zones.tower, sun, height: null, people: movers, skip: [sky.dome, ghosts.group], tier, radius: null, shade: 0x2a2a26, clip: true, sunPass }),
   ];
   // (last, over the floor light's own tints: one shadow colour everywhere)
   houseLook.adopt(scene);
+  // the sun's real shadows over what stands under the sky (../chapterShadows.js)
+  const sunShadows = chapterShadows({ renderer, scene, stage, sun, zones: [zones.tower], floor: [isenLand], movers, skip: [sky.dome, ghosts.group], grounds });
 
   const nearby = chapterCast([
     ['Saruman', saruman],
@@ -1055,6 +1061,7 @@ export function createOrthancWorld(canvas, { onLost } = {}) {
     },
     dispose() {
       shake.dispose();
+      sunShadows.dispose();
       for (const g of grounds) g.dispose();
       for (const [o, m] of robes) o.material = m;
       manyColours.dispose();
