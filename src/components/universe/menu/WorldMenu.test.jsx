@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { mountHudDom } from '../../../runtime/hud/fixtures/domHarness';
-import WorldMenu from './WorldMenu';
+import WorldMenu from './WorldMenu.jsx';
 
 describe('WorldMenu flat hairline Ways on rail', () => {
   let dom;
