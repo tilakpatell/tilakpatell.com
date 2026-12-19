@@ -22,8 +22,11 @@ const rgb = (hex) => {
 const stagePos = () => positionWorld.add(ORIGIN)
 const viewNormal = (worldN) => normalize(cameraViewMatrix.mul(vec4(worldN, 0)).xyz)
 
-function triplanarPbr(maps, P, N, tileM = 2.8, normalStrength = 0.85) {
+// `maps`: a set's textures, or a reader over packed ones (world/groundLayers.js:
+// `read(kind, uv)` and which maps it has), so the ground's cliffs share this.
+export function triplanarPbr(maps, P, N, tileM = 2.8, normalStrength = 0.85) {
   if (!maps?.colorMap && !maps?.normalMap && !maps?.armMap) return null
+  const read = maps.read ?? ((kind, uv) => texture(maps[kind], uv))
   const a = abs(N)
   const a4 = a.mul(a).mul(a).mul(a)
   const ws = a4.div(a4.x.add(a4.y).add(a4.z).max(1e-5))
@@ -35,10 +38,10 @@ function triplanarPbr(maps, P, N, tileM = 2.8, normalStrength = 0.85) {
   planes.forEach((p, j) => {
     const uvj = p.div(tileM).add(vec2(0.37 * (j + 1), 0.61 * (j + 1)))
     const wj = weights[j]
-    if (colour) colour = colour.add(texture(maps.colorMap, uvj).rgb.mul(wj))
-    if (arm) arm = arm.add(texture(maps.armMap, uvj).rgb.mul(wj))
+    if (colour) colour = colour.add(read('colorMap', uvj).rgb.mul(wj))
+    if (arm) arm = arm.add(read('armMap', uvj).rgb.mul(wj))
     if (nSum) {
-      const tn = texture(maps.normalMap, uvj).xyz.mul(2).sub(1)
+      const tn = read('normalMap', uvj).xyz.mul(2).sub(1)
       const sg = sign([N.x, N.y, N.z][j])
       const wn = j === 0 ? vec3(tn.z.mul(sg), tn.y, tn.x)
         : j === 1 ? vec3(tn.x, tn.z.mul(sg), tn.y)
@@ -53,34 +56,59 @@ function triplanarPbr(maps, P, N, tileM = 2.8, normalStrength = 0.85) {
   }
 }
 
-export function createSandstoneRockMaterial({
-  light = 0xc69464, dark = 0x8b5839, varnish = 0x4b2f21, dust = 0xdcb886,
-  strataFrequency = 3.2, maps = null, tileM = 2.6,
-} = {}) {
+// One sandstone, whatever carries it (a boulder, a crag, the ground's cliffs:
+// world/standInGround.js), so a fallen block matches the face it fell from.
+// Beds of uneven thickness lie level across the land in stage height, in
+// cream, ochre, rust and a purple-brown; desert varnish runs down steep faces
+// in dark streaks, thickest under each hard bed; blown sand sits on ledges.
+// P: stage position; N: world normal. Returns { colour, roughness, ao, normal }.
+export function sandstoneFace(P, N, { maps = null, tileM = 2.6, scale = 1 } = {}) {
+  const warp = mx_noise_float(P.mul(0.035)).mul(2.4).add(mx_noise_float(P.mul(0.21)).mul(0.5))
+  const y = P.y.mul(scale)
+  // three incommensurate beds: thick and thin layers, never a regular stripe
+  const beds = sin(y.mul(0.83).add(warp)).add(sin(y.mul(2.27).add(warp.mul(1.3)).add(1.3)).mul(0.55))
+    .add(sin(y.mul(6.1).add(warp.mul(1.7)).add(2.1)).mul(0.28))
+  const hard = smoothstep(-0.15, 0.55, beds)
+  const hue = smoothstep(-0.6, 0.6, sin(y.mul(0.31).add(warp.mul(0.6)).add(0.4)))
+  const purple = smoothstep(0.55, 0.95, sin(y.mul(0.17).add(warp.mul(0.4)).add(2.6))).mul(0.55)
+  // the beds differ a little in colour and much in how they weather: no candy stripes
+  let stone = mix(mix(rgb(0xb27448), rgb(0xc9976a), hard), rgb(0xbd8455), hue.mul(0.5))
+  stone = mix(stone, rgb(0x8a5d45), purple.mul(0.6))
+  const grain = mx_noise_float(P.mul(3.1))
+  const pbr = triplanarPbr(maps, P, N, tileM, 0.92)
+  // a scan keeps its detail and loses its own exposure: divided by its mean (its last mip)
+  if (pbr?.colour) stone = stone.mul(pbr.colour.div((maps.mean ?? texture(maps.colorMap, vec2(0.5)).level(16).rgb).max(0.05)).mul(0.82).clamp(0.45, 1.6))
+  else stone = stone.mul(grain.mul(0.08).add(0.98))
+  // desert varnish: streaks that run down a steep face, densest under a hard bed's lip
+  const steep = smoothstep(0.62, 0.12, abs(N.y))
+  const drip = smoothstep(0.08, 0.62, mx_noise_float(vec3(P.x.mul(1.4), P.y.mul(0.11), P.z.mul(1.4))))
+  const fine = smoothstep(0.2, 0.8, mx_noise_float(vec3(P.x.mul(5.3), P.y.mul(0.42), P.z.mul(5.3))))
+  const varnish = steep.mul(drip.mul(0.75).add(fine.mul(0.35))).mul(mix(float(0.55), float(1), hard.oneMinus())).clamp(0, 0.85)
+  stone = mix(stone, rgb(0x2c1c14), varnish)
+  // blown sand on upward ledges
+  const ledge = smoothstep(0.58, 0.9, N.y.add(grain.mul(0.08)))
+  const colour = mix(stone, rgb(0xd2ae7d), ledge.mul(0.8))
+  const scanRough = pbr?.arm ? clamp(pbr.arm.y, 0.55, 0.98) : clamp(float(0.88).add(grain.mul(0.06)), 0.72, 0.98)
+  // varnish is a thin manganese skin, a little glossy
+  const roughness = mix(mix(scanRough, float(0.6), varnish), float(0.95), ledge.mul(0.75))
+  const ao = pbr?.arm ? clamp(pbr.arm.x, 0.35, 1) : null
+  return { colour, roughness, ao, normal: pbr?.normal ?? null, varnish, ledge }
+}
+
+// The rocks' own (BatchedMesh): the sandstone above, and a skirt of the
+// ground's sand where each meets the ground (aBase: 0 at the rock's foot, 1
+// at its top), so no rock stands on the sand with a cut-out edge.
+export function createSandstoneRockMaterial({ maps = null, tileM = 2.6, dust = 0xd4b182 } = {}) {
   const material = new MeshStandardNodeMaterial({ metalness: 0, vertexColors: true })
   const P = stagePos()
   const N = normalize(normalWorld)
-  const grain = mx_noise_float(P.mul(2.8))
-  const warp = mx_noise_float(P.mul(0.2))
-  // sedimentary beds lie level across the canyon in stage height
-  const beds = sin(P.y.mul(strataFrequency).add(warp.mul(2.6)))
-  const fine = sin(P.y.mul(strataFrequency * 3.9).add(warp.mul(5.2)))
-  const strata = smoothstep(-0.65, 0.65, beds.add(fine.mul(0.35)))
-  let stone = mix(rgb(dark), rgb(light), strata)
-  const pbr = triplanarPbr(maps, P, N, tileM, 0.92)
-  if (pbr?.colour) stone = mix(stone, pbr.colour.mul(mix(vec3(0.76, 0.7, 0.64), vec3(1.18, 1.12, 1.04), strata)), 0.76)
-  // desert varnish streaks down steep faces
-  const streak = mx_noise_float(vec3(P.x.mul(1.35), P.y.mul(0.22), P.z.mul(1.35)))
-  const steep = smoothstep(0.55, 0.05, abs(N.y))
-  const varnished = mix(stone, rgb(varnish), steep.mul(smoothstep(0.05, 0.6, streak)).mul(0.65))
-  // blown sand settles on upward-facing ledges
-  const sand = smoothstep(0.55, 0.92, N.y.add(grain.mul(0.09)))
-  material.colorNode = mix(varnished.mul(grain.mul(0.08).add(0.98)), rgb(dust), sand.mul(0.78))
-  material.roughnessNode = pbr?.arm
-    ? mix(clamp(pbr.arm.y, 0.58, 0.98), float(0.95), sand.mul(0.75))
-    : clamp(float(0.88).add(grain.mul(0.06)), 0.72, 0.98)
-  if (pbr?.arm) material.aoNode = clamp(pbr.arm.x, 0.35, 1)
-  if (pbr?.normal) material.normalNode = viewNormal(pbr.normal)
+  const face = sandstoneFace(P, N, { maps, tileM })
+  const foot = attribute('aBase', 'float')
+  const skirt = smoothstep(0.44, 0.16, foot.add(mx_noise_float(P.mul(1.7)).mul(0.09)))
+  material.colorNode = mix(face.colour, rgb(dust), skirt.mul(0.82))
+  material.roughnessNode = mix(face.roughness, float(0.96), skirt)
+  if (face.ao) material.aoNode = face.ao
+  if (face.normal) material.normalNode = viewNormal(normalize(mix(face.normal, N, skirt.mul(0.6))))
   material.name = 'tatooine_sandstone_strata'
   return material
 }
@@ -174,24 +202,37 @@ export function createHeatHazePlumeMaterial() {
   return { material, uniforms }
 }
 
-/** Soft puffs of thrown sand; the geometry carries each one's aAlpha. */
+/**
+ * Soft puffs of thrown sand; the geometry carries each one's aAlpha. Noise at
+ * two sizes eats each puff's edge and thins its middle, so a puff reads as
+ * blown dust and never as a ball.
+ */
 export function createDustWakeMaterial({ tintHex = 0xd4ae7c } = {}) {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false })
-  material.colorNode = rgb(tintHex).mul(mx_noise_float(stagePos().mul(1.8)).mul(0.18).add(0.95))
-  material.opacityNode = attribute('aAlpha', 'float').mul(normalView.z.abs().pow(2.2))
+  const P = stagePos()
+  material.colorNode = rgb(tintHex).mul(mx_noise_float(P.mul(1.8)).mul(0.18).add(0.95))
+  const wisp = smoothstep(-0.15, 0.75, mx_noise_float(P.mul(0.9)).add(mx_noise_float(P.mul(3.4)).mul(0.45)))
+  material.opacityNode = attribute('aAlpha', 'float').mul(normalView.z.abs().pow(3)).mul(wisp)
   material.name = 'tatooine_dust_wake'
   return material
 }
 
+// (the rocks and the ground's cliffs share one fractured sandstone: Poly Haven's sandstone_cracks, `outcrop`)
 const SET_DIRS = Object.freeze({
-  rock: 'sandstone',
+  rock: 'outcrop',
   bone: 'stucco',
   scrub: 'rubble',
   vaporator: 'baremetal',
   crate: 'paintedmetal',
   brazier: 'baremetal',
   awning: 'adobe',
+  // the ground's floor (world/standInGround.js): its sand, the wind's ripples, the packed flats
+  sand: 'sand',
+  ripples: 'ripples',
+  hardpan: 'hardpan',
 })
+
+const HEIGHT_SETS = new Set(['ripples'])
 
 function configureTex(tex, isColor, anisotropy) {
   tex.wrapS = tex.wrapT = RepeatWrapping
@@ -214,7 +255,9 @@ export async function loadEcologyTextures(base, { quality = '1k', loader = new T
       loadOne(`${root}/${dir}/normal${suffix}`, false),
       loadOne(`${root}/${dir}/arm${suffix}`, false),
     ])
-    if (colorMap || normalMapTex || armMap) loaded.set(dir, { colorMap, normalMap: normalMapTex, armMap })
+    // the ripples' relief, for the ground's parallax
+    const heightMap = HEIGHT_SETS.has(dir) ? await loadOne(`${root}/${dir}/height${suffix}`, false) : null
+    if (colorMap || normalMapTex || armMap) loaded.set(dir, { colorMap, normalMap: normalMapTex, armMap, heightMap })
   }))
   const out = {}
   for (const [role, dir] of Object.entries(SET_DIRS)) {
