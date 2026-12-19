@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { shadowRoles } from './light/heroShadow';
 import {
   bayLipY,
   bayTextureTier,
@@ -24,18 +25,17 @@ describe('Imperial II ventral hangar & tractor-beam fixtures', () => {
       if (!o.isMesh) return;
       names.push(o.name);
       if (o.material.isShaderMaterial) shaderMaterials += 1;
+      expect(o.geometry.index, o.name).toBeTruthy();
       expect(o.material.envMapIntensity, o.name).toBe(1);
+      expect(o.castShadow, o.name).toBe(true);
+      expect(o.receiveShadow, o.name).toBe(true);
       if (o.userData.magField) {
-        expect(o.castShadow, o.name).toBe(false);
-        expect(o.receiveShadow, o.name).toBe(false);
+        expect(shadowRoles(o.material), o.name).toEqual({ cast: false, receive: true });
         expect(o.material.transmission ?? 0, o.name).toBe(0);
         expect(o.material.depthWrite, o.name).toBe(false);
         expect(o.material.side, o.name).toBe(THREE.DoubleSide);
         expect(o.material.blending, o.name).toBe(THREE.NormalBlending);
         expect(o.material.opacity, o.name).toBeCloseTo(FIXTURES.magField.opacity, 4);
-      } else {
-        expect(o.castShadow, o.name).toBe(true);
-        expect(o.receiveShadow, o.name).toBe(true);
       }
     });
     expect(shaderMaterials).toBe(0);

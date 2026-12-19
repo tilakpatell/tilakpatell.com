@@ -239,7 +239,7 @@ function lightPanelBox(w, h, d, repeatsU = 1, repeatsV = 1) {
   return geo;
 }
 
-// Build a bilateral recessed trapezoidal armor wall inside the primary bay.
+// Build an indexed bilateral recessed trapezoidal armor wall inside the primary bay.
 function buildBulkheadWallQuad(verts, tileMetres = 12) {
   const geo = new BufferGeometry();
   const [p0, p1, p2, p3] = verts;
@@ -247,24 +247,21 @@ function buildBulkheadWallQuad(verts, tileMetres = 12) {
     p0[0], p0[1], p0[2],
     p1[0], p1[1], p1[2],
     p2[0], p2[1], p2[2],
-    p0[0], p0[1], p0[2],
-    p2[0], p2[1], p2[2],
     p3[0], p3[1], p3[2],
   ]);
   const e1 = new Vector3().fromArray(p1).sub(new Vector3().fromArray(p0));
   const e2 = new Vector3().fromArray(p3).sub(new Vector3().fromArray(p0));
   const n = new Vector3().crossVectors(e1, e2).normalize();
   const inv = 1 / tileMetres;
-  const uvs = new Float32Array(12);
+  const uvs = new Float32Array(8);
   const useX = Math.abs(n.z) > 0.5;
-  const triVerts = [p0, p1, p2, p0, p2, p3];
-  for (let i = 0; i < 6; i++) {
-    const p = triVerts[i];
+  for (let i = 0; i < 4; i++) {
+    const p = verts[i];
     uvs[i * 2] = (useX ? p[0] : p[2]) * inv;
     uvs[i * 2 + 1] = p[1] * inv;
   }
-  const normals = new Float32Array(18);
-  for (let i = 0; i < 6; i++) {
+  const normals = new Float32Array(12);
+  for (let i = 0; i < 4; i++) {
     normals[i * 3] = n.x;
     normals[i * 3 + 1] = n.y;
     normals[i * 3 + 2] = n.z;
@@ -273,6 +270,7 @@ function buildBulkheadWallQuad(verts, tileMetres = 12) {
   geo.setAttribute('normal', new BufferAttribute(normals, 3));
   geo.setAttribute('uv', new BufferAttribute(uvs, 2));
   geo.setAttribute('uv1', new BufferAttribute(uvs.slice(), 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
   return geo;
 }
 
@@ -550,8 +548,10 @@ export function mountDestroyerFixtures(root, { loadTextures = true, level = deta
   // --- Translucent Atmospheric Mag-Con Containment Field ---
   const magField = new Mesh(buildMagFieldGeometry(), magFieldMat);
   magField.name = FIXTURES.magField.name;
-  magField.castShadow = false;
-  magField.receiveShadow = false;
+  // Keep dressed destroyer shadow defaults; scene renderers apply shadowRoles(o.material),
+  // which disables shadow casting on transparent materials so the field never blacks out the bay.
+  magField.castShadow = true;
+  magField.receiveShadow = true;
   magField.renderOrder = 4;
   magField.userData = {
     magField: true,
