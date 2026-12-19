@@ -20,7 +20,11 @@
 // their URLs.
 //
 //   createHomeFolk({ id, tier, plan, things, load, shows, station? }) → {
-//     root, ready, count, update(dt, me), near(me), bodies(), solids(), dispose() } | null (nobody there)
+//     root, ready, count, fill(), crowd(), update(dt, me), near(me), bodies(), solids(), dispose() } | null (nobody
+//     there: no cast, and a station that says `crowd: false`)
+//     fill() → Promise: the station's crowd placed (crowdShare.js how many, crowdPlace.js where, by the seed) and
+//       drawn (stationCrowd.js: lib/three/crowd.js, one draw a body a room), once the station's own scene has
+//       said its solids; its walkers and standers join bodies() and solids(). crowd() → it, or null
 //     me: who walks, { x, y, z, yaw, room } (dockScene.js’s), or null
 //     near(me) → who you are at and facing, as a spot for E (homePlan.js’s shape, kind 'talk'):
 //       { kind: 'talk', id, name, room, x, z, px, pz, say() → { name, line } } or null; say() gives their
@@ -39,6 +43,9 @@ import { stationOf } from './home';
 import { bakeParts, clipsFor, templateOf } from './homeBody';
 import { MOVES, chatTurn, idleOf, talkOf } from './homeMoves';
 import { LIVE, TALK, castOf, createWalk, easeYaw, greetStep, pickLive, stepWalk, talkNear } from './homeCast';
+import { crowdOf } from './crowdShare';
+import { placeCrowd } from './crowdPlace';
+import { blobTexture, createStationCrowd } from './stationCrowd';
 import { homeDo } from './homeDo';
 import { partsOf } from './insideDress';
 
@@ -47,33 +54,25 @@ const PICK = 0.25; // seconds between choosing who is alive
 const BODY_R = 0.38;
 const UP = new THREE.Vector3(0, 1, 0);
 
-// a soft dark spot for under everyone: one texture
-function blobTexture() {
-  if (typeof document === 'undefined') return new THREE.Texture(); // (a test: no canvas)
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(0,0,0,0.55)');
-  g.addColorStop(0.55, 'rgba(0,0,0,0.26)');
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g;
-  x.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-}
 
 export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = () => true, station = stationOf(id) } = {}) {
-  const people = castOf(station, plan, things, { tier });
-  if (!people.length) return null;
+  const people = castOf(station, plan, things);
+  if (!plan || (!people.length && station?.crowd === false)) return null;
   const root = new THREE.Group();
   root.name = 'home-folk';
   const own = [];
   const keep = (x) => (own.push(x), x);
   let gone = false;
-  const layout = people.some((p) => p.does === 'walk') ? buildLayout(plan) : null;
-  const nav = layout ? createNav(layout) : null;
+  // (the rooms library's ways, for whoever walks: a cast row's round, or the crowd's)
+  let nav = null;
+  const navOf = () => (nav ??= createNav(buildLayout(plan)));
+  if (people.some((p) => p.does === 'walk')) navOf();
   const solidsOf = (room) => (things.solids ?? []).filter((s) => s.room === room);
   const way = (from, to) => (nav ? route(nav, from, to, { solidsOf }) : null);
+  // ── the crowd (crowdShare.js how many, crowdPlace.js where, stationCrowd.js drawn): placed by fill(), once the
+  // station's own scene has said its furniture's solids ──
+  let crowd = null;
+  let crowdReady = false;
   const budget = createAnimBudget({ near: 10, far: 28, max: LIVE[tier] ?? LIVE.high });
   const state = new Map(); // person.id → { p, t (template), yaw, greet, rig, slot, blob, walk, said, next }
   const m4 = new THREE.Matrix4();
@@ -293,8 +292,44 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     get count() {
       return people.length;
     },
+    // the crowd placed and drawn, once: after the station's own scene is in (its solids then said). A station says
+    // `crowd: { seats, works, rails, pads, off }` beside its cast, each optional (off: rooms that stand no crowd); a
+    // bay told no pad has its own, the plan's start, a pad of 9 m
+    fill() {
+      if (gone || crowd || station?.crowd === false) return crowd?.ready ?? Promise.resolve(false);
+      const say = station?.crowd ?? {};
+      const byRoom = (list) => (list ?? []).reduce((m, x) => ((m[x.room] = (m[x.room] ?? 0) + 1), m), {});
+      const start = plan.starts?.rebel;
+      const pads = say.pads ?? (start ? [{ room: start.room ?? 'bay', x: start.x, z: start.z, r: 9 }] : []);
+      const padsBy = pads.reduce((m, p) => ((m[p.room] ??= []).push(p), m), {});
+      const counts = crowdOf(plan, { level: tier, seats: byRoom(say.seats), works: byRoom(say.works), pads: padsBy });
+      for (const r of say.off ?? []) counts[r] = 0;
+      const placed = placeCrowd(plan, {
+        counts,
+        level: tier,
+        place: 'home',
+        solids: things.solids ?? [],
+        spots: things.spots ?? [],
+        seats: say.seats ?? [],
+        works: say.works ?? [],
+        rails: say.rails ?? [],
+        pads,
+        taken: people.map((p) => ({ room: p.room, x: p.x, z: p.z, tall: p.spec.tall })),
+        // (the way down the spine from the ship to the screen, kept clear as the cast keeps it)
+        aisle: { bay: 1.6, lobby: 1.6, hall: 1.6, screen: 1.6 },
+      });
+      if (!placed.length) return Promise.resolve(false);
+      if (placed.some((p) => p.does === 'walk')) navOf();
+      crowd = createStationCrowd({ people: placed, tier, shows, way });
+      root.add(crowd.root);
+      crowd.ready.then((ok) => (crowdReady = ok));
+      return crowd.ready;
+    },
+    crowd: () => crowd,
     update(dt, me = null) {
-      if (gone || !state.size) return;
+      if (gone) return;
+      crowd?.update(dt, me);
+      if (!state.size) return;
       clock += dt;
       for (const [room, list] of rooms) {
         const on = shows(room);
@@ -404,11 +439,12 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
         },
       };
     },
-    bodies: () => [...state.values()].filter((st) => st.walk && st.alive).map((st) => ({ x: st.p.x, z: st.p.z, r: BODY_R })),
-    solids: () => [...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: st.p.y ?? 0, y1: (st.p.y ?? 0) + st.p.spec.tall } })),
-    debug: () => ({ live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
+    bodies: () => [...[...state.values()].filter((st) => st.walk && st.alive).map((st) => ({ x: st.p.x, z: st.p.z, r: BODY_R })), ...(crowd?.bodies() ?? [])],
+    solids: () => [...[...state.values()].filter((st) => !st.walk).map((st) => ({ room: st.p.room, circle: { x: st.p.x, z: st.p.z, r: BODY_R, y0: st.p.y ?? 0, y1: (st.p.y ?? 0) + st.p.spec.tall } })), ...(crowd?.solids() ?? [])],
+    debug: () => ({ crowd: crowd ? { count: crowd.count, ready: crowdReady } : null, live: [...live], people: [...state.values()].map((st) => ({ id: st.p.id, who: st.p.who, room: st.p.room, x: st.p.x, z: st.p.z, yaw: st.yaw, does: st.p.does, alive: st.alive, mate: st.p.mate ?? null, upper: st.rig?.anim?.playing('upper') ?? null })) }),
     dispose() {
       gone = true;
+      crowd?.dispose();
       for (const st of state.values()) {
         st.rig?.anim?.dispose();
         st.rig?.mixer?.stopAllAction();
