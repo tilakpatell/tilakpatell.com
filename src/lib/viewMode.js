@@ -14,6 +14,7 @@
 //   easeView(k, first, dt, rate) → the blend, a frame on
 //   mixPose(third, first, k) → { pos, look } between the two
 //   hidden(k) → whether the one you play is out of sight
+//   VIEW_KEY, keptView, keepView, pressWords: the view aboard a walked ship, kept for the visit (below)
 
 export const VIEWS = ['third', 'first'];
 export const VIEW_CODE = 'KeyV';
@@ -63,3 +64,30 @@ export function mixPose(third, first, k) {
 }
 
 export const hidden = (k) => k > HIDE;
+
+// The view aboard a walked ship (P), kept for the visit in sessionStorage, so it is where it was left in every room,
+// up a ladder and out of a seat; behind them where nothing is kept. pressWords: what P does from a view, on the line
+// on foot (FootHint.jsx).
+//   VIEW_KEY; keptView(storage, fallback) → 'first' | 'third'; keepView(storage, v) → what was kept
+export const VIEW_KEY = 'tp-aboard-view';
+
+export function keptView(storage = null, fallback = 'third') {
+  try {
+    const v = storage?.getItem(VIEW_KEY);
+    return v === 'first' || v === 'third' ? v : viewOf(fallback);
+  } catch {
+    return viewOf(fallback); // (storage unavailable: behind them)
+  }
+}
+
+export function keepView(storage, v) {
+  const kept = viewOf(v);
+  try {
+    storage?.setItem(VIEW_KEY, kept);
+  } catch {
+    /* storage unavailable: kept for this walk only */
+  }
+  return kept;
+}
+
+export const pressWords = (v) => (isFirst(v) ? 'third person' : 'first person');
