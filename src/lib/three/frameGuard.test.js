@@ -445,4 +445,21 @@ describe('frameGuard', () => {
     const { r, g } = setup();
     expect(guard(r)).toBe(g);
   });
+
+  it('does not treat a stale-version material as already linked/ready', async () => {
+    const { r, g, scene } = setup({ linkAfter: 1 });
+    const m = new THREE.MeshStandardMaterial();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+    scene.add(mesh);
+    r.compile(mesh);
+    markLinked(r.properties.get(m).currentProgram);
+    // Simulate a material patch/needsUpdate after precompile (bumping m.version)
+    m.needsUpdate = true;
+    await frames(r, scene);
+    expect(r.draws).toEqual([]);
+    expect(g.pending()).toBe(1);
+    await frames(r, scene, 3);
+    expect(r.draws).toEqual([m]);
+    expect(g.pending()).toBe(0);
+  });
 });

@@ -24,9 +24,8 @@ export async function readStations(root, { branch = 'main' } = {}) {
   const bays = await imp(`${PL}/homeBays.js`);
   const { interiorOf } = await imp(`${PL}/interior.js`);
   const kit = await imp(`${PL}/insideKit.js`);
-  const { PLANS, TILE } = await imp(`${PL}/stationPlans.js`);
+  const { PLANS, PLAN_UNIT, TILE, lengthOf, planMouth } = await imp(`${PL}/stationPlans.js`);
   const { createHull } = await imp('src/lib/three/hull/build.js');
-  const { SPAN } = await imp(`${PL}/stationKit.js`);
   const { STATION_SIZE } = await imp('src/components/expanse/gen/stations.js');
   const { ARCHIVE } = await imp(`${PL}/home/resume.js`);
   const walker = await imp('src/lib/rooms/walker.js');
@@ -136,28 +135,29 @@ export async function readStations(root, { branch = 'main' } = {}) {
   things.push({ station: 'on foot on the map', thing: 'running speed (FOOT.run ÷ METRE)', proposed: 'run', metres: foot.FOOT.run / foot.METRE, where: at(`${SRC}/foot.js`, /run: 6/), how: 'foot.js FOOT, map units ÷ METRE' });
   notes.push(`**The lens on foot:** ${foot.FOOT_FOV}° (\`${at(`${SRC}/foot.js`, /FOOT_FOV =/)}\`), the chase camera ${foot.CAM.dist} m back and ${foot.CAM.up} m up (\`${at(`${SRC}/foot.js`, /^export const CAM/)}\`). A field of view is not a size: listed, not judged.`);
 
-  // ── the twenty generated stations: outside, in the plan's own units, fitted to the map ──
-  const [S0, S1] = STATION_SIZE;
+  // ── the twenty generated stations: outside, planned in metres (stationPlans.js's PLAN_UNIT), their parts PART's ──
+  const { PART } = await imp(`${PL}/stationKitSizes.js`);
   for (const model of Object.keys(PLANS)) {
+    // (the plan run as buildStation runs it, for its bounds alone: its hull in metres, its massing in PLAN_UNITs)
     const hull = createHull({ detail: 1, texel: 1 / TILE, seed: model, dry: true });
-    const { mouth } = PLANS[model](hull);
+    hull.metric = true;
+    hull.lamps = [];
+    hull.at([0, 0, 0], null, (q) => PLANS[model](q), PLAN_UNIT);
     const { bounds } = hull.done();
-    const sizeU = [0, 1, 2].map((i) => bounds.max[i] - bounds.min[i]);
-    const L = Math.max(...sizeU);
+    const size = [0, 1, 2].map((i) => bounds.max[i] - bounds.min[i]);
+    const mouth = planMouth(model);
     const fam = model.split('-')[1];
     const famFile = fam === 'sw' ? `${PL}/stationPlansWeathered.js` : fam === 'rm' ? `${PL}/stationPlansCurve.js` : `${PL}/stationPlans.js`;
-    for (const S of [S0, S1]) {
-      const perU = (SPAN * S) / L / MAP_METRE; // metres a unit of the plan
-      const st = `${model} (size ${S})`;
-      things.push({ station: st, thing: 'its body, longest side', is: 'station', size: sizeU.map((n) => n * perU), where: at(famFile, new RegExp(`'${model}'|${model.split('-')[2]}`), () => famFile), how: `plan bounds ${sizeU.map(f1).join(' × ')} u, fitted to SPAN × size = ${f1(SPAN * S)} map units: ${f2(perU)} m a unit` });
-      openings.push({ station: st, what: 'its hangar’s mouth (bayHousing w × hgt)', width: 2 * mouth.r * perU, height: 2 * mouth.r * (9 / 20) * perU, where: at(`${PL}/stationParts.js`, /export function bayHousing/) });
-      things.push({ station: st, thing: 'its hangar’s mouth, high', proposed: 'mouth', metres: 2 * mouth.r * (9 / 20) * perU, where: at(`${PL}/stationParts.js`, /export function bayHousing/), how: 'bayHousing’s hgt (9 u, every plan) × metres a unit' });
-      things.push({ station: st, thing: 'the pitch of a hab’s window rows (0.62 u)', proposed: 'window', metres: 0.62 * perU, where: at(`${PL}/stationParts.js`, /\/ 0\.62/), how: 'habBlock: rows = belt × 0.6 ÷ 0.62, one row a 0.62 u pitch' });
-      things.push({ station: st, thing: 'a lamp on its approach boom (0.3 u)', is: 'prop', metres: 0.3 * perU, where: at(`${PL}/stationParts.js`, /'blink', \[0\.3, 0\.2, 0\.3\]/), how: 'the boom lamp’s box, 0.3 u × metres a unit' });
-      things.push({ station: st, thing: 'a hull plate (3.2 u)', is: 'furnishing', metres: 3.2 * perU, where: at(`${PL}/stationParts.js`, /plate = 3\.2/), how: 'habBlock’s plate, 3.2 u × metres a unit' });
-    }
+    const st = model;
+    const kit = `${PL}/stationKitSizes.js`;
+    things.push({ station: st, thing: 'its body, longest side', is: 'station', size, where: at(famFile, new RegExp(`'${model}'|${model.split('-')[2]}`), () => famFile), how: `its plan's bounds in metres (lengthOf: ${f1(lengthOf(model))} m), drawn at MAP_METRE whatever its size` });
+    openings.push({ station: st, what: 'its freighter’s mouth (PART.mouthFreighter)', width: 2 * mouth.r, height: PART.mouthFreighter.mouth[1], where: at(kit, /mouthFreighter: part/) });
+    things.push({ station: st, thing: 'its hangar’s mouth, high', proposed: 'mouth', metres: PART.mouthFreighter.mouth[1], where: at(kit, /mouthFreighter: part/), how: 'PART.mouthFreighter.mouth, the stations’ table’s, metres' });
+    things.push({ station: st, thing: 'the pitch of its window rows (PART.windowBand’s cell)', proposed: 'window', metres: PART.windowBand.cell[1], where: at(kit, /windowBand: part/), how: 'a band’s cells a storey high, metres' });
+    things.push({ station: st, thing: 'a lamp on its approach boom (PART.navLight)', is: 'prop', metres: PART.navLight.box[0], where: at(kit, /navLight: part/), how: 'the running light’s box, metres' });
+    things.push({ station: st, thing: 'a hull plate (the plating’s repeat ÷ its three courses)', is: 'furnishing', metres: TILE / 3, where: at(`${PL}/stationPlans.js`, /^export const TILE/), how: 'TILE metres a repeat, three courses of plates a repeat (docs/assets/space-hull.md); held at 468 m until the hull kit’s platings' });
   }
-  notes.push(`**A generated station's unit:** a plan is built in units of its own, with no metre stated (\`${PL}/stationParts.js\`: “a station is about a hundred of them across”), fitted on the map to SPAN × size map units (\`${at(`${PL}/stationKit.js`, /^export const SPAN/)}\`, size ${S0} to ${S1}: \`${at('src/components/expanse/gen/stations.js', /^export const STATION_SIZE/)}\`). So a unit is 9 to 33 m, by plan and by size; every part of a plan grows with it, and nothing in a plan is in metres.`);
+  notes.push(`**A generated station's unit:** a plan's massing is written in PLAN_UNIT, ${PLAN_UNIT} m (\`${at(`${PL}/stationPlans.js`, /^export const PLAN_UNIT/)}\`), the same for every plan and every size, and drawn at MAP_METRE whatever its size; its parts are true, each a named box in metres (\`${PL}/stationKitSizes.js\`'s PART), and never grow with it. Its plating still repeats every ${f1(TILE)} m: held for the hull kit's platings.`);
 
   // ── the generated stations' walked insides: every family, every skeleton a generated station can have ──
   const fams = ['own', 'rm', 'sw'];
@@ -184,7 +184,7 @@ export async function readStations(root, { branch = 'main' } = {}) {
       }
     }
   }
-  notes.push(`**The big skeleton is never built:** \`sizeOfStation\` gives 'big' above size 36 (\`${at(`${PL}/interior.js`, /export function sizeOfStation/)}\`), and a generated station's size is ${S0} to ${S1} (it is drawn below ${S1}); so no generated station has its observation deck.`);
+  notes.push(`**The big skeleton is never built:** \`sizeOfStation\` gives 'big' above size 36 (\`${at(`${PL}/interior.js`, /export function sizeOfStation/)}\`), and a generated station's size is ${STATION_SIZE[0]} to ${STATION_SIZE[1]} (it is drawn below ${STATION_SIZE[1]}); so no generated station has its observation deck.`);
   const ksrc = `${PL}/insideKit.js`;
   const K = 'generated insides, every family';
   things.push({ station: K, thing: 'a railing (1.1 m)', proposed: 'railing', metres: 1.1, where: at(ksrc, /h: 1\.1/), how: 'insideKit.js’s rail, a literal 1.1 m' });
@@ -246,4 +246,3 @@ function makeLineOf(root) {
 
 const f0 = (n) => Math.round(n).toLocaleString('en-GB');
 const f1 = (n) => n.toFixed(1);
-const f2 = (n) => n.toFixed(2);

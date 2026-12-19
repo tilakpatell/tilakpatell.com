@@ -15,6 +15,8 @@
 import * as THREE from 'three';
 import { painted, roundedBox } from '../kit';
 import { unify } from './xwingDetail';
+import { grain } from '../../../lib/three/grain';
+import { scanned } from '../parts';
 
 // where the hips go, sat back in it (the seat is built round this)
 export const HIPS = [0, 0.44, 0.27];
@@ -63,10 +65,15 @@ function leather() {
   );
 }
 
-export function seatParts(mats) {
+export function seatParts(mats, level = 'high') {
   const group = new THREE.Group();
   const map = leather();
-  const hide = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.78, metalness: 0.02, color: 0xe8ddd2 });
+  const hide = grain(new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: 0.78, metalness: 0.02, color: 0xe8ddd2 }), 'cloth', { repeat: 6, strength: 0.7 });
+  if (level === 'high' || level === 'ultra') {
+    scanned(hide, 'leather', { level, repeat: 4 })
+      .then((m) => m.color.set(0x8a6d5a))
+      .catch(() => {});
+  }
   const [hx, hy, hz] = HIPS;
   const pads = [
     // the cushion, its front up a little, and its bolsters
@@ -134,25 +141,29 @@ function strap(pts, w, out, segs = 24) {
 }
 
 const webbing = () =>
-  new THREE.MeshStandardMaterial({
-    map: painted(
-      64,
-      64,
-      (g, w, h) => {
-        g.fillStyle = '#4a4a3c';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = 'rgba(0,0,0,0.25)';
-        for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
-        g.fillStyle = 'rgba(200,190,150,0.35)';
-        g.fillRect(4, 0, 2, h);
-        g.fillRect(w - 6, 0, 2, h);
-      },
-      { repeat: [1, 1] },
-    ),
-    roughness: 0.92,
-    metalness: 0,
-    side: THREE.DoubleSide,
-  });
+  grain(
+    new THREE.MeshStandardMaterial({
+      map: painted(
+        64,
+        64,
+        (g, w, h) => {
+          g.fillStyle = '#4a4a3c';
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = 'rgba(0,0,0,0.25)';
+          for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1);
+          g.fillStyle = 'rgba(200,190,150,0.35)';
+          g.fillRect(4, 0, 2, h);
+          g.fillRect(w - 6, 0, 2, h);
+        },
+        { repeat: [1, 1] },
+      ),
+      roughness: 0.92,
+      metalness: 0,
+      side: THREE.DoubleSide,
+    }),
+    'cloth',
+    { repeat: 4, strength: 0.6 },
+  );
 
 // the buckle: a round boss and its plate, where the four straps meet
 const buckleGeo = () => unify([roundedBox(0.07, 0.06, 0.012, 0.008, 1), new THREE.CylinderGeometry(0.02, 0.02, 0.008, 20).rotateX(Math.PI / 2).translate(0, 0, 0.009)]);

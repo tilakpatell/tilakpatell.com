@@ -25,24 +25,37 @@
 //   standIn: a built one (trafficModels.js's), handed back; taught if it's a capital ship's stand-in
 //     (one with a model it flies till that's come, glbFleet.js's GLB), else as it was built
 //   rim: the scene's light each frame, as your ship's livery has it
+//
+// And each capital ship's materials are taught its own light probe as they're dressed (lib/three/light/ownProbe.js:
+// the near worlds' light seen from its own centre, not the flown ship's), so their programs are made with it once;
+// the space light (./spaceLight.js) sets each copy's own nine numbers as it's drawn.
 
 import { LENGTH } from './capitalRules';
 import { GLB } from './glbFleet';
 import { createLivery } from './livery';
+import { teachOwnProbe } from '../../lib/three/light/ownProbe';
 
 export const CAPITAL_LIGHT = Object.freeze({ key: 1, fill: 1.8, rim: 0.9, grey: 0.8 });
 // (the paint stays off, so the fit only has to be one: a plain panel's)
 const FIT = Object.freeze({ mid: 0.5, marks: [0.5, 0.6], keep: 0 });
 
+// (every lit material of a capital ship's, once each)
+const ownProbe = (root) => root?.traverse?.((o) => o.isMesh && [].concat(o.material).forEach((m) => teachOwnProbe(m)));
+
 export function createCapitalLight({ make = createLivery } = {}) {
   const livery = make({ light: CAPITAL_LIGHT });
   return {
     dress(kind, holder) {
-      if (kind in LENGTH) livery.apply(holder, FIT, { clone: true });
+      if (!(kind in LENGTH)) return;
+      livery.apply(holder, FIT, { clone: true });
+      ownProbe(holder);
     },
     standIn(kind, model) {
       // (whether it flies till its model comes or, an Imperial one, only when its file never does: glbFleet.js)
-      if (kind in LENGTH && GLB[kind]) livery.apply(model.group, FIT);
+      if (kind in LENGTH && GLB[kind]) {
+        livery.apply(model.group, FIT);
+        ownProbe(model.group);
+      }
       return model;
     },
     rim: (light) => livery.rim(light),

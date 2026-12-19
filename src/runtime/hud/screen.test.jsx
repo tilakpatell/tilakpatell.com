@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import Screen from './Screen.jsx';
 import { screenKey } from './screenKey';
 import Reticle from './Reticle.jsx';
+import { mountHudDom } from './fixtures/domHarness';
 
 // a resolved tree as src/lib/bf2017/ui/screens.js gives one: a frame with a
 // title and a list of three cells, one of them linked
@@ -62,6 +63,38 @@ describe("the kit's Screen", () => {
   it('is a modal dialog when asked, and a region otherwise', () => {
     expect(html).toMatch(/^<div[^>]*role="region"[^>]*aria-label="Main menu"/);
     expect(renderToStaticMarkup(<Screen tree={TREE} label="Menu" modal />)).toMatch(/^<div[^>]*role="dialog"[^>]*aria-modal="true"/);
+  });
+
+  it('wraps each button in a semantic listitem instead of putting role="listitem" on the button', () => {
+    const buttons = html.match(/<button[^>]*>/g);
+    expect(buttons).toHaveLength(3);
+    for (const b of buttons) expect(b).not.toContain('role="listitem"');
+    expect(html.match(/<div role="listitem"[^>]*>/g)).toHaveLength(3);
+  });
+
+  it('tracks roving tabIndex as arrow navigation moves across cells', async () => {
+    const dom = mountHudDom();
+    try {
+      dom.render(<Screen tree={TREE} label="Main menu" onLink={() => {}} />);
+      const buttons = dom.host.querySelectorAll('button.hud-screen-cell');
+      expect(buttons).toHaveLength(3);
+      expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+
+      buttons[0].focus();
+      dom.keyDown(buttons[0], 'ArrowRight');
+      expect(dom.doc.activeElement).toBe(buttons[1]);
+      expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+
+      dom.keyDown(buttons[1], 'End');
+      expect(dom.doc.activeElement).toBe(buttons[2]);
+      expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+
+      dom.keyDown(buttons[2], 'Home');
+      expect(dom.doc.activeElement).toBe(buttons[0]);
+      expect(buttons.map((b) => b.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    } finally {
+      await dom.done();
+    }
   });
 
   it('draws nothing with no tree', () => {

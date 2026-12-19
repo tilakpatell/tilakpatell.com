@@ -8,6 +8,7 @@ import { sectionColour, wearColour } from './scrollTheme';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
 import { loadThemeFonts } from './themeFonts';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const ThemeTransition = lazy(() => import('../components/ThemeTransition'));
 
@@ -200,7 +201,7 @@ export function ThemeProvider({ children }) {
       return CUSTOM_DEFAULT;
     }
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     Object.entries(customTokens(customColor)).forEach(([k, v]) => root.style.setProperty(k, v));
   }, [customColor]);
@@ -227,9 +228,11 @@ export function ThemeProvider({ children }) {
       <ThemeContext.Provider value={value}>
         {children}
         {switching && (
-          <Suspense fallback={null}>
-            <ThemeTransition key={switching.key} id={switching.id} custom={customColor} onDone={() => setSwitching(null)} />
-          </Suspense>
+          <ErrorBoundary key={switching.key} fallback={null}>
+            <Suspense fallback={null}>
+              <ThemeTransition key={switching.key} id={switching.id} custom={customColor} onDone={() => setSwitching(null)} />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </ThemeContext.Provider>
     </ThemeSetterContext.Provider>

@@ -4,7 +4,7 @@ Flying on the universe map and over a planet: the ship’s flight and its feel, 
 
 ## The designs
 
-- The map of this part: `docs/architecture/universe-flight.md` and `docs/architecture/universe-fight.md`.
+- The map of this part: `docs/architecture/universe-flight.md`, `docs/architecture/universe-fight.md` and `docs/architecture/universe-fight-rules.md`.
 - The designs, decisions and evidence are linked from each line under “Left”; the universe’s own are listed in [its hand-off](HANDOFF-universe.md#the-designs).
 
 ## Landed

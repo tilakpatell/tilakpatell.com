@@ -88,7 +88,7 @@ function squanchship(k) {
     L.push(bead(0.004, [sx * 0.013, hd[1] + 0.008, hd[2] + 0.032], 1, { color: '#111111' }, 4, 3));
   }
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 244, spread: 4, seam: 0.9, detail: 0, min: 30 })), metalness: 0.1, roughness: 0.45 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 244, spread: 4, seam: 0.9, detail: 0, min: 30 })), metalness: 0, roughness: 0.45 });
   paint.userData.density = 4;
   const mats = { paint, glass: bubble(k, '#ffe9cf', 0.22), glow: glowMaterial(k) };
   const M = meshes(k, L, mats);
@@ -163,9 +163,9 @@ function poopyship(k) {
   L.push(part(new THREE.CircleGeometry(0.032, 14), { at: [0, -0.02, -0.353], rot: [0, PI, 0], to: 'glow', color: [3.6, 1.7, 2.6] }));
   L.push(exhaust(0.028, 0.05, { at: [0, -0.02, -0.38], color: [3.4, 1.4, 2.4] }));
 
-  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 246, spread: 3, seam: 0.92, detail: 0, min: 32 })), metalness: 0.08, roughness: 0.42 });
+  const paint = standard(k, { map: k.own(panelTexture(k.rand, { base: 246, spread: 3, seam: 0.92, detail: 0, min: 32 })), metalness: 0, roughness: 0.42 });
   paint.userData.density = 4;
-  const mats = { paint, glass: standard(k, { color: '#221a2a', metalness: 0.9, roughness: 0.08 }), glow: glowMaterial(k) };
+  const mats = { paint, glass: standard(k, { color: '#221a2a', metalness: 0, roughness: 0.05 }), glow: glowMaterial(k) };
   const M = meshes(k, L, mats);
   const blink = blinker(M.glow.geometry);
   return {

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import FootHint from './FootHint';
+import FootHint, { HINT_MS } from './FootHint';
 
 const keysOf = (html) => html.match(/universe-hint-keys">(.*?)<span class="guide-cue/)[1].replace(/<[^>]+>/g, '');
 
 describe('the line on foot', () => {
   it('names the keys, or a controller’s buttons while one is in use', () => {
-    expect(keysOf(renderToStaticMarkup(<FootHint inStation />))).toBe('W A S D walk, Shift run, P first person, E at the ship, back in');
-    expect(keysOf(renderToStaticMarkup(<FootHint inStation pad />))).toBe('LS walk, RS turn, LT run, Y first person, X at the ship, back in');
+    // (in a station, two acts and no more: walking and the way back; the guide has the rest. The journey's budget on
+    // foot is twelve words over the picture: J1, comment 7800143205 on #3001)
+    expect(keysOf(renderToStaticMarkup(<FootHint inStation />))).toBe('W A S D walk, E at the ship, back in');
+    expect(keysOf(renderToStaticMarkup(<FootHint inStation pad />))).toBe('LS walk, X at the ship, back in');
     expect(keysOf(renderToStaticMarkup(<FootHint pad />))).toBe('LS walk, RS turn, A jump, Y the other one, X at the ship, back in');
     expect(keysOf(renderToStaticMarkup(<FootHint />))).toContain('F fire');
   });
@@ -18,9 +20,14 @@ describe('the line on foot', () => {
     expect(renderToStaticMarkup(<FootHint inStation aboard />)).toContain('Board at the turbolift to go back up');
   });
 
+  it('stays a short while in a station, longer elsewhere', () => {
+    expect(HINT_MS.station).toBe(4000);
+    expect(HINT_MS.elsewhere).toBe(16000);
+  });
+
   it('keeps the touch screen’s words beside them, with no gun in a station', () => {
     const station = renderToStaticMarkup(<FootHint inStation pad />);
-    expect(station).toContain('Drag to walk, View for your own eyes, Board by the ship to get back in');
+    expect(station).toContain('Drag to walk, Board by the ship to get back in');
     expect(station).not.toContain('Fire');
     expect(renderToStaticMarkup(<FootHint />)).toContain('Drag to walk, Fire to shoot');
   });

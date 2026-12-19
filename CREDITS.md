@@ -846,6 +846,8 @@ The short clips from the films and shows belong to their studios; where each cam
 
 The worlds' own characters, buildings and props (the Albuquerque town and its people, the Caribbean's ships, Middle-earth's places, Mark Grayson and more) were made for this site with [Meshy](https://www.meshy.ai), or modelled in code. The task behind each one is recorded next to it (`scripts/*-tasks.json`, `public/games/credits.json`).
 
+**[Sting](public/models/middleearth/sting.glb)** — The sword from J. R. R. Tolkien's Middle-earth. The mesh and surface maps were made for this site in Blender with scripts/middleearth/build_sting_glb.py. The packer adds vertex colours to the silver fittings and leather grip.
+
 The terminal's screen (the tube switching on, the scan lines, text decoding out of noise, the tears) follows effects [Shreyaan Pathak](https://github.com/shreyaanpathak/portfolio) built for his portfolio.
 
 ---

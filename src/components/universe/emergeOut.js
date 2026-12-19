@@ -36,7 +36,7 @@
 // createEmergeOut() → { begin(name), out(), step(dt), take() → whether a swing was cut short,
 //   name, phase ('held' | 'out' | null), s, on, side, at (emergeAt now), input (what the engines are given) }
 
-import { EMERGE_LENGTH, emergeAt, shipOut } from '../../lib/emergeShot';
+import { EMERGE_LENGTH, EMERGE_SHOT, coastAt, emergeAt, shipOut } from '../../lib/emergeShot';
 import { SHIP, forward, goalAt, headingTo, noseOf, parkAt } from './ship';
 
 export const EMERGE_AT = Object.freeze({ gatehome: 'starwars', rifthome: 'rickmorty' });
@@ -86,10 +86,12 @@ export function shipAlong(ship, s, dt, cruise = SHIP.cruise) {
 
 export function createEmergeOut() {
   let shot = null; // { name, side, s, out }
+  let coastElapsed = null;
   return {
     // the ship put in the portal’s mouth: held there till out()
     begin(name) {
       shot = EMERGE_AT[name] ? { name, side: EMERGE_OUT.side[name] ?? 1, s: 0, out: false } : null;
+      coastElapsed = null;
       return Boolean(shot);
     },
     // the overlay’s way out has begun
@@ -97,17 +99,33 @@ export function createEmergeOut() {
       if (shot) shot.out = true;
     },
     step(dt) {
-      if (!shot?.out) return;
-      shot.s += Math.max(0, dt);
-      if (shot.s >= EMERGE_LENGTH) shot = null; // (the chase view now: emergeAt’s done)
+      const stepDt = Math.max(0, dt);
+      if (!shot) {
+        if (coastElapsed !== null) {
+          coastElapsed += stepDt;
+          if (coastElapsed >= EMERGE_SHOT.coast) coastElapsed = null;
+        }
+        return;
+      }
+      if (!shot.out) return;
+      shot.s += stepDt;
+      if (shot.s >= EMERGE_LENGTH) {
+        shot = null; // (the chase view now: emergeAt’s done)
+        coastElapsed = 0;
+      }
     },
     take() {
       if (!shot?.out) return false;
       shot = null;
+      coastElapsed = 0;
       return true;
+    },
+    stopCoast() {
+      coastElapsed = null;
     },
     end() {
       shot = null;
+      coastElapsed = null;
     },
     get name() {
       return shot?.name ?? null;
@@ -123,6 +141,9 @@ export function createEmergeOut() {
     },
     get side() {
       return shot?.side ?? 1;
+    },
+    get coast() {
+      return !shot && coastElapsed !== null ? coastAt(coastElapsed) : 0;
     },
     get at() {
       return emergeAt(shot?.s ?? 0, { side: shot?.side ?? 1 });

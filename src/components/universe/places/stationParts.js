@@ -1,7 +1,9 @@
 // What a generated station is put together from: its parts, each built
-// hard-surfaced from lib/three/hull's shapes, in a station's own units (a
-// station is about a hundred of them across; stationPlans.js fits it to the
-// map). Pure, as the hull's builder is.
+// hard-surfaced from lib/three/hull's shapes. A plan places them in its own
+// units (stationPlans.js's PLAN_UNIT metres each); a part's own small sizes
+// (a lamp, a rail, a plate's lift, a container, a chord) are true, in metres,
+// read from stationKitSizes.js's PART through the frame's scale, so they
+// never grow with the station. Pure, as the hull's builder is.
 //
 // The slots (a mesh and a material each, stationLook.js's):
 //   plating  the hull's skin: panels, painted by each part's own colour
@@ -25,120 +27,99 @@
 // greenhouse, furnace, solarWing, turret, spire, pod, hulk: an archetype's own parts
 // strut, mast, dish, tank, cargoRack, flood, navLight, truss, pipe, radiator, approach: the smaller things
 
-const lin = (hex) => {
-  const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255].map((v) => v / 255);
-  return c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-};
-const times = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+import { PART, metre } from './stationKitSizes';
+import { LIGHT, PAINT, lin, times } from './stationPaint';
+import * as units from './stationPartsUnits';
 
-export const PAINT = Object.freeze({
-  white: lin(0xf0f1ec),
-  bone: lin(0xcfcabb),
-  graphite: lin(0x3a3e45),
-  steel: lin(0x8a9098),
-  dark: lin(0x24262b),
-  teal: lin(0x1f8f88),
-  amber: lin(0xd98a1e),
-  red: lin(0xa8281e),
-  hazard: lin(0xe0b020),
-  rust: lin(0x8a5a3c),
-  olive: lin(0x6f7460),
-  navy: lin(0x2c3a52),
-  violet: lin(0x5e4494), // (the Curve's: its stations painted like toys)
-  orange: lin(0xe0702a),
-  cream: lin(0xe8dec4),
-});
-// what gives light, in the scene's own units: over the bloom's threshold where it should flare
-export const LIGHT = Object.freeze({
-  window: times(lin(0xffe2b0), 3.2),
-  cool: times(lin(0xcfe8ff), 3.6),
-  strip: times(lin(0xdff0ff), 7),
-  flood: times(lin(0xfff1d6), 9),
-  red: times(lin(0xff3020), 8),
-  green: times(lin(0x30ff60), 6),
-  white: times(lin(0xffffff), 9),
-  amber: times(lin(0xffa030), 7),
-  forge: times(lin(0xff6a1a), 6),
-  grow: times(lin(0x7dff8a), 2.4),
-  lime: times(lin(0xb6ff6a), 5), // (the Curve's own light)
-});
+export { LIGHT, PAINT };
 
-// A band of windows on a face x by y looking down +z: rows of panes between mullions under a dark
-// lintel, most lit, each its own warmth and none quite as bright as the next; a run of them dark.
-export function windows(h, w, hgt, { cols = 8, rows = 1, lit = 0.62, light = LIGHT.window, proud = 0.1 } = {}) {
-  const [cw, ch] = [w / cols, hgt / rows];
-  const mull = Math.min(0.34, Math.min(cw, ch) * 0.34);
-  h.box('dark', [w + 0.3, hgt + 0.3, proud], { bevel: 0.03, color: PAINT.dark });
-  let dark = 0;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      // (dark panes come in runs, as rooms do)
-      if (dark > 0) dark--;
-      else if (h.rand() > lit) dark = 1 + Math.floor(h.rand() * 3);
-      const on = dark === 0;
-      const k = 0.18 + h.rand() * h.rand() * 0.82;
-      const tone = h.rand() < 0.2 ? LIGHT.cool : light;
-      h.at([-w / 2 + cw * (i + 0.5), -hgt / 2 + ch * (j + 0.5), proud / 2 + 0.012], null, (g) => {
-        // (a lit pane is a room seen into, drawn behind the glass: materials.js's RoomMaterial; a dark one, glass)
-        if (on) g.pane('room', cw - mull, ch - mull, { color: times(tone, k * 0.7) });
-        else g.box('pane', [cw - mull, ch - mull, 0.02], { bevel: 0, color: [0.02, 0.025, 0.03] });
-      });
-    }
+// (a hull section's own tone, up or down of its paint: more than this reads as a chequer far off, docs/assets/space-hull.md)
+const SECTION_TONE = 0.08;
+
+// A lamp's light, kept with the hull that has it (hull.lamps, a station's: stationPlans.js), at the frame's
+// origin: its radius in metres and its colour, and whether it blinks. stationMeshes.js draws each as the point
+// of light lib/space/apparent.js says it makes at its distance (its glare), on top of its box.
+export function glint(h, size, color, blink = false) {
+  if (h.lamps) h.lamps.push({ at: h.point([0, 0, 0]), r: (size / 2) * h.scale, color: [color[0], color[1], color[2]], blink });
+}
+
+// A band of windows on a face w by hgt looking down +z: its rows a storey apart and its panes PART.windowBand's,
+// drawn as one quad of cells (`rows`, materials.js's RoomMaterial with cells: rows, not geometry), lit in runs, on a
+// dark ground under a sill. (cols, rows, lit: the old pane's; the cells are the part's, however big the face.)
+function trueWindows(h, w, hgt, { light = LIGHT.window, proud = 0.12 * metre(h) } = {}) {
+  const m = metre(h);
+  const [cw, ch] = PART.windowBand.cell.map((v) => v * m);
+  const across = Math.max(1, Math.round(w / cw));
+  const up = Math.max(1, Math.round(hgt / ch));
+  h.box('dark', [w + 0.3 * m, hgt + 0.3 * m, proud], { bevel: 0.03 * m, color: PAINT.dark });
+  h.at([0, 0, proud / 2 + 0.012 * m], null, (g) => g.band('rows', w, hgt, { cell: [w / across, hgt / up], at: [Math.floor(h.rand() * 997), Math.floor(h.rand() * 997)], color: times(light, 0.7) }));
   // a sill proud of the band, to catch the star
-  h.fine((f) => f.at([0, -hgt / 2 - 0.16, proud / 2 + 0.06], null, (q) => q.box('worn', [w + 0.5, 0.14, 0.24], { bevel: 0.04, color: PAINT.steel })));
+  h.fine((f) => f.at([0, -hgt / 2 - 0.16 * m, proud / 2 + 0.06 * m], null, (q) => q.box('worn', [w + 0.5 * m, 0.14 * m, 0.2 * m], { bevel: 0.04 * m, color: PAINT.steel })));
 }
 
 // A hab block: a chamfered body, raised plates on its four sides and its roof, a recessed dark
 // belt round its middle with a band of windows in it, and an accent stripe.
-export function habBlock(h, [w, hgt, d], { paint = PAINT.white, accent = PAINT.teal, windowsOn = ['+x', '-x', '+z', '-z'], light = LIGHT.window, plate = 3.2, belt = 0.3 } = {}) {
-  const bev = Math.min(w, hgt, d) * 0.06;
+function trueHabBlock(h, [w, hgt, d], { paint = PAINT.white, accent = PAINT.teal, windowsOn = ['+x', '-x', '+z', '-z'], light = LIGHT.window, belt = 0.3 } = {}) {
+  const m = metre(h);
+  const bev = Math.min(w * 0.06, hgt * 0.06, d * 0.06, PART.edge.box[0] * m);
+  // (its plates: hull sections of PART.section and up, near flush, a true seam between them)
+  const sec = PART.section;
+  const plate = { min: sec.box[0] * m, lift: (sec.lift[1] - sec.lift[0]) * m, thick: sec.lift[0] * m, gap: sec.seam * m };
   h.box('plating', [w, hgt, d], { bevel: bev, color: times(paint, 0.4) });
   const side = (name, pos, rot, fw, fh) =>
     h.at(pos, rot, (q) => {
       const beltH = fh * belt;
       const upper = (fh - beltH) / 2 - bev;
       // (the plates above and under the belt, the belt itself set back between them)
-      q.at([0, beltH / 2 + upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { min: plate, color: paint, lift: 0.3, thick: 0.14, gap: 0.2, tone: 0.09 }));
-      q.at([0, -beltH / 2 - upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { min: plate, color: paint, lift: 0.3, thick: 0.14, gap: 0.2, tone: 0.09 }));
-      q.at([0, 0, 0.04], null, (p) => p.box('dark', [fw - bev * 2.4, beltH - 0.2, 0.08], { bevel: 0.02, color: PAINT.graphite }));
-      q.at([0, beltH / 2 + 0.25, 0.2], null, (p) => p.box('plating', [fw - bev * 2.4, 0.4, 0.14], { bevel: 0.04, color: accent }));
-      if (windowsOn.includes(name)) q.at([0, 0, 0.1], null, (p) => windows(p, fw - bev * 5, beltH * 0.6, { cols: Math.max(4, Math.round(fw / 0.95)), rows: Math.max(2, Math.round((beltH * 0.6) / 0.62)), light }));
+      q.at([0, beltH / 2 + upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: SECTION_TONE }));
+      q.at([0, -beltH / 2 - upper / 2, 0], null, (p) => p.plates('plating', fw - bev * 2.4, upper, { ...plate, color: paint, tone: SECTION_TONE }));
+      q.at([0, 0, 0.04 * m], null, (p) => p.box('dark', [fw - bev * 2.4, beltH - 0.2 * m, 0.08 * m], { bevel: 0.02 * m, color: PAINT.graphite }));
+      q.at([0, beltH / 2 + 0.6 * m, 0.15 * m], null, (p) => p.box('plating', [fw - bev * 2.4, 1 * m, 0.2 * m], { bevel: 0.04 * m, color: accent }));
+      if (windowsOn.includes(name)) q.at([0, 0, 0.05 * m], null, (p) => trueWindows(p, fw - bev * 5, beltH * 0.6, { cols: Math.max(4, Math.round(fw / 0.95)), rows: Math.max(2, Math.round((beltH * 0.6) / 0.62)), light }));
     });
   side('+z', [0, 0, d / 2], null, w, hgt);
   side('-z', [0, 0, -d / 2], [0, Math.PI, 0], w, hgt);
   side('+x', [w / 2, 0, 0], [0, Math.PI / 2, 0], d, hgt);
   side('-x', [-w / 2, 0, 0], [0, -Math.PI / 2, 0], d, hgt);
   // the roof's plates, and what stands on it
-  h.fine((f) => f.at([0, hgt / 2 + 0.3, 0], null, (q) => roofClutter(q, w - bev * 4, d - bev * 4)));
-  h.at([0, hgt / 2, 0], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', w - bev * 2.4, d - bev * 2.4, { min: plate * 1.3, color: times(paint, 0.94), lift: 0.34, thick: 0.14, gap: 0.2, tone: 0.08 }));
+  h.fine((f) => f.at([0, hgt / 2 + 0.3 * m, 0], null, (q) => trueRoofClutter(q, w - bev * 4, d - bev * 4)));
+  h.at([0, hgt / 2, 0], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', w - bev * 2.4, d - bev * 2.4, { ...plate, min: plate.min * 1.3, color: times(paint, 0.94), tone: SECTION_TONE }));
 }
 
 // What stands on a roof w by d (about the frame's origin, up +y): vent boxes with louvred tops, a run of
 // pipe on stands, a whip aerial or two, a rail round the edge.
-export function roofClutter(h, w, d) {
-  const n = Math.max(2, Math.round((w * d) / 90));
+function trueRoofClutter(h, w, d) {
+  const m = metre(h);
+  // (true vents, one to about 1,500 m² of roof, a dozen at the most: a roof this size is mostly plate)
+  const n = Math.max(2, Math.min(12, Math.round((w * d) / (m * m) / 1500)));
   for (let i = 0; i < n; i++) {
-    const [x, z] = [(h.rand() - 0.5) * (w - 4), (h.rand() - 0.5) * (d - 4)];
-    const [bw, bh, bd] = [1.6 + h.rand() * 2.2, 0.7 + h.rand() * 0.9, 1.4 + h.rand() * 1.8];
+    const [x, z] = [(h.rand() - 0.5) * (w - 8 * m), (h.rand() - 0.5) * (d - 8 * m)];
+    const [bw, bh, bd] = [(1.6 + h.rand() * 2.2) * m, (0.7 + h.rand() * 0.9) * m, (1.4 + h.rand() * 1.8) * m];
     h.at([x, bh / 2, z], [0, h.rand() < 0.5 ? 0 : Math.PI / 2, 0], (q) => {
-      q.box('worn', [bw, bh, bd], { bevel: 0.1, color: PAINT.steel });
-      for (let k = 0; k < 4; k++) q.at([0, bh / 2 + 0.03, -bd / 2 + (bd * (k + 0.5)) / 4], null, (m) => m.box('dark', [bw * 0.8, 0.06, bd * 0.12], { bevel: 0.02, color: PAINT.dark }));
+      q.box('worn', [bw, bh, bd], { bevel: 0.1 * m, color: PAINT.steel });
+      for (let k = 0; k < 4; k++) q.at([0, bh / 2 + 0.03 * m, -bd / 2 + (bd * (k + 0.5)) / 4], null, (g) => g.box('dark', [bw * 0.8, 0.06 * m, bd * 0.12], { bevel: 0.02 * m, color: PAINT.dark }));
     });
   }
-  // a pipe run along one edge, on stands
-  const z = d / 2 - 1;
-  h.beam('worn', [-w / 2 + 1, 0.5, z], [w / 2 - 1, 0.5, z], 0.22, { seg: 10, color: PAINT.bone });
-  for (let x = -w / 2 + 2; x < w / 2 - 1; x += 4) h.at([x, 0.2, z], null, (q) => q.box('dark', [0.3, 0.5, 0.6], { bevel: 0.05, color: PAINT.graphite }));
-  // a rail round the edge: posts and two bars
+  // a pipe run along one edge, on stands every 8 m
+  const z = d / 2 - 1 * m;
+  h.beam('worn', [-w / 2 + 1 * m, 0.5 * m, z], [w / 2 - 1 * m, 0.5 * m, z], 0.22 * m, { seg: 10, color: PAINT.bone });
+  for (let x = -w / 2 + 2 * m; x < w / 2 - 1 * m; x += 8 * m) h.at([x, 0.2 * m, z], null, (q) => q.box('dark', [0.3 * m, 0.5 * m, 0.6 * m], { bevel: 0.05 * m, color: PAINT.graphite }));
+  // a rail round the edge, PART.rail high: posts every 8 m and two bars
+  const [tube, high] = [PART.rail.box[0] * m, PART.rail.box[1] * m];
+  const posts = (len) => Math.max(2, Math.round(len / (8 * m)));
   for (const s of [-1, 1]) {
-    for (const y of [0.5, 0.95]) {
-      h.beam('dark', [-w / 2, y, (s * d) / 2], [w / 2, y, (s * d) / 2], 0.045, { seg: 5, color: PAINT.steel });
-      h.beam('dark', [(s * w) / 2, y, -d / 2], [(s * w) / 2, y, d / 2], 0.045, { seg: 5, color: PAINT.steel });
+    for (const y of [high / 2, high]) {
+      h.beam('dark', [-w / 2, y, (s * d) / 2], [w / 2, y, (s * d) / 2], tube, { seg: 5, color: PAINT.steel });
+      h.beam('dark', [(s * w) / 2, y, -d / 2], [(s * w) / 2, y, d / 2], tube, { seg: 5, color: PAINT.steel });
     }
-    for (let x = -w / 2; x <= w / 2 + 0.01; x += w / Math.max(2, Math.round(w / 3))) h.beam('dark', [x, 0, (s * d) / 2], [x, 0.95, (s * d) / 2], 0.05, { seg: 5, color: PAINT.steel });
-    for (let zz = -d / 2; zz <= d / 2 + 0.01; zz += d / Math.max(2, Math.round(d / 3))) h.beam('dark', [(s * w) / 2, 0, zz], [(s * w) / 2, 0.95, zz], 0.05, { seg: 5, color: PAINT.steel });
+    for (let x = -w / 2; x <= w / 2 + 1e-6; x += w / posts(w)) h.beam('dark', [x, 0, (s * d) / 2], [x, high, (s * d) / 2], tube * 1.2, { seg: 5, color: PAINT.steel });
+    for (let zz = -d / 2; zz <= d / 2 + 1e-6; zz += d / posts(d)) h.beam('dark', [(s * w) / 2, 0, zz], [(s * w) / 2, high, zz], tube * 1.2, { seg: 5, color: PAINT.steel });
   }
-  for (let i = 0; i < 2; i++) h.beam('dark', [(h.rand() - 0.5) * w * 0.8, 0, (h.rand() - 0.5) * d * 0.8], [(h.rand() - 0.5) * w * 0.8, 3 + h.rand() * 3, (h.rand() - 0.5) * d * 0.8], 0.04, { seg: 5, color: PAINT.steel });
+  // a whip aerial or two, 3 to 6 m
+  for (let i = 0; i < 2; i++) {
+    const [x, zz] = [(h.rand() - 0.5) * w * 0.8, (h.rand() - 0.5) * d * 0.8];
+    h.beam('dark', [x, 0, zz], [x + (h.rand() - 0.5) * m, (3 + h.rand() * 3) * m, zz + (h.rand() - 0.5) * m], 0.04 * m, { seg: 5, color: PAINT.steel });
+  }
 }
 
 // The light at a point of a bay from its strips: each a few point sources facing `n`, falling off with the square of
@@ -289,8 +270,9 @@ export function strut(h, a, b, r = 1, { color = PAINT.steel } = {}) {
 }
 
 // A mast up +y: a lattice of four legs and cross-braces, a strobe at its head.
-export function mast(h, height, { r = 0.5, light = LIGHT.red } = {}) {
-  const leg = r * 0.16;
+function trueMast(h, height, { r = 0.5, light = LIGHT.red } = {}) {
+  const m = metre(h);
+  const leg = Math.min(r * 0.16, 0.3 * m); // (a lattice tower's legs: a third of a metre at most, however tall)
   for (const [x, z] of [
     [-r, -r],
     [r, -r],
@@ -309,7 +291,11 @@ export function mast(h, height, { r = 0.5, light = LIGHT.red } = {}) {
       f.beam('dark', [k(y0), y0, -k(y0)], [k(y1), y1, k(y1)], leg * 0.6, { seg: 5, color: PAINT.steel });
     }
   });
-  h.at([0, height + r * 0.3, 0], null, (q) => q.box('blink', [r * 0.5, r * 0.5, r * 0.5], { bevel: r * 0.1, color: light }));
+  const lamp = PART.strobe.box[0] * m;
+  h.at([0, height + lamp / 2, 0], null, (q) => {
+    q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.2, color: light });
+    glint(q, lamp, light, true);
+  });
 }
 
 // A dish looking up +y on a short yoke: a turned bowl, a feed on three legs.
@@ -348,36 +334,47 @@ export function tank(h, r, len, { color = PAINT.bone } = {}) {
   for (const y of [-len * 0.3, 0, len * 0.3]) h.at([0, y, 0], null, (q) => q.ring('dark', r * 1.02, r * 0.1, len * 0.05, { seg: 20, color: PAINT.graphite }));
 }
 
-// A rack of cargo boxes nx by ny by nz, in a frame: each ribbed, banded in its own colour, one in a few with a lamp.
-export function cargoRack(h, [nx, ny, nz], { box = [3.2, 3, 4.4], gap = 0.5, colors = [PAINT.bone, PAINT.steel, PAINT.teal, PAINT.amber] } = {}) {
-  const [bx, by, bz] = box;
-  const [W, H, D] = [nx * (bx + gap) + gap, ny * (by + gap) + gap, nz * (bz + gap) + gap];
-  // the frame: posts at the corners, rails round each tier
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) h.beam('worn', [(sx * W) / 2, -H / 2, (sz * D) / 2], [(sx * W) / 2, H / 2, (sz * D) / 2], 0.22, { square: true, color: PAINT.steel });
-  for (let j = 0; j <= ny; j++) {
-    const y = -H / 2 + j * (by + gap) + gap / 2 - 0.1;
+// A stack of cargo in the room the plan gives it (nx by ny by nz of its old boxes, BOX in the plan's units): true
+// containers (PART.container) racked in twelves (PART.rack), as many racks as the room holds up to RACKS, in
+// frames of posts and rails; each container banded in its own colour, one in a few with a lamp. → its [W, H, D]
+const BOX = [3.2, 3, 4.4];
+const RACKS = 24;
+export function cargoRack(h, [nx, ny, nz], { colors = [PAINT.bone, PAINT.steel, PAINT.teal, PAINT.amber] } = {}) {
+  const m = metre(h);
+  const [cx, cy, cz] = PART.container.box.map((v) => v * m);
+  const gap = 0.3 * m;
+  const [ax, ay, az] = PART.rack.of;
+  const rack = [ax * (cx + gap) + gap, ay * (cy + gap) + gap, az * (cz + gap) + gap];
+  // (the room it was given, and how many racks it holds each way)
+  const room = [nx * (BOX[0] + 0.5) + 0.5, ny * (BOX[1] + 0.5) + 0.5, nz * (BOX[2] + 0.5) + 0.5];
+  const n = room.map((r, i) => Math.max(1, Math.floor(r / rack[i])));
+  while (n[0] * n[1] * n[2] > RACKS) n[n.indexOf(Math.max(...n))]--;
+  const [W, H, D] = [n[0] * rack[0], n[1] * rack[1], n[2] * rack[2]];
+  const lo = -room[1] / 2; // (standing on the floor of the room it was given)
+  const post = 0.2 * m;
+  for (let i = 0; i <= n[0]; i++)
+    for (let k = 0; k <= n[2]; k++) h.beam('worn', [-W / 2 + i * rack[0], lo, -D / 2 + k * rack[2]], [-W / 2 + i * rack[0], lo + H, -D / 2 + k * rack[2]], post, { square: true, color: PAINT.steel });
+  for (let j = 0; j <= n[1] * ay; j++) {
+    const y = lo + (j * rack[1]) / ay;
     for (const s of [-1, 1]) {
-      h.beam('worn', [-W / 2, y, (s * D) / 2], [W / 2, y, (s * D) / 2], 0.16, { square: true, color: PAINT.steel });
-      h.beam('worn', [(s * W) / 2, y, -D / 2], [(s * W) / 2, y, D / 2], 0.16, { square: true, color: PAINT.steel });
+      h.beam('worn', [-W / 2, y, (s * D) / 2], [W / 2, y, (s * D) / 2], post * 0.75, { square: true, color: PAINT.steel });
+      h.beam('worn', [(s * W) / 2, y, -D / 2], [(s * W) / 2, y, D / 2], post * 0.75, { square: true, color: PAINT.steel });
     }
   }
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < ny; j++)
-      for (let k = 0; k < nz; k++) {
+  const [X, Y, Z] = [n[0] * ax, n[1] * ay, n[2] * az];
+  for (let i = 0; i < X; i++)
+    for (let j = 0; j < Y; j++)
+      for (let k = 0; k < Z; k++) {
         if (h.rand() < 0.1) continue; // (a slot stands empty now and then)
         const c = colors[Math.floor(h.rand() * colors.length)];
-        const at = [-W / 2 + gap + bx / 2 + i * (bx + gap), -H / 2 + gap + by / 2 + j * (by + gap), -D / 2 + gap + bz / 2 + k * (bz + gap)];
+        const at = [-W / 2 + (rack[0] / ax) * (i + 0.5), lo + (rack[1] / ay) * (j + 0.5), -D / 2 + (rack[2] / az) * (k + 0.5)];
         h.at(at, null, (q) => {
-          q.box('worn', [bx, by, bz], { bevel: 0.12, color: c });
+          q.box('worn', [cx, cy, cz], { bevel: 0.05 * m, color: c });
+          // (a dark band at each end: its doors and its corner castings)
           q.fine((f) => {
-            // ribs down its long sides, a dark band at each end, its latch plate
-            for (const s of [-1, 1]) {
-              for (let r = 0; r < 5; r++) f.at([s * (bx / 2 + 0.03), 0, -bz / 2 + (bz * (r + 0.5)) / 5], null, (m) => m.box('worn', [0.08, by * 0.84, 0.22], { bevel: 0.03, color: [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8] }));
-              f.at([0, 0, s * (bz / 2 - 0.3)], null, (m) => m.box('dark', [bx + 0.06, by + 0.06, 0.36], { bevel: 0.05, color: PAINT.graphite }));
-            }
-            f.at([0, -by * 0.1, bz / 2 + 0.02], null, (m) => m.box('worn', [bx * 0.22, by * 0.3, 0.06], { bevel: 0.02, color: PAINT.steel }));
+            for (const s of [-1, 1]) f.at([0, 0, s * (cz / 2 - 0.15 * m)], null, (g) => g.box('dark', [cx + 0.04 * m, cy + 0.04 * m, 0.3 * m], { bevel: 0.03 * m, color: PAINT.graphite }));
           });
-          if (q.rand() < 0.3) q.at([bx * 0.3, by * 0.3, bz / 2 + 0.06], null, (m) => m.box('glow', [0.22, 0.22, 0.05], { bevel: 0, color: LIGHT.amber }));
+          if (q.rand() < 0.15) q.at([cx * 0.3, cy * 0.3, cz / 2 + 0.03 * m], null, (g) => g.box('glow', [0.2 * m, 0.2 * m, 0.04 * m], { bevel: 0, color: LIGHT.amber }));
         });
       }
   return [W, H, D];
@@ -385,38 +382,50 @@ export function cargoRack(h, [nx, ny, nz], { box = [3.2, 3, 4.4], gap = 0.5, col
 
 // A floodlight on a post up +y, its head turned to look along `aim` (a unit way, in the frame).
 export function flood(h, height, aim = [0, -0.6, 0.8], { light = LIGHT.flood } = {}) {
-  h.beam('dark', [0, 0, 0], [0, height, 0], 0.14, { seg: 8, color: PAINT.steel });
+  const m = metre(h);
+  const [fw, fh, fd] = PART.flood.box.map((v) => v * m);
+  h.beam('dark', [0, 0, 0], [0, height, 0], 0.15 * m, { seg: 8, color: PAINT.steel });
   const yaw = Math.atan2(aim[0], aim[2]);
   const pitch = -Math.asin(Math.max(-1, Math.min(1, aim[1])));
   h.at([0, height, 0], [pitch, yaw, 0], (q) => {
-    q.box('dark', [1.5, 0.9, 0.5], { bevel: 0.08, color: PAINT.graphite });
-    q.at([0, 0, 0.26], null, (g) => g.box('glow', [1.3, 0.7, 0.04], { bevel: 0, color: light }));
+    q.box('dark', [fw, fh, fd], { bevel: 0.04 * m, color: PAINT.graphite });
+    q.at([0, 0, fd / 2 + 0.01 * m], null, (g) => {
+      g.box('glow', [fw * 0.86, fh * 0.76, 0.02 * m], { bevel: 0, color: light });
+      glint(g, fw * 0.86, light);
+    });
   });
 }
 
 // A running light: a small housing and its lamp, which blinks.
-export function navLight(h, light = LIGHT.red, r = 0.35) {
-  h.box('dark', [r * 1.6, r * 0.8, r * 1.6], { bevel: r * 0.15, color: PAINT.dark });
-  h.at([0, r * 0.7, 0], null, (q) => q.box('blink', [r, r, r], { bevel: r * 0.2, color: light }));
+// (PART.navLight's box, whatever station it is on)
+function trueNavLight(h, light = LIGHT.red) {
+  const k = PART.navLight.box[0] * metre(h);
+  h.box('dark', [k, k * 0.5, k], { bevel: k * 0.1, color: PAINT.dark });
+  h.at([0, k * 0.45, 0], null, (q) => {
+    q.box('blink', [k * 0.6, k * 0.6, k * 0.6], { bevel: k * 0.12, color: light });
+    glint(q, k * 0.6, light, true);
+  });
 }
 
-// An open truss along x: four chords and a zig-zag of braces on each face.
-export function truss(h, len, r = 1.2, { color = PAINT.steel, chord = 0.14 } = {}) {
+// An open truss along x, `r` its half depth: four chords and a zig-zag of braces on each face, each chord and
+// brace PART.truss's section (4 m square: a run of that truss), so a deep truss is a frame of true trusses.
+function trueTruss(h, len, r = 1.2, { color = PAINT.steel } = {}) {
+  const half = (PART.truss.box[1] / 2) * metre(h);
   const c = [
     [-r, -r],
     [r, -r],
     [r, r],
     [-r, r],
   ];
-  for (const [y, z] of c) h.beam('dark', [-len / 2, y, z], [len / 2, y, z], chord, { seg: 6, color });
+  for (const [y, z] of c) h.beam('dark', [-len / 2, y, z], [len / 2, y, z], half, { square: true, color });
   const n = Math.max(2, Math.round(len / (r * 2)));
   for (let i = 0; i < n; i++) {
     const [x0, x1] = [-len / 2 + (len * i) / n, -len / 2 + (len * (i + 1)) / n];
     for (let k = 0; k < 4; k++) {
       const [a, b] = [c[k], c[(k + 1) % 4]];
       const flip = (i + k) % 2;
-      h.beam('dark', [x0, ...(flip ? a : b)], [x1, ...(flip ? b : a)], chord * 0.6, { seg: 5, color });
-      h.fine((f) => f.beam('dark', [x0, ...a], [x0, ...b], chord * 0.6, { seg: 5, color }));
+      h.beam('dark', [x0, ...(flip ? a : b)], [x1, ...(flip ? b : a)], half * 0.75, { square: true, color });
+      h.fine((f) => f.beam('dark', [x0, ...a], [x0, ...b], half * 0.75, { square: true, color }));
     }
   }
 }
@@ -429,57 +438,193 @@ export function pipe(h, points, r = 0.4, { color = PAINT.bone } = {}) {
   }
 }
 
-// A bay in its own shell: four thick slabs round the room and one behind it, plated on the
-// outside, the mouth at the frame's origin opening down +z. → its mouth, as bay's
-export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = PAINT.white, accent = PAINT.teal, strip = LIGHT.strip } = {}) {
+// A bay in its own shell: four thick slabs round where the old room stood and one behind it, plated outside,
+// its open front closed by a docking face PART.mouthFreighter's frame deep (`face`), cut with true mouths: one
+// for a freighter low in its middle (the dock's), with the stations' table's hangar behind it (PART.mouthFreighter
+// .hangar, 72 by 104 m under 24: the bay flown into is the bay walked out into), and two decks of fighters' mouths
+// over it, each a lit tunnel; guide lamps along each lip, chevrons on the freighter's jambs, the approach's booms
+// under it in the plan's `lamp`. `fit(h, room)`: the kind's fit-out (stationHangars.js), built in the hangar's own
+// frame, a unit HANGAR_UNIT metres, the room 20 of them across as the kit's fit-outs were laid. The shell is the
+// plan's massing (w, hgt, depth, wall in its units), so a station keeps its shape.
+// → the dock's mouth: { at, face, r } in the hull's space, r half its width
+export const HANGAR_UNIT = PART.mouthFreighter.hangar[0] / 20;
+export function bayHousing(h, { w = 20, hgt = 9, depth = 24, wall = 3, paint = PAINT.white, accent = PAINT.teal, strip = LIGHT.strip, lamp = LIGHT.white, fit = null } = {}) {
+  const m = metre(h);
   const [W, H] = [w + wall * 2, hgt + wall * 2];
   const zc = -depth / 2 - wall / 2;
   const D = depth + wall;
   const body = times(paint, 0.4);
-  h.at([0, hgt / 2 + wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: 0.35, color: body }));
-  h.at([0, -hgt / 2 - wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: 0.35, color: body }));
-  for (const s of [-1, 1]) h.at([s * (w / 2 + wall / 2), 0, zc], null, (q) => q.box('plating', [wall, hgt, D], { bevel: 0.35, color: body }));
-  h.at([0, 0, -depth - wall / 2], null, (q) => q.box('plating', [w, hgt, wall], { bevel: 0.2, color: body }));
+  const sec = PART.section;
+  const plate = { min: sec.box[0] * m, lift: (sec.lift[1] - sec.lift[0]) * m, thick: sec.lift[0] * m, gap: sec.seam * m, tone: SECTION_TONE };
+  const edge = Math.min(0.35, PART.edge.box[0] * m);
+  h.at([0, hgt / 2 + wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
+  h.at([0, -hgt / 2 - wall / 2, zc], null, (q) => q.box('plating', [W, wall, D], { bevel: edge, color: body }));
+  for (const s of [-1, 1]) h.at([s * (w / 2 + wall / 2), 0, zc], null, (q) => q.box('plating', [wall, hgt, D], { bevel: edge, color: body }));
+  h.at([0, 0, -depth - wall / 2], null, (q) => q.box('plating', [w, hgt, wall], { bevel: edge, color: body }));
   // its plates: the roof, the two sides and the floor's underside, and an accent stripe down each side
-  h.at([0, H / 2, zc], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { min: 3.4, color: paint, lift: 0.3, thick: 0.14, gap: 0.2 }));
-  h.at([0, -H / 2, zc], [Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { min: 4.5, color: times(paint, 0.8), lift: 0.3, thick: 0.14, gap: 0.2 }));
+  h.at([0, H / 2, zc], [-Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { ...plate, color: paint }));
+  h.at([0, -H / 2, zc], [Math.PI / 2, 0, 0], (p) => p.plates('plating', W - 1, D - 1, { ...plate, color: times(paint, 0.8) }));
   for (const s of [-1, 1])
     h.at([(s * W) / 2, 0, zc], [0, (s * Math.PI) / 2, 0], (p) => {
-      p.plates('plating', D - 1, H - 1, { min: 3.4, color: paint, lift: 0.3, thick: 0.14, gap: 0.2 });
-      p.at([0, H * 0.22, 0.34], null, (q) => q.box('plating', [D - 1.4, 0.5, 0.12], { bevel: 0.03, color: accent }));
+      p.plates('plating', D - 1, H - 1, { ...plate, color: paint });
+      p.at([0, H * 0.22, 0.3 * m], null, (q) => q.box('plating', [D - 1.4, 1 * m, 0.2 * m], { bevel: 0.04 * m, color: accent }));
       p.at([0, -H * 0.1, 0.36], null, (q) => windows(q, D * 0.7, 1.3, { cols: Math.round(D / 1), rows: 2, lit: 0.55 }));
     });
-  // (the room a hair inside its shell, so its walls and the slabs behind them are never drawn at one depth)
-  return bay(h, { w: w - 0.16, hgt: hgt - 0.16, depth: depth - 0.08, strip });
+  // the docking face and its mouths
+  const F = PART.mouthFreighter;
+  const face = F.frame * m;
+  const [mw, mh] = F.mouth.map((v) => v * m);
+  const low = -hgt / 2 + 8 * m; // (the freighter's lip, 8 m over the shell's floor)
+  const holes = [{ x: 0, y: low + mh / 2, w: mw, h: mh, kind: 'freighter' }];
+  const [aw, ah] = PART.mouthFighter.mouth.map((v) => v * m);
+  const pitch = aw + 16 * m;
+  const across = Math.min(6, Math.floor((w - 24 * m) / pitch));
+  for (let row = 0; row < 2; row++) {
+    const y = low + mh + 14 * m + ah / 2 + row * (ah + 12 * m);
+    if (y + ah / 2 > hgt / 2 - 6 * m) break;
+    for (let i = 0; i < across; i++) holes.push({ x: (i - (across - 1) / 2) * pitch, y, w: aw, h: ah, kind: 'fighter' });
+  }
+  faceWithHoles(h, w, hgt, face, holes, { color: body, plate: { ...plate, color: paint } });
+  // the decks over the mouths: two storeys of windows every 24 m up the face, to its top (its control rooms and
+  // the halls behind them), each a band of true cells
+  const [, storey] = PART.windowBand.cell.map((v) => v * m);
+  const top = Math.max(...holes.map((o) => o.y + o.h / 2)) + 10 * m;
+  for (let y = top + storey; y + storey < hgt / 2 - 8 * m; y += 24 * m) h.at([0, y, 0.05 * m], null, (q) => trueWindows(q, w - 30 * m, storey * 2));
+  for (const o of holes) {
+    const part = o.kind === 'freighter' ? F : PART.mouthFighter;
+    const band = [(part.box[0] - part.mouth[0]) / 2, (part.box[1] - part.mouth[1]) / 2].map((v) => v * m);
+    h.at([o.x, o.y, 0], null, (q) => mouthFrame(q, o.w, o.h, { big: o.kind === 'freighter', accent: PAINT.hazard, strip, band }));
+  }
+  // a fighter's mouth opens on a lit tunnel (near), a lit recess far off
+  for (const o of holes.filter((x) => x.kind === 'fighter')) {
+    const [tw, th, td] = PART.mouthFighter.tunnel.map((v) => v * m);
+    h.at([o.x, o.y, -face], null, (q) => {
+      q.fine((f) => tunnel(f, tw, th, td, strip));
+      q.at([0, 0, -td * 0.5], null, (g) => g.box('glow', [o.w * 0.9, o.h * 0.9, 0.05 * m], { bevel: 0, color: times(strip, 0.06) }));
+    });
+  }
+  // the freighter's hangar, the table's, its floor level with the lip, behind the face
+  const [HW, HH, HD] = F.hangar;
+  const u = HANGAR_UNIT * m;
+  let room = null;
+  h.at([0, low + (HH / 2) * m, -face], null, (q) => {
+    room = bay(q, { w: HW / HANGAR_UNIT, hgt: HH / HANGAR_UNIT, depth: HD / HANGAR_UNIT, strip });
+    if (fit) fit(q, room.room);
+  }, u);
+  // the approach: two booms under the mouth, 60 m apart and 150 m long, lit along
+  h.at([0, low - 2 * m, 0], null, (q) => approach(q, 60 * m, 150 * m, { light: lamp }));
+  return { at: h.point([0, low + mh / 2, 0]), face: h.way([0, 0, 1]), r: (mw / 2) * h.scale };
+}
+
+// A face w by hgt, `depth` deep (its front at z 0), with rectangular mouths cut through it: bands between the
+// mouths' tops and bottoms, each cut where a mouth crosses it, each band's front plated.
+function faceWithHoles(h, w, hgt, depth, holes, { color, plate }) {
+  const ys = [...new Set([-hgt / 2, hgt / 2, ...holes.flatMap((o) => [o.y - o.h / 2, o.y + o.h / 2])])].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < ys.length; i++) {
+    const [y0, y1] = [ys[i], ys[i + 1]];
+    if (y1 - y0 < 1e-6) continue;
+    const cut = holes.filter((o) => o.y - o.h / 2 < y1 - 1e-6 && o.y + o.h / 2 > y0 + 1e-6).sort((a, b) => a.x - b.x);
+    const run = (x0, x1) => {
+      if (x1 - x0 < 1e-6) return;
+      h.at([(x0 + x1) / 2, (y0 + y1) / 2, -depth / 2], null, (q) => q.box('plating', [x1 - x0, y1 - y0, depth], { bevel: 0, color }));
+      h.at([(x0 + x1) / 2, (y0 + y1) / 2, 0], null, (p) => p.plates('plating', x1 - x0, y1 - y0, plate));
+    };
+    let x = -w / 2;
+    for (const o of cut) {
+      run(x, o.x - o.w / 2);
+      x = o.x + o.w / 2;
+    }
+    run(x, w / 2);
+  }
+}
+
+// A mouth's frame (its aperture w by hgt about the origin, looking down +z): a surround `band` [across, up] wide
+// (its part's box round its aperture) standing half a metre proud, a lit strip down its jambs and over it, guide lamps along its lip every 5 m, and
+// on a freighter's, hazard chevrons on the jambs.
+function mouthFrame(h, w, hgt, { big = false, accent = PAINT.hazard, strip = LIGHT.strip, band = null } = {}) {
+  const m = metre(h);
+  // (the surround: the part's box round its aperture, across and up)
+  const [t, tv] = band ?? [1.5 * m, 1.5 * m];
+  const proud = 0.5 * m;
+  for (const s of [-1, 1]) {
+    h.at([0, s * (hgt / 2 + tv / 2), proud / 2], null, (q) => q.box('worn', [w + t * 2, tv, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
+    h.at([s * (w / 2 + t / 2), 0, proud / 2], null, (q) => q.box('worn', [t, hgt, proud], { bevel: 0.08 * m, color: PAINT.graphite }));
+    h.at([s * (w / 2 - 0.1 * m), 0, -0.3 * m], null, (q) => q.box('glow', [0.15 * m, hgt - 1 * m, 0.1 * m], { bevel: 0, color: strip }));
+    if (big)
+      h.fine((f) => {
+        for (let i = 0; i < 5; i++) f.at([s * (w / 2 + t / 2), -hgt / 2 + (hgt * (i + 0.5)) / 5, proud + 0.02 * m], [0, 0, s * 0.6], (q) => q.box('plating', [t * 0.8, 1 * m, 0.04 * m], { bevel: 0, color: accent }));
+      });
+  }
+  h.at([0, hgt / 2 - 0.1 * m, -0.3 * m], null, (q) => q.box('glow', [w - 1 * m, 0.15 * m, 0.1 * m], { bevel: 0, color: strip }));
+  const lamp = PART.navLight.box[0] * m;
+  const n = Math.max(3, Math.round(w / (5 * m)));
+  // (guide lamps on a freighter's lip only: a deck of fighters' mouths so lit would run together into one glare)
+  for (let i = 0; i < (big ? n : 0); i++)
+    h.at([-w / 2 + (w * (i + 0.5)) / n, -hgt / 2 - tv / 2, proud + lamp / 2], null, (q) => {
+      q.box('blink', [lamp, lamp * 0.5, lamp], { bevel: 0, color: LIGHT.green });
+      glint(q, lamp, LIGHT.green, true);
+    });
+}
+
+// A fighter's tunnel behind its mouth (its front at the origin, running back down −z): deck, roof and walls lit
+// by two strips along its roof (baked, as a bay's), its back wall dark.
+function tunnel(h, w, hgt, depth, strip) {
+  const [hw, hh] = [w / 2, hgt / 2];
+  const base = [strip[0], strip[1], strip[2]];
+  const top = Math.max(...base);
+  const hue = base.map((v) => v / top);
+  const sources = [];
+  for (let k = 0; k < 4; k++) for (const x of [-hw * 0.5, hw * 0.5]) sources.push({ p: [x, hh - 0.2 * metre(h), -depth * ((k + 0.5) / 4)], n: [0, -1, 0], power: 9 * (w / 20) ** 2, color: hue });
+  const light = bayLightOf(sources);
+  const deck = [0.62, 0.64, 0.68];
+  const wall = [0.78, 0.8, 0.82];
+  h.lit('bay', [-hw, -hh, 0], [w, 0, 0], [0, 0, -depth], { nu: 4, nv: 6, light, tone: deck });
+  h.lit('bay', [-hw, hh, 0], [0, 0, -depth], [w, 0, 0], { nu: 6, nv: 4, light, tone: wall });
+  h.lit('bay', [-hw, -hh, 0], [0, 0, -depth], [0, hgt, 0], { nu: 6, nv: 2, light, tone: wall });
+  h.lit('bay', [hw, -hh, 0], [0, hgt, 0], [0, 0, -depth], { nu: 2, nv: 6, light, tone: wall });
+  h.lit('bay', [-hw, -hh, -depth], [w, 0, 0], [0, hgt, 0], { nu: 4, nv: 2, light, tone: [0.3, 0.31, 0.33] });
+  for (const x of [-hw * 0.5, hw * 0.5]) h.at([x, hh - 0.1 * metre(h), -depth / 2], null, (q) => q.box('glow', [0.4 * metre(h), 0.06 * metre(h), depth - 2 * metre(h)], { bevel: 0, color: strip }));
 }
 
 // A radiator on a boom out along +x: a frame of two rails, thin panels hung between them with a gap
 // between each, its feed pipe along one rail.
+// (each panel PART.radiator's 0.2 m thick, its fins every 1.5 m, two dozen a face at the most)
 export function radiator(h, len, hgt, { panels = Math.max(2, Math.round(len / 3.4)), color = PAINT.graphite } = {}) {
-  for (const s of [-1, 1]) h.beam('worn', [0, (s * hgt) / 2, 0], [len, (s * hgt) / 2, 0], 0.16, { square: true, color: PAINT.steel });
-  h.beam('worn', [0, hgt / 2 + 0.3, 0.1], [len, hgt / 2 + 0.3, 0.1], 0.1, { seg: 8, color: PAINT.bone });
+  const m = metre(h);
+  for (const s of [-1, 1]) h.beam('worn', [0, (s * hgt) / 2, 0], [len, (s * hgt) / 2, 0], 0.4 * m, { square: true, color: PAINT.steel });
+  h.beam('worn', [0, hgt / 2 + 0.8 * m, 0.2 * m], [len, hgt / 2 + 0.8 * m, 0.2 * m], 0.3 * m, { seg: 8, color: PAINT.bone });
   const w = len / panels;
+  const fins = Math.min(24, Math.max(4, Math.round(hgt / (1.5 * m))));
   for (let i = 0; i < panels; i++)
     h.at([w * (i + 0.5), 0, 0], null, (q) => {
-      q.box('dark', [w - 0.3, hgt - 0.3, 0.1], { bevel: 0.03, color });
+      q.box('dark', [w - 0.5 * m, hgt - 0.5 * m, 0.2 * m], { bevel: 0.03 * m, color });
       // (its fins: thin bars across each face, to catch the star)
       q.fine((f) => {
-        for (let k = 0; k < 6; k++) for (const s of [-1, 1]) f.at([0, -hgt / 2 + 0.4 + ((hgt - 0.8) * k) / 5, s * 0.07], null, (m) => m.box('worn', [w - 0.5, 0.06, 0.04], { bevel: 0, color: PAINT.steel }));
+        for (let k = 0; k < fins; k++) for (const s of [-1, 1]) f.at([0, -hgt / 2 + 0.6 * m + ((hgt - 1.2 * m) * k) / (fins - 1), s * 0.12 * m], null, (g) => g.box('worn', [w - 0.8 * m, 0.1 * m, 0.05 * m], { bevel: 0, color: PAINT.steel }));
       });
     });
-  h.at([len, 0, 0], null, (q) => q.box('dark', [0.3, hgt + 0.5, 0.3], { bevel: 0.05, color: PAINT.graphite }));
+  h.at([len, 0, 0], null, (q) => q.box('dark', [0.6 * m, hgt + 1 * m, 0.6 * m], { bevel: 0.05 * m, color: PAINT.graphite }));
 }
 
-// The way in to a bay: two booms out along +z from under its mouth (half `w` apart), a lamp every
-// few units along each, which blink, and a steady amber one at each boom's end.
+// The way in to a bay: two booms out along +z from under its mouth (`w` apart), a running light every 10 m
+// along each (PART.navLight's lamp), which blink, and a steady amber one at each boom's end.
 export function approach(h, w, len, { light = LIGHT.white } = {}) {
+  const m = metre(h);
+  const lamp = PART.navLight.box[0] * m;
   for (const s of [-1, 1]) {
     const x = (s * w) / 2;
-    h.beam('dark', [x, 0, 0], [x, 0, len], 0.2, { square: true, color: PAINT.graphite });
-    h.fine((f) => f.beam('dark', [x, 0, len * 0.5], [x * 0.9, -1.6, 0], 0.1, { seg: 5, color: PAINT.steel }));
-    const n = Math.max(3, Math.round(len / 3));
-    for (let i = 1; i <= n; i++) h.at([x, 0.3, (len * i) / n], null, (q) => q.box('blink', [0.3, 0.2, 0.3], { bevel: 0.04, color: light }));
-    h.at([x, 0.3, len + 0.4], null, (q) => q.box('glow', [0.4, 0.3, 0.4], { bevel: 0.05, color: LIGHT.amber }));
+    h.beam('dark', [x, 0, 0], [x, 0, len], 0.5 * m, { square: true, color: PAINT.graphite });
+    h.fine((f) => f.beam('dark', [x, 0, len * 0.5], [x * 0.9, -6 * m, 0], 0.25 * m, { seg: 5, color: PAINT.steel }));
+    const n = Math.max(3, Math.round(len / (10 * m)));
+    for (let i = 1; i <= n; i++)
+      h.at([x, 0.5 * m + lamp / 2, (len * i) / n], null, (q) => {
+        q.box('blink', [lamp, lamp, lamp], { bevel: 0, color: light });
+        glint(q, lamp, light, true);
+      });
+    h.at([x, 0.5 * m + lamp / 2, len + lamp], null, (q) => {
+      q.box('glow', [lamp, lamp * 0.75, lamp], { bevel: 0, color: LIGHT.amber });
+      glint(q, lamp, LIGHT.amber);
+    });
   }
 }
 
@@ -489,7 +634,9 @@ const TAU = Math.PI * 2;
 // little by its own amount, a gap between them, so the drum under them shows as seams; `skip` the share
 // of them missing one by one, and `holes` how many patches of them are torn away together (a wreck's: the
 // plates round a hole are scorched), in `slot`'s material.
-export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = 0.16, tone = 0.08, arc = TAU, start = 0, skip = 0, holes = 0, slot = 'plating' } = {}) {
+function trueDrumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = PART.section.seam * metre(h), tone = SECTION_TONE, arc = TAU, start = 0, skip = 0, holes = 0, slot = 'plating' } = {}) {
+  const m = metre(h);
+  const lift = PART.section.lift.map((v) => v * m);
   const [da, dy] = [arc / cols, (y1 - y0) / rows];
   const g = gap / r;
   // (each hole: where it is among the plates, and how many plates wide)
@@ -499,7 +646,7 @@ export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.wh
       const lone = skip && h.rand() < skip; // (a plate gone by itself)
       // (a course of plates is laid half a plate round from the one under it, as plating is)
       const a0 = start + da * (i + (j % 2) * 0.5);
-      const t = 0.1 + h.rand() * 0.22;
+      const t = lift[0] + h.rand() * (lift[1] - lift[0]);
       let k = 1 - tone + h.rand() * tone * 2;
       // (how far it is from the nearest hole, in holes' widths: inside one it is gone, by one it is scorched)
       let near = Infinity;
@@ -507,7 +654,7 @@ export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.wh
       if (lone || near < 1) continue;
       if (near < 1.7) k *= 0.35 + ((near - 1) / 0.7) * 0.65;
       const [ya, yb] = [y0 + dy * j + gap / 2, y0 + dy * (j + 1) - gap / 2];
-      const c = Math.min(0.08, t * 0.5);
+      const c = Math.min(0.05 * m, t * 0.5);
       // (a light cut's plate is its face alone, without its chamfered edges)
       const lean = h.detail < 0.5;
       h.lathe(
@@ -529,7 +676,28 @@ export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.wh
 }
 
 // Windows round a drum at height y: `n` panes on its skin, in runs of lit and dark, as windows() lays them.
-export function windowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGHT.window, rows = 1 } = {}) {
+// Windows round a drum at height y, as rows of cells: the band `rows` panes of `hgt` high (in the old part's
+// units, the band it covered), its cells PART.windowBand's, a flat quad a few cells wide each step round.
+function trueWindowRing(h, r, y, { hgt = 0.7, light = LIGHT.window, rows = 1 } = {}) {
+  const m = metre(h);
+  const [cw, ch] = PART.windowBand.cell.map((v) => v * m);
+  const band = Math.max(ch, rows * (hgt + 0.25) - 0.25);
+  const up = Math.max(1, Math.round(band / ch));
+  const per = h.detail < 0.6 ? 4 : 2; // (cells a facet: a light cut's facets wider)
+  const n = Math.max(8, Math.round((TAU * r) / (cw * per)));
+  const fw = 2 * r * Math.sin(Math.PI / n);
+  const at = Math.floor(h.rand() * 997);
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * TAU;
+    h.at([Math.sin(a) * r * Math.cos(Math.PI / n), y, Math.cos(a) * r * Math.cos(Math.PI / n)], [0, a, 0], (q) => q.band('rows', fw, band, { cell: [fw / per, band / up], at: [at + i * per, 0], color: times(light, 0.75) }));
+  }
+}
+
+export function windowRing(h, ...a) {
+  if (h.metric) return trueWindowRing(h, ...a);
+  return unitWindowRing(h, ...a);
+}
+function unitWindowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGHT.window, rows = 1 } = {}) {
   const w = (TAU * r) / n;
   let dark = 0;
   for (let j = 0; j < rows; j++)
@@ -549,16 +717,22 @@ export function windowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGH
 
 // A round hab along y: a dark drum under curved plates, a rib ring at each end and between its
 // courses, a recessed belt of windows round its middle, an accent band.
-export function drum(h, r, len, { paint = PAINT.white, accent = PAINT.teal, light = LIGHT.window, belt = 0.22, cols = Math.max(8, Math.round((TAU * r) / 4)), caps = true, window = true } = {}) {
+// (a drum's plates: hull sections of about SECTION_ROUND metres round and along)
+const SECTION_ROUND = 40;
+function trueDrum(h, r, len, { paint = PAINT.white, accent = PAINT.teal, light = LIGHT.window, belt = 0.22, cols = null, caps = true, window = true } = {}) {
+  const m = metre(h);
   const y = len / 2;
-  h.cyl('plating', r, len, { seg: 40, color: times(paint, 0.4), bevel: Math.min(0.5, r * 0.08), open: !caps });
+  const across = (k) => Math.max(1, Math.round(k / (SECTION_ROUND * m)));
+  const round = cols ?? Math.max(8, across(TAU * r));
+  h.cyl('plating', r, len, { seg: 40, color: times(paint, 0.4), bevel: Math.min(r * 0.08, PART.edge.box[0] * m), open: !caps });
   const b = (len * belt) / 2;
-  drumPlates(h, r, -y + 0.5, -b, { cols, rows: Math.max(1, Math.round((y - b) / 4)), color: paint });
-  drumPlates(h, r, b, y - 0.5, { cols, rows: Math.max(1, Math.round((y - b) / 4)), color: paint });
-  h.cyl('dark', r + 0.03, b * 2 - 0.2, { seg: 40, color: PAINT.graphite, open: true, bevel: 0 });
-  if (window) windowRing(h, r + 0.05, 0, { n: Math.max(10, Math.round((TAU * r) / 1.05)), rows: b * 2 > 2.2 ? 2 : 1, hgt: Math.min(0.7, b * 0.7), light });
-  for (const yy of [-y + 0.3, -b - 0.2, b + 0.2, y - 0.3]) h.at([0, yy, 0], null, (q) => q.ring('worn', r + 0.25, 0.5, 0.4, { seg: 40, color: PAINT.steel }));
-  h.at([0, b + 0.65, 0], null, (q) => q.ring('plating', r + 0.34, 0.2, 0.36, { seg: 40, color: accent }));
+  drumPlates(h, r, -y + 0.5 * m, -b, { cols: round, rows: across(y - b), color: paint });
+  drumPlates(h, r, b, y - 0.5 * m, { cols: round, rows: across(y - b), color: paint });
+  h.cyl('dark', r + 0.05 * m, b * 2 - 0.2 * m, { seg: 40, color: PAINT.graphite, open: true, bevel: 0 });
+  if (window) windowRing(h, r + 0.08 * m, 0, { n: Math.max(10, Math.round((TAU * r) / 1.05)), rows: b * 2 > 2.2 ? 2 : 1, hgt: Math.min(0.7, b * 0.7), light });
+  // (its ribs 1.5 m wide and a metre proud, its accent a band a metre wide)
+  for (const yy of [-y + 0.75 * m, -b - 0.75 * m, b + 0.75 * m, y - 0.75 * m]) h.at([0, yy, 0], null, (q) => q.ring('worn', r + 0.5 * m, 1 * m, 1.5 * m, { seg: 40, color: PAINT.steel }));
+  h.at([0, b + 2 * m, 0], null, (q) => q.ring('plating', r + 0.3 * m, 0.4 * m, 1 * m, { seg: 40, color: accent }));
 }
 
 // A wheel about y: a band w wide (out from the axis) and hgt deep at radius R, plated outside and
@@ -566,31 +740,33 @@ export function drum(h, r, len, { paint = PAINT.white, accent = PAINT.teal, ligh
 export function ringHab(h, R, w, hgt, { paint = PAINT.white, accent = PAINT.teal, spokes = 4, hub = 0, light = LIGHT.window, lit = 0.6 } = {}) {
   h.ring('plating', R, w, hgt, { seg: 64, color: times(paint, 0.4), bevel: Math.min(w, hgt) * 0.12 });
   const [ro, ri] = [R + w / 2, R - w / 2];
-  const cols = Math.max(12, Math.round((TAU * ro) / 5));
+  const m = metre(h);
+  const cols = Math.max(12, Math.round((TAU * ro) / (SECTION_ROUND * m)));
   // the rim's plates over and under a window belt, the inner face's, the two flat faces'
-  drumPlates(h, ro, -hgt / 2 + 0.3, -hgt * 0.14, { cols, rows: 1, color: paint });
-  drumPlates(h, ro, hgt * 0.14, hgt / 2 - 0.3, { cols, rows: 1, color: paint });
-  h.cyl('dark', ro + 0.03, hgt * 0.28 - 0.2, { seg: 64, color: PAINT.graphite, open: true, bevel: 0 });
-  windowRing(h, ro + 0.05, 0, { n: Math.round((TAU * ro) / 1.05), hgt: Math.min(0.7, hgt * 0.16), light, lit });
-  h.at([0, hgt * 0.14 + 0.3, 0], null, (q) => q.ring('plating', ro + 0.3, 0.2, 0.3, { seg: 64, color: accent }));
+  drumPlates(h, ro, -hgt / 2 + 0.5 * m, -hgt * 0.14, { cols, rows: 1, color: paint });
+  drumPlates(h, ro, hgt * 0.14, hgt / 2 - 0.5 * m, { cols, rows: 1, color: paint });
+  h.cyl('dark', ro + 0.05 * m, hgt * 0.28 - 0.2 * m, { seg: 64, color: PAINT.graphite, open: true, bevel: 0 });
+  windowRing(h, ro + 0.08 * m, 0, { n: Math.round((TAU * ro) / 1.05), hgt: Math.min(0.7, hgt * 0.16), light, lit });
+  h.at([0, hgt * 0.14 + 1 * m, 0], null, (q) => q.ring('plating', ro + 0.3 * m, 0.4 * m, 1 * m, { seg: 64, color: accent }));
+  const lift = PART.section.lift.map((v) => v * m);
   for (const s of [-1, 1]) {
-    // (a flat face: a course of plates laid as rings of arcs)
-    const n = Math.max(12, Math.round((TAU * R) / 6));
+    // (a flat face: a course of plates laid as rings of arcs, each a hull section about 40 m round)
+    const n = Math.max(12, Math.round((TAU * R) / (SECTION_ROUND * m)));
     for (let i = 0; i < n; i++) {
-      const t = 0.1 + h.rand() * 0.2;
-      const k = 0.92 + h.rand() * 0.16;
+      const t = lift[0] + h.rand() * (lift[1] - lift[0]);
+      const k = 1 - SECTION_TONE + h.rand() * SECTION_TONE * 2;
       const a = (i / n) * TAU;
       const y0 = (s * hgt) / 2;
       const prof = s > 0
         ? [
-            [ro - 0.5, y0 + t],
-            [ri + 0.5, y0 + t],
+            [ro - 1 * m, y0 + t],
+            [ri + 1 * m, y0 + t],
           ]
         : [
-            [ri + 0.5, y0 - t],
-            [ro - 0.5, y0 - t],
+            [ri + 1 * m, y0 - t],
+            [ro - 1 * m, y0 - t],
           ];
-      h.lathe('plating', prof, { seg: 3, arc: TAU / n - 0.16 / R, start: a, color: [paint[0] * k, paint[1] * k, paint[2] * k] });
+      h.lathe('plating', prof, { seg: 3, arc: TAU / n - (PART.section.seam * m) / R, start: a, color: [paint[0] * k, paint[1] * k, paint[2] * k] });
     }
   }
   for (let i = 0; i < spokes; i++) {
@@ -598,7 +774,7 @@ export function ringHab(h, R, w, hgt, { paint = PAINT.white, accent = PAINT.teal
     const [sx, sz] = [Math.sin(a), Math.cos(a)];
     h.beam('worn', [sx * hub, 0, sz * hub], [sx * ri, 0, sz * ri], Math.min(1.6, hgt * 0.22), { square: true, color: PAINT.steel });
     h.fine((f) => {
-      for (const y of [-1, 1]) f.beam('dark', [sx * hub, y * hgt * 0.3, sz * hub], [sx * ri, y * hgt * 0.12, sz * ri], 0.16, { seg: 6, color: PAINT.graphite });
+      for (const y of [-1, 1]) f.beam('dark', [sx * hub, y * hgt * 0.3, sz * hub], [sx * ri, y * hgt * 0.12, sz * ri], 0.4 * m, { seg: 6, color: PAINT.graphite });
     });
   }
 }
@@ -654,30 +830,32 @@ export function furnace(h, r, len, { light = LIGHT.forge } = {}) {
 }
 
 // A solar wing out along +x: a boom, and dark blue panels in a frame either side of it.
-export function solarWing(h, len, w, { panels = Math.max(2, Math.round(len / 5)) } = {}) {
+function trueSolarWing(h, len, w, { panels = Math.max(2, Math.round(len / 5)) } = {}) {
+  const m = metre(h);
   const cell = lin(0x0c1a3a);
-  h.beam('worn', [0, 0, 0], [len, 0, 0], 0.2, { square: true, color: PAINT.steel });
-  const pl = (len - 1) / panels;
+  h.beam('worn', [0, 0, 0], [len, 0, 0], 0.6 * m, { square: true, color: PAINT.steel });
+  const pl = (len - 2 * m) / panels;
   for (let i = 0; i < panels; i++)
     for (const s of [-1, 1])
-      h.at([1 + pl * (i + 0.5), 0, s * (w / 4 + 0.25)], null, (q) => {
-        q.box('pane', [pl - 0.25, 0.08, w / 2 - 0.2], { bevel: 0.02, color: cell });
+      h.at([2 * m + pl * (i + 0.5), 0, s * (w / 4 + 0.4 * m)], null, (q) => {
+        q.box('pane', [pl - 0.3 * m, 0.15 * m, w / 2 - 0.5 * m], { bevel: 0.02 * m, color: cell });
         q.fine((f) => {
-          for (let k = 1; k < 4; k++) f.at([-pl / 2 + (pl * k) / 4, 0.05, 0], null, (m) => m.box('worn', [0.05, 0.03, w / 2 - 0.2], { bevel: 0, color: PAINT.steel }));
-          f.at([0, 0.05, 0], null, (m) => m.box('worn', [pl - 0.25, 0.03, 0.05], { bevel: 0, color: PAINT.steel }));
+          for (let k = 1; k < 4; k++) f.at([-pl / 2 + (pl * k) / 4, 0.09 * m, 0], null, (g) => g.box('worn', [0.05 * m, 0.03 * m, w / 2 - 0.5 * m], { bevel: 0, color: PAINT.steel }));
+          f.at([0, 0.09 * m, 0], null, (g) => g.box('worn', [pl - 0.3 * m, 0.03 * m, 0.05 * m], { bevel: 0, color: PAINT.steel }));
         });
       });
 }
 
 // A gun turret up +y: a low drum, a faceted house on it, two barrels along +z, a red lamp.
-export function turret(h, r, { color = PAINT.steel } = {}) {
+function trueTurret(h, r, { color = PAINT.steel } = {}) {
+  const lamp = PART.navLight.box[0] * metre(h);
   h.cyl('worn', r, r * 0.5, { seg: 18, color, bevel: r * 0.08 });
   h.at([0, r * 0.55, 0], null, (q) => q.box('plating', [r * 1.5, r * 0.7, r * 1.7], { bevel: r * 0.22, color: PAINT.graphite }));
   for (const s of [-1, 1]) {
     h.beam('dark', [s * r * 0.32, r * 0.6, r * 0.6], [s * r * 0.32, r * 0.6, r * 2.6], r * 0.11, { seg: 8, color: PAINT.dark });
     h.at([s * r * 0.32, r * 0.6, r * 2.6], [Math.PI / 2, 0, 0], (q) => q.cyl('dark', r * 0.16, r * 0.3, { seg: 8, color: PAINT.graphite }));
   }
-  h.at([0, r * 0.98, -r * 0.5], null, (q) => q.box('blink', [r * 0.16, r * 0.12, r * 0.16], { bevel: 0.02, color: LIGHT.red }));
+  h.at([0, r * 0.95 + lamp / 2, -r * 0.5], null, (q) => q.box('blink', [lamp, lamp * 0.75, lamp], { bevel: lamp * 0.1, color: LIGHT.red }));
 }
 
 // A sensor spire up +y: a tapering stack of drums, collars between them, antennas off its sides, a strobe on top.
@@ -691,12 +869,16 @@ export function spire(h, height, r, { paint = PAINT.white } = {}) {
     h.fine((f) => {
       for (let k = 0; k < 3; k++) {
         const a = h.rand() * TAU;
-        f.beam('dark', [Math.sin(a) * r1, y + len * 0.6, Math.cos(a) * r1], [Math.sin(a) * (r1 + 2 + h.rand() * 3), y + len * (0.6 + h.rand() * 0.5), Math.cos(a) * (r1 + 2 + h.rand() * 3)], 0.05, { seg: 5, color: PAINT.steel });
+        f.beam('dark', [Math.sin(a) * r1, y + len * 0.6, Math.cos(a) * r1], [Math.sin(a) * (r1 + 2 + h.rand() * 3), y + len * (0.6 + h.rand() * 0.5), Math.cos(a) * (r1 + 2 + h.rand() * 3)], 0.15 * metre(h), { seg: 5, color: PAINT.steel });
       }
     });
     y += len;
   }
-  h.at([0, height + 0.3, 0], null, (q) => q.box('blink', [0.4, 0.5, 0.4], { bevel: 0.08, color: LIGHT.white }));
+  const lamp = PART.strobe.box[0] * metre(h);
+  h.at([0, height + lamp / 2, 0], null, (q) => {
+    q.box('blink', [lamp, lamp, lamp], { bevel: lamp * 0.15, color: LIGHT.white });
+    glint(q, lamp, LIGHT.white, true);
+  });
 }
 
 // A small pod: a capsule along y with one band of windows and a hatch ring at its foot.
@@ -763,3 +945,15 @@ export function hulk(h, len, r, { paint = PAINT.bone, lamps = 3 } = {}) {
   h.at([-len * 0.22, -r * 0.92, 0], null, (q) => q.box('plating', [r * 1.4, r * 0.5, r * 0.9], { bevel: r * 0.14, color: paint }));
   h.at([len * 0.3, -r * 1.3, 0], [0, 0, -0.3], (q) => q.box('worn', [r * 1.3, r * 1.1, 0.3], { bevel: 0.08, color: times(paint, 0.8) }));
 }
+
+// (the parts other hulls share, laid in units of their own: a station's hull, in metres, wears the true ones)
+export const windows = (h, ...a) => (h.metric ? trueWindows(h, ...a) : units.windows(h, ...a));
+export const habBlock = (h, ...a) => (h.metric ? trueHabBlock(h, ...a) : units.habBlock(h, ...a));
+export const roofClutter = (h, ...a) => (h.metric ? trueRoofClutter(h, ...a) : units.roofClutter(h, ...a));
+export const mast = (h, ...a) => (h.metric ? trueMast(h, ...a) : units.mast(h, ...a));
+export const navLight = (h, ...a) => (h.metric ? trueNavLight(h, ...a) : units.navLight(h, ...a));
+export const truss = (h, ...a) => (h.metric ? trueTruss(h, ...a) : units.truss(h, ...a));
+export const drumPlates = (h, ...a) => (h.metric ? trueDrumPlates(h, ...a) : units.drumPlates(h, ...a));
+export const drum = (h, ...a) => (h.metric ? trueDrum(h, ...a) : units.drum(h, ...a));
+export const solarWing = (h, ...a) => (h.metric ? trueSolarWing(h, ...a) : units.solarWing(h, ...a));
+export const turret = (h, ...a) => (h.metric ? trueTurret(h, ...a) : units.turret(h, ...a));

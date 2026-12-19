@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { SHADOW_SPAN, envShare, shadowFocus, skyDue, skyMoved, snapTo, texelOf, townShadows } from './sunlight';
+import { LIGHT_LAYER, SHADOW_SPAN, createTownLight, envShare, instancedCasters, shadowProxy, shadowFocus, skyDue, skyMoved, snapTo, texelOf, townShadows } from './sunlight';
 
 const HIGH = { tier: 'high', shadows: true, shadowMap: 2048 };
 const ULTRA = { tier: 'high', shadows: true, shadowMap: 4096 };
@@ -63,5 +64,52 @@ describe('the sky as a town’s light', () => {
     expect(night.hemi).toBeGreaterThan(1.1 * 0.35);
     const none = envShare({ hemiLuma: 0.6, hemi: 1, domeLuma: 0, share: 0.35 });
     expect(none).toEqual({ hemi: 1, env: 0 });
+  });
+});
+
+const lit = () => new THREE.MeshStandardMaterial();
+const many = (geometry, material, scale = 1) => {
+  const mesh = new THREE.InstancedMesh(geometry, material, 2);
+  const m = new THREE.Matrix4().makeScale(scale, scale, scale);
+  mesh.setMatrixAt(0, m);
+  mesh.setMatrixAt(1, m);
+  return mesh;
+};
+
+describe('a town’s instanced statics', () => {
+  it('cast as themselves: opaque, lit, unswayed and big enough, and never in the merged proxy', () => {
+    const root = new THREE.Group();
+    const rock = many(new THREE.BoxGeometry(1, 1, 1), lit());
+    const pebble = many(new THREE.BoxGeometry(1, 1, 1), lit(), 0.05);
+    const leaf = many(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ alphaTest: 0.5 }));
+    const glow = many(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    root.add(rock, pebble, leaf, glow);
+    expect(instancedCasters([root])).toEqual([rock]);
+    expect(instancedCasters([root], { skip: [rock] })).toEqual([]);
+    expect(shadowProxy([root])).toBeNull();
+  });
+
+  it('cast while the town’s shadows are on, stop when shed, and come back', () => {
+    const scene = new THREE.Scene();
+    const zones = [new THREE.Group(), new THREE.Group()];
+    const rock = many(new THREE.BoxGeometry(), lit());
+    zones[0].add(rock, new THREE.Mesh(new THREE.BoxGeometry(), lit()));
+    zones[1].add(new THREE.Mesh(new THREE.BoxGeometry(), lit()));
+    zones[1].visible = false;
+    const sun = new THREE.DirectionalLight();
+    scene.add(...zones, sun, sun.target);
+    const stage = { shadows: true };
+    const light = createTownLight({ scene, camera: new THREE.PerspectiveCamera(), stage, sun, outdoors: zones, fit: HIGH });
+    expect(rock.castShadow).toBe(true);
+    expect(rock.layers.isEnabled(LIGHT_LAYER)).toBe(true);
+    const proxies = () => scene.children.filter((o) => o.name === 'shadowProxy').map((o) => o.visible);
+    light.frame();
+    expect(proxies()).toEqual([true, false]);
+    stage.onShadows(false);
+    expect([light.shadows, rock.castShadow, ...proxies()]).toEqual([false, false, false, false]);
+    stage.onShadows(true);
+    expect([light.shadows, rock.castShadow, ...proxies()]).toEqual([true, true, true, false]);
+    light.dispose();
+    expect(proxies()).toEqual([]);
   });
 });

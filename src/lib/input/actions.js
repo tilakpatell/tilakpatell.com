@@ -23,6 +23,14 @@
 //   change  whether the visitor may change it (the way out, Escape, may not)
 //   maps    where it is not on both flight maps: ['universe'] or ['galaxy']
 //   mouse   where a mouse works it too: 'left', 'right' (its buttons) or 'move'
+//   with    a pad button held with the action's own, a chord: 'lb' for the big
+//           power and the planet's (chord.js); a prompt shows both
+//   held    { keys?, pad? }: seconds a key or a button is held before the action
+//           goes, where a tap of the same one is another action's or nothing
+//           (the menu's way out, the jettison, the vent, the foot's second power)
+//   when    the one state it is live in ('down': to fly again on the screen of a
+//           loss), so it shares its keys with the actions of play
+//   shift   true where the key is pressed with Shift (the guide's ?)
 //   unread  the hands the table names that the code does not read yet: ['pad'] where a
 //           fight's controller is the grammar's default (the manager's ruling on #3001,
 //           7800038382) and no code reads a pad there
@@ -35,14 +43,16 @@ export const FIGHTS = Object.freeze(['flight', 'gunner', 'helm', 'battery', 'sor
 // (a menu, the map, a talk, a dock), whose rows the game UX and UI and the
 // space stations lanes give (#3001, 7800624613). A test of the fight's
 // grammar runs on FIGHTS alone, never on a menu.
-export const PLACES = Object.freeze([...FIGHTS]);
+export const PLACES = Object.freeze([...FIGHTS, 'menu', 'map', 'talk']);
 export const KINDS = Object.freeze(['press', 'hold', 'axis']);
 const BUTTONS = ['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'back', 'start', 'l3', 'r3', 'up', 'down', 'left', 'right'];
 const HALVES = ['lx-', 'lx+', 'ly-', 'ly+', 'rx-', 'rx+', 'ry-', 'ry+'];
 export const PAD_INPUTS = Object.freeze([...BUTTONS, ...HALVES]);
-export const MOUSE = Object.freeze(['left', 'right', 'move']);
+export const MOUSE = Object.freeze(['left', 'right', 'move', 'wheel']);
+// the states an action may be live in alone (`when`): 'down', the screen of a loss
+export const WHENS = Object.freeze(['down']);
 // a KeyboardEvent.code a fight may be bound to (the letters, the digits, the arrows and the keys a hand finds without looking)
-const CODE = /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backquote|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Backspace)$/;
+const CODE = /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backquote|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Comma|Period|Slash|Semicolon|Quote|Bracket(Left|Right)|Backslash|Minus|Equal|Backspace|PageUp|PageDown)$/;
 export const isKeyCode = (code) => typeof code === 'string' && CODE.test(code);
 
 // (one action, frozen to its arrays: the table is read by every surface and changed by none)
@@ -73,6 +83,7 @@ const FLIGHT = [
   axis('noseDown', 'Nose down', 'nose', -1, ['ArrowDown'], ['ry+'], 'universe-climb'),
   act('boost', 'Boost', 'hold', ['Space', 'ShiftLeft', 'ShiftRight'], ['a'], 'universe-boost', { toggle: true }),
   act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'universe-fire'),
+  act('autoFire', 'Auto-fire', 'press', ['KeyN'], [], 'universe-autofire'),
   // (T, the pad's RB, the touch Target: a tap the next target, held what is on you: controls.js's holdTap)
   act('nextTarget', 'Next target', 'press', ['KeyT'], ['rb'], 'universe-target'),
   act('prevTarget', 'Last target', 'press', ['KeyQ'], ['lb']),
@@ -81,40 +92,50 @@ const FLIGHT = [
   act('weapon2', 'Second weapon', 'press', ['Digit2'], []),
   act('weapon3', 'Third weapon', 'press', ['Digit3'], []),
   act('power', 'Crew power', 'press', ['KeyG'], ['b'], 'fc-power'),
-  act('ultimate', 'Big power', 'press', ['KeyX'], [], 'fc-power'),
-  act('planetPower', 'Planet power', 'press', ['KeyB'], [], null, { maps: ['universe'] }),
-  // (E or Enter: land, board, dock, go in, take a pod, work a thing; the pad's X: cargo/padAct.js)
+  // (B and X with LB held: lib/input/chord.js)
+  act('ultimate', 'Big power', 'press', ['KeyX'], ['b'], 'fc-power', { with: 'lb' }),
+  act('planetPower', 'Planet power', 'press', ['KeyB'], ['x'], null, { maps: ['universe'], with: 'lb' }),
+  // (E or Enter: land, board, dock, go in, go below at its hatch, take a pod, work a thing; the pad's X: cargo/padAct.js.
+  // Going below was L, which is the things to do now: the clash named on #3001)
   act('act', 'Go in or land', 'press', ['KeyE', 'Enter'], ['x'], 'hud-prompt'),
   act('jump', 'Jump', 'press', ['KeyJ'], ['up'], 'universe-jump'),
   act('scan', 'Scan', 'press', ['KeyZ'], ['down'], null, { maps: ['universe'] }),
   // (the pad’s ↓ is the gate home in the galaxy and the scan on the universe map: the evidence’s finding)
-  act('home', 'Gate home', 'press', ['KeyU'], ['down'], 'fc-home'),
+  act('home', 'Gate home', 'press', ['KeyU'], ['down'], 'fc-home', { held: { keys: 0.6, pad: 0.6 } }),
   act('seat', 'Change seat', 'press', ['KeyV'], ['left'], 'universe-view'),
-  act('map', 'Nav map', 'press', ['KeyM'], ['right'], 'hud-map'),
-  act('jettison', 'Jettison cargo', 'press', ['KeyK'], ['back'], null, { maps: ['universe'] }),
+  // (View is the map everywhere; the jettison is held, as the gate home is, and a row of the menu: #3001, 7801163956)
+  act('map', 'Nav map', 'press', ['KeyM'], ['back'], 'hud-map'),
+  act('jettison', 'Jettison cargo', 'press', ['KeyK'], [], null, { maps: ['universe'], held: { keys: 0.6 } }),
+  act('todo', 'Things to do', 'press', ['KeyL'], ['right'], null, { unread: ['keys', 'pad'] }),
+  act('guide', 'Controls', 'press', ['Slash'], [], null, { shift: true, unread: ['keys'] }),
   act('cell', 'Shield cell', 'press', ['Digit4'], ['l3'], 'aid-cells'),
   act('pack', 'Ammo pack', 'press', ['Digit5'], ['r3'], 'aid-ammo'),
+  act('countermeasure', 'Countermeasure', 'press', ['KeyY'], ['y'], 'universe-countermeasure', { with: 'lb' }),
+  act('subtarget', 'Next subtarget', 'press', ['BracketRight'], ['rb'], null, { with: 'lb' }),
+  act('wingOrder', 'Wingman order', 'press', ['Digit6'], ['right'], null, { with: 'lb' }),
   act('portal', 'Portal gun', 'press', ['KeyP'], [], null, { maps: ['universe'] }),
-  act('below', 'Go below', 'press', ['KeyL'], [], null, { maps: ['universe'] }),
+  // (on the screen of a loss: to fly again, #3001, 7802183314)
+  act('confirm', 'Fly again', 'press', ['Space', 'Enter'], ['a'], 'hud-prompt', { when: 'down', unread: ['keys', 'pad'] }),
   out('Flight menu'),
 ];
 
-// ── The gunner's seats, on the universe map (ride/ride.js) ──
+// ── The gunner's seats, on the universe map (ride/ride.js, ride/gunnerHands.js) ──
 // The mouse aims (pointer lock), its left button fires and its right holds
-// the sight; the keys only fire, sight, pick and swap. The pad is read by
-// ride.js itself, from the browser's list with its own dead zone (0.12):
-// the right stick aims, RT fires, LT holds the sight, B leaves. Touch is
-// GunnerHud.jsx's three buttons and a drag over the view.
+// the sight; the arrows and W A S D lay the guns, eased. A pad's right stick
+// aims through padShape.js, RT fires, LT holds the sight, RB picks, Y swaps,
+// Start backs out and X held leaves. Touch is GunnerHud.jsx's three buttons
+// and a drag over the view. (The hands' design: the gunner's seats.)
 const GUNNER = [
-  axis('aimLeft', 'Aim left', 'aimX', -1, [], ['rx-'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimRight', 'Aim right', 'aimX', 1, [], ['rx+'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimUp', 'Aim up', 'aimY', 1, [], ['ry-'], 'gunner-drag', { mouse: 'move' }),
-  axis('aimDown', 'Aim down', 'aimY', -1, [], ['ry+'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimLeft', 'Aim left', 'aimX', -1, ['ArrowLeft', 'KeyA'], ['rx-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimRight', 'Aim right', 'aimX', 1, ['ArrowRight', 'KeyD'], ['rx+'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimUp', 'Aim up', 'aimY', 1, ['ArrowUp', 'KeyW'], ['ry-'], 'gunner-drag', { mouse: 'move' }),
+  axis('aimDown', 'Aim down', 'aimY', -1, ['ArrowDown', 'KeyS'], ['ry+'], 'gunner-drag', { mouse: 'move' }),
   act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'gunner-fire', { mouse: 'left' }),
   act('zoom', 'Hold the sight', 'hold', ['KeyZ'], ['lt'], 'gunner-zoom', { mouse: 'right', toggle: true }),
-  act('pick', 'Pick a target', 'press', ['KeyT'], ['rb'], 'gunner-target', { unread: ['pad'] }),
-  act('swap', 'Swap seats', 'press', ['KeyC'], ['y'], 'gunner-swap', { unread: ['pad'] }),
-  out('Leave the guns', ['b']),
+  act('pick', 'Pick a target', 'press', ['KeyT'], ['rb'], 'gunner-target'),
+  act('swap', 'Swap seats', 'press', ['KeyR', 'KeyC'], ['y'], 'gunner-swap'),
+  act('leave', 'Hold to leave', 'hold', ['KeyE'], ['x']),
+  out('Leave the guns', ['start']),
 ];
 
 // ── The Star Destroyer's helm (runtime/imperial/tour.js; capital/helmRules.js's helmInput) ──
@@ -134,6 +155,8 @@ const HELM = [
   act('tractor', 'Tractor beam', 'press', ['Digit3'], [], 'helm-attack'),
   act('squadrons', 'Launch squadrons', 'press', ['Digit4'], [], 'helm-attack'),
   act('orbitalStrike', 'Orbital strike', 'press', ['Digit5'], [], 'helm-attack'),
+  // (the orbital strike is the big power, as in every fight; a ground target is picked on the view: #3001, 7802183314)
+  act('ultimate', 'Orbital strike', 'press', ['KeyX'], ['b'], 'helm-attack', { with: 'lb', unread: ['keys', 'pad'] }),
   act('ground', 'Ground target', 'press', ['KeyG'], [], 'helm-ground'),
   // (E takes the helm and gives it up again where it stands: tour.js's enter)
   act('leave', 'Leave the helm', 'press', ['KeyE'], ['x'], 'hud-prompt', { unread: ['pad'] }),
@@ -157,13 +180,16 @@ const BATTERY = [
 // W and S tip the nose as a flight sim's stick does (S pulls it up), the
 // arrows are the throttle: the other way round from flight's.
 const SORTIE = [
-  axis('turnLeft', 'Turn left', 'turn', -1, ['KeyA'], ['lx-'], 'hud-stick', { unread: ['pad'] }),
-  axis('turnRight', 'Turn right', 'turn', 1, ['KeyD'], ['lx+'], 'hud-stick', { unread: ['pad'] }),
-  axis('noseUp', 'Nose up', 'nose', 1, ['KeyS'], ['ry-'], 'hud-stick', { unread: ['pad'] }),
-  axis('noseDown', 'Nose down', 'nose', -1, ['KeyW'], ['ry+'], 'hud-stick', { unread: ['pad'] }),
-  axis('throttleUp', 'Throttle up', 'throttle', 1, ['ArrowUp'], ['ly-'], null, { unread: ['pad'] }),
-  axis('throttleDown', 'Throttle down', 'throttle', -1, ['ArrowDown'], ['ly+', 'lt'], null, { unread: ['pad'] }),
-  act('boost', 'Boost', 'hold', ['ShiftLeft', 'ShiftRight'], ['a'], 'sortie-boost', { toggle: true, unread: ['pad'] }),
+  // (it flies as every fighter does, and rolls on A and D: #3001, 7800896123; the code turns on A D and throttles on the arrows until the capital lane's files are wired)
+  axis('throttleUp', 'Throttle up', 'throttle', 1, ['KeyW'], ['ly-'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  axis('throttleDown', 'Throttle down', 'throttle', -1, ['KeyS'], ['ly+', 'lt'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  axis('rollLeft', 'Roll left', 'roll', -1, ['KeyA'], ['lx-'], null, { unread: ['keys', 'pad'] }),
+  axis('rollRight', 'Roll right', 'roll', 1, ['KeyD'], ['lx+'], null, { unread: ['keys', 'pad'] }),
+  axis('turnLeft', 'Turn left', 'turn', -1, ['ArrowLeft'], ['rx-'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  axis('turnRight', 'Turn right', 'turn', 1, ['ArrowRight'], ['rx+'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  axis('noseUp', 'Nose up', 'nose', 1, ['ArrowUp'], ['ry-'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  axis('noseDown', 'Nose down', 'nose', -1, ['ArrowDown'], ['ry+'], 'hud-stick', { unread: ['keys', 'pad'] }),
+  act('boost', 'Boost', 'hold', ['Space', 'ShiftLeft', 'ShiftRight'], ['a'], 'sortie-boost', { toggle: true, unread: ['keys', 'pad'] }),
   out('Leave the ship', ['start'], 'hud-exit', { unread: ['pad'] }),
 ];
 
@@ -190,36 +216,89 @@ const DUEL = [
   act('form5', 'Fifth form', 'press', ['Digit5'], []),
   act('form6', 'Sixth form', 'press', ['Digit6'], []),
   act('form7', 'Seventh form', 'press', ['Digit7'], []),
+  // (the finisher, when the foe is open to it, named by its prompt: #3001, 7802183314)
+  act('act', 'Finish', 'press', ['KeyE'], ['x'], 'hud-prompt', { unread: ['keys', 'pad'] }),
   out('Pause', ['start'], 'hud-menu', { unread: ['pad'] }),
 ];
 
-// ── On foot on the universe map: a world's ground and a station's inside ──
-// The scene's FOOT_KEYS and footKey (W S or the arrows walk, A D or the
-// arrows turn, Q E step sideways, Shift runs, Space jumps, F fires); the pad
-// is footInput.js's footInputOf and FOOT_PRESSES; touch is the flight HUD's
-// stick and thumbs, worn on foot (FlightHud.jsx's `foot`).
+// ── On foot: a world's ground, a station's inside, a ship's decks ──
+// As the characters in the open world lane ruled them (#3001, 7801113866),
+// which holds footInput.js and the scene's footKey and wires them: a walk
+// into a duel changes no hand. What the code does not read yet is `unread`;
+// touch is the flight HUD's stick and thumbs, worn on foot, as found.
 const FOOT = [
-  axis('forward', 'Walk forward', 'walk', 1, ['KeyW', 'ArrowUp'], ['ly-'], 'hud-stick'),
-  axis('back', 'Walk back', 'walk', -1, ['KeyS', 'ArrowDown'], ['ly+'], 'hud-stick'),
-  axis('turnLeft', 'Turn left', 'turn', -1, ['KeyA', 'ArrowLeft'], ['rx-'], 'hud-stick', { mouse: 'move' }),
-  axis('turnRight', 'Turn right', 'turn', 1, ['KeyD', 'ArrowRight'], ['rx+'], 'hud-stick', { mouse: 'move' }),
-  axis('stepLeft', 'Step left', 'side', -1, ['KeyQ'], ['lx-']),
-  axis('stepRight', 'Step right', 'side', 1, ['KeyE'], ['lx+']),
-  act('run', 'Run', 'hold', ['ShiftLeft', 'ShiftRight'], ['lt'], 'universe-boost', { toggle: true }),
-  act('jump', 'Jump', 'hold', ['Space'], ['a'], 'universe-climb'),
-  act('fire', 'Fire', 'hold', ['KeyF'], [], 'universe-fire', { mouse: 'left' }),
-  act('nextTarget', 'Next trooper', 'press', ['KeyT'], [], 'universe-target'),
-  // (G: a door, or back in the ship; anywhere else the crewmate's ability, held for one that is held)
-  act('board', 'Board or open', 'press', ['KeyG'], ['x'], 'fc-board'),
-  act('second', 'Second power', 'hold', ['KeyV'], []),
-  act('swap', 'Other crewmate', 'press', ['KeyX'], ['y'], 'universe-view'),
-  act('gadget', 'Next gadget', 'press', ['KeyB'], []),
-  act('vent', 'Vent heat', 'press', ['KeyR'], []),
-  act('emote', 'Emote wheel', 'hold', ['KeyZ'], []),
-  act('firstPerson', 'First person', 'press', ['KeyP'], []),
-  act('todo', 'Things to do', 'press', ['KeyL'], ['b']),
-  act('goIn', 'Go in', 'press', ['Enter'], []),
+  axis('forward', 'Walk forward', 'walk', 1, ['KeyW'], ['ly-'], 'hud-stick'),
+  axis('back', 'Walk back', 'walk', -1, ['KeyS'], ['ly+'], 'hud-stick'),
+  axis('stepLeft', 'Step left', 'side', -1, ['KeyA'], ['lx-'], null, { unread: ['keys'] }),
+  axis('stepRight', 'Step right', 'side', 1, ['KeyD'], ['lx+'], null, { unread: ['keys'] }),
+  axis('lookLeft', 'Look left', 'turn', -1, ['ArrowLeft'], ['rx-'], 'hud-stick', { mouse: 'move' }),
+  axis('lookRight', 'Look right', 'turn', 1, ['ArrowRight'], ['rx+'], 'hud-stick', { mouse: 'move' }),
+  axis('lookUp', 'Look up', 'tilt', 1, ['ArrowUp'], ['ry-'], null, { mouse: 'move', unread: ['keys', 'pad'] }),
+  axis('lookDown', 'Look down', 'tilt', -1, ['ArrowDown'], ['ry+'], null, { mouse: 'move', unread: ['keys', 'pad'] }),
+  act('run', 'Run', 'hold', ['ShiftLeft', 'ShiftRight'], ['l3'], 'universe-boost', { toggle: true, unread: ['pad'] }),
+  // (Jump; Dodge with a weapon raised or a foe locked: one key, named by the state)
+  act('burst', 'Jump', 'press', ['Space'], ['a'], 'universe-climb'),
+  act('fire', 'Fire', 'hold', ['KeyF'], ['rt'], 'universe-fire', { mouse: 'left', unread: ['pad'] }),
+  act('aim', 'Aim', 'hold', ['KeyZ'], ['lt'], null, { mouse: 'right', toggle: true, unread: ['keys', 'pad'] }),
+  act('power', 'Crew power', 'press', ['KeyG'], ['b'], null, { unread: ['pad'] }),
+  act('second', 'Second power', 'hold', ['KeyX'], ['b'], null, { held: { pad: 0.35 }, unread: ['keys', 'pad'] }),
+  // (the prompt's own words: Board, Open, Talk, Trade, Take, Sit)
+  act('act', 'Board or open', 'press', ['KeyE', 'Enter'], ['x'], 'fc-board', { unread: ['keys'] }),
+  act('cycle', 'Next in hand', 'press', ['KeyR'], ['y'], null, { unread: ['keys', 'pad'] }),
+  act('prevTarget', 'Last target', 'press', ['KeyQ'], ['lb'], null, { unread: ['keys', 'pad'] }),
+  act('nextTarget', 'Next target', 'press', ['KeyT'], ['rb'], 'universe-target', { unread: ['pad'] }),
+  act('lock', 'Lock on', 'press', [], ['r3'], null, { unread: ['pad'] }),
+  act('swap', 'Other crewmate', 'press', ['KeyV'], ['left'], 'universe-view', { unread: ['keys', 'pad'] }),
+  act('view', 'First person', 'press', ['KeyP'], ['up'], null, { mouse: 'wheel', unread: ['pad'] }),
+  act('todo', 'Things to do', 'press', ['KeyL'], ['right'], null, { unread: ['pad'] }),
+  act('emote', 'Gestures', 'hold', ['KeyY'], ['down'], null, { unread: ['keys', 'pad'] }),
+  // (the cycle's key held, unless the heat's rules need a press: the characters lane says)
+  act('vent', 'Vent heat', 'press', ['KeyR'], ['y'], null, { held: { keys: 0.35, pad: 0.35 }, unread: ['keys', 'pad'] }),
+  act('guide', 'Controls', 'press', ['Slash'], [], null, { shift: true, unread: ['keys'] }),
   out('Menu'),
+];
+
+// ── Places that are not fights: a menu (a sheet or a cover), the chart and a
+// talk, as the game UX and UI lane wrote them (#3001, 7801035459, section 2).
+// None is read through the table yet; a test of the fights' grammar runs on
+// FIGHTS alone. ──
+const U = { unread: ['keys', 'pad'] };
+const MENU = [
+  // (held half a second, it shuts every level; a press of Escape is Back, one level)
+  act('out', 'Menu', 'press', ['Escape'], ['start'], 'hud-menu', { change: false, held: { keys: 0.5 }, ...U }),
+  act('back', 'Back', 'press', ['Escape', 'Backspace'], ['b'], 'menu-back', U),
+  act('confirm', 'Select', 'press', ['Enter', 'Space'], ['a'], 'menu-tap', { mouse: 'left', ...U }),
+  act('up', 'Move up', 'press', ['ArrowUp', 'KeyW'], ['up', 'ly-'], null, U),
+  act('down', 'Move down', 'press', ['ArrowDown', 'KeyS'], ['down', 'ly+'], null, U),
+  act('left', 'Move left', 'press', ['ArrowLeft', 'KeyA'], ['left', 'lx-'], null, U),
+  act('right', 'Move right', 'press', ['ArrowRight', 'KeyD'], ['right', 'lx+'], null, U),
+  act('tabPrev', 'Last tab', 'press', ['KeyQ'], ['lb'], 'menu-tab', U),
+  act('tabNext', 'Next tab', 'press', ['KeyT'], ['rb'], 'menu-tab', U),
+  act('pagePrev', 'Last page', 'press', ['PageUp', 'BracketLeft'], ['lt'], null, U),
+  act('pageNext', 'Next page', 'press', ['PageDown', 'BracketRight'], ['rt'], null, U),
+  act('other', 'The row’s own', 'press', ['KeyR'], ['y'], 'menu-row', U),
+  axis('scrollUp', 'Scroll up', 'scroll', 1, [], ['ry-'], 'menu-drag', { mouse: 'wheel', ...U }),
+  axis('scrollDown', 'Scroll down', 'scroll', -1, [], ['ry+'], 'menu-drag', { mouse: 'wheel', ...U }),
+];
+const MAP = [
+  axis('panLeft', 'Move left', 'panX', -1, ['ArrowLeft', 'KeyA'], ['lx-'], 'map-drag', U),
+  axis('panRight', 'Move right', 'panX', 1, ['ArrowRight', 'KeyD'], ['lx+'], 'map-drag', U),
+  axis('panUp', 'Move up', 'panY', 1, ['ArrowUp', 'KeyW'], ['ly-'], 'map-drag', U),
+  axis('panDown', 'Move down', 'panY', -1, ['ArrowDown', 'KeyS'], ['ly+'], 'map-drag', U),
+  axis('zoomIn', 'Draw in', 'zoom', 1, ['Equal'], ['rt'], 'map-pinch', { mouse: 'wheel', ...U }),
+  axis('zoomOut', 'Draw out', 'zoom', -1, ['Minus'], ['lt'], 'map-pinch', { mouse: 'wheel', ...U }),
+  act('pick', 'Pick', 'press', ['Enter', 'Space'], ['a'], 'map-tap', U),
+  act('list', 'Places', 'press', ['KeyR'], ['y'], 'map-list', U),
+  out('Menu', ['start'], 'hud-menu', U),
+];
+const TALK = [
+  // (each named by the answer's own words; on a pad, moved to and A)
+  act('answer1', 'First answer', 'press', ['Digit1'], [], 'talk-answer', { unread: ['keys'] }),
+  act('answer2', 'Second answer', 'press', ['Digit2'], [], 'talk-answer', { unread: ['keys'] }),
+  act('answer3', 'Third answer', 'press', ['Digit3'], [], 'talk-answer', { unread: ['keys'] }),
+  act('answer4', 'Fourth answer', 'press', ['Digit4'], [], 'talk-answer', { unread: ['keys'] }),
+  act('next', 'Go on', 'press', ['Enter', 'Space'], ['a'], 'talk-tap', U),
+  act('leave', 'Leave', 'press', ['Escape'], ['b'], 'talk-leave', { change: false, ...U }),
 ];
 
 export const ACTIONS = Object.freeze({
@@ -230,6 +309,9 @@ export const ACTIONS = Object.freeze({
   sortie: Object.freeze(SORTIE),
   duel: Object.freeze(DUEL),
   foot: Object.freeze(FOOT),
+  menu: Object.freeze(MENU),
+  map: Object.freeze(MAP),
+  talk: Object.freeze(TALK),
 });
 
 export const actionsOf = (fight) => ACTIONS[fight] ?? [];

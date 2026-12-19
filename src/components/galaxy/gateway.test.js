@@ -203,4 +203,26 @@ describe('the way into the galaxy, built', () => {
     // (and the emitters charged bright with it)
     expect(node()).toBeGreaterThan(resting * 2);
   });
+
+  it('projects its mouth onto the screen via crossing(camera) so the crossing opens seamlessly over the 3D gate', () => {
+    const gate = buildGateway(R, { face: [0, 0, 1] });
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 1, 5000);
+    camera.position.set(120, -40, 800);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld(true);
+    gate.update(2.5, camera);
+    const cross = gate.crossing(camera);
+    expect(cross.t).toBe(2.5);
+    expect(cross.spin).toBeCloseTo(spinAt(SHOWS.gate, 2.5), 6);
+    expect(cross.surge).toBeCloseTo(surgeAt(SHOWS.gate, 2.5), 6);
+    expect(cross.frame).not.toBeNull();
+    expect(cross.frame.at).toHaveLength(2);
+    // Projected mouth radius matches (R * MOUTH) / (d * tan(30 deg))
+    const d = camera.position.length();
+    const expectedR = (R * MOUTH) / (d * Math.tan((30 * Math.PI) / 180));
+    expect(Math.hypot(...cross.frame.x)).toBeCloseTo(expectedR, 2);
+    expect(Math.hypot(...cross.frame.y)).toBeCloseTo(expectedR, 2);
+    expect(gate.crossing(null).frame).toBeNull();
+    gate.dispose();
+  });
 });

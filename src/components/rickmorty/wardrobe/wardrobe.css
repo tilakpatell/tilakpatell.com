@@ -13,8 +13,7 @@
   display: grid;
   place-items: center;
   padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
-  background: rgba(10, 6, 16, 0.55);
-  backdrop-filter: blur(3px);
+  background: rgba(10, 6, 16, 0.8);
 }
 .rm-wardrobe-panel {
   display: grid;

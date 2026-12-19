@@ -47,7 +47,7 @@ export default function RmPlanet() {
     <div className="relative">
       <h1 className="sr-only">{page.name}</h1>
       {big ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<div className="min-h-[70svh]" data-loading-fallback aria-busy="true" />}>
           <RmSurface id={page.id} landingShip={state?.ship} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} skillFx={aboard.fx} />
         </Suspense>
       ) : (

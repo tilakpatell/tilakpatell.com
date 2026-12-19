@@ -273,6 +273,11 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     ready,
     get ao() { return ao; },
     solids: SOLIDS.map((l) => ({ ...l })),
+    attach(roomId, obj) {
+      const target = rooms.get(roomId) ?? root;
+      if (obj) target.add(obj);
+      return target;
+    },
     stream(here, open) {
       const at = roomIds.indexOf(here);
       if (at < 0) return;

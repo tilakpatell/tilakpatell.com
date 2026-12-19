@@ -338,13 +338,15 @@ const bodyOf = (place, solids = SOLIDS) => solids.find((o) => o.id === place.id)
 // how big a ship on a dock lane is drawn, at `k` along it (0…1): one coming
 // in shrinks into the body over the last stretch, one launching grows out
 // of it over the first; anything else is full size
+// (a smoothstep of k from a to b; at module level, not a closure made on
+// every call, once per traffic group per frame)
+const ramp = (k, a, b) => {
+  const x = Math.min(1, Math.max(0, (k - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+};
 export function dockScale(dock, k) {
-  const ramp = (a, b) => {
-    const x = Math.min(1, Math.max(0, (k - a) / (b - a)));
-    return x * x * (3 - 2 * x);
-  };
-  if (dock === 'in') return 1 - ramp(1 - DOCK.fade, 1);
-  if (dock === 'out') return ramp(0, DOCK.fade);
+  if (dock === 'in') return 1 - ramp(k, 1 - DOCK.fade, 1);
+  if (dock === 'out') return ramp(k, 0, DOCK.fade);
   return 1;
 }
 

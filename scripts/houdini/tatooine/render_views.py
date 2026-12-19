@@ -604,12 +604,15 @@ def tonemap(exr, jpg, grade=True):
     display = 'sRGB - Display'
     views = list(cfg.getViews(display))
     view = next((v for v in views if 'ACES 2.0' in v and 'SDR' in v), views[0])
-    proc = cfg.getProcessor(ocio.DisplayViewTransform(src='ACEScg', display=display, view=view)).getDefaultCPUProcessor()
-    lum = px @ np.array([0.2722, 0.6741, 0.0537], np.float32)
+    # Karma renders in the config's scene_linear, which is linear Rec.709 in Houdini 22 (the EXR says so too).
+    # Read as ACEScg, its colours came out far more saturated than they were lit: orange rock, a deep blue sky.
+    proc = cfg.getProcessor(ocio.DisplayViewTransform(src='scene_linear', display=display, view=view)).getDefaultCPUProcessor()
+    luma = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    lum = px @ luma
     key = float(np.exp(np.mean(np.log(lum + 1e-4))))
     px = px * (0.20 / max(key, 1e-5))                      # auto exposure: the log-average on middle grey, as an eye adapts
     if grade:
-        lum = px @ np.array([0.2722, 0.6741, 0.0537], np.float32)
+        lum = px @ luma
         px = lum[..., None] + (px - lum[..., None]) * 0.84          # less saturation: dusty desert air
         px = px * np.array([1.0, 1.0, 0.985], np.float32)         # barely warm: the suns already are
     flat = np.ascontiguousarray(px.reshape(-1, 3), np.float32)

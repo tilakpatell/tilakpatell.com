@@ -43,10 +43,13 @@ describe('hyperspace’s tunnel', () => {
     expect(TUNNEL_FRAG).toMatch(/mod\(i\.x \+ g\.x, n\)/);
   });
 
-  it('turns slowly and comes on toward the eye, and opens its far end on the way out', () => {
+  it('turns slowly with minimal center wind and dissolves its far end organically on the way out', () => {
+    expect(TUNNEL_LOOK.wind).toBe(0.025);
     expect(TUNNEL_LOOK.turn).toBeGreaterThan(0);
     expect(TUNNEL_LOOK.turn).toBeLessThan(1); // (Jedi's full turn in three seconds, 2.1 rad/s, is dizzying on a screen)
     expect(TUNNEL_LOOK.flow).toBeGreaterThan(0);
     expect(TUNNEL_FRAG).toMatch(/float open = uHole > 0\.0/);
+    expect(TUNNEL_FRAG).toMatch(/smoothstep\(uHole - 0\.18, uHole \+ 0\.36, r \+ wave\)/);
+    expect(TUNNEL_FRAG).toMatch(/if \(uVolOn <= 0\.5\)/);
   });
 });

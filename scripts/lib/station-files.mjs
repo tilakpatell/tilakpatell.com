@@ -65,4 +65,8 @@ const HANGAR = 'the Home station on origin/claude/hangar-source (its homeScene.j
 export const KEPT = Object.freeze([
   ...['backbar', 'barrel', 'bench', 'console', 'crown', 'fern', 'flowers', 'lamp', 'lounger', 'palm', 'plant', 'planter', 'rocks', 'shrub', 'sidetable', 'stool', 'table', 'telescope', 'tree'].map((p) => ({ match: `home/${p}`, why: HANGAR })),
   { match: 'handheld', why: 'the Projects station on origin/claude/hangar-source (its projectsScene.js loads home/handheld)' },
+  ...['binder', 'boombox', 'ecg', 'instrument', 'm-desk', 'm-engine', 'm-headphones', 'm-rack', 'm-radar', 'm-spectrometer', 'medbox', 'microscope', 'radio', 'scope', 'toolchest'].map((p) => ({
+    match: `experience/${p}`,
+    why: "Experience's dioramas: taken out of the old hall by #3333, to stand again in his rooms on the kit",
+  })),
 ]);

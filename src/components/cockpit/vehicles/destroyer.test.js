@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { EYE, isPane } from './destroyer';
+import { EYE, aim, isPane } from './destroyer';
 import { vehicleById } from '../vehicles';
 import { DESTROYER_CREW } from '../../universe/crewsDestroyer';
 import { PLANS } from '../timeline';
@@ -12,6 +12,7 @@ describe('the Star Destroyer seat', () => {
     expect(v.ship).toBe('destroyer');
     expect(PLANS.destroyer.cruise).toBeGreaterThan(PLANS.destroyer.spool);
     expect(PLANS.destroyer.cruise).toBeLessThan(PLANS.destroyer.peak);
+    expect(PLANS.destroyer.end - PLANS.destroyer.peak).toBeLessThanOrEqual(500);
     expect(GRADE.destroyer.tone).toBe('neutral');
   });
 
@@ -34,5 +35,15 @@ describe('the Star Destroyer seat', () => {
     expect(isPane(pane)).toBe(true);
     expect(isPane(glass)).toBe(false);
     expect(isPane(plain)).toBe(false);
+  });
+
+  it('delivers a heavy-ship pitch kick at SNAP (2150 ms) that settles over ~450 ms', () => {
+    expect(aim(0)).toEqual([0, 0]);
+    expect(aim(2149)).toEqual([0, 0]);
+    const [yaw, pitch] = aim(2220);
+    expect(yaw).toBe(0);
+    expect(pitch).toBeGreaterThan(0.01);
+    expect(pitch).toBeLessThan(0.06);
+    expect(aim(2600)).toEqual([0, 0]);
   });
 });

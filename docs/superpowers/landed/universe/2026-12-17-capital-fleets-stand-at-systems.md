@@ -1,0 +1,8 @@
+# Capital fleets stand at systems
+
+**Capital fleets stand at systems** (2026-12-17, `claude/capital-deploy`, built on `claude/capital-line`). The rules and the tables for the owner’s word of 17 December, that groups of capital ships stand at certain systems by universe and galaxy (the engagement’s design, §5c, owed by #3298), taken from the engagement builder on the manager’s word (#3001).
+
+- **`src/lib/capital/deploy.js`** (new, tested): a row’s one shape and `checkRow`; `standAt` laying a group off its world through `layLine`, seeded by the system’s id; the per-level budget of a fleet in view (`FLEET_BUDGET`, the design’s first settings) and `fleetCost`, each ship at its near or far cut by its size from the eye (`cutFor`), never one left out.
+- **The tables**: `src/components/galaxy/fleets.js`, ten rows across the three wars, whom each fights read from `sides.js` (`readFor`); `src/components/universe/fleets.js`, the map’s own, one row (the Empire at the Star Wars gate). The fandoms’ capitals are built in code or have no model, so their fleets wait (`left/universe/capital-fleets-without-a-model.md`).
+- **What a model costs**, measured from the files ahead of time: `scripts/fleet-tris.mjs` writes `src/data/fleetTris.json`. A Star Destroyer’s near file is 770,887 triangles in 11 draws at every level, her far cut 8,742 in one; the galaxy’s other capitals are 16,000 to 30,000 near (the light cruiser 120,000 at Ultra), about 4,000 far.
+- **Tests**: `deploy.test.js` (11), `galaxy/fleets.test.js` (5: every system and model, the sides, no hulls meeting, every row inside each level’s budget seen from a range out with every ship drawn), `universe/fleets.test.js` (3).

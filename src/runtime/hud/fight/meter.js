@@ -136,3 +136,11 @@ export const throttleOf = ({ now, set, best = 0.45, boost = false, r = 32 }) => 
     tick(r, r + 5, a(set), 'accent', 'set'),
   ];
 };
+
+// A battery's lead (§6.2, the second amendment): the pick's ring closing from 22 units outside its mark to six, as the
+// bolt's flight time is met. In ink while it closes; the accent only once closed, so at a gun the accent says one
+// thing: now. (On the Destroyer the accent is red, and a red ring closing would read as a warning.)
+export const leadRingOf = ({ side, closing }) => {
+  const c = clamp(closing);
+  return [{ role: c >= 1 ? 'accent' : 'ink', w: line, arc: [0, 0, side / 2 + 6 + 16 * (1 - c), 0, 360], tag: 'lead' }];
+};

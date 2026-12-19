@@ -59,7 +59,7 @@ export const END = T.tunnel + OUT;
 // which crossingRift.js draws it as), and the galaxy’s gate home is a glare
 // round the ship with no edge to meet, so its mouth opens from the middle.
 export const MOUTH = Object.freeze({
-  gate: Object.freeze({ shot: 0.46, eye: Object.freeze([0.03, -0.1]), spark: true }),
+  gate: Object.freeze({ shot: 0.72, eye: Object.freeze([0, -0.01]), spark: true }),
   gatehome: Object.freeze({ shot: 0.6, eye: Object.freeze([0, 0]), spark: false }),
   rift: Object.freeze({ shot: 0.66, eye: Object.freeze([0.02, 0]), spark: true }),
   rifthome: Object.freeze({ shot: 1.5, eye: Object.freeze([0, -0.05]), spark: false }),
@@ -227,18 +227,18 @@ export const TRAFFIC = Object.freeze({
   gate: {
     every: 4.8,
     ships: [
-      { kind: 'destroyer', at: 0.2, pass: 3.3, x: 4.2, y: 7.5, len: 38, roll: 0.08, spin: 0 },
-      { kind: 'corvette', at: 0.5, pass: 2.2, x: -6.2, y: 2.6, len: 6, roll: -0.25, spin: 0 },
-      { kind: 'xwing', at: 1.5, pass: 1.3, x: 2.4, y: -1.9, len: 0.9, roll: 0.4, spin: 0 },
-      { kind: 'xwing', at: 1.62, pass: 1.3, x: 3.5, y: -1.2, len: 0.9, roll: 0.4, spin: 0 },
+      { kind: 'destroyer', at: 0.85, pass: 2.9, x: 4.2, y: 7.5, len: 38, roll: 0.08, spin: 0 },
+      { kind: 'corvette', at: 1.05, pass: 2.1, x: -6.2, y: 2.6, len: 6, roll: -0.25, spin: 0 },
+      { kind: 'xwing', at: 1.6, pass: 1.3, x: 2.4, y: -1.9, len: 0.9, roll: 0.4, spin: 0 },
+      { kind: 'xwing', at: 1.72, pass: 1.3, x: 3.5, y: -1.2, len: 0.9, roll: 0.4, spin: 0 },
     ],
   },
   gatehome: {
     every: 4.8,
     ships: [
-      { kind: 'destroyer', at: 0.3, pass: 3.2, x: -5, y: -6.5, len: 34, roll: -0.12, spin: 0 },
-      { kind: 'interceptor', at: 1.1, pass: 1.3, x: 2.6, y: 1.3, len: 0.8, roll: -0.5, spin: 0 },
-      { kind: 'interceptor', at: 1.2, pass: 1.3, x: 3.4, y: 0.7, len: 0.8, roll: -0.5, spin: 0 },
+      { kind: 'destroyer', at: 0.85, pass: 2.9, x: -5, y: -6.5, len: 34, roll: -0.12, spin: 0 },
+      { kind: 'interceptor', at: 1.2, pass: 1.3, x: 2.6, y: 1.3, len: 0.8, roll: -0.5, spin: 0 },
+      { kind: 'interceptor', at: 1.3, pass: 1.3, x: 3.4, y: 0.7, len: 0.8, roll: -0.5, spin: 0 },
       { kind: 'corvette', at: 1.6, pass: 2.0, x: 6.4, y: 3.2, len: 6, roll: 0.2, spin: 0 },
     ],
   },

@@ -54,3 +54,10 @@ export function useFitTitle() {
   }, []);
   return ref;
 }
+
+// Schedules a one-shot timer on a ref, replacing any pending timeout first.
+export function resetAfter(timerRef, fn, ms = 2000) {
+  clearTimeout(timerRef.current);
+  timerRef.current = setTimeout(fn, ms);
+  return () => clearTimeout(timerRef.current);
+}

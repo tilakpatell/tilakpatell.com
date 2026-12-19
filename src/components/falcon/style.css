@@ -1,5 +1,5 @@
 /* The Falcon explorer’s own sheet: a document of its own (falcon/index.html), so none of the shell’s tokens reach it. Its faces are the site’s (./viewer.js imports them). */
-:root{font-family:"Archivo Variable",system-ui,sans-serif;--gold:#ffcf63;--glass:rgba(12,16,23,.81);--line:1px solid #c7d9f532;--x:clamp(24px,3.2vw,72px);--mono:"JetBrains Mono",ui-monospace,monospace;color:#f9fafb;background:#04070d;color-scheme:dark;-webkit-font-smoothing:antialiased}
+:root{font-family:"Archivo Variable",system-ui,sans-serif;--gold:#ffcf63;--glass:rgba(12,16,23,.84);--line:1px solid #c7d9f532;--x:clamp(24px,3.2vw,72px);--mono:"JetBrains Mono",ui-monospace,monospace;color:#f9fafb;background:#04070d;color-scheme:dark;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -24,7 +24,7 @@ header>*{pointer-events:auto}
 .brand strong{font:800 clamp(15px,1.32vw,23px) Orbitron,sans-serif;letter-spacing:.048em}
 .brand small{font:500 10px var(--mono);letter-spacing:.18em;color:#afb7c5;margin-top:6px;display:flex;gap:9px;align-items:center}
 .brand small b{display:inline-block;height:3px;width:3px;background:var(--gold);border-radius:4px}
-nav,.icon,.rail,#panel,#status{border:var(--line);background:var(--glass);backdrop-filter:blur(20px);box-shadow:0 6px 24px #02050a22}
+nav,.icon,.rail,#panel,#status{border:var(--line);background:var(--glass);box-shadow:0 6px 24px #02050a22,inset 0 1px 0 rgba(255,255,255,.06)}
 nav{display:flex;align-items:center;position:absolute;left:50%;transform:translateX(-50%);border-radius:30px;padding:4px;gap:2px}
 nav button{height:40px;border-radius:24px;min-width:122px;gap:10px;font-size:14px;color:#c1c8d3;font-weight:600}
 nav button svg{width:18px;height:18px}
