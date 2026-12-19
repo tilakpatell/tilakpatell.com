@@ -33,6 +33,18 @@ export function tableFor(height) {
   return HEIGHTS.reduce((best, x) => (Math.abs(Math.log(x) - h) < Math.abs(Math.log(best) - h) ? x : best))
 }
 
+/**
+ * Boundary-layer aerial LUT attenuation for altitudes above the exported
+ * 0.3..2000 m table envelope: 1.0 up to 5 km, smooth cubic falloff to 0 by
+ * 45 km so stratosphere/orbit views are not occluded by ground dust tables.
+ */
+export function altitudeScale(height) {
+  if (!Number.isFinite(height) || height <= 5000) return 1
+  if (height >= 45000) return 0
+  const t = (height - 5000) / 40000
+  return 1 - t * t * (3 - 2 * t)
+}
+
 /** Split an exported table into its parts. */
 export function readTable(buffer) {
   const half = new Uint16Array(buffer, 0, (AZ * EL * D + EL * D) * 4)
@@ -63,8 +75,9 @@ export function createAerial(exposure) {
     return { ins, tr, turn: uniform(0) }
   }
   const slots = [slot(), slot()]
-  // the second table's share of the mix
+  // the second table's share of the mix, and high-altitude boundary-layer attenuation
   const share = uniform(0)
+  const scale = uniform(1)
 
   const node = Fn(() => {
     const ray = positionWorld.sub(cameraPosition)
@@ -76,8 +89,9 @@ export function createAerial(exposure) {
     const k = select(dist.lessThan(FIRST), dist.div(FIRST), float(1).add(log(dist.div(FIRST)).div(RATIO)))
     const x = clamp(k, 0, D - 1).add(0.5).div(D)
     const inscatter = (s) => texture3D(s.ins, vec3(x, v, az.sub(s.turn.div(2 * Math.PI)).add(2).fract())).rgb
-    const L = mix(inscatter(slots[0]), inscatter(slots[1]), share)
-    const T = mix(texture(slots[0].tr, vec2(x, v)).rgb, texture(slots[1].tr, vec2(x, v)).rgb, share)
+    const L = mix(inscatter(slots[0]), inscatter(slots[1]), share).mul(scale)
+    const rawT = mix(texture(slots[0].tr, vec2(x, v)).rgb, texture(slots[1].tr, vec2(x, v)).rgb, share)
+    const T = mix(vec3(1), rawT, scale)
     return vec4(output.rgb.mul(T).add(L.mul(exposure)), output.a)
   })()
 
@@ -91,10 +105,11 @@ export function createAerial(exposure) {
       s.ins.needsUpdate = true
       s.tr.needsUpdate = true
     },
-    /** The two slots' shares of the air and their turns (radians, clockwise from north). */
-    mix(shares, turns) {
+    /** The two slots' shares of the air, their turns (radians, clockwise from north), and optional camera altitude (m). */
+    mix(shares, turns, height = null) {
       share.value = shares[1] / Math.max(shares[0] + shares[1], 1e-9)
       slots.forEach((s, i) => (s.turn.value = turns[i] ?? 0))
+      if (height !== null) scale.value = altitudeScale(height)
     },
     dispose() {
       for (const s of slots) {

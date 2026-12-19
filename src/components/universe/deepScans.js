@@ -2,7 +2,8 @@
 // crater fields. IDs follow deep.js's solids, including one-based orbiters.
 import * as THREE from 'three';
 import { device } from '../../lib/device';
-import { sharpen } from '../../lib/three/textures';
+import { uploadSlices } from '../../lib/three/gpuWork';
+import { forgetTexture, loadTexture, sharpen } from '../../lib/three/textures';
 
 export const DEEP_SCANS = Object.freeze({
   aurelia: 'jupiter',
@@ -29,13 +30,18 @@ export const scanFile = (name, size = 4096) => size < 4096
   ? '/textures/universe/scans/' + name + (size === 2048 ? '-md' : '-sm') + '.webp'
   : MEASURED[name] ?? '/astra/explorer/assets/' + name + '.webp';
 
-const read = url => new THREE.TextureLoader().loadAsync(url);
 const release = slot => {
   slot.value?.dispose();
   slot.value = null;
 };
 
-export function createDeepScans({ renderer, tier, signals = device(), load = read }) {
+export function createDeepScans({ renderer, tier, signals = device(), load = null }) {
+  const read = load ?? ((url) => {
+    const p = loadTexture(url, { renderer, color: false, aniso: 4 });
+    // Exclusively owned here: forget the cache entry so eviction never disposes a cached copy.
+    forgetTexture(url);
+    return p;
+  });
   const limit = renderer?.capabilities?.maxTextureSize ?? 0;
   const ample = signals.memory == null ? signals.detail === 'ultra' : signals.memory >= 8;
   const native = (tier === 'high' || tier === 'ultra') && (signals.detail === 'high' || signals.detail === 'ultra')
@@ -62,7 +68,7 @@ export function createDeepScans({ renderer, tier, signals = device(), load = rea
     loading = true;
     try {
       const size = !native ? light : name === 'mars' ? 8192 : 4096;
-      const texture = await load(scanFile(name, size));
+      const texture = await read(scanFile(name, size));
       if (current !== visit || texture?.image?.width !== size || texture.image.height !== size / 2) {
         texture?.dispose();
         return;
@@ -70,7 +76,14 @@ export function createDeepScans({ renderer, tier, signals = device(), load = rea
       // Luminance is read as data. A texture's local mean is subtracted
       // in the shader before its contrast modulates the original paint.
       texture.wrapS = THREE.RepeatWrapping;
-      slot.value = sharpen(texture, { renderer, color: false, aniso: 4 });
+      sharpen(texture, { renderer, color: false, aniso: 4 });
+      // Upload and fence before binding so the first draw never stalls on the upload.
+      await uploadSlices(renderer, [texture], { sliceMB: 8, alive: () => !gone && current === visit });
+      if (gone || current !== visit) {
+        texture.dispose();
+        return;
+      }
+      slot.value = texture;
     } catch {
       // Stay procedural until the next visit, without a per-frame retry.
     } finally {

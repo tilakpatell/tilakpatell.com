@@ -169,6 +169,25 @@ describe('createFarFights', () => {
     expect(big.userData.flicker).toBeGreaterThan(small.userData.flicker);
     ff.dispose();
   });
+
+  it('cross-fades impostor opacity smoothly over [0.85 * FAR, 1.15 * FAR] instead of cutting off', async () => {
+    const { FAR_BAND, farFade } = await import('./farFights');
+    const cam = { x: 0, y: 0, z: 0 };
+    expect(farFade([0, 0, FAR * FAR_BAND[0]], cam)).toBe(0);
+    expect(farFade([0, 0, FAR], cam)).toBeCloseTo(0.5, 5);
+    expect(farFade([0, 0, FAR * FAR_BAND[1]], cam)).toBe(1);
+    const scene = new THREE.Scene();
+    const ff = createFarFights(scene);
+    camera.position.set(0, 0, 0);
+    ff.update(1 / 60, [fight('band', [0, 0, -FAR])], camera);
+    const p = scene.children.find((o) => o.isPoints && o.visible);
+    expect(p.userData.alpha).toBeCloseTo(0.5, 5);
+    p.onBeforeRender();
+    expect(p.material.uniforms.uAlpha.value).toBeCloseTo(0.5, 5);
+    ff.update(1 / 60, [fight('inner', [0, 0, -FAR * 0.8])], camera);
+    expect(scene.children.filter((o) => o.isPoints && o.visible)).toHaveLength(0);
+    ff.dispose();
+  });
 });
 
 describe('a far fight out at a generated system', () => {

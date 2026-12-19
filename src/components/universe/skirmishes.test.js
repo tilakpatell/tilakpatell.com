@@ -71,3 +71,21 @@ it('replaces a skirmish stand-in in flight when its model arrives', () => {
   expect(before.group.parent).toBeNull();
   draw.dispose();
 });
+
+it('keeps newly started skirmish ships hidden until updated and jumps them in with a flash', () => {
+  const parent = new THREE.Group();
+  const fleet = fakeFleet();
+  const make = fleet.make;
+  fleet.make = vi.fn(make);
+  const draw = createSkirmishes(parent, { fleet, rand: seeded(7) });
+  draw.start({ at, heading: 0.4, faction: 'empire', escort: 'xwing', civil: 'freighter', size: 3 });
+  expect(fleet.make).not.toHaveBeenCalled();
+  draw.update(1 / 60, 0);
+  const made = fleet.make.mock.results.map((r) => r.value);
+  const live = made.filter((m) => m.group.parent === parent && m.group.visible);
+  expect(live.length).toBeGreaterThan(0);
+  expect(live.some((m) => m.group.scale.z > m.group.scale.x * 1.5)).toBe(true);
+  expect(parent.children.some((c) => c.name === 'a jump’s flash' && c.visible)).toBe(true);
+  draw.dispose();
+});
+

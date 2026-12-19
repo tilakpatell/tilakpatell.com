@@ -71,7 +71,7 @@ import * as THREE from 'three';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
 import { ownProbeOn } from '../../lib/three/light/ownProbe';
-import { SHADOW_TYPE, STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { SHADOW_TYPE, STATION_REACH, createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
 import { angularRadius, teachPcss } from '../../lib/three/light/starShadow';
 import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
@@ -231,14 +231,21 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   };
 
   let deck = null;
+  const isHero = (o) => {
+    const g = hero?.();
+    if (!g) return false;
+    for (let p = o; p; p = p.parent) if (p === g) return true;
+    return false;
+  };
   // D, E: the finish on whatever the house look takes on
   const teach = (root) =>
     root?.traverse?.((o) => {
       if (!o.material) return;
-      if (plan.shadow && root !== scene && o.isMesh) {
+      const heroMesh = root === scene && isHero(o);
+      if (plan.shadow && o.isMesh && (root !== scene || heroMesh)) {
         const { cast, receive } = shadowRoles(o.material);
         o.receiveShadow = receive;
-        if (root.userData?.destroyer) o.castShadow = cast;
+        if (root.userData?.destroyer || heroMesh) o.castShadow = cast;
       }
       const opts = aoOf(o.geometry);
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -276,6 +283,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
 
   // B: the probe round the ship, where the tier has one
   const live = plan.probe ? reflect : null;
+  const PROBE_MOVE = 120;
+  const PROBE_MOVE_SQ = PROBE_MOVE * PROBE_MOVE;
+  const probeAt = new THREE.Vector3();
+  let lastProbeAt = null;
   const unseen = [];
   let dtNow = 0;
 
@@ -287,20 +298,18 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
   const blastLights = []; // (reused each frame: zero per-frame allocations in draw())
 
-  // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
+  // the ship’s bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
-  // a part fitted) and every couple of seconds (asked twice a frame; a part
-  // still swinging into place, a material gone clear under a cloak); and
-  // with them, which of its meshes cast the key's shadow and which take it
-  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0, deck: null };
+  // a part fitted), and with them which of its meshes cast the key’s shadow
+  // and which take it
+  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, deck: null };
   const takes = (o) => shadowRoles(o.material).receive;
   const shipBounds = (group) => {
     if (!group) return null;
     const sig = heroSignature(group);
-    if (bounds.of !== group || bounds.sig !== sig || bounds.frames >= 240) {
+    if (bounds.of !== group || bounds.sig !== sig) {
       bounds.of = group;
       bounds.sig = sig;
-      bounds.frames = 0;
       bounds.deck = null;
       heroSphere(group, bounds, takes); // (its shadow's box round what takes the shadow)
       if (shadow) {
@@ -318,7 +327,6 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         if (!group.userData.destroyer) castBothSides(group);
       }
     }
-    bounds.frames += 1;
     return bounds.r > 0 ? bounds : null;
   };
   // where a thing is as it'll be drawn: its own and its parents' matrices as they are now
@@ -569,7 +577,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         const own = b.reach * group.matrixWorld.getMaxScaleOnAxis();
         const st = station(stationNow) ?? (on.shadow ? wing(centre, own) : null);
         const f = fitOf({ at: [centre.x, centre.y, centre.z], r: own }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
-        shadow.setSize(sizeFor(now.shadow, f.both));
+        shadow.setSize(now.shadow);
         shadow.fit(fitAt.set(f.at[0], f.at[1], f.at[2]), f.r);
       }
       // Same scale as the outer map up to 2,048, over just the tower
@@ -636,10 +644,15 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const cube = live && now.probe && on.probe && !indoorsNow ? live.probe() : null;
       if (cube) {
         const at = b ? centre.copy(b.at).applyMatrix4(group.matrixWorld) : null;
+        if (at && map) map.worldToLocal(probeAt.copy(at));
+        const moved = !at || !map || !lastProbeAt || probeAt.distanceToSquared(lastProbeAt) > PROBE_MOVE_SQ;
         unseen.length = 0;
         if (group) unseen.push(group);
         unseen.push(camera, ...hide());
-        if (cube.step(dtNow, { ready: live.ready(), at, hide: unseen, drawn: true })) live.whole();
+        if (cube.step(dtNow, { ready: live.ready(), at, hide: unseen, drawn: true, moved })) {
+          if (at && map) (lastProbeAt ??= new THREE.Vector3()).copy(probeAt);
+          live.whole();
+        }
       }
       return out;
     },

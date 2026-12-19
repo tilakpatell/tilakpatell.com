@@ -81,6 +81,26 @@ describe('the tide beside the Maw', () => {
       expect(pulls.maw).toBeNull();
     }
   });
+
+  it('decays Rift squash smoothly after through instead of snapping back to 1', () => {
+    const parent = new THREE.Group();
+    const pivot = new THREE.Group();
+    const pulls = createPulls(parent, { model: () => ({ pivot }) });
+    const rift = PULLS.find((q) => q.id === 'rmportal');
+    let s = { x: rift.at[0] + rift.reach + 5, y: rift.at[1], z: rift.at[2], speed: 300, pitch: 0, heading: Math.PI / 2, bank: 0 };
+    pulls.step(s, { dt: 1 / 60, now: 0 });
+    s = { ...s, x: rift.at[0] + rift.reach - 5 };
+    let t = 1 / 60;
+    for (; t < 30; t += 1 / 60) {
+      s = pulls.step(s, { dt: 1 / 60, now: t });
+      if (pulls.state.phase === 'free') break;
+    }
+    expect(pivot.scale.z).toBeGreaterThan(1.1);
+    const rightAfter = pivot.scale.z;
+    for (let i = 0; i < 60; i++) pulls.step(s, { dt: 1 / 60, now: t + (i + 1) / 60 });
+    expect(pivot.scale.z).toBeLessThan(rightAfter);
+    expect(pivot.scale.z).toBeCloseTo(1, 2);
+  });
 });
 
 describe('a generated black hole’s pull', () => {

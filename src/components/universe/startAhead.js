@@ -4,8 +4,9 @@
 // foreground to finish. Their files then travel while prepareScene sends
 // the first view to the chip. glbFleet.js readies them in idle slices.
 //
-// startAhead(jobs, { ms, onStep, log, timer, clear }) → Promise<{ late: string[] }>
+// startAhead(jobs, { ms, onStep, log, timer, clear, background }) → Promise<{ late: string[] }>
 //   jobs: [[name, () => Promise], …]. A failed asset keeps its usual fallback.
+//   background: optional non-blocking jobs started once foreground jobs settle.
 //   onStep(f): 0…1, the share of foreground work done. The map returns
 //   false once disposed, so a late job cannot start more requests.
 //   late: names still coming on a timeout. On the map only, where a 4K
@@ -47,10 +48,11 @@ function begin(run) {
   }
 }
 
-export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => console.info(m), timer = setTimeout, clear = clearTimeout } = {}) {
+export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => console.info(m), timer = setTimeout, clear = clearTimeout, background = [] } = {}) {
   const list = jobs.filter(([, run]) => typeof run === 'function');
+  const bg = Array.isArray(background) ? background.filter(([, run]) => typeof run === 'function') : [];
   if (!list.length) {
-    onStep?.(1);
+    if (onStep?.(1) !== false) for (const [, run] of bg) begin(run);
     return Promise.resolve({ late: [] });
   }
   const map = list.some(([name]) => name === 'hull') && list.some(([name]) => name === 'sky');
@@ -58,7 +60,7 @@ export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => co
   const now = list.filter((job) => !later.includes(job));
   now.sort(([a], [b]) => Number(first.has(b)) - Number(first.has(a)));
   const pending = new Set(now);
-  if (onStep?.(0) === false && map) return Promise.resolve({ late: [] });
+  if (onStep?.(0) === false) return Promise.resolve({ late: [] });
   return new Promise((resolve) => {
     let done = false;
     let stop = null;
@@ -76,9 +78,10 @@ export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => co
     };
     let t = timer(timeout, ms);
     const progress = () => {
-      if (onStep?.((now.length - pending.size + hull) / now.length) === false && map) return finish();
+      if (onStep?.((now.length - pending.size + hull) / now.length) === false) return finish();
       if (!pending.size) {
         for (const [, run] of later) begin(run);
+        for (const [, run] of bg) begin(run);
         finish();
       } else if (map) {
         clear(t);

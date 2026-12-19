@@ -9355,6 +9355,78 @@
     "use": "Tatooine: /models/tatooine/gx8.glb (and its .ultra, .hq and .lo cuts)",
     "derived": "Lifted by Meshy’s image model from a reference still, then made into a model from that picture."
   },
+  "meshy/heister-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-690d-716d-8841-f22ccfc37f6e",
+    "name": "heister-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/shmlo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-e74a-7080-997e-d45b042f1439",
+    "name": "shmlo, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/heister-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f4-fa90-75e7-957b-cc36fd9cc34e",
+    "name": "heister-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-cd22-76e7-8785-db02014dea9c",
+    "name": "resortguest-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/resortguest-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11407-b9a1-776d-b057-85f293af534b",
+    "name": "resortguest-a, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/trunkperson": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11423-fa79-70de-9410-274cd01795b8",
+    "name": "trunkperson, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/gloopnurse": {
+    "source": "https://www.meshy.ai",
+    "id": "01a11406-7438-7673-8fd5-c85555bb2ade",
+    "name": "gloopnurse, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/froopy-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a113f2-c0ae-7103-8e16-9dfb2ce672ad",
+    "name": "froopy-b, generated for this site with Meshy AI, rigged by Meshy",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "rm-astra/mesa": {
     "source": "https://sketchfab.com/3d-models/sandstone-mesa-megascan-4dd149fe9b094675b5b4036df830665e",
     "id": "4dd149fe9b094675b5b4036df830665e",
@@ -9510,5 +9582,80 @@
     "license": "CC-BY-4.0",
     "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
     "file": "public/models/flight/city/city-cab-lo.glb"
+  },
+  "polyhaven/tatooine/cliffs/namaqualand_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/namaqualand_cliff_02",
+    "id": "namaqualand_cliff_02",
+    "name": "Namaqualand Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 181,910 tris, watertight + 1.25m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_01_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_01",
+    "id": "rock_face_01",
+    "name": "Rock Face 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 42,732 tris, watertight + 0.65m skirt"
+  },
+  "polyhaven/tatooine/cliffs/rock_face_02_lod0": {
+    "source": "https://polyhaven.com/a/rock_face_02",
+    "id": "rock_face_02",
+    "name": "Rock Face 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 64,158 tris, watertight + 0.6m skirt"
+  },
+  "polyhaven/tatooine/cliffs/mountainside_lod0": {
+    "source": "https://polyhaven.com/a/mountainside",
+    "id": "mountainside",
+    "name": "Mountainside (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,644 tris, watertight + 1.35m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_04_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_04",
+    "id": "coastal_cliff_04",
+    "name": "Coastal Cliff 04 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 139,522 tris, watertight + 2.632m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_01_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_01",
+    "id": "coastal_cliff_01",
+    "name": "Coastal Cliff 01 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 155,638 tris, watertight + 2.738m skirt"
+  },
+  "polyhaven/tatooine/cliffs/coastal_cliff_02_lod0": {
+    "source": "https://polyhaven.com/a/coastal_cliff_02",
+    "id": "coastal_cliff_02",
+    "name": "Coastal Cliff 02 (Tatooine Cliff Kit LOD0)",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "size": "4K WebP, 154,892 tris, watertight + 2.181m skirt"
   }
 }

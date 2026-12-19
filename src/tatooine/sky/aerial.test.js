@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { AZ, D, EL, readTable, stepOf, tableFor } from './aerial.js'
+import { altitudeScale, AZ, D, EL, readTable, stepOf, tableFor } from './aerial.js'
 
 describe("the air's tables", () => {
+  it('attenuates ground-layer aerial haze smoothly above 5 km so orbit and stratosphere views remain clear', () => {
+    expect(altitudeScale(1.7)).toBe(1)
+    expect(altitudeScale(2000)).toBe(1)
+    expect(altitudeScale(5000)).toBe(1)
+    expect(altitudeScale(25000)).toBeCloseTo(0.5, 4)
+    expect(altitudeScale(38000)).toBeLessThan(0.1)
+    expect(altitudeScale(45000)).toBe(0)
+    expect(altitudeScale(250000)).toBe(0)
+  })
   it('finds a distance among the log-spaced steps (0, 10 m, ... 400 km)', () => {
     expect(stepOf(0)).toBe(0)
     expect(stepOf(5)).toBeCloseTo(0.5)

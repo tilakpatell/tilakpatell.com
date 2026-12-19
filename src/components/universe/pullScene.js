@@ -42,11 +42,12 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   // the gate's gravity well (its pull before it is unseen; the Rift's grab is drawn by the ship's squash, below)
   const gate = createGateWell(parent, { reduced });
   const GATE = PULLS.find((q) => q.kind === 'beam');
-  let base = null; // (the ship's own scale, kept while it's squashed)
+  let base = null; // (the ship’s own scale, kept while it’s squashed)
+  let squash = [1, 1];
   let last = null;
 
   const step = (ship, { boost = false, throttle = 0, dt = 1 / 60, now = 0, off = false, trip = null, came = null, onward = false } = {}) => {
-    // the Maw's gravity: drawn in, and carried round with its disk
+    // the Maw’s gravity: drawn in, and carried round with its disk
     let g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
     if (ship && !g)
       for (const w of wells()) {
@@ -57,7 +58,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     if (!ship || off) {
       // The ship may reappear in another sector. Leave the old gate and its
       // effects here, keeping any cooldown earned by breaking free.
-      // (and wherever it's flown from next, it was put there: pull.js spares it what it's inside)
+      // (and wherever it’s flown from next, it was put there: pull.js spares it what it’s inside)
       st = { ...(st.phase !== 'free' ? freshPull() : st), restUntil: st.restUntil, seen: null };
       last = null;
       k = 0;
@@ -65,10 +66,10 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       draw(model(), dt, true);
       return ship;
     }
-    const w = g ?? tide(ship); // (a black hole's, else an event's tide)
+    const w = g ?? tide(ship); // (a black hole’s, else an event’s tide)
     k = w?.k ?? 0;
     let s = w ? { ...ship, x: ship.x + w.v[0] * dt, y: ship.y + w.v[1] * dt, z: ship.z + w.v[2] * dt } : ship;
-    // (and a star's, flown too near)
+    // (and a star’s, flown too near)
     heat = hottest(ship.x, ship.y, ship.z, stars(), companions());
     if (heat) {
       const [dx, dy, dz] = driftOf(heat, dt);
@@ -80,12 +81,12 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     for (const e of r.events) {
       const words = PULL_WORDS[e.id]?.[e.type];
       if (words) note(words);
-      if (e.type === 'drawn') continue; // (the note alone: the Rift's sound and the crew's lines wait for its grab)
+      if (e.type === 'drawn') continue; // (the note alone: the Rift’s sound and the crew’s lines wait for its grab)
       if (e.type !== 'through') emit({ type: 'event', id: e.id === 'starwars' ? 'beam' : 'rift', sub: e.type });
-      else if (e.id === 'starwars') emit({ type: 'portal', id: 'starwars', beam: true }); // (the gate's way through: the page's jump, joined at its flash)
+      else if (e.id === 'starwars') emit({ type: 'portal', id: 'starwars', beam: true }); // (the gate’s way through: the page’s jump, joined at its flash)
       else through(e.id);
     }
-    // (once through, free again: the far side's its own)
+    // (once through, free again: the far side’s its own)
     if (st.phase === 'through') st = { ...freshPull(), restUntil: now + 3 };
     last = s;
     draw(model(), dt);
@@ -93,19 +94,29 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   };
 
   function draw(ship, dt = 1 / 60, cut = false) {
-    // the gate's gravity well (fading as the ship goes through, put out at once if it's taken elsewhere)
+    // the gate’s gravity well (fading as the ship goes through, put out at once if it’s taken elsewhere)
     gate.draw({ st, ship: last, pull: GATE, dt, cut });
-    // the ship, squashed and stretched in the Rift's grab
+    // the ship, squashed and stretched in the Rift’s grab (easing smoothly back after through)
     const pivot = ship?.pivot;
     if (!pivot) return;
-    const [across, along] = reduced ? [1, 1] : squashOf(st);
-    if (across === 1 && along === 1) {
+    const [wantAcross, wantAlong] = reduced || cut ? [1, 1] : squashOf(st);
+    if (cut || reduced) {
+      squash[0] = wantAcross;
+      squash[1] = wantAlong;
+    } else {
+      const rate = dt > 0 ? 1 - Math.exp(-8 * dt) : 0;
+      squash[0] += (wantAcross - squash[0]) * rate;
+      squash[1] += (wantAlong - squash[1]) * rate;
+    }
+    if (wantAcross === 1 && wantAlong === 1 && Math.abs(squash[0] - 1) < 1e-3 && Math.abs(squash[1] - 1) < 1e-3) {
+      squash[0] = 1;
+      squash[1] = 1;
       if (base !== null) pivot.scale.setScalar(base);
       base = null;
       return;
     }
     base ??= pivot.scale.x;
-    pivot.scale.set(base * across, base * across, base * along);
+    pivot.scale.set(base * squash[0], base * squash[0], base * squash[1]);
   }
 
   return {

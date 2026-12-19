@@ -27,9 +27,11 @@
 import { limitsFor } from './shipMotion';
 
 export const STEP = 1 / 120; // seconds: the longest step a frame is flown in
-const BANK_REF = 0.1; // a turn's pull, as a share of its thrust, that banks it 45°
+const MAX_DT = 0.25; // seconds: the longest frame step simulated at once
+const MAX_STEPS = 32; // caps substeps per frame
+const BANK_REF = 0.1; // a turn’s pull, as a share of its thrust, that banks it 45°
 const MOST_BANK = 1.9; // radians: the most it banks (about 110°: in space a hard turn is a pull on the top, whichever way that leaves it)
-const SKID = 0.1; // the most of a turn's pull it takes out to its side, as a share of its thrust
+const SKID = 0.1; // the most of a turn’s pull it takes out to its side, as a share of its thrust
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (a) => {
@@ -51,7 +53,7 @@ export function createFlier({ metres, metre }) {
   const lim = limitsFor(metres);
   const L = metres * metre;
   const accel = lim.accel * metre;
-  // how quickly it's steered to its place: no quicker than it can turn, or
+  // how quickly it’s steered to its place: no quicker than it can turn, or
   // than its thrust can move its own length
   const w = 0.75 * Math.min(lim.turn, Math.sqrt(accel / L));
   return {
@@ -64,10 +66,11 @@ export function createFlier({ metres, metre }) {
     p: [0, 0, 0],
     nose: [0, 0, 1],
     top: [0, 1, 0],
+    upRef: [0, 1, 0],
     speed: 0,
     bank: 0,
     push: 0, // the thrust it used last, along the nose, as a share of what it has
-    tv: null, // the place's velocity at the last step (for the turn it asks)
+    tv: null, // the place’s velocity at the last step (for the turn it asks)
     seated: false,
   };
 }
@@ -82,24 +85,32 @@ export function seat(f, p, v) {
   f.speed = s;
   f.bank = 0;
   f.push = 0;
+  f.upRef = f.upRef ? ((f.upRef[0] = 0), (f.upRef[1] = 1), (f.upRef[2] = 0), f.upRef) : [0, 1, 0];
   f.tv = [v[0], v[1], v[2]];
   f.seated = true;
   levelTop(f);
   return f;
 }
 
-// its top with its wings level, then rolled by its bank
-const UP = [0, 1, 0];
+// its top with its wings level, then rolled by its bank (upRef is parallel-transported so poles never flip roll)
 const right = [0, 0, 0];
 const up0 = [0, 0, 0];
-function levelTop(f) {
-  cross(UP, f.nose, right); // (its right is up × nose: +x for a nose along +z)
-  if (norm(right) < 1e-6) {
-    right[0] = 1;
-    right[1] = right[2] = 0;
+function transportFrame(f) {
+  if (!f.upRef) f.upRef = [0, 1, 0];
+  const un = dot(f.upRef, f.nose);
+  for (let i = 0; i < 3; i++) up0[i] = f.upRef[i] - f.nose[i] * un;
+  if (norm(up0) < 1e-6) {
+    const ref = Math.abs(f.nose[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const rn = dot(ref, f.nose);
+    for (let i = 0; i < 3; i++) up0[i] = ref[i] - f.nose[i] * rn;
+    norm(up0);
   }
-  cross(f.nose, right, up0);
-  norm(up0);
+  cross(up0, f.nose, right); // (its right is up × nose: +x for a nose along +z)
+  norm(right);
+}
+function levelTop(f) {
+  transportFrame(f);
+  for (let i = 0; i < 3; i++) f.upRef[i] = up0[i];
   const c = Math.cos(f.bank);
   const s = Math.sin(f.bank);
   // banked right (bank > 0): the top leans to its right
@@ -124,13 +135,21 @@ function rotate(v, k, angle) {
 export function steer(f, p, v, dt) {
   if (!f.seated) return seat(f, p, v);
   if (!(dt > 0)) return f;
-  const n = Math.ceil(dt / STEP - 1e-9);
+  const rawDt = dt;
+  dt = Math.min(MAX_DT, dt);
+  const n = Math.min(MAX_STEPS, Math.max(1, Math.ceil(dt / STEP - 1e-9)));
   const h = dt / n;
-  // the place's own turn and speeding up, over the frame (fed forward)
+  // the place’s own turn and speeding up, over the frame (fed forward, clamped against 1/dt spikes)
   const tv0 = f.tv ?? v;
-  for (let i = 0; i < 3; i++) ff[i] = (v[i] - tv0[i]) / dt;
+  for (let i = 0; i < 3; i++) ff[i] = (v[i] - tv0[i]) / rawDt;
+  const ffMax = 2 * f.accel;
+  const ffMag = Math.sqrt(dot(ff, ff));
+  if (ffMag > ffMax) {
+    const scale = ffMax / ffMag;
+    for (let i = 0; i < 3; i++) ff[i] *= scale;
+  }
   for (let k = 1; k <= n; k++) {
-    const back = dt - (k - 1) * h; // (seconds before the frame's end, at this step's start)
+    const back = dt - (k - 1) * h; // (seconds before the frame’s end, at this step’s start)
     const frac = ((k - 1) * h) / dt;
     // the place at this step: back along how it moves from where it ends
     for (let i = 0; i < 3; i++) {
@@ -145,24 +164,21 @@ export function steer(f, p, v, dt) {
     f.push = thrust / f.accel;
     f.speed = Math.max(0, f.speed + thrust * h);
     // across it: the pull the turn asks. It banks into it first: its roll
-    // aimed by the share of that pull that's out to its side (not up or down)
+    // aimed by the share of that pull that’s out to its side (not up or down)
     for (let i = 0; i < 3; i++) side[i] = want[i] - f.nose[i] * along;
     const asked = Math.sqrt(dot(side, side));
-    cross(UP, f.nose, right);
-    const level = norm(right) > 1e-6;
-    const out = level ? dot(side, right) : 0;
-    // (a ship pulls on its top either way, up or down: rolled to put the pull
-    // on its top, never past its side; a gentle pull hardly rolls it)
-    cross(f.nose, right, up0);
+    transportFrame(f);
+    const out = dot(side, right);
     const lift = dot(side, up0);
-    let lean = Math.atan2(lift < 0 ? -out : out, Math.abs(lift)); // (-90° to 90°)
-    if (Math.abs(lean - f.bank) > Math.PI / 2) lean -= Math.sign(lean) * Math.PI; // (straight out to its side: whichever way it leans already)
+    // continuous signed bank target: avoids a sign flip when lift crosses 0 and rolls cleanly into dives
+    let lean = Math.atan2(out, lift);
+    if (lift < 0 && Math.abs(out) < 0.1 * f.accel) lean = (f.bank < 0 ? -1 : 1) * Math.abs(lean);
     lean *= asked / (asked + BANK_REF * f.accel);
     const aim = Math.max(-MOST_BANK, Math.min(MOST_BANK, lean));
     const most = f.roll * h;
     f.bank += Math.max(-most, Math.min(most, (aim - f.bank) * Math.min(1, 8 * f.roll * h)));
     levelTop(f);
-    // and pulls on its top: what's off to its own side (its wings' edge) is no
+    // and pulls on its top: what’s off to its own side (its wings’ edge) is no
     // more than a breath, so a turn waits for its roll
     cross(f.top, f.nose, axis); // (its own right)
     const skid = dot(side, axis);
@@ -181,7 +197,7 @@ export function steer(f, p, v, dt) {
     for (let i = 0; i < 3; i++) f.p[i] += f.nose[i] * f.speed * h;
   }
   // (its own copy, made at seat(), written in place: a new array a ship a
-  // frame was the traffic's biggest garbage)
+  // frame was the traffic’s biggest garbage)
   if (f.tv) {
     f.tv[0] = v[0];
     f.tv[1] = v[1];

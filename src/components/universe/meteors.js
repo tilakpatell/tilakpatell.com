@@ -33,12 +33,14 @@ import { fitted, upgrade } from './meshyProps';
 import { heroMaterial, loadHero } from './heroRocks';
 import { RIFT_WELL, riftFall, riftStretch } from './riftRules';
 import { ROCK_SCALE } from './scale';
+import { fadeIn, fadeOut } from './arrive';
 
 // (each rock grown against the ship as the home belt's are, scale.js's ROCK_SCALE: 0.25 to 0.7 till the owner's
 // "make the meteor storm rocks … bigger too", 2026-12-09; the stream as many times wider and taller with them, so
 // its rocks cover as much of its breadth as they did, proofs/Proofs/Grown.lean's storm_kept, and a storm is still
 // 24 of them; its run along the lane, its pace and each hit kept)
 const METEOR = { count: 24, speed: [12, 16], size: [0.25 * ROCK_SCALE, 0.7 * ROCK_SCALE], spread: 40, across: 4 * ROCK_SCALE, up: 3 * ROCK_SCALE, damage: 8, life: 30 };
+const METEOR_FADE = 0.8; // seconds each rock eases in and out
 const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
 export const METEOR_SIZE = METEOR.size;
 const SHIP_R = 0.3; // how close a rock must come to the ship's way to hit it, past its drawn face (meetsRock)
@@ -173,6 +175,8 @@ export function createMeteors(parent, { small = false, tier = 'high', detail = t
     for (const r of live) {
       // (falling into a rift: drawn out along its fall and thinned, still turning about it; else tumbling)
       meteorTurn(r, clock, q, sc);
+      const k = fadeIn(r.age, METEOR_FADE) * fadeOut(r.age - (METEOR.life - METEOR_FADE), METEOR_FADE);
+      sc.multiplyScalar(Math.max(1e-3, k));
       if (r.ice) ice.setMatrixAt(shards++, m.compose(r.at, q, sc));
       else mesh.setMatrixAt(rocks++, m.compose(r.at, q, sc));
     }

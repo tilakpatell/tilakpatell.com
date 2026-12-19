@@ -40,4 +40,29 @@ describe('the rift throws its nine models', () => {
     expect(one.scale.x).toBeGreaterThan(MODEL_THINGS.crystal.metres * METRE * 0.5);
     spill.dispose();
   });
+
+  it('calls optional prepare on cloned GLBs before showing them', async () => {
+    const parent = new THREE.Group();
+    let finish;
+    const prepare = vi.fn(() => new Promise((r) => (finish = r)));
+    const spill = createPortalSpill(parent, { at: AT, r: R, make: () => ({ group: new THREE.Group() }), prepare });
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(AT[0] + 300, AT[1], AT[2] + 400);
+    camera.lookAt(...AT);
+    camera.updateMatrixWorld(true);
+    const held = spill.group.getObjectByName('portal-spill-models');
+    spill.throwOut('crystal');
+    spill.update(0, camera);
+    await Promise.resolve();
+    await Promise.resolve();
+    spill.update(4, camera);
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(held.children.some((h) => h.visible && h.children[0]?.name === 'model:crystal')).toBe(false);
+    finish();
+    await Promise.resolve();
+    await Promise.resolve();
+    spill.update(4, camera);
+    expect(held.children.some((h) => h.visible && h.children[0]?.name === 'model:crystal')).toBe(true);
+    spill.dispose();
+  });
 });

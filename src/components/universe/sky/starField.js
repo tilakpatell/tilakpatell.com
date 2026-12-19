@@ -34,6 +34,7 @@ import { STAR_SKY, createStarBook, starReach } from './stars';
 const SKY_R = 5200 * 0.98; // (just inside the band's sphere: galaxy/sky.js's stars' own)
 const CHUNK = 512;
 const OUT_EVERY = 1; // (seconds between looks for a gone star)
+export const SWEEP_SLICE = 1500; // (stars inspected per sweepOut call)
 
 export const starCount = ({ small = false, level = null } = {}) => (2 * starReach({ small, level }) + 1) ** 3 * LEAD;
 
@@ -94,23 +95,33 @@ export function createStarField({ small = false, level = null, universe = UNIVER
   const refocus = () => {
     u.uFocus.value = focused ? book.vertexOf(focused) : -1;
   };
+  const flushRange = (attr, lo, hi) => {
+    if (hi > lo) attr.addUpdateRange(lo * attr.itemSize, (hi - lo) * attr.itemSize);
+  };
   const wrote = (ranges) => {
-    for (const [first, n] of ranges) {
-      attrs.position.addUpdateRange(first * 3, n * 3);
-      attrs.aCell.addUpdateRange(first * 3, n * 3);
-      attrs.aLook.addUpdateRange(first * 4, n * 4);
-    }
     if (!ranges.length) return;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [first, n] of ranges) {
+      if (!(n > 0)) continue;
+      if (first < lo) lo = first;
+      if (first + n > hi) hi = first + n;
+    }
+    if (!(hi > lo)) return;
+    flushRange(attrs.position, lo, hi);
+    flushRange(attrs.aCell, lo, hi);
+    flushRange(attrs.aLook, lo, hi);
     for (const a of Object.values(attrs)) a.needsUpdate = true;
     version++;
     refocus();
   };
   // A star gone (blown by the planet powers, torn up by the Maw) shines no more here either: `out(system)` (the
-  // scene's: the expanse's own disturb) is asked of every lit star every OUT_EVERY seconds, with { id, at } (at in
-  // the map's units), and its light is kept to give back when it is there again. A sector written again lights its
-  // stars afresh, and the next look puts a gone one out again.
+  // scene's: the expanse's own disturb) is asked every OUT_EVERY seconds in SWEEP_SLICE slices, with { id, at }
+  // (at in the map's units), and its light is kept to give back when it is there again. A sector written again
+  // lights its stars afresh, and a later slice puts a gone one out again.
   let outTest = null;
   let outIn = 0;
+  let sweepAt = 0;
   const outs = new Map(); // v → [id, its light]
   const sys = { id: null, at: [0, 0, 0] };
   const look = book.look;
@@ -118,21 +129,31 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     for (let j = 0; j < 3; j++) sys.at[j] = (book.cell[v * 3 + j] + book.at[v * 3 + j]) * SECTOR;
     return sys;
   };
-  const marked = (v) => attrs.aLook.addUpdateRange(v * 4, 4);
   // (every star put out lit again: the test changed, and the next look puts out what it calls gone)
   const giveBack = () => {
     if (!outs.size) return;
+    let lo = Infinity;
+    let hi = -Infinity;
     for (const [v, [id, w]] of outs) {
       if (look[v * 4 + 3] !== 0 || !book.holds(v, id)) continue;
       look[v * 4 + 3] = w;
-      marked(v);
+      if (v < lo) lo = v;
+      if (v + 1 > hi) hi = v + 1;
     }
     outs.clear();
+    if (!(hi > lo)) return;
+    flushRange(attrs.aLook, lo, hi);
     attrs.aLook.needsUpdate = true;
     version++;
   };
   const sweepOut = () => {
     let changed = false;
+    let lo = Infinity;
+    let hi = -Infinity;
+    const mark = (v) => {
+      if (v < lo) lo = v;
+      if (v + 1 > hi) hi = v + 1;
+    };
     for (const [v, [id, w]] of outs) {
       // (another star there now, or its sector written again: let go)
       if (look[v * 4 + 3] !== 0 || !book.holds(v, id)) {
@@ -143,20 +164,23 @@ export function createStarField({ small = false, level = null, universe = UNIVER
       if (outTest(placed(v))) continue;
       look[v * 4 + 3] = w;
       outs.delete(v);
-      marked(v);
+      mark(v);
       changed = true;
     }
-    for (let v = 0; v < book.verts; v++) {
+    const end = Math.min(book.verts, sweepAt + SWEEP_SLICE);
+    for (let v = sweepAt; v < end; v++) {
       const w = look[v * 4 + 3];
       if (!(w > 0)) continue;
       sys.id = book.idOf(v);
       if (!outTest(placed(v))) continue;
       outs.set(v, [sys.id, w]);
       look[v * 4 + 3] = 0;
-      marked(v);
+      mark(v);
       changed = true;
     }
+    sweepAt = end >= book.verts ? 0 : end;
     if (!changed) return;
+    flushRange(attrs.aLook, lo, hi);
     attrs.aLook.needsUpdate = true;
     version++;
   };
@@ -207,6 +231,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     setOut(test) {
       outTest = typeof test === 'function' ? test : null;
       outIn = 0;
+      sweepAt = 0;
       giveBack();
     },
     stepOut(dt = 0) {
