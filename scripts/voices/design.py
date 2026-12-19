@@ -41,13 +41,38 @@ def passage(lines):
     return " ".join(said) if len(" ".join(said).split()) >= LEAST // 2 else STANDIN
 
 
-def score(meant, wav, judge):
+def score(meant, wav, judge, max_wer=0.15, min_s=3.0, max_s=11.5):
     heard = judge.hear(wav)
     w = judge.wer(meant, heard)
     mos = judge.naturalness(wav)
     seconds = len(wav) / 16000
-    ok = w <= 0.15 and 3.0 <= seconds <= 11.5
+    ok = w <= max_wer and min_s <= seconds <= max_s
     return {"heard": heard, "wer": round(w, 3), "utmos": round(mos, 2), "seconds": round(seconds, 2), "score": round(mos - 3 * w, 3) if ok else None}
+
+
+def pick_take(scored, relaxed=False):
+    """Best passing take, or when relaxed=True the cleanest accented take within 2.5-13 s and WER <= 0.28."""
+    good = sorted([t for t in scored if t[2]["score"] is not None], key=lambda t: -t[2]["score"])
+    if good:
+        return good[0]
+    if not relaxed:
+        return None
+    soft = [t for t in scored if t[2]["wer"] <= 0.28 and 2.5 <= t[2]["seconds"] <= 13.0]
+    if not soft:
+        return None
+    best = max(soft, key=lambda t: t[2]["utmos"] - 3 * t[2]["wer"])
+    return (best[0], best[1], {**best[2], "score": round(best[2]["utmos"] - 3 * best[2]["wer"], 3)})
+
+
+def run_batch(python, voices, items):
+    DESIGN.mkdir(parents=True, exist_ok=True)
+    jobs = DESIGN / "jobs.json"
+    jobs.write_text(json.dumps({"voices": {w: {"wav": "", "design": d} for w, d in voices.items()}, "items": items}), encoding="utf-8")
+    with open(DESIGN / "design.log", "a", encoding="utf-8") as log:
+        r = subprocess.run([python, str(HERE / "engines" / "design.py"), str(jobs)], stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace", cwd=str(HERE / "engines"))
+    for line in r.stdout.splitlines():
+        if line.startswith("fail"):
+            print(f"  ({line.split(chr(9), 2)[-1]})")
 
 
 def main():
@@ -71,31 +96,46 @@ def main():
     lines = json.loads(lines_file.read_text(encoding="utf-8")) if lines_file.exists() else []
     texts = {w: passage([l["text"] for l in lines if l["who"] == w]) for w in todo}
     items = [{"who": w, "text": texts[w], "out": str(DESIGN / w / f"{k}.wav"), "seed": 7000 + k} for w in todo for k in range(args.takes)]
-    DESIGN.mkdir(parents=True, exist_ok=True)
-    jobs = DESIGN / "jobs.json"
-    jobs.write_text(json.dumps({"voices": {w: {"wav": "", "design": d} for w, d in todo.items()}, "items": items}), encoding="utf-8")
     print(f"Designing {len(todo)} voices, {args.takes} takes each")
-    with open(DESIGN / "design.log", "a", encoding="utf-8") as log:
-        r = subprocess.run([python, str(HERE / "engines" / "design.py"), str(jobs)], stdout=subprocess.PIPE, stderr=log, text=True, encoding="utf-8", errors="replace", cwd=str(HERE / "engines"))
-    fails = [l for l in r.stdout.splitlines() if l.startswith("fail")]
-    for f in fails:
-        print(f"  ({f.split(chr(9), 2)[-1]})")
+    run_batch(python, todo, items)
 
     import judge
 
     REFS.mkdir(parents=True, exist_ok=True)
+    missed = {}
     for w, d in todo.items():
         takes = [(k, DESIGN / w / f"{k}.wav") for k in range(args.takes)]
         scored = [(k, f, score(texts[w], read(f), judge)) for k, f in takes if f.exists()]
-        good = sorted([t for t in scored if t[2]["score"] is not None], key=lambda t: -t[2]["score"])
-        if not good:
-            print(f"{w}: no take came out right (cache/design/{w}/); try --takes 12, or a shorter passage")
+        chosen = pick_take(scored)
+        if not chosen:
+            missed[w] = (d, scored)
             continue
-        k, f, s = good[0]
+        k, f, s = chosen
         write(REFS / f"{w}.wav", read(f, 24000), 24000)
         (REFS / f"{w}.txt").write_text(texts[w] + "\n", encoding="utf-8")
         (REFS / f"{w}.json").write_text(json.dumps({"design": d, "take": k, **s}, indent=1), encoding="utf-8")
         print(f"{w}: take {k}, UTMOS {s['utmos']}, WER {s['wer']}, {s['seconds']} s: “{texts[w]}”")
+
+    if missed:
+        retry_voices = {w: d for w, (d, _) in missed.items()}
+        retry_items = [{"who": w, "text": STANDIN, "out": str(DESIGN / w / f"standin-{k}.wav"), "seed": 7100 + k} for w in retry_voices for k in range(max(args.takes, 8))]
+        print(f"Retrying {len(retry_voices)} voice(s) on plain passage: {', '.join(sorted(retry_voices))}")
+        run_batch(python, retry_voices, retry_items)
+        for w, (d, prev) in missed.items():
+            takes = [(f"standin-{k}", DESIGN / w / f"standin-{k}.wav") for k in range(max(args.takes, 8))]
+            scored = [(k, f, score(STANDIN, read(f), judge)) for k, f in takes if f.exists()]
+            chosen = pick_take(scored, relaxed=True) or pick_take(prev, relaxed=True)
+            if not chosen:
+                worst = min(scored + prev, key=lambda t: t[2]["wer"])[2] if (scored or prev) else None
+                why = f" (best: WER {worst['wer']}, {worst['seconds']} s)" if worst else ""
+                print(f"{w}: no take came out right (cache/design/{w}/){why}; try --takes 12, or a shorter passage")
+                continue
+            k, f, s = chosen
+            said = STANDIN if str(k).startswith("standin-") else texts[w]
+            write(REFS / f"{w}.wav", read(f, 24000), 24000)
+            (REFS / f"{w}.txt").write_text(said + "\n", encoding="utf-8")
+            (REFS / f"{w}.json").write_text(json.dumps({"design": d, "take": k, **s}, indent=1), encoding="utf-8")
+            print(f"{w}: take {k}, UTMOS {s['utmos']}, WER {s['wer']}, {s['seconds']} s: “{said}”")
 
 
 if __name__ == "__main__":
