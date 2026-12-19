@@ -25,7 +25,7 @@ import {
   mix,
   mx_noise_float,
   normalize,
-  normalView,
+  normalViewGeometry,
   normalWorldGeometry,
   positionView,
   positionWorld,
@@ -113,6 +113,9 @@ export function applyCobbleDetail(material, { mean = [0.15, 0.135, 0.12], from =
   const patch = mx_noise_float(P.mul(0.27)).mul(0.12).add(mx_noise_float(P.mul(1.6)).mul(0.07)).add(1);
   const base = vec4(n.colorNode ?? materialColor);
   n.colorNode = vec4(mix(base.rgb, vec3(...mean), far).mul(patch), base.a);
-  n.normalNode = normalize(mix(n.normalNode ?? materialNormal, normalView, far.mul(0.85)));
+  // (toward the surface's own normal, normalViewGeometry: inside a normalNode, three's normalView is the
+  // material's finished normal, this very node, so the road read itself and drew NaN that the bloom spread
+  // over the whole of Minas Tirith, black)
+  n.normalNode = normalize(mix(n.normalNode ?? materialNormal, normalViewGeometry, far.mul(0.85)));
   return keyed(n, `cobbles:${from}:${to}`);
 }
