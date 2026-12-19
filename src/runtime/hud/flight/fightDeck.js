@@ -144,10 +144,16 @@ const makeSvg = (doc, tag, attrs) => {
   return n;
 };
 
+// (the caution's mark is an <svg>, which has no `hidden` property: the attribute is what shows and hides it)
+const showMark = (el, on) => {
+  el.hidden = !on;
+  el.toggleAttribute?.('hidden', !on);
+};
+
 const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
   if (!markEl || !casingEl || !lineEl) return;
   if (!shape || !GLYPHS[shape]) {
-    markEl.hidden = true;
+    showMark(markEl, false);
     markEl.removeAttribute?.('data-role');
     return;
   }
@@ -165,7 +171,7 @@ const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
     }
   }
   markEl.setAttribute('data-role', role || 'ink');
-  markEl.hidden = false;
+  showMark(markEl, true);
 };
 
 // whether a canvas can actually paint 2D (unit/scenario tests pass bare stand-in objects)
@@ -279,7 +285,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     }
     if (cautionKey !== '') {
       cautionKey = '';
-      if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+      if (els.fightCautionMark) showMark(els.fightCautionMark, false);
       if (els.fightCautionWord) els.fightCautionWord.textContent = '';
       writes++;
     }
@@ -499,7 +505,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           }
         } else if (cautionKey !== '') {
           cautionKey = '';
-          if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+          if (els.fightCautionMark) showMark(els.fightCautionMark, false);
           if (els.fightCautionWord) els.fightCautionWord.textContent = '';
           writes++;
         }
