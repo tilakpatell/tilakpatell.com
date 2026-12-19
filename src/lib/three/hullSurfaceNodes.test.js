@@ -24,6 +24,8 @@ function wgsl(mesh) {
   const r = new GPU.WebGPURenderer({ canvas: { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 } });
   r.hasFeature = () => false;
   r.backend.renderer = r;
+  // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+  r._bindings = { getSharedBindGroup: (group) => group };
   const b = new GPU.WGSLNodeBuilder(mesh, r);
   b.material = mesh.material;
   b.camera = new THREE.PerspectiveCamera();

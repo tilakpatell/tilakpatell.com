@@ -38,6 +38,8 @@ const renderer = new GPU.WebGPURenderer({ canvas });
 renderer.hasFeature = () => false;
 renderer.backend.renderer = renderer;
 renderer.backend.extensions = { has: () => false };
+// (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+renderer._bindings = { getSharedBindGroup: (group) => group };
 
 function buildNodeMesh(mesh, Builder) {
   const builder = new Builder(mesh, renderer);

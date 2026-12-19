@@ -1,18 +1,37 @@
 // Real-time 3D volumetric tactical battle hologram on the Star Destroyer command bridge.
 // Built with zero custom ShaderMaterial or onBeforeCompile calls so WebGL and WebGPU share
 // one path and glsl-sites stays within budget: physical pedestal dressed by ../deckKit.js
-// (bridge-metal scan, zero bare metals) and additive layered scanline / rim-edge geometry.
+// (bridge-metal scan, zero bare metals), real ship GLBs loaded asynchronously via ./holoShips.js
+// with accurate high-craft fallback silhouettes from ./holoGeometry.js, Fresnel matcap lighting,
+// crisp EdgesGeometry contour wireframes and open wireframe shield envelopes.
 
 import * as T from 'three';
+import { HULLS } from '../../../data/hulls';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { createKit } from '../deckKit';
-import { makeConeTex, makeFighterGeo, makeGridTex, makeHullShapes, makeLensTex, makeScanlineTex } from './holoGeometry';
+import { MOUNTS } from './damageRules';
+import {
+  makeConeTex,
+  makeFighterShapes,
+  makeFresnelMatcapTex,
+  makeGridTex,
+  makeHullShapes,
+  makeLensTex,
+  makeRippleRingGeo,
+  makeScanlineTex,
+  makeShieldWireGeo,
+} from './holoGeometry';
 import { DEFAULT_RANGE, HOLO_COLOURS, HOLO_TABLE, tacticalSnapshot } from './holoRules';
+import { holoModelSpec, loadHoloShip } from './holoShips';
 
 const MAX_CAPITALS = 12;
 const MAX_FIGHTERS = 64;
 const MAX_BOLTS = 120;
 const MAX_DAMAGE = 8;
+
+const TRACTOR_NORM_Y = MOUNTS.tractor.at[1] / HULLS.destroyer.metres;
+const TRACTOR_NORM_Z = MOUNTS.tractor.at[2] / HULLS.destroyer.metres;
+const DEFAULT_OWN_OFFSET = [0, 103.07 / HULLS.destroyer.metres, 0];
 
 // Build the dressed Imperial-II pedestal grounded on the bridge deck (zero bare metals).
 function buildPedestal(root, scan) {
@@ -62,7 +81,17 @@ function buildPedestal(root, scan) {
   return { kit, meshes };
 }
 
-export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
+function fighterBaseScale(kind, marked = false) {
+  if (kind === 'falcon' || kind === 'freighter') return 0.046;
+  if (kind === 'shuttle') return 0.042;
+  if (kind === 'ywing' || kind === 'uwing' || kind === 'bwing') return 0.036;
+  if (kind === 'tiebomber') return 0.035;
+  if (kind === 'interceptor' || kind === 'tieadvanced' || kind === 'tiedefender' || kind === 'tiestriker') return 0.033;
+  if (kind === 'xwing' || kind === 'xwing65') return marked ? 0.04 : 0.034;
+  return marked ? 0.038 : 0.03;
+}
+
+export function createHoloTable({ room, watch, fight, reduced = null, loadShip = null } = {}) {
   if (!room?.scene) return null;
   const isReduced = () => (typeof reduced === 'function' ? reduced() : Boolean(reduced ?? prefersReducedMotion()));
   const root = new T.Group();
@@ -98,11 +127,12 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   emitterLight.userData.fixture = 'holo-table';
   root.add(emitterLight);
 
-  // 2. Volumetric hologram projection group centered at HOLO_TABLE.volumeY.
+  // 2. Volumetric hologram projection group centred at HOLO_TABLE.volumeY.
   const holo = new T.Group();
   holo.position.y = HOLO_TABLE.volumeY;
   root.add(holo);
 
+  const fresnelTex = track(makeFresnelMatcapTex());
   const scanTex = track(makeScanlineTex());
   const coneTex = track(makeConeTex());
   const gridTex = track(makeGridTex());
@@ -114,7 +144,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     map: coneTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.14,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
@@ -140,75 +170,100 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   const sweepMat = track(new T.MeshBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.2,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
   }));
-  const sweepRing = new T.Mesh(track(new T.RingGeometry(HOLO_TABLE.volumeRadius * 0.93, HOLO_TABLE.volumeRadius * 0.99, 48)).rotateX(-Math.PI / 2), sweepMat);
+  const sweepRing = new T.Mesh(track(new T.RingGeometry(HOLO_TABLE.volumeRadius * 0.94, HOLO_TABLE.volumeRadius * 0.99, 48)).rotateX(-Math.PI / 2), sweepMat);
   holo.add(sweepRing);
 
-  // Shared silhouette geometries & edge geometries.
+  // Shared high-detail fallback silhouettes and edge wireframes (local, disposed on unmount).
   const shapes = makeHullShapes();
   for (const g of Object.values(shapes)) track(g);
-  const edgeGeos = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, 16))]));
-  const sphereGeo = track(new T.SphereGeometry(1, 24, 16));
-  const shieldCyl = new T.CylinderGeometry(1, 1, 0.01, 32, 1, true);
-  const shieldRingGeo = track(new T.EdgesGeometry(shieldCyl, 25));
-  shieldCyl.dispose();
+  const edgeGeos = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, k === 'cruiser' ? 28 : 20))]));
 
-  // 3. Centrepiece Star Destroyer silhouette + live shield shell + system damage pips + attack arcs.
+  const fighterShapes = makeFighterShapes();
+  for (const g of Object.values(fighterShapes)) track(g);
+  const fighterEdgeGeos = Object.fromEntries(Object.entries(fighterShapes).map(([k, g]) => [k, track(new T.EdgesGeometry(g, 24))]));
+
+  // Cached real-GLB hologram geometry registry (owned by ./holoShips.js cache unless injected via loadShip).
+  const loadedModels = new Map();
+  const injectedOwned = [];
+  const requestedKinds = new Set();
+  let disposed = false;
+
+  // Open wireframe ellipsoid contour shell (replaces milky opaque SphereGeometry shield bubble).
+  const shieldWireGeo = track(makeShieldWireGeo(1, 1, 1));
+  const rippleGeo = track(makeRippleRingGeo(1, 1, 48));
+
+  // 3. Centrepiece Star Destroyer model + subtle scanline overlay + crisp contour edges + wireframe shield.
   const ownGroup = new T.Group();
+  ownGroup.userData.holoRole = 'own-capital';
   holo.add(ownGroup);
-  const ownBodyMat = track(new T.MeshBasicMaterial({
+
+  const ownBodyMat = track(new T.MeshMatcapMaterial({
+    matcap: fresnelTex,
+    color: HOLO_COLOURS.imperial,
+    transparent: true,
+    opacity: 0.72,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.FrontSide,
+  }));
+  const ownScanMat = track(new T.MeshBasicMaterial({
     map: scanTex,
     color: HOLO_COLOURS.imperial,
     transparent: true,
-    opacity: 0.36,
+    opacity: 0.12,
     blending: T.AdditiveBlending,
     depthWrite: false,
-    side: T.DoubleSide,
+    side: T.FrontSide,
   }));
   const ownEdgeMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.88,
     blending: T.AdditiveBlending,
     depthWrite: false,
   }));
   const ownMesh = new T.Mesh(shapes.wedge, ownBodyMat);
+  ownMesh.userData.holoRole = 'own-body';
+  const ownScanMesh = new T.Mesh(shapes.wedge, ownScanMat);
   const ownEdges = new T.LineSegments(edgeGeos.wedge, ownEdgeMat);
-  ownGroup.add(ownMesh, ownEdges);
+  ownEdges.userData.holoRole = 'own-edges';
+  ownGroup.add(ownMesh, ownScanMesh, ownEdges);
 
-  // Star Destroyer shield envelope (scales with own length, flashes on hits, vanishes when shields fail).
-  const ownShieldMat = track(new T.MeshBasicMaterial({
-    map: scanTex,
+  const ownShieldWireMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.imperialRim,
     transparent: true,
-    opacity: 0.16,
-    blending: T.AdditiveBlending,
-    depthWrite: false,
-    side: T.DoubleSide,
-  }));
-  const ownShield = new T.Mesh(sphereGeo, ownShieldMat);
-  ownShield.scale.set(0.38, 0.24, 0.6);
-  const ownShieldRingMat = track(new T.LineBasicMaterial({
-    color: HOLO_COLOURS.imperialRim,
-    transparent: true,
-    opacity: 0.42,
+    opacity: 0.24,
     blending: T.AdditiveBlending,
     depthWrite: false,
   }));
-  const ownShieldRing = new T.LineSegments(shieldRingGeo, ownShieldRingMat);
-  ownShieldRing.scale.set(0.4, 1, 0.62);
-  ownGroup.add(ownShield, ownShieldRing);
+  const ownShieldWire = new T.LineSegments(shieldWireGeo, ownShieldWireMat);
+  ownShieldWire.userData.holoRole = 'own-shield';
+  ownShieldWire.scale.set(0.35, 0.2, 0.56);
 
-  // Broadside & Ion Barrage tactical firing-arc highlights.
-  const arcGeo = track(new T.RingGeometry(0.11, HOLO_TABLE.volumeRadius * 0.92, 24, 1, -0.52, 1.04)).rotateX(-Math.PI / 2);
+  const ownShieldRippleMat = track(new T.LineBasicMaterial({
+    color: HOLO_COLOURS.player,
+    transparent: true,
+    opacity: 0,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }));
+  const ownShieldRipple = new T.LineSegments(rippleGeo, ownShieldRippleMat);
+  ownShieldRipple.visible = false;
+  ownGroup.add(ownShieldWire, ownShieldRipple);
+
+  let ownOffset = DEFAULT_OWN_OFFSET;
+
+  // Broadside & Ion Barrage tactical firing-arc highlights (inner radius clears the flagship beam).
+  const arcGeo = track(new T.RingGeometry(0.14, HOLO_TABLE.volumeRadius * 0.94, 24, 1, -0.52, 1.04)).rotateX(-Math.PI / 2);
   const arcMat = track(new T.MeshBasicMaterial({
     color: HOLO_COLOURS.boltEmpire,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.22,
     blending: T.AdditiveBlending,
     depthWrite: false,
     side: T.DoubleSide,
@@ -217,9 +272,9 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   broadsideArc.visible = false;
   holo.add(broadsideArc);
 
-  // Damaged/offline system warning pips on the Star Destroyer silhouette.
-  const dmgGeo = track(new T.SphereGeometry(0.011, 16, 12));
-  const dmgMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
+  // Damaged/offline subsystem warning beacons hugging the Star Destroyer’s real hull zones.
+  const dmgGeo = track(new T.OctahedronGeometry(0.015, 0)); // faceted: tactical warning beacon diamond
+  const dmgMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.warning, transparent: true, opacity: 0.94, blending: T.AdditiveBlending, depthWrite: false }));
   const dmgPips = Array.from({ length: MAX_DAMAGE }, () => {
     const m = new T.Mesh(dmgGeo, dmgMat);
     m.visible = false;
@@ -227,20 +282,29 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     return m;
   });
 
-  // 4. Pooled enemy capital ship silhouettes (zero per-frame allocations).
-  const foeBodyMat = track(new T.MeshBasicMaterial({
+  // 4. Pooled enemy capital ship silhouettes (real GLBs when loaded, crisp fallbacks on frame 0).
+  const foeBodyMat = track(new T.MeshMatcapMaterial({
+    matcap: fresnelTex,
+    color: HOLO_COLOURS.hostile,
+    transparent: true,
+    opacity: 0.76,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.FrontSide,
+  }));
+  const foeScanMat = track(new T.MeshBasicMaterial({
     map: scanTex,
     color: HOLO_COLOURS.hostile,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.1,
     blending: T.AdditiveBlending,
     depthWrite: false,
-    side: T.DoubleSide,
+    side: T.FrontSide,
   }));
   const foeEdgeMat = track(new T.LineBasicMaterial({
     color: HOLO_COLOURS.hostileRim,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.88,
     blending: T.AdditiveBlending,
     depthWrite: false,
   }));
@@ -251,23 +315,27 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     blending: T.AdditiveBlending,
     depthWrite: false,
   }));
+
   const foePool = Array.from({ length: MAX_CAPITALS }, () => {
     const g = new T.Group();
     g.visible = false;
+    g.userData.holoRole = 'foe-capital';
     const body = new T.Mesh(shapes.cruiser, foeBodyMat);
+    const scanOverlay = new T.Mesh(shapes.cruiser, foeScanMat);
     const edges = new T.LineSegments(edgeGeos.cruiser, foeEdgeMat);
-    const shieldMat = track(new T.MeshBasicMaterial({
+    const shieldMat = track(new T.LineBasicMaterial({
       color: HOLO_COLOURS.ion,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.2,
       blending: T.AdditiveBlending,
       depthWrite: false,
     }));
-    const shield = new T.Mesh(sphereGeo, shieldMat);
-    shield.scale.set(0.36, 0.24, 0.58);
-    g.add(body, edges, shield);
+    const shield = new T.LineSegments(shieldWireGeo, shieldMat);
+    shield.userData.holoRole = 'foe-shield';
+    shield.scale.set(0.24, 0.12, 0.54);
+    g.add(body, scanOverlay, edges, shield);
     holo.add(g);
-    return { g, body, edges, shield, shieldMat, shape: 'cruiser' };
+    return { g, body, scanOverlay, edges, shield, shieldMat, modelKey: 'cruiser' };
   });
 
   // 5. Target lock reticle, subsystem marker, bearing line and tractor beam tether.
@@ -281,10 +349,10 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     depthWrite: false,
     side: T.DoubleSide,
   }));
-  const lockOuter = new T.Mesh(track(new T.RingGeometry(0.058, 0.068, 24)).rotateX(-Math.PI / 2), lockMat);
-  const lockInner = new T.Mesh(track(new T.RingGeometry(0.036, 0.042, 24, 1, 0, Math.PI * 1.4)).rotateX(-Math.PI / 2), lockMat);
+  const lockOuter = new T.Mesh(track(new T.RingGeometry(0.058, 0.068, 28)).rotateX(-Math.PI / 2), lockMat);
+  const lockInner = new T.Mesh(track(new T.RingGeometry(0.038, 0.044, 24, 1, 0, Math.PI * 1.4)).rotateX(-Math.PI / 2), lockMat);
   const partPip = new T.Mesh(track(new T.SphereGeometry(0.012, 16, 12)), lockMat);
-  partPip.position.y = 0.038;
+  partPip.position.y = 0.045;
   lockGroup.add(lockOuter, lockInner, partPip);
   holo.add(lockGroup);
 
@@ -305,32 +373,100 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   holo.add(tractorLine);
 
   // Batched vertical elevation drop-stalks from contacts down to the datum plane (1 draw call).
-  const MAX_STALKS = MAX_CAPITALS + MAX_FIGHTERS * 2;
+  const MAX_STALKS = MAX_CAPITALS + MAX_FIGHTERS * 2 + 1;
   const stalkPos = new Float32Array(MAX_STALKS * 6);
   const stalkCol = new Float32Array(MAX_STALKS * 6);
   const stalkGeo = track(new T.BufferGeometry());
   stalkGeo.setAttribute('position', new T.BufferAttribute(stalkPos, 3));
   stalkGeo.setAttribute('color', new T.BufferAttribute(stalkCol, 3));
   stalkGeo.setDrawRange(0, 0);
-  const stalkMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.36, blending: T.AdditiveBlending, depthWrite: false }));
+  const stalkMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false }));
   const stalks = new T.LineSegments(stalkGeo, stalkMat);
   stalks.frustumCulled = false;
   holo.add(stalks);
 
-  // 6. Instanced friendly squadrons, enemy fighters and player craft beacon.
-  const fighterGeo = track(makeFighterGeo());
-  const friendlyMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.friendly, transparent: true, opacity: 0.92, blending: T.AdditiveBlending, depthWrite: false }));
-  const enemyFighterMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.hostile, transparent: true, opacity: 0.88, blending: T.AdditiveBlending, depthWrite: false }));
-  const playerMat = track(new T.MeshBasicMaterial({ color: HOLO_COLOURS.player, transparent: true, opacity: 0.96, blending: T.AdditiveBlending, depthWrite: false }));
-  const friendlyInst = new T.InstancedMesh(fighterGeo, friendlyMat, MAX_FIGHTERS);
-  const enemyInst = new T.InstancedMesh(fighterGeo, enemyFighterMat, MAX_FIGHTERS);
-  friendlyInst.count = 0;
-  enemyInst.count = 0;
-  friendlyInst.frustumCulled = false;
-  enemyInst.frustumCulled = false;
-  const playerMesh = new T.Mesh(fighterGeo, playerMat);
-  playerMesh.visible = false;
-  holo.add(friendlyInst, enemyInst, playerMesh);
+  // 6. Per-faction, per-class instanced fighter pools (distinct TIEs vs Rebel X-wings vs Y-wings vs Falcon/Shuttle).
+  const friendlyMat = track(new T.MeshMatcapMaterial({
+    matcap: fresnelTex,
+    color: HOLO_COLOURS.friendly,
+    transparent: true,
+    opacity: 0.68,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  }));
+  const enemyFighterMat = track(new T.MeshMatcapMaterial({
+    matcap: fresnelTex,
+    color: HOLO_COLOURS.hostile,
+    transparent: true,
+    opacity: 0.68,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  }));
+  const playerMat = track(new T.MeshMatcapMaterial({
+    matcap: fresnelTex,
+    color: HOLO_COLOURS.player,
+    transparent: true,
+    opacity: 0.86,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    side: T.DoubleSide,
+  }));
+  const playerEdgeMat = track(new T.LineBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.96,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }));
+  const playerRingMat = track(new T.LineBasicMaterial({
+    color: HOLO_COLOURS.player,
+    transparent: true,
+    opacity: 0.72,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }));
+
+  const friendlyPools = new Map();
+  const enemyPools = new Map();
+
+  function resolveFighterAssets(kind, shape) {
+    const glb = loadedModels.get(kind) ?? loadedModels.get(shape);
+    if (glb) return { geometry: glb.geometry, edges: glb.edges, key: `glb:${kind}` };
+    const fallbackKey = fighterShapes[shape] ? shape : 'tie';
+    return { geometry: fighterShapes[fallbackKey], edges: fighterEdgeGeos[fallbackKey], key: `fb:${fallbackKey}` };
+  }
+
+  function ensurePool(map, faction, key, geo) {
+    let slot = map.get(key);
+    if (!slot) {
+      const mat = faction === 'friendly' ? friendlyMat : enemyFighterMat;
+      const inst = new T.InstancedMesh(geo, mat, MAX_FIGHTERS);
+      inst.count = 0;
+      inst.frustumCulled = false;
+      inst.userData.holoRole = faction === 'friendly' ? 'friendly-fighters' : 'enemy-fighters';
+      inst.userData.holoKind = key;
+      holo.add(inst);
+      slot = { inst, count: 0, prevCount: 0 };
+      map.set(key, slot);
+    } else if (slot.inst.geometry !== geo) {
+      slot.inst.geometry = geo;
+    }
+    return slot;
+  }
+
+  // Distinct player craft mesh + razor edge outline + pulsing beacon halo.
+  const playerGroup = new T.Group();
+  playerGroup.visible = false;
+  playerGroup.userData.holoRole = 'player-craft';
+  const playerMesh = new T.Mesh(fighterShapes.tieadvanced, playerMat);
+  const playerEdges = new T.LineSegments(fighterEdgeGeos.tieadvanced, playerEdgeMat);
+  const playerHalo = new T.LineSegments(rippleGeo, playerRingMat);
+  playerHalo.scale.set(0.85, 1, 0.85);
+  playerGroup.add(playerMesh, playerEdges, playerHalo);
+  holo.add(playerGroup);
+  let playerModelKey = 'fb:tieadvanced';
 
   // 7. Single dynamic LineSegments for live laser & ion bolt tracers.
   const boltPos = new Float32Array(MAX_BOLTS * 6);
@@ -339,10 +475,43 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   boltGeo.setAttribute('position', new T.BufferAttribute(boltPos, 3));
   boltGeo.setAttribute('color', new T.BufferAttribute(boltCol, 3));
   boltGeo.setDrawRange(0, 0);
-  const boltMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, blending: T.AdditiveBlending, depthWrite: false }));
+  const boltMat = track(new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }));
   const boltLines = new T.LineSegments(boltGeo, boltMat);
   boltLines.frustumCulled = false;
   holo.add(boltLines);
+
+  function applyLoadedOwnModel(entry) {
+    if (!entry || disposed) return;
+    ownMesh.geometry = entry.geometry;
+    ownScanMesh.geometry = entry.geometry;
+    ownEdges.geometry = entry.edges;
+    ownOffset = entry.centerOffset ?? DEFAULT_OWN_OFFSET;
+    const [sx, sy, sz] = entry.size;
+    ownShieldWire.scale.set(sx * 0.56, sy * 0.62, sz * 0.55);
+    ownShieldRipple.scale.set(sx * 0.6, 1, sz * 0.58);
+  }
+
+  function requestModel(kind) {
+    if (!kind || disposed || requestedKinds.has(kind)) return;
+    if (!holoModelSpec(kind) && !loadShip) return;
+    requestedKinds.add(kind);
+    loadHoloShip(kind, { load: loadShip }).then((entry) => {
+      if (!entry) return;
+      if (disposed) {
+        if (loadShip) {
+          entry.geometry?.dispose?.();
+          entry.edges?.dispose?.();
+        }
+        return;
+      }
+      if (loadShip) injectedOwned.push(entry);
+      loadedModels.set(kind, entry);
+      if (kind === 'destroyer') applyLoadedOwnModel(entry);
+    });
+  }
+
+  // Immediately kick off loading the flagship Star Destroyer GLB.
+  requestModel('destroyer');
 
   const tmpMat = new T.Matrix4();
   const tmpPos = new T.Vector3();
@@ -354,6 +523,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
   const colIon = new T.Color(HOLO_COLOURS.boltIon);
   const colFriend = new T.Color(HOLO_COLOURS.friendly);
   const colFoe = new T.Color(HOLO_COLOURS.hostile);
+  const colPlayer = new T.Color(HOLO_COLOURS.player);
 
   let range = DEFAULT_RANGE;
   let clock = 0;
@@ -368,33 +538,46 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     const snap = tacticalSnapshot(watch, fight, { range, maxBolts: MAX_BOLTS });
     lastSnap = snap;
 
-    // Detect fresh shield hits for a crisp holographic ripple flash.
+    // Detect fresh shield hits for a crisp wireframe flash + expanding ripple ring.
     if (snap.own.shieldShare < lastShield - 0.002) shieldFlash = 1;
     lastShield = snap.own.shieldShare;
-    shieldFlash = Math.max(0, shieldFlash - dt * 2.4);
+    shieldFlash = Math.max(0, shieldFlash - Math.max(0, dt) * 2.4);
 
     // Subtle scanline crawl & vertical sweep (frozen cleanly under reduced motion).
-    const shimmer = motion ? 0.94 + 0.06 * Math.sin(clock * 11.3) : 1;
+    const shimmer = motion ? 0.95 + 0.05 * Math.sin(clock * 10.6) : 1;
     if (motion) {
-      scanTex.offset.y = (clock * 0.28) % 1;
-      coneTex.offset.y = -(clock * 0.18) % 1;
-      const sweepPhase = (clock * 0.34) % 1;
+      scanTex.offset.y = (clock * 0.24) % 1;
+      coneTex.offset.y = -(clock * 0.16) % 1;
+      const sweepPhase = (clock * 0.32) % 1;
       sweepRing.position.y = (sweepPhase - 0.5) * HOLO_TABLE.volumeHeight;
-      sweepMat.opacity = 0.24 * Math.sin(sweepPhase * Math.PI);
+      sweepMat.opacity = 0.2 * Math.sin(sweepPhase * Math.PI);
     } else {
+      scanTex.offset.y = 0;
+      coneTex.offset.y = 0;
       sweepRing.position.y = 0;
-      sweepMat.opacity = 0.12;
+      sweepMat.opacity = 0.1;
     }
 
-    // Star Destroyer centrepiece + shield envelope + damaged system beacons.
+    // Star Destroyer centrepiece + open wireframe shield contour + hit ripple + subsystem markers.
     ownGroup.scale.setScalar(snap.own.length);
-    ownBodyMat.opacity = 0.46 * shimmer;
-    ownShield.visible = snap.own.shieldUp || shieldFlash > 0.05;
-    ownShieldRing.visible = snap.own.shieldUp;
-    const shieldAlpha = snap.own.shieldUp ? 0.08 + snap.own.shieldShare * 0.14 + shieldFlash * 0.35 : shieldFlash * 0.3;
-    ownShieldMat.opacity = Math.min(0.65, shieldAlpha);
-    ownShieldMat.color.setHex(shieldFlash > 0.25 ? HOLO_COLOURS.player : snap.own.shieldShare < 0.3 ? HOLO_COLOURS.warning : HOLO_COLOURS.imperialRim);
-    ownShieldRingMat.opacity = snap.own.shieldUp ? 0.2 + snap.own.shieldShare * 0.36 : 0;
+    ownBodyMat.opacity = 0.72 * shimmer;
+    ownScanMat.opacity = 0.12 * shimmer;
+    ownEdgeMat.opacity = 0.88 * shimmer;
+
+    ownShieldWire.visible = snap.own.shieldUp || shieldFlash > 0.04;
+    const shieldLevel = snap.own.shieldShare;
+    ownShieldWireMat.color.setHex(shieldFlash > 0.25 ? HOLO_COLOURS.player : shieldLevel < 0.3 ? HOLO_COLOURS.warning : HOLO_COLOURS.imperialRim);
+    ownShieldWireMat.opacity = snap.own.shieldUp ? Math.min(0.75, 0.14 + shieldLevel * 0.16 + shieldFlash * 0.42) : shieldFlash * 0.35;
+
+    ownShieldRipple.visible = shieldFlash > 0.02;
+    if (ownShieldRipple.visible) {
+      const grow = 1 + (1 - shieldFlash) * 0.26;
+      const loadedOwn = loadedModels.get('destroyer');
+      const sx = loadedOwn ? loadedOwn.size[0] : 0.606;
+      const sz = loadedOwn ? loadedOwn.size[2] : 1;
+      ownShieldRipple.scale.set(sx * 0.6 * grow, 1, sz * 0.58 * grow);
+      ownShieldRippleMat.opacity = shieldFlash * 0.82;
+    }
     emitterLight.intensity = (1.35 + shieldFlash * 0.6) * shimmer;
 
     for (let i = 0; i < MAX_DAMAGE; i++) {
@@ -405,9 +588,9 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
         continue;
       }
       pip.visible = true;
-      pip.position.set(dmg.norm[0], dmg.norm[1] + 0.06, dmg.norm[2]);
+      pip.position.set(dmg.norm[0] - ownOffset[0], dmg.norm[1] - ownOffset[1] + 0.032, dmg.norm[2] - ownOffset[2]);
       const pulse = motion ? 0.75 + 0.45 * Math.abs(Math.sin(clock * (dmg.out ? 7 : 3.5) + i)) : 1;
-      pip.scale.setScalar(pulse * (dmg.out ? 1.35 : 0.9));
+      pip.scale.setScalar(pulse * (dmg.out ? 1.4 : 0.95));
     }
 
     // Active Broadside or Ion Barrage firing-arc sector highlight.
@@ -417,7 +600,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     if (broadsideArc.visible) {
       arcMat.color.setHex(ion && !broad ? HOLO_COLOURS.ion : HOLO_COLOURS.boltEmpire);
       broadsideArc.rotation.y = snap.own.broadsideSide === 'port' ? Math.PI : 0;
-      arcMat.opacity = (0.18 + (motion ? 0.08 * Math.sin(clock * 8) : 0));
+      arcMat.opacity = 0.18 + (motion ? 0.08 * Math.sin(clock * 8) : 0);
     }
 
     // Update enemy capitals, elevation stalks, target reticle and tractor beam tether.
@@ -434,9 +617,9 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       stalkCol[o] = col.r;
       stalkCol[o + 1] = col.g;
       stalkCol[o + 2] = col.b;
-      stalkCol[o + 3] = col.r * 0.35;
-      stalkCol[o + 4] = col.g * 0.35;
-      stalkCol[o + 5] = col.b * 0.35;
+      stalkCol[o + 3] = col.r * 0.28;
+      stalkCol[o + 4] = col.g * 0.28;
+      stalkCol[o + 5] = col.b * 0.28;
       stalkIdx++;
     };
 
@@ -449,18 +632,26 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
         slot.g.visible = false;
         continue;
       }
+      requestModel(cap.kind);
       slot.g.visible = true;
-      if (slot.shape !== cap.shape && shapes[cap.shape]) {
-        slot.shape = cap.shape;
-        slot.body.geometry = shapes[cap.shape];
-        slot.edges.geometry = edgeGeos[cap.shape];
+      const glb = loadedModels.get(cap.kind);
+      const nextKey = glb ? `glb:${cap.kind}` : `fb:${cap.shape}`;
+      if (slot.modelKey !== nextKey) {
+        slot.modelKey = nextKey;
+        const bodyGeo = glb ? glb.geometry : (shapes[cap.shape] ?? shapes.cruiser);
+        const edgeGeo = glb ? glb.edges : (edgeGeos[cap.shape] ?? edgeGeos.cruiser);
+        slot.body.geometry = bodyGeo;
+        slot.scanOverlay.geometry = bodyGeo;
+        slot.edges.geometry = edgeGeo;
+        const [sx, sy, sz] = glb ? glb.size : [0.42, 0.2, 1];
+        slot.shield.scale.set(sx * 0.58, sy * 0.66, sz * 0.56);
       }
       slot.g.position.set(cap.pos[0], cap.pos[1], cap.pos[2]);
       slot.g.rotation.y = cap.yaw;
       slot.g.scale.setScalar(cap.length);
       slot.edges.material = cap.selected ? foeSelEdgeMat : foeEdgeMat;
       slot.shield.visible = cap.shieldShare > 0.01;
-      slot.shieldMat.opacity = 0.07 + cap.shieldShare * 0.18;
+      slot.shieldMat.opacity = 0.09 + cap.shieldShare * 0.2;
       pushStalk(cap.pos, colFoe);
       if (cap.selected) selectedCap = cap;
       if (cap.held) heldCap = cap;
@@ -470,7 +661,7 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     if (selectedCap) {
       lockGroup.visible = true;
       lockGroup.position.set(selectedCap.pos[0], selectedCap.pos[1], selectedCap.pos[2]);
-      const ringScale = Math.max(0.8, selectedCap.length / 0.08);
+      const ringScale = Math.max(0.85, selectedCap.length / 0.11);
       lockOuter.scale.setScalar(ringScale);
       lockInner.scale.setScalar(ringScale);
       if (motion) {
@@ -491,12 +682,12 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       bearingLine.visible = false;
     }
 
-    // Tractor hold tether line.
+    // Tractor hold tether originating from the Star Destroyer’s real ventral emitter position.
     if (heldCap) {
       tractorLine.visible = true;
       tractorPos[0] = 0;
-      tractorPos[1] = -0.01;
-      tractorPos[2] = -snap.own.length * 0.18;
+      tractorPos[1] = (TRACTOR_NORM_Y - ownOffset[1]) * snap.own.length;
+      tractorPos[2] = (TRACTOR_NORM_Z - ownOffset[2]) * snap.own.length;
       tractorPos[3] = heldCap.pos[0];
       tractorPos[4] = heldCap.pos[1];
       tractorPos[5] = heldCap.pos[2];
@@ -505,49 +696,76 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
       tractorLine.visible = false;
     }
 
-    // Friendly launched squadrons + player craft.
-    let fCount = 0;
+    // Reset all active fighter pool counters without allocating arrays.
+    for (const slot of friendlyPools.values()) slot.count = 0;
+    for (const slot of enemyPools.values()) slot.count = 0;
+
+    // Friendly launched squadrons (distinct TIE fighters, interceptors, bombers, shuttles, etc.) + player craft.
     let playerFound = null;
     for (const c of snap.friendlyCraft) {
+      requestModel(c.kind);
       if (c.player) {
         playerFound = c;
         continue;
       }
-      if (fCount >= MAX_FIGHTERS) break;
+      const shape = c.shape ?? 'tie';
+      const assets = resolveFighterAssets(c.kind, shape);
+      const pool = ensurePool(friendlyPools, 'friendly', shape, assets.geometry);
+      if (pool.count >= MAX_FIGHTERS) continue;
       tmpPos.set(c.pos[0], c.pos[1], c.pos[2]);
       tmpQuat.setFromAxisAngle(upAxis, c.yaw);
-      const s = c.kind === 'tiebomber' ? 0.024 : c.kind === 'interceptor' ? 0.022 : 0.02;
-      tmpScale.setScalar(s);
+      tmpScale.setScalar(fighterBaseScale(c.kind, false));
       tmpMat.compose(tmpPos, tmpQuat, tmpScale);
-      friendlyInst.setMatrixAt(fCount++, tmpMat);
+      pool.inst.setMatrixAt(pool.count++, tmpMat);
       pushStalk(c.pos, colFriend);
     }
-    friendlyInst.count = fCount;
-    friendlyInst.instanceMatrix.needsUpdate = true;
+    for (const slot of friendlyPools.values()) {
+      slot.inst.count = slot.count;
+      if (slot.count > 0 || slot.prevCount > 0) {
+        slot.inst.instanceMatrix.needsUpdate = true;
+        slot.prevCount = slot.count;
+      }
+    }
 
     if (playerFound) {
-      playerMesh.visible = true;
-      playerMesh.position.set(playerFound.pos[0], playerFound.pos[1], playerFound.pos[2]);
-      playerMesh.rotation.y = playerFound.yaw;
-      playerMesh.scale.setScalar(0.028);
-      pushStalk(playerFound.pos, colIon);
+      const assets = resolveFighterAssets(playerFound.kind, playerFound.shape ?? 'tieadvanced');
+      if (playerModelKey !== assets.key) {
+        playerModelKey = assets.key;
+        playerMesh.geometry = assets.geometry;
+        playerEdges.geometry = assets.edges;
+      }
+      playerGroup.visible = true;
+      playerGroup.position.set(playerFound.pos[0], playerFound.pos[1], playerFound.pos[2]);
+      playerGroup.rotation.y = playerFound.yaw;
+      playerGroup.scale.setScalar(0.044);
+      const haloPulse = motion ? 0.85 + 0.16 * Math.sin(clock * 6) : 0.92;
+      playerHalo.scale.set(haloPulse, 1, haloPulse);
+      pushStalk(playerFound.pos, colPlayer);
     } else {
-      playerMesh.visible = false;
+      playerGroup.visible = false;
     }
 
-    // Enemy fighters.
-    let eCount = 0;
+    // Enemy fighters (distinct Rebel X-wings, Y-wings, A-wings, B-wings, U-wings, Falcon, etc.).
     for (const ef of snap.enemyFighters) {
-      if (eCount >= MAX_FIGHTERS) break;
+      requestModel(ef.kind);
+      const shape = ef.shape ?? 'xwing';
+      const assets = resolveFighterAssets(ef.kind, shape);
+      const pool = ensurePool(enemyPools, 'enemy', shape, assets.geometry);
+      if (pool.count >= MAX_FIGHTERS) continue;
       tmpPos.set(ef.pos[0], ef.pos[1], ef.pos[2]);
       tmpQuat.setFromAxisAngle(upAxis, ef.yaw);
-      tmpScale.setScalar(ef.marked ? 0.025 : 0.019);
+      tmpScale.setScalar(fighterBaseScale(ef.kind, ef.marked));
       tmpMat.compose(tmpPos, tmpQuat, tmpScale);
-      enemyInst.setMatrixAt(eCount++, tmpMat);
+      pool.inst.setMatrixAt(pool.count++, tmpMat);
       pushStalk(ef.pos, colFoe);
     }
-    enemyInst.count = eCount;
-    enemyInst.instanceMatrix.needsUpdate = true;
+    for (const slot of enemyPools.values()) {
+      slot.inst.count = slot.count;
+      if (slot.count > 0 || slot.prevCount > 0) {
+        slot.inst.instanceMatrix.needsUpdate = true;
+        slot.prevCount = slot.count;
+      }
+    }
 
     stalkGeo.setDrawRange(0, stalkIdx * 2);
     stalkGeo.attributes.position.needsUpdate = true;
@@ -583,13 +801,22 @@ export function createHoloTable({ room, watch, fight, reduced = null } = {}) {
     root,
     holo,
     get range() { return range; },
+    get loadedKinds() { return Array.from(loadedModels.keys()); },
     setRange(r) { if (r > 0) range = r; },
     snapshot: () => lastSnap,
     update,
     dispose() {
+      disposed = true;
       root.parent?.remove(root);
-      friendlyInst.dispose();
-      enemyInst.dispose();
+      for (const slot of friendlyPools.values()) slot.inst.dispose();
+      for (const slot of enemyPools.values()) slot.inst.dispose();
+      friendlyPools.clear();
+      enemyPools.clear();
+      for (const entry of injectedOwned) {
+        entry.geometry?.dispose?.();
+        entry.edges?.dispose?.();
+      }
+      injectedOwned.length = 0;
       for (const m of pedestal.meshes) m.dispose?.();
       pedestal.kit.dispose();
       for (const d of disposables) d.dispose?.();
