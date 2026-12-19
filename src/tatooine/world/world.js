@@ -126,7 +126,7 @@ export async function createTatooineWorld({ canvas, view, physicsEngine = null }
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE
   const fixedLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const ecology = createLivingDesertEcology({
-    heightFn: rockHeight, seed: ground.seed ?? 1977,
+    heightFn: groundHeight, seed: ground.seed ?? 1977,
     // out to the mesas round the town, so their faces stand out and their feet carry talus
     bounds: 640,
     // (Ultra and High keep the sand tails and the cliffs' kitbash as well as the washes' cobbles)

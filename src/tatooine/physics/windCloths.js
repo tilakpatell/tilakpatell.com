@@ -25,9 +25,11 @@ function createSubdividedCloth({ width, height, origin, columns, rows }) {
       positions[i * 3 + 2] = origin.z
       for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1], [2, 0], [0, 2]]) {
         if (col + dx < 0 || col + dx >= columns || row + dy >= rows) continue
+        const massA = Number(row > 0), massB = Number(row + dy > 0)
+        if (massA + massB === 0) continue
         const j = i + dx + dy * columns
         const rest = Math.hypot((dx * width) / (columns - 1), (dy * height) / (rows - 1))
-        constraints.push({ a: i * 3, b: j * 3, rest, massA: Number(row > 0), massB: Number(row + dy > 0) })
+        constraints.push({ a: i * 3, b: j * 3, rest, massA, massB })
       }
       if (row < rows - 1 && col < columns - 1) {
         const next = i + columns
