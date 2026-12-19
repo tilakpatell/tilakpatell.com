@@ -87,8 +87,8 @@ const DOORS = [
 // where you stand up from the pilot's seat and sit back down: behind it, facing the nose (−z: yaw 0)
 const SEAT = Object.freeze({ room: 'cockpit', x: 10.75, z: -8.15, yaw: 0 });
 
-// the things E does something at: the pilot's seat, the ladder (up and down), the ramp, the game table, a bunk,
-// the engineering station's board. `at`: where it is; `say`: the prompt's verb
+// the things E does something at: the pilot's seat, the ladder (up and down), the ramp, the game table (dejarik,
+// played: ./activities.js), a bunk, the engineering station's board (worked). `at`: where it is; `say`: the prompt's verb
 export const USE_REACH = 1.0;
 const USES = [
   { id: 'seat', room: 'cockpit', x: 10.75, z: -8.75, say: 'Take the controls' },
@@ -97,9 +97,12 @@ const USES = [
   { id: 'downFromTop', room: 'dorsal', x: 0, z: 0, say: 'Down the ladder' },
   { id: 'upFromBottom', room: 'ventral', x: 0, z: 0, say: 'Up the ladder' },
   { id: 'ramp', room: 'ramp', x: 6.4, z: 1.6, say: 'The ramp is sealed in space' },
-  { id: 'table', room: 'hold', x: 3.0, z: -7.4, say: 'Look at the game table' },
+  // (the table's and the station's points on the floor a walker can stand on, clear of what falconBuild.js measures of
+  // them, the table's couch and the station's chair: the table's on its aft edge, coming in from the doors; the
+  // station's in front of its chair, out of the table's reach)
+  { id: 'table', room: 'hold', x: 3.7, z: -6.05, say: 'Play dejarik with Chewie' },
   { id: 'bunk', room: 'bunks', x: -2.6, z: -5.6, say: 'A bunk' },
-  { id: 'station', room: 'hold', x: 5.6, z: -6.2, say: 'The engineering station' },
+  { id: 'station', room: 'hold', x: 4.7, z: -6.2, say: 'Work the engineering station' },
 ];
 
 // what stands in the rooms: the game table and its couch, the station, the bunks, the four seats and the
@@ -141,7 +144,7 @@ export const FALCON = Object.freeze({
   doors: DOORS,
   lifts: [{ id: 'ladder', stops: ['ventral', 'core', 'dorsal'] }],
   starts: { rebel: SEAT, imperial: SEAT },
-  spots: { seat: SEAT, hold: { room: 'hold', x: 2.35, z: -7.9, yaw: -0.6 }, core: { room: 'core', x: 0, z: 0.4, yaw: 0 }, dorsal: { room: 'dorsal', x: 0, z: 0.5, yaw: 0 }, ventral: { room: 'ventral', x: 0, z: 0.5, yaw: 0 } },
+  spots: { seat: SEAT, hold: { room: 'hold', x: 3.6, z: -5.6, yaw: 0.32 }, core: { room: 'core', x: 0, z: 0.4, yaw: 0 }, dorsal: { room: 'dorsal', x: 0, z: 0.5, yaw: 0 }, ventral: { room: 'ventral', x: 0, z: 0.5, yaw: 0 } },
   uses: USES,
   solids: SOLIDS,
 });

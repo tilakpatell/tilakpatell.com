@@ -65,7 +65,7 @@ export function mixPose(third, first, k) {
 
 export const hidden = (k) => k > HIDE;
 
-// The view aboard a walked ship (P), kept for the visit in sessionStorage, so it is where it was left in every room,
+// The view aboard a walked ship (P), kept for the visit in the store given, so it is where it was left in every room,
 // up a ladder and out of a seat; behind them where nothing is kept. pressWords: what P does from a view, on the line
 // on foot (FootHint.jsx).
 //   VIEW_KEY; keptView(storage, fallback) → 'first' | 'third'; keepView(storage, v) → what was kept

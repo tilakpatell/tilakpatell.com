@@ -9,7 +9,8 @@
 //
 //   COACH: { width, height, length }   the inside's size
 //   RV: a station in the rooms library's format (layout.js's validateStation finds nothing in it), with `spots`
-//     (the driver's seat: where the walk starts and ends), `uses` (what E does something at) and `solids` (what
+//     (the driver's seat: where the walk starts and ends), `uses` (what E does something at: the galley bench and the
+//     radio on the dash are worked, ../activities.js) and `solids` (what
 //     stands in a room for the walker to go round)
 //   reachOf(x, z, room) → the nearest use point in reach in that room, or null
 
@@ -42,8 +43,10 @@ const DOORS = [
 const SEAT = Object.freeze({ room: 'cab', x: -0.55, z: -0.35, yaw: Math.PI });
 const USES = [
   { id: 'seat', room: 'cab', x: -0.55, z: -0.85, say: 'Take the wheel' },
+  // (the scanner on the dash, worked: ../activities.js)
+  { id: 'radio', room: 'cab', x: 0.2, z: -0.95, say: 'Run the radio scanner' },
   { id: 'door', room: 'saloon', x: 0.95, z: 0.75, say: 'The door is shut while she flies' },
-  { id: 'galley', room: 'saloon', x: 0.75, z: 2.1, say: 'The galley' },
+  { id: 'galley', room: 'saloon', x: 0.75, z: 2.1, say: 'Work the galley bench' },
   { id: 'dinette', room: 'saloon', x: -0.45, z: 0.9, say: 'Sit at the dinette' },
   { id: 'bed', room: 'bedroom', x: 0, z: 5.0, say: 'The bed' },
 ];
