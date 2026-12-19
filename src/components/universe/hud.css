@@ -96,9 +96,9 @@
    the online corner’s glass instead, the colour’s, as the pill it rises
    over: online/online.css.) */
 .universe-hint {
-  border-radius: var(--r-panel);
-  background: var(--hud-glass-ui);
-  box-shadow: var(--hud-lift);
+  border-radius: 0;
+  background: linear-gradient(180deg, rgb(3 4 10 / 0.62), rgb(3 4 10 / 0.28));
+  box-shadow: none;
 }
 
 /* A warning in a sheet: the hangar's dropped part. (The nav map keeps its

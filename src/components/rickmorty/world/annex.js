@@ -415,9 +415,8 @@ export async function buildAnnex(kit) {
   pool(DOOR.x, front + 2.6, 9, 0xff4fc0, 0.7);
 
   // ── the portal home ──
-  const portalMat = kit.portal();
-  own(portalMat);
-  const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 3.3), portalMat);
+  const swirl = own(kit.portal(2.9, 3.3));
+  const portal = swirl.mesh;
   portal.position.set(PORTAL.x, 1.75, PORTAL.z);
   group.add(portal);
   pool(PORTAL.x, PORTAL.z, 6, 0x6dff4a, 0.9);
@@ -769,10 +768,9 @@ export async function buildAnnex(kit) {
       // right by it (arriving, it stands between Morty and the camera)
       const pd = Math.hypot(camera.position.x - portal.position.x, camera.position.z - portal.position.z);
       portal.rotation.y = Math.atan2(camera.position.x - portal.position.x, camera.position.z - portal.position.z);
-      portalMat.uniforms.open.value = Math.min(1, Math.max(0, (pd - 2.2) / 2.4));
+      swirl.update(t, Math.min(1, Math.max(0, (pd - 2.2) / 2.4)));
       heavens.position.copy(camera.position);
       heavensMat.uniforms.t.value = t;
-      portalMat.uniforms.t.value = t;
       for (let i = 0; i < ROCKS.length; i++) {
         const k = ROCKS[i];
         p.set(k.x, k.y + Math.sin(t * 0.4 + k.bob) * 0.8, k.z);

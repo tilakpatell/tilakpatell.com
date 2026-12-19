@@ -77,16 +77,22 @@ export const HULLS = Object.freeze({
 
   // ── Star Wars ──
   xwing65: row(13.4, VEH, 'fighter'),
-  tie: row(7.24, VEH, 'fighter'),
+  tie: row(7.5, `${WP('TIE/ln space superiority starfighter')} (height across the vertical solar wings; 6.4 m L × 6.4 m W × 7.5 m H; fitted by BY_SPAN)`, 'fighter'),
   interceptor: row(9.6, ICS, 'interceptor'),
   tieadvanced: row(9.2, VEH, 'interceptor'),
-  tiedefender: row(9.2, WP('TIE/D Defender'), 'interceptor'),
+  tiedefender: row(10.0, `${WP('TIE/D Defender')} (wingspan across the three radial wings; 10.0 m W × 8.7 m H; fitted by BY_SPAN)`, 'interceptor'),
   tiebomber: row(7.8, ICS, 'bomber'),
   tiestriker: row(12.9, WP('TIE/sk x1 experimental air superiority fighter'), 'fighter'),
   awing: row(9.6, ICS, 'interceptor'),
   ywing: row(16, `${ICS} (23.4 m in later sources)`, 'bomber'),
   bwing: row(16.9, ICS, 'bomber'),
   uwing: row(24.98, R1, 'transport', { cruise: 240, boost: 460, turn: 1.0 }),
+  n1: row(11.0, `${WP('Naboo N-1 starfighter')}`, 'interceptor'),
+  nubian: row(76, `${WP('J-type 327 Nubian royal starship')}`, 'transport'),
+  naboocruiser: row(29.2, `${WP('J-type star skiff')} (scripts/meshy-galaxy-library.mjs builds naboocruiser from File:Nabooskiff-SWCTP.png)`, 'transport'),
+  razorcrest: row(24, `${WP('Razor Crest')}`, 'freighter'),
+  scimitar: row(26.5, `${WP('Scimitar')}`, 'freighter'),
+  cloudcar: row(7, `${WP('Storm IV Twin-Pod cloud car')}`, 'fighter'),
   shuttle: row(20, `${ICS} (Lambda-class, wings up)`, 'transport'),
   slave1: row(21.5, ICS2, 'freighter'),
   ghost: row(43.9, WP('Ghost'), 'freighter'),
@@ -118,6 +124,8 @@ export const HULLS = Object.freeze({
   providence: row(1088, `${ICS3} (the Invisible Hand)`, 'capital'),
   venator: row(1137, `${ICS3} (the Venator-class Star Destroyer)`, 'capital'),
   lucrehulk: row(3170, `${WP('Lucrehulk-class Battleship')} (its diameter, across the ring)`, 'capital'),
+  coreship: row(696, `${WP('Lucrehulk-class Battleship')} (core ship sphere diameter, fitted by BY_SPAN)`, 'capital'),
+  executor: row(19000, `${WP('Executor-class Star Dreadnought')} (map battles cap it separately at 160 in galaxy/battles.js)`, 'capital'),
 
   // ── Rick and Morty (no published lengths: estimates, from how the show draws each beside its people) ──
   saucer: row(6, 'estimate: a saucer the size of Rick’s cruiser, as the show draws them', 'rick', { cruise: 320, boost: 640 }),

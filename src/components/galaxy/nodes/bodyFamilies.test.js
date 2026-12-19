@@ -22,7 +22,8 @@ const wgsl = (use) => {
   return b.computeShader;
 };
 const uniformsOf = (code) => ({
-  read: new Set(code.replace(/struct objectStruct[^}]*}/, '').match(/nodeUniform\d+/g)),
+  // (read through the object's struct: three r187 names a storage buffer nodeUniform too, declared on its own)
+  read: new Set([...code.matchAll(/\bobject\.(nodeUniform\d+)/g)].map((m) => m[1])),
   declared: new Set(code.match(/struct objectStruct[^}]*}/)[0].match(/nodeUniform\d+/g)),
 });
 

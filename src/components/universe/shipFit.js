@@ -9,9 +9,11 @@
 //
 // A few are still fitted by their biggest side. The stations, because they
 // are round or a ring, and world.js's solids and landing are shares of that
-// side. Slave I and the B-wing, because each flies upright: the length every
-// reference gives them is the long side that stands up in flight, so fitted
-// along the nose they would come out twice their size. And the universe's
+// side. Slave I, the B-wing, the TIE/ln and the TIE/D Defender, because their
+// defining canon dimension is their tall or wide solar-wing span rather than
+// their pod depth: fitted along the nose, a TIE/ln's vertical wings inflate
+// above 8.3 m (canon 6.4 × 7.5 × 6.4 m) and a TIE Defender inflates to 13.3 m
+// wide × 11.5 m tall (canon 10.0 m W × 8.7 m H). And the universe's
 // travellers who are not ships, whose size is their height or their span (a
 // Meeseeks, Birdperson, a Gromflomite on the wing, the balloon).
 //
@@ -25,9 +27,11 @@ export const BY_SPAN = new Set([
   'cloudcity',
   'gate',
   'coreship',
-  // the ships that fly upright
+  // the ships that fly upright or are governed by solar-wing span
   'slave1',
   'bwing',
+  'tie',
+  'tiedefender',
   // the travellers
   'meeseeks',
   'birdperson',

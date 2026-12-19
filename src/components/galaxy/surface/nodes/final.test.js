@@ -10,6 +10,8 @@ function fragmentOf() {
   material.colorNode = finalGrade(u, () => vec3(0.5), { tNoise });
   const canvas = { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 };
   const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL: true });
+  // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+  renderer._bindings = { getSharedBindGroup: (group) => group };
   const b = new THREE.GLSLNodeBuilder(new THREE.Mesh(new THREE.PlaneGeometry(), material), renderer);
   b.scene = new THREE.Scene();
   b.camera = new THREE.PerspectiveCamera();

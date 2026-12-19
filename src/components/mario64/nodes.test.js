@@ -63,6 +63,8 @@ function build(mesh) {
   // (no device in Node: the builder asks for features and is told none)
   r.hasFeature = () => false;
   r.backend.renderer = r;
+  // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+  r._bindings = { getSharedBindGroup: (group) => group };
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog('#cfe3ff', 60, 260);
   const sun = new THREE.DirectionalLight('#fff6e8', 4.6);

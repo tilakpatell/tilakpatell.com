@@ -1,5 +1,5 @@
 // The hangar's eight berths (./hangar.js: two racks of four, either side of the flight line) and the
-// fighter each holds, at its true size on the one ruler (src/data/hulls.js's HULLS.tie, 7.24 m).
+// fighter each holds, at its true size on the one ruler (src/data/hulls.js's HULLS.tie, 7.5 m tall).
 // Pure: no three.js. ./fighters.js draws the site's own model (src/lib/three/imperial.js) at the
 // mounts given here; ./hangar.js keeps a walker out of the footprints.
 import { HULLS } from '../../data/hulls';
@@ -27,11 +27,11 @@ export function berthsOf({ x, rows, turn, body, board } = BERTHS) {
   return out;
 }
 
-// The scale that makes the file its row's length (the longer of its length and span, as the flight code
-// fits a hull), and its box's middle, to stand it on.
+// The scale that makes the file its row's canon span (its vertical wing height, as BY_SPAN in
+// shipFit.js fits the TIE/ln), and its box's middle, to stand it on.
 export function fitFighter(box = FIGHTER_BOX, metres = HULLS.tie.metres) {
   const size = box.max.map((v, i) => v - box.min[i]);
-  const scale = metres / Math.max(size[0], size[2]);
+  const scale = metres / Math.max(...size);
   return { scale, centre: box.max.map((v, i) => (v + box.min[i]) / 2), half: size.map((s) => (s * scale) / 2) };
 }
 

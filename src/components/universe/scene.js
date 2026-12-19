@@ -152,6 +152,8 @@ import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { joinPicture } from '../../lib/three/picture';
 import { turnToward } from '../../lib/three/light/turn';
 import { createFeel, feelGroups } from '../../lib/three/feel';
+import { feelSettings } from '../../lib/feel/settings';
+import { createCockpitFeel } from '../../lib/flight/cockpitFeel';
 import { bySize, createFelt, createFilm, createKick, criticalVignette, lossHold, lossView, padsInUse } from '../../lib/feel/felt';
 import { fightState } from '../../runtime/hud/fightState';
 import { THROUGH } from '../../lib/combat/flight/shipDamage';
@@ -470,6 +472,10 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // of its arguments, and these run every frame)
 const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const smoothstep = (a, b, x) => {
+  const k = clamp01((x - a) / (b - a));
+  return k * k * (3 - 2 * k);
+};
 
 // a station's big sign shows in flight within this many of its reach (on approach), or picked or aimed at
 const SIGN_NEAR = 10;
@@ -700,7 +706,7 @@ export async function create(canvas, ctx) {
   // the portals between the map's sectors (sectorPortals.js; flown through below: portalThrough)
   const sectorPortals = createSectorPortals(map, { small });
   // (and the great portals' framing shot, while the beam has the ship locked or the Rift has it: portalShotScene.js)
-  const portalShot = createPortalShot({ parent: map, blend: (a, b, k) => blendView(a, b, k), reduced });
+  const portalShot = createPortalShot({ parent: map, blend: (a, b, k) => blendView(a, b, k, _portalBlendOut), reduced });
   const pulls = createPulls(map, { model: () => state.model, note: (text) => (state.note = { text, until: wall() + 3 }), emit: (e) => (e.type === 'portal' && portalShot.through(e.id), emit(e)), through: (id) => (portalShot.through(id), cross(() => portalThrough(id), id)), reduced, tide: (s) => events.pull(s), wells: () => farWells(), stars: () => expanse.stars(), companions: () => expanse.solids() });
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
@@ -1783,8 +1789,7 @@ export async function create(canvas, ctx) {
       const s = state.ship;
       if (!pose || !s || !from || Math.hypot(s.x - from.x, s.y - from.y, s.z - from.z) > RISE_DRIFT) return void travel(id, 'hyper');
       state.ship = { ...spawn(null, pose), speed: pose.speed };
-      state.yaw = -pose.heading;
-      camQOn = false;
+      snapCameraToShip(state.ship);
       state.carryFrom = state.worldT;
       rising.id = id;
       ctx.invalidate();
@@ -2084,7 +2089,20 @@ export async function create(canvas, ctx) {
   const shipEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const camQ = new THREE.Quaternion();
   const followTurn = createChaseFollow(camQ);
+  const cockpitFeel = createCockpitFeel();
+  let cabPrevSpeed = 0;
   let camQOn = false; // (off: it's put straight onto the ship's, next frame)
+  const snapCameraToShip = (ship = state.ship) => {
+    camQOn = false;
+    if (ship) {
+      state.yaw = -ship.heading;
+      cabPrevSpeed = ship.speed || 0;
+    } else {
+      cabPrevSpeed = 0;
+    }
+    state.bias.fill(0);
+    cockpitFeel.reset();
+  };
   const Z_AXIS = new THREE.Vector3(0, 0, 1);
   const camF = new THREE.Vector3();
   const camP = new THREE.Vector3();
@@ -2107,11 +2125,19 @@ export async function create(canvas, ctx) {
     camF.set(0, 0, -1).applyQuaternion(v.quat).applyQuaternion(yawQ);
     return { target: t.toArray(), dist: v.dist, pitch: Math.asin(clamp(-camF.y, -0.999, 0.999)) };
   };
-  const blendView = (a, b, k) => ({
-    target: a.target.clone().lerp(b.target, k),
-    quat: a.quat.clone().slerp(b.quat, k),
-    dist: Math.exp(Math.log(a.dist) + (Math.log(b.dist) - Math.log(a.dist)) * k),
-  });
+  const _chaseOut = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
+  const _cockpitOut = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
+  const _blendOut = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
+  const _portalBlendOut = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
+  const _retargetFrom = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 };
+  const blendView = (a, b, k, out = _blendOut) => {
+    out.target.copy(a.target).lerp(b.target, k);
+    out.quat.copy(a.quat).slerp(b.quat, k);
+    const da = Math.max(1e-4, a.dist);
+    const db = Math.max(1e-4, b.dist);
+    out.dist = Math.exp(Math.log(da) + (Math.log(db) - Math.log(da)) * k);
+    return out;
+  };
   const applyView = (v) => {
     yawQ.setFromAxisAngle(Y_AXIS, state.yaw);
     camera.quaternion.copy(v.quat).premultiply(yawQ);
@@ -2138,7 +2164,8 @@ export async function create(canvas, ctx) {
     if (state.view === 'map' || (state.crash && !state.crash.back)) return;
     camF.set(0, 0, -1).applyQuaternion(camQ);
     const level = camF.x * camF.x + camF.z * camF.z;
-    if (level > 1e-6) state.yaw += wrap(-Math.atan2(-camF.x, -camF.z) - state.yaw) * (1 - Math.exp(-dt * 8 * level));
+    const poleFade = smoothstep(0.01, 0.16, level);
+    if (poleFade > 0) state.yaw += wrap(-Math.atan2(-camF.x, -camF.z) - state.yaw) * (1 - Math.exp(-dt * 8 * poleFade));
   };
 
   // Behind the ship and a little above it (above as the ship sees it:
@@ -2162,12 +2189,12 @@ export async function create(canvas, ctx) {
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
     // (and further off a bigger ship by its size, the model's own: scale.js's SHIP_SIZE)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, boost: speedFeel.look.boost, lean: state.cabLean, size: state.model?.size, ...state.model?.chase });
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, boost: speedFeel.look.boost, lean: state.cabLean, size: state.model?.size, ...state.model?.chase }, _chaseOut);
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
   // the lean of a turn
-  const cockpitView = () => cockpitViewOf(state.ship, camQ, eyeOf(hullSize()));
+  const cockpitView = () => cockpitViewOf(state.ship, camQ, eyeOf(hullSize()), _cockpitOut);
   const cabFov = () => {
     const a = size.w / size.h;
     const vf = (2 * Math.atan(Math.tan((CAB_HFOV * Math.PI) / 360) / a) * 180) / Math.PI;
@@ -2501,7 +2528,14 @@ export async function create(canvas, ctx) {
   const retarget = (dur, ease = easeOut) => {
     if (flying()) {
       state.flight = null;
-      state.blend = reduced || !state.cam || !dur ? null : { from: state.cam, start: performance.now(), dur, ease };
+      if (reduced || !state.cam || !dur) {
+        state.blend = null;
+      } else {
+        _retargetFrom.target.copy(state.cam.target);
+        _retargetFrom.quat.copy(state.cam.quat);
+        _retargetFrom.dist = state.cam.dist;
+        state.blend = { from: _retargetFrom, start: performance.now(), dur, ease };
+      }
       return;
     }
     state.flight = reduced || !state.pose ? null : startFlight(state.pose, performance.now(), dur);
@@ -2547,7 +2581,7 @@ export async function create(canvas, ctx) {
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
     settle: () => {
       exhaust.clear();
-      camQOn = false;
+      snapCameraToShip(state.ship);
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
     pod: () => podMine(), // (a course to your cargo pod: trips.js's toPod)
@@ -2587,10 +2621,6 @@ export async function create(canvas, ctx) {
   // the head turns to the crew by itself (sitting down, arriving somewhere)
   const cabLook = { ty: 0, tp: 0, glanceAt: -1e9 };
   const cabFly = {}; // (the controls this frame: lib/flight/seatControls.js)
-  const smoothstep = (a, b, x) => {
-    const k = clamp01((x - a) / (b - a));
-    return k * k * (3 - 2 * k);
-  };
   let cabWanted = null; // the cockpit on its way ({ kind, key }: its crewKey)
   // (null where there's none: low, the node renderer; development: window.__tpNoLive keeps the painted one, for a before and after)
   const seatLive = import.meta.env.DEV && typeof window !== 'undefined' && window.__tpNoLive ? null : seatProbeLevel(tier, renderer);
@@ -2608,6 +2638,10 @@ export async function create(canvas, ctx) {
   const crewNow = (kind) => cabCrew(kind, { playing: playing.kind === kind ? playing.who : null, gunnerKind: gunnerKind(), gunnerWho: gunnerWho() });
   const dropCab = () => {
     post.overlay(null);
+    cabLook.ty = 0;
+    cabLook.tp = 0;
+    cockpitFeel.reset();
+    cabPrevSpeed = state.ship?.speed ?? 0;
     if (!cab) return;
     cab.rig?.dispose();
     cab.dispose();
@@ -2639,7 +2673,10 @@ export async function create(canvas, ctx) {
       }
       dropCab();
       const { built } = cabin;
-      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
+      const share = built.restShare ?? REST_PITCH;
+      cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: reduced ? (built.rest?.[1] ?? 0) * share : 0 }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
+      cabLook.ty = 0;
+      cabLook.tp = 0;
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
       if (insideOf(kind) === 'walk') falconWalk.want(kind); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js, by its kind: aboard/walks.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
@@ -2662,6 +2699,15 @@ export async function create(canvas, ctx) {
     remembered.set(SEAT_KEY, seat);
     if (flying() && state.view !== 'map') state.view = seat;
     if (seat === 'cockpit') buildCab(state.kind);
+    else {
+      cabLook.ty = 0;
+      cabLook.tp = 0;
+      if (cab) {
+        cab.look.yaw = 0;
+        cab.look.pitch = 0;
+      }
+      cockpitFeel.reset();
+    }
     ctx.invalidate();
   };
   // the cockpit each frame it's shown: the same lens as the world's, a
@@ -2675,7 +2721,7 @@ export async function create(canvas, ctx) {
     const look = cab.look;
     // (rotateY's positive is a look to the left: the way a left turn goes,
     // and the other way from something off to the right)
-    let wantYaw = (s.rate || 0) * 0.05;
+    let wantYaw = 0;
     if (state.lockTarget) {
       // (where it is as the ship sees it, whichever way up it is)
       const at = state.lockTarget.at;
@@ -2689,16 +2735,22 @@ export async function create(canvas, ctx) {
     const since = state.clock - cabLook.glanceAt;
     const glance = reduced || ty ? 0 : (cab.built.glance ?? 0) * (smoothstep(1.2, 2.2, since) - smoothstep(3.6, 4.8, since));
     wantYaw += ty + glance;
+    const settleEase = 1 - seat.settle;
     const k = 1 - Math.exp(-dt * 4);
-    look.yaw += (wantYaw - look.yaw) * k;
+    look.yaw += (wantYaw * settleEase - look.yaw) * k;
     // (the cockpit's own resting look down, a share of it flying (its own `restShare`, or REST_PITCH) and all of it, or that share where it's more, looking about: lib/flight/seatControls.js)
     const rest = cab.built.rest?.[1] ?? 0;
     const share = cab.built.restShare ?? REST_PITCH;
-    look.pitch += ((s.tipRate || 0) * -0.012 + cabLook.tp + rest * (ty || glance ? Math.max(1, share) : share) - look.pitch) * k;
+    look.pitch += ((cabLook.tp + rest * (ty || glance ? Math.max(1, share) : share)) * settleEase - look.pitch) * k;
     camIn.projectionMatrix.copy(camera.projectionMatrix);
     camIn.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    const sway = reduced || feelSettings().shake === 0 ? 0 : 1;
     // (the cabin turned so its sight, the glass the pilot flies through, is on the nose: seatControls.js's seatToe)
-    camIn.rotation.set(look.pitch + cab.toe[1] + (reduced ? 0 : Math.sin(t * 0.7) * 0.003), look.yaw + cab.toe[0] + (reduced ? 0 : Math.sin(t * 0.43) * 0.004), 0);
+    camIn.rotation.set(
+      look.pitch + cockpitFeel.out.pitch + cab.toe[1] + sway * Math.sin(t * 0.7) * 0.003,
+      look.yaw + cockpitFeel.out.yaw + cab.toe[0] + sway * Math.sin(t * 0.43) * 0.004,
+      0,
+    );
     // (the controls as the ship is flying, your hands with them; then your eyes where the pilot's are, where
     // the cockpit has one, and a little up and back of that as you sit down: seatSwap.js's settle)
     cab.built.update(dt, t, { launching: false, t: 0, phase: null, throttle: 0, plan: cab.plan, look, fly: seatControls(s, SHIP, cabFly) });
@@ -2718,8 +2770,9 @@ export async function create(canvas, ctx) {
     if (got) cab.scene.environment = got;
     if (cab.built.eyeAt) cab.built.eyeAt(camIn.position);
     else camIn.position.set(...cab.built.eye);
-    camIn.position.y += SIT.up * seat.settle;
-    camIn.position.z += SIT.back * seat.settle;
+    camIn.position.x += cockpitFeel.out.x;
+    camIn.position.y += SIT.up * seat.settle + cockpitFeel.out.y;
+    camIn.position.z += SIT.back * seat.settle + cockpitFeel.out.z;
     camIn.updateMatrixWorld();
   };
 
@@ -3030,11 +3083,10 @@ export async function create(canvas, ctx) {
       if (start.rose) rising.id = props.startAt; // (and put there again as the map is first drawn: riseTo's `rising`)
       const out = emergeShot.begin(state.sel); // (come home through a great portal: in its mouth, nose out, emergeOutScene.js)
       if (out) state.ship = { ...state.ship, ...out };
-      camQOn = false;
+      snapCameraToShip(state.ship);
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
       // (back from a home station's page: out of the bay you went in by, the ship in its mouth till the dock comes; or in again, to walk it)
       homeBack = takeBack();
-      state.yaw = -state.ship.heading;
       first.started(state.ship);
       state.carryFrom = state.worldT; // (placed where the worlds are at this time: carried from it on the first frame, worldCarry.js's since)
     }
@@ -3045,7 +3097,7 @@ export async function create(canvas, ctx) {
       flagshipMesh.place(flagship);
       state.ship = { ...spawn(null, launch.pose), ...launch.pose };
       state.at = null;
-      camQOn = false;
+      snapCameraToShip(state.ship);
       handOff(900);
       flagshipNearWas = true;
       emit({ type: 'flagship', active: true, near: true, distance: 0 });
@@ -3056,7 +3108,7 @@ export async function create(canvas, ctx) {
       flagship = null;
       flagshipMesh.clear();
       flagshipNearWas = false;
-      camQOn = false;
+      snapCameraToShip(state.ship);
       handOff(700);
       emit({ type: 'flagship', active: false, near: false, distance: Infinity });
       if (wantInside) setTimeout(() => !disposed && state.kind === 'destroyer' && belowPress(), 0);
@@ -3069,9 +3121,9 @@ export async function create(canvas, ctx) {
     }
     const switchedMidFlight = Boolean(was && kind && was !== kind && !launchingFromBay && !dockingFlagship);
     shipSwitchedMidFlight = switchedMidFlight;
-    if (switchedMidFlight) {
-      camQOn = false;
-      handOff(650);
+    if (switchedMidFlight && state.ship) {
+      handOff(700);
+      snapCameraToShip(state.ship);
     }
     state.view = seatFor(kind, state.seat);
     if (!was) retarget(state.pose ? 1600 : 0);
@@ -3296,7 +3348,7 @@ export async function create(canvas, ctx) {
   const powerTeleport = (pose) => {
     exhaust.clear();
     state.ship = { ...state.ship, ...pose, rate: 0, tipRate: 0, rollRate: 0 };
-    camQOn = false;
+    snapCameraToShip(state.ship);
   };
   // (the room a portal's way out needs: the map's solids as this frame has them; no wall at the edge and none above or below, the universe goes on)
   Object.defineProperty(state, 'space', { get: () => ({ solids: solidsNow, edge: Infinity }) });
@@ -5246,7 +5298,7 @@ export async function create(canvas, ctx) {
       // (put beside the body where it is now, so carried with it from now: from the hit, the first frame
       // flown after carried it on by the whole crash's worth of the body's going round at once)
       state.carryT = state.spaceT;
-      camQOn = false; // (the camera's straight on behind it)
+      snapCameraToShip(state.ship);
       if (c.swallow) {
         // (the page didn't take it on through: back out past the Maw's reach. Out in the generated universe a black
         // hole throws it out of the nearest other one, past that one's reach on the side it fell in from; or, with
@@ -5257,6 +5309,7 @@ export async function create(canvas, ctx) {
         out.normalize();
         at = { x: w.at[0] + out.x * (w.reach + 10), y: w.at[1], z: w.at[2] + out.z * (w.reach + 10), heading: headingTo(out.x, out.z) };
         Object.assign(state.ship, at);
+        snapCameraToShip(state.ship);
         if (c.well.far) state.note = { text: c.exit ? THINGS.farSide(c.exit.name, c.exit.sectors) : THINGS.spatOut, until: wall() + 6, keep: true };
         infall?.clear();
         state.view = state.seat;
@@ -5387,7 +5440,7 @@ export async function create(canvas, ctx) {
     state.interdicted = false;
     state.safeUntil = state.clock + SAFE;
     state.flare = Math.max(state.flare, 2.4);
-    camQOn = false;
+    snapCameraToShip(state.ship);
     crashFx.arrive({ point: new THREE.Vector3(out.ship.x, out.ship.y, out.ship.z), kind: 'cruiser', heading: out.ship.heading }); // (a portal, whatever the ship)
     state.note = { text: `Through the portal: ${SECTORS[out.sector].name}`, until: wall() + 3.5 };
     emit({ type: 'sector', id: out.sector, through: id, ...(then ? { then: then.id } : {}) }); // (`then`: where a trip through it goes on to, for the Curve's way in, curve/wayIn.js)
@@ -5736,7 +5789,7 @@ export async function create(canvas, ctx) {
       state.shield = shieldOf(flownHelm.holder);
       if (state.shield > 70) state.lowSaid = false;
     }
-    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
+    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle, strafe: held1.strafe, hover: held1.hover }) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const ran = approach && !flight && !jumpRun.launching ? approachStep(approach, state.ship, dt * state.catchUp) : null; // (E's run in owns the motion, as the portal's pull does)
@@ -5953,13 +6006,13 @@ export async function create(canvas, ctx) {
 
     // the model on the ship's pose, leaning into a turn and dipping its nose with the throttle; its engines on the stick (flightRig.js, every map's)
     const m = state.model;
-    poseShip(m, ship, input, { t, dt, reduced, roll: powers.roll });
+    poseShip(m, ship, drive, { t, dt, reduced, roll: powers.roll });
     const wasStretch = jumpRun.look.stretch;
-    jumpRun.stepDrop(dt * state.catchUp);
+    jumpRun.stepDrop(dt * state.catchUp, { first: state.cabK >= 0.5 });
     if (pendingArriveFx && (!jumpRun.dropping || jumpRun.look.stretch < wasStretch - 1e-6)) triggerArrive();
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, drive, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -5972,8 +6025,8 @@ export async function create(canvas, ctx) {
         input.throttle ||
         input.turn ||
         input.climb ||
-        input.roll ||
-        Math.abs(ship.speed) > 0.01 ||
+        input.roll || input.strafe || input.hover ||
+        Math.abs(ship.speed) > 0.01 || Math.abs(ship.side || 0) > 0.01 || Math.abs(ship.lift || 0) > 0.01 ||
         Math.abs(ship.vy) > 0.01 ||
         Math.abs(ship.rate || 0) > 0.002 ||
         Math.abs(ship.tipRate || 0) > 0.002 ||
@@ -5989,17 +6042,60 @@ export async function create(canvas, ctx) {
 
   // ── On foot: down onto a planet, out of the ship, and back in ──
   const camWas = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
-  // the camera eases over from where it is now (`dur` ms)
+  const _handShip = new THREE.Vector3();
+  const _handOff0 = new THREE.Vector3();
+  const _handOff1 = new THREE.Vector3();
+  const _handDir0 = new THREE.Vector3();
+  const _handDir1 = new THREE.Vector3();
+  const _camFromBuf = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), rel: new THREE.Vector3(), hasRel: false, start: 0, dur: 1 };
+  // the camera eases over from where it is now (`dur` ms), ship-relative in log-space distance when flying
   const handOff = (dur) => {
     if (reduced) return;
-    state.camFrom = { pos: camera.position.clone(), quat: camera.quaternion.clone(), start: performance.now(), dur };
+    _camFromBuf.pos.copy(camera.position);
+    _camFromBuf.quat.copy(camera.quaternion);
+    if (flying() && !onFoot() && !dock.hides() && state.ship) {
+      map.localToWorld(_handShip.set(state.ship.x, state.ship.y, state.ship.z));
+      _camFromBuf.rel.subVectors(camera.position, _handShip);
+      _camFromBuf.hasRel = true;
+    } else {
+      _camFromBuf.hasRel = false;
+    }
+    _camFromBuf.start = performance.now();
+    _camFromBuf.dur = dur;
+    state.camFrom = _camFromBuf;
   };
   const easeCamera = (now) => {
     const c = state.camFrom;
     if (!c) return;
     const k = clamp01((now - c.start) / c.dur);
     const e = k * k * (3 - 2 * k);
-    camera.position.lerpVectors(c.pos, camera.position, e);
+    if (c.hasRel && flying() && !onFoot() && !dock.hides() && state.ship) {
+      map.localToWorld(_handShip.set(state.ship.x, state.ship.y, state.ship.z));
+      _handOff1.subVectors(camera.position, _handShip);
+      const d0 = _handOff0.copy(c.rel).length();
+      const d1 = _handOff1.length();
+      if (d0 > 1e-4 && d1 > 1e-4) {
+        _handDir0.copy(_handOff0).multiplyScalar(1 / d0);
+        _handDir1.copy(_handOff1).multiplyScalar(1 / d1);
+        const dot = clamp(_handDir0.dot(_handDir1), -1, 1);
+        const omega = Math.acos(dot);
+        if (omega > 1e-4 && omega < Math.PI - 1e-4) {
+          const sinO = Math.sin(omega);
+          const w0 = Math.sin((1 - e) * omega) / sinO;
+          const w1 = Math.sin(e * omega) / sinO;
+          _handOff0.copy(_handDir0).multiplyScalar(w0).addScaledVector(_handDir1, w1);
+        } else {
+          _handOff0.lerpVectors(_handDir0, _handDir1, e);
+          if (_handOff0.lengthSq() > 1e-8) _handOff0.normalize();
+        }
+        const dist = Math.exp(Math.log(d0) + (Math.log(d1) - Math.log(d0)) * e);
+        camera.position.copy(_handShip).addScaledVector(_handOff0, dist);
+      } else {
+        camera.position.lerpVectors(c.pos, camera.position, e);
+      }
+    } else {
+      camera.position.lerpVectors(c.pos, camera.position, e);
+    }
     camWas.quat.copy(camera.quaternion);
     camera.quaternion.slerpQuaternions(c.quat, camWas.quat, e);
     camera.updateMatrixWorld();
@@ -7426,15 +7522,42 @@ export async function create(canvas, ctx) {
     const blink = blinkLook(state.cabB);
     seatLight = seat.light * blink.light;
     const inCab = flying() && !onFoot() && seat.inside && !state.crash && !ride.gunner();
+    const showCab = Boolean(cab && cab.kind === state.kind && inCab && blinkLook(state.cabB).shown);
     if (flying() && !onFoot() && !state.crash) state.model.group.visible = !inCab && !portalShot.hides && !ride.gunner(); // (gone into a great portal's mouth: portalShotScene.js; a gunner's own ship waits in the pilot's hold)
-    if (inCab && cab) {
-      camera.rotateY(cab.look.yaw);
-      camera.rotateX(cab.look.pitch);
+    if (showCab && state.ship) {
+      const s = state.ship;
+      const longAccel = dt > 1e-4 ? (s.speed - cabPrevSpeed) / dt : 0;
+      cabPrevSpeed = s.speed;
+      let lockAngle = Infinity;
+      if (state.lockTarget?.at) {
+        const at = state.lockTarget.at;
+        camP.set(at.x - s.x, at.y - s.y, at.z - s.z).applyQuaternion(orientOf(s, headQ).invert());
+        lockAngle = Math.atan2(Math.hypot(camP.x, camP.y), -camP.z);
+      }
+      const firing = Boolean(state.keys.fire || state.fireBtn || state.pad?.fire || state.mouseFire || autoWants());
+      cockpitFeel.step({
+        rate: s.rate || 0,
+        tipRate: s.tipRate || 0,
+        accel: longAccel,
+        boost: clamp01(state.streak || 0),
+        turnRef: SHIP.turn,
+        pitchRef: SHIP.pitch,
+        accelRef: SHIP.accel * 2,
+        firing,
+        lockAngle,
+        reduced,
+        shake: feelSettings().shake,
+      }, dt);
+      camera.rotateY(cab.look.yaw + cockpitFeel.out.yaw);
+      camera.rotateX(cab.look.pitch + cockpitFeel.out.pitch);
       camera.updateMatrixWorld();
+    } else {
+      cabPrevSpeed = state.ship?.speed ?? 0;
+      cockpitFeel.reset();
     }
     // Keep each view’s lens steady as the ship speeds up and slows down.
     // (and a shot of the dock's that names its own, a home bay's from inside it: dockRun.js's LENS; put there on a cut)
-    const baseWant = docked?.fov ?? (onFoot() ? FOOT_FOV : ride.gunner() ? ride.fov(cabFov()) : flying() && state.cabWant ? cabFov() : FOV);
+    const baseWant = docked?.fov ?? (onFoot() ? FOOT_FOV : ride.gunner() ? ride.fov(cabFov()) : flying() && seat.inside ? cabFov() : FOV);
     state.fovBase += (baseWant - state.fovBase) * (reduced || docked?.cut ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     // (eased out over a great portal's shot, which fits the portal to the lens's own angle: portalShotScene.js)
@@ -7450,11 +7573,11 @@ export async function create(canvas, ctx) {
     // feel's trauma if it's more than what's left
     if (state.shake > 0) shakeAtLeast(feel, state.shake);
     state.shake = 0;
-    if (feel.state().trauma > 0) {
-      feel.setBaseFov(camera.fov); // (the lens is the scene's: the feel only shakes)
-      feel.update(dt, camera);
-      camera.updateMatrixWorld();
-    }
+    const shakeScale = flying() && !onFoot() && !inCab && state.view !== 'map' ? hullSize() * (state.model?.chase?.reach ?? 1) : 1;
+    feel.setBaseFov(camera.fov); // (the lens is the scene's: the feel only shakes)
+    feel.update(dt, camera, shakeScale);
+    camera.updateMatrixWorld();
+    tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     const kicked = kick.step(dt); // (a hit's kick, after the shake, in degrees: lib/feel/kick.js)
     if (kicked.yaw || kicked.pitch) camera.rotateY(-kicked.yaw * THREE.MathUtils.DEG2RAD).rotateX(kicked.pitch * THREE.MathUtils.DEG2RAD).updateMatrixWorld();
     if (state.flare > 1) {
@@ -7657,7 +7780,6 @@ export async function create(canvas, ctx) {
     mainBelt.update(camLocal, t, viewProj, beltFocal);
     outerSys.update(camLocal);
     // the cockpit over the world, once the camera's in the seat
-    const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown && !ride.gunner());
     if (showCab) cabFrame(dt, t);
     // (or the gunner's station, lit by the map's own light: ride/ride.js)
     const gunSeat = ride.gunner() && state.view !== 'map' ? ride.frame(dt, t, camera, { key: lightNow.key, keyColour: key.color, keyIntensity: key.intensity, fill: lightNow.fill, fillColour: fill.color, fillIntensity: fill.intensity, yaw: state.yaw }) : null;
@@ -8208,7 +8330,8 @@ export async function create(canvas, ctx) {
       return;
     }
     if (e.pointerType !== 'mouse') return;
-    hoverAim = combatCanAim() ? cursorSteer(x, y, size.w, size.h, { invert: controls().invert }) : null;
+    const aimRect = state.rect;
+    hoverAim = combatCanAim() ? cursorSteer(x, y, aimRect.w, aimRect.h, { invert: controls().invert, cx: aimRect.x + aimRect.w * 0.5, cy: aimRect.y + aimRect.h * 0.5 }) : null;
     if (hoverAim?.active) ctx.invalidate();
     // from the pilot's seat, out toward an edge looks that way
     if (cab && state.view === 'cockpit') {
@@ -8391,8 +8514,7 @@ export async function create(canvas, ctx) {
     state.ship = { ...state.ship, x, y, z, heading: p.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, leanV: 0, edge: false };
     // (the map turned the way the ship faces, as arriveAt does, so the
     // key light falls the same way every time, not wherever the turn's ease got to)
-    state.yaw = -p.heading;
-    camQOn = false;
+    snapCameraToShip(state.ship);
     state.view = p.view === 'map' ? 'map' : 'chase';
     let view = null;
     if (p.eye) {

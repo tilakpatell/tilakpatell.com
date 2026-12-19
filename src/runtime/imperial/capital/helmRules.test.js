@@ -41,9 +41,9 @@ describe('the helm’s hands', () => {
     w.spawn('command');
     expect(steer(w, helmInput(held([]), null), 0.016)).toBeNull();
     expect(steer(w, helmInput(held(['KeyD', 'KeyW']), null), 0.5)).toEqual({ ok: true, why: null });
-    expect(w.ship().course).toEqual({ yaw: 1, pitch: 0, throttle: 0.2 });
+    expect(w.ship().course).toEqual({ yaw: 1, pitch: 0, throttle: 0.2, strafe: 0, hover: 0 });
     expect(steer(w, helmInput(held([]), { x: -0.5, y: 0.25 }), 0.016).ok).toBe(true);
-    expect(w.ship().course).toEqual({ yaw: -0.5, pitch: -0.25, throttle: 0.2 });
+    expect(w.ship().course).toEqual({ yaw: -0.5, pitch: -0.25, throttle: 0.2, strafe: 0, hover: 0 });
     w.stand('gunnery');
     expect(steer(w, helmInput(held(['KeyA']), null), 0.016)).toEqual({ ok: false, why: 'station' });
     release('destroyer');

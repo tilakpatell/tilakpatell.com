@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { createDuelInput, readPad } from './duelInput';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDuelInput, mouseButtons, readPad } from './duelInput';
+import { HOLD_HEAVY } from './duelControls';
 
 const pad = (buttons = {}, axes = [0, 0, 0, 0]) => ({ connected: true, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: Boolean(buttons[i]), value: buttons[i] ? 1 : 0 })) });
 
@@ -21,6 +22,9 @@ describe('the duel read from a pad', () => {
     expect(readPad(pad({}), was).strike).toBe('up');
     expect(readPad(pad({ 6: 1 }), was).block).toBe(true);
     expect(readPad(pad({ 15: 1 }), was).form).toBe(1);
+    expect(readPad(pad({ 12: 1 }), was).pull).toBe(true);
+    expect(readPad(pad({ 12: 1 }), was).pull).toBe(false);
+    expect(readPad(pad({ 13: 1 }), was).slow).toBe(true);
   });
 
   it('is nothing without a pad', () => {
@@ -28,7 +32,17 @@ describe('the duel read from a pad', () => {
   });
 });
 
+describe('the mouse’s buttons', () => {
+  it('reads what was pressed and let go between two masks, a second button under a held one too', () => {
+    expect(mouseButtons(0, 1)).toEqual({ pressed: 1, released: 0 });
+    expect(mouseButtons(2, 3)).toEqual({ pressed: 1, released: 0 }); // a strike out of the guard
+    expect(mouseButtons(3, 1)).toEqual({ pressed: 0, released: 2 }); // the guard let go under a held strike
+    expect(mouseButtons(1, 4)).toEqual({ pressed: 4, released: 1 });
+  });
+});
+
 describe('the duel read from keys', () => {
+  afterEach(() => vi.restoreAllMocks());
   const keys = (held) => (code) => Number(held.includes(code));
   // (a window of its own: an event target and key events with a code)
   const window = new EventTarget();
@@ -61,6 +75,55 @@ describe('the duel read from keys', () => {
     press('Space');
     const left = input.read({ key: keys(['KeyA']) });
     expect([left.dx, left.dz]).toEqual([1, 0]);
+    input.dispose();
+  });
+
+  it('strikes the moment a key goes down, light on F and heavy on G, and a heavy press is never lost to a light one', () => {
+    const input = createDuelInput({ target: window });
+    press('KeyF');
+    expect(input.read({ key: keys([]) })).toMatchObject({ light: true, heavy: false });
+    expect(input.read({ key: keys([]) })).toMatchObject({ light: false, heavy: false });
+    press('KeyF', 'keyup');
+    press('KeyG');
+    press('KeyF');
+    expect(input.read({ key: keys([]) })).toMatchObject({ light: false, heavy: true });
+    input.dispose();
+  });
+
+  it('pulls on C, slows on X, holds on Z, finishes on V, asks for the remote on B, each once', () => {
+    const input = createDuelInput({ target: window });
+    for (const code of ['KeyC', 'KeyX', 'KeyZ', 'KeyV', 'KeyB']) press(code);
+    expect(input.read({ key: keys([]) })).toMatchObject({ pull: true, slow: true, hold: true, finish: true, drill: true });
+    expect(input.read({ key: keys([]) })).toMatchObject({ pull: false, slow: false, hold: false, finish: false, drill: false });
+    for (const code of ['KeyC', 'KeyX', 'KeyZ', 'KeyV', 'KeyB']) press(code, 'keyup');
+    input.dispose();
+  });
+
+  it('finishes on E when the one you fight is open to it, and pushes otherwise', () => {
+    const input = createDuelInput({ target: window });
+    press('KeyE');
+    expect(input.read({ key: keys([]), canFinish: true })).toMatchObject({ finish: true, push: false });
+    press('KeyE', 'keyup');
+    press('KeyE');
+    expect(input.read({ key: keys([]), canFinish: false })).toMatchObject({ finish: false, push: true });
+    press('KeyE', 'keyup');
+    input.dispose();
+  });
+
+  it('reads the touch strike as a tap for a light blow and a hold for a heavy one, given as the hold reaches it', () => {
+    let t = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
+    const input = createDuelInput({ target: window });
+    const down = keys(['DuelStrike']);
+    expect(input.read({ key: down })).toMatchObject({ light: false, heavy: false });
+    t = HOLD_HEAVY + 0.01;
+    expect(input.read({ key: down })).toMatchObject({ heavy: true });
+    t += 0.2;
+    expect(input.read({ key: keys([]) })).toMatchObject({ light: false, heavy: false });
+    t += 1;
+    input.read({ key: down });
+    t += 0.05;
+    expect(input.read({ key: keys([]) })).toMatchObject({ light: true, heavy: false });
     input.dispose();
   });
 
