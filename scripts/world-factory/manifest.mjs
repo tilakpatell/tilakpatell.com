@@ -28,6 +28,17 @@ const SITES = [
   ['kenobi', 7800, 2600, 0, 74.907, -22, -20, 22, 20],
 ]
 
+const FIXED_PACKS = [
+  'agy-vader-bf2-exact-v001',
+  'agy-blender-eyes-arms-saber-verifier-v001',
+  'agy-vehicles-starships-ilm-pbr-fix-v001',
+  'agy-weapons-blasters-aaa-v001',
+  'agy-r2-interior-touchups-v001',
+  'agy-lars-underground-interior-v001',
+  'agy-interiors-palace-barge-cantina-v001',
+]
+const FORBIDDEN_UNFIXED = /person_farmer\.glb|(?:^|[/._-])(unfixed|placeholder|standin)(?:$|[/._-])|figure_neutral/i
+
 function table(ids) {
   return Object.fromEntries(ids.map((id, index) => [index + 1, id]))
 }
@@ -81,7 +92,10 @@ export function createManifest(world = 'tatooine', { version = 'v003' } = {}) {
     })) : [],
     cast: {
       sharedClipsUrl: root + '/cast/clips.glb', rosterUrl: root + '/cast/roster.json',
-      ...(tatooine && { forceFxSpecUrl: root + '/cast/force_fx_realtime_webgl_spec_v002.json' }),
+      ...(tatooine && {
+        forceFxSpecUrl: root + '/cast/force_fx_realtime_webgl_spec_v002.json',
+        fixedPacks: [...FIXED_PACKS],
+      }),
     },
     parity: {
       camerasUrl: root + '/parity/cameras.json', karmaSha256: null, cyclesSha256: null,
@@ -220,8 +234,14 @@ export function validateManifest(manifest) {
     for (const key of ['cutoutMaskUrl', 'interiorGlbUrl', 'collisionBinUrl', 'portalsJsonUrl', 'probesUrl']) url(site[key], path + '.' + key)
   })
   object(cast, 'cast')
-  for (const key of ['sharedClipsUrl', 'rosterUrl']) url(cast[key], 'cast.' + key)
+  for (const key of ['sharedClipsUrl', 'rosterUrl']) {
+    url(cast[key], 'cast.' + key)
+    requireAt(!FORBIDDEN_UNFIXED.test(cast[key]), 'cast.' + key, 'a fixed AAA asset URL (no legacy unfixed placeholders)')
+  }
   url(cast.forceFxSpecUrl, 'cast.forceFxSpecUrl', true)
+  if (cast.fixedPacks !== undefined) {
+    requireAt(Array.isArray(cast.fixedPacks) && cast.fixedPacks.length > 0 && cast.fixedPacks.every((p) => typeof p === 'string' && p.trim() !== ''), 'cast.fixedPacks', 'a non-empty list of verified fixed pack IDs')
+  }
   object(parity, 'parity')
   url(parity.camerasUrl, 'parity.camerasUrl')
   for (const key of ['karmaSha256', 'cyclesSha256']) {
