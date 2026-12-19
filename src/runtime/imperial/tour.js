@@ -382,7 +382,7 @@ export function create(canvas, ctx) {
     pending = null;
     held = null;
     fit();
-    if (openHoloNow) setHoloMode(true);
+    if (openHoloNow) setHoloMode(true, { immediate: true });
     else {
       door = nearby();
       inform();
@@ -584,7 +584,7 @@ export function create(canvas, ctx) {
   }
   // Focused Tactical Hologram Command Mode on the bridge: camera frames the glowing battle plot
   // while keeping the bridge windows visible above, and enables command targeting, attacks and launches.
-  function setHoloMode(on) {
+  function setHoloMode(on, { immediate = false } = {}) {
     if (!current || current.id !== 'bridge') return;
     const next = Boolean(on);
     if (next === holoMode) return;
@@ -601,7 +601,7 @@ export function create(canvas, ctx) {
       const dz0 = HOLO_TABLE.view.target[2] - HOLO_TABLE.view.position[2];
       const wantPitch = Math.atan2(dy0, Math.hypot(dx0, dz0));
       const wantYaw = Math.atan2(-dx0, -dz0);
-      if (ctx.reduced) {
+      if (ctx.reduced || immediate) {
         holoGlide = null;
         c.position.fromArray(HOLO_TABLE.view.position);
         c.lookAt(...HOLO_TABLE.view.target);

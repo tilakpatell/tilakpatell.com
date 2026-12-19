@@ -230,17 +230,25 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   };
 
   let deck = null;
-  const isHero = (o) => {
-    const g = hero?.();
-    if (!g) return false;
-    for (let p = o; p; p = p.parent) if (p === g) return true;
+  const underGroup = (o, group) => {
+    if (!group) return false;
+    for (let p = o; p; p = p.parent) if (p === group) return true;
     return false;
   };
+  const safeHero = () => {
+    try {
+      return hero?.() ?? null;
+    } catch (err) {
+      if (err instanceof ReferenceError) return null;
+      throw err;
+    }
+  };
   // D, E: the finish on whatever the house look takes on
-  const teach = (root) =>
+  const teach = (root) => {
+    const heroGroup = root === scene ? safeHero() : null;
     root?.traverse?.((o) => {
       if (!o.material) return;
-      const heroMesh = root === scene && isHero(o);
+      const heroMesh = heroGroup !== null && underGroup(o, heroGroup);
       if (plan.shadow && o.isMesh && (root !== scene || heroMesh)) {
         const { cast, receive } = shadowRoles(o.material);
         o.receiveShadow = receive;
@@ -256,6 +264,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         if (plan.shadow) teachPcss(m, detail); // (C: the edge from the star's size, lib/three/light/starShadow.js)
       }
     });
+  };
   const adopt = house.adopt;
   house.adopt = (root) => {
     const n = adopt(root);
