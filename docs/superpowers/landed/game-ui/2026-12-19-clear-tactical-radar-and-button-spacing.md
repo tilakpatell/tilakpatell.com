@@ -1,0 +1,22 @@
+# Clear tactical radar and button spacing (2026-12-19)
+
+Live inspection of the combat HUD, Star Destroyer bridge hologram and interior panels exposed crowded keycap alignment and unreadable radar encoding. Every defect was fixed with zero blur, zero `:has()` additions and zero per-frame DOM churn:
+
+## Combat and calm radar accuracy
+
+- **Continuous elevation** (`src/lib/combat/flight/radar.js`): replaced binary `−1, 0, +1` altitude quantisation with continuous clamped relative elevation `dy / (range * 0.4)` while keeping `0` inside `±3` units and preserving record reuse.
+- **Zero-blur platter fill** (`src/runtime/hud/fight/paint.js`, `src/runtime/hud/fight/surface.js`): added optional `stroke.fill` drawn as an underlay before casings and lines (hashed in `surface.js`) so the tilted radar platter reads sharply against deep space with no blur or shadow.
+- **Expanded plot and exact stalks** (`src/runtime/hud/fight/plot.js`, `src/runtime/hud/flight/fightGeometry.js`): expanded `PLOT` from `{ radar: 44, shields: 20, hull: 26 }` to `{ radar: 54, shields: 14, hull: 19 }` for a `36 u` radial distance band (`16` to `52`), exported shared `contactRadius`, placed the `50%` ring at `contactRadius(0.5)`, added a bright `0°` bow caret and `±26°` forward firing cone and lifted every contact stroke (`run`, `runs`, `arc` and `dot`) by `−stalk` so vertical stalks meet contact centres pixel-exact.
+- **Clear contact encoding and forwarding** (`src/runtime/hud/fight/plot.js`, `src/runtime/hud/flight/fightDeck.js`): forwarded `threat`, `lock`, `rim` and `goal` contacts through `radarPointsToContacts` (skipping only pickups). Hostiles now render in crimson (`warn`) with solid blips and corner brackets, active threats add bold brackets and an outer dashed threat ring, locked targets show an amber reticle ring with cardinal ticks, allies render vivid green (`friend`), goals draw amber diamonds and neutrals stay muted faint ticks; rim-clamped contacts add outward carets. `PLOT_MARGIN_X` increased to `76`.
+- **Calm flight and galaxy radar** (`src/runtime/hud/flight/radarDraw.js`): switched hostiles and threats to sharp inward-pointing crimson chevrons (`glyphOf`), added amber corner lock brackets (`#ffb347`), outlined amber goal diamonds, continuous elevation stalks, bow forward caret, outward rim carets and clear top-baseline range label separation beneath the tilted rim.
+
+## Button signs, keycaps and spacing
+
+- **Ventral bay launch rail** (`src/runtime/imperial/tour.css`): fixed `.imperial-rail-row` to a straight `5.2rem minmax(0, 1fr) auto` Swiss grid on desktop (switching cleanly to two columns under `@media (pointer: coarse)` with no `:has()`), with `.imperial-craft-picker` given `1.1rem` gaps and balanced vertical padding.
+- **Readout and attacks strip** (`src/runtime/imperial/tour.css`): gave `.imperial-readout-row` `0.62rem` gaps, `.imperial-attacks-strip` aligned `repeat(3, minmax(8.1rem, max-content))` columns with `0.48rem 1.15rem` gaps and `.imperial-attack-btn` `0.52rem` icon-to-label gaps with `white-space: nowrap`.
+- **Unified keycaps and bars** (`src/runtime/imperial/tour.css`): widened `.imperial-cap` to `min-inline-size: 1.75rem`, `padding: 0.16rem 0.48rem` and `letter-spacing: 0.06em`, and opened breathing room across `.imperial-command-bar`, `.imperial-command-group`, `.imperial-tools-bar` and `.imperial-tool-btn`.
+- **Power rings and `AttackSight`** (`src/runtime/hud/fight/powers.js`, `src/runtime/hud/flight/fightDeck.js`, `src/runtime/hud/flight/fightDeck.css`, `src/components/universe/hud.css`): widened `POWERS.pitch` from `46` to `54` (`POWERS_MARGIN_X = 88`), lowered power keycaps (`+28 u`) and timers (`+48 u` with cap, `+28 u` without), lifted the ordnance ratio badge (`−32 u`), widened `.universe-sight-card` to `252px`, set `8px` button inner gaps with aligned `.universe-sight-key` caps and refined `.hud-pause-chip-key` padding.
+
+## Checks
+
+Run in this worktree (`agy/radar-and-button-spacing`): affected Vitest suites (`radar.test.js`, `plot.test.js`, `powers.test.js`, `paint.test.js`, `fightGeometry.test.js`, `fightDeck.test.js`, `radarDraw.test.js`, `footUi.test.js`, `canvasBlur.test.js`, `cockpitDraw.test.js` and `src/runtime/imperial`), `npx eslint` on changed scripts, `node scripts/health.mjs --check --skip build` and `node scripts/docs-check.mjs`. Build and live Chromium screenshot verification are handled by the coordinator.

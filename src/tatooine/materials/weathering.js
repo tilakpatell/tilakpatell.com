@@ -27,8 +27,8 @@
 // where a pixel is coarser than its feature, so none of it shimmers.
 
 import {
-  abs, atan, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, mix, mx_cell_noise_float, mx_noise_float,
-  mx_worley_noise_vec2, normalize, sign, sin, smoothstep, step, vec2, vec3,
+  abs, atan, clamp, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, mix, mx_cell_noise_float, mx_noise_float,
+  mx_worley_noise_vec2, normalize, pow, sign, sin, smoothstep, step, vec2, vec3,
 } from 'three/tsl'
 import { REGION_WIND, SHADOW_DEG, STEER, WIND_TOWARD } from '../air/wind.js'
 
@@ -126,25 +126,36 @@ export function windRipples(p, w) {
 }
 
 /**
- * Quartz glints: one grain in a few dozen catches the suns as a tiny mirror
- * (glossy, its facet tilted at random); seen against a low sun the Fresnel
- * term makes them flash. `k` 0..1 where a glinting grain is, `tilt` its facet
- * (world, level), faded out where a grain is under a pixel or two.
+ * Dual-scale distance-attenuated quartz glints (Journey / Dune optics):
+ * fine micro-grains near the eye + slightly wider meso-sparkle in mid-field,
+ * both strictly footprint-faded so there is zero temporal shimmer.
  */
-export function quartzGlint(p, cell = 0.016) {
-  const g = p.div(cell)
-  const id = floor(g)
-  const r = mx_cell_noise_float(vec3(id.x, id.y, 17))
-  const grain = smoothstep(0.45, 0.22, length(fract(g).sub(0.5)))
-  const k = smoothstep(0.952, 0.972, r).mul(grain).mul(footprintFade(p, cell, 1.1, 0.45))
-  // facets within about 15° of level: tilted further, a grain turned from a low sun reads as a black dot, not a glint
-  const tilt = vec3(mx_cell_noise_float(vec3(id.x, id.y, 29)).sub(0.5), 0, mx_cell_noise_float(vec3(id.x, id.y, 41)).sub(0.5)).mul(0.55)
+export function quartzGlint(p, cell = 0.0075) {
+  const g0 = p.div(cell)
+  const id0 = floor(g0)
+  const r0 = mx_cell_noise_float(vec3(id0.x, id0.y, 17))
+  const grain0 = smoothstep(0.28, 0.08, length(fract(g0).sub(0.5)))
+  const k0 = smoothstep(0.958, 0.982, r0).mul(grain0).mul(footprintFade(p, cell, 1.0, 0.35))
+  const tilt0 = vec3(mx_cell_noise_float(vec3(id0.x, id0.y, 29)).sub(0.5), 0, mx_cell_noise_float(vec3(id0.x, id0.y, 41)).sub(0.5)).mul(0.52)
+
+  const cell1 = cell * 2.5
+  const g1 = p.div(cell1).add(vec2(13.7, 7.3))
+  const id1 = floor(g1)
+  const r1 = mx_cell_noise_float(vec3(id1.x, id1.y, 53))
+  const grain1 = smoothstep(0.26, 0.07, length(fract(g1).sub(0.5)))
+  // meso-sparkle carries delicate low-sun glint softly across mid-field without large polka dots up close
+  const midOnly = smoothstep(cell * 0.45, cell * 1.4, fwidth(p.x).add(fwidth(p.y)))
+  const k1 = smoothstep(0.974, 0.992, r1).mul(grain1).mul(footprintFade(p, cell1, 0.95, 0.32)).mul(midOnly).mul(0.45)
+  const tilt1 = vec3(mx_cell_noise_float(vec3(id1.x, id1.y, 67)).sub(0.5), 0, mx_cell_noise_float(vec3(id1.x, id1.y, 79)).sub(0.5)).mul(0.42)
+
+  const k = clamp(k0.add(k1), 0, 1)
+  const tilt = mix(tilt1, tilt0, smoothstep(0, 0.05, k0))
   return { k, tilt }
 }
 
 /** A normal and roughness with the glints in. */
 export function withGlint(N, rough, glint) {
-  return { normal: normalize(N.add(glint.tilt.mul(glint.k))), roughness: mix(rough, float(0.2), glint.k) }
+  return { normal: normalize(N.add(glint.tilt.mul(glint.k))), roughness: mix(rough, float(0.26), glint.k) }
 }
 
 /** The rock's beds (metres thick, metres a bed stands out or cuts back) and joint sets (bearing of the planes' normal, mean spacing in metres). */
@@ -220,26 +231,99 @@ export function looseRelief(p, { salt = float(0), hardpan = float(0), mud = floa
   const sp = mx_worley_noise_vec2(p.div(LOOSE.saltPlate))
   const ridge = smoothstep(0.14, 0, sp.y.sub(sp.x)).mul(footprintFade(p, LOOSE.saltPlate * 0.12))
   const saltH = ridge.mul(0.022).add(mx_noise_float(vec3(p.x.mul(11), 1.3, p.y.mul(11))).mul(0.0015))
-  // hardpan: a faint crazing of hairline cracks in its crust (the plain is mostly silt and fine gravel over it)
+  // hardpan: subtle hairline crazing softened by drifted dust over the plain
   const hp = mx_worley_noise_vec2(p.div(LOOSE.hardpanCell).add(17.3))
-  const hairline = smoothstep(0.06, 0, hp.y.sub(hp.x)).mul(footprintFade(p, LOOSE.hardpanCell * 0.1))
-  // mud: open desiccation cracks, each plate's edge curled up
+  const dustVeil = smoothstep(-0.2, 0.55, mx_noise_float(vec3(p.x.mul(0.19), 2.7, p.y.mul(0.19))))
+  const hairline = smoothstep(0.05, 0, hp.y.sub(hp.x)).mul(footprintFade(p, LOOSE.hardpanCell * 0.12)).mul(mix(float(0.65), float(0.22), dustVeil))
+  // mud: desiccation polygons, toned down so town lee pans blend dust & crust naturally
   const mp = mx_worley_noise_vec2(p.div(LOOSE.mudCell).add(41.7))
   const e = mp.y.sub(mp.x)
-  const mudFade = footprintFade(p, LOOSE.mudCell * 0.15)
-  const gap = smoothstep(0.08, 0, e).mul(mudFade)
-  const curl = smoothstep(0.08, 0.2, e).mul(smoothstep(0.5, 0.2, e)).mul(mudFade)
+  const mudFade = footprintFade(p, LOOSE.mudCell * 0.16)
+  const gap = smoothstep(0.065, 0, e).mul(mudFade).mul(mix(float(0.75), float(0.35), dustVeil))
+  const curl = smoothstep(0.065, 0.18, e).mul(smoothstep(0.46, 0.18, e)).mul(mudFade).mul(0.65)
   // gravel: pebbles packed into a pavement, domed, their tops varnished
   const gp = mx_worley_noise_vec2(p.div(LOOSE.pebble).add(5.1))
   const pebFade = footprintFade(p, LOOSE.pebble)
   const dome = smoothstep(0.7, 0.05, gp.x).mul(pebFade)
-  const h = saltH.mul(salt).sub(hairline.mul(0.0025).mul(hardpan)).add(curl.mul(0.003).sub(gap.mul(0.012)).mul(mud)).add(dome.mul(0.011).mul(gravel))
+  const h = saltH.mul(salt).sub(hairline.mul(0.0014).mul(hardpan)).add(curl.mul(0.002).sub(gap.mul(0.007)).mul(mud)).add(dome.mul(0.011).mul(gravel))
   const shade = float(1)
-    .add(ridge.mul(0.1).mul(salt))
-    .sub(hairline.mul(0.09).mul(hardpan))
-    .sub(gap.mul(0.4).mul(mud))
+    .add(ridge.mul(0.08).mul(salt))
+    .sub(hairline.mul(0.045).mul(hardpan))
+    .sub(gap.mul(0.22).mul(mud))
     .sub(dome.mul(0.14).mul(gravel))
-  const rough = mix(float(0.82), float(0.72), dome.mul(gravel))
+  const rough = mix(float(0.84), float(0.72), dome.mul(gravel))
   const roughShare = salt.add(gravel).add(mud).min(1)
   return { h, shade, rough, roughShare }
+}
+
+/**
+ * Frostbite / RDR2 height-biased two-way blend: returns 0..1 weight for B over A
+ * so drifted sand pools crisply inside rock cracks and stones poke out of sand.
+ */
+export function heightBlend2(wB, hA, hB, contrast = 0.18) {
+  const b = clamp(float(wB), 0, 1)
+  const a = b.oneMinus()
+  const ha = hA.add(a)
+  const hb = hB.add(b)
+  const top = max(ha, hb).sub(contrast)
+  const ka = max(ha.sub(top), 0).mul(step(1e-4, a))
+  const kb = max(hb.sub(top), 0).mul(step(1e-4, b))
+  return kb.div(ka.add(kb).max(1e-5))
+}
+
+/**
+ * Crisp downslope-anisotropic gravel, angular scree & rill micro-detail on talus slopes
+ * (eliminates smooth clay/mud look at grazing angles).
+ */
+export function talusScreeDetail(P, N) {
+  const horiz = vec2(N.x, N.z)
+  const down = normalize(horiz.add(vec2(1e-5, 0)))
+  const across = vec2(down.y.negate(), down.x)
+  const xz = vec2(P.x, P.z)
+  // stretched ~2.6:1 along the fall line for gravity-sorted scree chutes & rills
+  const chute = vec2(dot(xz, across).mul(2.4), dot(xz, down).mul(0.92))
+  const rills = mx_noise_float(vec3(chute.x, P.y.mul(0.7), chute.y))
+  const coarse = mx_worley_noise_vec2(xz.div(0.16).add(vec2(3.1, 8.7)))
+  const fine = mx_worley_noise_vec2(xz.div(0.052).add(vec2(19.4, 5.2)))
+  const fCoarse = footprintFade(xz, 0.14, 1.1, 0.25)
+  const fFine = footprintFade(xz, 0.048, 1.0, 0.22)
+  const clastC = smoothstep(0.68, 0.08, coarse.x).mul(fCoarse)
+  const clastF = smoothstep(0.62, 0.06, fine.x).mul(fFine)
+  const edgeC = smoothstep(0.14, 0, coarse.y.sub(coarse.x)).mul(fCoarse)
+  const h = clastC.mul(0.022).add(clastF.mul(0.009)).add(rills.mul(0.012).mul(fCoarse)).sub(edgeC.mul(0.008))
+  const shade = float(1).sub(edgeC.mul(0.14)).add(clastC.mul(0.05)).add(rills.mul(0.05))
+  const rough = clamp(float(0.88).sub(clastC.mul(0.12)).add(edgeC.mul(0.08)), 0.68, 0.98)
+  return { h, shade, rough }
+}
+
+/**
+ * Journey / Dune / Geonosis warm grazing dust-sheen & Oren-Nayar rim backlight
+ * on sunlit dune crests, canyon rims and blown-sand ridges.
+ */
+export function desertRimSheen(N, V, sunDir) {
+  const ndv = clamp(dot(N, V), 0, 1)
+  const rim = pow(ndv.oneMinus(), 3.2)
+  const sunLit = smoothstep(-0.08, 0.55, dot(N, sunDir))
+  const forward = pow(clamp(dot(V.negate(), sunDir), 0, 1), 3.0)
+  return rim.mul(sunLit.mul(0.55).add(forward.mul(0.85))).clamp(0, 1)
+}
+
+/**
+ * Directional aeolian wind ripples for sand-tail pillows: sharper crests across
+ * the prevailing wind so leeward sand drifts read as wind-sculpted sand, never smooth clay.
+ */
+export function sandTailRipples(P, N, w = regionWind()) {
+  const xz = vec2(P.x, P.z)
+  const across = vec2(w.y.negate(), w.x)
+  const along = dot(xz, w)
+  const side = dot(xz, across)
+  const bend = mx_noise_float(vec3(side.mul(1.6), along.mul(0.45), 6.1)).mul(0.65)
+  const phase = fract(along.div(0.14).add(bend))
+  const stoss = 0.72
+  const tri = phase.div(stoss).min(phase.oneMinus().div(1 - stoss))
+  const wave = tri.mul(tri).mul(tri.mul(-2).add(3))
+  const fade = footprintFade(xz, 0.14, 0.9, 0.2).mul(smoothstep(0.25, 0.72, N.y))
+  const h = wave.mul(0.011).mul(fade)
+  const shade = mix(float(1), mix(float(0.89), float(1.06), wave), fade)
+  return { h, shade, fade }
 }

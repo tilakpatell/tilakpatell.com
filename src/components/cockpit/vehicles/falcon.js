@@ -116,7 +116,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   scanned(trim, 'frame-paint', { level: level?.id ?? 'high', repeat: TRIM_SCAN.repeat, root: 'models/cockpit/parts/tex' })
     .then((m) => m.color.set(TRIM_SCAN.tint))
     .catch(() => {});
-  const black = grain(new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.7, metalness: 0.3 }), 'metal', { repeat: 6, strength: 0.6 });
+  // (black paint on the knobs, clamps and conduit: nearly no metal, so the trim's bare edges read against it)
+  const black = grain(new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.66, metalness: 0.12 }), 'metal', { repeat: 6, strength: 0.6 });
   // (brushed, not a mirror: a polished one caught the jump's light as a white bar)
   const chrome = grain(new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 }), 'metal', { repeat: 8, strength: 0.45 });
   const rubber = grain(new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.9, metalness: 0 }), 'plaster', { repeat: 8, strength: 0.6 });

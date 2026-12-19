@@ -1,5 +1,5 @@
 import { hash01, skyTime } from '../sky/clock.js'
-import { DEFAULT_DISTRICT_ANCHORS, getScheduledActivity, getThermalPhase, stepDailyRoutine } from './dailyRoutines.js'
+import { DEFAULT_DISTRICT_ANCHORS, getScheduledActivity, getStormReaction, getThermalPhase, stepDailyRoutine } from './dailyRoutines.js'
 import { ARCHETYPES, createConversationState, executeDialogueAction, getAvailablePrompts } from './dialogueTriad.js'
 import { applyLocationalHit, createCombatantState, stepCombatPhysics, triggerMoraleShock } from './enragePhysicsCombat.js'
 import {
@@ -46,7 +46,7 @@ function approach(npc, target, speed, dt, standOff = 0) {
   moveToward(npc, target, Math.min(Math.max(0, distance - standOff), speed * dt * npc.combat.speedMultiplier))
 }
 
-function snapshotNpc(npc, fixedAssets) {
+function snapshotNpc(npc, fixedAssets, weatherContext = {}) {
   const {
     stance, isEnraged, adrenaline, morale, speedMultiplier, strideBias, strideDutyCycle, hipTilt,
     yawOffset, catchFall, fallBlend, woundTargetSocket, woundClutchWeight, attackCadenceMultiplier,
@@ -54,12 +54,15 @@ function snapshotNpc(npc, fixedAssets) {
   } = npc.combat
   const assetForWeapon = (id) => id && ['dl44_han', 'ee3_boba', 'dlt19_trooper'].includes(id)
     ? bindFixedAsset(id, fixedAssets) : null
+  const storm = getStormReaction(npc.archetype, weatherContext)
   return {
     id: npc.id, name: npc.name, archetype: npc.archetype, faction: npc.faction, temperament: npc.temperament,
     position: [...npc.position], facing: [...npc.facing],
     asset: npc.asset ? { ...npc.asset } : null, mood: npc.mood, enforcementRole: npc.enforcementRole ?? null,
     activity: npc.routine?.activity ?? null, activityAnchor: npc.routine?.anchorId ?? null,
-    routineArrived: npc.routine?.arrived ?? null, witnessState: npc.witness.state,
+    routineArrived: npc.routine?.arrived ?? null,
+    stormReaction: { ...storm, sheltered: npc.routine?.activity === 'weather_shelter' && Boolean(npc.routine?.arrived) },
+    witnessState: npc.witness.state,
     witnessSuspect: npc.witness.suspect ?? null, witnessEvidence: npc.witness.evidence ?? null,
     witnessSeconds: npc.witness.seconds ?? 0, socialZone: npc.perception.zone, reaction: npc.perception.reaction,
     lastDialogue: npc.lastDialogue ? { ...npc.lastDialogue } : null,
@@ -179,10 +182,12 @@ export function createLivingWorldDirector({ seed = 1977, districtAnchors = {}, f
     } else {
       const indoors = !['imperial_sandtrooper', 'bounty_hunter', 'tusken_raider'].includes(npc.archetype)
       const lockdown = activeResponse.lockdown && indoors
+      const stormWeather = lockdown ? { ...context, haboobIntensity: 1 } : context
+      const storm = getStormReaction(npc.archetype, stormWeather)
       stepDailyRoutine(npc, time, dt, {
-        ...context, weather: lockdown ? { ...context, haboobIntensity: 1 } : context,
+        ...context, weather: stormWeather,
         paused: engaged || perception.stareSeconds >= 2.2 || npc.id === focus,
-        speed: 1.75 * npc.combat.speedMultiplier,
+        speed: 1.75 * npc.combat.speedMultiplier * storm.speedFactor,
       })
     }
     snapGround()
@@ -284,7 +289,7 @@ export function createLivingWorldDirector({ seed = 1977, districtAnchors = {}, f
           { threatPosition: hitPayload.playerState?.position })
       }
     }
-    return snapshotNpc(npc, fixedAssets)
+    return snapshotNpc(npc, fixedAssets, context)
   }
 
   function stopWitness(id, method, player = {}) {
@@ -302,7 +307,7 @@ export function createLivingWorldDirector({ seed = 1977, districtAnchors = {}, f
       focusedNpcId: focus, focused: focusInfo ? { ...focusInfo, prompts: focusInfo.prompts.map((p) => ({ ...p })) } : null,
       heat: { heat: currentHeat, peakHeat, bounty, cartelBounty, reportCount, ...structuredClone(activeResponse),
         lastReport: lastReport ? { ...lastReport, position: [...lastReport.position] } : null },
-      npcs: actors().map((npc) => snapshotNpc(npc, fixedAssets)),
+      npcs: actors().map((npc) => snapshotNpc(npc, fixedAssets, context)),
     }
   }
 

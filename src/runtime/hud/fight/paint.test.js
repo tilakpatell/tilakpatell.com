@@ -90,6 +90,21 @@ describe('the painter', () => {
     expect(calls).toContainEqual(['=fillStyle', lookOf({}).ink]);
   });
 
+  it('paints an optional underlay fill before every casing and stroke', () => {
+    const { ctx, calls } = recorder();
+    paint(
+      ctx,
+      [{ role: 'faint', w: 1.5, ellipse: [0, 0, 56, 39], fill: 'rgb(5 9 16 / 0.54)' }],
+      lookOf({}),
+      { at: [0, 0] },
+    );
+    const fillIdx = calls.findIndex((c) => c[0] === 'fill');
+    const firstStrokeIdx = calls.findIndex((c) => c[0] === 'stroke');
+    expect(fillIdx).toBeGreaterThan(-1);
+    expect(fillIdx).toBeLessThan(firstStrokeIdx);
+    expect(calls).toContainEqual(['=fillStyle', 'rgb(5 9 16 / 0.54)']);
+  });
+
   it('never sets a font, a filter or a shadow, and never reads the page', () => {
     const { ctx, set } = recorder();
     const list = [

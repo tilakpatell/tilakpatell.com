@@ -79,8 +79,138 @@ export function approach(fighter, shipPose, shipMotion) {
 
 const ease = (k) => k * k * (3 - 2 * k);
 
+// Quintic C2 smootherstep (zero velocity and zero acceleration at both ends).
+export const smootherstep = (k) => {
+  const u = clamp(k, 0, 1);
+  return u * u * u * (u * (u * 6 - 15) + 10);
+};
+
+// Canonical chase camera framing (multiplied by max(1, spec.length / 9.2)).
+export const CHASE_CAMERA = Object.freeze({
+  offset: Object.freeze([0, 4.5, 24]),
+  target: Object.freeze([0, 1.5, -40]),
+  fov: 56,
+  boostFov: 62,
+  idleFov: 53,
+  bayFov: 54,
+  dropPeakFov: 60,
+});
+
+// Timing breakpoints matching carrierLaunch.js for a given craft spec.
+export function launchTimings(spec = FIGHTER) {
+  const fallDist = LAUNCH.height + spec.length * 0.6 + LAUNCH.clear;
+  const tFall = Math.min(LAUNCH.drop, Math.sqrt((2 * fallDist) / LAUNCH.g));
+  const holdEnd = LAUNCH.hold;
+  const ignite = holdEnd + tFall;
+  const handOver = ignite + LAUNCH.away;
+  return { holdEnd, ignite, handOver };
+}
+
+// Smooth Gaussian ripple pulse as a craft passes through the bay mag-con field.
+export function magFieldPulse(craftY, mouthY = -58.5, width = 9.0) {
+  if (!Number.isFinite(craftY)) return 0;
+  return Math.exp(-(((craftY - mouthY) / Math.max(0.5, width)) ** 2));
+}
+
+// Dynamic ion-ignition & bay rim PointLight intensity (0 -> 38 -> 0).
+export function ionFillIntensity(phase, t, spec = FIGHTER, craftY = MOUTH.at[1]) {
+  if (phase === 'release') {
+    const { ignite, handOver } = launchTimings(spec);
+    if (t < ignite - 0.45) return 0;
+    // Brief pre-ignition capacitor charge flicker anticipation.
+    if (t < ignite) return 6 * smootherstep((t - (ignite - 0.45)) / 0.45);
+    const ta = t - ignite;
+    if (ta < 0.42) return 6 + 32 * smootherstep(ta / 0.42);
+    const fadeSpan = Math.max(0.5, handOver - (ignite + 0.42));
+    return 38 * (1 - smootherstep((ta - 0.42) / fadeSpan));
+  }
+  if (phase === 'dock') return 22 * magFieldPulse(craftY, -54, 42);
+  return 0;
+}
+
+const lerp3 = (a, b, k, scale = 1) => [
+  (a[0] + (b[0] - a[0]) * k) * scale,
+  (a[1] + (b[1] - a[1]) * k) * scale,
+  (a[2] + (b[2] - a[2]) * k) * scale,
+];
+
+// Multi-stage C2 launch & dock camera choreography (zero snap into fly chase).
+export function launchCameraState(phase, t, spec = FIGHTER, { boost = false, throttle = 0.5, craftY = MOUTH.at[1], dockProgress = 0 } = {}) {
+  const s = Math.max(1, spec.length / 9.2);
+  const magPulse = phase === 'release' || phase === 'dock' ? magFieldPulse(craftY, -58.5, 9.0) : 0;
+  const engineLight = ionFillIntensity(phase, t, spec, craftY);
+
+  const P0 = [14.5, -2.2, 24.0];
+  const P1 = [15.2, -2.6, 25.2];
+  const P2 = [8.5, 0.8, 28.5];
+  const P3 = CHASE_CAMERA.offset;
+
+  const T0 = [0, 2.2, -4.0];
+  const T1 = [0, 1.8, -5.0];
+  const T2 = [0, 1.2, -16.0];
+  const T3 = CHASE_CAMERA.target;
+
+  if (phase === 'held') {
+    return { offset: P0.map((v) => v * s), target: T0.map((v) => v * s), fov: CHASE_CAMERA.bayFov, roll: -0.025, magPulse: 0, engineLight: 0 };
+  }
+
+  if (phase === 'release') {
+    const { holdEnd, ignite, handOver } = launchTimings(spec);
+    if (t < holdEnd) {
+      const k = smootherstep(t / Math.max(0.01, holdEnd));
+      return {
+        offset: lerp3(P0, P1, k, s),
+        target: lerp3(T0, T1, k, s),
+        fov: CHASE_CAMERA.bayFov,
+        roll: -0.025 - 0.007 * k,
+        magPulse,
+        engineLight,
+      };
+    }
+    if (t < ignite) {
+      const k = smootherstep((t - holdEnd) / Math.max(0.01, ignite - holdEnd));
+      return {
+        offset: lerp3(P1, P2, k, s),
+        target: lerp3(T1, T2, k, s),
+        fov: CHASE_CAMERA.bayFov + (CHASE_CAMERA.dropPeakFov - CHASE_CAMERA.bayFov) * k,
+        roll: -0.032 + 0.05 * k,
+        magPulse,
+        engineLight,
+      };
+    }
+    const k = smootherstep((t - ignite) / Math.max(0.01, handOver - ignite));
+    return {
+      offset: lerp3(P2, P3, k, s),
+      target: lerp3(T2, T3, k, s),
+      fov: CHASE_CAMERA.dropPeakFov + (CHASE_CAMERA.fov - CHASE_CAMERA.dropPeakFov) * k,
+      roll: 0.018 * (1 - k),
+      magPulse,
+      engineLight,
+    };
+  }
+
+  if (phase === 'dock') {
+    const k = smootherstep(dockProgress);
+    const D_OFF = [13.5, -2.4, 24.5];
+    const D_TGT = [0, 2.0, -3.0];
+    return {
+      offset: lerp3(P3, D_OFF, k, s),
+      target: lerp3(T3, D_TGT, k, s),
+      fov: CHASE_CAMERA.fov + (CHASE_CAMERA.idleFov - CHASE_CAMERA.fov) * k,
+      roll: -0.02 * k,
+      magPulse,
+      engineLight,
+    };
+  }
+
+  // Cruise / boost flight chase camera with subtle dynamic FOV breathe.
+  const fov = boost ? CHASE_CAMERA.boostFov : CHASE_CAMERA.idleFov + clamp(throttle, 0, 1) * (CHASE_CAMERA.fov - CHASE_CAMERA.idleFov);
+  return { offset: P3.map((v) => v * s), target: T3.map((v) => v * s), fov, roll: 0, magPulse: 0, engineLight: 0 };
+}
+
 export function dockAt(t, from, spec = FIGHTER) {
   const k = ease(clamp(t / BAY.land, 0, 1));
   const to = [MOUTH.at[0], MOUTH.at[1] + spec.length * 0.6, MOUTH.at[2]];
   return from.map((v, i) => v + (to[i] - v) * k);
 }
+
