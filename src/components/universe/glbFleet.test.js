@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
+import { BY_SPAN } from './shipFit';
 import { imperialHull } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
 import { GLB, IMPERIAL_KINDS, createFleet } from './glbFleet';
@@ -123,7 +124,8 @@ describe('the fleet’s models, fitted to their size', () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: () => new Promise(() => {}) });
     fleet.stock('tie', built(2, 3)());
     const made = fleet.make('tie');
-    expect(made.fit).toBeCloseTo(1);
+    // built(2, 3) has x=2, y=3, z=1; tie is in BY_SPAN so it fits by max(x, y, z) = 3
+    expect(made.fit).toBeCloseTo(1 / 3);
     fleet.dispose();
   });
 });
@@ -158,7 +160,7 @@ describe('the Star Wars fleet on the map', () => {
     for (const kind of IMPERIAL_KINDS) {
       const ship = fleet.make(kind);
       expect(ship.model).toBe(true);
-      expect(ship.size.z).toBeCloseTo(1);
+      expect(BY_SPAN.has(kind) ? Math.max(ship.size.x, ship.size.y, ship.size.z) : ship.size.z).toBeCloseTo(1);
       const nose = new THREE.Vector3(0, 0, kind === 'destroyer' ? -1 : 1);
       const turn = ship.group.children[0].children[0];
       expect(nose.applyQuaternion(turn.quaternion).z).toBeCloseTo(1);
@@ -189,7 +191,8 @@ describe('the Star Wars fleet on the map', () => {
     expect(batches.reduce((sum, n) => sum + n, 0)).toBe(wing.geometry.attributes.position.count);
     expect(Math.max(...batches)).toBeLessThanOrEqual(2048);
     const made = fleet.make(kind);
-    expect(made.size).toEqual(size.multiplyScalar(1 / size.z));
+    const divisor = BY_SPAN.has(kind) ? Math.max(size.x, size.y, size.z) : size.z;
+    expect(made.size).toEqual(size.multiplyScalar(1 / divisor));
     expect(new THREE.Box3().setFromObject(made.group, true).getCenter(new THREE.Vector3()).length()).toBeCloseTo(0);
     fleet.dispose();
   });
