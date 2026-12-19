@@ -323,6 +323,7 @@ export function create(canvas, ctx) {
       destinations: current?.destinations,
       note: current?.note?.() || said || null,
       helm, holoMode, duel: current?.fighting?.() ?? false,
+      duelHud: current?.duelHud?.() ?? null,
       who: people.who,
       // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
       schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
@@ -976,6 +977,14 @@ export function create(canvas, ctx) {
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
+    duelAction(kind, arg) {
+      if (kind === 'form') current?.setDuelForm?.(arg);
+      else if (kind === 'style') current?.restartDuel?.({ styles: ['single', arg] });
+      else if (kind === 'level') current?.restartDuel?.({ brain: arg });
+      else if (kind === 'drill') current?.toggleDuelDrill?.();
+      inform();
+      invalidate();
+    },
     forceState: () => force?.state(performance.now() / 1000) ?? null,
     drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
     move(x, z) { stick.set(x, z); invalidate(); },
@@ -1009,7 +1018,9 @@ export function create(canvas, ctx) {
       const fought = current.fight?.(key, ms / 1000, stick);
       if (fought !== undefined) {
         const note = current.note?.() || null;
-        if (note !== said || door) {
+        uiSyncAcc += ms / 1000;
+        if (note !== said || door || uiSyncAcc >= 0.05) {
+          uiSyncAcc = 0;
           said = note;
           door = null;
           inform();

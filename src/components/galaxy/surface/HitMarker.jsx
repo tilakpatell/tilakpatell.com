@@ -10,10 +10,12 @@ import { hitMarker, killMarker } from '../../../lib/bf2017/ui/shapes';
 const SHAPES = { hit: hitMarker(), kill: killMarker() };
 const ink = (p) => (p.stroke ? 'none' : /^rgb\(255 255 255\)$/.test(p.fill) ? 'currentColor' : p.fill);
 
-export default function HitMarker({ kill = false, className = '' }) {
+export default function HitMarker({ kill = false, parry = false, perfect = false, className = '' }) {
   const s = SHAPES[kill ? 'kill' : 'hit'];
+  const cls = `surface-hitmark ${parry ? 'is-parry' : ''} ${perfect ? 'is-perfect' : ''} ${className}`.trim();
+  const color = perfect ? '#ffd978' : parry ? '#8ce4ff' : undefined;
   return (
-    <span className={`surface-hitmark ${className}`.trim()} data-kill={kill || undefined} data-shape={s.name} aria-hidden="true">
+    <span className={cls} data-kill={kill || undefined} data-parry={parry || undefined} data-perfect={perfect || undefined} data-shape={s.name} style={color ? { color } : undefined} aria-hidden="true">
       <svg viewBox={s.viewBox} focusable="false">
         {s.paths.map((p, i) => (
           <path key={i} d={p.d} transform={p.transform} fill={ink(p)} fillRule={p.fillRule} stroke={p.stroke ? 'currentColor' : undefined} strokeWidth={p.strokeWidth} opacity={p.opacity} />

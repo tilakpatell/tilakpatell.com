@@ -538,8 +538,8 @@ function SurfacePage() {
         setEmote(e);
       }
       else if (e.type === 'hit') {
-        setHitMark((m) => ({ n: (m?.n ?? 0) + 1, kill: e.kill }));
-        later('hitmark', 260, () => setHitMark(null));
+        setHitMark((m) => ({ n: (m?.n ?? 0) + 1, kill: e.kill, parry: Boolean(e.parry), perfect: Boolean(e.perfect) }));
+        later('hitmark', e.parry ? 360 : 260, () => setHitMark(null));
       } else if (e.type === 'parry') {
         setParryNote((n) => n + 1);
         later('parry', 900, () => setParryNote(0));
@@ -831,7 +831,7 @@ function SurfacePage() {
           {fighting && <Abilities slots={abilitySlots} />}
         </div>
       </Cluster>
-      {hitMark && <HitMarker key={`hit-${hitMark.n}`} kill={hitMark.kill} />}
+      {hitMark && <HitMarker key={`hit-${hitMark.n}`} kill={hitMark.kill} parry={hitMark.parry} perfect={hitMark.perfect} />}
       {parryNote > 0 && (
         <p key={`parry-${parryNote}`} className="surface-parry" role="status">
           Perfect

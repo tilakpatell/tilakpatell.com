@@ -116,6 +116,27 @@ describe('the block', () => {
     expect(sim.state.blocking).toBe(false);
     expect(sim.block(true, 2 + luke.hand.broken + 0.1)).toBe(false); // (out until it's back over the threshold)
   });
+  it('supports opt-in blade-on-blade parry, riposte multiplier, and blockedStrikeDetail while keeping blockedStrike boolean', () => {
+    const a = createSaberSim(luke, { id: 'a', parryEnabled: true });
+    const b = createSaberSim(saberOf('vader'), { id: 'b', parryEnabled: true });
+    b.block(true, 1.0);
+    a.strike(1.0, { contact: [0, 0.3], dur: 0.6 });
+    const ev = a.step(0.05, 1.06, { me, targets: [{ id: 'b', ...at(1, 0), yaw: Math.PI, sim: b }] });
+    expect(ev.find((e) => e.type === 'parry')).toMatchObject({ id: 'b', perfect: true, chain: 1 });
+    expect(b.state.stamina).toBe(100);
+    // Riposte hit lands at 1.35x damage inside riposte window
+    b.strike(1.2, { contact: [0, 0.3], dur: 0.6 });
+    b.step(0.05, 1.25, { me: at(1, 0, { yaw: Math.PI }), targets: [{ id: 'a', ...me, sim: a }] });
+    const rip = b.step(0.1, 1.4, { me: at(1, 0, { yaw: Math.PI }), targets: [] }).find((e) => e.type === 'hit');
+    expect(rip.damage).toBeCloseTo(saberOf('vader').damage.hit.damage * 1.35, 1);
+    expect(rip.riposte).toBe(true);
+    // Anti-mash rearm: raising guard again inside parryRearm produces a glancing block, not a parry
+    b.block(false, 1.5);
+    b.block(true, 1.65);
+    const det = b.blockedStrikeDetail(1.68, { incomingMove: 'RS', guardSide: 'right' });
+    expect(det.parry).toBe(false);
+    expect(det.glancing).toBe(true);
+  });
   it('drains a bolt by its damage over the standard bullet’s', () => {
     const sim = createSaberSim(luke);
     sim.takeBolt(45, 0);

@@ -331,6 +331,14 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
     },
     fighting: () => Boolean(duel),
     note: () => duel?.note() ?? null,
+    duelHud: () => duel?.hud?.() ?? null,
+    setDuelForm: (i) => duel?.setForm?.(i),
+    toggleDuelDrill: () => duel?.toggleDrill?.(),
+    restartDuel: (opts = {}) => {
+      if (!loadDuel) return null
+      end()
+      return spar(opts)
+    },
     // a frame of the fight, the room drawn from its camera; undefined while there is none (the tour walks)
     fight(key, dt, stick) {
       if (!duel || !renderer) return undefined

@@ -1,0 +1,260 @@
+.duel-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 58px 20px 22px;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  z-index: 25;
+  color: rgba(242, 245, 250, 0.94);
+}
+
+.duel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.duel-card {
+  background: rgba(8, 10, 14, 0.68);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  padding: 9px 13px;
+  min-width: 280px;
+}
+
+.duel-card.is-player {
+  min-width: 400px;
+  max-width: min(520px, 92vw);
+}
+
+.duel-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.duel-name {
+  font-weight: 700;
+  color: #fff;
+}
+
+.duel-form {
+  color: rgba(190, 210, 235, 0.8);
+  font-size: 10px;
+}
+
+.duel-badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+.duel-badge.is-gold { background: rgba(255, 198, 72, 0.22); color: #ffd978; border: 1px solid rgba(255, 198, 72, 0.45); }
+.duel-badge.is-cyan { background: rgba(80, 200, 255, 0.2); color: #8ee4ff; border: 1px solid rgba(80, 200, 255, 0.45); }
+.duel-badge.is-red { background: rgba(255, 58, 48, 0.24); color: #ff8a80; border: 1px solid rgba(255, 58, 48, 0.5); }
+
+.duel-meters { display: flex; flex-direction: column; gap: 4px; }
+.duel-submeters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+.duel-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.duel-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 70ms linear;
+}
+.duel-bar.is-hp-vader i { background: linear-gradient(90deg, #b80f0a, #ff3428); }
+.duel-bar.is-hp-foe i { background: linear-gradient(90deg, #1b6dff, #5dc0ff); }
+.duel-bar.is-posture i { background: linear-gradient(90deg, #d4a135, #ffe285); height: 3px; }
+.duel-bar.is-stamina i { background: linear-gradient(90deg, #3bbf78, #84f2b1); }
+.duel-bar.is-force i { background: linear-gradient(90deg, #6b72ff, #a9c7ff); }
+
+.duel-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 38px;
+  pointer-events: auto;
+}
+
+.duel-pills { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.duel-pill {
+  background: rgba(10, 12, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  color: rgba(235, 240, 248, 0.9);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 9px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.duel-pill:hover { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+.duel-hud .duel-pill[aria-pressed='true'] {
+  background: rgba(206, 26, 22, 0.88);
+  border-color: #ff6e66;
+  color: #ffffff;
+}
+.duel-hud .duel-pill.is-drill[aria-pressed='true'] {
+  background: rgba(34, 122, 220, 0.88);
+  border-color: #7cc8ff;
+  color: #ffffff;
+}
+
+.duel-center {
+  position: fixed;
+  top: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.duel-cue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.62);
+  border: 1px solid rgba(110, 210, 255, 0.65);
+  color: #a6eaff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+.duel-cue.is-warn {
+  border-color: rgba(255, 198, 60, 0.9);
+  color: #ffe07c;
+  background: rgba(48, 26, 4, 0.7);
+}
+.duel-arc { font-size: 16px; line-height: 1; }
+
+.duel-callout {
+  padding: 5px 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  background: rgba(8, 10, 14, 0.58);
+  border: 1px solid currentColor;
+}
+.duel-callout.is-gold { color: #ffd978; }
+.duel-callout.is-cyan { color: #7ce6ff; }
+.duel-callout.is-red { color: #ff6e66; }
+
+.duel-bind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 280px;
+  padding: 8px 16px;
+  background: rgba(16, 8, 6, 0.72);
+  border: 1px solid rgba(255, 214, 102, 0.75);
+  border-radius: 6px;
+}
+.duel-bind-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #ffe285;
+}
+.duel-bind-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(40, 130, 255, 0.45), rgba(255, 255, 255, 0.12), rgba(255, 50, 40, 0.45));
+  overflow: hidden;
+}
+.duel-bind-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255, 42, 34, 0.85), rgba(255, 218, 118, 0.95));
+  transition: width 60ms linear;
+}
+.duel-bind-pip {
+  position: absolute;
+  top: -2px;
+  width: 4px;
+  height: 11px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 8px #ffe285;
+}
+
+.duel-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.duel-forms {
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+  pointer-events: auto;
+}
+.duel-form-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(235, 240, 248, 0.88);
+  cursor: pointer;
+}
+.duel-form-btn kbd {
+  font-size: 9px;
+  opacity: 0.78;
+  font-family: ui-monospace, monospace;
+}
+.duel-hud .duel-form-btn[aria-pressed='true'] {
+  background: rgba(206, 26, 22, 0.90);
+  border-color: #ff6b62;
+  color: #ffffff;
+}
+.duel-hud .duel-form-btn[aria-pressed='true'] kbd {
+  opacity: 1;
+  color: #ffe8e6;
+}
+
+.duel-pct-meta {
+  display: flex;
+  gap: 10px;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
+  color: rgba(200, 212, 228, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-bar i, .duel-bind-fill { transition: none; }
+}

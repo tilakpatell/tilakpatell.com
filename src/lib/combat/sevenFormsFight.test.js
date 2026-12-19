@@ -64,6 +64,26 @@ describe('a player’s controls', () => {
     expect(duel.f[0].state).toBe('stagger');
   });
 
+  it('locks blades into a Saber Bind when two heavy strikes clash live, then resolves by tap pressure', () => {
+    const duel = createDuel({ a: { who: 'vader', pos: [0, 0] }, b: { who: 'default', form: 4, pos: [0, 1.35] } });
+    const ev = [];
+    for (let n = 0; n < 240; n++) {
+      ev.push(...fightStep(duel, [{ ...idle, heavy: n === 0 }, { ...idle, heavy: n === 0 }], 1 / 120));
+      if (duel.bind?.active) break;
+    }
+    expect(ev.some((e) => e.type === 'bindStart')).toBe(true);
+    expect(duel.bind?.active).toBe(true);
+    // Tap strike repeatedly to overpower the lock
+    let brk = null;
+    for (let n = 0; n < 120 && !brk; n++) {
+      const pulse = n % 4 === 0;
+      const stepEv = fightStep(duel, [{ ...idle, light: pulse }, idle], 1 / 120);
+      brk = stepEv.find((e) => e.type === 'bindBreak') ?? null;
+    }
+    expect(brk).toMatchObject({ type: 'bindBreak', winner: 0, loser: 1, draw: false });
+    expect(duel.bind).toBe(null);
+  });
+
   it('a strike left unguarded lands, and the form’s chain carries on when pressed again', () => {
     const duel = createDuel({ a: { pos: [0, 0] }, b: { pos: [0, 1.5] } });
     const idle = idleControls();
