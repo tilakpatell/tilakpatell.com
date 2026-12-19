@@ -149,7 +149,7 @@ const BAND_ROCKS = Object.freeze({
 })
 // A band's second kind, drawn from its own hashes: slabs of the face itself, larger than its outcrops, pressed into the cliff
 const BAND_EXTRA = Object.freeze({
-  cliff_face: { type: 'slab', tries: 2, chance: 0.45, min: 5, max: 14, lean: 0.7 },
+  cliff_face: { type: 'slab', tries: 2, chance: 0.45, min: 4, max: 10, lean: 0.7 },
 })
 
 // Caprock along a cliff's brink: where the face meets the flat top within BRINK.reach metres uphill

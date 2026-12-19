@@ -25,16 +25,24 @@ export const THIN_BED = 1
 
 /**
  * Joint clefts: vertical joints opened by the weather into recesses down the
- * face, `spacing` metres apart along the contour (wandering by `wander` of a
+ * face. Two systematic sets, the same as the stone's own joints
+ * (materials/weathering.js's FRACTURE: their planes' normals at `strikes`
+ * degrees, world x toward z), so they keep one strike across the land as a
+ * region's joints do, `spacing` metres apart (wandering by `wander` of a
  * spacing), `width` metres either side of the joint, `depth` deep; whether
  * one is open changes over `length` metres down the face. Drawn fully where
- * a cleft spans `keep[1]` vertex spacings, not at all under `keep[0]`.
+ * a cleft spans `keep[1]` vertex spacings, not at all under `keep[0]`. A face
+ * that runs along a set's strike is that joint's plane and shows none of it.
  */
-export const JOINTS = Object.freeze({ spacing: 9, wander: 0.35, width: 1.4, depth: 1.1, length: 30, keep: Object.freeze([1, 2.5]) })
+export const JOINTS = Object.freeze({ strikes: Object.freeze([28, 116]), spacing: 9, wander: 0.35, width: 1.4, depth: 1.1, length: 30, keep: Object.freeze([1, 2.5]) })
 /** The beds dip and undulate: their height warps by this many beds over this many metres. */
 export const BED_WARP = Object.freeze({ beds: 0.35, metres: 70 })
 
-/** Ridged crags: octaves (wavelength in metres along the contour, down the face), their weights, and the most metres they add. */
+/**
+ * Ridged crags: octaves (wavelength in metres across the land, and in height down the face), their weights,
+ * and the most metres they add. Read in world x, z and height, never along the slope's own contour: the
+ * slope's direction jumps at each cell of the height field, and a coordinate turned by it tore the rims into teeth.
+ */
 export const CRAGS = Object.freeze({
   octaves: Object.freeze([Object.freeze([14, 36]), Object.freeze([6.5, 17]), Object.freeze([3.1, 8]), Object.freeze([1.4, 3.6])]),
   weights: Object.freeze([0.5, 0.27, 0.15, 0.08]),

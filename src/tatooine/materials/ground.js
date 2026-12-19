@@ -82,7 +82,7 @@ import { flipGreen, hexNormal, hexRead, hexSample, hexTaps } from './hex.js'
 import { EDGE, HEIGHT_BLEND, LAND_LAYERS, LOOKS, RECIPE, groundSets, setName, setPalette } from './recipe.js'
 import { COLUMN_ROW } from './textures.js'
 import {
-  bumpNormal, exposure, footprintFade, fracturedRock, looseRelief, quartzGlint, wanderWind, windNode, windRipples, withGlint,
+  bumpNormal, exposure, footprintFade, fracturedRock, looseRelief, quartzGlint, regionWind, wanderWind, windNode, windRipples, withGlint,
 } from './weathering.js'
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722)
@@ -268,10 +268,13 @@ export function groundMaterial(ctx = {}, assets = current) {
   const gao = blend((r) => r.ao)
   let gnt = blend((r) => r.nt)
 
-  // the ripples move the sand's luminance (mode lum), read in the local wind's frame so their crests lie across it,
-  // each hexagon turned only a little either way (the recipe's rotationDeg, about the wind, not the map)
+  // the ripples move the sand's luminance (mode lum), read in the region's wind frame so their crests lie across it,
+  // each hexagon turned only a little either way (the recipe's rotationDeg, about the wind, not the map). The frame is
+  // fixed: in the local wind's, metres from the origin, a degree's turn would slide the scan by tiles (the
+  // procedural ripples near the eye follow the local wind)
   const wind = windOf(ctx.masks, m, N, P)
-  const windTop = vec2(wind.x, wind.y.negate())
+  const windR = regionWind()
+  const windTop = vec2(windR.x, windR.y.negate())
   const rip = (recipe.detail.ground.wash_sand_rippled ?? []).find((ly) => ly.mode === 'lum')
   if (rip && L(setName(rip)) >= 0) {
     const ri = int(L(setName(rip)))

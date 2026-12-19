@@ -49,11 +49,14 @@ function weldedSphere(detail) {
 // (`planes` of them at `cut` = [distance, spread], pulled `cleave` of the way
 // back onto each; `sets` = [bearing, planes a set]: two systematic sets of
 // near-vertical joints at right angles, as a bedded rock fractures), tapered
-// by `profile(t)` and leant by `lean`. Cavities are shaded into its colours;
-// it is fitted to one metre wide and `aspect` tall.
+// by `profile(t)`, stepped back in `tiers` ([at, inset, dx, dz]: above `at`
+// of its height it is `inset` narrower and moved over by dx, dz, a hard bed's
+// ledge with the softer bed above weathered back) and leant by `lean`.
+// Cavities are shaded into its colours; it is fitted to one metre wide and
+// `aspect` tall.
 function sculptRock({
   detail, seed, rough, cleave = 0, planes = 6, cut = [0.74, 0.16], strata = 0, layers = 6, steps = 2.5,
-  ridge = 0, boxy = 0, lean = 0, profile, aspect, tilt = 0.9, tops = [], thick = null, sets = null,
+  ridge = 0, boxy = 0, lean = 0, profile, aspect, tilt = 0.9, tops = [], thick = null, sets = null, tiers = [],
 }) {
   const g = weldedSphere(detail)
   const pos = g.attributes.position
@@ -103,6 +106,11 @@ function sculptRock({
       p.x *= w
       p.z *= w
     }
+    for (const [at, inset, dx, dz] of tiers) {
+      const k = smooth(at - 0.02, at + 0.02, t)
+      p.x = p.x * (1 - inset * k) + dx * k
+      p.z = p.z * (1 - inset * k) + dz * k
+    }
     if (lean) p.x += (t - 0.5) * lean
     pos.setXYZ(i, p.x, p.y, p.z)
     const shade = Math.min(1, Math.max(0.42, 0.82 + bump * 0.3 + (bed * strata + bed2 * (thick?.[1] ?? 0)) * 0.9 - (1 - t) * 0.18 + t * 0.1 - (ridge ? (1 - crest) * 0.12 : 0)))
@@ -114,9 +122,13 @@ function sculptRock({
 // Fit a sculpted mesh to one metre wide (`ratio`: first its width across, z,
 // made that share of its length along x) and `aspect` tall, and give it the
 // attributes every rock in the batch carries: its colours, `aBase` and `aSand`.
-function finish(g, colors, aspect, { sand = 0, ratio = 0 } = {}) {
-  const pos = g.attributes.position
+function finish(g, colors, aspect, opts) {
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return fit(g, aspect, opts)
+}
+
+function fit(g, aspect, { sand = 0, ratio = 0 } = {}) {
+  const pos = g.attributes.position
   g.computeBoundingBox()
   const size = g.boundingBox.getSize(new THREE.Vector3())
   if (ratio) {
@@ -136,6 +148,16 @@ function finish(g, colors, aspect, { sand = 0, ratio = 0 } = {}) {
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g
+}
+
+// A rock that is several blocks: each part [a sculpted block, its size [x, y, z] as a share of one metre wide and
+// its own height, its centre], merged and fitted again to one metre wide and `aspect` tall, its foot taken anew
+// over the whole, so the blocks read as one jointed mass with clefts between them
+function cluster(parts, aspect) {
+  const placed = parts.map(([g, size, at]) => g.scale(...size).translate(...at))
+  const g = mergeGeometries(placed)
+  for (const part of placed) part.dispose()
+  return fit(g, aspect)
 }
 
 const pick = (forms, variant) => forms[((variant % forms.length) + forms.length) % forms.length]
@@ -193,19 +215,35 @@ export const createWadiCobbleGeometry = (seed = 4) =>
 
 // The cliff's own kitbash: a slab of the face itself, set into a cliff so the
 // heightfield's wall reads as jointed rock. Many thin beds and a few thick
-// ones step out as square ledges, and two sets of near-vertical joints at
-// right angles cut its sides back in steps, so it breaks the skyline in
-// blocks, never as a blob.
+// ones step out as ledges, two sets of near-vertical joints at right angles
+// cut its sides back en echelon, and its beds step back in tiers, each over a
+// little from the one below, so it breaks the skyline in benches and blocks,
+// never as one bevelled box.
 const SLABS = [
-  { boxy: 0.85, planes: 4, sets: [12, 4], cut: [0.6, 0.18], rough: 0.07, ridge: 0.06, strata: 0.05, layers: 11, steps: 6,
-    thick: [3, 0.07, 6], tilt: 0.5, tops: [[0.2, 0.1, 0.62]], profile: (t) => 1 - 0.12 * t },
-  { boxy: 0.8, planes: 4, sets: [-25, 3], cut: [0.56, 0.22], rough: 0.09, ridge: 0.08, strata: 0.045, layers: 14, steps: 5,
-    thick: [2, 0.09, 7], tilt: 0.6, tops: [[-0.3, 0.2, 0.58], [0.4, -0.1, 0.66]] },
-  { boxy: 0.9, planes: 5, sets: [40, 4], cut: [0.58, 0.2], rough: 0.06, ridge: 0.05, strata: 0.06, layers: 9, steps: 7,
-    thick: [4, 0.06, 5], tilt: 0.4, lean: 0.05, tops: [[0, 0, 0.6]], profile: (t) => 1 - 0.08 * t },
+  { boxy: 0.6, planes: 5, sets: [12, 4], cut: [0.58, 0.2], rough: 0.12, ridge: 0.12, strata: 0.08, layers: 11, steps: 6,
+    thick: [3, 0.1, 6], tilt: 0.7, tops: [[0.2, 0.1, 0.62], [-0.5, 0.3, 0.52]], tiers: [[0.42, 0.14, 0.08, -0.05], [0.74, 0.16, -0.06, 0.04]] },
+  { boxy: 0.55, planes: 6, sets: [-25, 3], cut: [0.54, 0.24], rough: 0.13, ridge: 0.14, strata: 0.07, layers: 14, steps: 5,
+    thick: [2, 0.11, 7], tilt: 0.8, tops: [[-0.3, 0.2, 0.58], [0.4, -0.1, 0.6]], tiers: [[0.55, 0.2, -0.1, 0.06]] },
+  { boxy: 0.65, planes: 6, sets: [40, 4], cut: [0.56, 0.2], rough: 0.1, ridge: 0.1, strata: 0.09, layers: 9, steps: 7,
+    thick: [4, 0.08, 5], tilt: 0.6, lean: 0.05, tops: [[0, 0, 0.6]], tiers: [[0.3, 0.1, 0.05, 0.05], [0.6, 0.14, -0.04, 0.08], [0.85, 0.12, 0.06, -0.03]] },
 ]
-export const createCliffSlabGeometry = (seed = 8, variant = 0, detail = 4) =>
-  sculptRock({ detail, seed: seed + variant * 101, cleave: 0.96, aspect: ROCK_ASPECT.slab, ...pick(SLABS, variant) })
+// Each slab is three of those blocks, jumbled as a face breaks: the face's own block, one stepped back above it and
+// over a little, and one split off down a joint beside it, with chips of scree at its foot. [preset, size, centre]
+const SLAB_BLOCKS = [
+  [[0, [1, 1, 0.75], [0, 0, 0]], [1, [0.68, 0.62, 0.6], [0.12, 0.6, -0.04]], [2, [0.36, 0.8, 0.4], [-0.62, -0.08, 0.12]]],
+  [[1, [0.62, 1, 0.8], [-0.24, 0, 0]], [0, [0.52, 0.82, 0.7], [0.34, -0.07, 0.06]], [2, [0.42, 0.45, 0.5], [-0.18, 0.6, -0.05]]],
+  [[2, [0.82, 1.15, 0.7], [0, 0, 0]], [0, [0.5, 0.42, 0.52], [0.56, -0.32, 0.2]], [1, [0.56, 0.45, 0.5], [-0.08, 0.68, 0.05]]],
+]
+const SLAB_CHIPS = [[0.18, [0.5, -0.36, 0.34]], [0.14, [-0.34, -0.38, 0.4]], [0.2, [0.1, -0.35, -0.42]]]
+export function createCliffSlabGeometry(seed = 8, variant = 0, detail = 4) {
+  const sd = seed + variant * 101
+  const blocks = pick(SLAB_BLOCKS, variant).map(([preset, size, at], k) => [
+    sculptRock({ detail: k ? Math.max(2, detail - 1) : detail, seed: sd + k * 37, cleave: 0.96, aspect: ROCK_ASPECT.slab, ...SLABS[preset] }),
+    size, at,
+  ])
+  const chips = SLAB_CHIPS.map(([w, at], k) => [createTalusScreeGeometry(sd + 211 + k, k), [w, w, w], at])
+  return cluster([...blocks, ...chips], ROCK_ASPECT.slab)
+}
 
 // A cliff's caprock: the hard bed on top, wider than the soft bed under it,
 // which weathers back faster, so its lip overhangs; flat-topped, its edge

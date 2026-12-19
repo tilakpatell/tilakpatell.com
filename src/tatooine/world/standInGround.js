@@ -15,7 +15,9 @@
 //   faces, sand banked in the lee of every rise and cliff (the 15° wind
 //   shadow, found from the heights upwind), and its quartz glinting when the
 //   suns are low; the pans, flats, gravels and muds keep their own small
-//   relief (salt ridges, crazed hardpan, open mud cracks, a pebble pavement);
+//   relief (salt ridges, open mud cracks, a pebble pavement over the plain
+//   and rubble on the talus), and the scan's dried-mud polygons show whole
+//   only on the pan and its damp margin;
 // - where the land is rock and steep (land/cliffRelief.js), the vertices are
 //   stepped into the sandstone's beds and ridged into crags down the face, the
 //   normal found from the lifted surface, and the face wears the rocks' own
@@ -47,6 +49,8 @@ import { packGroundLayers } from './groundLayers.js'
 const WIND_DIR = WIND_TOWARD
 // how far upwind the lee is looked for, metres (the vertex reads the heights there)
 const LEE_REACH = [4, 10, 24]
+// how far uphill a cliff's vertex looks for the plateau behind its rim, metres
+const BRINK_M = 4
 
 // each scan's metres across (public/textures/tatooine/index.json)
 const TILE = { sand: 1.8, ripples: 30, hardpan: 4, rock: 2 }
@@ -81,11 +85,12 @@ function shareTextures(ground) {
 /**
  * The material, and what it owns (`material.userData.tatooine`: `tick(t, wind)`
  * moves the blown sand, `dispose()` its textures). `cells`: the patch's grid,
- * for the crags' footprint; `sets`: the scans; `quality`: Low leaves out the
- * small procedural relief and the glints.
+ * for the crags' footprint; `sets`: the scans; `quality`: Mid and Low leave
+ * out the small procedural relief, the glints and the rock's fractures.
  */
 export function standInGround(ground, { cells = 64, sets = null, quality = 'high' } = {}) {
-  const fine = quality !== 'low'
+  // the procedural relief, the glints and the rock's fractures are Ultra's and High's (a few ms of a big card's frame)
+  const fine = quality === 'ultra' || quality === 'high'
   const { field } = ground
   const owned = []
   const heights = new THREE.DataTexture(field.data, field.n, field.n, THREE.RedFormat, THREE.FloatType)
@@ -142,17 +147,23 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
       const keep = bed.thick < THIN_BED ? smoothstep(OCTAVE_KEEP[0], OCTAVE_KEEP[1], float(bed.thick).div(spacing)) : float(1)
       d = d.add(below.add(smoothstep(bed.riser[0], bed.riser[1], u.sub(below))).sub(u).mul(bed.thick * bed.weight).mul(keep))
     }
-    // crags: ridged noise, fast along the contour and slow down the face, so gullies and spurs run downhill
-    const contour = normalize(vec2(s.z.negate(), s.y).add(vec2(1e-5, 0)))
-    const c = dot(p, contour)
-    // joint clefts: the vertical joints opened into recesses down the face, most of them, at their own spacing
-    const js = c.div(JOINTS.spacing).add(mx_noise_float(vec3(p.x.div(41), 2.9, p.y.div(41))).mul(JOINTS.wander))
-    const jd = abs(fract(js.add(0.5)).sub(0.5)).mul(JOINTS.spacing)
-    const jOpen = smoothstep(0.25, 0.45, mx_noise_float(vec3(floor(js.add(0.5)).mul(1.7), s.x.div(JOINTS.length), 6.1)).add(0.5))
-    d = d.sub(smoothstep(JOINTS.width, 0, jd).mul(jOpen).mul(JOINTS.depth).mul(smoothstep(JOINTS.keep[0], JOINTS.keep[1], float(JOINTS.width * 2).div(spacing))))
+    // joint clefts: the vertical joints opened into recesses down the face, in the stone's two systematic
+    // sets (a fixed strike each, so the coordinate never turns with the slope), most of them open
+    const cleftKeep = smoothstep(JOINTS.keep[0], JOINTS.keep[1], float(JOINTS.width * 2).div(spacing))
+    let cleft = float(0)
+    JOINTS.strikes.forEach((deg, j) => {
+      const across = vec2(Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180))
+      const js = dot(p, across).div(JOINTS.spacing).add(mx_noise_float(vec3(p.x.div(41), 2.9 + j, p.y.div(41))).mul(JOINTS.wander))
+      const jd = abs(fract(js.add(0.5)).sub(0.5)).mul(JOINTS.spacing)
+      const jOpen = smoothstep(0.25, 0.45, mx_noise_float(vec3(floor(js.add(0.5)).mul(1.7), s.x.div(JOINTS.length), 6.1 + 3 * j)).add(0.5))
+      cleft = max(cleft, smoothstep(JOINTS.width, 0, jd).mul(jOpen))
+    })
+    d = d.sub(cleft.mul(JOINTS.depth).mul(cleftKeep))
+    // crags: ridged noise in world x, z and height, quick across the land and slow in height, so on a steep
+    // face its ridges run down it as gullies and spurs
     let crag = float(0)
     CRAGS.octaves.forEach(([along, down], i) => {
-      const r = float(1).sub(abs(mx_noise_float(vec3(c.div(along), s.x.div(down), 13.7 * (i + 1)))))
+      const r = float(1).sub(abs(mx_noise_float(vec3(p.x.div(along), s.x.div(down).add(13.7 * (i + 1)), p.y.div(along)))))
       const keep = smoothstep(OCTAVE_KEEP[0], OCTAVE_KEEP[1], float(along).div(spacing))
       crag = crag.add(r.mul(r).sub(0.45).mul(CRAGS.weights[i]).mul(keep))
     })
@@ -173,7 +184,13 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
       const e = max(spacing, 0.3)
       const lifted = (p) => {
         const s = sample(p)
-        return s.x.add(relief(p, s, spacing).mul(cliffAt(p, s)))
+        const r = relief(p, s, spacing)
+        // at the rim a crag or a bed may cut the brink back but never stand above the plateau behind it: the
+        // relief only rises where the ground a few metres uphill is cliff too (no row of spikes along the top)
+        const uphill = normalize(vec2(s.y, s.z).add(vec2(1e-5, 0))).mul(BRINK_M)
+        const behind = sample(p.add(uphill))
+        const rise = smoothstep(0.15, 0.7, cliffAt(p.add(uphill), behind))
+        return s.x.add(min(r, 0).add(max(r, 0).mul(rise)).mul(cliffAt(p, s)))
       }
       h.assign(lifted(xz))
       nx.assign(lifted(xz.sub(vec2(e, 0))).sub(lifted(xz.add(vec2(e, 0)))).div(e.mul(2)))
@@ -219,7 +236,6 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
   sandy = max(sandy, drift)
   // the wind here: the region's, turned by the slope, wandering a few degrees
   const wind = wanderWind(windNode(N), ground_)
-  const across = vec2(wind.y.negate(), wind.x)
   // a slip face: sand at its angle of repose on the lee of a dune, its ripples wiped by the grain flows
   const fall = normalize(vec2(N.x, N.z).add(vec2(1e-5, 0)))
   const slip = smoothstep(0.91, 0.85, N.y).mul(smoothstep(0, 0.4, dot(fall, wind))).mul(sandy)
@@ -244,25 +260,32 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     // the same sand turned and larger, so its tiles never line up
     const uvSand2 = vec2(ground_.x.mul(0.6).sub(ground_.y.mul(0.8)), ground_.x.mul(0.8).add(ground_.y.mul(0.6))).div(TILE.sand * 2.3)
     const uvHard = ground_.div(TILE.hardpan)
-    // ripples lie across the local wind, in patches over the sand, and not on a slip face
-    let uvRip = vec2(dot(ground_, wind), dot(ground_, across)).div(TILE.ripples)
+    // the hardpan scan is a dried mud's polygons: whole on the pan and its damp margin, a ghost of them on the
+    // plain, the reg and the soft rock's talus, which are silt and gravel over a crust (Sentinel-2's plain)
+    const cracked = texels ? clamp(share(texels, 'pan').add(share(texels, 'damp')).mul(0.75).add(0.25), 0, 1) : float(0.5)
+    const hardDetail = mix(vec3(1), detail(hardpan, uvHard), cracked)
+    // the scan's ripples lie across the region's wind, in patches over the sand, and not on a slip face (read in its
+    // fixed frame: in the local wind's, metres from the origin, a degree's turn would slide the scan by tiles; the
+    // procedural ripples near the eye follow the local wind)
+    const windR = vec2(WIND_DIR[0], WIND_DIR[1]), acrossR = vec2(-WIND_DIR[1], WIND_DIR[0])
+    let uvRip = vec2(dot(ground_, windR), dot(ground_, acrossR)).div(TILE.ripples)
     if (ripples?.heightMap) {
       const lean = view.xz.div(max(view.y, 0.3))
-      const along = vec2(dot(lean, wind), dot(lean, across))
+      const along = vec2(dot(lean, windR), dot(lean, acrossR))
       uvRip = uvRip.add(along.mul(ripples.read('heightMap', uvRip).r.sub(0.5)).mul(RIPPLE_DEPTH / TILE.ripples))
     }
     const rippled = ripples?.colorMap ? sandy.mul(smoothstep(-0.25, 0.45, mx_noise_float(vec3(P.x.div(45), 2.5, P.z.div(45))))).mul(0.85).mul(slip.oneMinus()) : float(0)
     const sandDetail = mix(detail(sand, uvSand), detail(sand, uvSand2), 0.35)
     const loose = ripples?.colorMap ? mix(sandDetail, detail(ripples, uvRip), rippled) : sandDetail
-    floorDetail = mix(detail(hardpan, uvHard), loose, sandy)
-    let tn = mix(unpack(hardpan, uvHard), unpack(sand, uvSand), sandy)
+    floorDetail = mix(hardDetail, loose, sandy)
+    let tn = mix(mix(vec3(0, 0, 1), unpack(hardpan, uvHard), cracked), unpack(sand, uvSand), sandy)
     if (ripples?.normalMap) tn = mix(tn, unpack(ripples, uvRip), rippled)
     // the grain: the sand's normal again at a quarter of the size, faded with distance
     const grain = unpack(sand, ground_.div(TILE.sand / 4)).mul(smoothstep(40, 6, distance).mul(0.35))
     floorTangent = vec3(tn.x.add(grain.x), tn.y.add(grain.y), tn.z)
     const arm = mix(hardpan.read('armMap', uvHard).rgb, sand.read('armMap', uvSand).rgb, sandy)
     floorRough = clamp(arm.y, 0.7, 1)
-    floorAo = clamp(arm.x, 0.4, 1)
+    floorAo = mix(float(1), clamp(arm.x, 0.4, 1), mix(cracked, float(1), sandy))
   }
   const tangent = normalize(vec3(1, 0, 0).sub(N.mul(N.x)))
   const bitangent = cross(tangent, N)
@@ -274,12 +297,15 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
     // the wind's own ripples near the eye: square to the local wind, stoss and lee, gone on slip faces and in the smooth lee banks
     const rip = windRipples(ground_, wind)
     const keep = sandy.mul(slip.oneMinus()).mul(drift.mul(0.6).oneMinus()).mul(flatness.mul(0.7).add(0.3))
-    // grain flows down a slip face: smooth tongues along the fall line
-    const tongues = smoothstep(-0.3, 0.6, mx_noise_float(vec3(dot(ground_, vec2(fall.y.negate(), fall.x)).mul(1.6), dot(ground_, fall).mul(0.12), 4.4)))
+    // grain flows down a slip face: smooth tongues along the fall line. A slip face falls downwind, so they are read
+    // in the region's wind frame (fixed: a frame turned with the local slope would slide them, metres from the origin)
+    const tongues = smoothstep(-0.3, 0.6, mx_noise_float(vec3(dot(ground_, vec2(-WIND_DIR[1], WIND_DIR[0])).mul(1.6), dot(ground_, vec2(WIND_DIR[0], WIND_DIR[1])).mul(0.12), 4.4)))
     let H = rip.h.mul(keep)
     floorShade = mix(float(1), rip.shade, keep).mul(mix(float(1), mix(float(0.95), float(1.04), tongues), slip))
     if (texels) {
-      const loose = looseRelief(ground_, { salt: share(texels, 'pan'), hardpan: share(texels, 'hardpan'), mud: share(texels, 'damp'), gravel: share(texels, 'reg') })
+      // the reg's pavement, the rubble on the soft rock's talus, and a sparser pavement over the plain's crust
+      const gravel = share(texels, 'reg').add(share(texels, 'softRock')).add(share(texels, 'hardpan').mul(0.4)).min(1)
+      const loose = looseRelief(ground_, { salt: share(texels, 'pan'), hardpan: share(texels, 'hardpan'), mud: share(texels, 'damp'), gravel })
       H = H.add(loose.h.mul(sandy.oneMinus()))
       floorShade = floorShade.mul(mix(float(1), loose.shade, sandy.oneMinus()))
       floorRough = mix(floorRough, loose.rough, loose.roughShare.mul(sandy.oneMinus()))
@@ -302,7 +328,7 @@ export function standInGround(ground, { cells = 64, sets = null, quality = 'high
   const floorColour = albedo.mul(floorDetail).mul(macro).mul(wisp.add(1)).mul(floorShade)
 
   // --- the cliffs' face, and where it shows: not on the flat tops of the beds, which hold sand
-  const face = sandstoneFace(P, N, { maps: packed?.set('rock') ?? null, tileM: TILE.rock, wind: windNode(vec3(0, 1, 0)) })
+  const face = sandstoneFace(P, N, { maps: packed?.set('rock') ?? null, tileM: TILE.rock, wind: windNode(vec3(0, 1, 0)), fractures: fine })
   const bench = smoothstep(0.8, 0.94, N.y)
   const ragged = mx_noise_float(P.mul(0.33)).mul(0.22)
   const rock = smoothstep(0.3, 0.62, vCliff.add(ragged)).mul(bench.oneMinus().mul(0.85).add(0.15))
