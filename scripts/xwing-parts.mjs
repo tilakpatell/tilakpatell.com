@@ -29,6 +29,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { INNER, piecesOf, splitByFoil } from '../src/lib/flight/foilSplit.js';
+import { GENERATOR } from './lib/lighter-cuts.mjs';
 
 // In foilSplit's order (its FOILS'): upper port, lower port, upper starboard, lower starboard.
 export const WINGS = ['upper-port', 'lower-port', 'upper-starboard', 'lower-starboard'];
@@ -212,6 +213,8 @@ export async function cut(which = ['hi', 'lo'], { write = true } = {}) {
     const after = Object.values(counts).reduce((a, b) => a + b, 0);
     if (after !== before) throw new Error(`${w}: ${before} faces became ${after}`);
     const was = statSync(file).size;
+    // (glTF-Transform drops a file's generator on reading it: the light cut keeps scripts/lighter-cuts.mjs's stamp)
+    if (w === 'lo') doc.getRoot().getAsset().generator = GENERATOR;
     if (write) await nio.write(file, doc);
     out[w] = { faces: after, counts, bytes: write ? statSync(file).size - was : null };
   }

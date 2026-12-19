@@ -230,20 +230,6 @@
   "owner": "none: not a fault",
   "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
  },
- "models/galaxy/hero/xwing.glb": {
-  "faults": [
-   "unbound"
-  ],
-  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
-  "why": "The full-resolution hero X-wing (#2499, with its light cut) and this audit (#2618) came in beside each other in one merge train: a rigid hull with no bones, flagged unbound. The models lane binds it or confirms it rigid and takes it off this list."
- },
- "models/galaxy/hero/xwing.lo.glb": {
-  "faults": [
-   "unbound"
-  ],
-  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
-  "why": "The full-resolution hero X-wing (#2499, with its light cut) and this audit (#2618) came in beside each other in one merge train: a rigid hull with no bones, flagged unbound. The models lane binds it or confirms it rigid and takes it off this list."
- },
  "models/galaxy/shuttle.glb": {
   "faults": [
    "flat"

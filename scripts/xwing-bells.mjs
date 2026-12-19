@@ -21,6 +21,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { GENERATOR } from './lib/lighter-cuts.mjs';
 
 // In the file's frame (nose toward −z, +y up; 1.093 m a unit): each engine's
 // axis runs along z through its nozzle (7801449606: (±1.495, ±0.7665, 5.98)).
@@ -293,6 +294,9 @@ export async function mend({ write = true } = {}) {
   );
   const file = join(HERO, 'xwing.lo.glb');
   const was = statSync(file).size;
+  // (glTF-Transform drops a file's generator on reading it: the light cut keeps scripts/lighter-cuts.mjs's stamp,
+  // which its list of light cuts is made from)
+  lo.getRoot().getAsset().generator = GENERATOR;
   if (write) await nio.write(file, lo);
   return { error: chosen.error, removed, added: bellTris, before, after, bytes: write ? statSync(file).size - was : null };
 }
