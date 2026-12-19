@@ -242,8 +242,9 @@ function buildChamberMesh(spec, mats, disposeList) {
  * Mounts and drives all live exterior-to-interior portal transitions in `#/tatooine`.
  */
 export function createInteriorPortalSystem({
-  scene, groundHeight = () => 0, loader = null, basePrefix = '', light = null,
+  scene, groundHeight = () => 0, loader = null, basePrefix = '', light = null, portGround = null,
 } = {}) {
+  let boundPortGround = portGround
   const gl = loader ?? new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const root = new THREE.Group()
   root.name = 'tatooine-interior-portals'
@@ -388,6 +389,17 @@ export function createInteriorPortalSystem({
       flickerCount: 0,
       transitions: 0,
     })
+    boundPortGround?.setInteriorMounted?.(spec.id, true)
+  }
+
+  function bindPortGround(port) {
+    if (boundPortGround && boundPortGround !== port) {
+      for (const hub of hubs) boundPortGround.setInteriorMounted?.(hub.spec.id, false)
+    }
+    boundPortGround = port ?? null
+    if (boundPortGround) {
+      for (const hub of hubs) boundPortGround.setInteriorMounted?.(hub.spec.id, true)
+    }
   }
 
   const localEye = new THREE.Vector3()
@@ -484,8 +496,12 @@ export function createInteriorPortalSystem({
     hubs,
     ready: Promise.allSettled(loadPromises),
     update,
+    bindPortGround,
     state: () => ({ ...lastState }),
     dispose() {
+      if (boundPortGround) {
+        for (const hub of hubs) boundPortGround.setInteriorMounted?.(hub.spec.id, false)
+      }
       scene.remove(root)
       for (const d of disposables) d.dispose?.()
     },

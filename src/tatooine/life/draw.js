@@ -26,7 +26,7 @@ export const modelUrl = (kind, quality) => `/models/gen3d/tatooine-${kind}${{ ul
  *   seed?: number|string, quality?: string, groundHeight?: (x: number, z: number) => number,
  *   allowed?: (kind: string, x: number, z: number) => boolean }} o
  */
-export function createLife({ scene, light, seed = 'tatooine', quality = 'high', groundHeight = () => 0, allowed }) {
+export function createLife({ scene, light, seed = 'tatooine', quality = 'high', groundHeight = () => 0, allowed, portGround = null }) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const basePrefix = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')
   const fixedAssetBase = import.meta.env?.VITE_TATOOINE_FIXED_BASE ?? null
@@ -67,7 +67,7 @@ export function createLife({ scene, light, seed = 'tatooine', quality = 'high', 
   // Mount RTX 5090 Ultra landmarks, living ecosystem cast & seamless interior portals
   const landmarks = createTatooineLandmarks({ scene: group, groundHeight, loader, basePrefix, fixedAssetBase })
   const livingCast = createLivingCast({ scene: group, seed, groundHeight, loader, basePrefix, fixedAssetBase })
-  const portals = createInteriorPortalSystem({ scene: group, groundHeight, loader, basePrefix, light })
+  const portals = createInteriorPortalSystem({ scene: group, groundHeight, loader, basePrefix, light, portGround })
   let allReady = false
   const readyPromise = Promise.all([landmarks.ready, livingCast.ready, portals.ready]).then(() => {
     allReady = true
@@ -156,6 +156,7 @@ export function createLife({ scene, light, seed = 'tatooine', quality = 'high', 
     ready: readyPromise,
     groundingAudit: lifeHook.groundingAudit,
     portalState: lifeHook.portalState,
+    bindPortGround: portals.bindPortGround,
     dispose() {
       landmarks.dispose()
       livingCast.dispose()
