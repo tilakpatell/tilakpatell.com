@@ -241,3 +241,20 @@ describe('the ride, in the scene', () => {
     expect(live.probe.dispose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a gunner’s seat no human flies', () => {
+  it('is flown by the pair’s pilot: the ship moves under the gunner, never still', () => {
+    const ride = createRide({ act: () => true });
+    ride.preview('falcon');
+    ride.tick(0, null, { flying: true, kind: 'falcon' });
+    expect(ride.solo()).toBe(true);
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    for (let i = 1; i <= 240; i++) ride.drive(ship, 1 / 60, i * (1000 / 60), null, { foes: [], shield: 100 });
+    expect(ride.gunner()).toBe(true);
+    expect(Math.hypot(ship.x, ship.z)).toBeGreaterThan(3);
+    expect(ship.speed).toBeGreaterThan(1);
+    ride.preview(null);
+    ride.tick(1000, null, { flying: true, kind: 'falcon' });
+    expect(ride.solo()).toBe(false);
+  });
+});

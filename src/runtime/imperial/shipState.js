@@ -31,7 +31,7 @@ export const RED_AT = 0.4;
 let own = null;
 let given = null;
 let givenHull = null;
-const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1 }));
+const whole = () => (own ??= createShip({ length: hullOf('destroyer').metres, fighters: 1, flown: true }));
 // her hull's sections, whole: what the decks read of a ship handed in with no sections of its own
 let wholeHull = null;
 const ownHull = () => {

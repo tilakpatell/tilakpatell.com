@@ -160,7 +160,10 @@ void main() {
   #pragma unroll_loop_end
 #endif
   // the sky's light in its shade, less in the thick of it
-  vec3 sky = ambientLightColor + 0.5 * (getLightProbeIrradiance(lightProbe, -d) + getLightProbeIrradiance(lightProbe, d));
+  vec3 sky = ambientLightColor;
+#if defined( USE_LIGHT_PROBES )
+  sky += 0.5 * (getLightProbeIrradiance(lightProbe, -d) + getLightProbeIrradiance(lightProbe, d));
+#endif
   lit += sky * RECIPROCAL_PI * (1.0 - 0.45 * clamp(tau * 0.5, 0.0, 1.0));
   vec3 colour = albedo * lit;
   // fire: hottest in the thick of it, over the bloom's line while it is hot

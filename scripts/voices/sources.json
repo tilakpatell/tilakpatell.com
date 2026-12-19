@@ -105,7 +105,12 @@
       "Return of the Jedi Luke Leia Endor she's my sister scene",
       "Return of the Jedi Luke Skywalker Emperor throne room scene",
       "Return of the Jedi Luke Skywalker Vader Endor walkway conversation",
-      "Luke Skywalker best quotes original trilogy"
+      "Luke Skywalker best quotes original trilogy",
+      "A New Hope Luke Skywalker Ben Kenobi hut dialogue scene",
+      "Empire Strikes Back Luke Skywalker Yoda hut dinner scene",
+      "Return of the Jedi Luke Skywalker Yoda deathbed Dagobah scene",
+      "Return of the Jedi Luke Skywalker Obi-Wan ghost Dagobah scene",
+      "Return of the Jedi Luke Skywalker Leia Ewok village bridge scene"
     ],
     "avoid": [
       "last jedi",
@@ -168,7 +173,12 @@
       "Return of the Jedi Han Solo Sarlacc pit Boba Fett scene",
       "Return of the Jedi Han and Leia Endor I love you I know",
       "Return of the Jedi Han Solo Ewok village scene",
-      "Han Solo best quotes original trilogy compilation"
+      "Han Solo best quotes original trilogy compilation",
+      "A New Hope Han Solo Obi-Wan cantina booth negotiation scene",
+      "Empire Strikes Back Han Solo Leia Echo Base hallway argument scene",
+      "Empire Strikes Back Han Solo Leia Millennium Falcon kissing scene",
+      "Return of the Jedi Han Solo Leia Ewok village balcony quiet scene",
+      "Return of the Jedi Han Solo Lando Home One hangar scene"
     ],
     "avoid": [
       "force awakens",
@@ -214,7 +224,9 @@
       "Breaking Bad Walter White Skyler I did it for me scene",
       "Breaking Bad Walter White Jesse lab argument season 3",
       "Breaking Bad Walter White Hank garage scene",
-      "Breaking Bad Walter White Saul office scene"
+      "Breaking Bad Walter White Saul office scene",
+      "Breaking Bad Walter White talking pillow intervention scene",
+      "Breaking Bad Walter White Fly episode lab dialogue"
     ],
     "avoid": [
       "malcolm",
@@ -251,7 +263,9 @@
       "Breaking Bad Jesse Pinkman interrogation Hank Gomie",
       "Breaking Bad Jesse Pinkman magnets scene",
       "Breaking Bad Jesse Pinkman Todd Andrea scene",
-      "Breaking Bad Jesse Pinkman best moments compilation"
+      "Breaking Bad Jesse Pinkman best moments compilation",
+      "Breaking Bad Jesse Pinkman Fly episode lab dialogue",
+      "Breaking Bad Jesse Pinkman dinner with Walt and Skyler scene"
     ],
     "avoid": [
       "aaron paul interview",
@@ -299,8 +313,12 @@
     "search": [
       "Lord of the Rings Gandalf all we have to decide is what to do with the time scene",
       "Fellowship of the Ring Gandalf keep it secret keep it safe scene",
-      "Gandalf many that live deserve death Moria scene"
-    ]
+      "Gandalf many that live deserve death Moria scene",
+      "Fellowship of the Ring Gandalf Bag End fireside ring history scene",
+      "Fellowship of the Ring Gandalf Bilbo tea Bag End scene",
+      "Return of the King Gandalf Pippin white shores Minas Tirith quiet scene"
+    ],
+    "per_query": 5
   },
   "aragorn": {
     "show": "lotr",
@@ -486,8 +504,11 @@
     ],
     "search": [
       "Fellowship of the Ring Prancing Pony Butterbur scene",
-      "Fellowship of the Ring Bree Prancing Pony arrival scene"
-    ]
+      "Fellowship of the Ring Bree Prancing Pony arrival scene",
+      "Fellowship of the Ring Barliman Butterbur rooms for hobbits quiet dialogue",
+      "Fellowship of the Ring Prancing Pony Butterbur forgot letter Gandalf scene"
+    ],
+    "per_query": 5
   },
   "theoden": {
     "show": "lotr",
@@ -496,7 +517,7 @@
       "Where is the horse and the rider",
       "So it begins",
       "What can men do against such reckless hate",
-      "Arise, arise, Riders of Théoden"
+      "Arise, arise, Riders of Th\u00e9oden"
     ],
     "search": [
       "Two Towers Theoden where is the horse and the rider scene",
@@ -515,8 +536,12 @@
     "search": [
       "Two Towers Legolas they're taking the hobbits to Isengard scene",
       "Fellowship of the Ring Legolas a red sun rises scene",
-      "Lord of the Rings Legolas best scenes"
-    ]
+      "Lord of the Rings Legolas best scenes",
+      "Fellowship of the Ring Legolas Council of Elrond no mere Ranger scene",
+      "Two Towers Legolas Aragorn Helm Deep armory conversation scene",
+      "Fellowship of the Ring Legolas Lothlorien lament for Gandalf scene"
+    ],
+    "per_query": 5
   },
   "arwen": {
     "show": "lotr",
@@ -550,8 +575,8 @@
     "show": "lotr",
     "clips": [],
     "quotes": [
-      "I cannot allow you before Théoden King so armed",
-      "By order of Gríma Wormtongue",
+      "I cannot allow you before Th\u00e9oden King so armed",
+      "By order of Gr\u00edma Wormtongue",
       "Your staff"
     ],
     "search": [
@@ -657,15 +682,24 @@
     "clips": [],
     "quotes": [
       "Dunder Mifflin, this is Erin",
-      "Kelly Erin Hannon"
+      "Kelly Erin Hannon",
+      "I boiled some Gatorade",
+      "What else you got?",
+      "In the foster home my hair was my room",
+      "Disposable cameras are fun"
     ],
     "search": [
       "The Office Erin Hannon best moments",
-      "The Office Erin talking head scenes"
+      "The Office Erin talking head scenes",
+      "The Office Erin Hannon talking head compilation",
+      "The Office Erin disposable cameras scene",
+      "The Office Erin boiled Gatorade scene",
+      "The Office Erin receptionist funny moments"
     ],
     "avoid": [
       "ellie kemper interview"
-    ]
+    ],
+    "per_query": 5
   },
   "badger": {
     "show": "breaking-bad",

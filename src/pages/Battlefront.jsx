@@ -28,7 +28,9 @@ export default function Battlefront() {
   useEffect(() => {
     if (adapter) return undefined;
     let live = true;
-    probeAdapter(undefined, Object.keys(play.needs?.limits ?? {})).then((a) => live && setAdapter(a));
+    probeAdapter(undefined, Object.keys(play.needs?.limits ?? {}))
+      .then((a) => live && setAdapter(a))
+      .catch(() => live && setAdapter({ hasAdapter: false, features: [], limits: {} }));
     return () => {
       live = false;
     };
@@ -71,5 +73,12 @@ export default function Battlefront() {
       </section>
     );
   }
-  return <div className="bf-page" aria-busy="true" />;
+  return (
+    <section className="world-unfit dark-scope bf-page" aria-busy="true">
+      <div className="world-unfit-sky ds-stars" aria-hidden="true" />
+      <p className="font-mono text-xs uppercase tracking-[0.18em] text-muted" role="status">
+        {engine.go ? 'Opening Battlefront…' : 'Checking WebGPU…'}
+      </p>
+    </section>
+  );
 }

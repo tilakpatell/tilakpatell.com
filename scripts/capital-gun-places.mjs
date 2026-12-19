@@ -8,19 +8,15 @@
 //
 //   node scripts/capital-gun-places.mjs
 import { writeFile } from 'node:fs/promises';
-import { blockedShare, fieldOf, findPlace, footprintRise, near, REACH } from './capital/places.mjs';
+import { blockedShare, fieldOf, findPlace, footprintRise, KIT_KIND as KIND, near, REACH, TALL } from './capital/places.mjs';
 import { trianglesOf } from './capital/hullMesh.mjs';
 import { KIT_MOUNTS } from '../src/components/galaxy/capitalKitMounts.js';
 import { HARDPOINTS, TURRET } from '../src/lib/capital/destroyerHardpoints.js';
 import { layoutFor } from '../src/lib/capital/batteries.js';
 
-const KIND = { 'heavy-twin': 'heavy', 'heavy-twin-sep': 'heavy', 'point-defence': 'defence', 'ion-cannon': 'ion' };
 // the kit's sizes on her (the look of 7799891072, ruled in 7799913474): ion 14 m, point defence 5 m
 const SIZE = { ion: 14, defence: 5 };
 const REACH_TO = { ion: 40, defence: 160 };
-// each gun's height as a share of its width, from its own file's bounds (scripts/capital-armament.mjs's table): what may
-// rise under it counts up to its own top, and a roof over it does not
-const TALL = { 'heavy-twin': 0.51, 'heavy-twin-sep': 0.56, 'point-defence': 1.06, 'ion-cannon': 1.15, house: 12.56 / 26 };
 const TALL_OF = { heavy: TALL.house, ion: TALL['ion-cannon'], defence: TALL['point-defence'] };
 // (the same nose as galaxy/models.js's table, which scripts/capital-kit-mounts.mjs keeps in its PLAN)
 const NOSE = { lightcruiser: -Math.PI / 2, hammerhead: Math.PI / 2 };
@@ -28,7 +24,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const r1 = (v) => Math.round(v * 10) / 10;
 
 function measure(mesh, at, width, kind, tall) {
-  const local = near(mesh, at, REACH * width * 1.5);
+  // (the same triangles ./capital/places.mjs's passes reads: a column round the place, at any height)
+  const local = near(mesh, at, REACH * width * 1.5, { column: true });
   return { rise: r3(footprintRise(local, at, width, tall * width)), blocked: r3(blockedShare(local, at, width, fieldOf(kind, at))) };
 }
 

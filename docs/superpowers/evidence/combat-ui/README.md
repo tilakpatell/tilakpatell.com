@@ -6,6 +6,8 @@ The combat UX and UI lane’s evidence: what each fight screen on the site shows
 
 `scripts/combat-ui-shots.mjs` opens each fight and walks a fixed, named list of states, shooting each twice without a frame drawn between: once as a player sees it, and once with every part of the HUD’s page hidden (the plate, for the design’s mock-ups to be laid over). With each picture it writes what the page said and the count. Its header says how to run it here and on the owner’s desktop.
 
+The flight screen’s give-way in motion is the surface `flight-giveway` (`scripts/lib/combat-ui/surfaces/flight-giveway.mjs`): on the runner’s stepped clock (`ctx.strip`), six frames at 0, 50, 100, 150, 250 and 400 ms and the frame after, of a fight beginning, a crew’s line said in it and a fight ending; then the same with the page preferring reduced motion, where every frame must be the same: a cut.
+
 The count is `scripts/lib/hud-census.mjs` (pure, tested in `scripts/lib/hud-census.test.mjs`), fed by one reader in the page that writes a row for every element a player can see over the canvas. From those rows it works out:
 
 | column | what it is |
@@ -21,6 +23,10 @@ The count is `scripts/lib/hud-census.mjs` (pure, tested in `scripts/lib/hud-cens
 | `min px`, `<11.2` | the smallest type, and how many runs are under the house floor (0.7 rem) |
 | `bare` | text drawn over the picture with no glass under it and no shadow |
 | `anim` | elements running an animation |
+
+Each row also carries five plain fields, for the lanes that read the rows themselves: `role` (its ARIA role), `hit` (the box a press reaches, when a `.hit-pad` reaches past the drawing), `parent` (the row it sits in, so nesting is read, not guessed from geometry), `borderRadius` and `borderStyle`. From them `combat-ui-shots.json` adds `hitPads` (rows whose press reaches past their drawing) and `depth` (the deepest nesting on screen).
+
+The runner's hold also steps the page's clock (`scripts/lib/combat-ui/page.mjs`'s `step`): held, `performance.now()` reads the held time, and `step(ms)` runs the queued frames on by milliseconds, each with its time, the HUD's CSS animations moved with it. A surface shoots a strip with `ctx.strip(state, cause, [0, 50, 100, 150, 250, 400])`: pictures `<state>-t000` to `-t400`, 0 being the cause's last frame. Timers (`setTimeout`) still run on the wall's time.
 
 ## What is absent
 

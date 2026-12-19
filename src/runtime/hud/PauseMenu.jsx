@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 
 import { focusBack, wrapFocus } from '../../lib/focus';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../lib/padInUse';
-import { createScrollMemory, menuKey, scrollEdges, scrollSpot, stepTab } from './pause.js';
+import { heldBack, letGo, regain } from '../look.js';
+import { HOLD, createFocusMemory, createScrollMemory, escHeld, levelOf, menuKey, scrollEdges, scrollSpot, stepTab, tabRing } from './pause.js';
 
 // The pause menu: one place for everything that isn't flying (a world's
 // tabs: the ship, the cargo, the map, the settings, help and the site), over
@@ -29,6 +30,12 @@ import { createScrollMemory, menuKey, scrollEdges, scrollSpot, stepTab } from '.
 //   <PauseMenu open tab tabs onTab onOpen onClose dress head foot keys enabled chip label resume ownEscape view>{body}</PauseMenu>
 //     onOpen(tab?): open it (on a tab); onClose(): shut it; enabled: its keys are heard (not under a world's own dialog);
 //     ownEscape: a selector for what inside it answers Escape itself while it's there (a record over a tab's body)
+// The way through (pause.js's rules): Escape or Backspace backs one level, as a controller's B does (an open
+// question shut, a page's way back marked data-pad-back pressed, then the menu shut); Escape held half a second
+// shuts it from any depth; the arrows on a page strip (a tablist inside the body) turn its page. Opening, it lets
+// a held pointer go (look.js's letGo), and Back to flying by a click or Enter asks for it again (regain); after
+// Escape the browser refuses, and the place's own "click to look" shows. Opened again in a visit, the focus is
+// where it was left.
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -42,28 +49,60 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
   const window_ = useRef(null); // (the body's window, which says there's more past an edge)
   const scrolls = useRef(null);
   scrolls.current ??= createScrollMemory();
+  const focusKept = useRef(null);
+  focusKept.current ??= createFocusMemory();
+  const held = useRef(null); // (what held the pointer as it opened: Back to flying gives it back)
+  const escDown = useRef(null); // (when Escape went down, for the hold that shuts everything)
+  const escTimer = useRef(0);
   const ids = tabs.map((t) => t.id);
   // (read inside the listener as they are now: it's made once a change of `open`)
   const now = useRef({});
-  now.current = { tab, ids, keys, onTab, onOpen, onClose, ownEscape };
+  now.current = { open, tab, ids, keys, onTab, onOpen, onClose, ownEscape, view };
+  // shut by a click or Enter (a press the browser lets ask for the pointer): the pointer back to what held it
+  const shut = () => {
+    const el = held.current;
+    held.current = null;
+    onClose?.();
+    if (el) regain(el);
+  };
 
   useEffect(() => {
     if (!enabled && !open) return undefined;
     const onKey = (e) => {
       const { tab: at, ids: list, keys: k, onTab: toTab, onOpen: opening, onClose: closing, ownEscape: own } = now.current;
+      if (open && root.current?.querySelector('[data-rebinding]')) return; // (a control is listening for its new key or button)
       if (open && e.key === 'Escape' && own && root.current?.querySelector(own)) return; // (it's that one's Escape)
+      // (Escape held: its repeats are swallowed, open or shut, so a held key never opens it again; HOLD down shuts it)
+      if (e.key === 'Escape' && e.repeat) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (open && e.key === 'Escape') {
+        const downAt = performance.now() / 1000;
+        escDown.current = downAt;
+        clearTimeout(escTimer.current);
+        escTimer.current = setTimeout(() => {
+          if (escDown.current === downAt && escHeld(downAt, performance.now() / 1000 + 0.001) && now.current.open) now.current.onClose?.();
+        }, HOLD * 1000);
+      }
       const other = document.querySelector('[aria-modal="true"]');
+      const focused = document.activeElement;
+      const inside = focused instanceof Element && root.current?.contains(focused);
+      const onTab = Boolean(e.target instanceof Element && e.target.closest?.('[role="tab"]') && root.current?.contains(e.target));
       const act = menuKey(e, {
         open,
         tab: at,
         typing: typingIn(e.target),
         otherDialog: Boolean(other && !root.current?.contains(other)),
-        onTabs: Boolean(e.target instanceof Element && e.target.closest?.('[role="tab"]') && root.current?.contains(e.target)),
+        onTabs: onTab,
+        onPages: onTab && Boolean(body.current?.contains(e.target)),
+        level: open ? levelOf({ inOpenQuestion: Boolean(inside && body.current?.contains(focused) && focused.closest('details[open]')), hasBack: Boolean(root.current?.querySelector('[data-pad-back]')) }) : null,
         keys: k,
       });
       if (!act) {
         if (open && e.key === 'Tab' && root.current) {
-          const to = wrapFocus([...root.current.querySelectorAll(FOCUSABLE)], document.activeElement, e.shiftKey);
+          const to = wrapFocus(tabRing([...root.current.querySelectorAll(FOCUSABLE)]), document.activeElement, e.shiftKey);
           if (to) {
             e.preventDefault();
             to.focus();
@@ -75,6 +114,22 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
       e.stopImmediatePropagation(); // (the page's own Escape and keys stand down: this one's the menu's)
       if (act.do === 'close') closing?.();
       else if (act.do === 'open') opening?.(act.tab);
+      else if (act.do === 'back' && act.from === 'question') {
+        const q = focused.closest('details[open]');
+        q.open = false;
+        q.querySelector('summary')?.focus({ preventScroll: true });
+      } else if (act.do === 'back') {
+        // (a page's way back, the last marked: the one a controller's B presses, games/PadNavigation.jsx)
+        const back = [...root.current.querySelectorAll('[data-pad-back]')].at(-1);
+        back?.click();
+        back?.focus({ preventScroll: true });
+      } else if (act.do === 'page') {
+        const strip = [...(e.target.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]') ?? [])];
+        const i = strip.indexOf(e.target.closest('[role="tab"]'));
+        const to = strip[(((i + act.by) % strip.length) + strip.length) % strip.length];
+        to?.click();
+        to?.focus({ preventScroll: true });
+      }
       else {
         const to = act.do === 'tab' ? act.id : act.do === 'index' ? list[act.index] : stepTab(list, at, act.by);
         if (!to) return;
@@ -82,16 +137,46 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
         root.current?.querySelector(`[data-tab="${to}"]`)?.focus({ preventScroll: true });
       }
     };
+    const onUp = (e) => {
+      if (e.key !== 'Escape') return;
+      escDown.current = null;
+      clearTimeout(escTimer.current);
+    };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onUp, true);
+    };
   }, [enabled, open]);
 
-  // focus in on its tab as it opens, and back where it was after (or the chip)
+  // opening, a held pointer's let go (the mouse is the menu's), and what held it noted for the way back
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) return;
+    held.current = heldBack(document);
+    letGo(document);
+  }, [open]);
+
+  // focus in where it was left in this visit (the tab and its page the same), else on its tab, as it opens; kept as
+  // it moves (the dialog's gone by the time it's shut); and back where it was after (or the chip)
+  useEffect(() => {
+    const el = root.current;
+    if (!open || !el) return undefined;
     const was = document.activeElement === document.body ? null : document.activeElement;
-    root.current?.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
-    return () => focusBack(was, () => document.querySelector('.hud-pause-chip'));
+    const items = () => [...el.querySelectorAll(FOCUSABLE)];
+    const kept = focusKept.current.find(now.current.tab, now.current.view);
+    const to = (kept !== null && items()[kept]) || el.querySelector('[role="tab"][aria-selected="true"]');
+    to?.focus({ preventScroll: true });
+    let last = -1;
+    const keep = (e) => (last = items().indexOf(e.target));
+    el.addEventListener('focusin', keep);
+    keep({ target: document.activeElement });
+    return () => {
+      el.removeEventListener('focusin', keep);
+      // (kept by the tab and page it's shut on, as they are now: a page backed out of just before is the overview's)
+      if (last >= 0) focusKept.current.keep(now.current.tab, now.current.view, last);
+      focusBack(was, () => document.querySelector('.hud-pause-chip'));
+    };
   }, [open]);
 
   // the body's scroll: this tab's own (its top the first time, where it was left after), and its edges told as it moves
@@ -151,7 +236,7 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
   }
   const shown = tabs.find((t) => t.id === tab) ?? tabs[0];
   return (
-    <div ref={root} className={`hud-pause ${className}`.trim()} data-dress={dress} role="dialog" aria-modal="true" aria-label={label} onPointerDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div ref={root} className={`hud-pause ${className}`.trim()} data-dress={dress} role="dialog" aria-modal="true" aria-label={label} onPointerDown={(e) => e.target === e.currentTarget && shut()}>
       <div className="hud-pause-tabs" role="tablist" aria-label={label} style={{ '--n': tabs.length }}>
         {tabs.map((t, i) => (
           <button
@@ -188,7 +273,7 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
       <div className="hud-pause-panel">
         {head && <div className="hud-pause-head">{head}</div>}
         {/* (a phone's way back: no Esc there, and the foot's put away) */}
-        <button type="button" className="hud-pause-close" onClick={() => onClose?.()} aria-label={resume}>
+        <button type="button" className="hud-pause-close" onClick={shut} aria-label={resume}>
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
@@ -201,7 +286,7 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
           </div>
         </div>
         <div className="hud-pause-foot">
-          <button type="button" className="hud-pause-resume" onClick={() => onClose?.()} aria-keyshortcuts="Escape">
+          <button type="button" className="hud-pause-resume" onClick={shut} aria-keyshortcuts="Escape">
             <kbd className="hud-cap hud-pause-resume-key" aria-hidden="true">Esc</kbd>
             <span>{resume}</span>
           </button>

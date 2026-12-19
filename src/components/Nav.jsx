@@ -263,7 +263,7 @@ export default function Nav({ world = false }) {
         data-fit={fit ? DROPS.slice(0, fit).join(' ') : undefined}
       >
         <div className="flex min-w-0 flex-none items-center gap-2 lg:gap-3">
-          <Link to={front} className="wordmark flex-none rounded-md" aria-label="Tilak Patel, home">
+          <Link to={front} className="wordmark flex-none rounded-[var(--r-row)]" aria-label="Tilak Patel, home">
             <Wordmark />
           </Link>
           <ViewSwitch labels={gone('viewActive') ? 'none' : gone('viewLabel') ? 'active' : 'all'} arrow={!gone('viewBack')} />
@@ -306,15 +306,15 @@ export default function Nav({ world = false }) {
           {!gone('social') && (
             <>
               <a href={profile.linkedin.url} target="_blank" rel="noopener noreferrer" className={`${iconBtn} hidden xl:grid`} aria-label="LinkedIn" data-tip="LinkedIn">
-                <RiLinkedinBoxFill className="h-[18px] w-[18px]" />
+                <RiLinkedinBoxFill className="h-[18px] w-[18px]" aria-hidden="true" />
               </a>
               <a href={profile.github.url} target="_blank" rel="noopener noreferrer" className={`${iconBtn} hidden xl:grid`} aria-label="GitHub" data-tip="GitHub">
-                <RiGithubFill className="h-[18px] w-[18px]" />
+                <RiGithubFill className="h-[18px] w-[18px]" aria-hidden="true" />
               </a>
             </>
           )}
           <button type="button" className={iconBtn} onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} data-tip={mode === 'dark' ? 'Light mode' : 'Dark mode'}>
-            {mode === 'dark' ? <RiSunLine className="h-[18px] w-[18px]" /> : <RiMoonClearLine className="h-[18px] w-[18px]" />}
+            {mode === 'dark' ? <RiSunLine className="h-[18px] w-[18px]" aria-hidden="true" /> : <RiMoonClearLine className="h-[18px] w-[18px]" aria-hidden="true" />}
           </button>
           <Link to="/resume" className="btn btn-primary btn-sm ml-1 hidden flex-none sm:inline-flex">
             Résumé
@@ -329,14 +329,14 @@ export default function Nav({ world = false }) {
             aria-label={open ? 'Close menu' : 'Open menu'}
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? <RiCloseLine className="h-5 w-5" /> : <RiMenuLine className="h-5 w-5" />}
+            {open ? <RiCloseLine className="h-5 w-5" aria-hidden="true" /> : <RiMenuLine className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </nav>
 
       {open &&
         createPortal(
-        <div id="mobile-menu" className={`mobile-menu ${menu ? '' : 'lg:hidden'}`}>
+        <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Site menu" className={`mobile-menu ${menu ? '' : 'lg:hidden'}`}>
           <p className="eyebrow">{view === 'world' ? 'Back to the site' : 'View the site as'}</p>
           <ViewSwitch size="menu" className="mt-3" />
           {handheld() && <p className="mt-2 text-sm text-muted">The universe opens on a laptop, a desktop or an iPad.</p>}
@@ -385,10 +385,10 @@ export default function Nav({ world = false }) {
               <RiSettings3Line className="h-4 w-4" aria-hidden="true" /> Settings
             </button>
             <a href={profile.linkedin.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-11 px-0" aria-label="LinkedIn">
-              <RiLinkedinBoxFill className="h-5 w-5" />
+              <RiLinkedinBoxFill className="h-5 w-5" aria-hidden="true" />
             </a>
             <a href={profile.github.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-11 px-0" aria-label="GitHub">
-              <RiGithubFill className="h-5 w-5" />
+              <RiGithubFill className="h-5 w-5" aria-hidden="true" />
             </a>
           </div>
         </div>,

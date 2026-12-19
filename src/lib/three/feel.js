@@ -14,9 +14,11 @@
 //   createFeel({ seed, calm = prefersReducedMotion(), baseFov, offset, offsetY })
 //     (offset: how far off-centre at full trauma, across and, unless
 //     offsetY says otherwise, up and down)
-//     → { trauma(k), hitstop(ms), punch(deg), setBaseFov(v), scale(dt),
+//     → { trauma(k), hitstop(ms), slow(scale, ms), punch(deg), setBaseFov(v), scale(dt),
 //         timeScale(dt), step(dt) → dt × timeScale(dt), update(dt, camera),
 //         set({ decay, offset, offsetY, roll, punchTau, stopScale }), values(), state() }
+//     slow: the game at `scale` (0–1) for `ms` of real time, a hitstop inside it slower still; a second slow
+//       never shortens the first (lib/feel/loss.js's, as your ship is lost)
 //   feelGroups(feel) → the ?debug panel’s groups (lib/debugPanel)
 
 import { prefersReducedMotion } from '../hooks';
@@ -38,6 +40,8 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
   let trauma = 0;
   let time = 0;
   let stop = 0;
+  let slowFor = 0;
+  let slowBy = 1;
   let fov = 0;
   let base = baseFov;
   // smoothed noise: sample at a steady rate and blend, so it reads as a shake
@@ -49,9 +53,15 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
     return noise(a, s) * (1 - f) + noise(a + 1, s) * f;
   };
   function scale(dt) {
-    if (stop <= 0) return 1;
+    let k = 1;
+    if (slowFor > 0) {
+      slowFor -= dt;
+      if (slowFor > 0) k = slowBy;
+      else slowFor = 0;
+    }
+    if (stop <= 0) return k;
     stop -= dt;
-    return stop > 0 ? o.stopScale : 1;
+    return stop > 0 ? Math.min(k, o.stopScale) : k;
   }
   return {
     trauma(k) {
@@ -59,6 +69,11 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
     },
     hitstop(ms) {
       stop = Math.max(stop, ms / 1000);
+    },
+    slow(by, ms) {
+      if (!(by > 0 && by < 1) || !(ms > 0)) return;
+      slowBy = slowFor > 0 ? Math.min(slowBy, by) : by;
+      slowFor = Math.max(slowFor, ms / 1000);
     },
     punch(deg) {
       fov = Math.min(12, fov + deg);
@@ -95,7 +110,7 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
       for (const k of Object.keys(o)) if (Number.isFinite(next[k])) o[k] = next[k];
     },
     values: () => ({ ...o, offsetY: o.offsetY ?? o.offset }),
-    state: () => ({ trauma, stop, fov }),
+    state: () => ({ trauma, stop, fov, slow: slowFor }),
   };
 }
 

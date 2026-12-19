@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PARTS } from '../../../lib/combat/flight/shipDamage.js';
-import { LAMP, LAMPS, createFrame, fillFlight, lampOf } from './frame.js';
+import { LAMP, LAMPS, TAG_CLEAR, createFrame, fillFlight, lampOf } from './frame.js';
 
 const project = (x, y, z, out) => ((out.x = x), (out.y = y), (out.z = z), out);
 const P = (x, y, z) => ({ x, y, z });
@@ -205,5 +205,37 @@ describe('the system lamps', () => {
   it('is amber under 0.6 and red under 0.25', () => {
     expect(LAMP).toEqual({ amber: 0.6, red: 0.25 });
     expect([1, 0.6, 0.599, 0.25, 0.249, 0].map(lampOf)).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+});
+
+// (the combat UI's design, §4.1: while the pick's tag is out, no other label stands within 80 of the sight's units of
+// the reticle; the flight screen, piece 2)
+describe('one tag at the sight', () => {
+  const near = P(760, 470, 40); // (about 45 px from the reticle at 720, 450)
+  const far = P(1200, 200, 40);
+  it('hushes the way’s name by the reticle while the pick’s tag is out, and not a far one', () => {
+    const at = (p) => ({ at: [p.x, p.y, p.z], reach: 1, way: false, name: 'Selix', dist: 5 });
+    expect([fill({ lock: LOCK, lockName: 'TIE', goal: at(near) }).nav.hush, fill({ lock: LOCK, lockName: 'TIE', goal: at(far) }).nav.hush]).toEqual([true, false]);
+    // (a mate's name is only ever at the edge, an arrow's: never by the reticle)
+    const f = fill({ lock: LOCK, lockName: 'TIE', mates: [{ id: 'm1', at: P(3000, 450, 40), name: 'Red 2' }] });
+    expect([f.mates.n, f.mates.at[0].hush]).toEqual([1, false]);
+  });
+  it('hushes nothing with no pick, or with the pick off the screen', () => {
+    const goal = { at: [near.x, near.y, near.z], reach: 1, way: false, name: 'Selix', dist: 5 };
+    expect(fill({ goal }).nav.hush).toBe(false);
+    expect(fill({ goal, lock: { ...LOCK, at: P(3000, 400, 50) }, lockName: 'TIE' }).nav.hush).toBe(false);
+  });
+  it('measures in the sight’s units: twice as far at a 2160p view', () => {
+    const goal = { at: [840, 450, 40], reach: 1, way: false, name: 'Selix', dist: 5 }; // (120 px off)
+    expect(fill({ lock: LOCK, lockName: 'TIE', goal }).nav.hush).toBe(false);
+    expect(fill({ lock: LOCK, lockName: 'TIE', goal, sightU: 2 }).nav.hush).toBe(true);
+    expect(TAG_CLEAR).toBe(80);
+  });
+});
+
+// (the fight's down, presence.js: the record carries your ship lost, as the scene hands it over)
+describe('your ship lost', () => {
+  it('is carried as the scene says, and false when it says nothing', () => {
+    expect([fill({ lost: true }).lost, fill({}).lost]).toEqual([true, false]);
   });
 });

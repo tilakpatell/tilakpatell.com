@@ -6,7 +6,9 @@
 //   trianglesOf(kind, nose, { file?, fit = true }) → { V: [[x, y, z]], T: [[i, j, k]] }
 //     file: under the repository's root (public/models/galaxy/<kind>.glb unless named); fit: false keeps the file's
 //     own units and origin (only the turn by nose + π is made); instances: true draws each copy an
-//     EXT_mesh_gpu_instancing node places (a hull's turret drums are copies), false only the node's own mesh
+//     EXT_mesh_gpu_instancing node places (a hull's turret drums are copies), false only the node's own mesh; keep(name,
+//     M, box) → whether to draw a node's placing (its name, its column-major world matrix in the file's frame: M[12..14]
+//     where it stands, and the box it fills there, { min, max }), to leave out a part the caller stands on
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
@@ -14,7 +16,7 @@ import { MeshoptDecoder } from 'meshoptimizer';
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 
-export async function trianglesOf(kind, nose, { file = `public/models/galaxy/${kind}.glb`, fit = true, instances = false } = {}) {
+export async function trianglesOf(kind, nose, { file = `public/models/galaxy/${kind}.glb`, fit = true, instances = false, keep = () => true } = {}) {
   const doc = await io.read(new URL(`../../${file}`, import.meta.url).pathname);
   // the file's bow to +z by the table's nose, then about to −z: a turn of nose + π about y
   const a = nose + Math.PI, c = Math.cos(a), s = Math.sin(a);
@@ -24,7 +26,7 @@ export async function trianglesOf(kind, nose, { file = `public/models/galaxy/${k
     if (!mesh) continue;
     const W = node.getWorldMatrix();
     // (with `instances`, each copy an EXT_mesh_gpu_instancing node draws, as the world times its own placing)
-    const copies = instances ? placings(node).map((P) => mul(W, P)) : [W];
+    const copies = (instances ? placings(node).map((P) => mul(W, P)) : [W]).filter((M) => keep(node.getName(), M, boxOf(mesh, M)));
     for (const M of copies) for (const prim of mesh.listPrimitives()) {
       const pos = prim.getAttribute('POSITION');
       if (!pos) continue;
@@ -60,6 +62,40 @@ const mul = (a, b) => Array.from({ length: 16 }, (_, i) => {
   const col = Math.floor(i / 4), row = i % 4;
   return a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] + a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
 });
+// the box a mesh fills when placed by M: its own bounds' eight corners, placed. (Its bounds from its points, never the
+// accessor's min and max: a file's positions are often quantized, and those are the raw integers.)
+const bounds = new WeakMap();
+function ownBounds(mesh) {
+  if (!bounds.has(mesh)) {
+    const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      for (let i = 0; i < pos.getCount(); i++) {
+        const v = pos.getElement(i, []);
+        for (let k = 0; k < 3; k++) (a[k] = Math.min(a[k], v[k])), (b[k] = Math.max(b[k], v[k]));
+      }
+    }
+    bounds.set(mesh, [a, b]);
+  }
+  return bounds.get(mesh);
+}
+function boxOf(mesh, M) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  {
+    const [a, b] = ownBounds(mesh);
+    for (let i = 0; i < 8; i++) {
+      const v = [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]];
+      for (let k = 0; k < 3; k++) {
+        const w = M[k] * v[0] + M[4 + k] * v[1] + M[8 + k] * v[2] + M[12 + k];
+        lo[k] = Math.min(lo[k], w);
+        hi[k] = Math.max(hi[k], w);
+      }
+    }
+  }
+  return { min: lo, max: hi };
+}
+
 // every placing of a node's mesh: its instances' where it has them, else the one placing of its own
 function placings(node) {
   const inst = node.getExtension('EXT_mesh_gpu_instancing');

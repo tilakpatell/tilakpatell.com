@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EARNED, FACED, REAR, ROUNDS, beforeRun, earnedHit, faced, onRun } from './pilot';
+import { BREAK, BREAKS, EARNED, FACED, REAR, ROUNDS, TAIL_PRESSURE, WEAVE, beforeRun, chooseBreak, earnedHit, faced, mergeBlend, onRun, weaveSample } from './pilot';
 
 const always = () => 0;
 const never = () => 0.999999;
@@ -77,5 +77,37 @@ describe('a pilot left on your tail (earnedHit)', () => {
   it('earns nothing off your tail (no seconds held, no shots from there)', () => {
     expect(earnedHit(0, 4)).toBe(false);
     expect(earnedHit(5, 0)).toBe(false);
+  });
+  it('routes tail pressure through a lower pressure.js wait multiplier', () => {
+    expect(TAIL_PRESSURE.weight).toBeGreaterThan(0);
+    expect(TAIL_PRESSURE.weight).toBeLessThan(1);
+  });
+});
+
+describe('cinematic break manoeuvres, oblique merge, and corkscrew weave', () => {
+  it('picks only known break styles and skips diving splits when low', () => {
+    for (let i = 0; i < 20; i++) {
+      const r = () => i / 20;
+      expect(BREAKS).toContain(chooseBreak({ low: false }, { cross: 0.9 }, r));
+      expect(chooseBreak({ low: true }, { cross: 0.9 }, r)).not.toBe('splits');
+    }
+  });
+
+  it('blends oblique merge offset smoothly inside BREAK.mergeNear only when closing head-on', () => {
+    expect(mergeBlend(BREAK.mergeNear + 2, 0.9, 0.9)).toBe(0);
+    expect(mergeBlend(8, -0.5, 0.9)).toBe(0);
+    expect(mergeBlend(8, 0.9, 0.2)).toBe(0);
+    const mid = mergeBlend((BREAK.mergeNear + BREAK.mergeMin) / 2, 0.9, 0.9);
+    expect(mid).toBeCloseTo(0.5, 5);
+    expect(mergeBlend(BREAK.mergeMin - 1, 0.9, 0.9)).toBe(1);
+  });
+
+  it('samples a continuous helical weave that fades cleanly in and out at both ends', () => {
+    const out = [0, 0, 0];
+    expect(weaveSample(0, 1.4, WEAVE.freq, 0, out)).toEqual([0, 0, 0]);
+    expect(weaveSample(1.4, 1.4, WEAVE.freq, 0, out)).toEqual([0, 0, 0]);
+    const mid = weaveSample(0.7, 1.4, WEAVE.freq, 0, [...out]);
+    expect(Math.hypot(mid[0], mid[1])).toBeCloseTo(1, 5);
+    expect(Math.abs(mid[2])).toBeLessThanOrEqual(1);
   });
 });

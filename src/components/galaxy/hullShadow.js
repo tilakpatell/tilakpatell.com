@@ -18,8 +18,8 @@ export const SUN_DISC = 0.0675 * 0.11;
 export const sunAngle = (size = 1) => Math.atan(SUN_DISC * Math.max(0, size));
 
 const SIZES = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
-// what of the finish a galaxy hull takes: the traced eclipse (and, beside it, the star's edge)
-export const TAKES = Object.freeze(['traced']);
+// what of the finish a galaxy hull takes: the traced eclipse and specular anti-aliasing (beside the star's edge)
+export const TAKES = Object.freeze(['traced', 'aa']);
 const takes = (o) => shadowRoles(o.material).receive;
 
 // (the Star Destroyer's hull reads open, 11% of its edges a single triangle's,

@@ -35,7 +35,8 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
   const [s, setS] = useState(() => ({ ...read(), sharpness: sharpness() }));
   const [q, setQ] = useState(quality);
   const [reload, setReload] = useState(null); // { level, world } when the world that's up can't retune
-  const qualityHint = useId();
+  const hintId = useId();
+  const qualityHint = `${hintId}-quality`;
 
   // An ordinary menu visit keeps the menu's tab focus and saved scroll. A
   // request from the gear, palette or graphics note can focus a section.
@@ -148,11 +149,11 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
             </p>
           )}
         </Row>
-        <Row title="3D" hint={phone ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
-          <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} />
+        <Row id={`${hintId}-three`} title="3D" hint={phone ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
+          <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} describedBy={`${hintId}-three`} />
         </Row>
-        <Row title="Render resolution" hint={resolutionHint({ level: q.level, ceiling })}>
-          <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={renderResolutionLabel} />
+        <Row id={`${hintId}-res`} title="Render resolution" hint={resolutionHint({ level: q.level, ceiling })}>
+          <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={renderResolutionLabel} describedBy={`${hintId}-res`} />
           {drawn && <p className="settings-reload">{drawnLine(drawn)}</p>}
         </Row>
       </section>
@@ -182,43 +183,57 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
         <Row title="Everything">
           <Slider label="Everything" value={s.volume} disabled={!s.sound} onChange={(v) => change({ volume: v })} />
         </Row>
-        <Row title="Effects" hint="Engines, guns and everything else that isn’t a voice or music.">
-          <Slider label="Effects" value={s.effects} disabled={!s.sound} onChange={(v) => change({ effects: v })} />
+        <Row id={`${hintId}-effects`} title="Effects" hint="Engines, guns and everything else that isn’t a voice or music.">
+          <Slider label="Effects" value={s.effects} disabled={!s.sound} onChange={(v) => change({ effects: v })} describedBy={`${hintId}-effects`} />
         </Row>
         <Row title="Music">
           <Slider label="Music" value={s.music} disabled={!s.sound} onChange={(v) => change({ music: v })} />
         </Row>
-        <Row title="Voices" hint="Off, nobody speaks aloud: what they say still shows.">
-          <Segmented label="Voices" value={s.voicesOn ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ voicesOn: v === 'on' })} disabled={!s.sound} />
-          <Slider label="Voices" value={s.voices} disabled={!s.sound || !s.voicesOn} onChange={(v) => change({ voices: v })} />
+        <Row id={`${hintId}-voices`} title="Voices" hint="Off, nobody speaks aloud: what they say still shows.">
+          <Segmented label="Voices" value={s.voicesOn ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ voicesOn: v === 'on' })} disabled={!s.sound} describedBy={`${hintId}-voices`} />
+          <Slider label="Voices" value={s.voices} disabled={!s.sound || !s.voicesOn} onChange={(v) => change({ voices: v })} describedBy={`${hintId}-voices`} />
         </Row>
       </section>
 
       <section aria-labelledby="settings-controls">
         <h3 id="settings-controls" tabIndex={-1}>Controls</h3>
-        <ul className="settings-links">
-          {!inFlight && (
+        {phone ? (
+          <p className="settings-note">Flight and compound controls live on a bigger screen, with the universe.</p>
+        ) : (
+          <ul className="settings-links">
+            {!inFlight && (
+              <li>
+                <Link to="/universe" onClick={onNavigate}>
+                  Flight settings
+                </Link>
+                <span>
+                  on the universe map
+                  <span className="settings-key-hint">
+                    , press <kbd className="kbd" data-size="sm">O</kbd>
+                  </span>
+                </span>
+              </li>
+            )}
             <li>
-              <Link to="/universe" onClick={onNavigate}>
-                Flight settings
+              <Link to="/avengers/compound" onClick={onNavigate}>
+                The compound’s settings
               </Link>
-              <span>on the universe map, press <kbd className="kbd" data-size="sm">O</kbd></span>
+              <span>
+                in the Avengers compound
+                <span className="settings-key-hint">
+                  , press <kbd className="kbd" data-size="sm">O</kbd>
+                </span>
+              </span>
             </li>
-          )}
-          <li>
-            <Link to="/avengers/compound" onClick={onNavigate}>
-              The compound’s settings
-            </Link>
-            <span>in the Avengers compound, press <kbd className="kbd" data-size="sm">O</kbd></span>
-          </li>
-        </ul>
+          </ul>
+        )}
       </section>
 
       <section aria-labelledby="settings-data">
         <h3 id="settings-data" tabIndex={-1}>Data</h3>
         {!phone && (
-          <Row title="Ask before a big download" hint="On a tablet, with Data Saver on or on a weak device, a heavy world waits for you to say. It always asks when storage is short.">
-            <Segmented label="Ask before a big download" value={s.askBigDownload ? 'ask' : 'load'} options={[['ask', 'Ask'], ['load', 'Just load']]} onChange={(v) => change({ askBigDownload: v === 'ask' })} />
+          <Row id={`${hintId}-download`} title="Ask before a big download" hint="On a tablet, with Data Saver on or on a weak device, a heavy world waits for you to say. It always asks when storage is short.">
+            <Segmented label="Ask before a big download" value={s.askBigDownload ? 'ask' : 'load'} options={[['ask', 'Ask'], ['load', 'Just load']]} onChange={(v) => change({ askBigDownload: v === 'ask' })} describedBy={`${hintId}-download`} />
           </Row>
         )}
         <ul className="settings-links">

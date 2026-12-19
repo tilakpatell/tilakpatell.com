@@ -172,6 +172,16 @@ describe('buildRing', () => {
     ring.light(0, 0.5, 1);
     expect(at(0).b).toBeGreaterThan(rest * 2.5);
     expect(find(ring.group, 'gate-sections').material.lightMapIntensity).toBeGreaterThan(glow * 2); // (the field's light on the hull)
+    // (restrained, filmic emitter levels and crisp small lenses)
+    ring.light(lights[red].seq * CHASE.lap, 0.5, 0);
+    expect(at(red).r).toBeLessThanOrEqual(1.2);
+    const white = lights.findIndex((l) => l.kind === 'white');
+    ring.light(lights[white].seq * CHASE.lap, 0.5, 0);
+    expect(at(white).b).toBeLessThanOrEqual(1.1);
+    ring.light(0, 0.5, 0);
+    expect(at(0).b).toBeLessThanOrEqual(1.35);
+    expect(lights.find((l) => l.kind === 'node').size).toBeLessThanOrEqual(0.02);
+    expect(lights.find((l) => l.kind === 'red').size).toBeLessThanOrEqual(0.012);
     ring.dispose();
   });
 

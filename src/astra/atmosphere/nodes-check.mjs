@@ -1,7 +1,10 @@
 // Manual check, not in npm test (needs Chromium): node src/astra/atmosphere/nodes-check.mjs [--gl]
 // ./nodes.js's applyAir, drawn by three's node renderer (WebGPU where Chromium has it, else --gl: its WebGL 2
-// backend), against ./sky.js's march at 48 random eyes, directions, suns and distances, the same steps.
-// Exits 1 when a case's light is off by more than 3 % (at least 1e-5) or what is let through by over 0.01.
+// backend), against ./sky.js's march at 48 random eyes, directions, suns and distances, both its paths:
+// the per-pixel march against the same steps (light within 3 %, at least 1e-5; let through within 0.01),
+// and the tables (from inside the air) with their light within 12 % of the same march and what they let
+// through within 0.015 of 3,000 steps (at 40 km the 32-step march is itself 0.03 off; from above the
+// air both paths march, held to the same steps). Exits 1 past that.
 /* global window */
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -21,7 +24,8 @@ for (let i = 0; i < 48; i++) {
   const up = unit(), view = unit(), sun = unit();
   const maxKm = i % 3 ? 1e9 : 1 + 60 * rnd();
   const { glow, through } = march(air, { eye: up.map((v) => v * (air.bottom + km)), view, sun, lut, ms, maxKm, steps: AIR_LEVELS.ultra.steps });
-  cases.push({ up, km, view, sun, maxKm, glow, through });
+  const fine = march(air, { eye: up.map((v) => v * (air.bottom + km)), view, sun, lut, ms, maxKm, steps: 3000 }).through;
+  cases.push({ up, km, view, sun, maxKm, glow, through, fine });
 }
 const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
@@ -33,22 +37,26 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && errors.push(m.text().slice(0, 400)));
-await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/scripts/atmosphere-shots/nodes.html${process.argv.includes('--gl') ? '?gl=1' : ''}`);
-await page.waitForFunction(() => window.ready || false, null, { timeout: 180000 }).catch(() => errors.push('the page did not come up'));
-let failed = errors.length;
-if (!failed) {
+let failed = 0;
+const gl = process.argv.includes('--gl') ? '&gl=1' : '';
+for (const path of [{ name: 'per pixel', t2: 0, light: 0.03, keep: 0.01, want: 'through' }, { name: 'tables', t2: 1, light: 0.12, keep: 0.015, want: 'fine' }]) {
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/scripts/atmosphere-shots/nodes.html?t2=${path.t2}${gl}`);
+  await page.waitForFunction(() => window.ready || false, null, { timeout: 180000 }).catch(() => errors.push('the page did not come up'));
+  if (errors.length) break;
   const backend = await page.evaluate(() => window.backend());
   const out = await page.evaluate((c) => window.run(c), cases.map(({ up, km, view, sun, maxKm }) => ({ up, km, view, sun, maxKm })));
-  let worst = 0;
+  let worst = 0, keep = 0, off = 0;
   cases.forEach((k, i) => {
     const e = Math.abs(lum(out[i].glow) - lum(k.glow)) / Math.max(lum(k.glow), 1e-5);
-    const t = Math.max(...[0, 1, 2].map((c) => Math.abs(out[i].through[c] - k.through[c])));
+    const t = Math.max(...[0, 1, 2].map((c) => Math.abs(out[i].through[c] - k[k.km > air.top - air.bottom ? 'through' : path.want][c])));
     worst = Math.max(worst, e);
-    if (e > 0.03 || t > 0.01) { failed++; console.log('off', i, `${(e * 100).toFixed(2)} %`, 'through', t.toFixed(4)); }
+    keep = Math.max(keep, t);
+    if (e > path.light || t > path.keep) { off++; console.log('off', i, `${(e * 100).toFixed(2)} %`, 'through', t.toFixed(4)); }
   });
-  console.log(`applyAir (${backend}) against march: ${cases.length - failed}/${cases.length} within 3 %, worst ${(worst * 100).toFixed(2)} %`);
+  failed += off;
+  console.log(`applyAir, ${path.name} (${backend}): ${cases.length - off}/${cases.length} held, worst light ${(worst * 100).toFixed(2)} %, through ${keep.toFixed(4)}`);
 }
 if (errors.length) console.error(errors.slice(0, 5).join('\n'));
 await browser.close();
 await server.close();
-process.exit(failed ? 1 : 0);
+process.exit(failed || errors.length ? 1 : 0);

@@ -1,0 +1,3 @@
+# Astra: grey haze at 60 km and 2 km (the judge's high fault)
+
+On real-GPU frames (RTX 5090, 3,840 px, Ultra, `main`'s defaults), Pelara's land has 0.18x to 0.37x the colour of the ISS photographs at 60 km (threshold 0.54x), with a lavender-pink cast. At 2 km the taiga is white fog over black specks, and the forest ground mirrors the sky like water. Numbers: `docs/superpowers/evidence/astra-judge/2026-12-15-verdict-two-old-faults-real-gpu.md`. Owners: ground lighting and air/clouds (60 km), ground cover and ground shape (2 km). Judge the `air,clouds` switches with `node scripts/astra-judge.mjs --only pelara-taiga,pelara-forest --elevate air,clouds,plants`. This fault holds the `ASTRA_WORLDS` flip.

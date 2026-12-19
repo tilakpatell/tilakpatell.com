@@ -28,12 +28,12 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from './lib/args.mjs';
 import { isSequel, readManifest } from './lib/bf2017-manifest.mjs';
-import { inBucket, objectUrl } from './lib/bf2017-paths.mjs';
+import { inBucket } from './lib/bf2017-paths.mjs';
+import { assetUrl } from './lib/assets-bucket.mjs';
 import { NO_KEYS, bucketEnv } from './lib/bucket.mjs';
 import { BLADE, classify, clipOf, emitterOf, measure, rigOf, rodOf, sourceName, tableFor } from './lib/bf2017-strokes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BUCKET = 'bf2017-assets';
 const LAB = join(ROOT, 'lab', 'assets', 'bf2017');
 const OUT = join(ROOT, 'src', 'data', 'bf2017', 'strokes');
 // the hero as the site names it → as the game's clips do
@@ -74,7 +74,7 @@ function keys() {
 async function fetchTo(env, bucketPath) {
   const file = join(LAB, bucketPath);
   if (existsSync(file)) return file;
-  const res = await env.fetch(objectUrl(env.base, BUCKET, bucketPath));
+  const res = await env.fetch(assetUrl(env.base, bucketPath));
   if (!res.ok) return null;
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, Buffer.from(await res.arrayBuffer()));

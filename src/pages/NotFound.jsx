@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { RiPlayFill } from 'react-icons/ri';
 import { useDocumentTitle } from '../lib/hooks';
 import { AurebeshLine } from '../components/Wordmark';
+import { useView } from '../components/ViewSwitch';
 import Egg from '../components/Egg';
 import Decode from '../components/Decode';
 import '../styles/lazy/crt.css';
@@ -9,18 +10,19 @@ import '../styles/lazy/crt.css';
 export default function NotFound() {
   useDocumentTitle('Page not found');
   const { pathname } = useLocation();
+  const { front } = useView();
   return (
-    <div className="shell relative z-10 flex min-h-[100svh] items-center pb-20 pt-[calc(var(--nav-top,0px)+var(--nav-h)+40px)]">
-      <div className="max-w-3xl">
+    <div className="shell section-last relative z-10 flex min-h-[100svh] items-center overflow-x-clip pt-[var(--page-top)]">
+      <div className="w-full min-w-0 max-w-3xl">
         <p className="eyebrow">
           <Decode text="Error 404" />
         </p>
-        <h1 className="crt-tear display mt-6 text-[clamp(2.6rem,1.5rem+4.6vw,5.2rem)]">This isn’t the page you’re looking for.</h1>
+        <h1 className="crt-tear display mt-6 text-[clamp(2.4rem,1.5rem+4.6vw,5.2rem)]">This isn’t the page you’re looking for.</h1>
         <p className="lead mt-6 max-w-xl">
           Nothing lives at <span className="mono break-all text-ink">{pathname}</span>. It may have moved when the site was rebuilt.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/" className="btn btn-primary">
+          <Link to={front} className="btn btn-primary">
             Home
           </Link>
           <Egg id="lost" className="order-last self-center" />

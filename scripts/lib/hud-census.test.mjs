@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { census, seen, quantise, cellsOf, FLOOR_PX, GRID } from './hud-census.mjs';
+import { census, seen, quantise, cellsOf, hitOf, depthOf, FLOOR_PX, GRID } from './hud-census.mjs';
 
 const VIEW = { width: 400, height: 400 };
 // a row as the in-page reader writes it (scripts/lib/combat-ui/page.mjs's readHud)
@@ -152,5 +152,35 @@ describe('census', () => {
     const c = census([row({ text: 'gone', opacity: 0 }), row({ text: 'here' })], VIEW);
     expect(c.rows).toBe(1);
     expect(c.words).toBe(1);
+  });
+});
+
+describe('the five plain fields', () => {
+  it('reads the press from a pad that reaches past the drawing, else the box', () => {
+    const box = { x: 10, y: 10, w: 20, h: 20 };
+    expect(hitOf(row({ box }))).toEqual(box);
+    expect(hitOf(row({ box, hit: { x: 6, y: 2, w: 28, h: 36 } }))).toEqual({ x: 6, y: 2, w: 28, h: 36 });
+  });
+  it('nests by parent, not by geometry, and takes a loop or a stray index as a root', () => {
+    expect(depthOf([row(), row({ parent: 0 }), row({ parent: 1 }), row({ parent: 0 })])).toEqual([0, 1, 2, 1]);
+    expect(depthOf([row({ parent: 9 }), row({ parent: 1 })])).toEqual([0, 0]);
+    // (a loop ends: one of the two is taken as the root)
+    expect(depthOf([row({ parent: 1 }), row({ parent: 0 })]).sort()).toEqual([0, 1]);
+  });
+  it('counts the pads that reach past their drawing and the deepest nesting, and rows without the fields as before', () => {
+    const plain = census([row({ text: 'go' })], VIEW);
+    expect(plain.hitPads).toBe(0);
+    expect(plain.depth).toBe(0);
+    const c = census(
+      [
+        row({ bg: 'rgb(0, 0, 0)', role: 'group', borderRadius: '8px', borderStyle: 'solid' }),
+        row({ parent: 0, text: 'close', role: 'button', box: { x: 10, y: 10, w: 12, h: 12 }, hit: { x: 6, y: 2, w: 20, h: 28 } }),
+        row({ parent: 0, text: 'ok', box: { x: 30, y: 10, w: 12, h: 12 }, hit: { x: 30, y: 10, w: 12, h: 12 } }),
+      ],
+      VIEW,
+    );
+    expect(c.hitPads).toBe(1);
+    expect(c.depth).toBe(1);
+    expect(c.rows).toBe(3);
   });
 });

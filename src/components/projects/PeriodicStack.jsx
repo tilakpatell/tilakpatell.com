@@ -57,7 +57,7 @@ export default function PeriodicStack({ active, onPick }) {
           {active ? (
             <>
               {using} project{using === 1 ? '' : 's'} use {active}.{' '}
-              <button type="button" className="link" onClick={() => onPick(null)}>
+              <button type="button" className="link hit-pad" onClick={() => onPick(null)}>
                 Show all
               </button>
             </>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HITCH, HOLD_AT, OPAQUE_LEAD, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, opaqueAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn } from './timeline';
+import { DARK_COVER, HITCH, HOLD_AT, OPAQUE_LEAD, SETTLE_AT, STALL, T, atPeak, clampStart, ride, coveredAt, darkAt, flashAt, opaqueAt, handJump, holdJump, holdStart, handJumpTill, jumpCover, jumpHeld, jumpHides, jumpStarted, letHandedGo, onJumpCover, onJumpStart, SETTLE, setJumpCover, streaksIn, swirlOn, FLASH_STOPS, exposureGain, exposureFilter, starOf } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -267,9 +267,10 @@ describe('how dark a jump is', () => {
       was = now;
     }
   });
-  it('is clear at the start and the end, and fully dark in the tunnel', () => {
+  it('is clear through the drift so the departing scene stays visible while stars stretch, dims gently, then closes to full dark at the jump', () => {
     expect(darkAt(0)).toBe(0);
-    expect(darkAt(T.drift)).toBeCloseTo(0.92, 9);
+    expect(darkAt(T.drift)).toBe(0);
+    expect(darkAt(T.jump - DARK_COVER)).toBeCloseTo(0.25, 9);
     expect(darkAt(T.jump)).toBe(1);
     expect(darkAt((T.flash + T.tunnel) / 2)).toBe(1);
     expect(darkAt(T.end)).toBe(0);
@@ -277,14 +278,15 @@ describe('how dark a jump is', () => {
 });
 
 describe('when the page is under the dark', () => {
-  it('is from the drift’s end, 92 % dark, till the tunnel opens', () => {
+  it('is from the final cover ease before the jump till the tunnel opens', () => {
     expect(coveredAt(0)).toBe(false);
-    expect(coveredAt(T.drift - 1)).toBe(false);
-    expect(coveredAt(T.drift)).toBe(true);
+    expect(coveredAt(T.drift)).toBe(false);
+    expect(coveredAt(T.jump - DARK_COVER - 1)).toBe(false);
+    expect(coveredAt(T.jump - DARK_COVER)).toBe(true);
     expect(coveredAt(T.jump)).toBe(true);
     expect(coveredAt(T.tunnel - 1)).toBe(true);
     expect(coveredAt(T.tunnel)).toBe(false);
-    for (let t = T.drift; t < T.tunnel; t += 10) expect(darkAt(t)).toBeGreaterThanOrEqual(0.92);
+    for (let t = T.jump - DARK_COVER; t < T.tunnel; t += 10) expect(darkAt(t)).toBeGreaterThanOrEqual(0.25);
   });
 });
 
@@ -420,11 +422,77 @@ describe('the streaks giving way to the tunnel', () => {
     expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeLessThan(1);
     expect(streaksIn((SETTLE.from + SETTLE.to) / 2)).toBeGreaterThan(SETTLE.left);
     expect(streaksIn(SETTLE.to)).toBeCloseTo(SETTLE.left, 6);
-    expect(streaksIn(60)).toBeCloseTo(SETTLE.left, 6); // (held in the tunnel a minute: still a few)
+    expect(streaksIn(60)).toBeCloseTo(SETTLE.left, 6); // (held in the tunnel a minute: none, the owner’s “white lines”)
     let last = 1;
     for (let s = 0; s <= 3; s += 0.05) {
       expect(streaksIn(s)).toBeLessThanOrEqual(last + 1e-9);
       last = streaksIn(s);
     }
+  });
+
+  it('starts settling right after peak flash and melts streaks to zero by 1380–1420 ms', () => {
+    expect(SETTLE_AT).toBe(T.jump + 30);
+    expect(SETTLE.to - SETTLE.from).toBeCloseTo(0.16, 6);
+    const doneAt = SETTLE_AT + SETTLE.to * 1000;
+    expect(doneAt).toBeGreaterThanOrEqual(1380);
+    expect(doneAt).toBeLessThanOrEqual(1420);
+    const inside = (T.tunnel - T.flash) / 1000;
+    expect(streaksIn(0.06)).toBe(1); // (whole under peak flash: the change is hidden there)
+    expect(streaksIn(inside * 0.4)).toBeLessThan(0.5);
+    expect(streaksIn(inside * 0.6)).toBeLessThan(0.1);
+  });
+});
+
+describe('the flash: the exposure blowing out and coming back', () => {
+  it('is no change at none and FLASH_STOPS stops at its height, rising all the way', () => {
+    expect(exposureGain(0)).toBe(0);
+    expect(exposureGain(1)).toBeCloseTo(2 ** FLASH_STOPS - 1, 9);
+    expect(exposureGain(2)).toBe(exposureGain(1)); // (held to its height)
+    expect(exposureGain(-1)).toBe(0);
+    let last = -1;
+    for (let f = 0; f <= 1; f += 0.05) {
+      expect(exposureGain(f)).toBeGreaterThan(last);
+      last = exposureGain(f);
+    }
+    // a stop each fifth of the way: half way is half the stops, not half the light
+    expect(exposureGain(0.5) + 1).toBeCloseTo(2 ** (FLASH_STOPS / 2), 9);
+  });
+
+  it('peaks briefly at T.jump + 20 with <= 50 ms above half-power (<= 3 frames at 60 fps)', () => {
+    expect(FLASH_STOPS).toBe(3.2);
+    expect(flashAt(T.jump - 50)).toBe(0);
+    expect(flashAt(T.jump + 20)).toBe(1);
+    expect(flashAt(T.flash + 20)).toBe(0);
+    let aboveHalfMs = 0;
+    for (let t = T.jump - 60; t <= T.flash + 60; t++) {
+      if (flashAt(t) > 0.5) aboveHalfMs++;
+    }
+    expect(aboveHalfMs).toBeLessThanOrEqual(50);
+  });
+
+  it('says the same exposure to the page behind the overlay, and nothing once it is over', () => {
+    expect(exposureFilter(0)).toBe('');
+    expect(exposureFilter(0.001)).toBe(''); // (no filter for what no eye can see)
+    expect(exposureFilter(1)).toBe(`brightness(${(2 ** FLASH_STOPS).toFixed(2)})`);
+    expect(exposureFilter(0.5)).toBe(`brightness(${(exposureGain(0.5) + 1).toFixed(2)})`);
+  });
+});
+
+describe('the jump’s stars: as the sky has them', () => {
+  const field = Array.from({ length: 4000 }, (_, i) => starOf((i + 0.5) / 4000));
+  it('are faint by the many and bright by the few', () => {
+    const bright = field.filter((s) => s.glow > 0.9).length;
+    const faint = field.filter((s) => s.glow < 0.3).length;
+    expect(bright).toBeLessThan(field.length * 0.3);
+    expect(faint).toBeGreaterThan(bright);
+    expect(Math.min(...field.map((s) => s.glow))).toBeGreaterThan(0);
+  });
+  it('are wider as they are brighter, never under the line a pixel draws', () => {
+    for (let u = 0.01; u < 1; u += 0.05) {
+      expect(starOf(u + 0.04).glow).toBeGreaterThan(starOf(u).glow);
+      expect(starOf(u + 0.04).size).toBeGreaterThanOrEqual(starOf(u).size);
+    }
+    expect(starOf(0).size).toBeGreaterThan(0.4);
+    expect(starOf(1).size).toBeLessThanOrEqual(1.5);
   });
 });

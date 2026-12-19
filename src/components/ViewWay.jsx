@@ -92,7 +92,7 @@ function liftIn(id, ms) {
 // kept map says so as it is adopted, its frame asked for before this one, so
 // drawn before it; a classic page, once it is laid out, is painted by then.
 let offMap = null;
-const laidOut = () => Boolean(document.querySelector('#main h1, #main h2, main h1, main h2'));
+const laidOut = () => Boolean(document.querySelector('#main h1, #main h2, main h1, main h2, #main .feed-error, #main [role="alert"], #main .world-unfit'));
 function awaitDrawn(w) {
   // (`at`: when its frame was drawn: now, or a moment ago for a view that says so after the frame)
   const drawn = (at = performance.now()) => {
@@ -106,12 +106,19 @@ function awaitDrawn(w) {
   };
   if (w.view === 'universe') {
     // (the map: drawing, or nothing to wait for (3D off, held for an answer, failed: the flat map);
-    // till then it is being made, and the veil stays as long as that may take)
+    // once it enters loading/ready, extend the ceiling to WAY.making so its loading page is never exposed)
     let made = false; // (seen being made: its 'drawing' then comes after its first frame, and there is no frame more to wait)
+    let extended = false;
     const look = () => {
       if (viewWay()?.id !== w.id) return;
       const { state } = mapState();
-      if (state === 'loading' || state === 'ready') made = true;
+      if (state === 'loading' || state === 'ready') {
+        made = true;
+        if (!extended) {
+          extended = true;
+          liftIn(w.id, liftAt({ started: w.started, making: true }) - performance.now());
+        }
+      }
       if (state !== 'drawing') return;
       offMap?.();
       offMap = null;
@@ -120,8 +127,6 @@ function awaitDrawn(w) {
     };
     offMap?.();
     offMap = onMapState(look);
-    const now = performance.now();
-    liftIn(w.id, liftAt({ started: w.started, making: true }) - now);
     look();
     return;
   }
@@ -226,8 +231,8 @@ export default function ViewWay({ warm }) {
       const to = href.slice(1);
       const view = crossing(here.current, to);
       if (!view) return;
-      // (one at a time: a second press while one plays is let go, not a cut across it)
-      if (viewWay() || takeWay({ view, to, from: here.current, now: performance.now() })) e.preventDefault();
+      // (one at a time: a second press while covering/holding is let go; one during the fade-out lift starts fresh)
+      if ((viewWay() && viewWay().phase !== 'lift') || takeWay({ view, to, from: here.current, now: performance.now() })) e.preventDefault();
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -246,7 +251,10 @@ export default function ViewWay({ warm }) {
       if (viewWay()?.id !== w.id) return;
       setWayPhase('hold');
       // (unless the page changed meanwhile: a nav link pressed over the veil is the newer word)
-      if (here.current !== w.from) return;
+      if (here.current !== w.from) {
+        if (viewOf(here.current) !== w.view) lift(w.id);
+        return;
+      }
       if (w.view === 'universe') keepScrollNow(w.from); // (the page's scroll, for the way back)
       go.current(w.to);
     }, WAY.cover);
@@ -268,11 +276,19 @@ export default function ViewWay({ warm }) {
     const from = here.current;
     here.current = pathname;
     const w = viewWay();
-    if (!w || arrived.current === w.id || pathname === w.from) {
+    if (!w) {
       // (no way: less motion, or the browser's Back from the map; the page's scroll is given back all the same)
-      if (!w && from !== pathname && isMapPath(from) && viewOf(pathname) === 'classic') nextFrame(() => restoreScroll(pathname));
+      if (from !== pathname && isMapPath(from) && viewOf(pathname) === 'classic') nextFrame(() => restoreScroll(pathname));
       return;
     }
+    if (pathname === w.from) return;
+    // (a nav click over the veil, or a route redirect like /universe -> /curve, left the target view: lift at once)
+    if (viewOf(pathname) !== w.view) {
+      arrived.current = w.id;
+      lift(w.id);
+      return;
+    }
+    if (arrived.current === w.id) return;
     arrived.current = w.id;
     glide(w);
     awaitDrawn(w);

@@ -180,7 +180,7 @@ export function blinkers(spots, { size = 0.006, colors = ['#ff4a3d', '#58e07a', 
 // Glass seen from inside: nearly clear face on, a faint tint and reflection
 // thickening towards grazing angles, smudges and fine scratches that catch
 // the light. Cheap (no transmission pass). Draw it last.
-export function glassMat({ tint = '#cfe3ef', opacity = 0.07, rim = 0.32, smudge = 0.5, seed = 9 } = {}) {
+export function glassMat({ tint = '#b9d2e6', opacity = 0.035, rim = 0.14, smudge = 0.5, seed = 9 } = {}) {
   const r = rng(seed);
   const dirt = painted(
     256,

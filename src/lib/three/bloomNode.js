@@ -17,6 +17,19 @@
 
 import { BLOOM, kneeOf, mipTints, peakOf } from './bloom';
 
+/** Lazily constructs the pure-TSL Jimenez/Karis ChainBloomNode without eagerly bundling three/webgpu. */
+export async function createChainBloomNode(inputNode, opts = {}) {
+  const { chainBloom } = await import('../../astra/post/bloomChainNode');
+  return chainBloom(inputNode, {
+    threshold: opts.threshold ?? BLOOM.threshold,
+    knee: opts.knee ?? kneeOf({ threshold: opts.threshold ?? BLOOM.threshold, knee: opts.knee }),
+    strength: opts.strength ?? BLOOM.strength,
+    veil: opts.veil ?? 0.02,
+    sharpness: opts.sharpness ?? (1 - (opts.radius ?? BLOOM.radius)),
+    levels: opts.levels ?? 6,
+  });
+}
+
 // (a peak of none, as a number a shader can hold)
 const NONE = 1e9;
 

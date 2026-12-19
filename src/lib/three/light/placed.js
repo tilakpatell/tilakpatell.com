@@ -146,6 +146,16 @@ export async function createPlacedLights(scene, renderer, { points, spots = SPOT
   };
   scene.add(group);
 
+  // (each source light's weighted copy made once and its weight set each
+  // frame: a spread copy of every light in view every frame was hundreds of
+  // objects a frame for the collector; set() reads the copy within the frame)
+  const copies = new WeakMap();
+  const weighted = (rec, weight) => {
+    let c = copies.get(rec);
+    if (!c) copies.set(rec, (c = { ...rec }));
+    c.weight = weight;
+    return c;
+  };
   let lit = 0;
   let last = [];
   let extraLast = false; // (particle lights last frame: a frame without them puts them out)
@@ -165,14 +175,16 @@ export async function createPlacedLights(scene, renderer, { points, spots = SPOT
         l.angle = outer / 2;
         l.penumbra = outer > 0 ? Math.min(1, Math.max(0, 1 - inner / outer)) : 0;
         l.distance = rec.range ?? 10;
-        l.color.setRGB(...(rec.color ?? [1, 1, 1]));
+        if (rec.color) l.color.setRGB(rec.color[0], rec.color[1], rec.color[2]);
+        else l.color.setRGB(1, 1, 1);
         l.intensity = (rec.candela ?? 0) * w * scale;
       } else {
         if (p >= pointPool.length) continue;
         const l = pointPool[p++];
         place(l, rec.pos[0], rec.pos[1], rec.pos[2]);
         l.distance = rec.range ?? 10;
-        l.color.setRGB(...(rec.color ?? [1, 1, 1]));
+        if (rec.color) l.color.setRGB(rec.color[0], rec.color[1], rec.color[2]);
+        else l.color.setRGB(1, 1, 1);
         l.intensity = (rec.candela ?? 0) * w * scale;
       }
     }
@@ -193,7 +205,7 @@ export async function createPlacedLights(scene, renderer, { points, spots = SPOT
       if (!camera || (!source && !extra?.length && !extraLast)) return lit;
       extraLast = !!extra?.length;
       const cells = source ? cellsNear(xyz(camera.position), cell) : [];
-      const pick = (kind, max) => (source ? lightsFor(source, cells, camera, { max, kind }).map((p) => ({ ...source.cells[p.cell][p.i], weight: p.weight })) : []);
+      const pick = (kind, max) => (source ? lightsFor(source, cells, camera, { max, kind }).map((p) => weighted(source.cells[p.cell][p.i], p.weight)) : []);
       return set([...appendLights(pick('point', pointPool.length), extra ?? [], pointPool.length), ...pick('spot', spotPool.length)]);
     },
     get lit() {

@@ -3,7 +3,8 @@ import PageHeader from '../components/PageHeader';
 import { RiCloseLine, RiDownloadLine, RiPrinterLine } from 'react-icons/ri';
 import ResumeSheet from '../components/ResumeSheet';
 import { profile } from '../data/profile';
-import { skillCount, skillFromSlug, skillSlug } from '../data/resume';
+import { skillFromSlug, skillSlug } from '../data/resume';
+import { countMatchingLines } from '../components/resumeLines';
 import { useDocumentTitle } from '../lib/hooks';
 import { usePageParams } from '../lib/page';
 import Egg from '../components/Egg';
@@ -80,7 +81,7 @@ export default function Resume() {
     update({ skills: list.map(skillSlug).join(',') });
   };
 
-  const lines = active.reduce((n, s) => n + skillCount(s), 0);
+  const lines = useMemo(() => countMatchingLines(active), [active]);
 
   return (
     <div className="shell section-last relative z-10">
@@ -136,7 +137,7 @@ export default function Resume() {
           ))}
         </div>
         {view === 'interactive' && (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-live="polite">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 [@media(pointer:coarse)]:gap-y-3" aria-live="polite">
             {active.length === 0 ? (
               <p className="hidden text-sm text-muted sm:block">No skill selected. Try Python, React or MCP below.</p>
             ) : (
@@ -149,7 +150,7 @@ export default function Resume() {
                 <span className="text-sm text-muted">
                   {lines ? `${lines} line${lines === 1 ? '' : 's'} on the page` : 'Listed under skills; no single line names it'}
                 </span>
-                <button type="button" className="link ml-auto text-sm" onClick={() => update({ skills: null })}>
+                <button type="button" className="link tap-row ml-auto min-w-[44px] justify-center px-1 text-sm" onClick={() => update({ skills: null })}>
                   Clear
                 </button>
               </>

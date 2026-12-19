@@ -556,3 +556,60 @@ describe('a grudge', () => {
     expect(far.live.every((w) => !w.falling)).toBe(true);
   });
 });
+
+describe('proactive interception, tactical orders, and banking-aware echelon', () => {
+  it('proactively intercepts flanking/set foe hunters and prioritizes tail threats over active runs', () => {
+    const wing = createWing({ rand: seeded(21) });
+    const ship = start();
+    wing.join('xwing', ship, 1);
+    const w = wing.live[0];
+    w.age = WING.settle + 1;
+    const flanker = { id: 10, at: { x: 8, y: 0, z: -8 }, vel: { x: 2, y: 0, z: 0 }, size: 0.3, threat: 0, after: true, side: 'foe', mode: 'set', role: 'flank' };
+    wing.update(DT, ship, [flanker]);
+    expect(w.target).toBe(10);
+    // once a tail threat appears (even further off), the wingman switches priority immediately
+    const run = { id: 11, at: { x: 0, y: 0, z: -10 }, vel: { x: 0, y: 0, z: 4 }, size: 0.3, threat: 1, after: true, side: 'foe', mode: 'run' };
+    const tail = { id: 12, at: { x: 0, y: 0, z: 16 }, vel: { x: 0, y: 0, z: -4 }, size: 0.3, threat: 1, after: true, side: 'foe', mode: 'tail', tailing: true };
+    w.target = null;
+    wing.update(DT, ship, [run, tail]);
+    expect(w.target).toBe(12);
+  });
+
+  it('obeys focus, cover, and form tactical orders', () => {
+    const wing = createWing({ rand: seeded(22) });
+    const ship = start();
+    wing.join('xwing', ship, 2);
+    const a = { id: 1, at: { x: 10, y: 0, z: -12 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, threat: 0, after: true, side: 'foe', mode: 'set', role: 'flank' };
+    const b = { id: 2, at: { x: -4, y: 0, z: -10 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, threat: 1, after: true, side: 'foe', mode: 'run' };
+    // focus bypasses settle wait and directs the wing immediately
+    wing.order('focus', 1);
+    wing.update(DT, ship, [a, b]);
+    expect(wing.live.every((w) => w.target === 1)).toBe(true);
+    // form breaks off chases immediately
+    wing.order('form');
+    wing.update(DT, ship, [a, b]);
+    expect(wing.live.every((w) => w.target === null)).toBe(true);
+    // cover ignores 'set' flankers and engages only active threats
+    wing.order('cover');
+    for (const w of wing.live) w.age = WING.settle + 1;
+    wing.update(DT, ship, [a]);
+    expect(wing.live.every((w) => w.target === null)).toBe(true);
+    wing.update(DT, ship, [a, b]);
+    expect(wing.live.some((w) => w.target === 2)).toBe(true);
+  });
+
+  it('holds banking-aware echelon offsets without sliding ahead of the player', () => {
+    const wing = createWing({ rand: seeded(23) });
+    let s = start({ speed: 8, bank: Math.PI / 3 });
+    wing.join('xwing', s, 2);
+    for (let t = 0; t < 8; t += DT) {
+      s = move(s);
+      wing.update(DT, s, []);
+    }
+    const [left, right] = wing.live;
+    expect(left.pos.z).toBeGreaterThan(s.z);
+    expect(right.pos.z).toBeGreaterThan(s.z);
+    // high vs low wing stagger differs when banked
+    expect(Math.abs(left.pos.z - right.pos.z)).toBeGreaterThan(0.2);
+  });
+});
