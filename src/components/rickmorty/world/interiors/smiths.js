@@ -61,6 +61,10 @@ export const P = {
   tealDark: 0x448c88,
   table: 0xc89666,
   tableDark: 0x6e4428,
+  // where the lamps lie on polished wood: the table, a cupboard door, a tread's nosing
+  tableSheen: 0xe6c092,
+  cabSheen: 0xf5d9a6,
+  treadSheen: 0xb88a68,
   shelfWood: 0x6e4a32,
   dogBed: 0xd04a5e,
   dogBedIn: 0xead2c4,
@@ -107,6 +111,8 @@ export function cupboards(f, u, w, y0, h, vb, d, { drawer = true, n = Math.max(1
   for (let i = 0; i < n; i++) {
     const cu = u - w / 2 + dw * (i + 0.5);
     const side = i % 2 ? -1 : 1;
+    // (the varnish catching the light along the top of each door)
+    f.box(P.cabSheen, cu, y0 + h - (drawer ? 0.29 : 0.085), vf + 0.0125, dw - 0.13, 0.014, 0.001);
     if (drawer) {
       f.box(P.cabDoor, cu, y0 + h - 0.2, vf, dw - 0.08, 0.14, 0.024).ball(P.knob, cu, y0 + h - 0.13, vf + 0.02, 0.02, 1, BALL8);
       f.box(P.cabDoor, cu, y0 + 0.06, vf, dw - 0.08, h - 0.32, 0.024).ball(P.knob, cu + side * (dw / 2 - 0.09), y0 + h - 0.34, vf + 0.02, 0.02, 1, BALL8);
@@ -406,6 +412,9 @@ export function coffeeTable(R, it) {
   f.box(P.table, 0, h - 0.05, 0, w, 0.05, d).box(P.tableDark, 0, h - 0.11, 0, w - 0.08, 0.06, d - 0.08);
   for (const a of [-1, 1]) for (const b of [-1, 1]) f.box(P.tableDark, a * (w / 2 - 0.06), 0, b * (d / 2 - 0.06), 0.05, h - 0.05, 0.05);
   f.box(P.tableDark, 0, 0.1, 0, w - 0.14, 0.025, d - 0.12);
+  // its grain, along it, and the lamp's sheen on the polish
+  for (const v of [-0.34, -0.08, 0.2, 0.37]) f.box(0xb5825a, 0, h, v * d, w - 0.05, 0.0006, 0.008);
+  f.box(P.tableSheen, 0, h, -0.2 * d, w - 0.1, 0.001, d * 0.16);
   f.box(0x2a2a2e, -0.25, h, 0.05, 0.05, 0.02, 0.17, 0.4).box(0xf2d23c, 0.25, h, -0.02, 0.22, 0.012, 0.28, -0.15).box(0xd8452f, 0.27, h + 0.012, -0.02, 0.2, 0.004, 0.12, -0.15);
   return f;
 }

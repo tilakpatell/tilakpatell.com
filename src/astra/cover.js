@@ -266,6 +266,8 @@ float cvTurf=1.;
 // Height of the scanned surface at this pixel, 0..1: seasonal powder
 // settles in its hollows first.
 float cvLift=.5;
+// How much of the sun reaches this pixel past the displaced surface's own relief, 0..1.
+float cvSun=1.;
 int cvRule(int biome,float s,float z,float shore,float wet,float wood){
  int rows=int(uCoverWorld.x);
  if(rows>0){
@@ -333,10 +335,11 @@ vec3 cvTint(int layer,vec3 col,vec3 mean,vec3 land,vec3 rockTone,vec3 sandTone,f
   // A world's own material is its own colour.
   return mix(tint,col,cvOwn[layer]);
 }
-void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float z,float fine,float drift,
+void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,vec3 sunDir,float z,float fine,float drift,
                 inout float stone,float contact,float water,float ice,float bank,
                 inout vec3 albedo,inout vec3 macro,inout float rough,inout float finish,inout float scan,inout float puddle){
   float px=pixel*uRadius*1000.;
+  cvSun=1.;
   scan=trActive*(1.-water)*(1.-smoothstep(.09,.52,px));
   if(scan<=.002)return;
   vec2 m=uv*metres;
@@ -425,6 +428,22 @@ ${elevated('plants')?`  // Elevation 'plants': a grassland region is sward wall 
     }
   }
   cvSample(first,at,px,true,colA,meanA,hA,gradA,glossA);
+  // The displaced surface shades itself: from the point found, a few steps toward the sun over the
+  // layer's own heights, and a height that stands over the ray is in the sun's way, softly, more so the
+  // farther off it stands. A lower level takes fewer steps (two on Low), never none.
+  float sunUp=dot(sunDir,trUp);
+  if(near>.01&&sunUp>.02){
+    vec2 run=trOffset(sunDir)/max(.12,sunUp)*cvDepth[first];
+    int reach=int(uCoverInfo.y)+1;
+    float shade=0.,h2,g2;vec3 c2,m2;vec2 s2;
+    for(int i=1;i<=reach;i++){
+      float t=float(i)/float(reach);
+      float rise=(1.-hA)*t*t;
+      cvSample(first,at+run*rise,px,false,c2,m2,h2,s2,g2);
+      shade=max(shade,(h2-hA-rise)/(.05+.5*rise));
+    }
+    cvSun=1.-near*clamp(shade,0.,1.);
+  }
   float wa=1.;
   if(W[second]>.035){
     cvSample(second,at,px,true,colB,meanB,hB,gradB,glossB);
@@ -549,7 +568,7 @@ ${elevated('plants')?`  // Elevation 'plants': past the last blades a sward is s
 }
 `
 // The one statement that replaces the baseline's scan block in trShadeSolid.
-export const coverCall=`coverShade(uv,uRadius*1000./trCell,pixel,dist,n,rd,h/H,grain.w,drift,rock,contact,water,ice,bank,albedo,macro,rough,finish,scan,puddle);`
+export const coverCall=`coverShade(uv,uRadius*1000./trCell,pixel,dist,n,rd,sunDir,h/H,grain.w,drift,rock,contact,water,ice,bank,albedo,macro,rough,finish,scan,puddle);castLight*=cvSun;`
 
 // The six scans as one array texture: layer 2i is colour with height in
 // alpha, layer 2i+1 is normal XY with roughness in blue. Images are decoded

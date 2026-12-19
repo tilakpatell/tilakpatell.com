@@ -30,6 +30,7 @@
 //       (camera: the site's three camera; at: the floating origin; ground: metres over the datum under it;
 //       hook(gl, v): the host's things, drawn before Astra's resolve),
 //     light → the star's direction as a chart vector where the camera last was, or null,
+//     air → Astra's aerial-perspective volume (src/astra/airvolume.js), or null before Astra is made,
 //     dispose() }
 
 // (first: Astra's switches are set before any of its modules is evaluated)
@@ -76,7 +77,7 @@ async function loadAstra(renderer, tier, stage, kind) {
   const missing = switchesMissing(levelOf(tier).elevate, elevate.elevations());
   if (missing.length) throw new Error(`Astra did not take the switches ${missing.join(', ')}`);
   let hook = null;
-  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
+  const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, air: true, scatter: astraScatters, beforeResolve: (gl, v) => hook?.(gl, v) });
   // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
   view.variant({ kind, quality: levelOf(tier).quality });
   // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
@@ -163,6 +164,10 @@ export function createHostedAstra({ renderer, spec, tier }) {
     failed: () => failure,
     loaded: () => made,
     drawn: () => frames > 0,
+    // Astra's aerial-perspective volume, for the site's things to wear its air (../aerial.js's volumeOf)
+    get air() {
+      return astra?.view.air ?? null;
+    },
     get light() {
       return light;
     },

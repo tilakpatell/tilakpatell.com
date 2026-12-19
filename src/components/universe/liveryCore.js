@@ -83,12 +83,13 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
   };
   const backK = light.back ?? BACK;
   const grey = Math.min(1, Math.max(0, light.grey ?? 0));
+  const noPaint = { value: 0 };
   const copies = [];
   // (a material taught in place but handed back as another, its node twin:
   // the next mesh that shares it is given the same one)
   const taught = new WeakMap();
   return {
-    apply(root, fit, { clone = false, only = null } = {}) {
+    apply(root, fit, { clone = false, only = null, shade = null } = {}) {
       const uniforms = {
         ...shared,
         paintFit: { value: new THREE.Vector4(fit.mid, fit.marks[0], fit.marks[1], fit.keep) },
@@ -97,10 +98,13 @@ export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
         // stripe texels are too washed out for the saturation's band; none past 1, so a fit without it is as it was)
         paintRed: { value: new THREE.Vector2(...(fit.red ?? [2, 3])) },
       };
+      const shadeUniforms = shade ? { ...uniforms, paintOn: noPaint } : null;
       const one = (m) => {
         if (taught.has(m)) return taught.get(m);
-        if (!lit(m) || m.userData.painted || (only && !only.test(m.name))) return m;
-        const p = teach(clone ? m.clone() : m, uniforms);
+        const paint = !only || only.test(m.name);
+        const litOnly = !paint && Boolean(shade && shade.test(m.name));
+        if (!lit(m) || m.userData.painted || (!paint && !litOnly)) return m;
+        const p = teach(clone ? m.clone() : m, paint ? uniforms : shadeUniforms);
         if (clone) copies.push(p);
         else if (p !== m) taught.set(m, p);
         return p;

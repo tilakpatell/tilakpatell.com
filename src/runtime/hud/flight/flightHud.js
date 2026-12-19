@@ -28,16 +28,19 @@
 // isn't quiet has the marks and nothing reads them); and, from those with the
 // systems' least share (the lamps' record) and a missile on you, the fight's
 // one state, data-state on the cluster's root and on the overlay, written
-// when it changes (no sheet reads it yet: the combat UI's design, §3.2).
+// when it changes (no sheet reads it yet: the combat UI's design, §3.2), and
+// handed to the scenes (../fightState.js).
 
 import { edgeOf, onScreen } from '../../../lib/combat/flight/targeting.js';
 import { createFlightCluster } from '../cluster.js';
 import { drawRadar } from './radarDraw.js';
 import { speedShown, speedText } from './speedShown.js';
-import { createPresence } from '../presence.js';
+import { AWAY, createPresence } from '../presence.js';
+import { setFightState } from '../fightState.js';
 import { priced } from '../../../lib/money';
 import { approach } from '../../../lib/ease.js';
 import { LAMPS, lampOf } from './frame.js';
+import { createFightDeck, hasCanvas2d } from './fightDeck.js';
 
 // how fast the pip's halves follow the lead's worth, a second: they breathe, never flick (the design's §3.4)
 export const PIP_RATE = 6;
@@ -67,7 +70,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   let els = null;
   const kit = createFlightCluster();
   const presence = createPresence();
-  // (the presence's input, one record; lost stays false: the record carries no ship lost yet)
+  const deck = createFightDeck();
+  // (the presence's input, one record)
   const sense = { threats: 0, hit: false, kill: false, lock: false, shields: null, systems: null, missile: false, lost: false };
   let lastPoke = -Infinity;
   const radarOpts = { range: 0, dpr: 1 }; // (the radar's options, one record)
@@ -109,9 +113,13 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       podName: q('.universe-pod-name'),
       cluster,
       clusterRoot: box(cluster),
+      // (the map's own root, beside the cluster and the overlay: the fight's state on it too, for the parts outside both)
+      map: box(map),
       speed: p('.fc-speed'),
       speedN: p('.fc-speed-n'),
       kills: p('.fc-kills-n'),
+      auto: p('.fc-auto'),
+      autoBtn: p('.universe-autofire'),
       lamps: p('.fc-lamps'),
       lamp: map ? [...map.querySelectorAll('.fc-lamp')].map(box) : [],
       lampsWord: p('.fc-lamps-word'),
@@ -129,6 +137,16 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       wantedBounty: p('.universe-wanted-bounty'),
       stars,
       radar: map?.querySelector('.fc-radar') ?? null,
+      fightCanvas: map?.querySelector('.fight-surface') ?? null,
+      fightCanvasBox: p('.fight-surface'),
+      fightCaution: p('.fight-caution'),
+      fightCautionMark: map?.querySelector('.fight-caution-mark') ?? null,
+      fightCautionCasing: map?.querySelector('.fight-caution-mark .fight-casing') ?? null,
+      fightCautionLine: map?.querySelector('.fight-caution-mark .fight-line') ?? null,
+      fightCautionWord: p('.fight-caution-word'),
+      fightPowerCaps: map?.querySelector('.fight-power-caps') ?? null,
+      powersEl: map?.querySelector('.hud-powers') ?? null,
+      fightActive: false,
     };
   };
   const hud = { writes: 0, place };
@@ -136,7 +154,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // part the record has for them that's missing or gone from the page, and
   // they're all looked for again)
   const lost = (b) => !b || b.el.isConnected === false;
-  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false));
+  const gone = (e, f) => (f.speed && (lost(e.speed) || lost(e.speedN))) || (f.radar && (!e.radar || e.radar.isConnected === false)) || (e.fightCanvas && e.fightCanvas.isConnected === false);
   // (each write goes through here: skipped when it's what's there)
   const same = (b, key, v) => {
     if (b.last[key] === v) return true;
@@ -160,6 +178,9 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // a number slot)
   // a record's distance (`dist`, or its own words, `text`): the number
   // compared first, the words made only when it's new
+  // (the lock's tag and the target's card say the same range: its words made once for the two)
+  const made = { d: new Float64Array(1), s: '' };
+  made.d[0] = NaN;
   const dist = (b, rec) => {
     if (!b) return;
     const words = rec.text ?? null;
@@ -169,7 +190,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     }
     if (b.d[0] === rec.dist) return;
     b.d[0] = rec.dist;
-    text(b, distText(rec.dist));
+    if (made.d[0] !== rec.dist) {
+      made.d[0] = rec.dist;
+      made.s = distText(rec.dist);
+    }
+    text(b, made.s);
   };
   // a part at a point, in tenths of a pixel (whole numbers)
   const tenths = (v) => Math.round(v * 10);
@@ -223,6 +248,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     hud.writes = 0;
     if (!r) {
       layer?.hide(); // (no overlay, none in the scene either)
+      deck.hide(els);
       return;
     }
     if (!els || els.root.el !== r || gone(els, f)) els = read(r);
@@ -319,6 +345,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       flag(e.pod, 'data-on', f.pod.on);
       if (f.pod.on) {
         text(e.podName, f.pod.name);
+        flag(e.pod, 'data-hush', Boolean(f.pod.hush));
         mark(e.pod, f.pod, f.rect, false);
         // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
         const off = !onScreen(f.pod, f.rect);
@@ -345,12 +372,17 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       if (nav.on) {
         mark(e.nav, nav, f.rect, true);
         flag(e.nav, 'data-way', nav.way);
+        flag(e.nav, 'data-hush', Boolean(nav.hush)); // (one tag at the sight: frame.js's hushTags; flight.css hides its tag)
         text(e.navName, nav.name);
         dist(e.navDist, nav);
       }
     }
+    const st = placePresence(e, r, f);
     placeCluster(e, f);
-    placePresence(e, r, f);
+    if (st && e.fightCanvas && hasCanvas2d(e.fightCanvas)) {
+      flag(e.fightCanvasBox, 'data-on', f.on !== false && st.state !== 'calm' && st.state !== 'down');
+      hud.writes += deck.update(e, f, st.state, clock());
+    }
     // the sight's layer in the scene (sightLayer.js), placed once the overlay's record is whole (the pip's halves eased
     // above), and the overlay told which of its marks it draws, so the sheet puts those away
     if (layer) {
@@ -366,7 +398,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
   // what the quiet HUD has out (presence.js), on the cluster's root
   function placePresence(e, r, f) {
     const c = e.clusterRoot;
-    if (!c) return;
+    if (!c) return null;
     const now = clock();
     const p = poked.get(r);
     if (p !== undefined && p !== lastPoke) {
@@ -381,12 +413,22 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
     sense.shields = v && v.max > 0 ? v.value / v.max : null;
     sense.systems = leastOf(f.damage);
     sense.missile = Boolean(f.incoming?.on);
+    sense.lost = Boolean(f.lost); // (your ship lost, the scene's word through the record: down)
     const st = presence.step(now, sense);
     flag(c, 'data-fight', st.fight);
     flag(c, 'data-target', st.target);
     flag(c, 'data-low', st.low);
     attr(c, 'data-state', st.state);
     attr(e.root, 'data-state', st.state);
+    if (e.map && e.map.el !== c.el) attr(e.map, 'data-state', st.state);
+    // (and what gives way in it, presence's AWAY: the sheet hides a part by its name there, never by a state: giveway.css)
+    if (e.map) attr(e.map, 'data-away', AWAY[st.state] ?? '');
+    const kitOn = hasCanvas2d(e.fightCanvas) && st.state !== 'calm';
+    e.fightActive = kitOn;
+    flag(e.root, 'data-fight-kit', kitOn);
+    if (e.map) flag(e.map, 'data-fight-kit', kitOn);
+    setFightState(st.state); // (for the scenes: the film's vignette while critical, ../fightState.js)
+    return st;
   }
 
   // the parts round the overlay
@@ -405,6 +447,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         put(e.speedN, 'spn', n, spd);
       }
       if (f.kills !== null && f.kills !== undefined) put(e.kills, 'kills', f.kills, str);
+      flag(e.auto, 'data-on', Boolean(f.autoFire)); // (assisted fire on: the AUTO lamp, in the sight's amber)
+      attr(e.autoBtn, 'aria-pressed', f.autoFire ? 'true' : 'false'); // (and the touch Auto button's)
       // the four systems' lamps: each by what it has left, the row out only while one is hurt, the worst one's word
       // beside it while that one is amber or worse (whole numbers compared: no string made on a frame that changes none)
       const dm = f.damage;
@@ -426,8 +470,11 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
         flag(e.lamps, 'data-on', hurt);
         put(e.lampsWord, 'word', worst < 0 ? -1 : worst * 1000 + Math.max(0, Math.round(least * 100)), lampWord);
       }
-      const t = f.target;
-      flag(e.target, 'data-on', Boolean(t));
+      // (the target's card, but while the quiet HUD hides it, quiet.css: nothing written to what isn't shown; written
+      // whole again once it shows, since what was skipped was never marked written)
+      const c = e.cluster?.classList;
+      const t = c && c.contains('fc-quiet') && !c.contains('fc-foot') ? undefined : f.target;
+      if (t !== undefined) flag(e.target, 'data-on', Boolean(t));
       if (t) {
         text(e.tName, t.name);
         dist(e.tDist, t);
@@ -457,7 +504,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow, 
       put(e.wantedBounty, 'bounty', w.bounty, bounty);
     }
     const rd = f.radar;
-    if (rd && e.radar) {
+    if (rd && e.radar && !e.fightActive) {
       radarOpts.range = rd.range;
       radarOpts.dpr = rd.dpr;
       draw(e.radar, rd.points, radarOpts);

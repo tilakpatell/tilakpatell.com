@@ -1,0 +1,3 @@
+# Experience’s hull on the map, once #3268 lands
+
+Experience lands its ships in its own hangar (`home/experience.js`’s `berth`), but the map still hangs the old bay under its body: its `hull`, its `stand` and its row in `universe/homeHull.js`’s `EXTERIORS` (his `buildExterior`, `home/station/experience/exterior.js`) wait for pull request #3268, which changes `homeHull.js`, `places/homeBays.js`, `planets.js` and `ship.js`. Once it is on `main`: merge it, add the three, hang the hull at the bottom of its station as the owner ruled (16 Dec: “keep the bay at the bottom like the others”), and update `homeBays.test.js`’s `ownBay('experience')`.

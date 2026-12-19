@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { hullFromTriangles, hullOf, segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
-import { CAPITAL, JUMP, LENGTH, PARTS, ZONE, createCapital, jumpSmear } from './capitalRules';
+import { CAPITAL, JUMP, LENGTH, PARTS, ZONE, createCapital, hullContains, hullHalfBeam, jumpSmear } from './capitalRules';
 import { SIDES } from './sides';
 
 // a seeded random, so a fight is the same every time
@@ -123,7 +123,10 @@ describe('the capital ship', () => {
   it('puts its parts above the hull, the domes astern on a Star Destroyer, and its hangar under it', () => {
     const cap = arrive();
     settle(cap);
-    for (const p of cap.parts) expect(p.at[1]).toBeGreaterThan(cap.at[1]);
+    for (const p of cap.parts) {
+      if (p.kind === 'hangar' || p.kind === 'reactor') expect(p.at[1]).toBeLessThan(cap.at[1]);
+      else if (p.kind === 'shield' || p.kind === 'bridge') expect(p.at[1]).toBeGreaterThan(cap.at[1]);
+    }
     // astern: against its nose
     const fx = -Math.sin(cap.heading);
     const fz = -Math.cos(cap.heading);
@@ -175,11 +178,11 @@ describe('the capital ship', () => {
     events = cap.events.splice(0);
     expect(types(events)).toContain('open');
     expect(cap.shielded).toBe(false);
-    expect(cap.targets.map((t) => t.name)).toEqual(['Bridge']);
-    // the hull sparks now, no shield
+    expect(cap.targets.map((t) => t.name)).toEqual(['Bridge', 'Hangar bay', 'Ion engines', 'Ventral reactor']);
+    // the hull sparks now, no shield (attack holds flee clock for combatHold s)
     expect(through(cap, cap.at)?.type).toBe('hull');
-    // and it runs FLEE seconds on
-    events = run(cap, CAPITAL.flee - 1);
+    // once combat goes quiet, it runs FLEE seconds on
+    events = run(cap, CAPITAL.combatHold + CAPITAL.flee - 1);
     expect(types(events)).not.toContain('leaving');
     events = run(cap, 1.2);
     expect(events.find((e) => e.type === 'leaving')?.reason).toBe('fled');
@@ -191,8 +194,9 @@ describe('the capital ship', () => {
     for (const id of ['dome0', 'dome1']) for (let i = 0; i < CAPITAL.shieldHp; i++) through(cap, part(cap, id).at);
     cap.events.length = 0;
     const bridge = part(cap, 'bridge');
-    for (let i = 0; i < CAPITAL.bridgeHp - 1; i++) expect(through(cap, bridge.at)).toMatchObject({ type: 'bridge', down: false });
-    expect(through(cap, bridge.at)).toMatchObject({ type: 'bridge', down: true });
+    const bridgeHits = Math.ceil(CAPITAL.bridgeHp / CAPITAL.weakMult);
+    for (let i = 0; i < bridgeHits - 1; i++) expect(through(cap, bridge.at)).toMatchObject({ type: 'bridge', down: false, crit: true, mult: CAPITAL.weakMult });
+    expect(through(cap, bridge.at)).toMatchObject({ type: 'bridge', down: true, crit: true, mult: CAPITAL.weakMult });
     expect(cap.state).toBe('dying');
     expect(cap.here).toBe(true);
     expect(types(cap.events.splice(0))).toContain('dying');
@@ -216,7 +220,7 @@ describe('the capital ship', () => {
     const events = run(cap, 12, you);
     const volleys = events.filter((e) => e.type === 'volley');
     expect(volleys.length).toBeGreaterThan(4);
-    expect(volleys.length).toBeLessThan(12 / CAPITAL.volley[0] + 1);
+    expect(volleys.length).toBeLessThan((12 / CAPITAL.volley[0] + 1) * 2); // staggered 2-bolt salvos
     for (const v of volleys) expect(Math.hypot(v.to[0] - you.x, v.to[1] - you.y, v.to[2] - you.z)).toBeLessThan(CAPITAL.bolt.spread * 1.5);
     const hits = events.filter((e) => e.type === 'hit');
     expect(hits.length).toBeGreaterThan(0);
@@ -426,8 +430,8 @@ describe('the hull as the game’s shapes (the galaxy’s hulls design)', () => 
     expect(bridge.hp).toBe(CAPITAL.bridgeHp);
     for (const id of ['dome0', 'dome1']) through(cap, part(cap, id).at, CAPITAL.shieldHp);
     expect(cap.shielded).toBe(false);
-    expect(cap.hit(ahead, into, 1)).toMatchObject({ type: 'bridge', part: 'bridge' });
-    expect(bridge.hp).toBe(CAPITAL.bridgeHp - 1);
+    expect(cap.hit(ahead, into, 1)).toMatchObject({ type: 'bridge', part: 'bridge', crit: true, mult: CAPITAL.weakMult });
+    expect(bridge.hp).toBeCloseTo(CAPITAL.bridgeHp - CAPITAL.weakMult, 6);
   });
 
   it('the turbolasers fire from the hull’s skin', () => {
@@ -491,5 +495,62 @@ describe('the hull as the game’s shapes (the galaxy’s hulls design)', () => 
     here = true;
     run(cap, DT);
     expect(part(cap, 'dome0').seated).toBe(true);
+  });
+});
+
+describe('3-stage Star Destroyer assault and oriented wedge hull checks', () => {
+  it('uses physical bolt radii, halves shield cap/regen per dome, and deflects 88% of hull hits while shielded', () => {
+    expect(CAPITAL.bolt.r).toBeLessThanOrEqual(0.14);
+    const cap = arrive();
+    settle(cap);
+    const startHull = cap.hullHp;
+    const hit = through(cap, cap.at, 10);
+    expect(hit).toMatchObject({ type: 'shielded', deflected: CAPITAL.shieldDeflect });
+    expect(cap.hullHp).toBeCloseTo(startHull - 10 * (1 - CAPITAL.shieldDeflect), 5);
+    through(cap, part(cap, 'dome0').at, CAPITAL.shieldHp);
+    expect(cap.shieldMax).toBeCloseTo(CAPITAL.shieldMax * 0.5, 5);
+  });
+
+  it('halts TIE launches when hangar is crippled, prevents fleeing when engines are down or player attacks, and dies on ventral reactor kill', () => {
+    const cap = arrive();
+    settle(cap);
+    for (const id of ['dome0', 'dome1']) through(cap, part(cap, id).at, CAPITAL.shieldHp);
+    expect(cap.stage).toBe(2);
+    // active combat holds flee clock paused past CAPITAL.flee
+    for (let i = 0; i < 6; i++) {
+      run(cap, 4);
+      through(cap, cap.at, 0.5);
+    }
+    expect(cap.state).toBe('here');
+    // disabling ventral hangar (attacked from below) blocks relaunch; stern engines (attacked from astern) prevent flee
+    const fromBelow = (p, punch) => cap.hit([p[0], p[1] - 30, p[2]], [p[0], p[1] + 30, p[2]], punch);
+    fromBelow(part(cap, 'hangar').at, CAPITAL.hangarHp);
+    expect(cap.hangarDown).toBe(true);
+    const eng = part(cap, 'engines').at;
+    const fx = -Math.sin(cap.heading), fz = -Math.cos(cap.heading);
+    cap.hit([eng[0] - fx * 30, eng[1], eng[2] - fz * 30], [eng[0] + fx * 2, eng[1], eng[2] + fz * 2], CAPITAL.engineHp);
+    expect(cap.enginesDown).toBe(true);
+    expect(cap.stage).toBe(3);
+    cap.cleared();
+    run(cap, CAPITAL.relaunch + CAPITAL.combatHold + CAPITAL.flee + 10);
+    expect(cap.state).toBe('here');
+    // ventral reactor takes 2.5x critical damage and kills ship
+    const r = fromBelow(part(cap, 'reactor').at, 1);
+    expect(r).toMatchObject({ type: 'bridge', part: 'reactor', crit: true, mult: CAPITAL.weakMult });
+    fromBelow(part(cap, 'reactor').at, CAPITAL.reactorHp);
+    expect(cap.state).toBe('dying');
+  });
+
+  it('rejects phantom hits 678 m above a Star Destroyer midline while accepting hits on deck and tower', () => {
+    const len = LENGTH.destroyer; // 43.2 u (1,600 m)
+    const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0 };
+    expect(hullHalfBeam('destroyer', len)).toBeCloseTo(len * 0.28, 4);
+    expect(hullContains('destroyer', len, ship, { x: 0, y: 0, z: 0 })).toBe(true);
+    // aft bridge tower (u ~ 0.18 -> z ~ +13.8 u in nose -Z frame)
+    expect(hullContains('destroyer', len, ship, { x: 0, y: len * 0.13, z: len * 0.32 })).toBe(true);
+    // empty space 18.3 u (~678 m) above midship inside old 24.9 u sphere
+    expect(hullContains('destroyer', len, ship, { x: 0, y: 18.3, z: 0 })).toBe(false);
+    // outside narrow bow taper
+    expect(hullContains('destroyer', len, ship, { x: len * 0.22, y: 0, z: -len * 0.42 })).toBe(false);
   });
 });

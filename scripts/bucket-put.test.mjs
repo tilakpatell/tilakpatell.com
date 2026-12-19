@@ -65,6 +65,18 @@ describe('putAll', () => {
     expect(pool.asked.every(([, , fetch]) => fetch === signs)).toBe(true);
   });
 
+  it('with keep, never replaces what the bucket holds at another size: it is left, and said', async () => {
+    const root = tree({ 'a.glb': 'aaaa', 'b.glb': 'bb' });
+    const pool = fakePool({ 'lib/a.glb': 9 });
+    const said = [];
+    const r = await putAll({ root, items: plan(['a.glb', 'b.glb'], 'lib/'), pool, fetch: signs, bucket: 'bf2017-assets', keep: true, log: (s) => said.push(s) });
+    expect(r).toMatchObject({ sent: 1, there: 0 });
+    expect(r.failed).toEqual([{ path: 'a.glb', error: 'there at another size: kept' }]);
+    expect(pool.stored['lib/a.glb']).toBe(9);
+    expect(pool.asked.filter(([m]) => m === 'PUT').map(([, k]) => k)).toEqual(['lib/b.glb']);
+    expect(said.join('\n')).toMatch(/kept lib\/a\.glb/);
+  });
+
   it('leaves a refused file out of the record, and says so', async () => {
     const root = tree({ 'a.ktx2': 'a' });
     const said = [];

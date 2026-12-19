@@ -1,18 +1,46 @@
-import { Suspense, useRef } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiExternalLinkLine, RiLockLine, RiTrophyLine } from 'react-icons/ri';
 import PageHeader from '../components/PageHeader';
 import RouteLine from '../components/RouteLine';
 import ErrorBoundary from '../components/ErrorBoundary';
-import { Breakable, Chips, Reveal, Waypoint } from '../components/ui';
+import { StageSkeleton } from '../components/LoadingSkeleton';
+import { Breakable, Bullets, Chips, Waypoint } from '../components/ui';
 import { projects, projectById } from '../data/projects';
 import { PROJECT_STAGES } from '../stages';
 import { ClaudeSpark } from '../stages/ClaudeSpark';
 import { useDocumentTitle } from '../lib/hooks';
 import NotFound from './NotFound';
 
-function StageFallback() {
-  return <div className="card grid min-h-[320px] place-items-center text-sm text-muted">Loading demo…</div>;
+function StageSlot({ stage }) {
+  const [attempt, setAttempt] = useState(0);
+  return (
+    <ErrorBoundary
+      key={attempt}
+      fallback={(error, retry) => (
+        <div className="card grid min-h-[220px] place-items-center p-6 text-center" role="alert">
+          <div className="max-w-sm space-y-3">
+            <p className="font-medium text-ink">This demo didn’t load.</p>
+            <p className="text-sm text-muted">Everything else on the page still works.</p>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setAttempt((a) => a + 1);
+                retry();
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        </div>
+      )}
+    >
+      <Suspense fallback={<StageSkeleton minHeight={320} label={`Loading ${stage.title}`} />}>
+        <stage.C />
+      </Suspense>
+    </ErrorBoundary>
+  );
 }
 
 export default function ProjectDetail() {
@@ -71,11 +99,7 @@ export default function ProjectDetail() {
             </h2>
             <p className="mt-1 text-body">{s.caption}</p>
           </div>
-          <ErrorBoundary fallback={null}>
-            <Suspense fallback={<StageFallback />}>
-              <s.C />
-            </Suspense>
-          </ErrorBoundary>
+          <StageSlot stage={s} />
         </section>
       ))}
 
@@ -86,16 +110,7 @@ export default function ProjectDetail() {
                         <h2 id="about-title" className="title">
               What I built
             </h2>
-            {project.bullets && (
-              <ul className="mt-7 grid gap-4">
-                {project.bullets.map((b, n) => (
-                  <Reveal as="li" key={n} delay={n * 50} className="grid grid-cols-[1.25rem_1fr] gap-2 leading-relaxed text-body">
-                    <span className="mt-[0.7em] h-[2px] w-3 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden="true" />
-                    <span>{b}</span>
-                  </Reveal>
-                ))}
-              </ul>
-            )}
+            {project.bullets && <Bullets items={project.bullets} className="mt-7" />}
           </div>
           <aside className="card self-start p-6">
             <p className="label">Stack</p>
@@ -146,7 +161,7 @@ export default function ProjectDetail() {
         </div>
       </section>
 
-      <nav className="shell relative z-10 pb-24" aria-label="More projects">
+      <nav className="shell section-last relative z-10" aria-label="More projects">
         <div className="relative grid gap-4 sm:grid-cols-2">
           <Waypoint top="2rem" />
           <Link to={`/projects/${prev.id}`} className="card card-lift flex flex-col p-5">

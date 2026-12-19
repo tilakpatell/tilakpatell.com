@@ -3,9 +3,13 @@ skyVisibility, ao2, ao50, bentNormal and horizon, on the height's own grid,
 beside it and named in meta.json's masks.
 
     python light_data.py TILE_DIR [--region REGION_DIR]
+    python light_data.py OUT_DIR --game public/tatooine/land
 
 Plain Python (numpy, numba): no Houdini. `--region` gives a hero tile the
-land around it, so its horizons run past its own edge.
+land around it, so its horizons run past its own edge. `--game` takes the
+height the game draws (its baked `height.bin`, dunes and all) and makes
+OUT_DIR a tile of it, so the shadows land where the game's ground is;
+`scripts/tatooine/light.mjs OUT_DIR` then packs the result for the game.
 
 The horizon is exact on the samples, not marched: each direction is a step
 (di, dj) of the grid, so its rays run through samples, and one sweep along
@@ -36,7 +40,7 @@ from numba import njit, prange
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from relief import read_exr
-from terrain_lib import bilinear_at, smoothstep, to8, write_png
+from terrain_lib import bilinear_at, smoothstep, to8, write_exr, write_png
 
 
 def directions():
@@ -184,12 +188,31 @@ def write_exr_channels(path, channels, half=True):
         f.write(struct.pack(f'<{len(table)}Q', *table))
 
 
+def game_tile(land, out):
+    """The game's baked height (scripts/tatooine/bake.mjs: n×n uint16, h = lo + v/65535·(hi−lo), row 0 north)
+    written as a tile: height.exr, row 0 north, and its meta.json."""
+    meta = json.load(open(os.path.join(land, 'land.json'), encoding='utf8'))
+    n, lo, hi = int(meta['n']), float(meta['lo']), float(meta['hi'])
+    v = np.fromfile(os.path.join(land, 'height.bin'), '<u2')
+    if v.size != n * n:
+        raise SystemExit(f'height.bin holds {v.size} samples, not land.json\'s {n}²')
+    h = (lo + v.reshape(n, n).astype(np.float64) / 65535 * (hi - lo)).astype(np.float32)
+    os.makedirs(out, exist_ok=True)
+    write_exr(os.path.join(out, 'height.exr'), h)
+    tile = {'id': 'tatooine-game-land', 'kind': 'game', 'height': 'height.exr', 'metresPerPixel': float(meta['size']) / (n - 1),
+            'n': n, 'rows': 'row 0 north, column 0 west', 'from': os.path.join(land, 'height.bin').replace(os.sep, '/'), 'masks': {}}
+    json.dump(tile, open(os.path.join(out, 'meta.json'), 'w'), indent=1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('tile')
     ap.add_argument('--region', help='the region round a hero tile')
     ap.add_argument('--pad', type=float, default=1000.0, help="metres of the region's land laid round the tile at its own cell")
+    ap.add_argument('--game', help="the game's baked land (public/tatooine/land): its height.bin becomes the tile")
     a = ap.parse_args()
+    if a.game:
+        game_tile(a.game, a.tile)
     t0 = time.time()
     meta = json.load(open(os.path.join(a.tile, 'meta.json')))
     h = read_exr(os.path.join(a.tile, meta.get('height', 'height.exr')))[::-1].astype(np.float32)     # rows south first

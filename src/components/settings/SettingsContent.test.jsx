@@ -93,4 +93,24 @@ describe('the one settings panel', () => {
     expect(html.indexOf('aria-label="Bloom"')).toBeGreaterThan(html.indexOf('id="settings-graphics"'));
     expect(html.indexOf('aria-label="Bloom"')).toBeLessThan(html.indexOf('id="settings-sound"'));
   });
+
+  it('wires every row hint id to an aria-describedby control', () => {
+    page();
+    const html = sheet('/universe');
+    const hints = [...html.matchAll(/<p class="settings-row-hint"[^>]*>/g)].map((m) => m[0]);
+    expect(hints.length).toBeGreaterThan(8);
+    for (const tag of hints) {
+      const id = tag.match(/\bid="([^"]+)"/)?.[1];
+      expect(id, tag).toBeTruthy();
+      expect(html, `aria-describedby for ${id}`).toContain(`aria-describedby="${id}"`);
+    }
+  });
+
+  it('hides desktop-only Flight and Compound links on a phone', () => {
+    page({ coarse: true });
+    const html = sheet();
+    expect(html).not.toContain('href="/universe"');
+    expect(html).not.toContain('href="/avengers/compound"');
+    expect(html).toContain('id="settings-controls"');
+  });
 });

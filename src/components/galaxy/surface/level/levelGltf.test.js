@@ -680,11 +680,11 @@ describe('a colour map named and lost', () => {
 describe('sharpenPack', () => {
   const chip = (max) => ({ capabilities: { getMaxAnisotropy: () => max } });
 
-  it('gives a pack map the tier’s anisotropy: 16 on high and ultra, 4 on mid, 1 on low', () => {
+  it('gives a pack map the tier’s anisotropy: 16 on high and ultra, 4 on mid and low', () => {
     expect(sharpenPack(new THREE.Texture(), 'ultra', chip(16)).anisotropy).toBe(16);
     expect(sharpenPack(new THREE.Texture(), 'high', chip(16)).anisotropy).toBe(16);
     expect(sharpenPack(new THREE.Texture(), 'mid', chip(16)).anisotropy).toBe(4);
-    expect(sharpenPack(new THREE.Texture(), 'low', chip(16)).anisotropy).toBe(1);
+    expect(sharpenPack(new THREE.Texture(), 'low', chip(16)).anisotropy).toBe(4);
   });
 
   it('asks no more than the chip has, and reads an unknown tier as high', () => {

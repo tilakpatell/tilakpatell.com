@@ -105,11 +105,11 @@ describe('a slow device', () => {
 
 describe('a drag’s aim through a long frame', () => {
   it('comes round as far as the pointer moved, however long the frames', async () => {
-    const { DEFAULTS, pointBy, pointInput, pointStep } = await import('./controls');
+    const { DEFAULTS, POINT, pointBy, pointInput, pointStep } = await import('./controls');
     for (const dt of [1 / 60, 0.05, 0.15]) {
       let s = cruising();
       const h0 = s.heading;
-      let aim = pointBy(null, 180, 0, 0.183 / 180, DEFAULTS);
+      let aim = pointBy(null, 180, 0, 0.183 / (180 * POINT.scale), DEFAULTS);
       aim.held = false;
       for (let t = 0; aim && t < 10; t += dt) {
         const p = pointInput(aim, s);

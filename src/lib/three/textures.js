@@ -3,9 +3,9 @@
 // the browser can, and uploaded to the graphics chip before they're first
 // drawn. Every loader and every painted canvas goes through `sharpen`, so a
 // floor seen from a cockpit, a model's deck plates and a planet's map all get
-// the tier's anisotropy (lib/device: 16 on a desktop, 4 on a phone, 1 on a
-// weak one) instead of whatever number the file that made them happened to
-// pick.
+// the tier's anisotropy (lib/device: 16 on a desktop, 4 on a phone or Low, 1
+// on a software renderer) instead of whatever number the file that made them
+// happened to pick.
 //
 //   sharpen(texture, { renderer, color, repeat, wrap, mipmaps, aniso, bias })
 //       (`bias`: a mip bias of this texture's own on top of the post

@@ -20,21 +20,24 @@
 // being made behind it flies on there, in its tunnel or the cruiser's flume,
 // till it's made: its time stands, the clock goes on, and what was held off
 // the chip for the launch (lib/foreground) is let go, so the universe is
-// made while you fly. A vehicle is told (`cruise`: ms into it, or null;
-// `cruised`: it had one), and so is the overlay (onCruise), which shows the
-// universe's progress and has the page underneath read it in at full speed.
+// made while you fly. The cruiser's always does, for its plan's `least` at
+// the least: through Rick's portal and down the flume, the Curve's page made
+// under it (made() is the Curve drawn, for it: components/launch). A vehicle
+// is told (`cruise`: ms into it, or null; `cruised`: it had one), and so is
+// the overlay (onCruise), which shows the universe's progress and has the
+// page underneath read it in at full speed (or goes on to the Curve's).
 // It draws at the screen's rate all the while (./timeline.js's cruiseCadence:
 // never thinned), the making taking its slices between its frames.
 //
 // run(canvas, opts) → { pick(id), go(), skip({ out }), look…, stop() }
 //   opts: { vehicle, veil, reduced, onBoarded(id), onReveal, onPeak, onDone,
-//           onFail, onLine(line), onPhase(name), waitOut, made, onCruise(on) }
-//   (made() → whether the universe it comes out in is made: no cruise while
-//   it is, or with no `made` at all)
+//           onFail, onLine(line), onPhase(name), made, shipReady, onCruise(on) }
+//   (made() → whether what it comes out on is ready: the universe made, or
+//   the Curve drawn for Rick's portal; shipReady() → whether the ship it
+//   comes out in is mounted: cruise keeps running in the tunnel until both
+//   are ready, then flashes straight onto it)
 //   (onReveal: as the flash starts to rise, for the page underneath to come
-//   on under the white; waitOut() → Promise: what the white holds on at the
-//   peak before it clears, the ship it comes out in whole on the map, a while
-//   at most: Cockpit.jsx's, lib/shipReady)
+//   on under the brief flash handoff)
 // Throws if WebGL can't start; onFail if it's lost or a vehicle won't build.
 
 import * as THREE from 'three';
@@ -48,7 +51,7 @@ import { gpuTimer } from '../../lib/three/calibrate';
 import { gpu } from '../../lib/gpu';
 import { device } from '../../lib/device';
 import { inFront } from '../../lib/foreground';
-import { cruiseCadence, cruiseLeft, flashAt, phaseAt, plan as planOf, skipTo, smooth, throttleAt } from './timeline';
+import { cruiseCadence, cruiseLeft, flashAt, leastOf, phaseAt, plan as planOf, skipTo, smooth, throttleAt } from './timeline';
 import { freeKit } from './kit';
 import { cockpitSound } from './sounds';
 import { levelOf, ratioFor } from './levels';
@@ -315,14 +318,17 @@ export function run(canvas, opts) {
   };
 
   // ── the launch ──
-  const L = { at: 0, t: 0, on: false, peaked: false, done: false, plan: planOf('falcon') };
+  // (`out`: skipped out of, Skip or Esc: no cruise for its own sake after it)
+  const L = { at: 0, t: 0, on: false, peaked: false, done: false, out: false, plan: planOf('falcon') };
   let sound = null;
   // the cruise: `asked` once the launch has got to it, `on` while it flies
   // on there, `had` once it has; `sway` the head's drift in it, eased
   // eased; `drawn` the gaps between its frames (ms), `was` the cadence
   // before it (cruiseCadence)
   const cruise = { asked: false, on: false, had: false, since: 0, ms: 0, sway: 0, drawn: [], was: 1 };
-  const waiting = () => (cb.made ? !cb.made() : false);
+  const waiting = () => (cb.made ? !cb.made() : false) || (cb.shipReady ? !cb.shipReady() : false);
+  // (the cruise flown whatever, ./timeline.js's leastOf: the cruiser's beat down the flume)
+  const least = () => leastOf(L.plan, { reduced, out: L.out });
   function startCruise(now) {
     cruise.on = cruise.had = true;
     cruise.since = now;
@@ -357,8 +363,12 @@ export function run(canvas, opts) {
     const left = Math.max(1, L.plan.end - L.t);
     flashColor.set(v?.flash ?? '#eaf3ff');
     setVeil(`#${flashColor.getHexString()}`, '1');
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left, easing: 'ease-in-out', fill: 'forwards' });
-    canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left * 0.8, easing: 'ease-in-out', fill: 'forwards' });
+    const handoff = Math.min(0.18, 70 / left);
+    veil.animate(
+      [{ opacity: 1 }, { opacity: 0.82, offset: handoff }, { opacity: 0 }],
+      { duration: left, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+    );
+    canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: left * 0.72, easing: 'ease-out', fill: 'forwards' });
   };
 
   // ── the frame ──
@@ -426,7 +436,7 @@ export function run(canvas, opts) {
     }
     // the launch keeps real time (its sounds are scheduled in it), however
     // slowly the frames come; everything else steps at most 50 ms a frame
-    const real = last ? Math.min(250, now - last) : 16;
+    const real = last ? Math.max(0, Math.min(250, now - last)) : 16;
     const dt = Math.min(0.05, real / 1000);
     last = now;
     clock += dt;
@@ -438,14 +448,15 @@ export function run(canvas, opts) {
     let ph = null;
     if (L.on) {
       if (!L.hold && !cruise.on) L.t += real;
-      // at the cruise with the universe still being made: fly on there
+      // at the cruise with the universe still being made (or a plan that
+      // always flies one: the cruiser's flume): fly on there
       if (!cruise.asked && L.plan.cruise != null && L.t >= L.plan.cruise && !L.peaked) {
         cruise.asked = true;
-        if (waiting()) startCruise(now);
+        if (waiting() || least() > 0) startCruise(now);
       }
       if (cruise.on) {
         cruise.ms = now - cruise.since;
-        if (cruiseLeft({ since: cruise.since, now, made: !waiting() }) <= 0) endCruise();
+        if (cruiseLeft({ since: cruise.since, now, made: !waiting(), least: least() }) <= 0) endCruise();
       }
       ph = phaseAt(L.plan, L.t);
       throttle = throttleAt(L.plan, L.t);
@@ -464,25 +475,7 @@ export function run(canvas, opts) {
         L.peaked = true;
         launchHold?.();
         launchHold = null;
-        // the white held at its height until the ship it comes out in is
-        // whole on the map (its model mounted, not the stand-in that turned
-        // into it a moment after the white had gone), then cleared as planned
-        const waiting = cb.waitOut?.();
-        if (waiting) {
-          L.hold = true;
-          L.t = L.plan.peak;
-          if (veil && onCompositor) {
-            flashColor.set(v?.flash ?? '#eaf3ff');
-            setVeil(`#${flashColor.getHexString()}`, '1');
-          }
-          Promise.resolve(waiting)
-            .catch(() => {})
-            .then(() => {
-              L.hold = false;
-              clearOut();
-              kick();
-            });
-        } else clearOut();
+        clearOut();
         cb.onPeak?.();
       }
     }
@@ -555,9 +548,11 @@ export function run(canvas, opts) {
       // (more often in a launch, where it's changing): what the cabin
       // reflects and is lit by once its six are in
       const takes = row.takes?.[L.on ? 1 : 0] ?? 0;
-      if (live && liveAt != null && takes > 0 && !(L.peaked && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= takes)) {
+      const snapBoost = L.on && L.t >= 2100 && L.t <= 2900;
+      const pace = snapBoost ? 3 : takes;
+      if (live && liveAt != null && takes > 0 && !(L.revealed && lens && whiteOut) && (live.turning || liveAt < 0 || drawn - liveAt >= pace)) {
         if (!live.turning) liveAt = drawn;
-        const got = live.face(outside, inside, rig.getWorldPosition(seat));
+        const got = live.face(outside, inside, rig.getWorldPosition(seat), snapBoost ? 2 : 1);
         if (got) {
           inside.environment = got;
           inside.environmentIntensity = v.liveIntensity ?? v.envIntensity ?? 0.35;
@@ -618,17 +613,18 @@ export function run(canvas, opts) {
     }
 
     // the black between vehicles, the flash, and the way out
-    fade += (fadeTo - fade) * (1 - Math.exp(-dt * 9));
+    fade += (fadeTo - fade) * (1 - Math.exp(-dt * 18));
     let flash = 0;
     if (L.on) {
       flash = flashAt(L.plan, L.t);
       // (where the compositor can't fade them: clearOut)
-      if (!onCompositor && (ph?.name === 'out' || ph?.name === 'done')) canvas.style.opacity = String(1 - smooth(ph.k * 1.25));
+      if (!onCompositor && (ph?.name === 'out' || ph?.name === 'done')) canvas.style.opacity = String(1 - Math.min(1, ph.k * 1.4));
     }
     if (veil && !(L.peaked && onCompositor)) {
       if (flash > fade && v) {
         flashColor.set(v.flash ?? '#eaf3ff');
-        setVeil(`#${flashColor.getHexString()}`, String(L.peaked ? flash : flash * 0.96));
+        const peakOpacity = L.peaked && L.t - L.plan.peak < 70 ? flash : flash * 0.85;
+        setVeil(`#${flashColor.getHexString()}`, String(peakOpacity));
       } else setVeil('#000', String(fade < 0.002 ? 0 : fade));
     }
 
@@ -727,11 +723,12 @@ export function run(canvas, opts) {
       inside.environmentIntensity = v.envIntensity ?? 0.35;
       // the cabin's pictures sharp at a slant, and on the levels with a live
       // probe its lit materials read it through the cabin's box, from before
-      // their programs are made (not the cruiser's: its cel paint reflects
-      // nothing)
+      // their programs are made (the cruiser's too: its riveted metal and
+      // its canopy give back the dusk street and the portal's green; its
+      // toon paint, which reflects nothing, is left as it is)
       sharpen(v.inside, Math.min(row.aniso ?? 1, renderer.capabilities.getMaxAnisotropy()));
       // (development: window.__tpNoLive keeps the painted one, for a before and after)
-      if (row.probe && id !== 'cruiser' && !(import.meta.env.DEV && window.__tpNoLive)) {
+      if (row.probe && !(import.meta.env.DEV && window.__tpNoLive)) {
         live ??= createLiveProbe({ renderer, pmrem, size: row.probe });
         live.box(v.inside, v.eye);
         liveAt = -1;
@@ -835,6 +832,7 @@ export function run(canvas, opts) {
   function go() {
     if (L.on || !v || !boarded) return false;
     L.on = true;
+    L.out = false;
     Object.assign(cruise, { asked: false, on: false, had: false, sway: 0 });
     // (a chip already busy sat here goes without the light trails: TRAILS_MS)
     if (gpuMs.length >= 3 && median(gpuMs) > TRAILS_MS) trailsOff = true;
@@ -877,16 +875,18 @@ export function run(canvas, opts) {
     pick,
     go,
     // on to just before the flash; false where there's nothing to skip on
-    // to yet (not sat down). With the universe still being made, on to the
-    // cruise, and a cruise flies on: only `out` (the overlay's Skip, Esc)
-    // leaves it for the flash, and the arrival's card after it.
+    // to yet (not sat down). With the universe still being made (or a
+    // cruise the plan always flies), on to the cruise, and a cruise flies
+    // on: only `out` (the overlay's Skip, Esc) leaves it for the flash, and
+    // the arrival's card after it (or the Curve's own).
     skip({ out = false } = {}) {
       if (!L.on) {
         if (!go()) return false;
       }
       if (cruise.on && !out) return true;
+      if (out) L.out = true;
       endCruise();
-      const to = skipTo(L.plan, L.t, { cruise: !out && !cruise.asked && waiting() });
+      const to = skipTo(L.plan, L.t, { cruise: !out && !cruise.asked && (waiting() || least() > 0) });
       if (to > L.t) {
         sound?.skip?.(L.plan, to);
         L.t = to;

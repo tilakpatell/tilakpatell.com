@@ -7,6 +7,7 @@ north edge) and <out>/<id>.json ({w, h, cellM}). build.mjs cleans these.
 
 Sources (credits in src/astra/CREDITS.md):
   copernicus-glo90  Copernicus DEM GLO-90, 1 degree COG tiles, AWS open data
+  copernicus-glo30  Copernicus DEM GLO-30, the same at 1 arc second (30 m)
   mola-megdr128     MGS MOLA MEGDR, 128 pixels a degree, PDS Geosciences
   lola-gdr64        LRO LOLA GDR, 64 pixels a degree, PDS Geosciences
 The downloads are untrusted data: kept under <out>/raw, only decoded here.
@@ -36,15 +37,16 @@ def get(url, out, rng=None):
     return data
 
 
-def copernicus(lat, lon, raw):
-    """A sampler of heights at arrays of lat, lon from GLO-90 tiles."""
+def copernicus(lat, lon, raw, arcsec=30):
+    """A sampler of heights at arrays of lat, lon from GLO-90 (arcsec 30) or GLO-30 (10) tiles."""
     tiles = {}
 
     def tile(la, lo):
         key = (la, lo)
         if key not in tiles:
-            name = 'Copernicus_DSM_COG_30_%s%02d_00_%s%03d_00_DEM' % ('N' if la >= 0 else 'S', abs(la), 'E' if lo >= 0 else 'W', abs(lo))
-            data = get('https://copernicus-dem-90m.s3.amazonaws.com/%s/%s.tif' % (name, name), os.path.join(raw, name + '.tif'))
+            name = 'Copernicus_DSM_COG_%d_%s%02d_00_%s%03d_00_DEM' % (arcsec, 'N' if la >= 0 else 'S', abs(la), 'E' if lo >= 0 else 'W', abs(lo))
+            bucket = 'copernicus-dem-90m' if arcsec == 30 else 'copernicus-dem-30m'
+            data = get('https://%s.s3.amazonaws.com/%s/%s.tif' % (bucket, name, name), os.path.join(raw, name + '.tif'))
             tiles[key] = None if data is None else np.array(Image.open(io.BytesIO(data)), dtype=np.float64)
         return tiles[key]
 
@@ -99,6 +101,8 @@ def fetch(rec, out, cell):
     src = rec['source']
     if src == 'copernicus-glo90':
         h = copernicus(lat, lon, raw)
+    elif src == 'copernicus-glo30':
+        h = copernicus(lat, lon, raw, 10)
     elif src == 'mola-megdr128':
         lo = lon % 360
         tlat = 44 if rec['lat'] >= 0 else 0

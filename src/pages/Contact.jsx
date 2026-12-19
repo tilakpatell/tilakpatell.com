@@ -23,6 +23,7 @@ function MessageForm() {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [errors, setErrors] = useState({});
   const [opened, setOpened] = useState(false);
+  const [sentMemo, setSentMemo] = useState('');
 
   const submit = (ev) => {
     ev.preventDefault();
@@ -37,6 +38,7 @@ function MessageForm() {
     if (/that'?s what she said|\btwss\b/i.test(form.message)) twss();
     const subject = form.subject.trim() || `Hello from ${form.name.trim()}`;
     const body = `${form.message.trim()}\n\n- ${form.name.trim()}${form.email.trim() ? ` (${form.email.trim()})` : ''}`;
+    setSentMemo(`To: ${profile.email}\nSubject: ${subject}\n\n${body}`);
     window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setOpened(true);
     // the paper airplane by the heading takes off with it
@@ -113,9 +115,12 @@ function MessageForm() {
           <RiMailLine className="h-4 w-4" aria-hidden="true" /> Send the memo
         </button>
         {opened && (
-          <p className="text-sm text-muted" role="status">
-            Your email app should have opened. If it didn’t, write to {profile.email}.
-          </p>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted" role="status">
+            <p>
+              Your email app should have opened. If it didn’t, write to {profile.email} or copy your message.
+            </p>
+            <CopyButton text={sentMemo} label="Copy message" />
+          </div>
         )}
       </div>
     </form>

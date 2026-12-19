@@ -105,6 +105,21 @@ A world's HUD is built from the kit in `src/runtime/hud/` (`index.js` lists the 
 
 `hud-kit` in the measure counts the worlds whose HUD imports nothing from the kit (its folder, or its own page); it only goes down. At 1: the Death Star, whose trench run is a game inside a scrolling page.
 
+## A fight’s screen
+
+Every fight on the site (ship against ship on the map and in the galaxy, a capital ship’s stations, a duel on foot) is told by one instrument, whoever builds the fight. The design is `docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md` with its two amendments of the same day; the lane’s open work is `docs/superpowers/HANDOFF-combat-ui.md`. These hold beside the UI rules and the worlds’ HUDs above.
+
+1. **The picture is the screen.** A thing is shown at the first place that can carry it: on the thing itself in the world, on you, at the sight, at the edge (a direction, never a sentence), at the two flanks of the foot. No framed panel lies over a fight, nothing lies on a cockpit’s or a bridge’s own working screens, and the corners are empty but for the way out.
+2. **Presence decides, in one table.** A fight is in one state (`calm`, `alert`, `fight`, `critical`, `down`: `src/runtime/hud/presence.js`), and each part names the states it shows in, in `SHOWS`. No part, sheet or scene decides for itself whether a fight is on; a ship’s moving parts and a room’s alarms read the same state.
+3. **A budget for clutter, counted.** In `fight` at 1,920 × 1,080 by keys or a controller: no framed panel, at most 6 words beside a crew’s line, 1 key cap, 4 colour roles (the ink, the accent, the warning with its lesser, the friend’s green), 2 type sizes, and the middle half of the screen holds only the sight. By touch at most 8 controls on one thumb’s arc, each place carrying the same verb in every fight. The count is `scripts/combat-ui-shots.mjs --check`.
+4. **A mark is a line with its casing; a word wears the nav map’s shadow.** Over the canvas in a fight there is no `filter`, `backdrop-filter`, `mask`, `mix-blend-mode` or `zoom`, no glass and no gradient. State is told by shape first and colour second, and whatever matters is told in two of: a shape, a sound, the hand, the world.
+5. **An instrument is drawn once.** The plot, the powers, a meter, a ring and the one line of words come from the kit (`src/runtime/hud/fight/`): a pure function from state to strokes, one painter and one canvas. A fight wires them and draws none of its own. A skin gives a fight its accent, its text face, its sight’s cut and its radar’s face, and nothing else.
+6. **One sentence at a time.** A warning, a refusal’s why, a name on a change and a control being taught share one line under the sight, by weight; the crew’s line is a caption. Help never shows above `calm`.
+7. **What is felt is one table.** A shake, the camera’s kick, the pause of a hit, the rumble and the film’s answer come from an event’s kind and its weight (`src/lib/feel/`); no scene holds a number of its own. A hit never recolours the picture. Less motion takes the shake, the kick and the swing, and leaves the pause.
+8. **The hands are one table.** Every action of every fight, with its keys, its controller’s button and its touch control, is a row of `src/lib/input/`. A key is bound by its place on the board. A key and a button mean one thing wherever you fight: your weapon, the hold, the burst, the power, act, the cycle, last and next. A prompt’s cap is read from the table for the hand in use, never written in words. Every fight can be played on a controller.
+9. **The screen reads and never works out.** A fight’s rules give the screen a read-only face: a meter as a number with its greatest, a state from a closed list, an event with where, by whom, to whom and a weight from the rules’ own numbers, a refusal as a code. The screen holds no rule’s constant.
+10. **Its cost is held.** In a steady fight: no React commit, numbers through refs, a canvas redrawn only on a change and at most twenty times a second, no layout forced in a frame. The budget is `scripts/combat-ui-cost.mjs --check`.
+
 ## The owner’s standing rules
 
 Every change keeps these, whoever makes it: the owner’s, gathered from the hand-offs (they were the autopilot’s step 5 until the autopilot went, 2026-12-05).

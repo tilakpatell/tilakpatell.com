@@ -1,7 +1,8 @@
 // Rick's garage lab's paint, for ./lab.js: the plank walls, and the
 // pictures for its atlas (the pegboard, the corkboard of notes and red
 // string, the clock, the mountain calendar, the "Time travel stuff" box, the
-// floral lampshade, Portal panic's screen and marquee, the machine's gauges).
+// floral lampshade, Portal panic's screen and marquee, the machine's gauges),
+// the hologram over the bench, and the secret lab's hexagon floor.
 
 import * as THREE from 'three';
 import { rng, speckle } from '../kit';
@@ -302,4 +303,60 @@ export function paintCells(R) {
     g.fillRect(0, 0, w, h);
     scribble(g, 6, 10, w - 12, 8, { gap: 8, seed: 21 });
   });
+}
+
+// A hologram over the bench: a schematic in cyan line on nothing (the
+// atlas cuts it out), a core in its rings, an orbit, a trace and tick marks
+export function schematic(g, w, h) {
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = g.fillStyle = '#6fe6ff';
+  g.lineWidth = 3;
+  const cx = w * 0.36;
+  const cy = h * 0.5;
+  for (const r of [0.14, 0.26, 0.38]) {
+    g.beginPath();
+    g.arc(cx, cy, h * r, r > 0.3 ? 0.4 : 0, r > 0.3 ? TAU - 0.9 : TAU);
+    g.stroke();
+  }
+  g.beginPath();
+  g.ellipse(cx, cy, h * 0.46, h * 0.16, -0.5, 0, TAU);
+  g.stroke();
+  g.fillRect(cx - 3, cy - h * 0.46, 6, h * 0.14);
+  g.fillRect(cx - h * 0.46, cy - 3, h * 0.14, 6);
+  // the trace beside it, and its read-outs
+  g.beginPath();
+  for (let i = 0; i <= 12; i++) g.lineTo(w * 0.66 + (i * w * 0.3) / 12, h * 0.3 + Math.sin(i * 1.9) * h * 0.1 * (i % 3 ? 1 : 0.3));
+  g.stroke();
+  for (let i = 0; i < 4; i++) g.fillRect(w * 0.66, h * (0.54 + i * 0.1), w * (0.12 + ((i * 37) % 17) / 100), 5);
+  for (const [x, y, sx, sy] of [[4, 4, 1, 1], [w - 4, 4, -1, 1], [4, h - 4, 1, -1], [w - 4, h - 4, -1, -1]]) {
+    g.fillRect(Math.min(x, x + sx * 18), Math.min(y, y + sy * 4), 18, 4);
+    g.fillRect(Math.min(x, x + sx * 4), Math.min(y, y + sy * 18), 4, 18);
+  }
+}
+
+// the secret lab's floor (./basement.js): navy hexagon tiles in two shades, their seams lit cyan
+export function hexFloor(g, w, h) {
+  g.fillStyle = '#0a1d2b';
+  g.fillRect(0, 0, w, h);
+  const r = w / 8;
+  const dx = r * Math.sqrt(3);
+  for (let row = -1; row < h / (r * 1.5) + 1; row++)
+    for (let col = -1; col < w / dx + 1; col++) {
+      const cx = col * dx + (row % 2 ? dx / 2 : 0);
+      const cy = row * r * 1.5;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k + Math.PI / 6;
+        const x = cx + Math.cos(a) * (r - 2);
+        const y = cy + Math.sin(a) * (r - 2);
+        if (k) g.lineTo(x, y);
+        else g.moveTo(x, y);
+      }
+      g.closePath();
+      g.fillStyle = (row + col) % 3 ? '#0e2a3a' : '#0b2231';
+      g.fill();
+      g.strokeStyle = 'rgba(70,200,235,0.46)';
+      g.lineWidth = 2;
+      g.stroke();
+    }
 }

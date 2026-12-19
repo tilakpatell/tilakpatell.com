@@ -23,11 +23,12 @@
 import * as THREE from 'three';
 import { makeFigure, makeThing } from '../bots';
 import { watcher } from './living';
-import { buildSkyline, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, slab, tower, tube } from './common';
+import { buildSkyline, cityShadow, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, slab, tower, tube } from './common';
 import { crossings, deck, hoop, makePools, trenchLights, wreck } from './dress';
+import { budget } from '../../../../lib/device';
 import { sharpen } from '../../../../lib/three/textures';
 
-const ENERGON = '#3fd2ff';
+const ENERGON = '#32c9ff';
 const FIRE = '#ff7a2a';
 const FIRE_LIGHT = 2430; // a fire's light, its candela
 
@@ -93,7 +94,7 @@ const PORTAL_FRAG = /* glsl */ `
     gl_FragColor = vec4(col * alpha, alpha);
   }`;
 
-export async function buildStage(area, { tier = 'high' } = {}) {
+export async function buildStage(area, { tier = 'high', shadowBudget = budget(tier) } = {}) {
   const S = area.stage;
   const group = new THREE.Group();
   const disposables = [];
@@ -103,22 +104,13 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   // the sky, and the light: the moons' cold light, the sky's, the fires'
   const sky = makeSky('iacon', { fire: FIRE });
   group.add(sky);
-  const hemi = new THREE.HemisphereLight('#3a4a76', '#120e0c', 0.55);
-  const moon = new THREE.DirectionalLight('#a8bcff', 1.15);
+  const hemi = new THREE.HemisphereLight('#708fb5', '#172b39', 0.55);
+  const moon = new THREE.DirectionalLight('#c7e1ff', 1.55);
   moon.position.set(-300, 420, -500);
   moon.target.position.set(0, 0, 0);
   group.add(hemi, moon, moon.target);
-  if (tier === 'high') {
-    moon.castShadow = true;
-    moon.shadow.mapSize.set(2048, 2048);
-    const sc = moon.shadow.camera;
-    sc.left = sc.bottom = -120;
-    sc.right = sc.top = 120;
-    sc.near = 10;
-    sc.far = 1400;
-    moon.shadow.bias = -0.0005;
-    moon.shadow.normalBias = 0.6;
-  }
+  const followShadow = cityShadow(moon, shadowBudget);
+  if (area.spawn) followShadow?.(area.spawn);
 
   // the ground: plated deck, finer than the walls; the boulevard, the cross
   // streets and the plaza in a paler metal with a kerb along them, and a
@@ -129,20 +121,20 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const far = 1200;
   const groundMat = keep(
     platedMaterial({
-      base: '#20242b',
-      alt: '#2a3039',
-      trim: '#3a4250',
+      base: '#202b38',
+      alt: '#303d4b',
+      trim: '#4d5f70',
       windows: 0,
       panel: [7, 7],
-      roughness: 0.78,
-      metalness: 0.35,
-      lift: ['#7fa6d8', 0.7],
+      roughness: 0.68,
+      metalness: 0.42,
+      lift: ['#75b2df', 0.52],
       roads: {
         rects: [[-W - 1.5, -190, W + 1.5, far], ...S.streets.map((z) => [-far, z - 15, far, z + 15])],
         discs: [[S.plaza.x, S.plaza.z, S.plaza.r]],
-        base: '#2c323c',
-        alt: '#39414d',
-        kerb: '#5d6878',
+        base: '#303c49',
+        alt: '#405165',
+        kerb: '#677c90',
       },
     }),
   );
@@ -286,9 +278,9 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     if (k % 3 === 0) scorch.push([x, z, 5 + hash(k * 3.3) * 6, '#06070a', 0.75]);
     if (k % 13 === 0) embers.push([x, 0, z, 2.6 + hash(k) * 1.6]);
   }
-  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.22, base: '#2a303a', alt: '#3a4250', trim: '#6a7484', panel: [6, 3.6], metalness: 0.75, roughness: 0.45 }));
+  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.22, base: '#23303e', alt: '#35495e', trim: '#798da1', cool: ENERGON, warm: '#ffdcab', glow: 2.8, panel: [6, 3.6], metalness: 0.75, roughness: 0.43 }));
   const city = new THREE.Mesh(keep(merged(parts)), cityMat);
-  city.castShadow = tier === 'high';
+  city.castShadow = moon.castShadow;
   city.receiveShadow = true;
   group.add(city);
 
@@ -296,7 +288,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   for (const m of buildSkyline(S.skyline, { cool: ENERGON, hot: '#ff8a2a', keep })) group.add(m);
 
   // light along the towers' edges, the setbacks, the barricades' tops
-  const edges = makeStrips(strips, ENERGON, 1.6, rims);
+  const edges = makeStrips(strips, ENERGON, 2.1, rims);
   if (edges) group.add(edges) && keep(edges.material);
   const amber = makeStrips(warn, '#ffa23a', 2);
   if (amber) group.add(amber) && keep(amber.material);
@@ -320,7 +312,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     return [cx + Math.cos(a0) * r, cz + Math.sin(a0) * r, cx + Math.cos(a1) * r, cz + Math.sin(a1) * r, 0.02, 0.5, 0.08];
   });
   const padTop = 1;
-  const floorLights = makeStrips([...gutters, ...ring(S.plaza.x, S.plaza.z, S.plaza.r - 6, 48), ...ring(S.pad.x, S.pad.z, S.pad.r - 4, 48).map((g) => [...g.slice(0, 4), padTop + 0.02, ...g.slice(5)])], ENERGON, 1.6);
+  const floorLights = makeStrips([...gutters, ...ring(S.plaza.x, S.plaza.z, S.plaza.r - 6, 48), ...ring(S.pad.x, S.pad.z, S.pad.r - 4, 48).map((g) => [...g.slice(0, 4), padTop + 0.02, ...g.slice(5)])], ENERGON, 2.25);
   group.add(floorLights);
   keep(floorLights.material);
   // faceted: an energon gem on each post, drawn unlit as a glow
@@ -449,10 +441,10 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   // light lying on the deck: under each lamp, at each door, round each
   // fire; and the scorch under the wreckage
   const light = makePools([
-    ...posts.map(([x, z]) => [x, z, 15, ENERGON, 0.2]),
-    ...doors.map(([x, z]) => [x, z, 7, ENERGON, 0.16]),
+    ...posts.map(([x, z]) => [x, z, 15, ENERGON, 0.28]),
+    ...doors.map(([x, z]) => [x, z, 7, ENERGON, 0.2]),
     ...fire.map(([x, , z, size]) => [x, z, size * 2.6, FIRE, 0.3]),
-    [S.plaza.x, S.plaza.z, 30, ENERGON, 0.3],
+    [S.plaza.x, S.plaza.z, 30, ENERGON, 0.42],
   ]);
   const burnt = small ? null : makePools(scorch, { dark: true });
   for (const p of [burnt, light]) if (p) group.add(p.mesh);
@@ -462,6 +454,8 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     l.position.set(x, y + 8, z);
     return l;
   });
+  const plazaLight = new THREE.PointLight(ENERGON, 640, 75, 2);
+  plazaLight.position.set(S.plaza.x, 6, S.plaza.z);
 
   // searchlights sweeping the sky from the towers
   const beamMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#9fd8ff').multiplyScalar(0.25), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -484,7 +478,8 @@ export async function buildStage(area, { tier = 'high' } = {}) {
 
   return {
     group,
-    lamps: fireLights,
+    lamps: [...fireLights, plazaLight],
+    followShadow,
     floor: [ground], // what the area's light is baked on (lib/three/groundwork)
     update(t, dt, camera, sim) {
       sky.userData.uniforms.uTime.value = t;
@@ -518,6 +513,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       watch?.(t, dt ?? 1 / 60, sim);
     },
     dispose() {
+      moon.shadow.dispose();
       group.traverse((o) => {
         if (o.isMesh) {
           o.geometry?.dispose?.();

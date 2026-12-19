@@ -129,6 +129,7 @@ export const ISLAND = {
   rows: [
     '.env.example',
     '.github/workflows/ci.yml',
+    'scripts/astra-judge.mjs',
     'scripts/astra-judge/host.js',
     'scripts/descent-check.mjs',
     'scripts/health.mjs',

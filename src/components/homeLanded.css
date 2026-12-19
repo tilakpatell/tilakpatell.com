@@ -40,7 +40,7 @@
   animation: home-landed-drop 620ms cubic-bezier(0.3, 1.35, 0.5, 1) 180ms both;
 }
 .home-landed-text { grid-area: text; display: grid; gap: 4px; min-width: 0; }
-.home-landed-kicker { overflow: hidden; margin: 0; color: var(--muted); font: 600 0.7rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.home-landed-kicker { overflow: hidden; margin: 0; color: var(--muted); font: 600 var(--fs-xs)/1.2 var(--font-mono); letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .home-landed-name { overflow: hidden; margin: 0; font-size: 0.95rem; font-weight: 650; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .home-landed-close { grid-area: close; }
 /* (the right inset the left's: the card's own is the close button's, nearer its corner) */
@@ -72,7 +72,7 @@
   inset-inline: 16px;
   text-align: center;
   pointer-events: none;
-  font: 500 .92rem/1.5 var(--font-body);
+  font: 500 0.92rem/1.5 var(--font-sans);
 }
 .page-arrival-caption span { display: inline-block; padding: 6px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-panel); }
 @media print { .page-arrival, .page-arrival-caption { display: none; } }
