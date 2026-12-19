@@ -175,9 +175,11 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   scanned(frameMat, 'frame-paint', { level: level?.id ?? 'high', repeat: FRAME_SCAN.repeat, root: 'models/cockpit/parts/tex' })
     .then((m) => m.color.set(FRAME_SCAN.tint))
     .catch(() => {});
-  const black = grain(new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.7, metalness: 0.3 }), 'metal', { repeat: 6, strength: 0.65 });
-  const red = grain(new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.1 }), 'plaster', { repeat: 4, strength: 0.45 });
-  const chrome = grain(new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 }), 'metal', { repeat: 8, strength: 0.5 });
+  // (the black of housings, bezels and guards is paint or anodising, nearly no metal; the chrome of the stick's
+  // shaft, the hat and the toggles bare and fine, so the worn bright edges stand out of the dark round them)
+  const black = grain(new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.66, metalness: 0.12 }), 'metal', { repeat: 6, strength: 0.65 });
+  const red = grain(new THREE.MeshStandardMaterial({ color: 0xa62a1f, roughness: 0.55, metalness: 0.02 }), 'plaster', { repeat: 4, strength: 0.45 });
+  const chrome = grain(new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.26, metalness: 1 }), 'metal', { repeat: 8, strength: 0.5 });
   // (rubber, and the rubber where a hand has held it for years: paler, duller)
   const rubber = grain(new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.92, metalness: 0 }), 'plaster', { repeat: 8, strength: 0.6 });
   const worn = grain(new THREE.MeshStandardMaterial({ color: 0x3a3936, roughness: 0.8, metalness: 0.05 }), 'plaster', { repeat: 6, strength: 0.75 });
@@ -385,7 +387,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     { draw: radar, w: 0.1, h: 0.095, u: 0.17, v: 0.5 },
   ];
   const places = cells.map((c) => ({ at: onPanel(c.u, c.v).addScaledVector(panelN, 0.014), quat: panelQ, w: c.w, h: c.h }));
-  const atlas = screenAtlas(cells, { px: level?.id === 'high' || level?.id === 'ultra' ? 768 : 512, fps: 20, glow: 1.3 });
+  const atlas = screenAtlas(cells, { px: level?.id === 'high' || level?.id === 'ultra' ? 768 : 512, fps: 20 });
   inside.add(atlas.mesh(places));
   inside.add(sheen(places));
   blacks.push(bezels(places));

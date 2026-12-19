@@ -154,6 +154,10 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
   };
 
   const say = (text) => (note = { text, until: clock + NOTE });
+  // (the builds whose reflection is taken, and whose corners' bake has come in: draw's)
+  const reflected = new WeakSet();
+  const settling = new WeakMap();
+  const settled = new WeakSet();
 
   const self = {
     get phase() {
@@ -281,6 +285,21 @@ export function createAboard({ scene, map, renderer, tier = 'high', airOf = null
       }
       picture.tick(clock);
       picture.render();
+      // (the room taken as its own reflection once it has lit a frame, every shadow map made, and its corners' bake
+      // is in: rooms/reflect.js, by the build's reflect)
+      if (built.reflect && !reflected.has(built)) {
+        const b = built;
+        const done = () => settled.add(b);
+        if (b.ao && !settling.has(b)) settling.set(b, Promise.resolve(b.ao).then(done, done));
+        if (!b.ao || settled.has(b)) {
+          reflected.add(b);
+          try {
+            b.reflect(renderer);
+          } catch (e) {
+            console.warn('aboard: the room’s reflection was not taken', e);
+          }
+        }
+      }
       return true;
     },
     // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for

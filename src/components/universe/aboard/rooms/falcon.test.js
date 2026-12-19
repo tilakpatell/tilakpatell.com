@@ -30,3 +30,17 @@ describe('the air’s exposure', () => {
     expect('exposure' in airOf({ lamps: [] })).toBe(false);
   });
 });
+
+describe('the air’s dust and bounces', () => {
+  it('passes a build’s dust on, and none when it is the picture’s own', () => {
+    expect(airOf({ lamps: [] }, { motes: 1.2 }).motes).toBe(1.2);
+    expect('motes' in airOf({ lamps: [] })).toBe(false);
+  });
+
+  it('puts no shaft over a floor’s bounce, however high its floor', () => {
+    const bounce = new THREE.PointLight(0xffd9b0, 0.4, 2.8);
+    bounce.position.set(0, 2.6, 0);
+    bounce.userData.bounce = true;
+    expect(airOf({ lamps: [bounce] }).beams).toEqual([]);
+  });
+});

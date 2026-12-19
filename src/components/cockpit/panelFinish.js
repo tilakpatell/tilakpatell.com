@@ -3,6 +3,31 @@
 // with roughness in green and exposed metal in blue (glTF's convention).
 import { Color } from 'three';
 
+// The coat a plate at a time, as the finish map's bytes (green roughness,
+// blue metal). The enamel is paint, so a dielectric: its metal stays near
+// zero (GRAPHICS.md, "paint is not metal"), a satin that the weather
+// roughens and grime roughens more towards the plate's foot. Bare metal
+// shows only where the coat is worn through, at the scuffs along a panel's
+// lip and on the fasteners' heads: smooth and fully metal, so the worn edges
+// catch the light the paint round them does not.
+//   COAT: the satin's roughness from a fresh plate to a weathered one, what
+//     grime adds, the paint's metal fresh and grimed, and the bare metal's
+//   plateCoat(weather, grime) → { satin, grimeRough, metal, grimeMetal }  (bytes)
+export const COAT = Object.freeze({
+  satin: Object.freeze([92, 182]),
+  grime: 56,
+  metal: Object.freeze([10, 30]),
+  grimeMetal: 8,
+  bare: Object.freeze({ rough: 70, metal: 250 }),
+});
+
+export function plateCoat(weather, grime) {
+  const satin = Math.round(COAT.satin[0] + weather * (COAT.satin[1] - COAT.satin[0]));
+  const grimeRough = Math.min(220, Math.round(satin + grime * COAT.grime));
+  const metal = Math.round(COAT.metal[0] + (1 - weather) * (COAT.metal[1] - COAT.metal[0]));
+  return { satin, grimeRough, metal, grimeMetal: Math.min(metal, COAT.grimeMetal) };
+}
+
 export function paintPlates(painted, rng, { base = '#8b8a84', size = 512, cols = 4, rows = 3, seam = 0.55, rivets = true, grime = 0.35, scuffs = 40, seed = 3 } = {}) {
   const random = rng(seed);
   const plates = [];
@@ -136,10 +161,7 @@ export function paintPlates(painted, rng, { base = '#8b8a84', size = 512, cols =
 
   const rough = painted(size, size, (g) => {
     for (const { x, y, w, h, weather } of plates) {
-      const satin = Math.round(92 + weather * 90);
-      const grimeRough = Math.min(220, Math.round(satin + grime * 56));
-      const metal = Math.round(40 + (1 - weather) * 90);
-      const grimeMetal = Math.max(25, Math.round(metal * 0.6));
+      const { satin, grimeRough, metal, grimeMetal } = plateCoat(weather, grime);
       const falloff = g.createLinearGradient(x, y + h * 0.55, x, y + h);
       falloff.addColorStop(0, `rgb(0,${satin},${metal})`);
       falloff.addColorStop(1, `rgb(0,${grimeRough},${grimeMetal})`);
@@ -147,8 +169,9 @@ export function paintPlates(painted, rng, { base = '#8b8a84', size = 512, cols =
       g.fillRect(x, y, w, h);
     }
     for (const gr of grains) {
+      // (a light grain is the coat polished thin, a dark one dulled: neither is bare)
       const gVal = gr.light ? 98 : 168;
-      const bVal = gr.light ? 125 : 52;
+      const bVal = gr.light ? 40 : 6;
       g.fillStyle = `rgba(0,${gVal},${bVal},0.35)`;
       g.fillRect(gr.x, gr.y, gr.horizontal ? gr.len : 0.9, gr.horizontal ? 0.9 : gr.len);
     }
@@ -163,9 +186,9 @@ export function paintPlates(painted, rng, { base = '#8b8a84', size = 512, cols =
     edges(g, 1.7);
     g.strokeStyle = 'rgb(0,110,224)';
     edges(g, 0.7);
-    g.fillStyle = 'rgb(0,84,242)';
+    g.fillStyle = `rgb(0,${COAT.bare.rough},${COAT.bare.metal})`;
     wornEdges(g);
-    g.fillStyle = 'rgb(0,98,250)';
+    g.fillStyle = `rgb(0,${COAT.bare.rough + 14},${COAT.bare.metal})`;
     fasteners(g, 1.55);
   }, { srgb: false });
   return { map, bump, rough };

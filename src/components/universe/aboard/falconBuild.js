@@ -12,6 +12,15 @@
 //     glass: the canopy's and the domes' panes (they let the key through: no shadow from them)
 //     solids: what the built furniture adds for the walker (walker.js's { box }), measured from what was built
 // Lamps are fewer on Low and Mid (every third strip lit, the rest glowing alone): the same picture, cheaper.
+//
+// Its light, by source (GRAPHICS.md, "light comes from the scene"): the ceiling strips a warm tungsten (TUNGSTEN,
+// about 3,000 K); the dejarik board's projector a cool blue pool over the board, on the couch's cushions and the
+// bulkhead round it, from a lit lip at the board's rim; the deck's own bounce under the lamps of the bunks, the core
+// and the two gun wells (./rooms/bounce.js), so their shade holds paint and padding without an ambient; and once a
+// frame has lit it, the room taken as its own reflection (./rooms/reflect.js): the hold's for the decks, the cockpit's
+// for the cabin, so a rail, a ram, a ring or the canopy's frame shows the lamps and the lit panels round it.
+//
+//   reflect(renderer) → whether it was taken (once; falconWalk.js calls it after the first frame aboard)
 import * as THREE from 'three';
 import { createKit, H } from '../../falcon/hold/kit.js';
 import { loadMaterials } from '../../falcon/hold/materials.js';
@@ -23,11 +32,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FALCON, PARTS, RING } from './falcon';
 import { finishRoom } from './rooms/finish';
 import { airOf } from './rooms/air';
+import { bounceOf } from './rooms/bounce';
+import { reflectRoom } from './rooms/reflect';
 import { bakeStationAO, withAO } from '../stationFinish';
 import { teachFinish } from '../../../lib/three/light/finish';
 import { liftFor } from '../../../lib/three/light/aoBake';
 
 const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
+// the ceiling strips' tungsten (about 3,000 K), and the deck plate's albedo under them (the iron scan, tinted): what a
+// floor's bounce takes its colour and its share from
+export const TUNGSTEN = 0xffcf9c;
+const DECK_ALBEDO = [0.3, 0.29, 0.27];
+// the dejarik board's projector: its light's colour, power and reach, and how high over the board it stands
+export const HOLO = Object.freeze({ colour: 0x5d9bff, power: 1.1, reach: 2.3, lift: 0.3 });
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });
 // a door's gap on a wall: [from, to] along the wall, for the walls that run along `axis` at `at`
 const gapsOn = (roomId, axis, at) =>
@@ -50,12 +67,22 @@ export async function buildInside({ tier = 'high' } = {}) {
   const m = await loadMaterials(k);
   const fit = fittings(k, m);
   const cheap = tier === 'low' || tier === 'mid';
-  const strip = k.glow(0xffe2c0, 1.1); // (the ceiling strips: lit, not a bloom of their own)
+  const strip = k.glow(0xffd8b0, 1.1); // (the ceiling strips: lit, not a bloom of their own)
   const { at, box: slab, soft, cyl, ring, illuminate, halo } = k;
   let lampN = 0;
   const lamp = (x, y, z, colour, power, reach) => {
     // (every strip glows; on Low and Mid every third one lights the room as well)
     if (!cheap || lampN++ % 3 === 0) illuminate(x, y, z, colour, cheap ? power * 2.2 : power, cheap ? reach * 1.4 : reach);
+  };
+  // the deck's bounce under a lamp (every tier: one light a room, where the shade is deepest)
+  const bounces = [];
+  const bounce = (x, y, z, colour, power, reach, floor, albedo = DECK_ALBEDO) => {
+    const c = new THREE.Color(colour);
+    const b = bounceOf({ at: [x, y, z], colour: [c.r, c.g, c.b], power, reach }, { floor, albedo });
+    const l = new THREE.PointLight(new THREE.Color(...b.colour), b.power, b.reach, b.decay);
+    l.position.set(...b.at);
+    l.userData.bounce = true;
+    bounces.push(l);
   };
 
   // a straight run of corridor wall from (x0, z0) to (x1, z1), the room on its `side` (+1: left of the run), with
@@ -109,7 +136,7 @@ export async function buildInside({ tier = 'high' } = {}) {
       const x = along === 'x' ? (b.x0 + b.x1) / 2 + t : (b.x0 + b.x1) / 2;
       const z = along === 'x' ? (b.z0 + b.z1) / 2 : (b.z0 + b.z1) / 2 + t;
       slab(strip, x, y0 + h - 0.01, z, along === 'x' ? 0.5 : 0.16, 0.02, along === 'x' ? 0.16 : 0.5);
-      lamp(x, y0 + h - 0.15, z, 0xffd9b0, 2.1, 3.2);
+      lamp(x, y0 + h - 0.15, z, TUNGSTEN, 2.1, 3.2);
     }
   };
   // every box room's four walls, each cut at its doors, and its floor and ceiling
@@ -134,7 +161,7 @@ export async function buildInside({ tier = 'high' } = {}) {
     wall(sx * RING.out, sz * (RING.out - 0.75), sx * (RING.out - 0.75), sz * RING.out, r.h);
     cyl(m.graphite, sx * RING.in, r.h / 2, sz * RING.in, 0.3, r.h);
     slab(strip, r.x, r.h - 0.01, r.z, 0.4, 0.02, 0.4);
-    lamp(r.x, r.h - 0.15, r.z, 0xffd9b0, 1.8, 3);
+    lamp(r.x, r.h - 0.15, r.z, TUNGSTEN, 1.8, 3);
   }
   // (the ring's outer walls are cut by the corners' diagonals: the side rooms' outer walls stop short of them)
   shell(rooms.get('spur'), 'z');
@@ -169,8 +196,9 @@ export async function buildInside({ tier = 'high' } = {}) {
   ])
     for (const y of [-0.03, 2.24]) slab(y < 0 ? m.shell : m.skin, (x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, 0.06, z1 - z0);
   for (const y of [0, 2.2]) ring(m.steel, 0, y, 0, 0.62, 0.035, H);
-  lamp(0.7, 1.95, 0.7, 0xffd9b0, 2.2, 3.4);
-  lamp(-0.7, 1.95, -0.7, 0xffd9b0, 2.2, 3.4);
+  lamp(0.7, 1.95, 0.7, TUNGSTEN, 2.2, 3.4);
+  lamp(-0.7, 1.95, -0.7, TUNGSTEN, 2.2, 3.4);
+  bounce(0.7, 1.95, 0.7, TUNGSTEN, 2.2, 3.4, 0);
 
   // ── the ramp: raised and sealed, its hydraulic rams and the warning lamp over it ──
   const rp = rooms.get('ramp');
@@ -182,7 +210,7 @@ export async function buildInside({ tier = 'high' } = {}) {
     halo(m.cherry, 0.9, 1.9, -0.86, 0.3, 0.3, 0.25);
   });
   illuminate(rp.x + 1.5, 1.85, rp.z - 0.8, 0xff3a24, 0.45, 2.2);
-  lamp(rp.x - 0.8, 2.0, rp.z, 0xffd9b0, 2.0, 3.4);
+  lamp(rp.x - 0.8, 2.0, rp.z, TUNGSTEN, 2.0, 3.4);
 
   // ── the bunks: two berths along the port wall, a locker between ──
   const bk = rooms.get('bunks');
@@ -196,6 +224,7 @@ export async function buildInside({ tier = 'high' } = {}) {
   }
   slab(m.steel, bk.x - bk.w / 2 + 0.85, 1.0, -6.5, 1.7, 2.0, 0.08);
   lamp(bk.x, 2.0, bk.z, 0xffcf9a, 1.6, 3.5);
+  bounce(bk.x, 2.0, bk.z, 0xffcf9a, 1.6, 3.5, 0);
 
   // ── the core: the ladder up into the dorsal well and down into the ventral one, its tube and the wells ──
   for (const s of [-1, 1]) cyl(m.steel, s * 0.25, 0.9, 0.35, 0.025, 6.6);
@@ -217,6 +246,7 @@ export async function buildInside({ tier = 'high' } = {}) {
       slab(m.ice, 0, 1.26, -0.44, 0.5, 0.14, 0.02);
     });
     lamp(0.8, y + 0.9, 0.5, 0xbfd6ff, 1.0, 2.4);
+    bounce(0.8, y + 0.9, 0.5, 0xbfd6ff, 1.0, 2.4, y);
   }
   const glass = [];
   const pane = new THREE.MeshPhysicalMaterial({ color: 0x9fb4c8, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.08, depthWrite: false, envMapIntensity: 0.25 });
@@ -241,6 +271,11 @@ export async function buildInside({ tier = 'high' } = {}) {
   };
   at(PARTS.table.x, 0, PARTS.table.z, PARTS.table.yaw, () => buildTable(k, m));
   const table = measure();
+  // (the board's projector: a lit lip inside its aluminium rim, and the cool pool it throws over the board, the
+  // cushions round it and the bulkhead behind; table.js's board stands at (-1.36, -1.12) in the table's frame, 0.77 up)
+  const holo = k.glow(HOLO.colour, 2.2);
+  at(PARTS.table.x - 1.36, 0, PARTS.table.z - 1.12, PARTS.table.yaw, () => ring(holo, 0, 0.772, 0, 0.398, 0.004, H));
+  illuminate(PARTS.table.x - 1.36, 0.77 + HOLO.lift, PARTS.table.z - 1.12, HOLO.colour, HOLO.power, HOLO.reach);
   at(PARTS.station.x, 0, PARTS.station.z, PARTS.station.yaw, () => buildStation(k, m, fit));
   const station = { ...measure(), y1: 2.0 };
   const hd = rooms.get('hold');
@@ -260,6 +295,7 @@ export async function buildInside({ tier = 'high' } = {}) {
   }
   for (const o of [...k.scene.children]) if (!o.isLight || o.isPointLight) root.add(o); // (the halos and the lamps; the kit's hemisphere is not made here)
   for (const g of glass) root.add(g);
+  for (const l of bounces) root.add(l);
 
   // ── the cockpit: the explorer's cabin, its glass the canopy the star comes in through ──
   const cabin = await buildCabin();
@@ -324,6 +360,20 @@ export async function buildInside({ tier = 'high' } = {}) {
     for (const o of shaded) teachFinish(o.material, { ao: true, lift: liftFor(o.geometry.userData.aoMean ?? 1) });
     return done;
   });
+  // (the room as its own reflection: the cockpit's from between the seats, the decks' from over the dejarik board)
+  const unlitAll = new Set([...unlit, star.material]);
+  const probes = [];
+  const reflect = (renderer) => {
+    if (probes.length) return true;
+    const cabinAt = [PARTS.cabin.x, 1.3, PARTS.cabin.z + 0.8];
+    const holdAt = [PARTS.table.x - 1.36, 1.55, PARTS.table.z - 1.12];
+    const c = reflectRoom(renderer, root, { at: cabinAt, tier, skip: unlitAll, under: cab });
+    if (!c) return false;
+    probes.push(c);
+    const h = reflectRoom(renderer, root, { at: holdAt, tier, skip: unlitAll });
+    if (h) probes.push(h);
+    return true;
+  };
 
   const lamps = [];
   root.traverse((o) => o.isPointLight && lamps.push(o));
@@ -339,9 +389,11 @@ export async function buildInside({ tier = 'high' } = {}) {
     glass,
     ao,
     air: airOf({ lamps }), // (the shafts and haze under its ceiling lamps, for the walk's picture)
+    reflect,
     emissives: [...k.emissives, ...cabin.emissives],
     solids: [{ box: table }, { box: station }],
     dispose() {
+      for (const p of probes) p.dispose();
       root.traverse((o) => {
         o.geometry?.dispose?.();
         for (const mat of [].concat(o.material ?? [])) {
