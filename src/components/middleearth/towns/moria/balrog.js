@@ -2,6 +2,7 @@
 // from the kit (K.shaders).
 
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, paintPixels, smooth } from '../../../../lib/paint';
 import { ball, parts, rng } from '../../shire/build';
 import { createStride, createTracker, footAt, legRig } from '../../creatures';
@@ -82,8 +83,12 @@ export function wingSkin(W, rim, body, { n = 8, m = 6 } = {}) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('aWing', new THREE.Float32BufferAttribute(wing, 2));
   g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  // (welded where the panels meet along a bone, so the membrane's normals run smoothly across the seams and the
+  // belly of each panel into the next: one skin, never a fan of flat facets)
+  const skin = mergeVertices(g, 1e-4);
+  skin.computeVertexNormals();
+  g.dispose();
+  return skin;
 }
 
 // Durin's Bane, about 9 m to the top of its head and 11 to its horns,

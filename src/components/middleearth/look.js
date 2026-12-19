@@ -11,6 +11,7 @@
 // with lib/stage3d’s hot() and looked at on a real GPU first.
 
 import { BLOOM } from '../../lib/three/bloom';
+import { PHYSICAL } from '../../lib/three/houseNodes';
 
 export const BLOOMS = Object.freeze({
   bridge: { strength: 0.7, radius: 0.55, threshold: 0.9 },
@@ -24,7 +25,13 @@ export const LOOK = {
   bloom: BLOOM,
   why: {
     art: 'the ring is its own: one gold band and its fire-letters, all metal, drawn as itself',
-    tone: 'the map’s backdrop is a painted sheet on a table under window light or a candle: its paint is the picture, so it keeps its own tone (ACES, exposure 1.15) rather than the house’s',
+    tone: 'the map’s backdrop is a painted sheet on a table under window light or a candle: its paint is the picture, so it keeps its own tone (AgX, exposure 1.4) rather than the house’s',
     bloom: 'the bridge, Gorgoroth and the ring draw with their own bloom (BLOOMS), thresholds 0.9 to 0.92, until their glows are lifted over white with hot()',
   },
 };
+
+// The look every Middle-earth place lights with (lib/three/houseNodes' PHYSICAL: three's own
+// light with nothing laid over it, standard materials, no lavender shade floor or toon
+// edge), at the worlds' own exposure (1.4: what they and the AgX finish in nodes/post were
+// tuned for). The renderer's own tone map is not the picture's: the stage's finish is.
+export const MIDDLE_EARTH_LOOK = Object.freeze({ ...PHYSICAL, exposure: 1.4 });

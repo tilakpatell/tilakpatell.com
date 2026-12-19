@@ -22,7 +22,7 @@ const seeded = (seed) => {
 // turns the kit's mountain so its road starts due west, at FOOT)
 export const DOOM = { x: 0, z: 0, r: 545, h: 320 };
 // Barad-dûr, far off to the north-east, and the Eye at its top
-export const BARAD = { x: 760, z: -1260 };
+export const BARAD = { x: 880, z: -960 };
 export const EYE_AT = { x: BARAD.x, y: 400, z: BARAD.z };
 
 // ── the column ──
@@ -106,6 +106,10 @@ export function groundHeight(x, z) {
   // foot and dug away under it (the mountain is the kit's)
   let h = (fbm(noise, x * 0.02, z * 0.02, { octaves: 3 }) - 0.5) * 4;
   h += (fbm(noise, x * 0.12 + 7, z * 0.12, { octaves: 2 }) - 0.5) * 0.8;
+  // jagged volcanic ridges, dying out toward the crossing and the road so they stay walkable
+  const ridged = 1 - Math.abs(fbm(noise, x * 0.011 + 31, z * 0.011, { octaves: 3 }) * 2 - 1);
+  const away = Math.min(smooth(18, 130, Math.max(CROSS.west - x, x - CROSS.east, CROSS.north - z, z - CROSS.south)), smooth(60, 160, Math.hypot(x - CAMP.x, z - CAMP.z)));
+  h += (Math.pow(ridged, 3.2) * 16 + (fbm(noise, x * 0.05 + 3, z * 0.05, { octaves: 2 }) - 0.5) * 3) * away;
   h *= smooth(DOOM.r, DOOM.r + 90, r);
   h -= smooth(DOOM.r - 4, DOOM.r - 40, r) * 14;
   // flat enough along the road and round the camp

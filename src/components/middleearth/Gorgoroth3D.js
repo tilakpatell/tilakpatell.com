@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture, createStage, hot } from './nodes/stage';
 import { createModels } from '../../lib/models';
 import { houseOn } from '../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from './look';
 import { creased, lumpy } from '../../lib/three/grain';
 import { fbm, makeCanvas, makeNoise, ridge, smooth, tiled } from '../../lib/paint';
 import { rng } from '../../lib/texture';
@@ -150,7 +151,7 @@ function eyeShell() {
 const setHot = (out, hex, k) => out.set(hex).multiplyScalar(k);
 
 export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLost } = {}) {
-  const stage = createStage(canvas, { soft, shadows: true, fov: 48, near: 0.4, far: 900, exposure: 1.05, bloom: BLOOMS.gorgoroth, onLost });
+  const stage = createStage(canvas, { soft, shadows: true, fov: 48, near: 0.4, far: 900, exposure: 1.47, bloom: BLOOMS.gorgoroth, onLost });
   const { scene, camera, renderer } = stage;
   scene.fog = new THREE.FogExp2(0x2a0f08, 0.0085);
   scene.background = new THREE.Color(0x120604);
@@ -424,7 +425,8 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
 
   // the house look (lib/three/house), as in Middle-earth's towns: the house
   // tone mapper, the shade one colour from the ash sky's light, under the mountain's glow; its own fog kept
-  const house = houseOn({ renderer, scene, sun: glow, hemi, look: { fog: false } });
+  // (the stage's exposure is the world's, 1.4 over what it was lit at under Neutral; the tone map is the stage's, not the renderer's)
+  const house = houseOn({ renderer, scene, sun: glow, hemi, toneMap: false, look: { ...MIDDLE_EARTH_LOOK, fog: false } });
   stage.tune([...houseGroups(house), ...shake.groups()]); // ?debug: the bloom, the look and the shake on one panel
   let houseFrames = 0;
 
