@@ -5,7 +5,7 @@ import { useScene } from '../../lib/three/useScene';
 import { usePooledTour } from './usePooledTour';
 import { disposePooledTour, pooledTourStats } from './tourPool';
 import { Hud, Stick, Prompt, MiniMap, TouchButton } from '../hud';
-import DuelHud from '../../components/universe/duel/DuelHud';
+import DuelHud from './DuelHud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
 import { HOLO_SCALES } from './capital/holoRules';

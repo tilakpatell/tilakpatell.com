@@ -1,5 +1,5 @@
 import './duelHud.css';
-import { FORMS } from '../../../lib/combat/sevenForms';
+import { FORMS } from '../../lib/combat/sevenForms';
 
 const ARC_SYMBOL = Object.freeze({
   left: '←',

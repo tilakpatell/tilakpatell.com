@@ -452,13 +452,14 @@ function control(duel, i, c, ev) {
       return;
     }
   }
-    if (c.block) {
-      raiseGuard(f, f.time);
-      // Active directional guard read from strafe input (null when neutral preserves baseline SaberMeters)
-      if (Math.abs(c.wx ?? 0) > 0.2) f.guardSide = c.wx < 0 ? 'left' : 'right';
-      else f.guardSide = null;
-    }
-    else if (f.state === 'block') f.state = 'idle';
+  if (c.block) {
+    raiseGuard(f, f.time);
+    // Active directional guard read from fighter-local lateral strafe (null when neutral preserves baseline SaberMeters)
+    const [rx, rz] = rightOf(f.yaw);
+    const lat = (c.wx ?? 0) * rx + (c.wz ?? 0) * rz;
+    if (Math.abs(lat) > 0.2) f.guardSide = lat < 0 ? 'left' : 'right';
+    else f.guardSide = null;
+  } else if (f.state === 'block') f.state = 'idle';
   const sp = (c.run ? PACE.run : PACE.walk) * f.form.move * f.pace * timeScale(f);
   f.wish = [c.wx * sp, c.wz * sp];
 }
@@ -536,7 +537,7 @@ function resolve(duel, i, j, m, ev) {
   if (r.kind === 'parry') {
     const perfect = isPerfectParry(raised, w);
     foe.parryChain = clashMeta?.chain ?? ((foe.parryChain ?? 0) + 1);
-    const extraPosture = perfect ? Math.min(foe.parryChain - 1, 3) * 3 : 0;
+    const extraPosture = perfect && clashMeta?.matched ? Math.min(foe.parryChain - 1, 3) * 3 : 0;
     if (extraPosture > 0) f.posture = Math.max(0, f.posture - extraPosture);
     const broken = f.posture <= 0;
     react(f, 'stagger', PACE.react.parried);

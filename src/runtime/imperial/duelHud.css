@@ -19,8 +19,7 @@
 }
 
 .duel-card {
-  background: rgba(8, 10, 14, 0.68);
-  backdrop-filter: blur(10px);
+  background: rgba(8, 10, 14, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 6px;
   padding: 9px 13px;
