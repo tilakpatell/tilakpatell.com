@@ -26,7 +26,10 @@
 import * as THREE from 'three';
 import { settle } from '../lib/settle';
 import { BLOOM } from '../lib/three/bloom';
-import { houseGlow } from '../lib/three/bloomNode';
+import { createChainBloomNode, houseGlow } from '../lib/three/bloomNode';
+import { agxToneMapNode } from '../lib/three/filmTone';
+import { createAutoExposureNode } from '../astra/post/autoExposureNode';
+import { createBlueNoiseDitherNode } from '../astra/post/ditherNode';
 import { NODE_PASSES, temporal } from '../lib/three/light/post';
 import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
@@ -140,7 +143,7 @@ export function buildPostProcessing(renderer, passes) {
     post?.dispose?.();
     scenePass?.dispose?.();
   };
-  const ready = Promise.all([import('three/webgpu'), import('three/tsl'), import('three/addons/tsl/display/BloomNode.js')]).then(([webgpu, tsl, bloomMod]) => {
+  const ready = Promise.all([import('three/webgpu'), import('three/tsl'), import('three/addons/tsl/display/BloomNode.js')]).then(async ([webgpu, tsl, bloomMod]) => {
     post = new (webgpu.RenderPipeline ?? webgpu.PostProcessing)(renderer);
     let node = null;
     for (const p of passes) {
@@ -152,8 +155,26 @@ export function buildPostProcessing(renderer, passes) {
         node = scenePass.getTextureNode();
       } else if (p.kind === 'bloom') {
         if (!node) throw new Error('a bloom pass needs a render pass first');
-        const glow = houseGlow(tsl, bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold), p);
-        node = node.add(p.composer ? composerGlow(tsl, composerSizes(glow)) : glow);
+        if (p.chain) {
+          const glow = await createChainBloomNode(node, p);
+          node = node.add(glow);
+        } else {
+          const glow = houseGlow(tsl, bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold), p);
+          node = node.add(p.composer ? composerGlow(tsl, composerSizes(glow)) : glow);
+        }
+      } else if (p.kind === 'chainBloom') {
+        if (!node) throw new Error('a bloom pass needs a render pass first');
+        node = node.add(await createChainBloomNode(node, p));
+      } else if (p.kind === 'autoExposure') {
+        if (!node) throw new Error('an autoExposure pass needs a render pass first');
+        const ae = createAutoExposureNode(tsl, node, p);
+        node = ae.node;
+      } else if (p.kind === 'agx') {
+        if (!node) throw new Error('an agx pass needs a render pass first');
+        node = agxToneMapNode(tsl, node, p);
+      } else if (p.kind === 'dither') {
+        if (!node) throw new Error('a dither pass needs a render pass first');
+        node = createBlueNoiseDitherNode(tsl, node, p);
       } else if (p.kind === 'output') {
         // (the output transform is the renderer's own on this backend)
       } else if (p.kind === 'shader') throw new Error('a shader pass needs the webgl backend');

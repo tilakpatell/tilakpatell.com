@@ -15,6 +15,28 @@
 //   whose disc is `size` half-heights across: its disc and glare (2.5 times
 //   the disc) over the frame's area, fading as it goes off the edge
 
+import {
+  EV100_PRESETS,
+  HISTOGRAM_BINS,
+  adaptEv100,
+  ev100ToExposure,
+  luminanceToBin,
+  luminanceToEv100,
+  luxToEv100,
+  solveHistogramEv100,
+} from '../../astra/post/autoExposureNode';
+
+export {
+  EV100_PRESETS,
+  HISTOGRAM_BINS,
+  adaptEv100,
+  ev100ToExposure,
+  luminanceToBin,
+  luminanceToEv100,
+  luxToEv100,
+  solveHistogramEv100,
+};
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function exposureFor({ sunShare = 0, darkShare = 0.5, last = 1, dt = 1 / 60, reduced = false } = {}) {
