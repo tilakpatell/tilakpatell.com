@@ -17,17 +17,28 @@
 //   release(hull)   the holder forgotten (a test, or a hull that is gone)
 
 import { HULLS } from '../../data/hulls';
+import { partsOf } from '../combat/shipParts';
 import { beginShip, createShip, damage, endShip, order, stepShip } from './orders';
+import { createSectionHealth, sectionsOf } from './sections';
 
 const held = new Map();
 
 export function flown(hull, make) {
   if (held.has(hull)) return held.get(hull);
   const fresh = () => (make ? make() : createShip({ length: HULLS[hull]?.metres }));
+  const sections = sectionsOf(partsOf(hull));
   let ship = fresh();
+  let hullState = createSectionHealth(sections);
+  const hullHealth = {
+    health: (id) => hullState.health(id),
+    hurt: (id, amount) => hullState.hurt(id, amount),
+    broken: () => hullState.broken(),
+  };
   const heard = new Set();
   const holder = {
     hull,
+    sections,
+    sectionHealth: hullHealth,
     ship: () => ship,
     give(o, now, ctx) {
       const r = order(ship, o, now, ctx);
@@ -48,7 +59,10 @@ export function flown(hull, make) {
       return ship;
     },
     begin() {
-      ship = ship.end?.how === 'lost' ? fresh() : beginShip(ship);
+      if (ship.end?.how === 'lost') {
+        ship = fresh();
+        hullState = createSectionHealth(sections);
+      } else ship = beginShip(ship);
       return ship;
     },
     subscribe(fn) {

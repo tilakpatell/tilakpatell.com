@@ -160,7 +160,7 @@ import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, helmAgility, hullFlight, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { createFlownHelm, holdsOne } from './ships/flownHelm';
-import { panelOf, strikeHer } from './ships/flownHits';
+import { lostOf, panelOf, shieldOf, strikeHer, wornOf } from './ships/flownHits';
 import { coreStats } from './ships/profiles';
 import { outsideHere } from './ships/whereSheIs';
 import { setOutside } from '../../runtime/imperial/outsideState';
@@ -4170,7 +4170,7 @@ export async function create(canvas, ctx) {
   // scorch once they're low
   // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
   // galaxy's too since lane 2's slice 6)
-  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, light: (o) => hitFx.strike(o), hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture(), scorch: true })) });
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, light: (o) => hitFx.strike(o), hurt: (n, from, kind) => hurt(n, null, false, from, kind), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture(), scorch: true })) });
   const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
@@ -4188,17 +4188,24 @@ export async function create(canvas, ctx) {
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
     // where it came from, for the HUD's arc round the reticle (lane 2, slice 7): the point it's said to, else the pilot's
-    hitFromOf(from ?? (by ? pilots.at(by) : null));
-    const before = state.shield;
-    const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
-    state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
-    wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
-    // (and, the shields low, the system that faced it, whoever's shot it was: a hunter's, another pilot's, a
-    // turbolaser's, a character's bolt, a rock: struck.js, lib/combat/flight/shipDamage.js)
-    // (the Destroyer flown holds the one ship: a hit on her is her systems', by the tour's rule, ships/flownHits.js)
     const met = from ?? (by ? pilots.at(by) : null);
-    if (flownHelm && holdsOne(state.kind) && met) strikeHer(flownHelm.holder, { pose: state.ship, from: [met.x, met.y, met.z], kind });
-    else struck.reach(met, before - state.shield);
+    hitFromOf(met);
+    const before = state.shield;
+    const held = holdsOne(state.kind);
+    if (held) {
+      // (the Destroyer flown holds the one ship: a hit on her is her systems' and hull sections', ships/flownHits.js)
+      const h = (flownHelm ??= createFlownHelm()).holder;
+      strikeHer(h, { pose: state.ship, from: met ? [met.x, met.y, met.z] : [state.ship.x, state.ship.y, state.ship.z + 1], kind });
+      state.shield = shieldOf(h);
+      wear({ damage: Math.max(0, before - state.shield) });
+    } else {
+      const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+      state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
+      wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
+      // (and, the shields low, the system that faced it, whoever's shot it was: a hunter's, another pilot's, a
+      // turbolaser's, a character's bolt, a rock: struck.js, lib/combat/flight/shipDamage.js)
+      struck.reach(met, before - state.shield);
+    }
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
@@ -4208,7 +4215,7 @@ export async function create(canvas, ctx) {
       state.lowSaid = true;
       emit({ type: 'shields' });
     }
-    if (state.shield <= 0) startDestroyed(by, rammed);
+    if (held ? lostOf(flownHelm.holder) : state.shield <= 0) startDestroyed(by, rammed);
   };
   // A star flown too near (starHeat.js): its heat off the shields a little a
   // frame, none back while it lasts, the glare up and the ship shaking; the
@@ -4326,9 +4333,9 @@ export async function create(canvas, ctx) {
     // close); your way after it is the crash's, and a blow off your middle turns you (not with motion reduced)
     flightVelocity(to, rockVel);
     const crash = rockCrash(to, rockVel, { at: [rockMap.x, rockMap.y, rockMap.z], r: o.r }, [rockShip.x, rockShip.y, rockShip.z], SHIP.radius);
-    if (state.clock >= state.safeUntil) hurt(damage);
+    if (state.clock >= state.safeUntil) hurt(damage, null, false, rockMap, 'rock');
     if (!state.ship || state.crash) return;
-    if (crash && crash.kind !== 'none' && state.clock >= state.safeUntil) struck.crash(rockShip, crash.damage);
+    if (!holdsOne(state.kind) && crash && crash.kind !== 'none' && state.clock >= state.safeUntil) struck.crash(rockShip, crash.damage);
     state.shake = Math.max(state.shake, felt('crash', 1));
     state.flare = Math.max(state.flare, 1.6);
     const after = crash && crash.kind !== 'none' ? speedAfter(state.ship, state.ship.speed, crash.vel, SHIP.boost) : Math.sign(state.ship.speed || 1) * Math.max(SHIP.boost, speed * ROCK_HIT.slow);
@@ -4394,11 +4401,11 @@ export async function create(canvas, ctx) {
     // your own where it touched (hullScars.js), as a shot's hit leaves one)
     hitFx.strike({ point: h.at, normal: h.normal, size: outcome.wreck ? 0.6 : 0.4 });
     if (state.model?.group) scarOn({ on: state.model.group, at: h.at, normal: h.normal }, outcome.wreck ? 0.22 : 0.15, 12);
-    if (state.clock >= state.safeUntil) hurt(outcome.damage);
+    if (state.clock >= state.safeUntil) hurt(outcome.damage, null, false, h.at, 'ram');
     if (!state.ship || state.crash) return; // (that was the last of the shields)
     // the crash as a body's (shipHits.js, lib/combat/flight/impact.js): the system it struck takes its share
     // whatever the shields hold, and the ship is spun by a blow off its middle (not with motion reduced)
-    if (state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
+    if (!holdsOne(state.kind) && state.clock >= state.safeUntil) struck.crash(h.at, h.crash.damage);
     if (!reduced) state.ship = { ...state.ship, rate: (state.ship.rate || 0) + h.crash.yaw, rollRate: (state.ship.rollRate || 0) + h.crash.roll };
     if (!reduced) {
       state.shake = Math.max(state.shake, felt('crash', 1));
@@ -4431,7 +4438,7 @@ export async function create(canvas, ctx) {
     if (o.kind !== 'ram') return;
     state.ship = { ...state.ship, speed: keptSpeed(state.ship.speed, o.keep, SHIP.boost) };
     if (e.at) pops.hit({ point: new THREE.Vector3((e.at.x + state.ship.x) / 2, (e.at.y + state.ship.y) / 2, (e.at.z + state.ship.z) / 2), normal: popDir.set(state.ship.x - e.at.x, state.ship.y - e.at.y, state.ship.z - e.at.z).normalize(), radius: 0.3 });
-    hurt(o.damage, e.from, true);
+    hurt(o.damage, e.from, true, e.at ?? null, 'ram');
     if (!state.ship || state.crash) return;
     if (!reduced) {
       state.shake = Math.max(state.shake, felt('crash', 1));
@@ -4964,7 +4971,7 @@ export async function create(canvas, ctx) {
       busy = true;
       for (const e of meteors.update(dt, live)) {
         pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 1.6 });
-        if (state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at); // (just back: not even the rocks count)
+        if (state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at, 'rock'); // (just back: not even the rocks count)
         state.shake = Math.max(state.shake, felt('blastNear', 0.44));
       }
     }
@@ -4974,7 +4981,7 @@ export async function create(canvas, ctx) {
     for (const e of mines.update(dt, live)) {
       burn(e.at, e.size * 4);
       pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 3 }); // (and on a low tier, where a blast is only this)
-      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at);
+      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at, 'missile');
       if (e.damage > 0) state.shake = Math.max(state.shake, felt('blastNear', 1 / 3 + e.damage / 54));
     }
     // every event along its way (events/sceneEvents.js: the escort and the eclipse among them)
@@ -4989,12 +4996,21 @@ export async function create(canvas, ctx) {
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       // (a dock's repair, which takes the hull's wear off: the systems whole with it)
       const worn = wearNow();
-      if (worn < (state.wornWas ?? worn)) struck.repair();
+      if (worn < (state.wornWas ?? worn)) {
+        struck.repair();
+        if (flownHelm && holdsOne(state.kind)) {
+          flownHelm.holder.end({ how: 'lost', why: 'repair', t: flownHelm.now });
+          flownHelm.holder.begin();
+          state.shield = shieldOf(flownHelm.holder);
+        }
+      }
       state.wornWas = worn;
       struck.mend(dt, state.core?.signature === 'xwing' ? 1.5 : 1); // (the crew bring the systems back, left alone; Artoo quicker)
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()) * struck.worn().regen);
-      // (the X-wing's R2 patches them under fire: signatures/)
-      else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
+      if (!holdsOne(state.kind)) {
+        if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()) * struck.worn().regen);
+        // (the X-wing's R2 patches them under fire: signatures/)
+        else if (state.core?.signature === 'xwing' && state.shield > 0 && state.shield < 100) state.shield = Math.min(100, state.shield + dt * r2Patch({ tier: state.tiers.shields ?? 1, since: state.clock - state.hitAt, clock: state.clock }));
+      }
       labTick(dt);
       shortTick(dt);
       patrolCheck();
@@ -5236,6 +5252,10 @@ export async function create(canvas, ctx) {
       }
       state.shield = 100;
       struck.repair(); // (a new ship: its systems whole)
+      if (flownHelm && holdsOne(state.kind)) {
+        flownHelm.holder.end({ how: 'lost', why: 'sections', t: flownHelm.now });
+        flownHelm.holder.begin();
+      }
       state.lowSaid = false;
       m.group.visible = true;
       m.pivot.rotation.set(0, 0, 0);
@@ -5683,8 +5703,8 @@ export async function create(canvas, ctx) {
       input.boost = false;
       input.interdicted = 1;
     }
-    // battle damage: the ship flies on what its systems have left (struck.js, lib/combat/flight/shipDamage.js)
-    input.worn = struck.worn();
+    // battle damage: the ship flies on what its systems have left (struck.js, or the Destroyer's one ship: ships/flownHits.js)
+    input.worn = holdsOne(state.kind) ? wornOf((flownHelm ??= createFlownHelm()).holder) : struck.worn();
     if (!input.worn.boost) input.boost = false;
     if (state.keys.fire || state.fireBtn || state.pad?.fire || state.mouseFire || autoWants()) fire(); // (the trigger held: at the guns' own pace; or assisted fire's, on a locked foe the sight is hot on)
     const before = state.ship;
@@ -5697,6 +5717,10 @@ export async function create(canvas, ctx) {
       ? { ...rawHull, helm: null, turn: Math.max(rawHull.turn, 1.5 / Math.max(0.3, state.stats?.core?.agility ?? 1)), roll: Math.max(rawHull.roll, 1.8 / Math.max(0.3, state.stats?.core?.agility ?? 1)) }
       : null;
     const held1 = !aligning && input && !state.build && holdsOne(state.kind) && rawHull?.helm ? (flownHelm ??= createFlownHelm()).drive(input, dt * state.catchUp, { agility: helmAgility(input, rawHull.helm) }) : null;
+    if (held1 && !state.crash) {
+      state.shield = shieldOf(flownHelm.holder);
+      if (state.shield > 70) state.lowSaid = false;
+    }
     const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();

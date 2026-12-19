@@ -5,11 +5,12 @@
 // and instruments (./cruiserDetail.js). You're
 // hovering over the street outside the Smiths' house at dusk
 // (./cruiserStreet.js). Going: your right hand drops off the wheel for the
-// portal gun at your hip, raises it and fires, the portal opens in the air
-// ahead, Morty panics, the gun goes back down and you floor it, the houses
-// stream past, the swirl fills the glass, and the green flash; or, with the
-// universe still being made, on through the portal into the flume, the far
-// mouth rushing in for the flash once it's made (./cruiserFlume.js).
+// portal gun (./cruiserGun.js) at your hip, raises it and fires, the
+// portal opens in the air ahead, Morty panics, the gun goes back down and
+// you floor it, the houses stream past, the swirl fills the glass, and the
+// green flash; or, with the universe still being made, on through the
+// portal into the flume, the far mouth rushing in for the flash once it's
+// made (./cruiserFlume.js).
 //
 // The cruiser's floor is y = 0, its nose down −z; units are metres.
 
@@ -20,6 +21,7 @@ import { clamp01, smooth } from '../timeline';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { WHEEL } from './cruiserDetail';
 import { cruiserDeck, fitDome, loadDeck } from './cruiserDeck';
+import { GUN_GRIP, PORTAL_GUN_URL, loadPortalGun } from './cruiserGun';
 import { onRim, riderArms } from './cruiserHands';
 import { cruiserCrew, mateIds, seatMate } from './cruiserMate';
 import { GOO_LIGHT, cruiserFlume, flumeAt, portalDisc } from './cruiserFlume';
@@ -37,12 +39,11 @@ const SKIN = 0xf0d6bf;
 // Morty's, for your arms when he has the wheel
 const TEE = 0xf4e45c;
 const MORTY_SKIN = 0xf6c8a8;
-// where the gun's grip sits from the fist's (./cruiserHands.js's grip; the
-// left hand's place on the wheel is ./cruiserDetail.js's WHEEL.hold)
-const GUN_GRIP = new THREE.Vector3(0.015, 0, -0.015);
+// (where the gun's grip sits from the fist's is ./cruiserGun.js's GUN_GRIP;
+// the left hand's place on the wheel, ./cruiserDetail.js's WHEEL.hold)
 
 export function prefetch() {
-  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', ...STREET_FILES])
+  for (const f of ['/games/meshy/morty.glb', '/games/meshy/morty-sit.glb', '/games/meshy/morty-walk.glb', PORTAL_GUN_URL, ...STREET_FILES])
     fetch(f).catch(() => {});
 }
 
@@ -76,7 +77,9 @@ function ink(root, width, { skip = () => false } = {}) {
   for (const o of meshes) {
     let h;
     if (o.isSkinnedMesh) {
-      h = new THREE.SkinnedMesh(o.geometry, mat);
+      // (from its hull when it has one, the normals turned in: the turn a
+      // skinned mesh's get on a back-side material sends its line out)
+      h = new THREE.SkinnedMesh(o.userData.hull ?? o.geometry, mat);
       h.bind(o.skeleton, o.bindMatrix);
       h.bindMode = o.bindMode;
     } else if (o.isInstancedMesh) {
@@ -169,9 +172,10 @@ function drawnSkin(map, palette) {
   return m;
 }
 
-// Rick's portal gun, as the show draws it: a chunky grey-white body with a
-// grip, a round glass bulb of green fluid on top, the emitter at the front
-// with its green light, a dial on the side. Points along +z.
+// Rick's portal gun drawn, for a file that doesn't load (./cruiserGun.js
+// fits the model): a chunky grey-white body with a grip, a round glass
+// bulb of green fluid on top, the emitter at the front with its green
+// light, a dial on the side. Points along +z.
 function portalGun(m) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(roundedBox(0.058, 0.05, 0.13, 0.014), m.gun);
@@ -213,13 +217,9 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   const r = rng(13);
   const disposers = [];
 
-  // The animated crew retains its own shading, independent of the hull.
+  // the drawn portal gun's, for a file that doesn't load (your arms' are
+  // added below, once it's known which car you sit in)
   const M = {
-    coat: cel(COAT),
-    shirt: cel(SHIRT),
-    skin: cel(SKIN),
-    tee: cel(TEE),
-    mortySkin: cel(MORTY_SKIN),
     gun: cel(0xdfe6e8),
     gunDark: cel(0x8d979e),
     green: new THREE.MeshBasicMaterial({ color: 0x9dff5a, toneMapped: false }),
@@ -236,8 +236,9 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   const Standard = THREE.MeshStandardMaterial;
   const kit = { painted, roundedBox, screen, tubeAlong, glowSprite };
   const cast = createMeshyCast();
-  const [deck] = await Promise.all([
+  const [deck, gun] = await Promise.all([
     loadDeck(Standard),
+    loadPortalGun({ Standard, fallback: () => portalGun(M) }),
     crew.mate && cast.load(null, mateIds(crew.mate), { clips: ['sit', 'walk'] }),
   ]);
   const { wheel, WHEEL_AT, COLUMN, scr, detail } = cruiserDeck({ ship, deck, cel, Standard, basic, ink, kit, EYE, rich, r, disposers });
@@ -246,11 +247,16 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
   disposers.push({ dispose: () => cast.dispose() });
 
   // ── your arms, in the lab coat (./cruiserHands.js) ──
-  const { arms, grip: closeOn, aim, pose } = riderArms({ ship, M, kit, eye: EYE, who: crew.driver });
-  const gun = portalGun(M);
+  // (lit as the car is: the show's colours in the model's light and shadow,
+  // or flat in the drawn car; their folds and creases painted on them)
+  const wear = (color, roughness) => (deck ? new Standard({ color, roughness, metalness: 0, vertexColors: true }) : cel(color, { vertexColors: true }));
+  Object.assign(M, { coat: wear(COAT, 0.78), shirt: wear(SHIRT, 0.72), skin: wear(SKIN, 0.58), tee: wear(TEE, 0.8), mortySkin: wear(MORTY_SKIN, 0.58) });
+  disposers.push(M.coat, M.shirt, M.skin, M.tee, M.mortySkin);
+  const { arms, grip: closeOn, aim, pose } = riderArms({ ship, M, eye: EYE, who: crew.driver });
   // the gun: in the right hand, its grip in the fist (the barrel along the
   // knuckles, its top to the thumb); in its cradle on the dash in flight; or
-  // at your hip, out of sight, while both hands are on the wheel
+  // at your hip, out of sight, while both hands are on the wheel (the
+  // model's lifted in the cradle: it lies on its side, wider than the drawn)
   let gunAt = null;
   const holster = (at) => {
     if (at === gunAt) return;
@@ -259,7 +265,7 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
     gun.visible = at !== 'hip';
     gun.scale.setScalar(1.25);
     gun.rotation.set(0, 0, at === 'dock' ? 0 : -Math.PI / 2);
-    if (at === 'dock') gun.position.set(0, -0.0375, -0.075);
+    if (at === 'dock') gun.position.set(gun.userData.lift ?? 0, -0.0375, -0.075);
     else gun.position.copy(arms.r.hand.userData.grip).add(GUN_GRIP);
   };
   holster('hip');
@@ -331,9 +337,11 @@ export async function build({ rich, coarse, reduced = false, crew: who = null })
     ship.add(s);
   }
 
-  // ink round everything but the glass and the screen
-  const inkMat = ink(ship, deck ? 0.004 : 0.0105, { skip: (o) => o.userData.noInk || o.userData.fine || (deck && o.isSkinnedMesh) || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
-  disposers.push(inkMat);
+  // ink round everything but the glass and the screen; your arms on a finer
+  // line of their own, drawn out round them (./cruiserHands.js's hull)
+  const inkMat = ink(ship, deck ? 0.004 : 0.0105, { skip: (o) => o.userData.noInk || o.userData.fine || o.userData.riderArm || (deck && o.isSkinnedMesh) || o === dome || o.material === shine || o === scr.mesh || o.material === M.bulb });
+  const armInk = ink(ship, deck ? 0.0025 : 0.0045, { skip: (o) => !o.userData.riderArm });
+  disposers.push(inkMat, armInk);
 
   // ── light: dusk ──
   // (near-white, so the lab coat reads white; the dusk is outside)

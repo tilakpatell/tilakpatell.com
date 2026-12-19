@@ -3,6 +3,7 @@ import {terrainPatch} from './terrain.js'
 import {createStormPass} from './storms.js'
 import {createAirTexture} from './air.js'
 import {elevated} from './elevate.js'
+import {planesOf} from './depthplanes.js'
 
 // (the 'weather' elevation: snow lying on the ground drifts in the wind, ./elevate.js)
 const drifting=elevated('weather')
@@ -313,7 +314,7 @@ export function createWeather(T,noise){
     const wet=(o.k===1||v.storm)?sat(c.precipitation||0)*(1-smooth((altitude-2150)/2450)):0
     const cell=v.storm
     const hot=o.k===2&&(o.eq||o.temp)>1100
-    u.depthPlanes.value.set(hot?(altitude>450?2:.065):.045,hot?125000:5500)
+    u.depthPlanes.value.fromArray(planesOf(v,hot?(altitude>450?2:.065):.045,hot?125000:5500))
     const stormDust=cell?.kind==='dust'?cell.power*(1-smooth((altitude-15)/34)):0
     const sand=Math.max(stormDust,smooth(((c.desert||0)-.5)*2.6)*smooth((c.wind-2)/6)*(1-smooth((altitude-7)/29))*(1-smooth(wet/.16)))
     // Drifting and blowing snow: the snow lying on the ground lifted by the wind, from about 5 m/s

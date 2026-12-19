@@ -229,7 +229,7 @@ export async function lift(texture, { car, ride }) {
     },
     update(dt) {
       clock += dt;
-      const { alarm } = readout(shipNow());
+      const { alarm } = readout(shipNow()).ship;
       lamps.set(lampOf(alarm, clock));
       paint(alarm, looked());
       const [x, y] = car.at();

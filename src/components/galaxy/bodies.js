@@ -67,16 +67,16 @@ const sky = (cover, color = '#ffffff', sharp = 1.6, scale = 3, drift = 0.004) =>
 export const LOOKS = {
   // ── Deserts ──
   tatooine: {
-    name: 'Tatooine', swatch: '#d9b680', family: 'desert', bump: 0.022,
+    name: 'Tatooine', swatch: '#d9b680', family: 'desert', bump: 0.036,
     pal: { sand: '#d4b88c', sand2: '#bf9868', rock: '#9a6c46', dark: '#5a3c26', salt: '#ece6d8', crest: '#e6d2ac' },
-    p: { dunes: 1, rock: 0.12, craters: 0, salt: 0.75, scars: 0, duneFreq: 48, canyons: 1, mesas: 0.85 },
-    atmo: air('#ffe0b8', 1.3, 1.04, '#ffa060', 4),
+    p: { dunes: 1, rock: 0.0, craters: 0, salt: 0.75, scars: 0, duneFreq: 48, canyons: 1, mesas: 0.85 },
+    atmo: air('#ffe0b8', 0.72, 1.024, '#ffa060', 4),
   },
   geonosis: {
     name: 'Geonosis', swatch: '#c0613a', family: 'desert', bump: 0.026, flags: ['CRATERS'], detail: ['redsoil', 'rock'],
     pal: { sand: '#c96a40', sand2: '#a9512d', rock: '#8c4024', dark: '#4a2016', salt: '#d99a6e', crest: '#da7e4e' },
     p: { dunes: 0.45, rock: -0.12, craters: 0.85, salt: 0.15, scars: 0, duneFreq: 40, canyons: 0.8, mesas: 1 },
-    atmo: air('#ff9c5c', 2.2, 1.05, '#ff7040', 3),
+    atmo: air('#ff9c5c', 2.0, 1.028, '#ff7040', 3),
   },
   // Mandalore: glassed in the Purge, a pale crust of fused glass and ash,
   // bomb scars and craters, a poisoned lilac haze
@@ -93,7 +93,7 @@ export const LOOKS = {
     pal: { snow: '#e8eef6', ice: '#b6cce6', rock: '#5e6672', deep: '#46668e' },
     p: { ice: 0.4, mountains: 0.55, crevasses: 0.7 },
     clouds: sky(0.34, '#ffffff', 1.7, 4.8, 0.005),
-    atmo: air('#a6ccff', 2.2, 1.065),
+    atmo: air('#a6ccff', 2.0, 1.028),
   },
   // ── Living worlds ──
   endor: {
@@ -101,35 +101,35 @@ export const LOOKS = {
     pal: { deep: '#123248', shallow: '#2a6870', forest: '#2a4c26', grass: '#66763c', rock: '#5a5246', snow: '#eef2f4', beach: '#8f8460', murk: '#2a3a2a' },
     p: { sea: -0.22, forest: 1.25, mountains: 0.3, caps: 0.05, islands: 0, swamp: 0, rivers: 0, scale: 2.3 },
     clouds: sky(0.3, '#ffffff', 1.8, 5),
-    atmo: air('#8ac6d6', 2.3, 1.065),
+    atmo: air('#8ac6d6', 1.15, 1.035),
   },
   yavin4: {
     name: 'Yavin 4', swatch: '#2f6b3a', family: 'lush', bump: 0.02, flags: ['RIVERS'],
     pal: { deep: '#0e384a', shallow: '#1f6a68', forest: '#245a26', grass: '#3a7a30', rock: '#4c5a40', snow: '#e0e8e0', beach: '#76764e', murk: '#24382a' },
     p: { sea: -0.12, forest: 1.2, mountains: 0.5, caps: 0, islands: 0, swamp: 0, rivers: 1, scale: 2.4 },
     clouds: sky(0.45, '#ffffff', 1.7, 4.8),
-    atmo: air('#82ccbe', 2.7, 1.07),
+    atmo: air('#82ccbe', 2.4, 1.032),
   },
   kashyyyk: {
     name: 'Kashyyyk', swatch: '#2e5a34', family: 'lush', bump: 0.02, flags: ['ISLANDS'], detail: ['leaves', 'rock'],
     pal: { deep: '#0c2c52', shallow: '#1e6a8a', forest: '#224a20', grass: '#446832', rock: '#4a4a40', snow: '#e8eef0', beach: '#a09468', murk: '#22302a' },
     p: { sea: 0.02, forest: 1.1, mountains: 0.6, caps: 0.04, islands: 0.3, swamp: 0, rivers: 0, scale: 2.6 },
     clouds: sky(0.32, '#ffffff', 1.7, 4.8),
-    atmo: air('#88c0e8', 2.2, 1.065),
+    atmo: air('#88c0e8', 2.3, 1.03),
   },
   dagobah: {
     name: 'Dagobah', swatch: '#4a5a40', family: 'lush', bump: 0.016, flags: ['SWAMP'],
     pal: { deep: '#1a2420', shallow: '#2c3828', forest: '#1f2b1a', grass: '#36402a', rock: '#3a362c', snow: '#a8aca0', beach: '#403c2c', murk: '#262e22' },
     p: { sea: -0.16, forest: 0.7, mountains: 0.25, caps: 0, islands: 0, swamp: 1, rivers: 0, scale: 2.5 },
     clouds: sky(0.55, '#7a8470', 0.7, 2.8, 0.003),
-    atmo: air('#8a9a80', 2.6, 1.07, '#c09060'),
+    atmo: air('#8a9a80', 2.4, 1.036, '#c09060'),
   },
   naboo: {
     name: 'Naboo', swatch: '#4d8a52', family: 'lush', bump: 0.02, flags: ['RIVERS'],
     pal: { deep: '#10386a', shallow: '#2a7aa0', forest: '#346a2e', grass: '#74a444', rock: '#6a6458', snow: '#f4f6f8', beach: '#c8b88a', murk: '#2a3a2a' },
     p: { sea: 0.0, forest: 0.45, mountains: 0.8, caps: 0.12, islands: 0, swamp: 0, rivers: 0.6, scale: 2.0 },
     clouds: sky(0.3, '#ffffff', 1.7, 4.6),
-    atmo: air('#78b2ff', 2.3, 1.065),
+    atmo: air('#78b2ff', 2.4, 1.03),
   },
   lothal: {
     name: 'Lothal', swatch: '#9aa85a', family: 'lush', bump: 0.022, flags: ['RIVERS'],
@@ -150,14 +150,14 @@ export const LOOKS = {
     pal: { deep: '#0a3c7a', shallow: '#26cfc6', forest: '#2a8a34', grass: '#5ac04a', rock: '#6a7058', snow: '#ffffff', beach: '#f4ecd0', murk: '#2a3a2a' },
     p: { sea: 0.36, forest: 0.6, mountains: 0.3, caps: 0, islands: 1, swamp: 0, rivers: 0, scale: 2.0 },
     clouds: sky(0.26, '#ffffff', 2.4, 5),
-    atmo: air('#86c6ff', 2.2, 1.065),
+    atmo: air('#86c6ff', 2.3, 1.028),
   },
   kamino: {
     name: 'Kamino', swatch: '#4a6278', family: 'lush', bump: 0.015, flags: ['STORMS'],
     pal: { deep: '#1a3346', shallow: '#2c4a5c', forest: '#3a4a40', grass: '#4a5a48', rock: '#4a5056', snow: '#d0d8e0', beach: '#6a7078', murk: '#2a3a3a' },
     p: { sea: 0.62, forest: 0.5, mountains: 0.3, caps: 0, islands: 0, swamp: 0, rivers: 0, scale: 2.2 },
     clouds: sky(0.55, '#a8b0ba', 1.1, 2.6, 0.006),
-    atmo: air('#8a9eb4', 2.6, 1.065, '#d09070'),
+    atmo: air('#8a9eb4', 2.4, 1.034, '#d09070'),
   },
   // ── The city ──
   coruscant: {
@@ -165,7 +165,7 @@ export const LOOKS = {
     pal: { steel: '#7c7e84', brown: '#7c6a56', dark: '#3a3a40', plaza: '#cac6ba', warm: '#ff9a3c', white: '#ffe2ae' },
     p: { lights: 2.1, grid: 1, districts: 0.8, plazas: 1 },
     clouds: sky(0.16, '#d8dce2', 1, 3),
-    atmo: air('#a8b8da', 2.5, 1.06, '#ff9a60'),
+    atmo: air('#a8b8da', 2.2, 1.03, '#ff9a60'),
   },
   // ── Volcanic ──
   mustafar: {
@@ -173,7 +173,7 @@ export const LOOKS = {
     pal: { crust: '#141012', ash: '#3a3634', hot: '#ffd070', lava: '#ff4a10', ember: '#a01808' },
     p: { rivers: 1, lakes: 1, glow: 1, pulse: 1 },
     clouds: sky(0.25, '#3a2c2a', 1, 3, 0.003),
-    atmo: air('#b0381e', 1.7, 1.06, '#ff5020'),
+    atmo: air('#b0381e', 1.7, 1.032, '#ff5020'),
   },
   // Nevarro: mostly black lava flats under ash, a few rivers still glowing
   nevarro: {
@@ -200,7 +200,7 @@ export const LOOKS = {
     name: 'Bespin', swatch: '#f0b898', family: 'gas', bump: 0.003,
     pal: { band1: '#e0a282', band2: '#ebc0a0', band3: '#d6887a', band4: '#f0d8bc', band5: '#cf9070', storm: '#f8e8d8' },
     p: { bands: 7, turb: 0.5, flow: 0.003, fine: 1, stormSize: 0, stormLat: 0, stormLon: 0 },
-    atmo: air('#ffc8a0', 2.6, 1.035, '#ff8a6a'),
+    atmo: air('#ffc8a0', 2.4, 1.032, '#ff8a6a'),
   },
   // ── The 2017 game's worlds (lane E5): each wears the game's skin from orbit
   // on mid and up (scripts/lib/bf2017-planets.mjs's SKINS); these are the
@@ -211,7 +211,7 @@ export const LOOKS = {
     pal: { deep: '#1a3a3a', shallow: '#2e6a5a', forest: '#4a7a2c', grass: '#8aa43a', rock: '#7a6a4a', snow: '#e8ecd8', beach: '#b8a860', murk: '#2a3a24' },
     p: { sea: -0.3, forest: 1.3, mountains: 0.35, caps: 0, islands: 0, swamp: 0.2, rivers: 0.5, scale: 2.4 },
     clouds: sky(0.36, '#f4f8e8', 1.6, 4.4),
-    atmo: air('#a8d8a0', 2.4, 1.065, '#ffb070'),
+    atmo: air('#a8d8a0', 2.3, 1.034, '#ffb070'),
   },
   // Kessel: white salt flats and dark spice rock, a thin yellow air
   kessel: {
@@ -279,6 +279,12 @@ export const LOOKS = {
 
 // the game's skins, by look (scripts/bf2017-planets.mjs writes the file)
 for (const [id, skin] of Object.entries(PLANET_SKINS)) if (LOOKS[id]) LOOKS[id].skin = skin;
+// (the game's Endor air is a grey that muddied the limb: the look's own instead)
+LOOKS.endor.skin = { ...LOOKS.endor.skin, atmo: LOOKS.endor.atmo.color };
+// Tatooine, which the game's import has no skin for: the site's own 4K orbit
+// maps (public/astra/planets). No `seas` (the maps have no alpha, and it would
+// read as all water); `maxTier`, as there is no ultra .ktx2 of them
+LOOKS.tatooine.skin = { color: 'astra/planets/tatooine-color', normal: 'astra/planets/tatooine-normal', tiles: 1, atmo: '#78a8e8', atmoScale: 0.36, maxTier: 'high' };
 
 const MIN_OCT = 4; // the fewest octaves of noise a ground is worked to, however little detail is asked for
 // the ground scans a world wears up close (bodyShaders.js's DETAIL; at
@@ -474,7 +480,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   const atmoBase = atmo ? { color: new THREE.Color(atmo.color), density: atmo.density } : null;
   const atmoSkin = painted && atmo ? { color: new THREE.Color(skin.atmo ?? atmo.color), density: atmo.density * (skin.atmoScale ?? 1) } : null;
   const take = (kind, color) => {
-    const url = `/${skinFile(skin[kind], tier, kind)}`;
+    const url = `/${skinFile(skin[kind], tier === 'ultra' && skin.maxTier ? skin.maxTier : tier, kind)}`;
     return Promise.resolve(load(url, { color }))
       .then((t) => {
         if (gone) {
@@ -618,7 +624,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   if (atmo) {
     // (lib/three's shell, the universe map's planets' too, reading this
     // body's own sun and air: its uniforms are the surface's)
-    const shell = createAtmosphere({ radius: r, top: atmo.top, segments: moon || small ? [48, 32] : [96, 64], steps: tier === 'ultra' ? stepsFor('ultra', 7) : 7, inner: Math.cos(Math.PI / hs), uniforms: shared });
+    const shell = createAtmosphere({ radius: r, top: atmo.top, segments: moon || small ? [48, 32] : [96, 64], steps: tier === 'ultra' ? stepsFor('ultra', 7) : 7, inner: Math.cos(Math.PI / hs), scatter: tier !== 'low', uniforms: shared });
     group.add(shell.mesh);
     made.push(shell);
     reach = r * atmo.top;

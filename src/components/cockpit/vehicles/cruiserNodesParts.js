@@ -48,7 +48,9 @@ export function ink(root, width, { skip = () => false } = {}) {
   for (const o of meshes) {
     let h;
     if (o.isSkinnedMesh) {
-      h = new THREE.SkinnedMesh(o.geometry, mat);
+      // (from its hull when it has one, the normals turned in: the turn a
+      // skinned mesh's get on a back-side material sends its line out)
+      h = new THREE.SkinnedMesh(o.userData.hull ?? o.geometry, mat);
       h.bind(o.skeleton, o.bindMatrix);
       h.bindMode = o.bindMode;
     } else if (o.isInstancedMesh) {
@@ -142,9 +144,10 @@ export function drawnSkin(map, palette) {
 
 export { UP, elbow, setBetween } from './cruiserHands';
 
-// Rick’s portal gun, as the show draws it: a chunky grey-white body with a
-// grip, a round glass bulb of green fluid on top, the emitter at the front
-// with its green light, a dial on the side. Points along +z.
+// Rick’s portal gun drawn, for a file that doesn’t load (./cruiserGun.js
+// fits the model): a chunky grey-white body with a grip, a round glass
+// bulb of green fluid on top, the emitter at the front with its green
+// light, a dial on the side. Points along +z.
 export function portalGun(m) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(roundedBox(0.058, 0.05, 0.13, 0.014), m.gun);

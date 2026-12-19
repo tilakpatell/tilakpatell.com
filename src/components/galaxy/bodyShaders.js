@@ -276,19 +276,37 @@ void main() {
   for (int i = 0; i < 2; i++) {
     vec3 L = uSunDir[i];
     float mu = dot(Ng, L);
-    vec3 sunC = uSunCol[i] * mix(mix(uSunset, vec3(1.0), 0.45), vec3(1.0), smoothstep(-0.02, 0.2, mu));
-    float lit = smoothstep(-0.05, 0.12, mu);
+    vec3 sunC = uSunCol[i] * mix(mix(uSunset, vec3(1.0), 0.35), vec3(1.0), smoothstep(-0.03, 0.22, mu));
+    #ifdef BODY_GAS
+    float lit = smoothstep(-0.09, 0.14, mu);
+    #else
+    float lit = smoothstep(-0.045, 0.09, mu);
+    #endif
     float ndl = max(dot(N, L), 0.0);
+    float nvv = max(nv, 1e-3);
+    #ifdef BODY_MOON
+    // Hapke/Lommel-Seeliger retroreflection with shadow-hiding opposition surge
+    float cosG = clamp(dot(L, V), -0.999, 1.0);
+    float surge = 1.0 + 0.85 / (1.0 + sqrt((1.0 - cosG) / (1.0 + cosG)) / 0.08);
+    ndl = (ndl / max(ndl + nvv, 1e-4)) * surge * 1.45;
+    float spec = 0.0;
+    #elif defined(BODY_GAS)
+    // Creamy Minnaert limb softening (matches Cassini gas giants)
+    ndl = pow(max(ndl, 1e-4), 0.84) * pow(nvv, 0.28) * 1.08;
+    float spec = 0.0;
+    #else
     vec3 H = normalize(L + V + Ng * 1e-4);
     float nh = max(dot(N, H), 0.0);
-    float spec = (pow(nh, 900.0) * 3.0 + pow(nh, 90.0) * 0.25 + pow(nh, 12.0) * 0.015) * (0.04 + 0.96 * pow(1.0 - nv, 5.0) + 0.3);
+    float fres = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
+    float spec = (pow(nh, 680.0) * 3.4 + pow(nh, 72.0) * 0.32 + pow(nh, 14.0) * 0.025) * fres * ndl;
+    #endif
     col += sunC * lit * (1.0 - s.shade) * (s.alb * ndl + s.wet * spec);
-    ccol += sunC * smoothstep(-0.15, 0.45, mu) * (0.4 + 0.6 * smoothstep(-0.05, 0.7, mu));
+    ccol += sunC * smoothstep(-0.07, 0.14, mu) * (0.28 + 0.72 * pow(max(mu, 0.0), 0.78));
   }
   vec3 nightSky = NIGHT_LIGHT * nightOf(max(dot(Ng, uSunDir[0]), dot(Ng, uSunDir[1])));
-  col += s.alb * (0.018 + nightSky);
-  col = mix(col, uCloudCol * (ccol * (0.62 + 0.38 * thick) + 0.012 + nightSky), s.cloud);
-  col += s.emit * (1.0 - s.cloud * 0.75);
+  col += s.alb * nightSky;
+  col = mix(col, uCloudCol * (ccol * (0.62 + 0.38 * thick) + nightSky), s.cloud);
+  col += s.emit * (1.0 - s.cloud * 0.72);
   #ifdef ATMO
   vec3 ro = (cameraPosition - uCenter) / uR;
   vec3 rd = (vWorld - uCenter) / uR - ro;
@@ -311,7 +329,8 @@ void main() {
 // SKIN_HD): without one, the same text it always was
 export function surfaceFrag(family, slots, { skin = false, glow = null, fine = false, hd = false } = {}) {
   const names = slots.map((n, i) => `#define ${n.toUpperCase()} uPal[${i}]`).join('\n');
-  const frag = [NOISE, SURFACE_HEAD, CLOUDS, ATMO, names, FAMILIES[family], DETAIL, NIGHT_SKY, SURFACE_MAIN].join('\n');
+  const famTag = family === 'moon' ? '#define BODY_MOON' : family === 'gas' ? '#define BODY_GAS' : '';
+  const frag = [famTag, NOISE, SURFACE_HEAD, CLOUDS, ATMO, names, FAMILIES[family], DETAIL, NIGHT_SKY, SURFACE_MAIN].filter(Boolean).join('\n');
   return skin ? withSkin(frag, { glow, fine, hd, icy: family === 'ice' }) : frag;
 }
 

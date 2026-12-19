@@ -181,7 +181,13 @@ describe('the flight’s light', () => {
         const off = cam.position.clone().sub(mid);
         const across = off.sub(way.clone().multiplyScalar(off.dot(way)));
         expect(across.length()).toBeLessThan(q.texel * 1.5);
-        expect(cam.right).toBeCloseTo(q.radius, 6);
+        expect(cam.right - cam.left).toBeCloseTo(2 * q.radius, 6);
+        expect(cam.top - cam.bottom).toBeCloseTo(2 * q.radius, 6);
+        const origin = new THREE.Vector3().applyMatrix4(cam.matrixWorldInverse);
+        for (const offset of [cam.left - origin.x, cam.bottom - origin.y]) {
+          const texels = offset / q.texel;
+          expect(texels).toBeCloseTo(Math.round(texels), 6);
+        }
         // (and a point at the far end of its band is inside its frame)
         const p = lens.position.clone().addScaledVector(lens.getWorldDirection(new THREE.Vector3()), q.end).project(cam);
         expect(Math.max(Math.abs(p.x), Math.abs(p.y))).toBeLessThan(1);
@@ -189,14 +195,16 @@ describe('the flight’s light', () => {
         expect(p.z).toBeLessThan(1);
       }
       // (the lens moved a hair: the squares move by whole texels or not at all, so an edge stands still)
-      const before = caster.shadow.getCamera(0).position.clone();
+      const nearCam = caster.shadow.getCamera(0);
+      const before = new THREE.Vector3(nearCam.left, nearCam.bottom, 0).applyMatrix4(nearCam.matrixWorld);
       lens.position.x += squares[0].texel * 0.2;
       lens.updateMatrixWorld(true);
       caster.shadow.updateMatrices(caster, lens);
-      const moved = caster.shadow.getCamera(0).position.clone().sub(before);
-      const way = caster.shadow.getCamera(0).getWorldDirection(new THREE.Vector3());
-      const slid = moved.sub(way.clone().multiplyScalar(moved.dot(way))).length() / squares[0].texel;
-      expect(Math.abs(slid - Math.round(slid))).toBeLessThan(1e-3);
+      const oldCorner = before.applyMatrix4(nearCam.matrixWorldInverse);
+      for (const offset of [nearCam.left - oldCorner.x, nearCam.bottom - oldCorner.y]) {
+        const texels = offset / squares[0].texel;
+        expect(texels).toBeCloseTo(Math.round(texels), 6);
+      }
       // (from high up the far square reaches further, the near one where it was)
       light.follow({ yaw: 0, y: 400 }, 1 / 60, 0);
       caster.shadow.updateMatrices(caster, lens);

@@ -32,7 +32,11 @@
 import { Fn, If, abs, acos, atan, cameraPosition, clamp, cross, dFdx, dFdy, dot, exp, exp2, float, floor, fract, fwidth, length, log2, max, min, mix, modelWorldMatrix, normalize, positionLocal, positionWorld, pow, select, sin, smoothstep, sqrt, transpose, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { noiseWith } from '../../../lib/three/noiseNodes';
 import { inscatter } from '../../../lib/three/atmosphereNodes';
-import { FAMILY_SURFACES, cratersWith, spinY, whirl } from './bodyFamilies';
+import { hapkeBrdfNode } from '../../../astra/space/hapkeMoonNode';
+import { createPlanetNoise } from '../../../astra/planets/planetNoiseNode';
+import { evaluateCloudDensity } from '../../../astra/planets/planetCloudNode';
+import { ggxSpecularNode } from '../../../astra/planets/planetSurfaceNode';
+import { FAMILY_SURFACES, cratersWith } from './bodyFamilies';
 import { SKIN_FINE, SKIN_HD } from '../bodySkin';
 
 export { noiseWith, inscatter };
@@ -40,29 +44,11 @@ export { noiseWith, inscatter };
 const FBM_OCT = 10;
 const pairOf = (h) => h.nodes ?? h;
 
-// clouds, drawn inside the surface shader: drifting, wind-stretched,
-// warped; uCloud = (cover, sharpness, drift, scale). → { cover, thick } (the
-// GLSL’s return and its gCloudThick)
+// clouds, drawn via the shared pure-TSL curl-advected cyclone deck (planetCloudNode)
 function cloudAt(g, P, nOct) {
   const { u, n, flags } = g;
-  const q = spinY(P, u.uTime.mul(u.uCloud.z)).toVar();
-  if (flags.STORMS) {
-    // Kamino: cyclones, their arms wound round them
-    q.assign(whirl(q, normalize(vec3(0.6, 0.45, 0.66)), 0.06, 3.2));
-    q.assign(whirl(q, normalize(vec3(-0.7, -0.35, 0.6)), 0.05, -2.8));
-    q.assign(whirl(q, normalize(vec3(-0.2, 0.55, -0.8)), 0.045, 3.0));
-    q.assign(whirl(q, normalize(vec3(0.5, -0.6, -0.6)), 0.04, -2.6));
-  }
-  q.mulAssign(u.uCloud.w);
-  q.assign(vec3(q.x, q.y.mul(1.8), q.z));
-  const w = vec3(n.noise(q.mul(0.7).add(3.1)), n.noise(q.mul(0.7).add(7.7)), n.noise(q.mul(0.7).add(1.3))).toVar();
-  const big = n.noise(q.mul(0.3).add(5.0));
-  const v = n.fbm(q.mul(1.3).add(w.mul(1.2)).add(vec3(0.0, u.uTime.mul(u.uCloud.z).mul(0.3), 0.0)), nOct).add(big.mul(0.3)).toVar();
-  const th = mix(0.42, -0.42, u.uCloud.x).toVar();
-  return {
-    cover: smoothstep(th.sub(0.05), th.add(float(0.4).div(u.uCloud.y)), v).mul(0.95),
-    thick: smoothstep(th, th.add(float(1.2).div(u.uCloud.y)), v),
-  };
+  const c = evaluateCloudDensity(P, u.uTime, u.uCloud, n, { octaves: nOct, storm: flags.STORMS ? 0.92 : 0.25 });
+  return { cover: c.cover, thick: c.thick };
 }
 
 // ── The scans up close (the GLSL’s DETAIL): uDetK = (frequency in tiles a
@@ -296,13 +282,13 @@ function skinClouds(g, P, s, thick, sk) {
 export function surfaceFrag(family, slots, { skin: painted = false, glow = null, fine = false, hd = false, uniforms: u, defines = {} } = {}) {
   // (each #define a flag that’s true: the GLSL’s are empty strings)
   const flags = Object.fromEntries(Object.keys(defines).map((k) => [k, true]));
-  const n = noiseWith(u.uSeed, { octaves: Number(defines.FBM_OCT ?? FBM_OCT) });
+  const n = createPlanetNoise(u.uSeed, { octaves: Number(defines.FBM_OCT ?? FBM_OCT) });
   const palList = pairOf(u.uPal);
   const pal = Object.fromEntries(slots.map((name, i) => [name.toUpperCase(), palList[i]]));
   const [sunDir0, sunDir1] = pairOf(u.uSunDir);
   const [sunCol0, sunCol1] = pairOf(u.uSunCol);
   const craters = cratersWith(n);
-  const march = 'ATMO' in flags ? inscatter(u, { steps: 7 }) : null;
+  const march = 'ATMO' in flags ? inscatter(u, { steps: 7, scatter: true, ozone: 1, fill: 0.14 }) : null;
   return Fn(() => {
     const P = normalize(positionLocal).toVar();
     // how much of the unit sphere this pixel covers (whatever the screen’s size)
@@ -351,30 +337,52 @@ export function surfaceFrag(family, slots, { skin: painted = false, glow = null,
     const nv = max(dot(N, V), 0.0).toVar();
     const col = vec3(0.0).toVar();
     const ccol = vec3(0.0).toVar();
-    for (const [L, C] of [[sunDir0, sunCol0], [sunDir1, sunCol1]]) {
-      const mu = dot(Ng, L).toVar();
-      const sunC = C.mul(mix(mix(u.uSunset, vec3(1.0), 0.45), vec3(1.0), smoothstep(-0.02, 0.2, mu))).toVar();
-      const lit = smoothstep(-0.05, 0.12, mu);
-      const ndl = max(dot(N, L), 0.0);
-      const H = normalize(L.add(V).add(Ng.mul(1e-4)));
-      const nh = max(dot(N, H), 0.0).toVar();
-      const spec = pow(nh, 900.0).mul(3.0).add(pow(nh, 90.0).mul(0.25)).add(pow(nh, 12.0).mul(0.015)).mul(float(0.04).add(float(0.96).mul(pow(float(1.0).sub(nv), 5.0))).add(0.3));
-      const lightOf = s.alb.mul(ndl).add(s.wet.mul(spec));
-      col.addAssign(sunC.mul(lit).mul(float(1.0).sub(s.shade)).mul(g.hd ? lightOf.add(g.gloss.mul(skinGgx(N, L, V, g.rough))) : lightOf));
-      ccol.addAssign(sunC.mul(smoothstep(-0.15, 0.45, mu)).mul(float(0.4).add(float(0.6).mul(smoothstep(-0.05, 0.7, mu)))));
+    if (family === 'moon') {
+      const lit0 = smoothstep(-0.04, 0.08, dot(Ng, sunDir0)).mul(float(1.0).sub(s.shade));
+      const lit1 = smoothstep(-0.04, 0.08, dot(Ng, sunDir1));
+      col.addAssign(hapkeBrdfNode({
+        normal: N,
+        viewDir: V,
+        sunDir: sunDir0,
+        sunColor: sunCol0.mul(lit0).mul(3.1),
+        secondarySunDir: sunDir1,
+        secondarySunColor: sunCol1.mul(lit1).mul(3.1),
+        secondarySunIntensity: 1.0,
+        albedo: s.alb,
+        preset: 'lunar',
+      }));
+    } else {
+      const isGas = family === 'gas';
+      const isCity = family === 'city';
+      const roughBase = isGas ? float(0.92) : isCity ? float(0.46) : float(0.84);
+      const rough = mix(roughBase, float(0.085), s.wet);
+      const f0 = isCity ? mix(vec3(0.18), vec3(0.02), s.wet) : mix(vec3(0.03), vec3(0.02), s.wet);
+      for (const [L, C] of [[sunDir0, sunCol0], [sunDir1, sunCol1]]) {
+        const mu = dot(Ng, L).toVar();
+        const sunC = C.mul(mix(mix(u.uSunset, vec3(1.0), 0.35), vec3(1.0), smoothstep(-0.03, 0.22, mu))).toVar();
+        const lit = smoothstep(isGas ? -0.09 : -0.045, isGas ? 0.14 : 0.09, mu);
+        const ndl = max(dot(N, L), 0.0);
+        const diffuse = isGas
+          ? s.alb.mul(pow(max(ndl, 1e-4), 0.84)).mul(pow(max(nv, 1e-3), 0.28)).mul(1.08)
+          : s.alb.mul(ndl);
+        const spec = ggxSpecularNode(N, L, V, rough, f0).mul(isGas ? float(0.02) : s.wet.mul(0.85).add(isCity ? 0.45 : 0.1));
+        const sheen = isGas ? vec3(0.0) : ggxSpecularNode(N, L, V, float(0.28), vec3(0.02)).mul(s.wet).mul(0.5);
+        const lightOf = diffuse.add(spec).add(sheen);
+        col.addAssign(sunC.mul(lit).mul(float(1.0).sub(s.shade)).mul(g.hd ? lightOf.add(g.gloss.mul(skinGgx(N, L, V, g.rough))) : lightOf));
+        ccol.addAssign(sunC.mul(smoothstep(-0.07, 0.14, mu)).mul(float(0.28).add(float(0.72).mul(pow(max(mu, 0.0), 0.78)))));
+      }
     }
-    col.addAssign(s.alb.mul(0.018));
-    const body = float(0.62).add(float(0.38).mul(thick));
-    col.assign(mix(col, u.uCloudCol.mul(ccol.mul(g.hd ? body.mul(skinCloudBody(s.shade, s.cloud)) : body).add(0.012)), s.cloud));
-    col.addAssign(s.emit.mul(float(1.0).sub(s.cloud.mul(0.75))));
+    // Vacuum night side stays ink black (0.0 ambient floor, zero grey washout)
+    const body = float(0.66).add(float(0.34).mul(thick));
+    col.assign(mix(col, u.uCloudCol.mul(ccol.mul(g.hd ? body.mul(skinCloudBody(s.shade, s.cloud)) : body)), s.cloud));
+    col.addAssign(s.emit.mul(float(1.0).sub(s.cloud.mul(0.72))));
     if (march) {
       const ro = cameraPosition.sub(u.uCenter).div(u.uR).toVar();
       const rd = positionWorld.sub(u.uCenter).div(u.uR).sub(ro).toVar();
       const tm = length(rd).toVar();
-      const sc = march(ro, rd.div(tm), tm).toVar();
-      // (the ground right under you stays clear: the haze is for the distance)
-      const near = mix(0.35, 1.0, smoothstep(0.0, 0.25, tm)).toVar();
-      col.assign(col.mul(mix(1.0, sc.w, near)).add(sc.xyz.mul(near)));
+      const sc = march(ro, rd.div(max(tm, 1e-5)), tm).toVar();
+      const near = mix(0.28, 1.0, smoothstep(0.0, 0.35, tm)).toVar();
+      col.assign(col.mul(mix(1.0, sc.w, near.mul(0.55))).add(sc.xyz.mul(near.mul(0.55))));
     }
     return col;
   }, 'vec3')();

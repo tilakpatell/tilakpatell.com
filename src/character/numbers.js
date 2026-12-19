@@ -15,17 +15,23 @@ const freeze = (o) => {
 export const NUMBERS = freeze({
   // The design's speeds, m/s: a walk, a run (the keys' default) and a sprint (run held).
   speed: { walk: 1.4, run: 3.4, sprint: 6 },
+  // m/s with a weapon raised, in every direction (the manager's ruling, #3001 7802499826:
+  // “a fight at a walk reads as an old game”); a sprint lowers the weapon.
+  raised: 2.4,
 
   weight: {
     // The design: a press shows on the body within 50 ms ...
     shown: 0.05,
     // ... 90% of a run within 0.3 s ...
     reach: 0.3,
-    // ... and a stop within 0.25 s, measured from a run.
+    // ... and a stop within 0.25 s from a run, 0.4 s from a sprint, its clip carrying it
+    // (the manager's ruling, #3001 7802499826).
     stop: 0.25,
+    stopSprint: 0.4,
     // m/s² speeding up: 0.9 × 3.4 / 12 = 0.255 s to 90% of a run, inside the 0.3 s.
     accel: 12,
-    // m/s² slowing down: 3.4 / 16 = 0.2125 s to a stop from a run, inside the 0.25 s.
+    // m/s² slowing down: 3.4 / 16 = 0.2125 s to a stop from a run, inside the 0.25 s;
+    // 6 / 16 = 0.375 s from a sprint, inside the 0.4 s.
     brake: 16,
     // m/s² of steering in the air: a jump keeps most of what it left with.
     air: 3,
