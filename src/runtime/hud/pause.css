@@ -79,7 +79,6 @@
 /* the centred column: completely frameless, no box background, no border, no drop shadow */
 .hm-column.hud-pause-panel {
   position: relative;
-  z-index: 2;
   width: min(var(--hm-col, 1120px), calc(100% - var(--hm-u, 1px) * 64));
   height: 100%;
   min-height: 0;
