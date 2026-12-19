@@ -96,9 +96,9 @@
 
   .fc-quiet:not(.fc-foot) :is(.fc-speed-n, .fc-kills-n, .hud-arms, .hud-powers) { font-variant-numeric: tabular-nums; }
 
-  /* 95% clear-picture calm flight: strip the framed bottom-centre dashboard bar when in calm with whole shields,
-     leaving only the subtle ghosted tilted elliptical radar at the left flank (rises to full ink in alert/fight). */
-  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) {
+  /* 95% clear-picture calm & diegetic flight: keep the flight cluster anchored on the left flank across calm and combat
+     so bottom-centre remains exclusively clear for the single interactive prompt, and hide the legacy rounded fire-hint slab. */
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) {
     left: var(--hud-edge, 16px);
     right: var(--hud-edge, 16px);
     justify-items: start;
@@ -110,7 +110,17 @@
     padding: 0;
   }
   .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot):not([data-low]) .fc-ship,
-  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) .fc-jump:not(.fc-home) {
+  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) .fc-jump:not(.fc-home),
+  .universe-map[data-calm-hud]:is([data-state='calm'], :not([data-state])) .fc-quiet:not(.fc-foot) .fc-shoot {
+    display: none;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-shoot {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-shoot .hud-keys {
     display: none;
   }
   .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar-place {
@@ -122,6 +132,8 @@
     transition: opacity 150ms ease-out;
   }
   .universe-map[data-calm-hud][data-state]:not([data-state='calm']) .fc-quiet:not(.fc-foot) .fc-radar-place {
+    margin-left: max(8px, calc(var(--hud-edge, 16px)));
+    margin-bottom: 0;
     opacity: 1;
   }
   .universe-map[data-calm-hud] .fc-quiet:not(.fc-foot) .fc-radar {
