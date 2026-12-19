@@ -16,30 +16,93 @@ const V3 = THREE.Vector3;
 export const DESERT_SUN = 0xffb85c;
 export const GAUGE_AMBER = 0xffb16a;
 
-export function finishCab(M) {
-  for (const [material, strength] of [[M.tan, 0.28], [M.tanDeep, 0.32], [M.brown, 0.21], [M.pad, 0.42], [M.beige, 0.16]]) {
-    material.bumpMap = null;
-    grain(material, 'plaster', { repeat: 5, strength });
-  }
+// The cab's code-built finishes, where the finished cab (./rvCabHero.js)
+// does not stand in for them (the door card, the coach) or before it comes:
+// the moulded colour keeps its own grain (its bump map), and with the 2K
+// sets the cab was painted with (`vinyl`, `burl`: { color, normal, arm },
+// each map or null) the vinyl takes their grain's relief, roughness and
+// crevice occlusion, and the woodgrain the burr walnut's. (An ARM map's
+// green is the roughness, its red the occlusion: each material's roughness
+// is set so that over the map's mean it comes out where it was.)
+const VINYL_ROUGH = 0.6;
+export function finishCab(M, { vinyl = null, burl = null } = {}) {
   M.brown.color.setHex(0x493127);
   M.brown.roughness = 0.63;
   M.beige.roughness = 0.44;
-  grain(M.wood, 'bark', { repeat: [2, 1], strength: 0.12 });
+  for (const [material, strength] of [[M.tan, 0.55], [M.tanDeep, 0.6], [M.brown, 0.45], [M.pad, 0.8], [M.beige, 0.3]]) {
+    if (!vinyl?.normal) continue;
+    material.normalMap = vinyl.normal;
+    material.normalScale.setScalar(strength);
+    if (vinyl.arm) {
+      material.roughnessMap = vinyl.arm;
+      material.roughness = Math.min(1, material.roughness / VINYL_ROUGH);
+      material.aoMap = vinyl.arm;
+      material.aoMapIntensity = 0.6;
+    }
+  }
+  if (burl?.color) {
+    M.wood.map = burl.color;
+    M.wood.color.setHex(0xf2e6da);
+    M.wood.normalMap = burl.normal;
+    M.wood.roughnessMap = burl.arm;
+    M.wood.roughness = burl.arm ? 0.8 : 0.32;
+  } else grain(M.wood, 'bark', { repeat: [2, 1], strength: 0.12 });
   grain(M.satin, 'metal', { repeat: 3, strength: 0.16 });
+  for (const m of Object.values(M)) m.needsUpdate = true;
 }
 
-// The two front panes share a specular pass. The existing dirt and Fresnel
-// pass still draws every window, with the roadside view visible through it.
-export function windscreenReflection(inside, std, panes) {
+// The two front panes' dust and sheen, one additive pass over them (the
+// glass's own pass draws the tint, the smudges and the Fresnel for every
+// window, the roadside clear through it). With the windscreen's dust map
+// (`grime`, laid across both panes: G where the dust lies, the wipers' two
+// arcs clean and the corners and the foot dusty), the dust takes the low
+// sun warm and gives a blurred sheen, and the wiped glass stays clear; and
+// with `basic` (the renderer's unlit material) a second pass darkens the
+// band along the top of the glass blue-green, as the glass of the time was.
+// Without the map (a test, a failed load), an even grain as before.
+export function windscreenReflection(inside, std, panes, { grime = null, basic = null } = {}) {
   const material = grain(std({
-    color: 0x000000, roughness: 0.2, transparent: true, opacity: 0.24,
+    color: grime ? 0x6b5640 : 0x000000, roughness: grime ? 1 : 0.2, transparent: true, opacity: 0.24,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
-  }), 'plaster', { repeat: 4, strength: 0.12 });
+    ...(grime ? { alphaMap: grime, roughnessMap: grime } : {}),
+  }), 'plaster', { repeat: 4, strength: grime ? 0.06 : 0.12 });
   material.forceSinglePass = true;
-  const reflection = new THREE.Mesh(mergeGeometries(panes.slice(0, 2)), material);
+  const geometry = mergeGeometries(panes.slice(0, 2));
+  // (each pane its half of the map: the left pane the left half)
+  if (grime) {
+    const uv = geometry.attributes.uv;
+    const half = uv.count / 2;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (i < half ? 0 : 0.5));
+  }
+  const reflection = new THREE.Mesh(geometry, material);
   reflection.renderOrder = 11;
   inside.add(reflection);
+  if (grime && basic) {
+    const band = new THREE.Mesh(geometry, basic({
+      map: bandTexture(), transparent: true, premultipliedAlpha: true, blending: THREE.MultiplyBlending,
+      side: THREE.DoubleSide, depthWrite: false, toneMapped: false, forceSinglePass: true,
+    }));
+    band.renderOrder = 12;
+    inside.add(band);
+  }
   return material;
+}
+
+// the shade band: blue-green, strongest at the top of the glass and gone
+// a sixth of the way down (the colour a pass multiplies the view behind by,
+// by its alpha)
+function bandTexture() {
+  const height = 64;
+  const data = new Uint8Array(height * 4);
+  for (let y = 0; y < height; y++) {
+    const a = smoothstep(y / (height - 1), 0.8, 0.94) * 0.42;
+    data.set([0.62 * 255, 0.84 * 255, 0.8 * 255, a * 255], y * 4);
+  }
+  const map = new THREE.DataTexture(data, 1, height);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.colorSpace = THREE.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
 }
 
 // Reuse the original road light as the left lamp, keeping both targets in
@@ -201,6 +264,9 @@ export function captainChair(bin, M, kit, x, z, { head = true } = {}) {
 // side walls (the door’s inside face is at x −1.16) and the windscreen.
 export function cabDetail(bin, M, kit) {
   const { roundedBox, rod, beam, WS } = kit;
+  // (the door card is the code's whatever cab is drawn; the pillars' trim
+  // goes with the pillars when the finished cab stands in: ./rvCabHero.js)
+  const was = bin.zone?.('keep');
   // ── the door card, under the armrest ──
   const x = -1.16;
   bin.add(M.tanDeep, roundedBox(0.014, 0.37, 0.92, 0.006), [x + 0.007, 0.39, -0.47]);
@@ -219,6 +285,7 @@ export function cabDetail(bin, M, kit) {
   bin.add(M.satin, new THREE.SphereGeometry(0.0062, 10, 6), [x + 0.012, 1.022, -0.12]);
 
   // ── the corner pillars: a seam down the face toward you, the grab handle on yours ──
+  bin.zone?.('cab');
   for (const sx of [-1, 1]) {
     const a = new V3(sx * 1.12, WS.y0 - 0.04, -1.2);
     const b = new V3(sx * 1.12, WS.y1 + 0.06, -1.2 + (WS.z1 - WS.z0));
@@ -236,4 +303,5 @@ export function cabDetail(bin, M, kit) {
     bin.put(M.black, beam(p0.clone().addScaledVector(through, 0.078), p1.clone().addScaledVector(through, 0.078), 0.026, 0.02, across));
     for (const p of [p0, p1]) bin.put(M.black, beam(p.clone().addScaledVector(through, 0.04), p.clone().addScaledVector(through, 0.086), 0.024, 0.026, across));
   }
+  if (was) bin.zone(was);
 }
