@@ -118,13 +118,28 @@ const glyphForPower = (id) => {
   return PLANET_GLYPHS[id] ?? null;
 };
 
-// reads inline DOM state written by powerTiles.js / cataclysm/tile.js without forcing style or layout
-export function readPowerSlots(powersEl) {
-  if (!powersEl || typeof powersEl.querySelector !== 'function') return [];
-  const out = [];
+// Cache power-slot DOM refs once per powers container so steady combat frames do zero querySelector walks.
+const powerSlotNodes = new WeakMap();
+const resolvePowerSlots = (powersEl) => {
+  const cached = powerSlotNodes.get(powersEl);
+  if (cached && cached.every((r) => r.el.isConnected !== false)) return cached;
+  const rows = [];
   for (const slot of POWER_SLOTS) {
     const el = powersEl.querySelector(`[data-slot="${slot}"]`);
     if (!el) continue;
+    rows.push({ slot, el, reasonEl: el.querySelector?.('.hud-power-state') ?? null });
+  }
+  powerSlotNodes.set(powersEl, rows);
+  return rows;
+};
+
+// reads inline DOM state written by powerTiles.js / cataclysm/tile.js without forcing style or layout
+export function readPowerSlots(powersEl) {
+  if (!powersEl || typeof powersEl.querySelector !== 'function') return [];
+  const rows = resolvePowerSlots(powersEl);
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const { slot, el, reasonEl } = rows[i];
     const id = el.dataset?.power ?? el.getAttribute?.('data-power') ?? null;
     const glyph = glyphForPower(id);
     if (!glyph) continue;
@@ -134,7 +149,6 @@ export function readPowerSlots(powersEl) {
     const state = phase === 'active' ? 'on' : phase === 'ready' ? 'ready' : 'cool';
     const charge = phase === 'ready' ? 1 : 1 - k;
     const denied = Boolean(el.hasAttribute?.('data-denied'));
-    const reasonEl = el.querySelector?.('.hud-power-state') ?? null;
     const stateText = reasonEl?.textContent?.trim() ?? '';
     const reason = denied ? (stateText || 'Not ready') : '';
     // Compact tabular timer readout while cooling or active (e.g. "6s"), empty when ready
@@ -150,10 +164,16 @@ const makeSvg = (doc, tag, attrs) => {
   return n;
 };
 
+// (the caution's mark is an <svg>, which has no `hidden` property: the attribute is what shows and hides it)
+const showMark = (el, on) => {
+  el.hidden = !on;
+  el.toggleAttribute?.('hidden', !on);
+};
+
 const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
   if (!markEl || !casingEl || !lineEl) return;
   if (!shape || !GLYPHS[shape]) {
-    markEl.hidden = true;
+    showMark(markEl, false);
     markEl.removeAttribute?.('data-role');
     return;
   }
@@ -171,7 +191,7 @@ const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
     }
   }
   markEl.setAttribute('data-role', role || 'ink');
-  markEl.hidden = false;
+  showMark(markEl, true);
 };
 
 // whether a canvas can actually paint 2D (unit/scenario tests pass bare stand-in objects)
@@ -207,6 +227,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let incomingWas = false;
   let shakenWas = false;
   let shieldsZeroWas = false;
+  let subLockedWas = false;
+  let subLockedWord = '';
 
   // power usage & refusal tracking
   const powerUses = {};
@@ -216,7 +238,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let handWas = null;
   let handChangedAt = -Infinity;
 
-  // caution queue (kept small by pruning expired non-holding entries)
+  // caution queue (kept small by pruning expired non-holding entries in place)
   let asks = [];
 
   // DOM dirty caches
@@ -242,6 +264,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     incomingWas = false;
     shakenWas = false;
     shieldsZeroWas = false;
+    subLockedWas = false;
+    subLockedWord = '';
     asks = [];
     cautionKey = '';
     cautionPosKey = '';
@@ -251,7 +275,13 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   };
 
   const setHoldAsk = (kind, on, words, nowS) => {
-    const idx = asks.findIndex((a) => a.kind === kind && a.holds !== undefined);
+    let idx = -1;
+    for (let i = 0; i < asks.length; i++) {
+      if (asks[i].kind === kind && asks[i].holds !== undefined) {
+        idx = i;
+        break;
+      }
+    }
     if (on) {
       if (idx === -1) asks.push({ kind, at: nowS, words, holds: true });
       else {
@@ -264,8 +294,10 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   };
 
   const pruneAsks = (nowS) => {
-    if (!asks.length) return;
-    asks = asks.filter((a) => a.holds || nowS - a.at < 5);
+    for (let i = asks.length - 1; i >= 0; i--) {
+      const a = asks[i];
+      if (!a.holds && nowS - a.at >= 5) asks.splice(i, 1);
+    }
   };
 
   const hideCaps = (capsEl) => {
@@ -305,7 +337,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     }
     if (cautionKey !== '') {
       cautionKey = '';
-      if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+      if (els.fightCautionMark) showMark(els.fightCautionMark, false);
       if (els.fightCautionWord) els.fightCautionWord.textContent = '';
       writes++;
     }
@@ -504,9 +536,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
       const subLocked = Boolean(f.lock?.on && f.lock.tough && f.lock.name && f.lock.side !== 'friend');
       if (subLocked) {
         const pct = Math.round(clamp(f.lock.hp ?? 0, 0, 1) * 100);
-        setHoldAsk('name', true, `${f.lock.name} · ${pct}%`, nowS);
-      } else {
+        const word = `${f.lock.name} · ${pct}%`;
+        if (!subLockedWas || word !== subLockedWord) {
+          setHoldAsk('name', true, word, nowS);
+          subLockedWas = true;
+          subLockedWord = word;
+        }
+      } else if (subLockedWas) {
         setHoldAsk('name', false, '', nowS);
+        subLockedWas = false;
+        subLockedWord = '';
       }
 
       pruneAsks(nowS);
@@ -541,7 +580,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           }
         } else if (cautionKey !== '') {
           cautionKey = '';
-          if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+          if (els.fightCautionMark) showMark(els.fightCautionMark, false);
           if (els.fightCautionWord) els.fightCautionWord.textContent = '';
           writes++;
         }
@@ -636,15 +675,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const node = capNodes[i];
             const o = powerRow[i];
             const show = Boolean(o?.cap && places.powers);
-            const next = show ? `${o.cap}|${Math.round(places.powers[0] + o.x * u)}|${Math.round(places.powers[1] + 24 * u)}` : '';
+            const x = show ? Math.round(places.powers[0] + o.x * u) : 0;
+            const y = show ? Math.round(places.powers[1] + 24 * u) : 0;
+            const next = show ? `${o.cap}|${x}|${y}` : '';
             if (next === capCache[i]) continue;
             capCache[i] = next;
             if (!show) {
               node.hidden = true;
             } else {
               node.textContent = o.cap;
-              node.style.left = `${Math.round(places.powers[0] + o.x * u)}px`;
-              node.style.top = `${Math.round(places.powers[1] + 24 * u)}px`;
+              node.style.transform = `translate3d(${x}px, ${y}px, 0)`;
               node.hidden = false;
             }
             writes++;
@@ -660,15 +700,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const raw = rawPowers[i];
             const fig = o && raw?.timer && places.powers ? raw.timer : '';
             const yOff = o?.cap ? 40 : 24;
-            const next = fig ? `${fig}|${Math.round(places.powers[0] + o.x * u)}|${Math.round(places.powers[1] + yOff * u)}` : '';
+            const x = fig ? Math.round(places.powers[0] + o.x * u) : 0;
+            const y = fig ? Math.round(places.powers[1] + yOff * u) : 0;
+            const next = fig ? `${fig}|${x}|${y}` : '';
             if (next === metaCache[i]) continue;
             metaCache[i] = next;
             if (!fig) {
               node.hidden = true;
             } else {
               node.textContent = fig;
-              node.style.left = `${Math.round(places.powers[0] + o.x * u)}px`;
-              node.style.top = `${Math.round(places.powers[1] + yOff * u)}px`;
+              node.style.transform = `translate3d(${x}px, ${y}px, 0)`;
               node.hidden = false;
             }
             writes++;
@@ -681,15 +722,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
                 ? `${arms.name} · ${arms.ammo}/${arms.max}`
                 : arms.name
               : '';
-            const nextArms = armsFig ? `${armsFig}|${Math.round(places.powers[0])}|${Math.round(places.powers[1] - 28 * u)}` : '';
+            const ax = armsFig ? Math.round(places.powers[0]) : 0;
+            const ay = armsFig ? Math.round(places.powers[1] - 28 * u) : 0;
+            const nextArms = armsFig ? `${armsFig}|${ax}|${ay}` : '';
             if (nextArms !== metaCache[3]) {
               metaCache[3] = nextArms;
               if (!armsFig) {
                 armsNode.hidden = true;
               } else {
                 armsNode.textContent = armsFig;
-                armsNode.style.left = `${Math.round(places.powers[0])}px`;
-                armsNode.style.top = `${Math.round(places.powers[1] - 28 * u)}px`;
+                armsNode.style.transform = `translate3d(${ax}px, ${ay}px, 0)`;
                 armsNode.hidden = false;
               }
               writes++;

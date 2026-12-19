@@ -7,6 +7,8 @@ import { Calm, LESSON_MS, News, Prompt as CalmPrompt, Teach, Word, lessonOf, pla
 import { sheetLook } from '../../runtime/hud/menu/look.js';
 import { fightState, onFightState } from '../../runtime/hud/fightState.js';
 import { shows as fightShows } from '../../runtime/hud/presence.js';
+import { onShipState, shipComing, shipState } from '../../lib/shipReady';
+import { crewById } from './crews';
 import { FLY_PAST } from './words';
 import { earnToNews, handOf, holdNews, lessonIdForCode, lessonsForHand, promptFromDom, readLearnt, trimNews, writeLearnt } from './calmHud';
 
@@ -52,6 +54,7 @@ export default function UniverseCalm({
 }) {
   const fState = useSyncExternalStore(onFightState, fightState, fightState);
   const earned = useSyncExternalStore(earnNotes.subscribe, earnNotes.get, earnNotes.get);
+  const shipReady = useSyncExternalStore(onShipState, shipState, shipState);
   const inFight = fState === 'fight' || fState === 'critical' || fState === 'down';
   const inFightRef = useRef(inFight);
   inFightRef.current = inFight;
@@ -296,6 +299,8 @@ export default function UniverseCalm({
   const activeLesson = activeLessonBase ? handLessons.find((l) => l.id === activeLessonBase.id) ?? activeLessonBase : null;
 
   const allowNews = shows('news', reading);
+  const shipArriving = Boolean(ship && !onFoot && shipComing(shipReady, ship));
+  const arrivingName = shipArriving ? crewById(ship)?.ship ?? null : null;
 
   const onNewsAct = useCallback(() => {
     const up = newsQ.up?.item;
@@ -313,6 +318,13 @@ export default function UniverseCalm({
   return (
     <Calm look={look}>
       {allowNews && <News queue={newsQ} hand={hand} cut={look.cut} onAct={onNewsAct} />}
+      {allowNews && arrivingName && !newsQ.up && (
+        <div className="hc-news" style={styleOf(placeOf('news'))} role="status" aria-live="polite">
+          <Word size="label" role="accent">
+            Bringing in {arrivingName}…
+          </Word>
+        </div>
+      )}
       {allowPrompt && parsedPrompt?.kind === 'prompt' && (
         <CalmPrompt prompt={parsedPrompt.prompt} cut={look.cut} on onAct={onPromptAct} />
       )}

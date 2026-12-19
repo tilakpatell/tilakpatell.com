@@ -61,6 +61,8 @@
 .fight-power-fig,
 .fight-arms-fig {
   position: absolute;
+  left: 0;
+  top: 0;
   translate: -50% -50%;
 }
 .fight-power-fig,

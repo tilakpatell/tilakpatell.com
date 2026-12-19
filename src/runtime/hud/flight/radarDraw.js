@@ -48,7 +48,12 @@ let watching = false;
 const watch = () => {
   if (watching) return;
   watching = true;
-  if (typeof MutationObserver === 'function' && typeof document !== 'undefined') new MutationObserver(() => epoch++).observe(document.documentElement, { attributes: true });
+  if (typeof MutationObserver === 'function' && typeof document !== 'undefined') {
+    new MutationObserver(() => epoch++).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-hud-skin', 'data-theme', 'data-mode'],
+    });
+  }
 };
 
 const token = (cs, name, or) => cs.getPropertyValue?.(name)?.trim() || or;

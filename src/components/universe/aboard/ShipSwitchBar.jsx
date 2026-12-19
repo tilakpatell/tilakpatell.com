@@ -6,6 +6,7 @@
 // 44 px coarse-pointer hit targets and zero backdrop-filter over 3D canvases.
 
 import { useEffect, useRef, useState } from 'react';
+import { shipAhead } from '../shipLoad';
 import { actionsForState } from './shipSwitch';
 import { pageAhead } from '../../../lib/pageAhead';
 import './shipSwitch.css';
@@ -161,7 +162,7 @@ export default function ShipSwitchBar({
         : 'Launch TIE wing';
 
   return (
-    <div className="ship-switch-host">
+    <div className="ship-switch-host" data-aboard={aboard || undefined}>
       <div
         ref={barRef}
         role="toolbar"
@@ -281,6 +282,8 @@ export default function ShipSwitchBar({
               type="button"
               className="ship-switch-btn"
               data-accent="launch"
+              onPointerEnter={() => shipAhead(craft.id)}
+              onFocus={() => shipAhead(craft.id)}
               onClick={() => {
                 setTray(null);
                 setStatusNote(`Launching ${craft.name} from the Star Destroyer bay`);
@@ -319,6 +322,8 @@ export default function ShipSwitchBar({
               type="button"
               className="ship-switch-btn"
               aria-pressed={s.active}
+              onPointerEnter={() => shipAhead(s.id)}
+              onFocus={() => shipAhead(s.id)}
               onClick={() => {
                 setTray(null);
                 setStatusNote(`Switching to ${s.name}`);

@@ -159,7 +159,7 @@
 @media (pointer: coarse), (max-width: 767px) {
   .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
   /* (each power's own button: the bar's box is display: contents in the grid, so it can't be faded itself) */
-  .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
+  .universe-map:not([data-fight]) .universe-thumbs[data-quiet] :is(.universe-weapon, .universe-target, .hud-power) { opacity: 0; pointer-events: none; }
   .universe-thumbs[data-quiet]:not([data-awake]) .universe-view { opacity: 0; pointer-events: none; }
 }
 

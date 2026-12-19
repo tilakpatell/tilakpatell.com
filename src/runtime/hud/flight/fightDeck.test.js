@@ -398,6 +398,34 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     disposeFightSurface(dom.canvas);
   });
 
+  // (regression from PR #3506: flightHud once passed {el, last} wrapper records for caution elements,
+  // throwing TypeError on the first caution and dropping 3D to the flat map)
+  it('writes a caution to real DOM elements through createFlightHud on power refusal and clears cleanly', () => {
+    let now = 0;
+    const tractor = mockPowerSlot('primary', 'tractor', 'ready', 0);
+    const dom = mockFlightDom({ skin: 'destroyer', powers: mockPowers([tractor]) });
+    const hud = createFlightHud({ distText, clock: () => now, draw: () => {} });
+    const f = createFrame();
+    f.on = true;
+    f.cluster = { on: true, vitals: { value: 100, max: 100, low: false }, arms: { name: 'Turbolasers', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }, abilities: null };
+    f.reticle.hit = true;
+    hud.place(dom.overlay, f);
+
+    tractor.el.toggleAttribute('data-denied', true);
+    tractor.reasonEl.textContent = 'Nothing in range';
+    now = 100;
+    hud.place(dom.overlay, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(true);
+    expect(dom.caution.style.transform).toContain('translate3d');
+    expect(dom.word.textContent).toBe('Nothing in range');
+    expect(dom.word.getAttribute('data-role')).not.toBeNull();
+
+    hud.place(null, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(false);
+    expect(dom.word.textContent).toBe('');
+    disposeFightSurface(dom.canvas);
+  });
+
   it('caps surface draws at SURFACE.hz', () => {
     expect(SURFACE.hz).toBe(20);
   });

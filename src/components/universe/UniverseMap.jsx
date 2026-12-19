@@ -479,6 +479,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     [on, onFoot, homeBay, homeWay, capital, landable, hopping, aim, covered, charting, hangar, shipLift, stall, homeCard, settingsOpen, holoOpen, homeSay],
   );
 
+  useEffect(() => {
+    const page = host.current?.closest?.('.universe-page');
+    if (!page) return undefined;
+    page.toggleAttribute('data-aboard', aboard);
+    return () => page.removeAttribute('data-aboard');
+  }, [aboard, host]);
+
   return (
     <WorldHost
       world={{ host }}
@@ -486,6 +493,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       data-ship={ship || undefined}
       data-foot={onFoot || undefined}
       data-station={inStation || undefined}
+      data-aboard={aboard || undefined}
       data-home={(inStation && Boolean(homeIn)) || undefined}
       data-where={whereNow.state.now}
       data-reading={whereNow.reading}

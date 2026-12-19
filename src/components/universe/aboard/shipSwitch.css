@@ -260,3 +260,17 @@ dialog.imperial-lift::backdrop {
     outline: 1px solid Highlight;
   }
 }
+
+/* Aboard with a mouse: the deck bar is wide, so it clears the Menu/Classic row
+ * and pushes crew comms and the look prompt underneath without hot-path :has() scans. */
+@media (pointer: fine) and (min-width: 768px) {
+  .ship-switch-host[data-aboard] {
+    inset-block-start: calc(var(--hud-pad, 14px) + 48px);
+  }
+
+  .universe-page[data-aboard] .universe-comms,
+  .universe-map[data-aboard] .universe-look {
+    top: calc(var(--hud-pad, 14px) + 48px + 10rem);
+  }
+}
+
