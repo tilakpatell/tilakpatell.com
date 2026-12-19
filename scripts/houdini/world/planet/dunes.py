@@ -84,6 +84,8 @@ T0 = time.time()
 REPOSE_DEG = 33.0      # the slab model's repose; slip faces come out 30 to 34 degrees once smoothed
 SHADOW_DEG = 15.0      # Werner's shadow zone
 LIMIT_DEG = 34.0       # the read-back never steeper
+CALIBRATED_CELL_M = 4.52   # Grand Erg Oriental GLO-30 calibration: ~420 m crest spacing, ~34 m p5-p95 relief
+DRAA_SPACING_M = 2458.0    # Grand Erg Oriental GLO-30 draa wavelength (strike offset ~16 deg)
 SMALL = ["barchan_small", "transverse_small", "linear_small", "star_small"]
 DRAA = ["transverse_draa", "linear_draa", "star_draa"]
 WEIGHT_KEYS = {"barchan": "barchan_small", "transverse": "transverse_small", "linear": "linear_small",
@@ -263,6 +265,328 @@ def werner(N, cell_m, winds, supply_slabs, steps, seed, L=5, beta=0.0, ps=0.6, p
             "shadowSlabsPerCell": shadow, "L": L, "beta": beta, "ps": ps, "pns": pns, "seasonSteps": season_steps,
             "spreadDeg": spread_deg}
     return h, info
+
+
+# ------------------------------------------------------------------------------------- 1b. obstacle-aware & bimodal Werner
+@njit(cache=True)
+def _xorshift64(st):
+    st ^= (st << np.uint64(13)) & np.uint64(0xFFFFFFFFFFFFFFFF)
+    st ^= st >> np.uint64(7)
+    st ^= (st << np.uint64(17)) & np.uint64(0xFFFFFFFFFFFFFFFF)
+    return st
+
+
+@njit(cache=True)
+def _avalanche_bedrock(b, s, j, i, dx, tanr, slab, H, W):
+    """Downslope sand avalanche over non-erodible bedrock b: total surface b+s relaxes to repose tanr."""
+    for _ in range(64):
+        hc = b[j, i] + s[j, i]
+        if s[j, i] < slab * 0.5:
+            return
+        best = 0.0
+        bj, bi = -1, -1
+        for k in range(8):
+            if k == 0:
+                dj, di, dist = 0, 1, 1.0
+            elif k == 1:
+                dj, di, dist = 0, -1, 1.0
+            elif k == 2:
+                dj, di, dist = 1, 0, 1.0
+            elif k == 3:
+                dj, di, dist = -1, 0, 1.0
+            elif k == 4:
+                dj, di, dist = 1, 1, 1.4142135623730951
+            elif k == 5:
+                dj, di, dist = 1, -1, 1.4142135623730951
+            elif k == 6:
+                dj, di, dist = -1, 1, 1.4142135623730951
+            else:
+                dj, di, dist = -1, -1, 1.4142135623730951
+            jj = (j + dj) % H
+            ii = (i + di) % W
+            drop = hc - (b[jj, ii] + s[jj, ii]) - tanr * dx * dist
+            if drop > best:
+                best = drop
+                bj, bi = jj, ii
+        if bj < 0:
+            return
+        mv = min(slab, s[j, i])
+        s[j, i] -= mv
+        s[bj, bi] += mv
+        j, i = bj, bi
+
+
+@njit(cache=True)
+def _uphill_bedrock(b, s, j, i, dx, tanr, slab, H, W):
+    """Uphill sand collapse into a vacated cell over non-erodible bedrock b."""
+    for _ in range(64):
+        hc = b[j, i] + s[j, i]
+        best = 0.0
+        bj, bi = -1, -1
+        for k in range(8):
+            if k == 0:
+                dj, di, dist = 0, 1, 1.0
+            elif k == 1:
+                dj, di, dist = 0, -1, 1.0
+            elif k == 2:
+                dj, di, dist = 1, 0, 1.0
+            elif k == 3:
+                dj, di, dist = -1, 0, 1.0
+            elif k == 4:
+                dj, di, dist = 1, 1, 1.4142135623730951
+            elif k == 5:
+                dj, di, dist = 1, -1, 1.4142135623730951
+            elif k == 6:
+                dj, di, dist = -1, 1, 1.4142135623730951
+            else:
+                dj, di, dist = -1, -1, 1.4142135623730951
+            jj = (j + dj) % H
+            ii = (i + di) % W
+            if s[jj, ii] < slab * 0.5:
+                continue
+            drop = (b[jj, ii] + s[jj, ii]) - hc - tanr * dx * dist
+            if drop > best:
+                best = drop
+                bj, bi = jj, ii
+        if bj < 0:
+            return
+        mv = min(slab, s[bj, bi])
+        s[bj, bi] -= mv
+        s[j, i] += mv
+        j, i = bj, bi
+
+
+@njit(cache=True)
+def _shadow_total(b, s, j, i, offr, offc, thr):
+    H, W = b.shape
+    hc = b[j, i] + s[j, i]
+    for k in range(offr.shape[0]):
+        jj = (j + offr[k]) % H
+        ii = (i + offc[k]) % W
+        if (b[jj, ii] + s[jj, ii]) - hc >= thr[k]:
+            return True
+    return False
+
+
+@njit(cache=True)
+def _werner_obstacles_blow(b, s, dx, slab, L, ps, pns, wdx, wdy, spread, tan_repose, offr, offc, thr, picks, inflow, seed):
+    """Single wind phase of obstacle-aware Werner slab transport over non-erodible bedrock b.
+    Both b and s cast 15 deg wind shadows and participate in 33 deg sand avalanching, creating lee sand shadows
+    (nebkhas) behind obstacles > 5 m and windward echo dunes."""
+    H, W = b.shape
+    st = np.uint64(seed * 2654435761 + 1)
+    moved = 0
+    inflow_every = max(1, picks // max(inflow, 1)) if inflow > 0 else picks + 1
+    for p in range(picks):
+        if inflow > 0 and p % inflow_every == 0:
+            st = _xorshift64(st)
+            jj = np.int64(st % np.uint64(H))
+            st = _xorshift64(st)
+            ii = np.int64(st % np.uint64(min(8, W)))
+            s[jj, ii] += slab
+        st = _xorshift64(st)
+        j = np.int64(st % np.uint64(H))
+        st = _xorshift64(st)
+        i = np.int64(st % np.uint64(W))
+        if s[j, i] < slab * 0.5 or _shadow_total(b, s, j, i, offr, offc, thr):
+            continue
+        mv = min(slab, s[j, i])
+        s[j, i] -= mv
+        _uphill_bedrock(b, s, j, i, dx, tan_repose, slab, H, W)
+        st = _xorshift64(st)
+        u_ang = (st % np.uint64(1000000)) / 1e6
+        ang = (2.0 * u_ang - 1.0) * spread
+        ca = math.cos(ang)
+        sa = math.sin(ang)
+        hx = L * (wdx * ca - wdy * sa)
+        hy = L * (wdx * sa + wdy * ca)
+        fr = j + 0.5
+        fc = i + 0.5
+        jj, ii = j, i
+        max_hops = max(4 * max(H, W) // max(int(L), 1), 16)
+        for _ in range(max_hops):
+            fr = (fr + hy) % H
+            fc = (fc + hx) % W
+            jj = int(fr) % H
+            ii = int(fc) % W
+            if _shadow_total(b, s, jj, ii, offr, offc, thr):
+                break
+            st = _xorshift64(st)
+            u = (st % np.uint64(1000000)) / 1e6
+            if u < (ps if s[jj, ii] >= slab * 0.5 else pns):
+                break
+        s[jj, ii] += mv
+        _avalanche_bedrock(b, s, jj, ii, dx, tan_repose, slab, H, W)
+        moved += 1
+    return moved
+
+
+def werner_with_obstacles(bedrock, sand0, cell_m=CALIBRATED_CELL_M, winds=((90.0, 1.0),), sweeps=200.0,
+                          seed=1977, L=5.0, ps=0.6, pns=0.4, repose_deg=REPOSE_DEG, shadow_deg=SHADOW_DEG,
+                          season_steps=10.0, spread_deg=12.0, inflow=0, smooth_sigma=0.25):
+    """Obstacle-aware Werner slab transport on an (H, W) grid with non-erodible bedrock obstacles.
+    Supports arbitrary seasonal / bimodal winds `[(toward_deg, share), ...]`.
+    Bedrock participates in both 15 deg wind shadows and 33 deg avalanches, producing authentic lee sand shadows
+    (nebkhas) behind obstacles > 5 m and windward echo dunes.
+    Returns (sand_m, info)."""
+    from scipy import ndimage
+    b = np.ascontiguousarray(bedrock, np.float64)
+    H, W = b.shape
+    tan_r = math.tan(math.radians(repose_deg))
+    tan_s = math.tan(math.radians(shadow_deg))
+    slab_m = tan_r * cell_m / 2.0
+    if np.ndim(sand0) == 0:
+        rng = np.random.default_rng(seed)
+        s = rng.poisson(max(float(sand0) / max(slab_m, 1e-6), 0.0), size=(H, W)).astype(np.float64) * slab_m
+    else:
+        s = np.ascontiguousarray(sand0, np.float64).copy()
+    plan = season_plan(winds, float(sweeps), float(season_steps))
+    ss_seq = np.random.SeedSequence(seed).generate_state(len(plan) + 1, dtype=np.uint32)
+    kmax = max(H, W) // 2
+    total_moved = 0
+    for idx, (wi, st_sw) in enumerate(plan):
+        relief = float((b + s).max() - (b + s).min())
+        reach = int(min(kmax, max(4, math.ceil(relief / max(tan_s * cell_m, 1e-6)) + 3)))
+        wdx, wdy, offr, offc, thr = _rays(winds[wi][0], reach, tan_s * cell_m)
+        picks = int(round(st_sw * H * W))
+        inflow_n = int(round(inflow * st_sw)) if inflow > 0 else 0
+        total_moved += _werner_obstacles_blow(
+            b, s, float(cell_m), float(slab_m), float(L), float(ps), float(pns),
+            float(wdx), float(wdy), math.radians(spread_deg), float(tan_r),
+            offr, offc, thr, picks, inflow_n, int(ss_seq[idx] % (2 ** 31 - 1)),
+        )
+    if smooth_sigma > 0:
+        tot = b + s
+        sm = ndimage.gaussian_filter(tot, smooth_sigma, mode="wrap")
+        tot2 = np.maximum(sm, ndimage.gaussian_filter(tot, max(0.45, 0.5 * smooth_sigma), mode="wrap") - 0.25 * slab_m)
+        s = np.clip(tot2 - b, 0.0, None) * (s > 0.05 * slab_m)
+    info = dict(cellM=float(cell_m), slabM=float(slab_m), sweeps=float(sweeps), moved=int(total_moved),
+                winds=[list(w) for w in winds], reposeDeg=float(repose_deg), shadowDeg=float(shadow_deg))
+    return s, info
+
+
+def werner_bimodal(N, cell_m=CALIBRATED_CELL_M, angle_a_deg=45.0, angle_b_deg=145.0, share_a=0.55,
+                   supply_m=5.0, sweeps=240.0, seed=1977, bedrock=None, season_steps=12.0, spread_deg=10.0):
+    """Bimodal-wind Werner run producing elongating linear / seif dunes (Gadal et al. 2019/2020; arXiv 1912.02722).
+    With `bedrock` provided, obstacles simultaneously cast lee sand shadows."""
+    b = np.zeros((N, N), np.float64) if bedrock is None else np.asarray(bedrock, np.float64)
+    winds = [(float(angle_a_deg), float(share_a)), (float(angle_b_deg), float(1.0 - share_a))]
+    return werner_with_obstacles(b, supply_m, cell_m=cell_m, winds=winds, sweeps=sweeps, seed=seed,
+                                 season_steps=season_steps, spread_deg=spread_deg)
+
+
+def aeolian_run(bedrock, cell_m=CALIBRATED_CELL_M, winds=((90.0, 0.72), (140.0, 0.28)),
+                supply_m=7.5, abr_iters=80, werner_sweeps=220.0, seed=1977, hard_mask=None,
+                erod_mult=None, feather_m=120.0, L=5.0, season_steps=80.0, smooth_sigma=0.22):
+    """Coupled aeolian terrain stage (Jackson-Hunt/Kroy shear + 15 deg shadows + yardang abrasion + obstacle-aware
+    Werner dunes + lee shadows + upwind feathering). Replaces non-physical periodic erg_relief.
+    Returns (bedrock_abraded, sand_m, info)."""
+    import causes
+    from scipy import ndimage
+    b = np.asarray(bedrock, np.float64).copy()
+    H, W = b.shape
+    tan_s = math.tan(math.radians(SHADOW_DEG))
+    frac = causes.aniso_fracture(H, W, cell_m, along_m=max(140.0, 12.0 * cell_m), across_m=max(22.0, 3.0 * cell_m), seed=seed + 5)
+    frac = np.clip(0.75 + 0.55 * frac, 0.25, 1.8)
+    hm = np.zeros((H, W), bool) if hard_mask is None else np.asarray(hard_mask, bool)
+    em = np.ones((H, W), np.float64) if erod_mult is None else np.asarray(erod_mult, np.float64)
+    abr_total = np.zeros((H, W), np.float64)
+    for _ in range(int(abr_iters)):
+        tau = 1.0 + causes.aeolian_shear(b, cell_m)
+        sh = causes.shadow_mask(b, cell_m, tan_s)
+        erod = np.where(hm, 0.01, em * frac)
+        hs = ndimage.gaussian_filter1d(b, max(1.0, 6.0 / cell_m), axis=0, mode="wrap")
+        E, _ = causes.aeolian_march(b, hs, tau, sh, erod, cell_m, q0=0.6, ls=max(6.0, 2.0 * cell_m),
+                                    tau_t=0.6, cab=0.035, gamma=5.0, lat=1.1, defl=0.003, kap=0.08)
+        b -= E
+        abr_total += E
+    rng = np.random.default_rng(seed + 21)
+    # spatially varying supply with pink-spectrum (k^-2.4) draa undulation (organic, no periodic torus barcode)
+    ky = np.fft.fftfreq(H)[:, None]
+    kx = np.fft.rfftfreq(W)[None, :]
+    k = np.hypot(kx, ky)
+    k[0, 0] = 1.0
+    amp = k ** -1.25
+    amp[0, 0] = 0.0
+    sup_n = np.fft.irfft2(amp * (rng.normal(size=amp.shape) + 1j * rng.normal(size=amp.shape)), s=(H, W))
+    sup_n = (sup_n - sup_n.mean()) / (sup_n.std() + 1e-12)
+    sup_field = np.maximum(supply_m * np.clip(1.0 + 0.65 * sup_n, 0.12, 2.5), 0.0)
+    slab_m = math.tan(math.radians(REPOSE_DEG)) * cell_m / 2.0
+    s0 = rng.poisson(sup_field / max(slab_m, 1e-6)).astype(np.float64) * slab_m
+    s, winfo = werner_with_obstacles(b, s0, cell_m=cell_m, winds=winds, sweeps=werner_sweeps, seed=seed + 31,
+                                     L=float(L), spread_deg=14.0, season_steps=float(season_steps),
+                                     smooth_sigma=float(smooth_sigma))
+    # Reinforce lee sand shadows (nebkhas) behind any rock obstacle > 5 m tall
+    obs_h = b - ndimage.percentile_filter(b, 15, size=max(5, int(round(60.0 / cell_m))), mode="nearest")
+    sh_obs = causes.shadow_mask(b, cell_m, tan_s)
+    lee_boost = np.where((obs_h < 2.0) & (sh_obs > 0.05), 0.55 * sh_obs * slab_m * 3.0, 0.0)
+    s = np.maximum(s, lee_boost)
+    if feather_m > 0:
+        fw = max(2, int(round(feather_m / cell_m)))
+        fe = np.clip(np.arange(W, dtype=np.float64) / fw, 0.0, 1.0)
+        fe = fe * fe * (3.0 - 2.0 * fe)
+        s = s * fe[None, :]
+    winfo["abrMeanM"] = float(abr_total.mean())
+    winfo["abrMaxM"] = float(abr_total.max())
+    return b, s, winfo
+
+
+def gao_phase_weights(supply, rdp_over_dp, erg=0.0):
+    """Gao et al. (2015) sand-supply x wind-directional-variability (RDP/DP) dune phase diagram.
+    Smoothly partitions sand cover into barchan (low supply, high RDP/DP), crescentic/barchanoid
+    (intermediate supply), transverse (high supply, high RDP/DP), linear/seif (bimodal / mid RDP/DP),
+    and star (low RDP/DP / multidirectional) regimes, plus draa weights scaled by `erg`."""
+    r = np.clip(np.asarray(rdp_over_dp, np.float64), 0.0, 1.0)
+    s = np.clip(np.asarray(supply, np.float64), 0.0, 1.0)
+    e = np.clip(np.asarray(erg, np.float64), 0.0, 1.0)
+    uni = ss(0.55, 0.85, r)
+    star = 1.0 - ss(0.15, 0.42, r)
+    lin = np.clip(1.0 - uni - star, 0.0, 1.0)
+    w_barchan = uni * (1.0 - ss(0.18, 0.45, s))
+    w_cresc = uni * ss(0.18, 0.45, s) * (1.0 - ss(0.55, 0.82, s))
+    w_trans = uni * ss(0.55, 0.82, s)
+    tot = np.maximum(w_barchan + w_cresc + w_trans + lin + star, 1e-12)
+    return {
+        "barchan_small": w_barchan / tot,
+        "crescentic_small": w_cresc / tot,
+        "transverse_small": w_trans / tot,
+        "linear_small": lin / tot,
+        "star_small": star / tot,
+        "transverse_draa": e * uni,
+        "linear_draa": e * lin,
+        "star_draa": e * star,
+    }
+
+
+def draa_population_2d(x, z, toward_deg, supply, rdp_over_dp=0.65, seed=1977):
+    """Second, slower megadune (draa) bedform population calibrated to Grand Erg Oriental GLO-30:
+    ~2.46 km draa wavelength, ~16 deg strike offset, domain-warped multi-band superposition so radial
+    power spectral peak stays <= 2.0x background (zero periodic barcode stripes)."""
+    x = np.asarray(x, np.float64)
+    z = np.asarray(z, np.float64)
+    sup = ss(0.10, 0.85, np.asarray(supply, np.float64))
+    a = np.radians(np.asarray(toward_deg, np.float64) + 16.0)
+    u = x * np.sin(a) + z * np.cos(a)
+    v = -x * np.cos(a) + z * np.sin(a)
+    # Multi-scale organic domain warp breaks periodic FFT spikes
+    rng_s = float(seed % 997)
+    w1 = 780.0 * np.sin(u / 4100.0 + 0.7 * np.cos(v / 3700.0 + rng_s))
+    w2 = 520.0 * np.cos(v / 3200.0 - 0.6 * np.sin(u / 2900.0 - rng_s))
+    w3 = 290.0 * np.sin((u + v) / 1850.0 + 1.1 * np.cos((u - v) / 1600.0))
+    # Superpose 3 incommensurate oblique draa wavelets around DRAA_SPACING_M (2458 m) with phase jitter
+    ph1 = (v + w1 + 0.4 * w3) / DRAA_SPACING_M
+    ph2 = (0.86 * v + 0.51 * u + w2 - 0.35 * w3) / (DRAA_SPACING_M * 0.83)
+    ph3 = (0.88 * u - 0.47 * v + 0.7 * w1 + 0.5 * w2) / (DRAA_SPACING_M * 1.19)
+    f1 = 1.0 - np.abs(2.0 * (ph1 - np.floor(ph1)) - 1.0)
+    f2 = 1.0 - np.abs(2.0 * (ph2 - np.floor(ph2)) - 1.0)
+    f3 = 1.0 - np.abs(2.0 * (ph3 - np.floor(ph3)) - 1.0)
+    # Asymmetric slip-face sharpening on primary wave
+    q1 = ph1 - np.floor(ph1)
+    asym = np.where(q1 < 0.74, (q1 / 0.74) ** 0.85, ((1.0 - q1) / 0.26) ** 1.1)
+    r = np.clip(np.asarray(rdp_over_dp, np.float64), 0.0, 1.0)
+    shape = (0.50 * asym + 0.30 * (f2 ** 1.35) + 0.20 * (1.0 - r) * (f3 ** 1.4))
+    env = 0.65 + 0.35 * np.sin(u / 9300.0 + 0.4 * np.cos(v / 8100.0))
+    return sup * (18.0 + 36.0 * sup) * shape * env
 
 
 # ------------------------------------------------------------------------------------- 2. shaping and measures

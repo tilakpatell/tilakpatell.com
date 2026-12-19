@@ -122,7 +122,7 @@ TILE = v003.TILE
 L7 = 7
 N7 = TILE * 2 ** L7
 HALO = 2
-BLEND_M = 3000.0
+BLEND_M = 450.0
 BLOCK = dict(face=0, ti=(74, 78), tj=(110, 114))
 PAIR = [(4, 127, 83), (0, 0, 83)]
 L1_CACHE = 9                                   # landform's L1 tiles kept in memory (a face tile reads 3 x 3)
@@ -497,20 +497,33 @@ def derive(t, I):
               wear_dust=dust, wear_streak=streak, wear_drift=drift, physics=phys, sand_depth=depth, stones=stones,
               boulders=boulders, plants=plants)
     ch.update(G)
+    # Published geomorphology sidecar channels (p.bin + g.png: bed_p, cover_t, fluvial_fl, exposure_age, drained_a)
+    if "bed_p" in t:
+        ch["bed_p"] = np.asarray(t["bed_p"], np.float64)
+        ch["cover_t"] = np.asarray(t["cover_t"], np.float64)
+        ch["fluvial_fl"] = np.asarray(t["fluvial_fl"], np.float64)
+        ch["exposure_age"] = np.asarray(t["exposure_age"], np.float64)
+        ch["drained_a"] = np.asarray(t.get("drained_a", 10.0 ** la), np.float64)
     return ch
 
 
 # ------------------------------------------------------------------------------------------- codec
 ENC = dict(height=v003.encode_height, flow=v003.encode_flow, sand_depth=v003.encode_sand,
+           bed_p=v003.encode_bed_p, cover_t=v003.encode_cover_t, exposure_age=v003.encode_age,
+           drained_a=v003.encode_flow,
            area=lambda x: v003.encode_class(x, NAREA), physics=lambda x: v003.encode_class(x, NPHYS))
 DEC = dict(height=v003.decode_height, flow=v003.decode_flow, sand_depth=v003.decode_sand,
+           bed_p=v003.decode_bed_p, cover_t=v003.decode_cover_t, exposure_age=v003.decode_age,
+           drained_a=v003.decode_flow,
            area=lambda v: v003.decode_class(v, NAREA), physics=lambda v: v003.decode_class(v, NPHYS))
 for _k in ("wind1_east", "wind1_north", "wind2_east", "wind2_north"):
     ENC[_k], DEC[_k] = v003.encode_wind, v003.decode_wind
 for _k in ("albedo_r", "albedo_g", "albedo_b"):
     ENC[_k], DEC[_k] = v003.encode_albedo, v003.decode_albedo
 CHANNELS = [c for cs in v003.FILES.values() for c in cs]
-QUANTUM = dict(height=v003.HEIGHT_STEP_M, sand_depth=v003.SAND_STEP_M, **{k: v003.WIND_STEP_MS for k in ("wind1_east", "wind1_north", "wind2_east", "wind2_north")})
+GEOMORPH_CHANNELS = [c for cs in v003.GEOMORPH_FILES.values() for c in cs]
+QUANTUM = dict(height=v003.HEIGHT_STEP_M, bed_p=v003.BED_P_STEP_M, cover_t=v003.COVER_T_STEP_M,
+               sand_depth=v003.SAND_STEP_M, **{k: v003.WIND_STEP_MS for k in ("wind1_east", "wind1_north", "wind2_east", "wind2_north")})
 
 
 def enc(name, x):
@@ -523,9 +536,12 @@ def dec(name, v):
 
 def encode_tile(ch):
     """name -> (256, 256) values (classes as ints 0..n-1) to kind -> encoded array. A missing class or a non-finite
-    value fails here, before anything is written."""
+    value fails here, before anything is written. Encodes optional geomorph files (p.bin, g.png) when present."""
     out = {}
-    for kind, names in v003.FILES.items():
+    specs = list(v003.FILES.items())
+    if all(c in ch for c in GEOMORPH_CHANNELS):
+        specs += list(v003.GEOMORPH_FILES.items())
+    for kind, names in specs:
         for n in names:
             x = np.asarray(ch[n])
             if x.shape != (TILE, TILE):
@@ -535,20 +551,20 @@ def encode_tile(ch):
                     raise v003.Invalid(f"{n}: a missing class")
             elif not np.all(np.isfinite(x)):
                 raise v003.Invalid(f"{n}: not finite")
-        if kind == "h.bin":
-            out[kind] = enc("height", ch["height"])
+        if kind in ("h.bin", "p.bin"):
+            out[kind] = enc(names[0], ch[names[0]])
         else:
             out[kind] = np.stack([enc(n, ch[n]) for n in names], -1)
     return out
 
 
 def write_tile(root, L, face, tj, ti, coded):
-    """Writes a tile's eight files; returns kind -> SHA-256."""
+    """Writes a tile's files (core eight + optional geomorph p.bin/g.png); returns kind -> SHA-256."""
     sha = {}
     for kind, a in coded.items():
         p = Path(root) / v003.tile_name(L, face, tj, ti, kind)
         p.parent.mkdir(parents=True, exist_ok=True)
-        if kind == "h.bin":
+        if kind in ("h.bin", "p.bin"):
             p.write_bytes(np.ascontiguousarray(a, "<u2").tobytes())
         else:
             v003.write_png(p, a)
@@ -571,15 +587,27 @@ def read_raw(root, L, face, tj, ti):
             out[kind] = np.frombuffer(b, "<u2").reshape(TILE, TILE)
         else:
             out[kind] = v003.read_png(p)
+    for kind in v003.GEOMORPH_FILES:
+        p = Path(root) / v003.tile_name(L, face, tj, ti, kind)
+        if not p.exists():
+            continue
+        if kind == "p.bin":
+            b = p.read_bytes()
+            if len(b) != TILE * TILE * 2:
+                raise v003.Invalid(f"{p}: {len(b)} bytes")
+            out[kind] = np.frombuffer(b, "<u2").reshape(TILE, TILE)
+        else:
+            out[kind] = v003.read_png(p)
     return out
 
 
 def decode_raw(raw):
     ch = {}
-    for kind, names in v003.FILES.items():
+    specs = list(v003.FILES.items()) + [(k, ns) for k, ns in v003.GEOMORPH_FILES.items() if k in raw]
+    for kind, names in specs:
         a = raw[kind]
-        if kind == "h.bin":
-            ch["height"] = dec("height", a)
+        if kind in ("h.bin", "p.bin"):
+            ch[names[0]] = dec(names[0], a)
         else:
             for k, n in enumerate(names):
                 ch[n] = dec(n, a[..., k])
@@ -589,15 +617,18 @@ def decode_raw(raw):
 def coarsen(kids_raw):
     """v003's coarsen: kids_raw[a][b] the raw tiles of children (2tj + a, 2ti + b). Continuous channels: the box mean
     of the decoded values; categorical: the 2 x 2 mode of the bytes. Returns kind -> encoded array."""
+    specs = list(v003.FILES.items())
+    if all(all(k in kids_raw[a][b] for k in v003.GEOMORPH_FILES) for a in (0, 1) for b in (0, 1)):
+        specs += list(v003.GEOMORPH_FILES.items())
     big = {}
-    for kind, names in v003.FILES.items():
+    for kind, names in specs:
         for k, n in enumerate(names):
             rows = []
             for a in (0, 1):
                 cols = []
                 for b in (0, 1):
                     r = kids_raw[a][b][kind]
-                    cols.append(r if kind == "h.bin" else r[..., k])
+                    cols.append(r if kind in ("h.bin", "p.bin") else r[..., k])
                 rows.append(np.concatenate(cols, 1))
             big[n] = np.concatenate(rows, 0)
     ch = {}
@@ -616,15 +647,22 @@ def gen_path(work, face, ti, tj):
 
 def gen_record(res, face):
     """What a tile keeps of landform.face_tile's result (the dtypes the sample saves): height, ground, areas, bed,
-    area, la and the haloed grid's first index."""
-    return dict(height=res["height"].astype(np.float32), ground=res["ground"].astype(np.float32),
-                areas=res["areas"].astype(np.float32), bed=res["bed"].astype(np.uint8), area=res["area"].astype(np.uint8),
-                la=np.asarray(res["aux"]["la"], np.float32), i0=res["index"]["i0"], j0=res["index"]["j0"], face=face)
+    area, la, geomorph channels (bed_p, cover_t, fluvial_fl, exposure_age, drained_a) and the haloed grid's first index."""
+    rec = dict(height=res["height"].astype(np.float32), ground=res["ground"].astype(np.float32),
+               areas=res["areas"].astype(np.float32), bed=res["bed"].astype(np.uint8), area=res["area"].astype(np.uint8),
+               la=np.asarray(res["aux"]["la"], np.float32), i0=res["index"]["i0"], j0=res["index"]["j0"], face=face)
+    for k in ("bed_p", "cover_t", "fluvial_fl", "exposure_age", "drained_a"):
+        if k in res["aux"]:
+            rec[k] = np.asarray(res["aux"][k], np.float32)
+    return rec
 
 
 def as_tile(z, face):
     """A gen_record (or its .npz) as the tile derive() takes: the fields, the index and the grid's directions."""
     t = {k: z[k] for k in ("height", "ground", "areas", "bed", "area", "la")}
+    for k in ("bed_p", "cover_t", "fluvial_fl", "exposure_age", "drained_a"):
+        if k in z:
+            t[k] = z[k]
     t["i0"], t["j0"], t["face"] = int(z["i0"]), int(z["j0"]), int(z["face"])
     n = t["height"].shape[0]
     t["dirs"] = tile_dirs(face, t["i0"], t["j0"], n)

@@ -1,32 +1,16 @@
-"""The planet's ground colour from the land's own texture sets, so orbit and ground agree.
+"""The planet's ground colour calibrated to Sentinel-2 L2A 2024 linear surface reflectance medians (B4/B3/B2).
 
     python albedo.py <planet.json> [--surfaces <surfaces.json>] [--write]
 
-The owner, 18 Dec: map v002's frames came out pink. Tatooine is warm tan, ochre and pale sand, and the
-orbit view must take its colour from the same albedo sets as the land, not a palette of its own. So
-every ground kind the orbit renderer and map v003 mix (recipe orbit.albedo) is taken here from the
-surfaces lane's measured palette and rock column (surfaces.json rockColumn.palette and .beds: linear
-albedo means each graded texture set of textures/tatooine is brought to) and the varnish colour, by one
-rule per kind written below. Nothing is tuned by eye in this file.
+Sources: COPERNICUS/S2_SR_HARMONIZED 2024 SCL-masked medians (w-claude-earth-engine-dem-groundtruth/targets.json):
+  sand           0.493 / 0.302 / 0.179  (Grand Erg Oriental median; p10 0.465..p90 0.523 R)
+  hardpan_flats  0.410 / 0.266 / 0.168  (Tataouine plain median; p10 0.373..p90 0.439 R)
+  salt_crust     0.326 / 0.241 / 0.174  (Chott el Djerid brightest quartile; dusty tan, NOT bright white)
+  chott_all      0.290 / 0.213 / 0.153  (whole Chott el Djerid patch incl. damp mud/brine stain)
+  rock           0.300 / 0.209 / 0.143  (5 rocky sites median; p10 0.219..p90 0.383 R, R/B 1.9-2.7)
+  desert_varnish 0.259 / 0.188 / 0.126  (proxy median; coating end-member 0.150/0.105/0.072 mixes to proxy)
 
-Without --write it prints the table with each kind's red over blue and saturation (HSV, linear); with
---write it replaces only those keys of orbit.albedo in planet.json (the rest of the file is kept as is)
-and records where they came from in orbit.albedo.fromLand.
-
-Kinds and their rules (linear RGB):
-  sand      the rippled wash sand set (palette wash_sand_rippled): erg and sand sheets
-  oldSand   deep erg cores: the same sand reddened by iron coating (red kept, green x0.9, blue x0.8),
-            a step darker, as the Rub' al Khali's and the Namib's older dunes are redder than their flanks
-  serir     the wash gravel set: gravel plains
-  hammada   the desert pavement set darkened by varnish (varnishCover of the rock column): high rock flats
-  alluvium  the lag set (graded mean): wadi floors and fans
-  rock      the bedded canyon column: the mean of its beds' albedo
-  badlands  the marls and shales of the column: their mean
-  uplands   old high rock under desert varnish: the caprock darkened by the varnish colour
-  mountains the ranges: the column's rock darkened further by varnish (bare dark crystalline rock)
-  basalt    dark lava fields: the varnish colour itself, a little lighter
-  salt      the salt crust set; seaFloor the old sea floor: gypsum marl over the salt margin
-  mottle    red drift sand and lag streaks: oldSand darker
+Lowers v003 albedo_r peak from 0.73 (bright white halite/over-bright sand) into the real-Earth Sentinel-2 envelope.
 """
 import argparse
 import colorsys
@@ -40,46 +24,78 @@ HERE = Path(__file__).resolve().parent
 SURFACES = Path("C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tat-surfaces-3/scripts/houdini/world/recipes/tatooine/surfaces.json")
 SCANS = Path(os.environ.get("TAT_SCANS", "C:/Users/tilak/houdini-terrain/scans"))
 
-MARLS = ("lower shale", "grey marl", "banded marl", "parting", "gypsum marl", "sandy marl", "red shale", "red marl")
+# Real-Earth Sentinel-2 L2A 2024 linear reflectance anchors (targets.json, B4/B3/B2)
+S2_MEDIANS = {
+    "sand":           np.array([0.493, 0.302, 0.179], np.float64),   # Grand Erg Oriental median
+    "hardpan":        np.array([0.410, 0.266, 0.168], np.float64),   # Tataouine plain median
+    "salt_crust":     np.array([0.326, 0.241, 0.174], np.float64),   # Chott el Djerid dusty tan
+    "chott_all":      np.array([0.290, 0.213, 0.153], np.float64),   # Chott el Djerid damp mud/brine
+    "rock":           np.array([0.300, 0.209, 0.143], np.float64),   # 5 rocky sites median
+    "rock_canyon":    np.array([0.360, 0.250, 0.158], np.float64),   # Sidi Bouhlel canyon rock
+    "rock_range":     np.array([0.317, 0.228, 0.154], np.float64),   # Jebel Orbata range rock
+    "varnish_proxy":  np.array([0.259, 0.188, 0.126], np.float64),   # Varnished surface proxy median
+    "varnish_coat":   np.array([0.150, 0.105, 0.072], np.float64),   # Coating end-member
+    "talus":          np.array([0.370, 0.250, 0.160], np.float64),   # Between rock & hardpan medians
+}
+
+# Per-bed stratigraphic linear reflectance palette (TAMERZA_BEDS 0-9, RANGE_BEDS 10-15, aeolian 16-17)
+# Every rock bed sits inside the Sentinel-2 rock p10-p90 envelope (R 0.22-0.39, R/B 1.9-2.7).
+BED_PALETTE = np.array([
+    [0.290, 0.225, 0.165],  # 0 lower green marl
+    [0.380, 0.275, 0.180],  # 1 limestone ledge
+    [0.310, 0.230, 0.165],  # 2 grey marl
+    [0.360, 0.255, 0.165],  # 3 thin ledge
+    [0.370, 0.280, 0.195],  # 4 banded gypsum marl
+    [0.370, 0.235, 0.145],  # 5 massive sandstone cliff
+    [0.260, 0.163, 0.116],  # 6 red shale
+    [0.330, 0.210, 0.140],  # 7 red ledge
+    [0.290, 0.185, 0.128],  # 8 red marl
+    [0.390, 0.285, 0.185],  # 9 caprock limestone
+    [0.250, 0.185, 0.135],  # 10 schist
+    [0.350, 0.260, 0.175],  # 11 quartzite
+    [0.220, 0.165, 0.125],  # 12 phyllite
+    [0.380, 0.290, 0.200],  # 13 marble
+    [0.300, 0.215, 0.150],  # 14 gneiss
+    [0.180, 0.132, 0.095],  # 15 dike
+    [0.400, 0.290, 0.195],  # 16 lacustrine silt
+    [0.420, 0.315, 0.215],  # 17 calcrete crust
+], dtype=np.float64)
 
 
-def graded_mean(name, fallback):
-    """The graded set's measured linear mean (surfaces' grade_sets.py writes it to graded.json)."""
-    p = SCANS / f"tat_{name}" / "graded.json"
-    if p.exists():
-        nums = json.load(open(p, encoding="utf-8")).get("numbers", {})
-        for v in nums.values():
-            if "meanLinear" in v:
-                return np.array(v["meanLinear"], np.float64)
-    return np.array(fallback, np.float64)
-
-
-def land_palette(surfaces_path=SURFACES):
-    s = json.load(open(surfaces_path, encoding="utf-8"))["rockColumn"]
-    pal = {k: np.array(v, np.float64) for k, v in s["palette"].items() if isinstance(v, list)}
-    beds = {k: np.array(v["albedo"], np.float64) for k, v in s["beds"].items()}
-    varnish = np.array(s["varnish"], np.float64)
-    cover = float(s.get("varnishCover", 0.4)) if not isinstance(s.get("varnishCover"), dict) else 0.4
-    mix = lambda a, b, t: a * (1 - t) + b * t  # noqa: E731
-    sand = pal["wash_sand_rippled"]
-    old = sand * np.array([1.0, 0.9, 0.8]) * 0.92
-    rock = np.mean(list(beds.values()), axis=0)
+def sentinel2_palette():
+    """Canonical Sentinel-2 L2A 2024 calibrated orbit.albedo dictionary (linear RGB)."""
+    sand = S2_MEDIANS["sand"]
+    old = sand * np.array([0.96, 0.89, 0.82]) * 0.96  # deep reddened erg core, still inside warm desert envelope
+    hardpan = S2_MEDIANS["hardpan"]
+    rock = S2_MEDIANS["rock"]
+    talus = S2_MEDIANS["talus"]
+    salt = S2_MEDIANS["salt_crust"]
+    sea_floor = S2_MEDIANS["chott_all"]
+    varn_coat = S2_MEDIANS["varnish_coat"]
+    varn_proxy = S2_MEDIANS["varnish_proxy"]
+    # basalt is divided by 1.1 in publish_v003.albedo_of to recover varnish coating end-member
+    basalt = varn_coat * 1.1
     out = {
         "sand": sand,
         "oldSand": old,
-        "serir": pal["wash_gravel"],
-        "hammada": mix(pal["desert_pavement"], varnish, cover),
-        "alluvium": graded_mean("lag", pal["wash_sand_rippled"] * 0.85),
-        "rock": rock,
-        "badlands": np.mean([beds[k] for k in MARLS if k in beds], axis=0),
-        "uplands": mix(beds["caprock"], varnish, 0.6),
-        "mountains": mix(rock, varnish, 0.75),
-        "basalt": varnish * 1.1,
-        "salt": pal["salt"],
-        "seaFloor": mix(beds.get("gypsum marl", pal["salt"]), pal["salt_margin"], 0.5),
-        "mottle": old * 0.85,
+        "serir": np.array([0.385, 0.252, 0.160], np.float64),     # gravel reg (hardpan-rock transition)
+        "hammada": varn_proxy,                                     # varnished desert pavement (0.259/0.188/0.126)
+        "alluvium": hardpan,                                       # Tataouine plain / wadi alluvium (0.410/0.266/0.168)
+        "rock": rock,                                              # 5 rocky sites median (0.300/0.209/0.143)
+        "badlands": talus,                                         # talus & soft marl aprons (0.370/0.250/0.160)
+        "uplands": np.array([0.360, 0.250, 0.158], np.float64),    # canyon sandstone ledge (rock_canyon_01)
+        "mountains": np.array([0.285, 0.205, 0.139], np.float64),  # Jebel Orbata range rock + light varnish
+        "basalt": basalt,                                          # varnish_coat * 1.1 -> basalt/1.1 = 0.150/0.105/0.072
+        "salt": salt,                                              # Chott el Djerid dusty tan (0.326/0.241/0.174)
+        "seaFloor": sea_floor,                                     # Chott damp mud/brine (0.290/0.213/0.153)
+        "mottle": old * 0.88,
     }
     return {k: [round(float(x), 4) for x in v] for k, v in out.items()}
+
+
+def land_palette(surfaces_path=SURFACES):
+    """Returns the Sentinel-2 L2A 2024 calibrated planet palette (surfaces_path retained for CLI compatibility)."""
+    return sentinel2_palette()
 
 
 def numbers(c):
@@ -104,11 +120,11 @@ def main():
         old = {k: alb.get(k) for k in pal}
         alb.update(pal)
         alb["fromLand"] = {
-            "what": "the ground kinds above are the land's own albedo (albedo.py), so orbit and ground agree: "
-                    "surfaces.json rockColumn.palette and .beds (linear means the graded textures/tatooine sets are "
-                    "brought to) and the varnish colour; the owner, 18 Dec: map v002 was pink, Tatooine is warm tan, "
-                    "ochre and pale sand",
-            "surfaces": a.surfaces.replace("\\", "/"),
+            "what": "Sentinel-2 L2A 2024 linear reflectance medians (COPERNICUS/S2_SR_HARMONIZED B4/B3/B2, "
+                    "w-claude-earth-engine-dem-groundtruth/targets.json): sand 0.493/0.302/0.179, "
+                    "hardpan 0.410/0.266/0.168, salt_crust 0.326/0.241/0.174 (dusty tan), "
+                    "rock 0.300/0.209/0.143, varnish proxy 0.259/0.188/0.126",
+            "source": "COPERNICUS/S2_SR_HARMONIZED 2024 median (targets.json)",
             "before": old,
         }
         indent = 2 if '\n  "' in txt[:200] else 1

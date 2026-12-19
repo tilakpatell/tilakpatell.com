@@ -39,6 +39,11 @@ HEIGHT_STEP_M = 0.1
 WIND_STEP_MS = 0.25
 SAND_STEP_M = 1.0
 FLOW_LOG10_MAX = 12.0
+BED_P_MIN_M = -1000.0
+BED_P_STEP_M = 0.05
+COVER_T_STEP_M = 0.05
+AGE_LOG10_MIN = 1.0
+AGE_LOG10_MAX = 6.0
 PHYSICS = ["sand", "dune_sand", "gravel", "hardpan", "salt_crust", "mud", "rock"]   # tat-physics MATERIALS
 AREAS = ["erg", "jundland", "mesas", "chott", "flats", "ranges", "canyons"]          # landform.py's areas
 FILES = {
@@ -50,6 +55,10 @@ FILES = {
     "a.png": ["albedo_r", "albedo_g", "albedo_b", "area"],
     "e.png": ["wear_dust", "wear_streak", "wear_drift", "physics"],
     "x.png": ["sand_depth", "stones", "boulders", "plants"],
+}
+GEOMORPH_FILES = {
+    "p.bin": ["bed_p"],
+    "g.png": ["cover_t", "fluvial_fl", "exposure_age", "drained_a"],
 }
 CATEGORICAL = {"area": AREAS, "physics": PHYSICS}
 
@@ -104,6 +113,44 @@ def encode_sand(m):
 
 def decode_sand(v):
     return np.asarray(v, np.float64) * SAND_STEP_M
+
+
+def encode_bed_p(p):
+    """Bed coordinate p = z*cos(dip) + q(x,y) as uint16 at 0.05 m quantum (-1000..+2276.75 m)."""
+    p = np.asarray(p, np.float64)
+    if not np.all(np.isfinite(p)):
+        raise Invalid("bed_p not finite")
+    v = np.clip(np.rint((p - BED_P_MIN_M) / BED_P_STEP_M), 0, 65535)
+    return v.astype("<u2")
+
+
+def decode_bed_p(v):
+    return BED_P_MIN_M + np.asarray(v, np.float64) * BED_P_STEP_M
+
+
+def encode_cover_t(t):
+    """Loose regolith/talus/alluvium cover thickness T as uint8 at 0.05 m quantum (0..12.75 m)."""
+    t = np.asarray(t, np.float64)
+    if not np.all(np.isfinite(t)):
+        raise Invalid("cover_t not finite")
+    return np.clip(np.rint(t / COVER_T_STEP_M), 0, 255).astype(np.uint8)
+
+
+def decode_cover_t(v):
+    return np.asarray(v, np.float64) * COVER_T_STEP_M
+
+
+def encode_age(age_yr):
+    """Surface exposure age (years) as log10 uint8 over [10^1 .. 10^6 yr]."""
+    a = np.asarray(age_yr, np.float64)
+    if not np.all(np.isfinite(a)):
+        raise Invalid("exposure_age not finite")
+    u = (np.log10(np.maximum(a, 10.0 ** AGE_LOG10_MIN)) - AGE_LOG10_MIN) / (AGE_LOG10_MAX - AGE_LOG10_MIN)
+    return encode_unit(u)
+
+
+def decode_age(v):
+    return 10.0 ** (AGE_LOG10_MIN + decode_unit(v) * (AGE_LOG10_MAX - AGE_LOG10_MIN))
 
 
 def linear_to_srgb(x):
@@ -260,6 +307,12 @@ def check():
     assert coarsen_class(np.array([[6, 4], [1, 7]], np.uint8), n)[0, 0] == 1
     h = rng.uniform(-999, 5553, 1000)
     assert np.max(np.abs(decode_height(encode_height(h)) - h)) <= HEIGHT_STEP_M / 2 + 1e-9
+    bp = rng.uniform(-500, 1800, 1000)
+    assert np.max(np.abs(decode_bed_p(encode_bed_p(bp)) - bp)) <= BED_P_STEP_M / 2 + 1e-9
+    ct = rng.uniform(0, 12.7, 1000)
+    assert np.max(np.abs(decode_cover_t(encode_cover_t(ct)) - ct)) <= COVER_T_STEP_M / 2 + 1e-9
+    ag = 10.0 ** rng.uniform(AGE_LOG10_MIN, AGE_LOG10_MAX, 1000)
+    assert np.max(np.abs(np.log10(decode_age(encode_age(ag))) - np.log10(ag))) <= (AGE_LOG10_MAX - AGE_LOG10_MIN) / 510 + 1e-9
     a = rng.uniform(0, 1, 1000)
     assert np.max(np.abs(decode_albedo(encode_albedo(a)) - a)) < 0.01
     import tempfile

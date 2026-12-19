@@ -896,9 +896,22 @@
     "rivers": {
       "passes": 3,
       "K": 0.067,
+      "K0": 1.5e-05,
       "m": 0.5,
       "n": 1.0,
-      "dt": 1.0,
+      "dt": 500.0,
+      "steps": 1000,
+      "Ac0": 300.0,
+      "kc": 0.012,
+      "smax": 0.07,
+      "w0": 8e-05,
+      "hstar": 0.4,
+      "failRate": 0.25,
+      "jit": 0.35,
+      "upliftMPerYr": 0.00015,
+      "reposeDeg": 34.0,
+      "roeringD": 0.002,
+      "roeringSc": 0.8,
       "maxCutM": 600
     },
     "beds": {
@@ -907,7 +920,21 @@
       "elsewhere": 0.6,
       "tiltM": 150,
       "thicknessM": 180,
-      "cliffShare": 0.25
+      "cliffShare": 0.25,
+      "plateauDipDeg": 1.5,
+      "rangeDipDeg": 50.0,
+      "column": [
+        [40, 34, 1.0, 1.0, 0, "lower green marl"],
+        [12, 80, 0.07, 0.05, 1, "limestone ledge"],
+        [25, 35, 1.0, 1.0, 2, "grey marl"],
+        [6, 76, 0.12, 0.08, 3, "thin ledge"],
+        [18, 37, 0.8, 0.9, 4, "banded gypsum marl"],
+        [22, 84, 0.05, 0.03, 5, "massive sandstone cliff"],
+        [10, 35, 0.9, 1.0, 6, "red shale"],
+        [8, 78, 0.1, 0.06, 7, "red ledge"],
+        [15, 33, 1.0, 1.0, 8, "red marl"],
+        [30, 86, 0.04, 0.02, 9, "caprock limestone"]
+      ]
     },
     "detailM": 40,
     "detailFreq": 60,
@@ -1018,63 +1045,63 @@
     "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear, the land's own sets), the light and air (the land's), the camera, the shots",
     "albedo": {
       "sand": [
-        0.5,
-        0.37,
-        0.24
+        0.493,
+        0.302,
+        0.179
       ],
       "oldSand": [
-        0.46,
-        0.3064,
-        0.1766
+        0.4543,
+        0.258,
+        0.1409
       ],
       "rock": [
-        0.3847,
-        0.2767,
-        0.186
+        0.3,
+        0.209,
+        0.143
       ],
       "mountains": [
-        0.1862,
-        0.1382,
-        0.099
+        0.285,
+        0.205,
+        0.139
       ],
       "salt": [
-        0.74,
-        0.7,
-        0.63
+        0.326,
+        0.241,
+        0.174
       ],
       "badlands": [
-        0.345,
-        0.2413,
-        0.1663
+        0.37,
+        0.25,
+        0.16
       ],
       "seaFloor": [
-        0.37,
-        0.31,
-        0.235
+        0.29,
+        0.213,
+        0.153
       ],
       "alluvium": [
-        0.425,
-        0.3145,
-        0.204
+        0.41,
+        0.266,
+        0.168
       ],
       "bedContrast": 0.3,
       "wadiLog10": 9.5,
       "varnish": 0.35,
       "source": "film: the colours of Tatooine from orbit in The Phantom Menace (pale pinkish sand basins, dark mauve uplands with crisp edges, white wisps, a pale blue limb), measured from a screenshot of the shot on Wookieepedia (File:Tatooine TPM.png) and fitted through this renderer; the screenshot is not kept in git or on the bucket",
       "basalt": [
-        0.132,
-        0.1012,
-        0.077
+        0.165,
+        0.1155,
+        0.0792
       ],
       "serir": [
-        0.35,
-        0.27,
-        0.185
+        0.385,
+        0.252,
+        0.16
       ],
       "hammada": [
-        0.252,
-        0.1899,
-        0.1305
+        0.259,
+        0.188,
+        0.126
       ],
       "seaFloorFullM": 250,
       "regStreak": 0.35,
@@ -1085,9 +1112,9 @@
       },
       "hammadaReliefM": 120,
       "uplands": [
-        0.272,
-        0.2232,
-        0.166
+        0.36,
+        0.25,
+        0.158
       ],
       "uplandsShape": {
         "share": 0.55,
@@ -1109,9 +1136,9 @@
         "albedo": 0.9
       },
       "mottle": [
-        0.391,
-        0.2604,
-        0.1501
+        0.3998,
+        0.2271,
+        0.124
       ],
       "mottleShape": {
         "from": 0.0,
@@ -1120,73 +1147,73 @@
         "amount": 0.6
       },
       "fromLand": {
-        "what": "the ground kinds above are the land's own albedo (albedo.py), so orbit and ground agree: surfaces.json rockColumn.palette and .beds (linear means the graded textures/tatooine sets are brought to) and the varnish colour; the owner, 18 Dec: map v002 was pink, Tatooine is warm tan, ochre and pale sand",
-        "surfaces": "C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tat-surfaces-3/scripts/houdini/world/recipes/tatooine/surfaces.json",
+        "what": "Sentinel-2 L2A 2024 linear reflectance medians (COPERNICUS/S2_SR_HARMONIZED B4/B3/B2, w-claude-earth-engine-dem-groundtruth/targets.json): sand 0.493/0.302/0.179, hardpan 0.410/0.266/0.168, salt_crust 0.326/0.241/0.174 (dusty tan), rock 0.300/0.209/0.143, varnish proxy 0.259/0.188/0.126",
+        "source": "COPERNICUS/S2_SR_HARMONIZED 2024 median (targets.json)",
         "before": {
           "sand": [
-            0.7,
-            0.52,
-            0.47
+            0.5,
+            0.37,
+            0.24
           ],
           "oldSand": [
-            0.62,
-            0.43,
-            0.37
+            0.46,
+            0.3064,
+            0.1766
           ],
           "serir": [
-            0.56,
-            0.4,
-            0.35
+            0.35,
+            0.27,
+            0.185
           ],
           "hammada": [
-            0.34,
-            0.2,
-            0.16
+            0.252,
+            0.1899,
+            0.1305
           ],
           "alluvium": [
-            0.6,
-            0.46,
-            0.41
+            0.425,
+            0.3145,
+            0.204
           ],
           "rock": [
-            0.36,
-            0.25,
-            0.22
+            0.3847,
+            0.2767,
+            0.186
           ],
           "badlands": [
-            0.34,
-            0.23,
-            0.21
+            0.345,
+            0.2413,
+            0.1663
           ],
           "uplands": [
-            0.09,
-            0.036,
-            0.028
+            0.272,
+            0.2232,
+            0.166
           ],
           "mountains": [
-            0.085,
-            0.036,
-            0.03
+            0.1862,
+            0.1382,
+            0.099
           ],
           "basalt": [
-            0.1,
-            0.075,
-            0.075
+            0.132,
+            0.1012,
+            0.077
           ],
           "salt": [
-            0.75,
-            0.72,
-            0.68
+            0.74,
+            0.7,
+            0.63
           ],
           "seaFloor": [
-            0.68,
-            0.53,
-            0.48
+            0.37,
+            0.31,
+            0.235
           ],
           "mottle": [
-            0.46,
-            0.27,
-            0.19
+            0.391,
+            0.2604,
+            0.1501
           ]
         }
       }
@@ -1437,7 +1464,10 @@
       "lowpassM": 2000,
       "blendM": 6000,
       "groundBlendM": 8000,
-      "ergReliefM": [2, 6]
+      "ergReliefM": [
+        2,
+        6
+      ]
     },
     "fromProvince": {
       "why": "map v002's province channel (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 escarpment and badlands, 7 old sea floor) and the named areas in places decide each area; bedded rock is jundland inside the Jundland Wastes, canyons inside Xelric Draw or where the 2 km map drains much (the top canyonFlowShare of bedded cells by log flow, widened by canyonWidenKm), mesas elsewhere and on the Great Mesra Plateau's rim (mesraRim, as a share of the ellipse's radius)",
@@ -1601,7 +1631,12 @@
       "source": "the land lane, C:/Users/tilak/src/tilakpatell.com/.claude/worktrees/tatooine-land-0467a7/scripts/houdini/tatooine/layout.py and README.md",
       "stripM": 4,
       "stripWavelengthM": 3000,
-      "stripWhy": "where an area strips its plateau (strip 1), the top is the upper caprock's own top plus this much noise: flat caprock tops on every mesa"
+      "stripWhy": "where an area strips its plateau (strip 1), the top is the upper caprock's own top plus this much noise: flat caprock tops on every mesa",
+      "dipDeg": 1.2,
+      "dipAzDeg": 100.0,
+      "Ac0": 300.0,
+      "roeringD": 0.001,
+      "roeringSc": 0.85
     },
     "talus": {
       "reposeDeg": 34,
@@ -1965,8 +2000,14 @@
         "wadi": {
           "buriedBy": {
             "why": "a living sand sea buries its wadis (the Grand Erg Oriental's end at its edge): none where the erg's weight and the sand's cover are both high",
-            "ergWeight": [0.2, 0.6],
-            "sandCover": [0.3, 0.8]
+            "ergWeight": [
+              0.2,
+              0.6
+            ],
+            "sandCover": [
+              0.3,
+              0.8
+            ]
           },
           "headKm2": {
             "L1": 1.0,
@@ -2035,43 +2076,48 @@
         "tiltWavelengthM": 25000,
         "gullyCells": 3,
         "gullyMinM": 20,
+        "dipDeg": 52.0,
+        "dipAzDeg": 150.0,
+        "upliftMPerYr": 0.00055,
+        "roeringD": 0.012,
+        "roeringSc": 0.72,
         "column": {
-          "why": "ours: the range's rock as bands of harder and softer metamorphic rock, standing at 30 to 60 degrees",
+          "why": "calibrated to Jebel Orbata GLO-30 (p90 <= 32 deg, p99 <= 46 deg): soft metamorphic beds 33-37 deg, hard beds <= 60 deg, plus Roering (1999) nonlinear hillslope diffusion on regolith cover",
           "beds": [
             [
               90,
-              32,
-              0.55,
+              34,
+              0.42,
               "schist"
             ],
             [
               12,
-              55,
-              0.8,
+              56,
+              0.78,
               "quartzite"
             ],
             [
               60,
-              30,
-              0.5,
+              33,
+              0.38,
               "phyllite"
             ],
             [
               20,
-              48,
-              0.75,
+              50,
+              0.72,
               "marble"
             ],
             [
               70,
-              34,
-              0.6,
+              36,
+              0.45,
               "gneiss"
             ],
             [
               8,
-              62,
-              0.85,
+              60,
+              0.84,
               "dike"
             ]
           ],

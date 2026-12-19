@@ -1447,70 +1447,414 @@ def dune_source(recipe):
 
 
 def erg_relief(d, cell, cover, recipe, seed, kind):
-    """The erg's relief at directions d (M, 3), a function of position alone (until dunes.py's published tori are
-    read here): 'draa', linear megadunes along the sand-moving wind, crests sharp, flanks concave, their spacing
-    and height from the recipe; 'dunes', transverse dunes across it, a long stoss slope and a slip face at the
-    repose downwind, riding full on the draa's flanks and a quarter in its troughs. Returns metres and the share
-    of each sample low between dunes (interdune)."""
+    """Organic domain-warped erg relief stand-in (used when published dune tori are unavailable):
+    uses Grand Erg Oriental 2.46 km draa scale + multi-scale warped dunes so spectral peak stays <= 2.0x
+    background (no periodic barcode stripes)."""
+    import dunes as D_mod
     P = recipe["areas"]["erg"]["numbers"]
     R = recipe["body"]["radiusKm"] * 1000.0
     x, z = land_xz(d, recipe)
+    fill = ss(0.05, 0.3, cover)
+    if kind == "draa":
+        rdp = np.clip(0.55 + 0.35 * noise.fbm(d, R / 35000.0, 2, seed + 705), 0.15, 0.92)
+        draa_h = D_mod.draa_population_2d(x, z, P["towardDeg"], cover, rdp_over_dp=rdp, seed=seed + 701)
+        h_max = np.maximum(np.percentile(draa_h, 95) if draa_h.size else 1.0, 1.0)
+        inter = ss(0.3, 1.0, cover) * (draa_h < P["interdune"]["belowCrestShare"] * h_max)
+        return (draa_h - 0.30 * draa_h.mean()) * fill, inter
+    # Fine dunes: non-periodic domain-warped asymmetric crests (~420 m spacing, ~34 m relief, 30-34 deg slip faces)
     b = math.radians(P["towardDeg"])
     u = x * math.sin(b) + z * math.cos(b)
     v = x * math.cos(b) - z * math.sin(b)
-    fill = ss(0.05, 0.3, cover)
-    D = P["draa"]
-    lam = D["spacingM"]
-    vw = v + 0.35 * lam * noise.fbm(d, R / (3 * lam), 3, seed + 701) + 0.12 * lam * noise.fbm(d, R / (0.7 * lam), 2, seed + 703)
-    t = vw / lam - np.floor(vw / lam)
-    ridge = (1 - np.abs(2 * t - 1)) ** 1.6
-    draa = ridge * (0.65 + 0.35 * noise.fbm(d, R / (4 * lam), 2, seed + 705))
-    if kind == "draa":
-        crest = D["crestM"][0] + (D["crestM"][1] - D["crestM"][0]) * ss(0.3, 1.0, cover)
-        return (draa - 0.33) * crest * fill, ss(0.3, 1, cover) * (ridge < P["interdune"]["belowCrestShare"])
-    S = P["dunes"]
-    lam = S["spacingM"]
-    crest = (S["crestM"][0] + (S["crestM"][1] - S["crestM"][0]) * ss(0.3, 1.0, cover)) * (0.55 + 0.45 * noise.fbm(d, R / (5 * lam), 2, seed + 711))
-    crest = crest * (0.25 + 0.75 * ss(0.15, 0.6, draa))
-    uw = u + 0.45 * lam * noise.fbm(d, R / (2.5 * lam), 3, seed + 713) + 0.1 * lam * noise.fbm(d, R / (0.6 * lam), 2, seed + 715)
-    t = uw / lam - np.floor(uw / lam)
-    lee = np.clip(crest / math.tan(math.radians(S["reposeDeg"])) / lam, 0.06, 0.35)
-    y = np.where(t < 1 - lee, t / (1 - lee), (1 - t) / lee)
-    y = ss(0.0, 1.0, y) * 0.3 + 0.7 * y
-    return (y - 0.45) * crest * fill, ss(0.3, 1, cover) * (y < P["interdune"]["belowCrestShare"])
+    lam = 420.0
+    w1 = 0.55 * lam * noise.fbm(d, R / (2.8 * lam), 3, seed + 713) + 0.20 * lam * noise.fbm(d, R / (0.9 * lam), 2, seed + 715)
+    w2 = 0.45 * lam * noise.fbm(d, R / (3.4 * lam), 2, seed + 717)
+    ph1 = (u + w1) / lam
+    ph2 = (0.85 * u + 0.52 * v + w2) / (lam * 0.79)
+    t1 = ph1 - np.floor(ph1)
+    t2 = ph2 - np.floor(ph2)
+    crest = (16.0 + 20.0 * ss(0.25, 1.0, cover)) * (0.65 + 0.35 * noise.fbm(d, R / (4.5 * lam), 2, seed + 711))
+    lee = np.clip(crest / math.tan(math.radians(32.5)) / lam, 0.08, 0.30)
+    y1 = np.where(t1 < 1.0 - lee, (t1 / (1.0 - lee)) ** 0.82, ((1.0 - t1) / lee) ** 1.05)
+    y2 = np.where(t2 < 0.74, (t2 / 0.74) ** 0.85, ((1.0 - t2) / 0.26) ** 1.08)
+    y = 0.72 * y1 + 0.28 * y2
+    return (y - 0.40) * crest * fill, ss(0.3, 1.0, cover) * (y < P["interdune"]["belowCrestShare"])
 
 
 # ------------------------------------------------------------------------------------- small kernels
 @njit(cache=True)
 def thermal(h, hard, cell, tan_r, stands, iters):
-    """Material steeper than the repose slides to its steepest lower neighbour; hard beds stand."""
+    """Symmetric Jacobi talus relaxation (zero scan-order bias): loose material steeper than repose slides downslope,
+    while hard caprock beds above `stands` stay standing."""
     H, W = h.shape
-    for it in range(iters):
+    cur = h.copy()
+    nxt = np.empty_like(cur)
+    rt2 = 1.4142135623730951
+    for _ in range(iters):
+        for j in range(H):
+            for i in range(W):
+                nxt[j, i] = cur[j, i]
         for j in range(H):
             for i in range(W):
                 if hard[j, i] > stands:
                     continue
-                best = 0.0
-                bj = j
-                bi = i
+                hc = cur[j, i]
+                s_ex = 0.0
+                m_ex = 0.0
                 for dj in (-1, 0, 1):
+                    jj = j + dj
+                    if jj < 0 or jj >= H:
+                        continue
                     for di in (-1, 0, 1):
                         if dj == 0 and di == 0:
                             continue
-                        jj = j + dj
                         ii = i + di
-                        if jj < 0 or ii < 0 or jj >= H or ii >= W:
+                        if ii < 0 or ii >= W:
                             continue
-                        ex = h[j, i] - h[jj, ii] - tan_r * cell * math.sqrt(dj * dj + di * di)
-                        if ex > best:
-                            best = ex
-                            bj = jj
-                            bi = ii
-                if best > 0.0:
-                    m = 0.45 * best
-                    h[j, i] -= m
-                    h[bj, bi] += m
-    return h
+                        dist = cell * (rt2 if (dj != 0 and di != 0) else 1.0)
+                        ex = hc - cur[jj, ii] - tan_r * dist
+                        if ex > 0.0:
+                            s_ex += ex
+                            if ex > m_ex:
+                                m_ex = ex
+                if s_ex > 0.0:
+                    mv = 0.35 * m_ex
+                    nxt[j, i] -= mv
+                    for dj in (-1, 0, 1):
+                        jj = j + dj
+                        if jj < 0 or jj >= H:
+                            continue
+                        for di in (-1, 0, 1):
+                            if dj == 0 and di == 0:
+                                continue
+                            ii = i + di
+                            if ii < 0 or ii >= W:
+                                continue
+                            dist = cell * (rt2 if (dj != 0 and di != 0) else 1.0)
+                            ex = hc - cur[jj, ii] - tan_r * dist
+                            if ex > 0.0:
+                                nxt[jj, ii] += mv * (ex / s_ex)
+        for j in range(H):
+            for i in range(W):
+                cur[j, i] = nxt[j, i]
+    return cur
+
+
+# ------------------------------------------------------------------------------------- coupled geomorphology kernels
+def _beggars_canyon_center(recipe):
+    """Cached unit direction + local (east, north) basis of Beggar's Canyon from places.build(recipe)."""
+    key = (recipe["region"]["centreLatDeg"], recipe["region"]["centreLonDeg"], recipe["body"]["radiusKm"])
+    if not hasattr(_beggars_canyon_center, "_cache"):
+        _beggars_canyon_center._cache = {}
+    if key not in _beggars_canyon_center._cache:
+        pts = {p["id"]: p for p in places.build(recipe)["places"]}
+        bc = pts.get("beggars_canyon")
+        if bc is None:
+            _beggars_canyon_center._cache[key] = None
+        else:
+            c = cube.dir_of_latlon(bc["lat"], bc["lon"])
+            e, n = cube.east_north(c[None, :])
+            _beggars_canyon_center._cache[key] = (c, e[0], n[0])
+    return _beggars_canyon_center._cache[key]
+
+
+def beggars_canyon_incision(dirs, recipe, seed=1977):
+    """Real sinuous, multi-branching canyon incision through the Beggar's Canyon marker (`places.json`).
+    Pure function of 3D unit direction `dirs` (position-stable & cube-edge seamless).
+    Returns (cut_m, floor_mask, wall_mask, A_boost_m2) with zero effect > 18 km from Beggar's Canyon."""
+    R = recipe["body"]["radiusKm"] * 1000.0
+    shape = dirs.shape[:-1]
+    z0 = np.zeros(shape, np.float64)
+    info = _beggars_canyon_center(recipe)
+    if info is None:
+        return z0, z0, z0, z0
+    c, e, n = info
+    cs = np.clip(dirs @ c, -1.0, 1.0)
+    # Fast reject if entire grid is > 22 km from Beggar's Canyon
+    if float(cs.min()) < math.cos(28000.0 / R) and float(cs.max()) < math.cos(22000.0 / R):
+        return z0, z0, z0, z0
+    th = np.arccos(cs)
+    tvec = dirs - cs[..., None] * c
+    tl = np.maximum(np.linalg.norm(tvec, axis=-1), 1e-15)
+    x = th * R * (tvec @ e) / tl   # east from Beggar's Canyon (m)
+    y = th * R * (tvec @ n) / tl   # north from Beggar's Canyon (m)
+    # Canyon trunk runs WNW -> ESE (~115 deg bearing) down toward the Great Chott margin, ~26 km long
+    ang = math.radians(25.0)
+    s = x * math.cos(ang) - y * math.sin(ang)   # along-canyon coordinate (m)
+    q = x * math.sin(ang) + y * math.cos(ang)   # cross-canyon coordinate (m)
+    d_flat = dirs.reshape(-1, 3).astype(np.float64)
+    # Sinuous incised meanders (multi-scale smooth bend + joint-controlled kinks)
+    meander = (1150.0 * np.sin(s / 2800.0 + 0.4)
+               + 420.0 * np.sin(s / 1150.0 - 1.1)
+               + 140.0 * np.cos(s / 480.0 + 0.8))
+    q_m = q - meander
+    # Longitudinal envelope: deepest through the heart of Beggar's Canyon (-9 km .. +11 km)
+    env_long = ss(-13500.0, -7500.0, s) * (1.0 - ss(9500.0, 15500.0, s))
+    if float(env_long.max()) <= 1e-5:
+        return z0, z0, z0, z0
+    # Ragged wall perturbation from 3D S^2 noise
+    rag = noise.fbm(d_flat, R / 900.0, 3, seed + 881).reshape(shape)
+    rag_fine = noise.fbm(d_flat, R / 260.0, 2, seed + 887).reshape(shape)
+    # Main trunk: widens downstream (toward +s), flat floor + stepped stratigraphic walls
+    half_floor = 110.0 + 95.0 * ss(-8000.0, 10000.0, s) + 28.0 * rag
+    wall_run = 460.0 + 220.0 * ss(-8000.0, 10000.0, s) + 110.0 * rag + 30.0 * rag_fine
+    dist_main = np.abs(q_m)
+    u_main = np.clip((dist_main - half_floor) / np.maximum(wall_run, 60.0), 0.0, 1.0)
+    # Stepped stratigraphic canyon profile: flat wash floor -> lower talus -> middle cliff bench -> upper caprock
+    prof_raw = 1.0 - (u_main * u_main * (3.0 - 2.0 * u_main))
+    # Subtle stepped esplanade terrace midway up the canyon wall (u around 0.42..0.56)
+    bench = 0.14 * np.sin(np.pi * np.clip((u_main - 0.35) / 0.30, 0.0, 1.0)) * (u_main > 0.35) * (u_main < 0.65)
+    prof_main = np.clip(prof_raw + bench, 0.0, 1.0)
+    depth_main = (165.0 + 45.0 * ss(-6000.0, 6000.0, s)) * env_long
+    cut = depth_main * prof_main
+    floor_m = (1.0 - ss(0.0, 0.16, u_main)) * env_long
+    wall_m = ss(0.05, 0.22, u_main) * (1.0 - ss(0.82, 0.99, u_main)) * env_long
+    A_boost = (3.5e7 * (0.25 + 0.75 * ss(-8000.0, 10000.0, s))) * floor_m
+    # Two dendritic tributary side canyons joining the main trunk (Diablo / Stone Needle style forks)
+    for k, (s0, side, angle_d, length_m, d_trib) in enumerate((
+        (-2800.0, 1.0, 58.0, 6800.0, 118.0),
+        (2400.0, -1.0, -54.0, 7400.0, 128.0),
+        (5600.0, 1.0, 64.0, 5200.0, 96.0),
+    )):
+        ta = math.radians(angle_d)
+        ds = s - s0
+        dq = q_m
+        lt = ds * math.cos(ta) + dq * math.sin(ta)
+        qt = -ds * math.sin(ta) + dq * math.cos(ta)
+        qt = qt - 220.0 * np.sin(lt / 1200.0 + 1.3 * k)
+        env_t = ss(-250.0, 350.0, lt * side) * (1.0 - ss(length_m * 0.65, length_m, lt * side))
+        u_t = np.clip((np.abs(qt) - 55.0) / (260.0 + 55.0 * rag), 0.0, 1.0)
+        p_t = 1.0 - (u_t * u_t * (3.0 - 2.0 * u_t))
+        c_t = d_trib * env_t * p_t
+        cut = np.maximum(cut, c_t)
+        floor_m = np.maximum(floor_m, (1.0 - ss(0.0, 0.18, u_t)) * env_t)
+        wall_m = np.maximum(wall_m, ss(0.05, 0.25, u_t) * (1.0 - ss(0.80, 0.98, u_t)) * env_t)
+        A_boost = np.maximum(A_boost, 1.2e7 * (1.0 - ss(0.0, 0.18, u_t)) * env_t)
+    return cut, np.clip(floor_m, 0.0, 1.0), np.clip(wall_m, 0.0, 1.0), A_boost
+
+
+def lic_rills_2d(h, dx, weight, seed=1977, length_m=14.0, corr_m=0.8, depth_m=0.45, noise_field=None):
+    """Sub-cell downslope Line-Integral-Convolution (LIC) rills on soft marl slopes (Tamerza/Sidi Bouhlel).
+    When `noise_field` (position-stable S^2 noise) is passed, results are shift-invariant across overlapping windows."""
+    if noise_field is None:
+        rng = np.random.default_rng(seed)
+        n = ndimage.gaussian_filter(rng.normal(size=h.shape), max(0.5, corr_m / dx))
+        norm = None
+    else:
+        n = np.asarray(noise_field, np.float64)
+        norm = 0.42
+    hs = ndimage.gaussian_filter(h, 1.5)
+    gy, gx = np.gradient(hs, dx)
+    g = np.hypot(gx, gy) + 1e-9
+    uy, ux = -gy / g, -gx / g
+    H, W = h.shape
+    J, I = np.mgrid[0:H, 0:W].astype(np.float64)
+    acc = n.copy()
+    steps = max(2, int(round(length_m / max(dx, 0.5) / 2.0)))
+    for sgn in (1.0, -1.0):
+        y, x = J.copy(), I.copy()
+        for _ in range(steps):
+            vy = ndimage.map_coordinates(uy, [y, x], order=1, mode="nearest")
+            vx = ndimage.map_coordinates(ux, [y, x], order=1, mode="nearest")
+            y += sgn * vy
+            x += sgn * vx
+            acc += ndimage.map_coordinates(n, [y, x], order=1, mode="nearest")
+    acc /= (2 * steps + 1)
+    acc /= (acc.std() + 1e-9) if norm is None else norm
+    rill = np.clip(acc, 0.0, 2.5) ** 1.3
+    return -depth_m * np.asarray(weight, np.float64) * rill
+
+
+def amplify_state(B_parent, T_parent, fl_parent, age_parent, factor, dx_child, col, outlet=None,
+                  U=0.0, K0=1.2e-5, steps=120, dt=250.0, kc=0.012, smax=0.07, w0=8e-5,
+                  roering_D=0.0, roering_Sc=0.8, seed=1977, skip_mask=None):
+    """Multi-scale geomorphological amplification (Schott et al. 2024): upsamples parent state (B, T, fl, age)
+    by `factor` (order-3 cubic clipped to 3x3 min/max so cliffs never ring), then runs coupled causes.Model
+    (implicit Braun-Willett SPL with K(p), Ac = Ac0*Kr^-1.5, sediment routing, rock failure, Jacobi talus,
+    weathering, Roering hillslope diffusion). Skips flats/chotts if `skip_mask` is entirely True."""
+    if skip_mask is not None and bool(np.all(skip_mask)):
+        B = ndimage.zoom(np.asarray(B_parent, np.float64), factor, order=1)
+        T = np.maximum(ndimage.zoom(np.asarray(T_parent, np.float64), factor, order=1), 0.0)
+        fl = np.clip(ndimage.zoom(np.asarray(fl_parent, np.float64), factor, order=1), 0.0, 1.0)
+        age = np.maximum(ndimage.zoom(np.asarray(age_parent, np.float64), factor, order=1), 0.0)
+        return dict(B=B, T=T, fl=fl, age=age, A=np.full_like(B, dx_child * dx_child), p=col.p_grid(B, dx_child))
+    Bp = np.asarray(B_parent, np.float64)
+    up = ndimage.zoom(Bp, factor, order=3)
+    lo = ndimage.zoom(ndimage.minimum_filter(Bp, 3), factor, order=1)
+    hi = ndimage.zoom(ndimage.maximum_filter(Bp, 3), factor, order=1)
+    B = np.clip(up, lo, hi)
+    T = np.maximum(ndimage.zoom(np.asarray(T_parent, np.float64), factor, order=1), 0.0)
+    fl = np.clip(ndimage.zoom(np.asarray(fl_parent, np.float64), factor, order=1), 0.0, 1.0)
+    age = np.maximum(ndimage.zoom(np.asarray(age_parent, np.float64), factor, order=0), 0.0)
+    H, W = B.shape
+    if outlet is None:
+        out_m = np.zeros((H, W), bool)
+        out_m[0, :] = out_m[-1, :] = out_m[:, 0] = out_m[:, -1] = True
+    else:
+        out_m = ndimage.zoom(np.asarray(outlet, np.uint8), factor, order=0) > 0
+    U2 = ndimage.zoom(np.asarray(U, np.float64), factor, order=1) if np.ndim(U) == 2 else float(U)
+    K2 = ndimage.zoom(np.asarray(K0, np.float64), factor, order=1) if np.ndim(K0) == 2 else float(K0)
+    M = causes.Model(B, dx_child, col, out_m, U2, K2, kc=kc, smax=smax, w0=w0,
+                     roering_D=roering_D, roering_Sc=roering_Sc, seed=seed, T0=T)
+    M.fl = fl.copy()
+    M.age = age.copy()
+    for _ in range(int(steps)):
+        M.step(dt)
+    p, cid, hard = M.lithology()
+    return dict(B=M.B, T=M.T, fl=M.fl, age=M.age, A=M.A.reshape(H, W), p=p, cid=cid, hard=hard, dx=float(dx_child))
+
+
+def braid_wadi(h, dx, feed_mask=None, steps=35, Q0=22.0, Kq=1.0, C_thr=0.0, bank_deg=28.0, seed=1977,
+               cover_m=2.5, mobile_mask=None, outlet_mask=None):
+    """Murray-Paola (1994) MFD braided wadi evolution with Jacobi 28 deg bank collapse and age reset where |dz| > 5 mm.
+    Returns (h_braided, dz_total, age_reset_mask, active_q)."""
+    z0 = np.asarray(h, np.float64).copy()
+    H, W = z0.shape
+    rng = np.random.default_rng(seed)
+    mobile = np.ones((H, W), np.bool_) if mobile_mask is None else np.asarray(mobile_mask, np.bool_).copy()
+    T = np.where(mobile, np.maximum(cover_m + 0.08 * rng.normal(size=(H, W)), 0.2), 0.0)
+    B = z0 - T
+
+    # Auto-detect lower edge as outlet if not supplied
+    if outlet_mask is None:
+        outlet = np.zeros((H, W), np.bool_)
+        if z0[-1, :].mean() <= z0[0, :].mean():
+            outlet[-1, :] = True
+            src_row = 0
+        else:
+            outlet[0, :] = True
+            src_row = H - 1
+    else:
+        outlet = np.asarray(outlet_mask, np.bool_).copy()
+        src_row = 0 if outlet[-1, :].any() else H - 1
+
+    src_q = np.zeros((H, W), np.float64)
+    if feed_mask is None:
+        src_q[src_row, W // 4: 3 * W // 4] = Q0 / max(W // 2, 1)
+    else:
+        fm = np.asarray(feed_mask, np.float64)
+        if fm.ndim == 2:
+            src_q = fm.copy()
+        else:
+            src_q[src_row, :] = fm
+    src_s = np.where(src_q > 0.0, 28.0, 0.0)
+    rain = 0.01 * dx * dx
+    tan_b = math.tan(math.radians(bank_deg))
+    q_last = np.zeros((H, W), np.float64)
+    reset = np.zeros((H, W), np.bool_)
+
+    for _ in range(int(steps)):
+        hh = B + T
+        order = np.argsort(-hh.ravel(), kind="stable")
+        dh, q_flat = causes.braid_step(
+            B, T, src_q, src_s, rain, float(dx), float(Kq), 2.5, float(C_thr),
+            40.0, 0.12, 1.0, order, outlet, mobile,
+        )
+        dh2 = dh.reshape(H, W) * mobile
+        T = np.maximum(T + dh2, 0.0)
+        T = causes.bank_collapse(B, T, float(dx), tan_b, 2)
+        reset |= (np.abs(dh2) > 0.005)
+        q_last = q_flat.reshape(H, W)
+
+    z = B + T
+    dz = z - z0
+    reset |= (np.abs(dz) > 0.005)
+    return z, dz, reset, q_last
+
+
+def _spectral_fbm2d(H, W, beta, seed, lo=2.0):
+    rng = np.random.default_rng(seed)
+    ky = np.fft.fftfreq(H)[:, None]
+    kx = np.fft.rfftfreq(W)[None, :]
+    k = np.sqrt(kx * kx + ky * ky)
+    k[0, 0] = 1.0
+    amp = k ** (-beta / 2.0)
+    m = k < lo / max(H, W)
+    amp[m] *= (k[m] * max(H, W) / lo) ** 2
+    amp[0, 0] = 0.0
+    ph = rng.normal(size=amp.shape) + 1j * rng.normal(size=amp.shape)
+    f = np.fft.irfft2(amp * ph, s=(H, W))
+    return (f - f.mean()) / (f.std() + 1e-12)
+
+
+def _ortho_joints2d(H, W, dx, spacing, seed, angle_deg):
+    rng = np.random.default_rng(seed)
+    X, Y = np.meshgrid(np.arange(W) * dx, np.arange(H) * dx)
+    out = np.zeros((H, W), np.float64)
+    for a in (angle_deg, angle_deg + 90.0):
+        t = math.radians(a)
+        u = X * math.cos(t) + Y * math.sin(t)
+        n = int((abs(X).max() + abs(Y).max()) * 1.5 / spacing) + 4
+        pos = np.cumsum(rng.uniform(0.5, 1.5, n) * spacing) - n * spacing * 0.5
+        d = np.full((H, W), 1e9)
+        for p in pos:
+            d = np.minimum(d, np.abs(u - p))
+        out = np.maximum(out, np.exp(-(d / (0.9 * dx)) ** 2))
+    return out
+
+
+def evolve_bedded_window(n=512, dx=4.0, steps=900, dt=500.0, seed=7, refine=1, refine_steps=180):
+    """Canonical coupled bedded-canyon / flat-topped mesa scarp simulation (BF2 Geonosis / Wadi Rum / Tamerza):
+    caprock-controlled mesas, stepped benches, joint-guided box canyons, 32-36 deg talus aprons, and positive S(A)
+    concavity theta in [0.35, 0.6]. Returns state dict (B, T, fl, age, A, p, cid, hard, dx, col)."""
+    H = W = int(n)
+    L = n * dx
+    X, Y = np.meshgrid(np.arange(W) * dx, np.arange(H) * dx)
+    col = causes.Column(causes.TAMERZA_BEDS, dip_deg=1.2, dip_az_deg=100.0, offset=12.0)
+    edge = 0.36 * L + 0.06 * L * _spectral_fbm2d(1, W, 2.2, seed + 1)[0][None, :] * np.ones((H, 1))
+    plateau = 236.0 + 1.5 * _spectral_fbm2d(H, W, 3.0, seed + 2)
+    plain = 30.0 + 2.0 * _spectral_fbm2d(H, W, 3.0, seed + 3) + 0.004 * Y
+    s = 1.0 / (1.0 + np.exp(-(Y - edge) / (0.02 * L)))
+    B0 = plain * (1.0 - s) + plateau * s
+    outlet = np.zeros((H, W), bool)
+    outlet[0, :] = True
+    U = 1.2e-4 * np.clip((Y - edge + 0.10 * L) / (0.10 * L), 0.0, 1.0)
+    Kj = 1.0 + 1.5 * _ortho_joints2d(H, W, dx, 90.0, seed + 5, 23.0) + 0.25 * _spectral_fbm2d(H, W, 2.0, seed + 6)
+    K0 = 1.2e-5 * np.clip(Kj, 0.5, 3.0)
+    M = causes.Model(B0, dx, col, outlet, U, K0, kc=0.012, smax=0.07, w0=8e-5, seed=seed)
+    for _ in range(int(steps)):
+        M.step(dt)
+    st = dict(B=M.B, T=M.T, fl=M.fl, age=M.age, A=M.A.reshape(H, W), dx=float(dx))
+    cur_dx = float(dx)
+    cur_U, cur_K0, cur_out = U, K0, outlet
+    for r in range(int(refine)):
+        cur_dx *= 0.5
+        st = amplify_state(st["B"], st["T"], st["fl"], st["age"], 2, cur_dx, col, outlet=cur_out,
+                           U=cur_U, K0=cur_K0, steps=refine_steps, dt=dt * 0.5, kc=0.012, smax=0.07, w0=8e-5,
+                           seed=seed + 10 + r)
+        cur_U = ndimage.zoom(cur_U, 2, order=1)
+        cur_K0 = ndimage.zoom(cur_K0, 2, order=1)
+        cur_out = ndimage.zoom(cur_out.astype(np.uint8), 2, order=0) > 0
+    p, cid, hard = col.p_grid(st["B"], cur_dx), None, None
+    cid_a, hard_a = col.cid_of(p), col.hard_of(p)
+    st.update(p=p, cid=cid_a, hard=hard_a, dx=cur_dx, col=col, outlet=cur_out)
+    return st
+
+
+def evolve_ranges_window(n=400, dx=30.0, steps=1100, dt=4000.0, seed=7):
+    """Calibrated fault-block range window (12 km @ 30 m default, 4.4 Myr steady-state per spec §3.1)
+    targeting GLO-30 Jebel Orbata: p90 <= 32 deg, p99 <= 46 deg, share > 45 deg <= 2%, concavity
+    theta in [0.35, 0.6] with R^2 >= 0.5. Uses dipping calibrated RANGE_BEDS (soft 33-37 deg, hard <= 60 deg)
+    + Braun-Willett SPL + coupled Roering (1999) nonlinear hillslope diffusion."""
+    H = W = int(n)
+    L = n * dx
+    X, Y = np.meshgrid(np.arange(W) * dx, np.arange(H) * dx)
+    col = causes.Column(causes.RANGE_BEDS, dip_deg=52.0, dip_az_deg=150.0)
+    cx = 0.5 * L + 0.08 * L * np.sin(2.0 * np.pi * Y / L * 0.8 + 0.6)
+    d = np.abs(X - cx)
+    Uf = np.clip(1.0 - (d / (0.40 * L)) ** 2, 0.0, 1.0)
+    # Spec §3.1 production values: crest uplift 0.2-0.4 mm/yr over 4-6 Myr + coupled Roering D=0.01-0.025
+    U = 2.3e-4 * Uf
+    B0 = 40.0 + 3.0 * _spectral_fbm2d(H, W, 3.0, seed + 11) + 25.0 * Uf
+    outlet = np.zeros((H, W), bool)
+    outlet[:, 0] = outlet[:, -1] = True
+    K0 = 1.1e-5 * np.exp(0.18 * _spectral_fbm2d(H, W, 2.5, seed + 12))
+    M = causes.Model(B0, dx, col, outlet, U, K0, Ksed_mult=2.0, kc=0.008, smax=0.09, w0=1.2e-5,
+                     roering_D=0.022, roering_Sc=0.78, fail_rate=0.25, seed=seed)
+    for _ in range(int(steps)):
+        M.step(dt)
+    p, cid, hard = M.lithology()
+    return dict(B=M.B, T=M.T, fl=M.fl, age=M.age, A=M.A.reshape(H, W), p=p, cid=cid, hard=hard, dx=float(dx),
+                col=col, outlet=outlet)
 
 
 @njit(parallel=True, cache=True)
@@ -2014,27 +2358,55 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
                        seed + 65, R, all_beds=True)
         hard = hard + gn * colg.hard(h_rng + tiltg)
     h = rn * h_rock + gn * h_rng + soft * h_soft
-    # wadis
+    # Real Beggar's Canyon incision at the Beggar's Canyon marker (position-stable S^2 operator)
+    bc_cut, bc_floor, bc_wall, bc_A = beggars_canyon_incision(dirs, recipe, seed)
+    if float(bc_cut.max()) > 0.0:
+        h = h - bc_cut * (1.0 - sinfo["pan"])
+    # wadis (Murray-Paola MFD braided threads on fine windows)
     Wd = A_["flats"]["numbers"]["wadi"]
-    floorish = (np.clip(soft + rn * (1 - ss(0.5, 5, offc)) + gn * (1 - ss(0.5, 5, offgc)), 0, 1) * (1 - sinfo["pan"])
-                * (1 - buried(w, masks, Wd)))
+    floorish = (np.clip(soft + rn * (1 - ss(0.5, 5, offc)) + gn * (1 - ss(0.5, 5, offgc)) + bc_floor, 0, 1)
+                * (1 - sinfo["pan"]) * (1 - buried(w, masks, Wd)))
     dist = np.linalg.norm(np.stack([lev["wx"], lev["wy"], lev["wz"]], -1), axis=-1)
-    Aline = 10 ** lev["wla"]
+    Aline = np.maximum(10 ** lev["wla"], bc_A)
     cut, prof, width = wadi_cut(dist, Aline, cell, Wd)
     thread = np.zeros((H, W))
-    if cell < lv["fineBelowM"]:
+    if cell < lv["fineBelowM"] and float(prof.max()) > 0.05:
         th = noise.ridged(d, R / Wd["braidWavelengthM"], 2, seed + 95).reshape(H, W) ** 3
         cut = cut + Wd["braidM"] * th * prof
         thread = th * prof * floorish
     fanshare = ss(0.5, 3.0, lev["fan"])
     h = h - cut * floorish * (1 - 0.6 * fanshare)
-    # talus
+    # Channel-head threshold Ac = Ac0 * Kr^-1.5 + LIC rills on soft marl slopes at fine scale
+    Ac0 = float(A_["column"].get("Ac0", 300.0))
+    Kr_local = np.clip(1.0 - 0.92 * hard, 0.04, 1.0)
+    Ac_thr = Ac0 * (Kr_local ** -1.5)
+    A_eff = np.maximum(10.0 ** lev["la"], bc_A)
+    ch_head = ss(np.log10(np.maximum(Ac_thr, 1.0)) - 0.3, np.log10(np.maximum(Ac_thr, 1.0)) + 0.4,
+                 np.log10(np.maximum(A_eff, 1.0)))
+    if cell < lv["fineBelowM"] and float(fam["rw"].max()) > 0.05:
+        soft_wall = rn * (1.0 - hard) * ss(0.5, 10.0, offc) * (1.0 - ch_head * 0.5)
+        if float(soft_wall.max()) > 0.05:
+            corr_m = max(0.7, 0.4 * cell)
+            s2_rill_n = noise.fbm(d, R / max(corr_m * 4.0, 2.5 * cell), 2, seed + 71).reshape(H, W)
+            h = h + lic_rills_2d(h, cell, soft_wall, seed=seed + 71, length_m=14.0, corr_m=corr_m,
+                                 depth_m=0.35, noise_field=s2_rill_n)
+    # Symmetric Jacobi talus relaxation (hard beds shed above stand angle via rock failure + loose talus at 32-36 deg)
     T = A_["talus"]
-    h = thermal(h.astype(np.float64), hard, cell, math.tan(math.radians(T["reposeDeg"])), T["standsHardness"], T["iterations"])
+    h_pre = h.astype(np.float64).copy()
+    h = thermal(h_pre, hard, cell, math.tan(math.radians(T["reposeDeg"])), T["standsHardness"], T["iterations"])
+    # Derived physical geomorphology fields (bed coordinate p, cover thickness T, fluvial share fl, exposure age, A)
+    dip_rad = math.radians(float(A_["column"].get("dipDeg", 1.2)))
+    bed_p = (h + tilt) * math.cos(dip_rad)
+    talus_dep = np.maximum(h - h_pre, 0.0)
+    cover_t = np.clip(talus_dep + 2.5 * fanshare + 1.8 * (prof * floorish) + 3.0 * soft * (1.0 - sinfo["pan"]), 0.0, 12.75)
+    fluvial_fl = np.clip(np.maximum(prof * floorish, fanshare * 0.85) + 0.6 * bc_floor, 0.0, 1.0)
+    la_eff = np.log10(np.maximum(A_eff, 1.0))
     info = dict(pan=sinfo["pan"], margin=sinfo["margin"], interdune=sinfo["interdune"], fan=fanshare,
-                wadi=prof * floorish * np.minimum(1, width / np.maximum(width, 1.5 * cell)), thread=thread, hard=hard,
-                wall=((offc > 0.5) & (h < top - 2)).astype(np.float64) * rn,
-                floorzone=rn * (offc <= 0.5) + gn * (offgc <= 0.5), la=lev["la"])
+                wadi=np.maximum(prof * floorish * np.minimum(1, width / np.maximum(width, 1.5 * cell)), bc_floor * 0.85),
+                thread=thread, hard=hard,
+                wall=np.clip(((offc > 0.5) & (h < top - 2)).astype(np.float64) * rn + bc_wall, 0.0, 1.0),
+                floorzone=np.clip(rn * (offc <= 0.5) + gn * (offgc <= 0.5) + bc_floor, 0.0, 1.0),
+                la=la_eff, cover_t=cover_t, fluvial_fl=fluvial_fl, bed_p=bed_p)
     ground, slope = ground_masks(h, cell, w, fam, masks, info, A_, d, seed, R, cell < lv["fineBelowM"], wind_fn)
     rg = region_ground(recipe)
     if rg is not None:
@@ -2044,8 +2416,16 @@ def finish(dirs, cell, lev, lev_cell, areas, masks, recipe, seed, wind_fn=None):
             f = bilinear(rg[7], fy[ok], fx[ok])[:, None]
             gf[ok] = np.clip((1 - f) * gf[ok] + f * bilinear(rg[6], fy[ok], fx[ok]), 0, 1)
             ground = gf.reshape(ground.shape)
-    bed = np.where(rn > 0.5, col.bed(h + tilt), 0).astype(np.uint8)
-    aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=lev["la"], rn=rn, gn=gn)
+    bed = np.where((rn > 0.5) | (bc_wall > 0.3), col.bed(h + tilt), 0).astype(np.uint8)
+    # Exposure age (years): young in active wadis/fans/fresh scars (< 4 kyr), old on stable hard caprock/pavement
+    Sf_age = A_["ground"]["surface"]["age"]
+    young = np.clip(np.maximum(np.maximum(info["wadi"], ground[..., GROUND.index("deposit")]), 0.7 * fanshare), 0, 1)
+    age_norm = surface_age(d, cell, Sf_age, seed + 137, R).reshape(h.shape) * (1.0 - Sf_age["youngTakes"] * young)
+    exposure_age = np.clip(10.0 ** (2.3 + 2.8 * age_norm) * (1.0 - 0.85 * ground[..., GROUND.index("fresh")]), 100.0, 2.0e5)
+    aux = dict(top=top, tilt=tilt, chott_floor=lev["cfloor"], la=la_eff, rn=rn, gn=gn,
+               bed_p=bed_p.astype(np.float32), cover_t=cover_t.astype(np.float32),
+               fluvial_fl=fluvial_fl.astype(np.float32), exposure_age=exposure_age.astype(np.float32),
+               drained_a=A_eff.astype(np.float32))
     return dict(height=h.astype(np.float32), ground=ground, bed=bed, area=np.argmax(w, -1).astype(np.uint8), aux=aux,
                 slope=slope, cell=float(cell))
 
@@ -2279,11 +2659,21 @@ def ground_masks(h, cell, w, fam, m, info, A_, d, seed, R, fine, wind_fn=None):
                        + info["interdune"] * A_["erg"]["numbers"]["interdune"]["pavement"], 0, 1)
     young = np.clip(np.maximum(np.maximum(info["wadi"], deposit), 0.7 * info["fan"]), 0, 1)
     age = surface_age(d, cell, Sf["age"], seed + 137, R).reshape(h.shape) * (1 - Sf["age"]["youngTakes"] * young)
+    # Physical exposure age in years (~200..150,000 yr); fresh rockfall scars where age < 4 kyr
+    age_yr = 10.0 ** (2.3 + 2.8 * age)
+    scar = np.clip(1.0 - age_yr / 4000.0, 0.0, 1.0) * rock * ss(38.0, 62.0, slope)
     pavement = pavement * (Sf["age"]["pavementAt"][0] + (Sf["age"]["pavementAt"][1] - Sf["age"]["pavementAt"][0]) * age)
     gravel = np.clip(gravel + Sf["age"]["gravelYoung"] * free * (1 - age), 0, 1)
-    fresh = np.clip(fresh + Sf["age"]["freshYoung"] * free * flat * (1 - age) ** 2, 0, 1)
+    fresh = np.clip(fresh + Sf["age"]["freshYoung"] * free * flat * (1 - age) ** 2 + 0.55 * scar, 0, 1)
+    # Desert varnish: f(age) on hard rock + pour-off streaks where rim drained area spills over cliff walls
+    pouroff = info["wall"] * ss(4.0, 6.2, la) * np.clip(0.35 + 0.65 * ishard, 0.0, 1.0)
+    varnish_age = np.clip(age_yr / 3.0e4, 0.0, 1.0)
     varnish = np.clip(pavement * (Sf["age"]["varnishAt"][0] + (Sf["age"]["varnishAt"][1] - Sf["age"]["varnishAt"][0]) * age)
-                      + 0.5 * rock * (1 - fresh) * (0.5 + 0.5 * age), 0, 1)
+                      + 0.55 * rock * (1 - fresh) * (0.25 + 0.75 * varnish_age)
+                      + 0.35 * pouroff * (1 - fresh), 0, 1)
+    # Seep efflorescence directly beneath permeable hard caprock ledges on canyon walls
+    seep = info["wall"] * (1.0 - ishard) * ndimage.maximum_filter(ledge, 3) * ss(20.0, 48.0, slope) * 0.25
+    salt = np.clip(salt + seep * (1.0 - sand), 0.0, 1.0)
     out = dict(rock=rock, talus=talus, gravel=gravel, pavement=pavement, varnish=varnish, sand=sand * (1 - rock), silt=silt,
                deposit=deposit, fresh=fresh, salt=salt, ledge=ledge)
     return np.stack([np.clip(out[g], 0, 1).astype(np.float32) for g in GROUND], -1), slope.astype(np.float32)
