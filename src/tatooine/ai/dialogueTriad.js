@@ -56,7 +56,7 @@ export const ARCHETYPES = Object.freeze({
     reward: { type: 'discount', id: 'jawa_repeat_customer', percent: 20, line: '[The trader taps the price tag and crosses out a fifth of the price.]' },
   }),
   tusken_raider: archetype({
-    label: 'Tusken Raider', faction: 'tuskens', assetId: null,
+    label: 'Tusken Raider', faction: 'tuskens', assetId: 'tusken_raider',
     temperaments: ['hothead', 'proud', 'loyal'], mindTrickSusceptibility: 0.25, morale: 85,
     weaponId: null, backupWeapon: 'gaffi_stick', tradePrice: 100, goods: 'ridge_passage', premise: 'ridge_watch',
     greetings: [

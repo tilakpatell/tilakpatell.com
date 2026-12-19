@@ -22,7 +22,7 @@ export function chunkHeights(heightFn, x0, z0, size, n) {
  * @param {{ heightFn: Function, surfaceAt: Function, staticsIn?: (x0: number, z0: number, x1: number, z1: number) => object[],
  *   chunk?: number, cells?: number, reach?: number }} o
  */
-export function createRapierBackend(R, { heightFn, surfaceAt, staticsIn = () => [], chunk = 64, cells = 32, reach = 1, h = 1 / 60 }) {
+export function createRapierBackend(R, { heightFn, surfaceAt, staticsIn = () => [], chunk = 64, cells = 48, reach = 1, h = 1 / 60 }) {
   const world = new R.World({ x: 0, y: -G, z: 0 })
   world.timestep = h
   const chunks = new Map()

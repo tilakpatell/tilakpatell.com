@@ -98,6 +98,8 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const root = new T.Group();
   root.name = 'bridge-tactical-hologram';
   root.userData.noLightmap = true;
+  // (a moving prop: the bake's export leaves it out by name, scripts/imperial-room-export.mjs)
+  root.userData.roomLightExclude = true;
   root.position.fromArray(HOLO_TABLE.at);
   room.scene.add(root);
 

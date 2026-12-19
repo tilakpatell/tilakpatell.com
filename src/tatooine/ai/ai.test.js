@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { FORBIDDEN_UNFIXED_PATTERNS, resolveFixedAsset } from '../cast/fixedModels.js'
 import { TATOOINE_DAY_S } from '../sky/clock.js'
-import { DEFAULT_DISTRICT_ANCHORS, getScheduledActivity, getThermalPhase, ROUTINES, stepDailyRoutine } from './dailyRoutines.js'
+import { DEFAULT_DISTRICT_ANCHORS, getScheduledActivity, getStormReaction, getThermalPhase, ROUTINES, stepDailyRoutine } from './dailyRoutines.js'
 import { ARCHETYPES, createConversationState, executeDialogueAction, getAvailablePrompts } from './dialogueTriad.js'
 import {
   applyLocationalHit, applyTauntAdrenaline, COMBAT_STANCES, createCombatantState,
@@ -504,5 +504,19 @@ describe('23-hour binary-sun daily routines & living world director', () => {
     expect(heat.heat).toBe(0)
     stepWitness(cop, heat, 1.5, { tSeconds: 3.6 })
     expect(heat.heat).toBe(40)
+  })
+
+  it('computes storm-aware shelter/braced reactions and binds tusken_raider fixed asset', () => {
+    expect(ARCHETYPES.tusken_raider.assetId).toBe('tusken_raider')
+    const civ = getStormReaction('moisture_farmer', { haboobIntensity: 0.85, windSpeed: 16 })
+    expect(civ).toMatchObject({ reacting: true, seeksShelter: true, posture: 'hunched_shelter_run' })
+    const trooper = getStormReaction('imperial_sandtrooper', { haboobIntensity: 0.85, windSpeed: 16 })
+    expect(trooper).toMatchObject({ reacting: true, seeksShelter: false, posture: 'braced_wind_stance' })
+    const tusken = getStormReaction('tusken_raider', { haboobIntensity: 0.85, windSpeed: 16 })
+    expect(tusken.posture).toBe('braced_wind_stance')
+    const dir = createLivingWorldDirector({ seed: 42 })
+    const snap = dir.update(0, 0.1, { position: [0, 0, 0] }, { time: { hour: 12 }, haboobIntensity: 0.9, windSpeed: 18 })
+    expect(snap.npcs.find((n) => n.id === 'moisture_farmer').stormReaction.posture).toBe('hunched_shelter_run')
+    expect(snap.npcs.find((n) => n.id === 'tusken_raider').asset?.id).toBe('tusken_raider')
   })
 })

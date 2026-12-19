@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plan } from '../../lib/rooms/stream';
 import { ROOMS } from './shipPlan';
-import { JOINS, SHIP, TRAINING_DOOR, arrive, crossing, gap, toHull, toRoom, walked } from './shipWalk';
+import { HOLOCOMM_ENTRY, JOINS, SHIP, TRAINING_DOOR, arrive, crossing, gap, toHull, toRoom, walked } from './shipWalk';
 import { frameOf } from './deckDoor';
 import { ENTRANCE } from './bridge';
 import { CORRIDOR_DOOR } from './corridor';
@@ -90,6 +90,24 @@ describe('the Destroyer walked as one ship', () => {
     expect(home.turn).toBeCloseTo((3 * Math.PI) / 8);
   });
 
+  it('walks the passage’s starboard hatch into the holocomm chamber’s vestibule, and back', () => {
+    const out = crossing('corridor', 1.9, 4.8, [0.03, 0]);
+    expect(out?.to.room).toBe('holocomm');
+    expect(crossing('corridor', 1.9, 4.8, [-0.03, 0])).toBe(null);
+    const at = arrive(out.to, out.from, [1.9, 4.8]);
+    expect(at).toMatchObject({ room: 'holocomm', turn: 0 });
+    expect(at.x).toBeCloseTo(HOLOCOMM_ENTRY.mid[0] + 0.05, 4);
+    expect(at.z).toBeCloseTo(0.3, 4);
+    // the same place in the hull, a vestibule's depth on
+    const there = toHull('holocomm', [at.x, 0, at.z]), here = toHull('corridor', [1.9, 0, 4.8]);
+    expect(there[0] - here[0]).toBeGreaterThan(0);
+    expect(there[0] - here[0]).toBeLessThan(1);
+    expect(there[2]).toBeCloseTo(here[2], 4);
+    const back = crossing('holocomm', at.x - 0.05, at.z, [-0.03, 0]);
+    expect(back?.to.room).toBe('corridor');
+    expect(arrive(back.to, back.from, [at.x - 0.05, at.z]).x).toBeCloseTo(1.85);
+  });
+
   it('has each door’s plane where its rooms draw their leaves, past the edge of their walked floors', () => {
     const [join] = JOINS;
     expect(join.a.plane).toBe(ENTRANCE.plane);
@@ -107,8 +125,8 @@ describe('the Destroyer walked as one ship', () => {
     expect(walked('corridor', 'hangar')).toBe(false);
     const shut = () => false;
     const onBridge = plan(SHIP, 'bridge', shut, ['bridge', 'hangar']);
-    // (within two doors: the passage, and the training room off it)
-    expect([...onBridge.build].sort()).toEqual(['bridge', 'corridor', 'training']);
+    // (within two doors: the passage, and the training room and the holocomm chamber off it)
+    expect([...onBridge.build].sort()).toEqual(['bridge', 'corridor', 'holocomm', 'training']);
     expect([...onBridge.free]).toEqual(['hangar']);
     const below = plan(SHIP, 'hangar', shut, ['bridge', 'corridor', 'hangar']);
     expect([...below.free].sort()).toEqual(['bridge', 'corridor']);
