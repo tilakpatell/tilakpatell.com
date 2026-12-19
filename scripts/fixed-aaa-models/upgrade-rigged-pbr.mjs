@@ -74,6 +74,7 @@ const SURFACES = {
   'silver-armor': { lit: [0.96, 0.14], dark: [0.0, 0.7] },
   'clearcoat-armor': { m: 0.14, r: [0.16, 0.3] },
   'cloth-sheen': { m: 0, r: [0.78, 0.94] },
+  'dark-wool': { m: 0, r: [0.84, 0.92] },
   'skin-sss': { m: 0, r: [0.48, 0.64] },
   'cornea-glass': { m: 0, r: [0.04, 0.1] },
   'hull-painted': { m: 0.42, r: [0.32, 0.52] },
@@ -320,7 +321,18 @@ function physical(json, material, cls, file) {
   } else if (cls === 'silver-armor') {
     set('KHR_materials_ior', { ior: 1.5 });
   } else if (cls === 'cloth-sheen') {
-    set('KHR_materials_sheen', { sheenColorFactor: [0.16, 0.16, 0.16], sheenRoughnessFactor: PBR_PRESETS[cls].sheenRoughness });
+    const darkWool = file === 'vader' || file === 'palpatine' || (file === 'duelist' && /cape|robe|cloak/i.test(material.name ?? ''));
+    if (darkWool) {
+      // Linear equivalents of #0b0b0e heavy black wool (multiplicative tint over dark texture) and #141418 sheen
+      if (file === 'vader') {
+        const pbr = (material.pbrMetallicRoughness ??= {});
+        pbr.baseColorFactor = pbr.baseColorTexture ? [0.22, 0.22, 0.27, 1] : [0.0033, 0.0033, 0.0044, 1];
+      }
+      set('KHR_materials_sheen', { sheenColorFactor: [0.007, 0.007, 0.009], sheenRoughnessFactor: 0.85 });
+    } else {
+      // glTF KHR_materials_sheen is linear-space: 0.032 linear ≈ 20% sRGB subtle cloth rim
+      set('KHR_materials_sheen', { sheenColorFactor: [0.032, 0.032, 0.032], sheenRoughnessFactor: PBR_PRESETS[cls].sheenRoughness });
+    }
   } else if (cls === 'cornea-glass') {
     set('KHR_materials_ior', { ior: PBR_PRESETS[cls].ior });
     set('KHR_materials_clearcoat', { clearcoatFactor: 1, clearcoatRoughnessFactor: 0.04 });
@@ -403,8 +415,9 @@ export async function upgradeGlb(buffer, file, { cap = 512, quality = 92 } = {})
     const image = base ? Buffer.from(viewBytes(glb, json.images[source].bufferView)) : null;
     const bind = (i) => ({ ...structuredClone(info), index: i });
     const sampler = baseTexture?.sampler;
-    const orm = () => texture(`orm:${source}:${cls}`, `${material.name ?? file}_orm`, sampler,
-      () => ormMap(image, cls, { cap, quality }));
+    const ormClass = cls === 'cloth-sheen' && (file === 'vader' || file === 'palpatine') ? 'dark-wool' : cls;
+    const orm = () => texture(`orm:${source}:${ormClass}`, `${material.name ?? file}_orm`, sampler,
+      () => ormMap(image, ormClass, { cap, quality }));
 
     if (!pbr.metallicRoughnessTexture) {
       const packed = await orm();
