@@ -80,6 +80,7 @@ import { litBy } from './lighting';
 import { tintOf } from './keyShade';
 import { byId } from './universes';
 import { WORLD_SHADOW } from './worldShadow';
+import { resolvePlanetArchetype } from '../../astra/light/lightingStandard';
 
 // what each level of detail draws
 export const PLAN = {
@@ -211,9 +212,15 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const albedo = new Map();
   const albedoOf = (id) => {
     if (!albedo.has(id)) {
-      const c = linear(worlds.albedo(id));
-      // (a page's colour is not a planet's: seen whole it is whitened by its air and cloud, spaceSH.js's discAlbedo)
-      albedo.set(id, discAlbedo([c.r, c.g, c.b]));
+      const raw = worlds.albedo(id);
+      if (raw != null) {
+        const c = linear(raw);
+        // (a page's colour is not a planet's: seen whole it is whitened by its air and cloud, spaceSH.js's discAlbedo)
+        albedo.set(id, discAlbedo([c.r, c.g, c.b]));
+      } else {
+        const arch = resolvePlanetArchetype(id);
+        albedo.set(id, arch.planetShineColor.map((v) => v * Math.max(0.2, arch.bondAlbedo)));
+      }
     }
     return albedo.get(id);
   };

@@ -44,6 +44,21 @@ describe('the cruiser’s way through its portal', () => {
   });
 });
 
+describe('the cruiser’s portal as the Curve’s loading', () => {
+  it('the cruise it always flies takes it through the portal and down the flume, then the far mouth out', () => {
+    const s = fresh();
+    const span = P.peak - P.cruise;
+    // in the flume once through, with most of its least still to fly there
+    expect(flumeAt(s, { launching: true, lt: P.cruise, plan: P, cruise: span }).through).toBe(true);
+    expect(P.least - span).toBeGreaterThanOrEqual(800);
+    expect(flumeAt(s, { launching: true, lt: P.cruise, plan: P, cruise: P.least })).toEqual({ at: P.peak, through: true, exit: 0 });
+    // over, it stays in the flume while the far mouth comes in for the flash: no cut back to the street
+    const at = (lt) => flumeAt(s, { launching: true, lt, plan: P, cruised: true });
+    for (const lt of [P.cruise, (P.cruise + P.peak) / 2, P.peak]) expect(at(lt).through).toBe(true);
+    expect(at(P.peak).exit).toBe(1);
+  });
+});
+
 describe('the flume’s goo', () => {
   it('is the show’s greens, from the dark emerald of its pockets to the chartreuse of its crests', () => {
     const hex = (c) => '#' + c.map((v) => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
