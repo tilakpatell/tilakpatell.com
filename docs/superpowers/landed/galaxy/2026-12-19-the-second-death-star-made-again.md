@@ -13,19 +13,32 @@
 
 | file | level | triangles | bytes | maps on the GPU |
 | --- | --- | --- | --- | --- |
-| `deathstar2.hq.glb` | Ultra | 495,042 | 20.5 MB | ~141 MB |
-| `deathstar2.glb` | High | 161,286 | 7.7 MB | ~37 MB |
-| `deathstar2.lo.glb` | Mid, Low (`LIGHT_STATIONS`) | 53,658 | 2.7 MB | ~13 MB |
-| `lod/deathstar2.glb` | far off | 3,429 | 28.5 KB | — |
+| `deathstar2.hq.glb` | Ultra | 495,042 | 20.5 MiB | ~141 MB |
+| `deathstar2.glb` | High | 161,286 | 7.7 MiB | ~37 MB |
+| `deathstar2.lo.glb` | Mid, Low (`LIGHT_STATIONS`) | 53,658 | 2.7 MiB | ~13 MB |
+| `lod/deathstar2.glb` | far off | 3,429 | 27.9 KiB | — |
 
-N8's model was 12,214 triangles in 10 draws: 9.3 MB and ~252 MB of maps on Ultra, and 3.4 MB and ~110 MB on the other levels. That counts its WebP decoded to RGBA, with mips. The Death Star interiors' view out takes the light cut on Mid and Low too (`deathstar/inside/scene/views.js`'s `EXTERIOR`). `deathstar-hd.mjs`'s `ds2` and `lod` steps refuse to run. The credit is `public/games/credits.json`'s `galaxy/deathstar2`.
+It replaces N8’s model, which main carried repainted by the [capital restore](../../../assets/capital-restore.md): one 6.1 MB file on High and Ultra, 12,214 triangles in 10 draws, ~85 MB of maps (its WebP decoded to RGBA, with mips). Before the restore it was 9.3 MB and ~252 MB on Ultra, 3.4 MB and ~110 MB on the other levels. The Death Star interiors' view out takes the light cut on Mid and Low too (`deathstar/inside/scene/views.js`'s `EXTERIOR`). `deathstar-hd.mjs`'s `ds2` and `lod` steps refuse to run. The credit is `public/games/credits.json`'s `galaxy/deathstar2`.
 
 **The shield.**
 
 - `galaxy/shieldBeam.js` (tested) builds the bubble and the beam on either renderer.
-- `galaxy/shieldShell.js` is the bubble's GLSL, moved out of `world.js` (one site moved, none added: `glsl-sites` stays 694).
+- `galaxy/shieldShell.js` is the bubble's GLSL, moved out of `world.js` (one site moved, none added: `glsl-sites` is 688 of 694, as on main).
 - `galaxy/nodes/shieldShell.js` is its TSL twin, moved out of `nodes/worldParts.js`, which had not followed the GLSL's hexagons. It is now line for line again, and its fragment program is built in `shieldBeam.test.js`.
 
 The bubble is all but clear face on: a Fresnel rim to the 14th power, shimmering as two slow waves cross it. A lattice of hexagons (30 a cube face) shows only near that rim, where a ship struck it (`shieldHit(at)`: a flash and a ring running out from there; `scene.js` hands it the ship), and where the beam feeds it. The beam is a narrow white-blue core in a soft glow, a little wider as it rises, with pulses running up it, a glow on the ground and a splash at the shield. It is an axial billboard of `MeshBasicMaterial` (no GLSL) and fades with the shield.
 
-**Measured.** The live `/galaxy` frames, FPS and the Cycles before and after are in gal_114 (`gal_114_deathstar2_ilm_perfection_before_after.png`, kept off the repo).
+**The Star Destroyers' turrets.** `lib/three/destroyerTurrets.js` (tested): a mounted gun's record now gives a copy only its numbers. `Object3D.copy` takes `userData` through JSON. Every slot's copy of a Star Destroyer used to write each of the eight gun houses out whole, its 4,096 maps drawn into PNGs, and that held `/galaxy/endor`'s page on Ultra for minutes (main's too). `gunOf` still finds a copy's own parts.
+
+**Measured** (gal_114, `gal_114_deathstar2_ilm_perfection_before_after.png`, kept off the repo):
+
+- The setup: Cycles before and after, and live `/galaxy/endor` on Ultra at 2,560 × 1,440 in Edge (ANGLE D3D11, RTX 5090). Both checkouts carried the turret fix.
+- Frame rates, main | this branch, the median of three 3-second runs (near 240 is the display's cap):
+  - gal_94's framing: 232 | 240
+  - orbit: 239 | 239
+  - the unfinished side: 238 | 239
+  - the trench: 217 | 240
+  - the dish filling the frame: 207 | 163
+  - beside the beam: 160 (main's frame is another view, with no beam)
+- Draw calls in view were 43–61 here, against 50–63 on main. No page errors.
+- The JS heap after load was 770–920 MB, against 580–720 MB.
