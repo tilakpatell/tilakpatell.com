@@ -385,9 +385,9 @@
       },
       "mid": {
         "file": "homestead.glb",
-        "tris": 60000,
+        "tris": 57000,
         "tex": 2048,
-        "bytes": 1161608
+        "bytes": 809336
       },
       "lo": {
         "file": "homestead.lo.glb",
