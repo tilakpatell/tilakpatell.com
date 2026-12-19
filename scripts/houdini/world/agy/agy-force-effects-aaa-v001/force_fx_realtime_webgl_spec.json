@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "target_engines": [
+    "WebGPU (WGSL)",
+    "WebGL2 / Three.js",
+    "Houdini 22 Karma XPU"
+  ],
+  "derived_from": "BF2 Frostbite EmitterGraph + BF+ 11.1.02a mods",
+  "bone_socket_contract": {
+    "palpatine_lightning": [
+      "LeftHandThumb3..Pinky3",
+      "RightHandThumb3..Pinky3"
+    ],
+    "vader_choke": [
+      "LeftHandThumb3",
+      "LeftHandIndex3",
+      "Victim:Neck",
+      "Spine2"
+    ],
+    "force_push": [
+      "LeftHand (palm normal)",
+      "Reference (ground shockwave decal)"
+    ],
+    "dooku_lightning": [
+      "LeftHandThumb3..Pinky3"
+    ],
+    "yoda_unleash": [
+      "LeftHand",
+      "RightHand (mid-palm focal sphere)"
+    ],
+    "merrin_ichor": [
+      "LeftHand",
+      "LeftForeArm",
+      "RightHand",
+      "RightForeArm"
+    ],
+    "dagan_spectral_arm": [
+      "RightShoulder",
+      "RightArm",
+      "RightForeArm",
+      "RightHand"
+    ],
+    "cal_kylo_stasis": [
+      "LeftHand (palm normal)",
+      "FrozenProjectile:WorldCenter"
+    ]
+  },
+  "shader_passes": {
+    "force_lightning_ribbon": {
+      "blend": "additive_premultiplied_hdr",
+      "layers": [
+        {
+          "name": "core",
+          "linear_rgb": [
+            0.96,
+            0.98,
+            1.0
+          ],
+          "hdr_mult": 55.0,
+          "width_m": 0.0045
+        },
+        {
+          "name": "inner_plasma",
+          "linear_rgb": [
+            0.12,
+            0.48,
+            1.0
+          ],
+          "hdr_mult": 24.0,
+          "width_m": 0.0105
+        },
+        {
+          "name": "outer_corona",
+          "linear_rgb": [
+            0.36,
+            0.159,
+            1.0
+          ],
+          "hdr_mult": 10.0,
+          "width_m": 0.021
+        }
+      ],
+      "flicker_hz": 18.0,
+      "dynamic_point_light": {
+        "linear_rgb": [
+          0.36,
+          0.159,
+          1.0
+        ],
+        "radius_m": 2.0,
+        "flicker_range": [
+          0.4,
+          1.0
+        ]
+      }
+    },
+    "telekinetic_refraction_shell": {
+      "blend": "screen_space_refraction_copy",
+      "ior": 1.09,
+      "fresnel_power": 1.333,
+      "max_opacity": 0.25,
+      "distortion_uv_strength": 0.032,
+      "rim_tint_push": [
+        0.708,
+        0.859,
+        1.0
+      ],
+      "rim_tint_choke": [
+        0.75,
+        0.8,
+        0.92
+      ]
+    },
+    "nightsister_ichor_magick": {
+      "blend": "alpha_and_additive_dual_pass",
+      "core_linear": [
+        0.021,
+        1.0,
+        0.136
+      ],
+      "flame_linear": [
+        0.0,
+        0.48,
+        0.052
+      ],
+      "smoke_linear": [
+        0.015,
+        0.055,
+        0.022
+      ],
+      "uv_scroll_speed_y": 1.65,
+      "curl_noise_freq": 3.2
+    },
+    "dagan_spectral_force_arm": {
+      "blend": "fresnel_translucent_overlay",
+      "fresnel_power": 2.4,
+      "gold_filament_linear": [
+        1.0,
+        0.72,
+        0.22
+      ],
+      "cyan_shell_linear": [
+        0.16,
+        0.76,
+        1.0
+      ],
+      "transmission": 0.85,
+      "flow_speed": 1.4
+    }
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Star Wars Battlefront II (Frostbite 3) & Battlefront Plus (BF+ 11.1.02a) Reverse-Engineered Force Effects Specification",
+  "sources": {
+    "bf2_ghidra_abil63": "D:/bf2-ghidra/abil63/{REPORT.md,Q1-table.md,work/export.pkl}",
+    "bf2_emitter_preflight": "D:/bf2-lanes/codex-emitter-preflight-cold-1211/WebPort/{RESOURCE-VFX.md,runtime/hero-channel-effects.mjs,runtime/hero-ability-aura.mjs,runtime/hero-ability-effect-records.mjs,runtime/class-ability-effects.mjs}",
+    "bf2_ebx_extract": "C:/Users/tilak/Downloads/BF2_Extract/web/data/{FX/Gameplay/Hero/*,Gameplay/Kits/Hero/*}",
+    "bf2_assets_fx": "D:/BF2_Assets/masters/fx/*",
+    "bfplus_mods": "D:/BF2_Mods/battlefront-plus-11.1.02a/{Hero_Merrin.fbmod,Hero_Dagan_Gera.fbmod,Hero_Cal_Kestis.fbmod,Hero_Asajj_Ventress.fbmod,Hero_Ahsoka_Tano.fbmod,Hero_Second_Sister.fbmod,Patch_Affectors_Shared_Blueprints.fbmod}"
+  },
+  "frostbite_attachment_architecture": {
+    "entity_type": "WSVFXEntityData",
+    "attach_component": "AnimatableAttachData",
+    "attach_flags": {
+      "UseRotation": true,
+      "StayAttached": true
+    },
+    "skeleton_mapping": "GameplayBonesToSkeleton (Walrus_HumanMale 248-joint rig)",
+    "gameplay_bone_slots": {
+      "GameplayBones_LeftHandBone": {
+        "skeleton_joint": "LeftHand",
+        "slot_index": 14,
+        "fingertip_sockets_aaa": [
+          "LeftHandThumb3",
+          "LeftHandIndex3",
+          "LeftHandMiddle3",
+          "LeftHandRing3",
+          "LeftHandPinky3"
+        ],
+        "fingertip_distal_joints": [
+          "LeftHandThumb4",
+          "LeftHandIndex4",
+          "LeftHandMiddle4",
+          "LeftHandRing4",
+          "LeftHandPinky4"
+        ]
+      },
+      "GameplayBones_RightHandBone": {
+        "skeleton_joint": "RightHand",
+        "fingertip_sockets_aaa": [
+          "RightHandThumb3",
+          "RightHandIndex3",
+          "RightHandMiddle3",
+          "RightHandRing3",
+          "RightHandPinky3"
+        ],
+        "fingertip_distal_joints": [
+          "RightHandThumb4",
+          "RightHandIndex4",
+          "RightHandMiddle4",
+          "RightHandRing4",
+          "RightHandPinky4"
+        ]
+      },
+      "GameplayBones_SpineBone": {
+        "skeleton_joint": "Spine2"
+      },
+      "GameplayBones_RootBone": {
+        "skeleton_joint": "AITrajectory / Reference"
+      },
+      "VictimTracheaSocket": {
+        "skeleton_joint": "Neck",
+        "offset_m": [0.0, 0.02, 0.01]
+      },
+      "DaganSpectralArmShoulderSocket": {
+        "skeleton_joint": "RightArm / RightShoulder",
+        "mod_mesh": "a0_mod/appearances/robes/dagan_robes_forcearm_mesh",
+        "note": "In Jedi: Survivor & Hero_Dagan_Gera.fbmod, Dagan's severed arm is anatomical right (viewer left facing camera); dagan_robes_forcearm_mesh spans x=[-0.561,-0.171], y=[0.989,1.541]."
+      }
+    },
+    "emitter_graph_runtime": {
+      "max_particles_clamped": 65535,
+      "param_slots": 32,
+      "param_layout": "float4 emitterGraphParams[32]",
+      "mesh_emitter_dependency": "MeshEmitterResource (e.g., ME_SwirlEmitter rid 0x023A269A1370237D)"
+    }
+  },
+  "force_abilities": {
+    "palpatine_two_hand_lightning_and_electrocute": {
+      "hero": "Emperor Palpatine",
+      "bf2_prefabs": [
+        "Gameplay/Kits/Hero/Emperor/Prefabs/PF_ForceLightning_Emperor",
+        "Gameplay/Kits/Hero/Emperor/Prefabs/PF_Electrocute_Emperor",
+        "Gameplay/Kits/Hero/Emperor/Prefabs/PF_ChainLightning_Emperor",
+        "Gameplay/Kits/Hero/Emperor/Prefabs/PF_DarkAura_Emperor"
+      ],
+      "bf2_ability_params": {
+        "ForceLightning_Range_m": 15.0,
+        "Electrocute_BaseAngle_deg": 40.0,
+        "Electrocute_BaseDuration_s": 1.0,
+        "ChainLightning_BaseAngle_deg": 22.0,
+        "ChainLightning_BaseBounceRadius_m": 15.0,
+        "ChainLightning_BaseMaxTargets": 5,
+        "ChainLightning_BaseBounceSpeed_s": 0.1,
+        "ChainLightning_RechargeTime_s": 15.0
+      },
+      "bone_attachments": [
+        {
+          "effect": "FX/Gameplay/Hero/Palpatine/FX_Palpatine_ForceLightning_Hand",
+          "bone": "GameplayBones_LeftHandBone -> LeftHand (AAA: all 5 LeftHand*3/4 fingertips <1mm)",
+          "local_offset_m": [0.10, 0.05, 0.0]
+        },
+        {
+          "effect": "FX/Gameplay/Hero/Palpatine/FX_Palpatine_ForceLightning_Hand",
+          "bone": "GameplayBones_RightHandBone -> RightHand (AAA: all 5 RightHand*3/4 fingertips <1mm)",
+          "local_offset_m": [0.10, 0.05, 0.0]
+        },
+        {
+          "effect": "FX/Gameplay/Hero/Palpatine/FX_Palpatine_DarkAura_Area",
+          "bone": "Reference",
+          "raw_offset_m": [0.0, 1.5, 0.0],
+          "mesh_emitter": "FX/Gameplay/Hero/Palpatine/Meshes/ME_SwirlEmitter"
+        }
+      ],
+      "emitters_and_shaders": {
+        "hand_emitters": [
+          {"name": "em_forcelightning_handglow", "spawn_rate": 50.0, "size_m": 0.25, "emissive": true},
+          {"name": "em_forcelightning_handlightning_01", "spawn_rate": 50.0, "size_m": 0.20, "pivot": [0.0, 0.7], "emissive": true},
+          {"name": "em_forcelightning_handsmalllightning", "spawn_rate": 60.0, "size_m": 0.20, "emissive": true}
+        ],
+        "target_beam_graph": {
+          "graph": "EG_Palpatine_Forcelightning_Target",
+          "spawn_rate": 8.0,
+          "mesh": "fx/meshes/forcelightning/meshp_forcelightning_1000_mesh",
+          "emissive_exposure_factor": 0.746,
+          "shader": "FX/Gameplay/Hero/Palpatine/Shaders/SS_Palpatine_ForceLightning_Arcs",
+          "hdr_color_vector_raw": [500.0, 200.0, 4400.0]
+        },
+        "electrocute_target_affector": {
+          "emitter": "em_palpatine_electrocute_lightning",
+          "shader_affector": "em_palpatine_lightningaffector_shader",
+          "lifetime_s": 0.02,
+          "update_color_hdr": [704.8637, 707.9874, 996.8530],
+          "light_wrap_around": 0.8
+        },
+        "three_layer_aaa_palette": {
+          "core_white_hdr_linear": [0.95, 0.97, 1.0],
+          "core_emission_strength": 55.0,
+          "inner_plasma_cyan_blue_hex": "#60b8ff",
+          "inner_plasma_linear": [0.12, 0.48, 1.0],
+          "inner_emission_strength": 24.0,
+          "outer_corona_sith_violet_hex": "#5b24ff",
+          "outer_corona_linear": [0.360, 0.159, 1.0],
+          "outer_emission_strength": 10.0
+        }
+      },
+      "lights": {
+        "hand_sphere_light": {
+          "type": "PbrSphereLightEntityData",
+          "linear_rgb": [0.360438, 0.158961, 1.0],
+          "intensity_lm": 10000.0,
+          "exposure_comp": 0.95,
+          "attenuation_radius_m": 2.0,
+          "flicker_lifetime_s": 0.15,
+          "flicker_min_max": [0.4, 1.0]
+        },
+        "impact_sphere_light": {
+          "type": "PbrSphereLightEntityData",
+          "linear_rgb": [0.258183, 0.258183, 1.0],
+          "intensity_lm": 25000.0,
+          "exposure_comp": 0.98,
+          "attenuation_radius_m": 10.0
+        },
+        "electrocute_sphere_light": {
+          "type": "PbrSphereLightEntityData",
+          "linear_rgb": [0.828699, 0.665387, 1.0],
+          "intensity_lm": 1000.0,
+          "exposure_comp": 0.95,
+          "attenuation_radius_m": 5.0
+        }
+      },
+      "bf2_fx_textures": [
+        "D:/BF2_Assets/masters/fx/textures/sparks/t_lightninggp_01_d.png",
+        "D:/BF2_Assets/masters/fx/textures/sparks/t_lightninggp_02_d.png",
+        "D:/BF2_Assets/masters/fx/textures/sparks/t_lightninggp_03_d.png",
+        "D:/BF2_Assets/masters/fx/decals/volumedecals/textures/t_lightning_01_m.png"
+      ]
+    },
+    "vader_force_choke_and_focused_rage": {
+      "hero": "Darth Vader",
+      "bf2_prefabs": [
+        "Gameplay/Kits/Hero/DarthVader/PF_ForceChoke_DarthVader_02",
+        "Gameplay/Kits/Hero/DarthVader/Prefabs/PF_FocusedRage_DarthVader"
+      ],
+      "bf2_ability_params": {
+        "Choke_BaseRadius_m": 12.0,
+        "Choke_BaseAngle_deg": 35.0,
+        "Choke_ActiveTime_s": 1.5,
+        "FocusedRage_BaseRadius_m": 15.0,
+        "Victim_LiftHeight_m": 0.40
+      },
+      "bone_attachments": [
+        {
+          "effect": "Telekinetic trachea-pinch pressure ripples",
+          "bone": "LeftHand / LeftHandThumb3 + LeftHandIndex3 pinch gap",
+          "gesture": "BF2 thumb-and-index trachea-pinch C-grip"
+        },
+        {
+          "effect": "Victim throat constriction telekinetic collar",
+          "bone": "Victim Neck joint (levitated +0.40 m above ground)",
+          "victim_pose": "Boots dangling, both hands grasping throat, head tilted back"
+        },
+        {
+          "effect": "FX/Gameplay/Hero/Vader/FX_Vader_FocusedRage",
+          "bone": "GameplayBones_RootBone / Spine2 (chest & pauldrons aura)"
+        }
+      ],
+      "emitters_and_shaders": {
+        "choke_refraction_ripple": {
+          "transmission": 0.97,
+          "ior": 1.09,
+          "roughness": 0.01,
+          "fresnel_grazing_tint_linear": [0.75, 0.80, 0.92],
+          "crimson_edge_accent_linear": [1.0, 0.053, 0.060],
+          "ve_chokehold": {"contrast": 1.1, "saturation": 0.75, "vignette": true}
+        },
+        "focused_rage_smoke": {
+          "emitter": "em_vader_focusedrage_smoke",
+          "shader": "SS_FX_Vader_FocusedRage_Smoke",
+          "linear_rgb": [1.0, 0.052861, 0.060324],
+          "max_count": 13,
+          "spawn_rate": 8.0,
+          "size_m": 0.75,
+          "emissive": true
+        }
+      }
+    },
+    "obiwan_and_luke_force_push": {
+      "heroes": ["Obi-Wan Kenobi", "ROTJ Luke Skywalker"],
+      "bf2_prefabs": [
+        "Gameplay/Kits/Hero/ObiWan/Prefabs/AllOutPush/PF_DefaultAbility_ObiWan_AllOutPush",
+        "Gameplay/Kits/Hero/Luke/Prefabs/PF_Push_Luke"
+      ],
+      "bf2_fx_blueprints": [
+        "FX/Gameplay/Hero/ObiWan/FX_ForcePush_Desert_ObiWan",
+        "FX/Gameplay/Hero/Luke/FX_ForcePush_Desert"
+      ],
+      "bf2_ability_params": {
+        "Luke_BaseRadius_m": 12.0,
+        "BaseAngle_deg": 35.0
+      },
+      "emitters_and_shaders": {
+        "primary_mach_distortion_shell": {
+          "emitter": "em_forcepush_forcecone_distort",
+          "mesh": "FX/Gameplay/Hero/Luke/Meshes/ForceFrontHalfSphere_Distortion",
+          "shader": "FX/Gameplay/Hero/Luke/Shaders/SS_ForcePush_Distortion",
+          "lifetime_s": 0.05,
+          "size_m": 0.85,
+          "hdr_rim_color": [5.8477, 7.1398, 8.3547],
+          "ior_aaa": 1.08,
+          "fresnel_power": 1.333,
+          "opacity_mult": 0.25
+        },
+        "trailing_ripple_shells": {
+          "emitter": "em_forcepush_forcecone_distortmulti",
+          "mesh": "ForceFrontHalfSphere_lowpoly_mesh",
+          "ring_counts": [5, 7],
+          "lifetime_s": 0.10,
+          "linear_tint": [0.7084, 0.8589, 1.0],
+          "ior_range_aaa": [1.06, 1.15]
+        },
+        "ground_shockwave_decal": {
+          "emitter": "em_forcepush_shockwavedecal_obiwan",
+          "shader": "SS_ForcePushShockWave_ObiWan",
+          "color0_linear": [0.1733, 0.5563, 1.0],
+          "color1_linear": [0.0, 0.1161, 0.4614]
+        },
+        "desert_sand_plume_and_debris": {
+          "smoke_emitter": "em_forcepush_desert_smoke_03",
+          "smoke_linear_rgb": [0.4999, 0.4419, 0.3840],
+          "smoke_emissive": false,
+          "smoke_max_count": 280,
+          "debris_emitter": "em_forcepush_desert_debris_01",
+          "debris_mesh": "fx/meshes/chunks/sand/meshp_chunk_desertrocks_4x_mesh",
+          "debris_max_count": 140,
+          "debris_size_m": 0.10
+        }
+      }
+    },
+    "dooku_lightning_stun_and_yoda_unleash": {
+      "dooku_lightning_stun": {
+        "hero": "Count Dooku",
+        "bf2_prefab": "Gameplay/Kits/Hero/Dooku/Prefabs/LightningStun/PF_DefaultAbility_Dooku_LightningStun",
+        "attach_bone": "GameplayBones_LeftHandBone -> LeftHand (right fist holds curved crimson Makashi saber)",
+        "bf2_ability_params": {"BaseRadius_m": 8.0, "BaseAngle_deg": 40.0, "BaseDuration_s": 1.6},
+        "arc_mesh": "FX/Gameplay/Hero/Dooku/Meshes/OV_ElectricArc_250_Thin",
+        "emitter_graph": "EG_Dooku_LightningStun_Target_Thin",
+        "smoke_ribbon": "em_dooku_lightningstun_thinsmoke_ribbon_02",
+        "impact_light": {
+          "linear_rgb": [0.073, 0.150, 1.0],
+          "intensity_lm_tiers": [3000.0, 5000.0, 8000.0],
+          "attenuation_radius_m": 10.0,
+          "note": "Distinctly cooler electric cobalt-cyan vs Palpatine's purple-violet (0.360, 0.159, 1.0)."
+        }
+      },
+      "yoda_unleash_force_absorb": {
+        "hero": "Grand Master Yoda",
+        "bf2_prefab": "Gameplay/Kits/Hero/Yoda/Prefabs/PF_Yoda_Unleash",
+        "attach_bones": ["GameplayBones_LeftHandBone", "RightHand (cupped palms)", "GameplayBones_RootBone"],
+        "bf2_ability_params": {"MaxRange_m": 21.0, "Barrier_BaseActiveTime_s": 10.0},
+        "emitters": {
+          "hand_vortex": {"name": "em_yoda_forceabsorb_hand_vortex", "spawn_rate": 6.0, "size_m": 0.65},
+          "hand_star": {"name": "em_yoda_forceabsorb_hand_star", "hdr_color": [6.2369, 21.0556, 40.0], "size_m": 0.60},
+          "hand_glow": {"name": "em_yoda_forceabsorb_hand_glow", "size_m": 0.05},
+          "discharge_distortion": {
+            "name": "em_yoda_forceabsorb_discharge_distortion",
+            "shader": "SS_FX_Distortion_Explosion_Shockwave",
+            "thin_distortion_ramp_mult": 10.0,
+            "distortion_params": [0.5, 2.0, 0.1, 0.1]
+          }
+        },
+        "lights": {
+          "hand_sphere_light": {"linear_rgb": [0.025310, 0.424763, 1.0], "intensity_lm": 5000.0, "attenuation_radius_m": 5.0},
+          "barrier_sphere_light": {"linear_rgb": [0.034, 0.510, 0.750], "intensity_lm": 500000.0, "attenuation_radius_m": 5.0}
+        }
+      }
+    },
+    "bfplus_merrin_nightsister_ichor_magick": {
+      "hero": "Nightsister Merrin",
+      "fbmod": "D:/BF2_Mods/battlefront-plus-11.1.02a/Hero_Merrin.fbmod (v1.5.2, 649 resources)",
+      "mod_fx_assets": [
+        "a0_merrin/abilities/roots/effects/fx_merrin_roots_hand",
+        "a0_merrin/abilities/roots/effects/emitters/em_merrin_trails_roots_hand_one",
+        "a0_merrin/abilities/roots/effects/emitters/em_merrin_trails_roots_hand_two",
+        "a0_merrin/abilities/roots/effects/emitters/em_merrin_trails_roots_hand_three",
+        "a0_merrin/abilities/fireball/effects/emitters/em_merrin_fireball_fire",
+        "a0_merrin/abilities/fireball/effects/emitters/em_merrin_fireball_flare",
+        "a0_merrin/abilities/fireball/effects/emitters/em_merrin_fireball_glow",
+        "a0_merrin/abilities/teleport/effects/emitters/em_merrin_teleport_smoke_mainarmsparent",
+        "a0_merrin/abilities/teleport/effects/emitters/em_merrin_teleport_smoke_mainarmschild",
+        "a0_merrin/abilities/teleport/effects/emitters/em_merrin_teleport_blast_green",
+        "a0_merrin/abilities/lightsaber/effects/fx_merrin_lightsaber_greensparks"
+      ],
+      "bone_attachments": ["LeftHand + LeftForeArm", "RightHand + RightForeArm"],
+      "ichor_palette": {
+        "blazing_core_hex": "#28ff68",
+        "blazing_core_linear": [0.021, 1.0, 0.136],
+        "core_emission_strength": 34.0,
+        "emerald_flame_body_hex": "#00b840",
+        "emerald_flame_linear": [0.0, 0.48, 0.052],
+        "dark_dathomir_smoke_linear": [0.012, 0.045, 0.018],
+        "bounce_light_linear": [0.06, 1.0, 0.22]
+      }
+    },
+    "bfplus_dagan_spectral_arm_and_cal_kylo_stasis": {
+      "dagan_gera_spectral_force_arm": {
+        "hero": "Dagan Gera",
+        "fbmod": "D:/BF2_Mods/battlefront-plus-11.1.02a/Hero_Dagan_Gera.fbmod (v1.5.2, 575 resources)",
+        "mod_fx_assets": [
+          "a0_mod/appearances/robes/dagan_robes_forcearm_mesh",
+          "a0_mod/appearances/robes/dagan_robes_forcearm",
+          "a0_mod/appearances/robes/textures/t_dagan_robes_forcearm_c",
+          "a0_mod/appearances/robes/textures/t_dagan_robes_forcearm_ns",
+          "a0_mod/kits/abilities/forcebomb/effects/em_dagan_forcebomb_wisps_in",
+          "a0_mod/kits/abilities/forcebomb/effects/em_dagan_forcebomb_wisps_explode",
+          "a0_mod/kits/abilities/forcebomb/effects/t__dagan_wisps_01_4x4_c",
+          "a0_mod/kits/abilities/forceorbs/effects/emitter/em_dagan_projectile_forceorbs_glowvol"
+        ],
+        "spectral_arm_shader_aaa": {
+          "base_transmission": 0.85,
+          "ior": 1.12,
+          "fresnel_rim_gold_linear": [1.0, 0.72, 0.22],
+          "fresnel_core_cyan_linear": [0.16, 0.76, 1.0],
+          "internal_energy_filaments": "3D branching splines running from severed shoulder graft down forearm into finger knuckles",
+          "shoulder_stump_collar": "Luminous golden-cyan Fresnel convergence ring fused <1mm to severed sleeve cuff"
+        }
+      },
+      "cal_kestis_and_kylo_force_freeze_stasis": {
+        "heroes": ["Cal Kestis (BF+)", "Kylo Ren (BF2)"],
+        "bf2_prefab": "Gameplay/Kits/Hero/KyloRen/Prefabs/PF_ForceFreeze_KyloRen",
+        "bfplus_asset": "Hero_Cal_Kestis.fbmod -> a0_jfo/calkestis/gameplay/kits/calkestis/abilities/freeze/affector_cal_freeze",
+        "bf2_fx_assets": [
+          "FX/Gameplay/Hero/KyloRen/FX_KyloRen_ForceFreeze",
+          "FX/Gameplay/Hero/KyloRen/FX_KyloRen_ForceFreeze_Character",
+          "em_kyloren_forcefreeze_character_distortionblur",
+          "em_kyloren_forcefreeze_shockwave (SS_FX_BlurDistortionColor_UVBased)"
+        ],
+        "bf2_ability_params": {"BaseAngle_deg": 40.0, "BaseDuration_MP_s": 2.0, "BaseDuration_SP_s": 7.0},
+        "frozen_blaster_bolt_spec": {
+          "bolt_length_m": 0.62,
+          "bolt_core_radius_m": 0.011,
+          "bolt_core_linear": [1.0, 0.92, 0.82],
+          "bolt_core_emission": 65.0,
+          "bolt_plasma_crimson_linear": [1.0, 0.04, 0.02],
+          "bolt_plasma_emission": 26.0,
+          "stasis_cage_ior": 1.11,
+          "stasis_stress_arcs_linear": [0.65, 0.88, 1.0],
+          "suspended_sparks_and_dust_motes": 180
+        }
+      }
+    }
+  }
+}

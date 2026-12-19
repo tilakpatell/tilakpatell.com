@@ -1,0 +1,194 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    subLayers = [
+        @layers/characters.usda@,
+        @layers/interior_portals_v001.usda@,
+        @layers/tatooine_t78_locations_and_roads.usda@,
+        @../agy-town-npcs-aaa-v001/mos_eisley_weathering_detail.usda@,
+        @../agy-accel-v001/surfaces_pbr_v003.usda@,
+        @../agy-land-fix-v001/t35-east-land-f481.usdc@,
+        @../agy-whole-planet-scatter-v001/whole_planet_detail_v001.usda@,
+        @../agy-fx-tracks-v001/tatooine_tracks_and_drifts_v001.usda@
+    ]
+    timeCodesPerSecond = 24
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    custom string tat:karmaFixesNote = "Shot-specific Karma overrides retained as provenance."
+    custom asset tat:optionalKarmaBeautyFixes = @../agy-atmo-dusk-v001/karma_beauty_v007_fixes.usda@
+
+    def Xform "ImperialFleet" (
+        prepend references = @../agy-imperial-aaa-v001/imperial_fleet_aaa_v001.usda@</ImperialFleet_Tatooine_AAA>
+    )
+    {
+    }
+
+    def Xform "Lighting" (
+        variants = {
+            string lighting = "binary_sunset_dusk"
+        }
+        prepend variantSets = "lighting"
+    )
+    {
+        variantSet "lighting" = {
+            "binary_sunset_dusk" (
+                prepend references = @../agy-atmo-dusk-v001/tatooine_binary_sunset_dusk.usda@</World>
+            ) {
+                custom double tat:meterEVComp = -2.25
+                custom string tat:preset = "binary_sunset_dusk"
+
+            }
+            "morning" {
+                custom double tat:aod550 = 0.1
+                custom double tat:meterEVComp = -0.4
+                custom string tat:preset = "morning"
+
+                def Xform "Sky"
+                {
+                    def DomeLight "Dome"
+                    {
+                        color3f inputs:color = (0.56, 0.67, 1)
+                        float inputs:exposure = -0.4
+                        float inputs:intensity = 0.34
+                    }
+
+                    def DistantLight "TatooI" (
+                        customData = {
+                            string spectralClass = "G2V (yellow-white)"
+                            double tempK = 5860
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.6
+                        float inputs:colorTemperature = 5860
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -0.4
+                        float inputs:intensity = 3
+                        quatd xformOp:orient = (0.7129509888018987, -0.2167168565782095, 0.6668843165356753, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+
+                    def DistantLight "TatooII" (
+                        customData = {
+                            string spectralClass = "K6V (orange-amber)"
+                            double tempK = 3850
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.48
+                        float inputs:colorTemperature = 3850
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -0.4
+                        float inputs:intensity = 1.5
+                        quatd xformOp:orient = (0.7537014776391153, -0.13792708186603214, 0.6425808919447691, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+                }
+
+            }
+            "noon" {
+                custom double tat:aod550 = 0.12
+                custom double tat:meterEVComp = -0.7
+                custom string tat:preset = "noon"
+
+                def Xform "Sky"
+                {
+                    def DomeLight "Dome"
+                    {
+                        color3f inputs:color = (0.56, 0.67, 1)
+                        float inputs:exposure = -0.7
+                        float inputs:intensity = 0.48
+                    }
+
+                    def DistantLight "TatooI" (
+                        customData = {
+                            string spectralClass = "G2V (yellow-white)"
+                            double tempK = 5860
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.6
+                        float inputs:colorTemperature = 5860
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -0.7
+                        float inputs:intensity = 3
+                        quatd xformOp:orient = (0.7879639976919566, -0.615698007217406, -0.005357448070263246, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+
+                    def DistantLight "TatooII" (
+                        customData = {
+                            string spectralClass = "K6V (orange-amber)"
+                            double tempK = 3850
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.48
+                        float inputs:colorTemperature = 3850
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -0.7
+                        float inputs:intensity = 1.5
+                        quatd xformOp:orient = (0.8160455512314249, -0.5757599066424038, -0.05069702376402679, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+                }
+
+            }
+            "orbital_limb" (
+                prepend references = @../agy-atmo-dusk-v001/tatooine_orbital_atmosphere_limb.usda@</World>
+            ) {
+                custom double tat:aod550 = 0.12
+                custom double tat:meterEVComp = -1.4
+                custom string tat:preset = "orbital_limb"
+
+                def Xform "Sky"
+                {
+                    def DomeLight "Dome"
+                    {
+                        color3f inputs:color = (0.56, 0.67, 1)
+                        float inputs:exposure = -1.4
+                        float inputs:intensity = 0
+                    }
+
+                    def DistantLight "TatooI" (
+                        customData = {
+                            string spectralClass = "G2V (yellow-white)"
+                            double tempK = 5860
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.6
+                        float inputs:colorTemperature = 5860
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -1.4
+                        float inputs:intensity = 3
+                        quatd xformOp:orient = (0.6080212825000245, -0.2677275975591723, 0.7474169208227891, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+
+                    def DistantLight "TatooII" (
+                        customData = {
+                            string spectralClass = "K6V (orange-amber)"
+                            double tempK = 3850
+                        }
+                    )
+                    {
+                        float inputs:angle = 0.48
+                        float inputs:colorTemperature = 3850
+                        bool inputs:enableColorTemperature = 1
+                        float inputs:exposure = -1.4
+                        float inputs:intensity = 1.5
+                        quatd xformOp:orient = (0.664184934251025, -0.19483959342918608, 0.7217311867629882, 0)
+                        uniform token[] xformOpOrder = ["xformOp:orient"]
+                    }
+                }
+
+            }
+        }
+    }
+}
+
