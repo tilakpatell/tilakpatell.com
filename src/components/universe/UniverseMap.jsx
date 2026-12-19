@@ -446,6 +446,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     viewName: inStation ? 'View' : undefined,
     weapon: onFoot ? null : () => view.current?.weapon?.(),
     autoFire: onFoot ? null : () => view.current?.autoFire?.(), // (the Auto button, beside Fire: N's)
+    countermeasure: onFoot ? null : () => view.current?.countermeasure?.(), // (the Flare button, beside Boost: Y's)
   };
   let jump = null;
   if (!onFoot && hopping) {

@@ -35,7 +35,7 @@
 //   }
 //   shotReach(w, ship, out = {}) → out   a weapon's { speed, life }, for `o`
 
-import { AIM, aheadOnTurn, aimFriction, assist, assistAmount, convergeFrom, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
+import { AIM, aheadOnTurn, aimFriction, assist, assistAmount, convergeFrom, cycleSubtarget, dirTo, helpAt, helpCone, leadQuality, nose, sideOf, solve, track, trackNudge } from './targeting';
 
 // seconds over which the sight filters a target's angular velocity (~5 frames at 60 Hz)
 export const TURN_READ = 0.08;
@@ -258,6 +258,15 @@ export function createSight(state) {
     find(id) {
       if (id === null || id === undefined) return null;
       return foes.find((c) => c.id === id) ?? sight.cands.find((c) => c.id === id) ?? null;
+    },
+    cycleSubtarget(parts, dir = 1) {
+      const id = cycleSubtarget(parts, state.lock?.id ?? null, dir);
+      if (id === null) return null;
+      state.lock = { id, manual: true, out: 0 };
+      mine = state.lock;
+      const tgt = byId(parts, id) ?? byId(sight.cands, id) ?? byId(foes, id);
+      state.lockTarget = tgt;
+      return tgt ?? { id };
     },
     pickAt(px, py, project, reach = 48) {
       let best = null;

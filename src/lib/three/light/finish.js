@@ -122,12 +122,13 @@ uniform float uSlEnvDiffuse;
 uniform float uSlSpecAA;
 uniform float uSlFill;
 uniform float uSlLift;
+uniform float uSlAoFloor;
 #ifdef SL_AO
 varying float vSlOpen;
 #endif
 float slOpen() {
   #ifdef SL_AO
-    return mix( 1.0, vSlOpen, uSlAo );
+    return mix( 1.0, max( vSlOpen, uSlAoFloor ), uSlAo );
   #else
     return 1.0;
   #endif
@@ -315,6 +316,11 @@ export function teachFinish(material, { ao = false, lift = 1, detailShadow = nul
   // (the fill read as the material has it when drawn: a Meshy rock's look sets it on a copy after)
   const own = {
     uSlLift: { value: lift },
+    uSlAoFloor: {
+      get value() {
+        return material.userData.aoFloor ?? 0;
+      },
+    },
     uSlFill: {
       get value() {
         return material.userData.fill ?? 0;

@@ -8,6 +8,7 @@ import { loadGLTF, cloneScene } from './gltfCache';
 import { imperialHull } from './imperial';
 import { lighterUrl } from './lighter';
 import { loadTurrets } from './destroyerTurrets';
+import { mountDestroyerFixtures } from './destroyerFixtures';
 import { paintGain } from './hullLevel';
 import { dressShip } from './shipLook';
 
@@ -58,7 +59,9 @@ function trimGalleries(root, stride) {
 //   portGlow(key, gain = 1) → the emissive strength for that key light (`gain`: the paint's level beside it,
 //     ./hullLevel.js's paintGain, so a port stays half of the plate it sits in when the hull is brightened)
 //   dimPorts(root, key = KEY, gain = 1) → root, its 'Warm lights' and 'Cool lights' at portGlow(key, gain)
-export const PORT = Object.freeze({ share: 0.5, albedo: 0.26, names: /^(Warm|Cool) lights$/ });
+// the least of destroyerAO.bin's open sky a material takes (light/finish.js's uSlAoFloor; none: all of it)
+export const AO_FLOOR = Object.freeze({ 'Service galleries': 0.28, 'Drive casings': 0.38 });
+export const PORT = Object.freeze({ share: 0.72, albedo: 0.26, names: /^(Warm|Cool) lights$/ });
 export const portGlow = (key = KEY, gain = 1) => (PORT.share * PORT.albedo * Math.max(1, gain) * Math.max(0, key)) / Math.PI;
 export function dimPorts(root, key = KEY, gain = 1) {
   const glow = portGlow(key, gain);
@@ -82,9 +85,16 @@ export async function loadDestroyer(file = imperialHull('destroyer').url, { plat
   await applyDestroyerAO(hull);
   // (the light baked on the plating's second UVs, where the bake is published and fits this model: ./hullLightLoad.js)
   await applyHullLight(hull);
+  // (lit primary/secondary ventral hangar bays and twin tractor-beam emitter eyes, seated in the hull's metre frame)
+  mountDestroyerFixtures(hull);
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
   hull.userData.destroyer = true;
+  // (destroyerAO.bin's contact shade held off the flush greeble boxes, which it turned charcoal, and only its very
+  // deepest on the plating, so the trenches keep their depth: AO_FLOOR)
+  hull.traverse((o) => {
+    for (const m of o.isMesh ? [].concat(o.material) : []) if (AO_FLOOR[m?.name]) m.userData.aoFloor = AO_FLOOR[m.name];
+  });
   const plate = hull.getObjectByName('Hull');
   if (plate) plate.material.userData.destroyer = true;
   return hull;
@@ -102,7 +112,7 @@ export function lightDestroyer(root, metre = 1) {
     light.position.set(x, y, z);
     root.add(light);
   };
-  lamp('Ventral bay', 0xc4e4ff, 10500, 184, 0, -72, -117);
+  lamp('Ventral bay', 0xf0f6ff, 17500, 225, 0, -68, -112);
   lamp('Port watch', 0xceeaff, 215, 46, -386, -9, 268);
   lamp('Starboard watch', 0xffd9a1, 215, 46, 386, -9, 272);
 }

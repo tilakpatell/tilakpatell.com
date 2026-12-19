@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ASTRA } from './filmTone';
 import { LEVEL, paintGain } from './hullLevel';
+import { softLum } from './hullPaint';
 import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, blockTone, fieldTone, plateHull, setHullLight, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
@@ -178,5 +179,19 @@ describe('the marks a hit leaves', () => {
     expect(Object.keys(HARDPOINTS)).toHaveLength(8);
     expect(turretAt(hull().root, 'port-1').position.toArray()).toEqual([-207, 59.4, 162]);
     expect(turretAt(hull().root, 'ion-1')).toBeNull();
+  });
+  it('softens only the dark outlier tail while preserving normal hull plating and order', () => {
+    const alloy = SURFACE.soften['Painted alloy'];
+    const galleries = SURFACE.soften['Service galleries'];
+    // Normal and bright Painted alloy plates stay untouched (exact 47b filmic hull)
+    expect(softLum(0.32, alloy)).toBeCloseTo(0.32, 6);
+    expect(softLum(0.48, alloy)).toBeCloseTo(0.48, 6);
+    // Dark COLOR_0 outliers lift smoothly above the floor without inverting order
+    expect(softLum(0.05, alloy)).toBeGreaterThanOrEqual(alloy.ref * alloy.floor - 1e-6);
+    expect(softLum(0.18, alloy)).toBeLessThanOrEqual(softLum(0.24, alloy));
+    // Service galleries outliers floor cleanly without blowing past ceiling
+    expect(softLum(0.02, galleries)).toBeCloseTo(galleries.ref * galleries.floor, 6);
+    expect(softLum(0.8, galleries)).toBeCloseTo(galleries.ref * galleries.ceil, 6);
+    expect(softLum(0.3, null)).toBe(0.3);
   });
 });

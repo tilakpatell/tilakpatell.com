@@ -187,7 +187,7 @@ export async function make(job, root, { log = console.log } = {}) {
     }
     if (toGrab.length) {
       log(`Grabbing ${toGrab.length} missing reference(s): ${toGrab.join(', ')}`);
-      await tee(PYTHON, [join(root, 'scripts', 'voices', 'grab.py'), '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 120 * 60000 });
+      await tee(PYTHON, [join(root, 'scripts', 'voices', 'grab.py'), '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 240 * 60000 });
       await tee(PYTHON, [join(root, 'scripts', 'voices', 'bank.py'), '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 45 * 60000 });
     }
   }
@@ -202,7 +202,7 @@ export async function make(job, root, { log = console.log } = {}) {
     }
     if (toGrab.length) {
       log(`Refreshing ${toGrab.length} cloned reference(s) and banks: ${toGrab.join(', ')}`);
-      await tee(PYTHON, [join(root, 'scripts', 'voices', 'grab.py'), '--refresh', '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 120 * 60000 });
+      await tee(PYTHON, [join(root, 'scripts', 'voices', 'grab.py'), '--refresh', '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 240 * 60000 });
       await tee(PYTHON, [join(root, 'scripts', 'voices', 'bank.py'), '--only', toGrab.join(',')], { cwd: root, env: pyEnv, timeoutMs: 60 * 60000 });
     }
   }

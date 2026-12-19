@@ -37,7 +37,8 @@ describe('the sparks', () => {
     fx.emit(new T.Vector3(0, 1, 0), new T.Vector3(0, 1, 0), 700, 4);
     expect(fx.live()).toBe(500);
     fx.fire(new T.Vector3(0, 1, 0), new T.Color(1, 1, 1), 9, 0.2);
-    fx.update(0.1, new T.PerspectiveCamera(50));
+    fx.clashFlash(new T.Vector3(0, 1.4, 0), new T.Color(1, 0.96, 0.85), 0.45, 0.16);
+    fx.update(0.05, new T.PerspectiveCamera(50));
     expect(fx.live()).toBeGreaterThan(0);
     for (let i = 0; i < 400; i++) fx.update(1 / 60, null);
     expect(fx.live()).toBe(0);

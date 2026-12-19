@@ -55,8 +55,8 @@ import './giveway.css'; // (in a fight, what is not the fight gives way: the map
 import '../fight/fight.css'; // (the fight kit's tokens, shadow words, caps and cased marks)
 import './fightDeck.css'; // (live wiring for the single-canvas fight instrument kit)
 
-// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
-const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)
+// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, countermeasures, subtargets, wingmen, the targets
+const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', '6', 'g', 'x', 'b', 't', 'q', 'y', ']']); // (B: the universe map's planet power, universe/cataclysm/)
 // (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -242,6 +242,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const fire = poked(controls?.fire);
   const weapon = poked(controls?.weapon);
   const autoFire = poked(controls?.autoFire);
+  const countermeasure = poked(controls?.countermeasure);
   // the cluster's height on the map (--hud-cluster-h), for what sits over it (the jump button, the prompt, the keys card): it grows
   // when the row wraps in a narrow window, or the strip over it fills. (On a touch screen the row has no box of its own: 0.) And on
   // the page round the map, for what's beside it rather than in it: the side panel stops short of the cluster (universe.css)
@@ -571,6 +572,11 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <HeldButton size={76} className="universe-boost" onHold={controls.boost}>
                 {foot ? 'Run' : 'Boost'}
               </HeldButton>
+              {!foot && countermeasure && (
+                <button type="button" className="universe-countermeasure" aria-label="Countermeasure" onPointerDown={(e) => e.stopPropagation()} onClick={countermeasure} onContextMenu={noMenu}>
+                  Flare
+                </button>
+              )}
             </div>
           )}
         </>
