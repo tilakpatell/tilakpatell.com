@@ -35,6 +35,7 @@ export default function PauseMenu({
   onOpen,
   onClose,
   dress = 'house',
+  edge = null,
   head = null,
   foot = null,
   keys = {},
@@ -76,6 +77,7 @@ export default function PauseMenu({
   const family = pad ? detectPadFamily() : 'xbox';
   const hand = handFor({ pad, touch, family });
   const look = useMemo(() => sheetLook({ skin: dress, hand, kept: scaleKept }), [dress, hand, scaleKept]);
+  const activeEdge = edge ?? look.edge;
   const caps = useMemo(() => coverCaps(hand), [hand]);
   const legend = useMemo(() => coverLegend({ hand, live, backWords: resume }), [hand, live, resume]);
 
@@ -304,7 +306,7 @@ export default function PauseMenu({
       data-dress={dress}
       data-live={live || undefined}
       data-hand={hand}
-      data-edge={look.edge}
+      data-edge={activeEdge}
       style={look.vars}
       role="dialog"
       aria-modal="true"
@@ -363,7 +365,7 @@ export default function PauseMenu({
               </span>
             )}
           </div>
-          <Rule edge={look.edge} width={1120} />
+          <Rule edge={activeEdge} width={1120} />
         </div>
         <div ref={window_} className="hud-pause-view">
           <div ref={body} className="hm-body hud-pause-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${shown.id}`} data-tab={shown.id}>

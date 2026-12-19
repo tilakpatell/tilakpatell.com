@@ -148,6 +148,8 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-ship-stage { display: grid; align-content: start; gap: calc(var(--hm-u, 1px) * 16); min-width: 0; }
 .fm-ship-visual { display: flex; align-items: center; justify-content: flex-start; min-width: 0; }
 .fm-portrait { display: block; width: 100%; max-width: 440px; height: auto; object-fit: contain; border: 0; background: transparent; }
+.fm-ship-visual .fm-portrait,
+.fm-pick-ship .fm-portrait { mix-blend-mode: lighten; }
 .fm-ship-meta { display: grid; gap: calc(var(--hm-u, 1px) * 4); }
 .fm-ship-title { font-size: var(--hm-fs-title, 24px); }
 .fm-ready { display: flex; align-items: center; gap: 0.45rem; margin: calc(var(--hm-u, 1px) * 2) 0 0; color: var(--hm-quiet, rgb(255 255 255 / 0.62)); font-size: var(--hm-fs-note, 13px); font-weight: 500; }
@@ -338,7 +340,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-confirm-acts { display: flex; flex-wrap: wrap; gap: calc(var(--hm-u, 1px) * 10); }
 .fm-danger { --danger: var(--hm-warn, #ff4632); border-color: var(--danger); color: var(--danger); }
 .fm-danger:hover { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--hm-full, rgb(255 255 255 / 1)); }
-.fm-credits { position: relative; padding-top: calc(var(--hm-u, 1px) * 12); color: var(--hm-quiet, rgb(255 255 255 / 0.62)); font-size: var(--hm-fs-note, 13px); }
+.fm-credits { position: relative; color: var(--hm-quiet, rgb(255 255 255 / 0.62)); font-size: var(--hm-fs-note, 13px); }
 .fm-credits::before {
   content: '';
   position: absolute;
@@ -348,7 +350,20 @@ body:has(.hud-pause) .fm-look { display: none; }
   height: var(--hm-u, 1px);
   background: var(--hm-hair, rgb(255 255 255 / 0.16));
 }
-.fm-credits > summary { display: inline-flex; align-items: center; min-height: var(--hm-row, 44px); cursor: pointer; font-weight: 600; color: var(--hm-ink, rgb(255 255 255 / 0.86)); }
+.fm-credits > summary.fm-credits-sum {
+  min-height: calc(var(--hm-u, 1px) * 52);
+  padding-block: calc(var(--hm-u, 1px) * 8);
+  list-style: none;
+  cursor: pointer;
+  color: var(--hm-ink, rgb(255 255 255 / 0.86));
+}
+.fm-credits > summary.fm-credits-sum::-webkit-details-marker { display: none; }
+.fm-credits > summary.fm-credits-sum .hm-chev { transition: transform var(--t-fast, 0.15s) ease; }
+.fm-credits[open] > summary.fm-credits-sum .hm-chev { transform: rotate(90deg); }
+.fm-credits-body { padding: calc(var(--hm-u, 1px) * 8) calc(var(--hm-u, 1px) * 16) calc(var(--hm-u, 1px) * 12); }
+@media (prefers-reduced-motion: reduce) {
+  .fm-credits > summary.fm-credits-sum .hm-chev { transition: none; }
+}
 
 /* ── World tab & WorldMenu flat hairline Ways on rail ── */
 .fm-world { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: calc(var(--hm-u, 1px) * 40); }

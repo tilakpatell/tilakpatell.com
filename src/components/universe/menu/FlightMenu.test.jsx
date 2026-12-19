@@ -40,4 +40,19 @@ describe('the flight menu’s foot', () => {
     expect(subPageHtml).toContain('fm-subpage-back');
     expect(subPageHtml).toContain('>Arms<');
   });
+
+  it('keeps the active ship dress at Home/Earth and preserves the ship character edge across plain world skins', async () => {
+    const atEarth = await menu({ tab: 'ship', ship: 'destroyer', skin: 'earth' });
+    expect(atEarth).toContain('data-dress="destroyer"');
+    expect(atEarth).toContain('data-edge="doubled"');
+    expect(atEarth).toContain('--hm-accent:#ff3b3b');
+
+    const atStark = await menu({ tab: 'ship', ship: 'destroyer', skin: 'stark' });
+    expect(atStark).toContain('data-dress="stark"');
+    expect(atStark).toContain('data-edge="doubled"');
+
+    const atHogwarts = await menu({ tab: 'ship', ship: 'destroyer', skin: 'hogwarts' });
+    expect(atHogwarts).toContain('data-dress="hogwarts"');
+    expect(atHogwarts).toContain('data-edge="notched"');
+  });
 });

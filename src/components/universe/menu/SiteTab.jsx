@@ -28,12 +28,14 @@ const PAGES = [
   ['/terminal', 'Terminal', sign('terminal')],
 ];
 
-export default function SiteTab({ where = 'universe', only = null, skin = 'house', onLeave, onRestart = restartSite, holdClock }) {
+export default function SiteTab({ where = 'universe', only = null, skin = 'house', edge: edgeProp = null, onLeave, onRestart = restartSite, holdClock }) {
   const pad = useSyncExternalStore(onPadInUse, padInUse, () => false);
   const touch = useMediaQuery('(pointer: coarse)');
   const family = pad ? detectPadFamily() : 'xbox';
   const hand = handFor({ pad, touch, family });
-  const { edge, cut } = useMemo(() => sheetLook({ skin, hand }), [skin, hand]);
+  const look = useMemo(() => sheetLook({ skin, hand }), [skin, hand]);
+  const edge = edgeProp ?? look.edge;
+  const { cut } = look;
   const confirmCap = useMemo(() => coverCaps(hand).confirm, [hand]);
 
   const [focusKey, setFocusKey] = useState(null);
@@ -229,8 +231,22 @@ export default function SiteTab({ where = 'universe', only = null, skin = 'house
         </section>
 
         <details className="fm-credits">
-          <summary>Credits</summary>
-          <ModelCredits where={where} only={only} className="fm-text" />
+          <summary
+            className="hm-row fm-credits-sum"
+            data-focus={focusKey === 'credits' || undefined}
+            onFocus={() => setFocusKey('credits')}
+            onPointerEnter={() => setFocusKey('credits')}
+          >
+            {focusKey === 'credits' && <Bar edge={edge} />}
+            <span className="hm-name">Credits</span>
+            <span className="hm-note">3D models and attributions</span>
+            <span className="hm-end">
+              <Chev />
+            </span>
+          </summary>
+          <div className="fm-credits-body">
+            <ModelCredits where={where} only={only} className="fm-text" />
+          </div>
         </details>
       </div>
     </div>

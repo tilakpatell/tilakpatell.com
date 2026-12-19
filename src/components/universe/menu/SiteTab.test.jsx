@@ -52,6 +52,10 @@ describe('SiteTab 0.6 s hold-to-confirm guard', () => {
     const startBtn = dom.host.querySelector('.fm-hold-row');
     expect(startBtn).not.toBeNull();
     expect(startBtn.textContent).toContain('Start over');
+    const credits = dom.host.querySelector('.fm-credits summary.hm-row.fm-credits-sum');
+    expect(credits).not.toBeNull();
+    expect(credits.textContent).toContain('Credits');
+    expect(credits.textContent).toContain('3D models and attributions');
 
     // A bare accidental click never resets the visit
     dom.click(startBtn);

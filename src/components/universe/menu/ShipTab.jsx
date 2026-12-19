@@ -52,6 +52,7 @@ const joinLine = (parts, fallback) => {
 export default function ShipTab({
   ship,
   dress = null,
+  edge: edgeProp = null,
   loadout = null,
   picks = null,
   carry = null,
@@ -71,7 +72,7 @@ export default function ShipTab({
 
   if (!crew) return <Pick onShip={onShip} />;
 
-  const { edge } = sheetLook({ skin: dress ?? ship });
+  const edge = edgeProp ?? sheetLook({ skin: dress ?? ship }).edge;
   const gunLines = linesFor(ship, fx);
   const own = picksFor(ship, picks, carry);
   const powerNames = own ? ['primary', 'ultimate'].map((slot) => POWERS[own[slot]]?.name).filter(Boolean) : [];

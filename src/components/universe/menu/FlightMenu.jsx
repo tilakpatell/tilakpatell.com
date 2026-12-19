@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import PauseMenu from '../../../runtime/hud/PauseMenu.jsx';
 import '../../../runtime/hud/pause.css'; // (the kit's parts by their files, as UniverseMap.jsx takes them)
-import { Chev } from '../../../runtime/hud/menu/index.js';
+import { Chev, edgeOf } from '../../../runtime/hud/menu/index.js';
 import { crewById } from '../crews';
 import { useEconomy } from '../EconomyProvider';
 import { useYard } from '../shipyard/useYard';
@@ -45,8 +45,10 @@ import { useMoney } from '../../../lib/useMoney';
 //     controls onControls page onPage hangarTab onHangarTab live onApply
 //     onShip online hold />
 
-const SettingsTab = lazy(() => import('./SettingsTab'));
-const OnlineTab = lazy(() => import('./OnlineTab'));
+const loadSettingsTab = () => import('./SettingsTab');
+const loadOnlineTab = () => import('./OnlineTab');
+const SettingsTab = lazy(loadSettingsTab);
+const OnlineTab = lazy(loadOnlineTab);
 // (a tab whose code is still on its way: a hairline placeholder, not a blank box)
 const WAIT = (
   <p className="fm-wait" role="status">
@@ -98,7 +100,26 @@ export default function FlightMenu({
   const money = useMoney(); // (the ship's money, lib/money.js: its name under the head drawn again as it changes)
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
-  const dress = skin ?? dressFor(ship); // (the universe's HUD skin when it has one: a world's whose region you're in, universe/hudSkin.js)
+  const shipDress = dressFor(ship);
+  // At Home/Earth (or with no region skin) an active ship keeps its own iconic dress (e.g. Star Destroyer crimson);
+  // in another world's region with a plain edge, preserve the ship's character edge across the Cover Menu.
+  const dress = !skin || (crew && (skin === 'house' || skin === 'earth')) ? shipDress : skin;
+  const coverEdge = edgeOf(dress) !== 'plain' ? edgeOf(dress) : edgeOf(shipDress);
+
+  // Silently pre-warm lazy tabs once idle so Settings and Online open without a loading flash
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return undefined;
+    const warm = () => {
+      loadSettingsTab().catch(() => {});
+      loadOnlineTab().catch(() => {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(warm, 900);
+    return () => window.clearTimeout(id);
+  }, [enabled]);
   const { economy, market, record, version } = useEconomy({ ask: open });
   const { unlocked } = useAchievements();
   const { points } = useSkills();
@@ -167,6 +188,7 @@ export default function FlightMenu({
     <ShipTab
       ship={ship}
       dress={dress}
+      edge={coverEdge}
       loadout={loadout}
       picks={picks}
       carry={carry}
@@ -234,7 +256,7 @@ export default function FlightMenu({
       </Suspense>
     ),
     help: <HelpTab route={route} onLeave={away} />,
-    site: <SiteTab where={where} skin={dress} onLeave={away} />,
+    site: <SiteTab where={where} skin={dress} edge={coverEdge} onLeave={away} />,
   };
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const menuNode = (
@@ -249,6 +271,7 @@ export default function FlightMenu({
       enabled={enabled}
       keys={open && mapKey ? MENU_OPEN_KEYS : MENU_KEYS}
       dress={dress}
+      edge={coverEdge}
       live={!paused}
       resume={leave?.back ?? (crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map')}
       className={WORLD_SKINS.includes(dress) ? 'fm fm-skinned' : 'fm'}
