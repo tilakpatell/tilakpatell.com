@@ -6771,6 +6771,20 @@
       "universe"
     ]
   },
+  "broken-tie": {
+    "title": "Tie Fighter",
+    "author": "Cristianolop",
+    "authorUrl": "https://sketchfab.com/Cristianolop",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "where": "galaxy",
+    "as": "the TIE fighters’ pre-fractured pieces (wings, pylons, hatch, engines and split hull halves, derived from imperial-tie-fighter)",
+    "file": "/models/broken/tie.glb",
+    "also": [
+      "universe"
+    ]
+  },
   "imperial-tie-advanced": {
     "title": "Darth Vader's TIE Advanced x1",
     "author": "Mimmus",

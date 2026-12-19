@@ -86,11 +86,12 @@ class Sheet:
         self.rng = np.random.default_rng(SEED)
         k = size / 4096.0
         self.k = k
-        # noise fields over the whole sheet, periodic, so every strip tiles along u
-        self.n_fine = periodic_noise(self.rng, size, size, 2 * k, 12 * k)
+        # noise fields over the whole sheet, periodic, so every strip tiles along u;
+        # kept above sub-Nyquist pixel jitter so mipmaps do not sparkle and VP8L stays compact
+        self.n_fine = periodic_noise(self.rng, size, size, 10 * k, 24 * k)
         self.n_mid = periodic_noise(self.rng, size, size, 24 * k, 120 * k)
         self.n_big = periodic_noise(self.rng, size, size, 200 * k, 900 * k)
-        self.n_fibre = aniso_noise(self.rng, size, size, 6 * k, 160 * k)
+        self.n_fibre = aniso_noise(self.rng, size, size, 10 * k, 160 * k)
 
     def rows(self, v0, v1):
         return slice(int(round(v0 * self.S)), int(round(v1 * self.S)))
@@ -230,7 +231,7 @@ class Sheet:
         fy = (y % cell) / cell - 0.5
         pillow = np.clip(1 - (np.maximum(np.abs(fx), np.abs(fy)) * 2) ** 4, 0, 1)
         stitch = np.exp(-((np.minimum(np.abs(np.abs(fx) - 0.5), np.abs(np.abs(fy) - 0.5)) * cell) / (3 * self.k)) ** 2)
-        crinkle = periodic_noise(self.rng, H, W, 7 * self.k, 30 * self.k)
+        crinkle = periodic_noise(self.rng, H, W, 10 * self.k, 32 * self.k)
         h = 40 * pillow - 10 * stitch + 3.0 * crinkle + 2 * mid
         # the blanket's outer cloth, not foil: a dull grey-tan glass-fibre weave, greyer where it has aged
         cloth = np.array([0.42, 0.40, 0.36], np.float32)
@@ -266,7 +267,7 @@ class Sheet:
 
     # -- the maps
     def normal(self, strength=1.0):
-        h = blur(self.h, 0.8 * self.k)
+        h = blur(self.h, 2.5 * self.k)
         dx = (np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)) * 0.5
         dy = (np.roll(h, -1, axis=0) - np.roll(h, 1, axis=0)) * 0.5
         s = strength / self.k
@@ -282,9 +283,30 @@ class Sheet:
         return np.clip(ao, 0.15, 1.0)
 
 
+def _write_png_stdlib(path, rgb):
+    """Fallback 8-bit RGB PNG writer using stdlib zlib/struct when run outside Blender."""
+    import struct
+    import zlib
+
+    h, w, _ = rgb.shape
+    u8 = np.clip(rgb * 255.0 + 0.5, 0, 255).astype(np.uint8)
+    raw = np.concatenate([np.zeros((h, 1), dtype=np.uint8), u8.reshape(h, w * 3)], axis=1).tobytes()
+
+    def chunk(tag, data):
+        return struct.pack('>I', len(data)) + tag + data + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+
+    ihdr = struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)
+    with open(path, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', ihdr) + chunk(b'IDAT', zlib.compress(raw, 6)) + chunk(b'IEND', b''))
+
+
 def save(path, rgb):
-    """rgb: (S, S, 3) in 0..1, row 0 at the top. Saved as an 8-bit PNG through Blender's image."""
-    import bpy
+    """rgb: (S, S, 3) in 0..1, row 0 at the top. Saved as an 8-bit PNG through Blender's image (or stdlib outside Blender)."""
+    try:
+        import bpy
+    except ImportError:
+        _write_png_stdlib(path, rgb)
+        return
 
     S = rgb.shape[0]
     img = bpy.data.images.new(os.path.basename(path), S, S, alpha=False, float_buffer=False)

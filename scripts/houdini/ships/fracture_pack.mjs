@@ -68,7 +68,8 @@ function halvesOf() {
 
 // The trim sheet every broken ship shares, written once beside the models:
 // public/models/broken/trim/interior.{color,normal,orm}[.lo].webp, colour lossy
-// at high quality, the data maps lossless (docs/health/RULES.md, "Textures are WebP")
+// at high quality, the data maps VP8L near-lossless (zero block artefacts,
+// matching scripts/hq-assets.mjs)
 async function writeTrim() {
   mkdirSync(TRIM, { recursive: true });
   const dir = join(work, '..', 'trim');
@@ -76,7 +77,7 @@ async function writeTrim() {
   for (const [suffix, size] of Object.entries(TRIM_SIZE)) {
     for (const [name, lossless] of [['color', false], ['normal', true], ['orm', true]]) {
       const file = join(TRIM, `interior.${name}${suffix}.webp`);
-      await sharp(join(dir, `trim_${name}.png`)).resize(size, size).webp(lossless ? { lossless: true, effort: 6 } : { quality: 90, effort: 6 }).toFile(file);
+      await sharp(join(dir, `trim_${name}.png`)).resize(size, size).webp(lossless ? { nearLossless: true, quality: 60, effort: 6 } : { quality: 90, effort: 6 }).toFile(file);
       sizes[`interior.${name}${suffix}.webp`] = statSync(file).size;
     }
   }

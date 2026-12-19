@@ -12,7 +12,7 @@ How they are made: [`scripts/houdini/ships/README.md`](../../scripts/houdini/shi
 
 **No maps in the files.** Each piece's materials are slots named for the ship's own materials (extras `shipMaterial`). A loader fills them from the ship it has already loaded, with the vertex colour multiplied in for scorch. The inside's slot is `interior` (extras `trim`). It takes the shared trim sheet.
 
-**The shared trim sheet.** `public/models/broken/trim/interior.{color,normal,orm}.webp` at 2,048, and `.lo.webp` at 1,024 for Low. Colour is lossy, and normal and ORM (occlusion, roughness, metalness) are lossless, per [the WebP rule](../health/RULES.md). Strips across the top tile along u: torn edge, flange, web, duct, cable, burnt edge, quilted blanket. Two squares sit below them: inner plating and insulation. Every broken ship uses the same sheet.
+**The shared trim sheet.** `public/models/broken/trim/interior.{color,normal,orm}.webp` at 2,048, and `.lo.webp` at 1,024 for Low. Colour is lossy (`quality: 90`, 0.52 MiB at 2K and 0.23 MiB at 1K), and normal and ORM (occlusion, roughness and metalness) are VP8L near-lossless (`nearLossless: true, quality: 60, effort: 6`, zero DCT block artefacts, matching `scripts/hq-assets.mjs`), with sub-Nyquist pixel jitter band-limited in `scripts/houdini/ships/fracture_trim.py`: 4.28 MiB normal and 2.45 MiB ORM at 2K (down from 9.24 MiB and 4.54 MiB), and 1.49 MiB normal and 0.86 MiB ORM at 1K. Strips across the top tile along u: torn edge, flange, web, duct, cable, burnt edge and quilted blanket. Two squares sit below them: inner plating and insulation. Every broken ship uses the same sheet.
 
 **How a file is laid out.** Nodes are named as [colliders from names](colliders.md) asks:
 
@@ -37,6 +37,6 @@ How they are made: [`scripts/houdini/ships/README.md`](../../scripts/houdini/shi
 | --- | --- | --- | --- | --- | --- | --- |
 | TIE fighter (`tie`) | `public/models/imperial/tie-fighter.glb` (current 4-mesh Battlefront-2017-sourced TIE, 57,264 triangles: `Geo`, `Geo_2`, `Geo_3`, `Geo_4`) | hatch, two engines, two pylons, two wings, ball, two halves; Low: two wings with their pylons, hatch, ball | 99,977 triangles, 1.82 MB | 91,330 triangles, 1.69 MB | 58,897 triangles, 1.24 MB | 17,998 triangles, 0.39 MB |
 
-**Credit.** A broken ship's credit is its ship's. It gets its own line in `src/data/modelCredits.json` when the fight first loads it: that file's test asks that every credited file is used by the site.
+**Credit.** A broken ship’s credit is its ship’s: `broken-tie` in `src/data/modelCredits.json` covers `public/models/broken/tie{,.ultra,.hq,.lo}.glb`, derived from `imperial-tie-fighter` and credited on the galaxy and universe pages.
 
-**Not drawn yet.** Nothing on the site loads these files yet. Drawing them in the fight is a change to `src/lib/three/fx/wreckage.js`, agreed between the lanes that own the fight's fire and its wrecks.
+**Loaded in the fight.** `src/lib/three/fx/wreckage.js` loads and caches `BROKEN_SHIPS` (`tie`) at the device’s detail cut alongside the shared trim sheet (`public/models/broken/trim/interior.*.webp`), preloaded when TIE hunters arrive (`src/components/universe/hunters.js` calling `wreck.warm`). Each piece binds `extras.shipMaterial` slots onto cloned materials from the live TIE (preserving paint and multiplying `COLOR_0` scorch) and binds `interior` onto the shared trim PBR material; if a kill occurs before the broken GLB resolves or a fused Low cut omits a part, the generic `break-*` piece renders immediately so frame-0 kills never drop pieces.
