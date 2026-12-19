@@ -40,6 +40,9 @@
 //   indoors cost nothing outdoors and nothing outdoors is drawn indoors. The
 //   room gets a chain of its own the first time it is shown, kept until
 //   the stage goes; `show(null)` goes back out.
+// - Quality comes back: FAST_FRAMES frames in a row under FAST_MS step up one
+//   rung (never past a weak device's floor), as does `setLevel(x, { recover:
+//   true })`; `onShadows(false)` sheds, `onShadows(true)` restores.
 
 import * as THREE from 'three';
 import { budget, holdsSharp } from '../../../lib/device';
@@ -84,6 +87,9 @@ function hasPicture(ctx, canvas, w, h) {
 export const LADDER = ['full', 'ratio', 'shadows', 'bloom', 'low'];
 // a stage drawing occlusion: what costs a frame goes before the sharpness
 export const LIT_LADDER = ['full', 'ao', 'shadows', 'ratio', 'bloom', 'low'];
+// frames under this (ms), this many in a row, give one rung back
+export const FAST_MS = 11;
+export const FAST_FRAMES = 90;
 // the occlusion's numbers for a town (metres: a wall's foot, an eave, a figure on the ground)
 export const OCCLUSION = { radius: 1.6, scale: 1, falloff: 1, power: 1 };
 
@@ -140,13 +146,17 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   }
   let useBloom = !soft;
   // (High and Ultra share the tier 'high')
-  let useAo = Boolean(occlusion) && !soft && fit.tier === 'high';
+  const wantsAo = Boolean(occlusion) && !soft && fit.tier === 'high';
+  let useAo = wantsAo;
   const ladder = useAo || lit ? LIT_LADDER : LADDER;
   const ao = { ...OCCLUSION, ...(typeof occlusion === 'object' ? occlusion : {}) };
   let level = soft ? ladder.indexOf('bloom') : 0;
   let post = null;
   let onShadows = null;
   let shadowsShed = false;
+  // (what the ladder itself took away, so that only that is given back)
+  let mapsOff = false;
+  let ratioDropped = false;
   const rooms = new Map(); // a room shown in place of the scene → its chain
   let shown = scene;
   const chain = (what) =>
@@ -208,36 +218,89 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   };
 
   let lost = false;
-  const setLevel = (name) => {
-    const rung = typeof name === 'number' ? ladder[Math.max(0, Math.min(ladder.length - 1, name))] : name;
-    level = Math.max(level, ladder.indexOf(rung));
-    let rebuild = false;
-    if (useAo && level >= ladder.indexOf('ao')) {
-      useAo = false;
-      rebuild = true;
-    }
+  // a weak device's own floor, below which nothing is given back
+  const minLevel = soft || !fit.bloom ? ladder.indexOf('bloom') : 0;
+  // a renderer map's materials are made with or without it: made again, in the rooms too
+  const setMaps = (on) => {
+    renderer.shadowMap.enabled = on;
+    for (const root of [scene, ...rooms.keys()])
+      root.traverse?.((o) => {
+        if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true));
+      });
+  };
+  // the stage as its level has it, down or back up
+  const apply = () => {
+    const at = (rung) => ladder.indexOf(rung) >= 0 && level >= ladder.indexOf(rung);
+    const ao = wantsAo && !at('ao');
+    const glow = !soft && !at('bloom');
+    const rebuild = ao !== useAo || glow !== useBloom;
+    useAo = ao;
+    useBloom = glow;
     // (the two sharpness rungs are a weak device's: High and Ultra keep their ratio)
-    if (level >= ladder.indexOf('ratio') && sizing.ratio > 1 && !holdsSharp()) sizing.setRatio(1);
-    if (level >= ladder.indexOf('shadows') && onShadows) {
-      if (!shadowsShed) {
-        shadowsShed = true;
-        onShadows();
+    if (at('ratio')) {
+      if (sizing.ratio > 1 && !holdsSharp()) {
+        sizing.setRatio(1);
+        ratioDropped = true;
       }
-    } else if (level >= ladder.indexOf('shadows')) {
-      world.views.enter(canvas);
-      if (renderer.shadowMap.enabled) {
-        renderer.shadowMap.enabled = false;
-        scene.traverse((o) => {
-          if (o.material) [].concat(o.material).forEach((m) => (m.needsUpdate = true));
-        });
-      }
+    } else if (ratioDropped) {
+      sizing.setRatio(full);
+      ratioDropped = false;
     }
-    if (level >= ladder.indexOf('bloom') && useBloom) {
-      useBloom = false;
-      rebuild = true;
+    if (at('shadows')) {
+      if (onShadows) {
+        if (!shadowsShed) {
+          shadowsShed = true;
+          onShadows(false);
+        }
+      } else {
+        world.views.enter(canvas);
+        if (renderer.shadowMap.enabled) {
+          mapsOff = true;
+          setMaps(false);
+        }
+      }
+    } else if (shadowsShed) {
+      shadowsShed = false;
+      onShadows?.(true);
+    } else if (mapsOff) {
+      mapsOff = false;
+      world.views.enter(canvas);
+      setMaps(true);
     }
     if (rebuild) build();
-    if (level >= ladder.indexOf('low') && sizing.ratio > 0.75 && !holdsSharp()) sizing.setRatio(0.75);
+    if (at('low') && sizing.ratio > 0.75 && !holdsSharp()) {
+      sizing.setRatio(0.75);
+      ratioDropped = true;
+    }
+  };
+  // down a rung (a ratchet: the runtime's pace only ever asks for less), or,
+  // with `recover`, back up toward the device's floor
+  let recovered = false;
+  let need = FAST_FRAMES;
+  let fast = 0;
+  const setLevel = (name, { recover = false } = {}) => {
+    const rung = typeof name === 'number' ? ladder[Math.max(0, Math.min(ladder.length - 1, name))] : name;
+    const to = ladder.indexOf(rung);
+    if (to < 0) return;
+    const next = recover ? Math.max(minLevel, Math.min(level, to)) : Math.max(level, to);
+    // (shed again after being given back: it must run fast twice as long next time)
+    if (next > level && recovered) {
+      recovered = false;
+      need = Math.min(need * 2, FAST_FRAMES * 16);
+    }
+    if (next < level) recovered = true;
+    fast = 0;
+    level = next;
+    apply();
+  };
+  // a long run of fast frames earns one rung back; one slow frame starts the count again
+  const pace = (ms) => {
+    if (level <= minLevel || !(ms < FAST_MS)) {
+      fast = 0;
+      return;
+    }
+    fast += 1;
+    if (fast >= need) setLevel(level - 1, { recover: true });
   };
   if (soft || !fit.bloom) setLevel('bloom');
 
@@ -298,6 +361,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   };
   const render = (ms = 16) => {
     if (lost || disposed || warming) return;
+    pace(ms);
     u.uTime.value += ms / 1000;
     draw();
   };

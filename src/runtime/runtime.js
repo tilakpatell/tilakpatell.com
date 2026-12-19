@@ -906,13 +906,17 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         if (token === seq) {
           failed(mod, err);
           making = null;
-          // the old world stays up: better than black (and nothing over it)
-          current = old;
           takeSnap = false;
           snap?.remove();
           snap = null;
-          if (kept) input.bind(kept.actions, { axes: kept.axes });
-          setStatus(old?.presenting ? 'ready' : old ? 'on' : 'failed');
+          // the old world stays up if it is still alive (a thrown frame during
+          // build() may already have let it go and cleared current)
+          if (current === old) {
+            if (kept) input.bind(kept.actions, { axes: kept.axes });
+            setStatus(old.presenting ? 'ready' : 'on');
+          } else {
+            setStatus('failed');
+          }
         }
         return false;
       }

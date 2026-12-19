@@ -29,6 +29,7 @@ import { densityField, eclipticAt, onMap, sampleBelt, sampleTrojans, longitudeOn
 import { SOLAR_MINOR } from './solarSystem';
 import { SKY_FAR } from './deepspace';
 import { sphereGeometry } from '../../lib/three/sphere';
+import { loadTexture } from '../../lib/three/textures';
 
 // (a tile 4,000 units on a side with 60 rocks: one about every 1,000 units where the belt is fullest, about a
 // million kilometres on the site's law at 2.7 AU, as far apart as the kilometre-sized bodies are there)
@@ -135,6 +136,23 @@ export function bandPoints(orbits, sunAt) {
 // worn once its file comes, in the body's own colour, its geometry a unit sphere of equal volume scaled by its radius;
 // the rest a sphere of their size, flattened as measured
 export const BODY_MODELS = Object.freeze(['ceres', 'vesta', 'pallas']);
+// and the bodies whose surface brightness comes from their mission's global mosaic (scripts/body-albedo.mjs:
+// public/models/universe/rocks/<id>-albedo.json and its maps, 2,048 wide on Low and Mid, 4,096 from High up)
+export const BODY_ALBEDO = Object.freeze(['ceres', 'vesta']);
+export const albedoWidth = (detail) => (detail === 'low' || detail === 'mid' ? 2048 : 4096);
+
+// the body's albedo map and its mean, or null where it has none or the files did not come
+async function loadAlbedo(id, detail) {
+  if (!BODY_ALBEDO.includes(id)) return null;
+  try {
+    const record = await (await fetch(`/models/universe/rocks/${id}-albedo.json`)).json();
+    const level = record.levels.find((l) => l.width === albedoWidth(detail)) ?? record.levels[0];
+    const map = await loadTexture(`/models/universe/rocks/${level.file}`, { color: false });
+    return { map, mean: record.mean, west: record.west ?? 0 };
+  } catch {
+    return null;
+  }
+}
 
 function minorBodies(tier, detail) {
   const seg = tier === 'low' ? [48, 32] : tier === 'ultra' ? [160, 100] : [96, 64];
@@ -149,13 +167,14 @@ function minorBodies(tier, detail) {
   });
   for (const one of bodies) {
     if (!BODY_MODELS.includes(one.body.id)) continue;
-    loadBody(one.body.id, { detail }).then((hero) => {
+    // (the shape and the map together, so the body is not seen in one colour and then its own)
+    Promise.all([loadBody(one.body.id, { detail }), loadAlbedo(one.body.id, detail)]).then(([hero, albedo]) => {
       if (gone || !hero) return;
       const { mesh, body } = one;
       mesh.geometry.dispose();
       mesh.material.dispose();
       mesh.geometry = hero.geometry;
-      mesh.material = heroMaterial(hero, { color: body.color, still: true });
+      mesh.material = heroMaterial(hero, { color: body.color, still: true, albedo });
       mesh.scale.setScalar(body.r);
       one.model = hero.rung;
     });

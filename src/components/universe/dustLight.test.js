@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DUST, beltDust, cloudDust, createDustLight, gainOf, mediumAt } from './dustLight';
-import { BELT, SUN } from './layout';
+import { HOME_BAND, SUN } from './layout';
 import { WONDERS } from './deep';
 
 const belt = { inner: 100, outer: 200, height: 10 };
@@ -46,8 +46,8 @@ describe('the dust round the eye', () => {
     expect(mediumAt([0, 0, 0], { clouds: [{ at: [0, 0, 0], r: 50 }] })).toBe(1);
   });
   it('is whole in the home belt and in the heart of each nebula on the map', () => {
-    const mid = (BELT.inner + BELT.outer) / 2;
-    expect(mediumAt([SUN.at[0] + mid, SUN.at[1], SUN.at[2]], { belt: BELT, sun: SUN.at })).toBe(1);
+    const mid = (HOME_BAND.inner + HOME_BAND.outer) / 2;
+    expect(mediumAt([SUN.at[0] + mid, SUN.at[1], SUN.at[2]], { belt: HOME_BAND, sun: SUN.at })).toBe(1);
     const clouds = WONDERS.filter((w) => w.kind === 'nebula').map((w) => ({ at: w.at, r: w.cloud ?? w.r }));
     expect(clouds.length).toBeGreaterThan(0);
     for (const c of clouds) expect(mediumAt(c.at, { clouds })).toBe(1);

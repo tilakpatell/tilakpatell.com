@@ -173,6 +173,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       setStatus((s) => (s === 'failed' || s === 'slow' || s === 'lost' ? s : 'idle'));
       return undefined;
     }
+    setProgress({ value: 0, step: 'load' });
     let dead = false;
     let shown = false;
     const L = loop.current;
@@ -352,6 +353,8 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
     const meant = on && status !== 'failed' && status !== 'slow' && status !== 'lost';
     if (meant) el.dataset.gl = status === 'on' ? 'on' : 'loading';
     else delete el.dataset.gl;
+    if (status === 'failed' || status === 'lost') el.dataset.glFailed = '';
+    else delete el.dataset.glFailed;
   }, [on, status]);
 
   return { wrap, status, progress, on: status === 'on', meant: on && status !== 'failed' && status !== 'slow' && status !== 'lost', view };

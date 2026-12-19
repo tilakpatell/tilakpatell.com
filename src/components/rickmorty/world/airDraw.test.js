@@ -61,9 +61,13 @@ describe('the weather over a landing', () => {
     const air = createLandingAir(scene, { now: () => ms });
     const { sun, fog } = lights();
     air.show('gazorpazorp', {}, { sun, fog });
-    air.step(1 / 60, 1, camera, 720);
+    const airNow = air.step(1 / 60, 1, camera, 720);
+    const [near, far] = fogFor([0, 60, 300], 1.978 / airNow.haze);
     expect(sun.intensity).toBeLessThan(2);
-    expect(fog.far).toBeLessThan(300);
+    expect(fog.near).toBeGreaterThan(near);
+    expect(fog.near).toBeLessThan(far);
+    expect(fog.far).toBe(far);
+    expect(far).toBeLessThan(300);
     // (leave and come back on a fair second: the place's own light, then that second's weather on it)
     air.show('street', {}, lights());
     sun.intensity = 2;

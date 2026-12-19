@@ -12,7 +12,7 @@ const {chromium}=await import('playwright-core')
 const tex=createTerrainTexture({DataTexture:function(d){this.image={data:d}},RepeatWrapping:0,LinearMipmapLinearFilter:0,LinearFilter:0,RGBAFormat:0})
 const px=tex.image.data,lattice=(i,j)=>px[((i&511)+(j&511)*512)*4]/255
 let s=12345;const rnd=()=>((s=Math.imul(s^(s>>>15),0x2c1b3c6d)+0x9e3779b9>>>0)/4294967296)
-const forms={craters:.08,ice:0,seed:9001,rills:1,strata:.9,playa:.6}
+const forms={craters:.08,ice:0,seed:9001,rills:1,strata:.9,playa:.6,yardang:.9}
 const U=formUniforms(forms)
 const cases=[],M=5200000
 let bedded=0
@@ -25,7 +25,7 @@ for(let i=0;i<128;i++){
  const p=x0.map((v,k)=>v+rel[k]),l=Math.hypot(...p),u=p.map(v=>v/l)
  const character={amp:ch[0],crease:ch[1],fine:ch[2]}
  const cpu=reliefAt(reliefPhase(...p),lattice,{...character,forms},u)
- const plain=reliefAt(reliefPhase(...p),lattice,{...character,forms:{...forms,strata:0,playa:0}},u)
+ const plain=reliefAt(reliefPhase(...p),lattice,{...character,forms:{...forms,strata:0,playa:0,yardang:0}},u)
  if(Math.abs(cpu-plain)>.01)bedded++
  cases.push({phase:Array.from(reliefPhase(...x0)),rel,up:u,ch,cpu})
 }

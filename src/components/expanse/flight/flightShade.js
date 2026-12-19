@@ -40,7 +40,7 @@
 
 import * as THREE from 'three';
 import { CODE } from './horizon';
-import { FLOOR } from './sunShadowRules';
+import { CONTACT, FLOOR, GAPS, REACH_GAP, SUN_HALF } from './sunShadowRules';
 
 export const HORIZON_LINE = 'getDirectionalLightInfo( directionalLight, directLight );';
 export const SHADOW_LINE =
@@ -59,11 +59,30 @@ export const LIFT = 1.6;
 
 let filter = null;
 export function shadowFilter(next) {
-  filter = next?.taps > 0 && next?.penumbra > 0 ? { taps: Math.round(next.taps), penumbra: next.penumbra } : null;
+  filter = next?.taps > 0 && next?.penumbra > 0 ? { taps: Math.round(next.taps), penumbra: next.penumbra, search: Math.max(0, Math.round(next.search ?? 0)) } : null;
 }
 
 // the squares' own filter (after three's shadow chunk, whose noise and disc it uses)
-const sunPars = ({ taps, penumbra }) => /* glsl */ `
+// (sharp at contact: the point's edge from its casters' gap, searched with `search` taps)
+const contactEdge = ({ search, penumbra }) => /* glsl */ `
+      // (sharp at contact, softening with distance: how far the casters stand over this point, from
+      // ${search} taps over the widest edge's disc, each tested here and at each gap nearer the sun)
+      float zk = length(vec3(m[0][2], m[1][2], m[2][2]));
+      float reachDisc = ${penumbra.toFixed(4)} / texel;
+      float b0 = 0.0;
+      vec3 bg = vec3(0.0);
+      for (int k = 0; k < ${search}; k++) {
+        vec2 uv = c.xy + vogelDiskSample(k, ${search}, phi + 1.7) * reachDisc / sh.shadowMapSize;
+        b0 += 1.0 - texture(map, vec3(uv, c.z));
+        bg.x += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[0].toFixed(2)} * zk));
+        bg.y += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[1].toFixed(2)} * zk));
+        bg.z += 1.0 - texture(map, vec3(uv, c.z - ${GAPS[2].toFixed(2)} * zk));
+      }
+      vec3 r = b0 > 0.5 ? clamp(bg / b0, 0.0, 1.0) : vec3(1.0);
+      float gap = ${(GAPS[0] / 2).toFixed(4)} * (1.0 + r.x) + ${((GAPS[1] - GAPS[0]) / 2).toFixed(4)} * (r.x + r.y) + ${((GAPS[2] - GAPS[1]) / 2).toFixed(4)} * (r.y + r.z) + ${(REACH_GAP - GAPS[2]).toFixed(4)} * r.z;
+      float pen = clamp(gap * ${SUN_HALF.toFixed(6)}, ${CONTACT.toFixed(4)}, ${penumbra.toFixed(4)});`;
+
+const sunPars = ({ taps, penumbra, search = 0 }) => /* glsl */ `
 #if defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
 float flightSunShadow(sampler2DShadow map, SunLightShadow sh, int index) {
   float viewDepth = vSunShadowWorldPosition.w;
@@ -80,7 +99,8 @@ float flightSunShadow(sampler2DShadow map, SunLightShadow sh, int index) {
       c.xyz /= c.w;
       c.z += sh.shadowBias;
       float half_ = 0.5 * texel;
-      float disc = half_ < ${penumbra.toFixed(4)} ? sqrt(${(penumbra * penumbra).toFixed(6)} - half_ * half_) / texel : ${FLOOR.toFixed(2)};
+      ${search > 0 ? contactEdge({ search, penumbra }) : `float pen = ${penumbra.toFixed(4)};`}
+      float disc = half_ < pen ? sqrt(pen * pen - half_ * half_) / texel : ${FLOOR.toFixed(2)};
       float lit = 0.0;
       for (int k = 0; k < ${taps}; k++) lit += texture(map, vec3(c.xy + vogelDiskSample(k, ${taps}, phi) * disc / sh.shadowMapSize, c.z));
       lit = c.z <= 1.0 ? lit / ${taps}.0 : 1.0;
@@ -166,7 +186,7 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
   const key = material.customProgramCacheKey;
   material.customProgramCacheKey = () => {
     const squares = squaresNow();
-    return `${key ? key.call(material) : ''}|flightShade${horizon ? ':horizon' : ''}${horizon && sun ? ':ways' : ''}${squares ? `:squares${squares.taps}:${squares.penumbra}` : ''}`;
+    return `${key ? key.call(material) : ''}|flightShade${horizon ? ':horizon' : ''}${horizon && sun ? ':ways' : ''}${squares ? `:squares${squares.taps}:${squares.penumbra}:${squares.search}` : ''}`;
   };
   material.needsUpdate = true;
   return true;

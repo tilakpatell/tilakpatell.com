@@ -28,8 +28,10 @@ import { grid, numbers, scope } from './falconScreens';
 import { consoles, seats, trimmings } from './falconCabin';
 import { falconHull, hullForSeat } from './falconHull';
 import { boltField, merged, placed } from './falconParts';
-import { reach } from '../../../lib/three/ik';
+import { aimBone, reach, rotateWorld } from '../../../lib/three/ik';
+import { grain } from '../../../lib/three/grain';
 import { shadowRadius } from '../levels';
+import { scanned } from '../parts';
 import { dimmer } from '../dim';
 import { loadTexture } from '../../../lib/three/textures';
 
@@ -90,28 +92,36 @@ function coneShell(u0, u1, a0, a1, inset = 0, segs = 64) {
   return g;
 }
 
+// the trim's scanned paint (the X-wing frame's, ./xwing.js's FRAME_SCAN): how many times over a face, and its tint
+const TRIM_SCAN = { repeat: 2, tint: 0x55585e };
+
 export async function build({ rich, level, coarse, renderer, reduced = false, pilot: seated = false }) {
   const inside = new THREE.Group();
   const outside = new THREE.Group();
   const r = rng(7);
   // you, as the game's Han (./pilot.js), fetched beside everything else; not
   // at the lowest level, which has the cockpit as it was
-  const pilotLoad = seated && level?.id !== 'low' ? loadPilot('han', { eye: EYE, hips: [-0.42, 0.56, 0.36] }).catch(() => null) : null;
+  const pilotLoad = seated && level?.id !== 'low' ? loadPilot('han', { eye: EYE, hips: [-0.42, 0.56, 0.36], level: level?.id }).catch(() => null) : null;
   const hullLoad = hullForSeat(level?.id).catch(() => null);
 
   // ── materials ──
-  const hullMaps = platingMaps({ base: '#8f8b82', cols: 5, rows: 4, seed: 12, grime: 0.45, scuffs: 70 });
-  const darkMaps = platingMaps({ base: '#4a4b4d', cols: 3, rows: 2, seed: 4, grime: 0.3, rivets: false });
+  const hullMaps = platingMaps({ base: '#6c7076', cols: 5, rows: 4, seed: 12, grime: 0.45, scuffs: 70 });
+  const darkMaps = platingMaps({ base: '#202328', cols: 3, rows: 2, seed: 4, grime: 0.35, rivets: false });
   const hull = plated(hullMaps, { rx: 3, ry: 2 });
-  const darkHull = plated(darkMaps, { rx: 2, ry: 2, color: 0xd8d8d8 });
-  const frameMat = plated(darkMaps, { rx: 6, ry: 6, color: 0xb8babd, bump: 0.3 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x2b2c2f, roughness: 0.5, metalness: 0.7 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.7, metalness: 0.3 });
+  const darkHull = plated(darkMaps, { rx: 2, ry: 2, color: 0xc8ccd2 });
+  const frameMat = grain(new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: 0.42, metalness: 0.65 }), 'metal', { repeat: 8, strength: 0.85 });
+  const trim = grain(new THREE.MeshStandardMaterial({ color: 0x2b2d32, roughness: 0.5, metalness: 0.7 }), 'metal', { repeat: 6, strength: 0.7 });
+  // (the desk's, the controls' and the seats' metal in a scanned, chipped paint once its maps have come, ../parts.js:
+  // the X-wing's frame's, tinted to this trim's own dark grey)
+  scanned(trim, 'frame-paint', { level: level?.id ?? 'high', repeat: TRIM_SCAN.repeat, root: 'models/cockpit/parts/tex' })
+    .then((m) => m.color.set(TRIM_SCAN.tint))
+    .catch(() => {});
+  const black = grain(new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.7, metalness: 0.3 }), 'metal', { repeat: 6, strength: 0.6 });
   // (brushed, not a mirror: a polished one caught the jump's light as a white bar)
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, metalness: 0 });
-  const redPlastic = new THREE.MeshStandardMaterial({ color: 0x9c2219, roughness: 0.35, metalness: 0 });
-  const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#2c2d30' : '#34322e', lit: 0.3 + k * 0.04 }), { glow: 1.25 }));
+  const chrome = grain(new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.34, metalness: 1 }), 'metal', { repeat: 8, strength: 0.45 });
+  const rubber = grain(new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.9, metalness: 0 }), 'plaster', { repeat: 8, strength: 0.6 });
+  const redPlastic = grain(new THREE.MeshStandardMaterial({ color: 0x9c2219, roughness: 0.35, metalness: 0 }), 'plaster', { repeat: 4, strength: 0.4 });
+  const faces = [0, 1, 2, 3, 4].map((k) => consoleMat(consoleMaps({ w: 512, h: 320, seed: 30 + k, base: k % 2 ? '#202328' : '#26292e', lit: 0.3 + k * 0.04 }), { glow: 1.25 }));
 
   // ── the canopy ──
   const canopy = falconCanopy({ point: conePoint, radius: coneR, z: coneZ, shell: coneShell, glass: GLASS, axisY: AXIS_Y, lite: level?.id === 'low' });
@@ -136,7 +146,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   tube.geometry.translate(0, AXIS_Y, Z0 + tubeLen / 2);
   tube.material.side = THREE.BackSide;
   inside.add(tube);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), plated(platingMaps({ base: '#3a3936', cols: 6, rows: 8, seed: 2, grime: 0.6 }), { rx: 1, ry: 1 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), plated(platingMaps({ base: '#2e3136', cols: 6, rows: 8, seed: 2, grime: 0.6 }), { rx: 1, ry: 1 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.02, 0.2);
   inside.add(floor);
@@ -167,7 +177,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   inside.add(desk.group);
   const { onFace, faceQuat, faces: consoleFaces } = desk;
 
-  // screens on the console, raised in little hoods (the hoods one draw)
+  // screens on the console, recessed 19 mm inside hollow hooded cowlings
   const screens = [];
   const SCREENS = [
     { draw: scope, w: 0.13, h: 0.105, k: 1, u: 0.12, v: 0.04, fps: 24 },
@@ -175,15 +185,25 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     { draw: numbers, w: 0.12, h: 0.1, k: 3, u: -0.12, v: 0.04, fps: 4 },
     { draw: scope, w: 0.1, h: 0.08, k: 0, u: 0.06, v: 0.06, fps: 24 },
   ];
-  const hoods = SCREENS.map(({ draw, w, h, k, u, v, fps }) => {
-    const s = screen(w, h, draw, { px: 256, fps });
-    s.mesh.position.copy(onFace(k, u, v, 0.041));
+  const screenPx = level?.id === 'high' || level?.id === 'ultra' ? 512 : 256;
+  const hoodMat = grain(new THREE.MeshStandardMaterial({ color: 0x0a0b0d, roughness: 0.94, metalness: 0.05 }), 'plaster', { repeat: 6, strength: 0.4 });
+  const hoods = SCREENS.flatMap(({ draw, w, h, k, u, v, fps }) => {
+    const s = screen(w, h, draw, { px: screenPx, fps, glow: 1.25 });
+    s.mesh.position.copy(onFace(k, u, v, 0.025));
     s.mesh.quaternion.copy(faceQuat(k));
     inside.add(s.mesh);
     screens.push(s);
-    return placed(roundedBox(w + 0.03, h + 0.03, 0.04, 0.008), onFace(k, u, v, 0.02), faceQuat(k));
+    const q = faceQuat(k);
+    return [
+      placed(roundedBox(w + 0.03, h + 0.03, 0.012, 0.004, 1), onFace(k, u, v, 0.006), q),
+      placed(roundedBox(w + 0.03, 0.016, 0.034, 0.003, 1), onFace(k, u, v - (h + 0.016) / 2, 0.027), q),
+      placed(roundedBox(0.016, h, 0.034, 0.003, 1), onFace(k, u - (w + 0.016) / 2, v, 0.027), q),
+      placed(roundedBox(0.016, h, 0.034, 0.003, 1), onFace(k, u + (w + 0.016) / 2, v, 0.027), q),
+      placed(roundedBox(w + 0.03, 0.016, 0.044, 0.003, 1), onFace(k, u, v + (h + 0.016) / 2, 0.032), q),
+    ];
   });
-  inside.add(new THREE.Mesh(merged([...hoods, ...canopy.seals]), black));
+  inside.add(new THREE.Mesh(merged(hoods), hoodMat));
+  inside.add(new THREE.Mesh(merged(canopy.seals), black));
 
   // rows of toggles on the faces: one draw for all of them
   const togGeo = mergeGeometries([new THREE.CylinderGeometry(0.0028, 0.0028, 0.026, 6).translate(0, 0.013, 0), new THREE.SphereGeometry(0.005, 8, 6).translate(0, 0.027, 0)]);
@@ -237,7 +257,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // his seat is further back than Chewie's; each one's bar and handles on a
   // pivot at the column's end, so it turns and comes back as you fly)
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 });
-  const ctl = controls({ mats: { trim, black, rubber, red: redPlastic, slot: slotMat, pedestal: darkHull }, z: YOKE_Z, lever: LEVER_Z });
+  const ctl = controls({ mats: { trim, black, rubber, red: redPlastic, slot: slotMat, pedestal: darkHull }, z: YOKE_Z, lever: LEVER_Z, level: level?.id });
   inside.add(ctl.group);
   const { levers, knobAt, ring: leverRing } = ctl;
   const pedTop = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.26), faces[2]);
@@ -246,7 +266,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   inside.add(pedTop);
 
   // ── the seats: Chewie's beside you, the edge of your own (./falconCabin.js) ──
-  const chairs = seats({ trim, black });
+  const chairs = seats({ trim, black, level: level?.id });
   inside.add(chairs.group);
 
   // side walls: switch banks beside each seat
@@ -262,7 +282,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // what the cabin's crowded with: rails, covers and labels on the rows, bezels
   // on the screens, frames on the banks, ribs and panels down the tube; and
   // every bolt in it, one draw (./falconCabin.js)
-  const panelMat = plated(hullMaps, { rx: 1, ry: 1, color: 0xc4c0b8 });
+  const panelMat = plated(platingMaps({ base: '#8a8d92', cols: 4, rows: 3, seed: 18, grime: 0.4, scuffs: 60 }), { rx: 1, ry: 1 });
   const lite = level?.id === 'low';
   const trims = trimmings({ onFace, faceQuat, rows, screens: SCREENS, overhead: over.children, walls, mats: { trim, red: redPlastic, black, frame: frameMat, panel: panelMat }, r0: R0, z0: Z0, axisY: AXIS_Y, lite });
   inside.add(trims.group);
@@ -279,12 +299,18 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // cockpit's own directions, as its bones' axes are not Meshy's)
   const across = new THREE.Vector3(1, 0, 0); // (to his right: he faces −z)
   const up = new THREE.Vector3(0, 1, 0);
-  const seatAt = { height: 2.28, hips: [0.52, 0.6, 0.06] };
+  const seatAt = { height: 2.28, hips: [0.54, 0.56, 0.17] };
   // (his hand on the right-hand lever, yours on the other two: his palm over
   // its knob, the wrist short of it back along his arm)
   const paw = new THREE.Vector3();
+  const pawKnob = new THREE.Vector3();
   const pawShoulder = new THREE.Vector3();
-  const PAW_POLE = new THREE.Vector3(-0.5, -1, 0.3);
+  const toKnob = new THREE.Vector3();
+  const idxPos = new THREE.Vector3();
+  const pkyPos = new THREE.Vector3();
+  const acrossNow = new THREE.Vector3();
+  const acrossWant = new THREE.Vector3();
+  const PAW_POLE = new THREE.Vector3(0.45, -0.85, 0.55);
   const chewie =
     (await loadGameCrew('chewie', {
       ...seatAt,
@@ -294,21 +320,37 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       face: Math.PI / 2,
       pose: (b) => {
         const k = launch.k;
-        // (a turn about `across` that's less than nothing leans him forward, over the console:
-        // hunched from the small of his back, as a Wookiee sits under that roof, or his head is
-        // at the headrest's height and out of the pilot's sight; his head lifted back to the window)
-        nudgeWorld(b.Spine, across, -0.3);
-        nudgeWorld(b.Spine1, across, -(0.3 + k * 0.22));
-        nudgeWorld(b.Spine2, across, -(k * 0.1));
+        // (seated back in his pan with gentle forward lean so his chest/fur stay clear of the right console)
+        nudgeWorld(b.Spine, across, -0.16);
+        nudgeWorld(b.Spine1, across, -(0.14 + k * 0.15));
+        nudgeWorld(b.Spine2, across, -(k * 0.05));
         nudgeWorld(b.Head, up, 0.12 - k * 0.3);
-        nudgeWorld(b.Head, across, 0.4 - k * 0.12);
+        nudgeWorld(b.Head, across, 0.22 - k * 0.08);
         // the left arm (toward the middle of the console) out to the levers,
-        // his palm on the right-hand knob as they go home (two-bone IK)
+        // elbow angled outward/down on his side and palm oriented over knob 2
         if (k > 0.001 && b.LeftArm) {
-          knobAt(2, paw).add(PAW_LIFT);
+          if (b.LeftShoulder) nudgeWorld(b.LeftShoulder, up, k * 0.18);
+          knobAt(2, pawKnob).add(PAW_LIFT);
+          paw.copy(pawKnob);
           b.LeftArm.getWorldPosition(pawShoulder);
-          paw.add(pawShoulder.sub(paw).setLength(0.1));
+          paw.add(pawShoulder.sub(paw).setLength(0.135));
           reach(b.LeftArm, b.LeftForeArm, b.LeftHand, paw, PAW_POLE, k);
+          if (b.LeftHandMiddle1) {
+            toKnob.copy(pawKnob).sub(paw).normalize();
+            aimBone(b.LeftHand, b.LeftHandMiddle1, toKnob, k);
+            if (b.LeftHandIndex1 && b.LeftHandPinky1) {
+              b.LeftHandIndex1.getWorldPosition(idxPos);
+              b.LeftHandPinky1.getWorldPosition(pkyPos);
+              acrossNow.copy(pkyPos).sub(idxPos).addScaledVector(toKnob, -pkyPos.clone().sub(idxPos).dot(toKnob));
+              acrossWant.crossVectors(up, toKnob);
+              if (acrossNow.lengthSq() > 1e-8 && acrossWant.lengthSq() > 1e-8) {
+                acrossNow.normalize();
+                acrossWant.normalize();
+                const roll = Math.atan2(idxPos.crossVectors(acrossNow, acrossWant).dot(toKnob), acrossNow.dot(acrossWant));
+                rotateWorld(b.LeftHand, toKnob, roll, k);
+              }
+            }
+          }
         }
       },
     })) ??
@@ -331,7 +373,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const pilot = await pilotLoad;
   if (pilot) inside.add(pilot.group);
   // The ship round it, out of the glass, fetched alongside the crew.
-  inside.add((await hullLoad) ?? falconHull({ mat: plated(hullMaps, { color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
+  inside.add((await hullLoad) ?? falconHull({ mat: plated(hullMaps, { color: 0x9d9a92 }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── light ──
   // (no hemisphere and no fill: the one picture's rule, docs/health/RULES.md, "Photoreal". The cabin is lit by
@@ -364,14 +406,18 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     inside.traverse((o) => {
       if (o.isMesh && o !== glass && o !== nose) o.receiveShadow = true;
     });
-    // he throws a shadow on the console, but takes none (fur and shadow maps
-    // make speckles); and so do your arms
-    for (const who of [chewie, pilot])
-      who?.group.traverse((o) => {
-        if (!o.isMesh) return;
-        o.castShadow = true;
-        o.receiveShadow = false;
-      });
+    // Chewie throws a shadow on the console, but takes none on fur/hair cards (shadow maps
+    // make speckles); Han's sleeves/hands take canopy shadows
+    chewie?.group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = false;
+    });
+    pilot?.group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = !/hair|fur/i.test(o.material?.name ?? o.name);
+    });
   }
   const panelGlow = new THREE.PointLight(0xffc98a, 0.9, 2.2, 1.6);
   panelGlow.position.set(0, 1.0, -0.55);
@@ -379,10 +425,22 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const dome = new THREE.PointLight(0xffe0c0, 1.6, 3.2, 1.4);
   dome.position.set(0, 1.95, 0.6);
   inside.add(dome);
-  const jump = new THREE.DirectionalLight(0x8fb6ff, 0);
-  jump.position.set(0, 1.4, -3);
-  jump.target.position.set(0, 1, 0);
+  const jump = new THREE.DirectionalLight(0x3b88ff, 0);
+  jump.position.set(0, 1.85, -3.2);
+  jump.target.position.set(0, 0.85, 0.2);
   inside.add(jump, jump.target);
+  if (rich) {
+    jump.castShadow = true;
+    const jMap = Math.min(1024, level?.shadows || 1024);
+    jump.shadow.mapSize.set(jMap, jMap);
+    jump.shadow.radius = shadowRadius(level);
+    Object.assign(jump.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 8 });
+    jump.shadow.bias = -0.0008;
+    jump.shadow.normalBias = 0.02;
+  }
+  const jumpBounce = new THREE.PointLight(0x3b88ff, 0, 12, 1.4);
+  jumpBounce.position.set(-0.8, 1.35, -1.5);
+  inside.add(jumpBounce);
 
   // ── outside: the desert planet and its two suns ──
   const space = sky({ seed: 11, nebula: ['#23356a', '#5b2a5e'], band: [0.6, 1, -0.2], count: Math.round(5200 * (level?.stars ?? 1)) });
@@ -407,7 +465,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const sunHalo = glowSprite('#ffcf8f', 520, SUN_HALO);
   sunHalo.position.copy(suns[0].position);
   outside.add(sunHalo);
-  const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300) });
+  const hyper = hyperspace({ count: level?.streaks ?? (rich ? 2200 : 1300), level: level?.id, srgb: !rich });
   outside.add(hyper.group);
   // the brighter sun, for the lens's glare (scene.js): as bright as it's drawn
   const glare = { at: suns[0].position, color: '#fff3dc', k: 1, size: 0.013 };
@@ -423,6 +481,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const rightHand = grip();
   let squeeze = 0;
   const jumpColor = new THREE.Color();
+  const jumpBase = new THREE.Color(0x3b88ff);
+  const jumpSnap = new THREE.Color(0x74b8ff);
   const glassLight = new THREE.Color();
   const blue = new THREE.Color(0.55, 0.75, 1.3);
 
@@ -453,15 +513,16 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     },
     launch() {},
     update(dt, t, { launching, t: lt, throttle, fly = null }) {
-      // (the screens drawn again till the jump's light washes them out)
-      if (!launching || throttle < 0.3) for (const s of screens) s.tick(t);
+      // (screens stay live and surge during hyperspace spool and jump)
+      const screenT = launching ? t * (1 + throttle * 1.8) : t;
+      for (const s of screens) s.tick(screenT);
       lights.tick(t);
       // the levers: your hand on them, then pushed home (../hands.js)
       const moves = falconHands(PLAN, lt, { launching });
       leverK += (moves.push - leverK) * Math.min(1, dt * 18);
       levers.forEach((l, i) => (l.rotation.x = 0.45 - leverK * (0.95 + i * 0.04)));
-      // (Chewie in over them a moment ahead of you, and easing back once the ship's away)
-      launch.k += ((launching ? smooth((lt + 500) / 900) * (1 - smooth((lt - 6000) / 3000)) : 0) - launch.k) * Math.min(1, dt * 3);
+      // (Chewie in over them alongside you, and easing back right after pushing the levers)
+      launch.k += ((launching ? smooth((lt + 200) / 550) * (1 - smooth((lt - 1050) / 500)) : 0) - launch.k) * Math.min(1, dt * 5);
       chewie?.update(dt);
       // flown from the seat (the map's): the yokes over with the turn and the roll, and back as the nose comes up
       const yoke = falconYoke(fly, { reduced });
@@ -497,7 +558,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       const tunnel = launching ? smooth((lt - SNAP) / 220) : 0;
       // the snap into the tunnel: a burst of light, gone in a moment
       const snap = launching ? Math.max(0, 1 - Math.abs(lt - SNAP - 60) / 180) : 0;
-      const pre = launching ? 1 - smooth((throttle - 0.3) / 0.35) : 1;
+      const pre = 1 - tunnel;
       hyper.update(dt, t, { throttle: launching ? throttle : 0, tunnel, shown: 1 });
       space.set({ fade: 0.15 + 0.85 * pre });
       if (launching) dimWorld(pre);
@@ -506,16 +567,23 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
       sunHalo.material.opacity = SUN_HALO * pre;
       glare.k = pre;
       const k = hyper.light(jumpColor, { throttle: launching ? throttle : 0, tunnel });
-      jump.color.copy(jumpColor);
-      // (the jump's light on everything inside: enough to turn it blue, not
-      // so much that the brushed metal goes white)
-      jump.intensity = (k > 0 ? 1.1 : 0) + snap * 3.5;
-      key.intensity = 2.4 * (0.3 + 0.7 * pre);
+      const flicker = 0.84 + 0.16 * Math.sin(t * 11.3) * Math.cos(t * 6.7);
+      jump.color.copy(jumpBase).lerp(jumpSnap, clamp01(snap * 0.9 + tunnel * 0.25));
+      jump.intensity = (clamp01(k / 1.8) * 4.0 + snap * 1.2) * (k > 0 ? flicker : 1);
+      jumpBounce.color.copy(jump.color);
+      jumpBounce.intensity = jump.intensity * 0.55;
+      if (rich) {
+        key.shadow.autoUpdate = pre > 0.01;
+        jump.shadow.autoUpdate = k > 0.01;
+      }
+      key.intensity = 2.4 * pre;
+      dome.intensity = 1.6 * (0.22 + 0.78 * pre);
       glassLight.setRGB(1, 0.95, 0.88).lerp(blue, clamp01(tunnel + throttle * 0.3));
       glassM.userData.setLight?.(glassLight);
-      panelGlow.intensity = 0.9 + (launching ? 0.6 * Math.sin(t * 40) * Math.min(1, throttle * 3) : 0);
+      panelGlow.intensity = 0.9 * (0.45 + 0.55 * pre) + (launching ? 0.6 * Math.sin(t * 40) * Math.min(1, throttle * 3) : 0);
     },
     dispose() {
+      hyper.dispose?.();
       chewie?.dispose();
       pilot?.dispose();
       renderer.shadowMap.enabled = false;

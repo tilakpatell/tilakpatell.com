@@ -13,6 +13,26 @@ export const hash = (n) => {
   return x - Math.floor(x);
 };
 
+export function cityShadow(moon, { shadows, shadowMap }) {
+  moon.castShadow = Boolean(shadows);
+  if (!shadows) return null;
+
+  const span = 120;
+  const step = (span * 2) / shadowMap;
+  const offset = moon.position.clone().sub(moon.target.position);
+  moon.shadow.mapSize.setScalar(shadowMap);
+  Object.assign(moon.shadow.camera, { left: -span, bottom: -span, right: span, top: span, near: 10, far: 1400 });
+  moon.shadow.camera.updateProjectionMatrix();
+  moon.shadow.bias = -0.0005;
+  moon.shadow.normalBias = 0.6;
+
+  // Snap the square to its texels as it follows the player.
+  return ({ x, z }) => {
+    moon.target.position.set(Math.round(x / step) * step, 0, Math.round(z / step) * step);
+    moon.position.copy(moon.target.position).add(offset);
+  };
+}
+
 // ── the sky ──
 
 const SKY_VERT = /* glsl */ `
@@ -28,6 +48,8 @@ const SKY_VERT = /* glsl */ `
 const IACON_SKY = /* glsl */ `
   uniform float uTime;
   uniform vec3 uFire;
+  uniform vec3 uHorizon, uZenith;
+  uniform float uFurnace;
   varying vec3 vDir;
   float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float noise(vec3 p) {
@@ -50,7 +72,7 @@ const IACON_SKY = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     float up = d.y;
-    vec3 col = mix(vec3(0.03, 0.035, 0.07), vec3(0.006, 0.008, 0.02), smoothstep(0.0, 0.7, up));
+    vec3 col = mix(uHorizon, uZenith, smoothstep(0.0, 0.7, up));
     // the galaxy's band and the nebula round it
     float band = exp(-pow(dot(d, normalize(vec3(0.35, 0.55, -0.75))) * 3.0, 2.0));
     float neb = fbm(d * 3.0 + vec3(0.0, 0.0, uTime * 0.002));
@@ -59,15 +81,15 @@ const IACON_SKY = /* glsl */ `
     // stars
     vec3 sp = d * 380.0;
     float st = step(0.9965, h3(floor(sp))) * smoothstep(0.0, 0.25, up);
-    col += vec3(0.8, 0.88, 1.0) * st * (0.5 + 0.5 * sin(uTime * 2.0 + h3(floor(sp) + 1.0) * 40.0));
+    col += vec3(0.8, 0.88, 1.0) * st * (0.5 + 0.5 * sin(uTime * 2.0 + h3(floor(sp) + 1.0) * 40.0)) * mix(1.0, 0.45, uFurnace);
     // the moons
     col += moon(d, vec3(-0.5, 0.42, -0.75), 0.075, vec3(0.75, 0.78, 0.86));
     col += moon(d, vec3(0.62, 0.3, -0.72), 0.035, vec3(0.86, 0.7, 0.62));
     // the war: the haze lit orange low down, smoke lanes through it
-    float low = smoothstep(0.35, -0.02, up);
+    float low = 1.0 - smoothstep(-0.02, mix(0.3, 0.56, uFurnace), up);
     float smoke = fbm(vec3(d.x * 4.0, d.y * 9.0 - uTime * 0.03, d.z * 4.0));
-    col += uFire * low * low * (0.35 + 0.65 * smoke) * 0.55;
-    col *= 1.0 - 0.45 * smoothstep(0.45, 0.75, smoke) * smoothstep(0.5, 0.0, up);
+    col += uFire * low * low * (0.25 + 0.75 * smoke) * mix(0.32, 0.95, uFurnace);
+    col *= 1.0 - mix(0.38, 0.66, uFurnace) * smoothstep(0.45, 0.75, smoke) * (1.0 - smoothstep(0.0, 0.5, up));
     gl_FragColor = vec4(col, 1.0);
     #include <colorspace_fragment>
   }`;
@@ -90,7 +112,15 @@ const DESERT_SKY = /* glsl */ `
 
 export function makeSky(kind, { sun = [0.5, 0.8, 0.3], fire = '#ff6a1c' } = {}) {
   if (kind === 'base') return null;
-  const uniforms = { uTime: { value: 0 }, uFire: { value: new THREE.Color(fire) }, uSun: { value: new THREE.Vector3(...sun) } };
+  const furnace = kind === 'kaon';
+  const uniforms = {
+    uTime: { value: 0 },
+    uFire: { value: new THREE.Color(fire) },
+    uSun: { value: new THREE.Vector3(...sun) },
+    uHorizon: { value: new THREE.Color(furnace ? '#553749' : '#234564') },
+    uZenith: { value: new THREE.Color(furnace ? '#1b1426' : '#0a142e') },
+    uFurnace: { value: Number(furnace) },
+  };
   const mesh = new THREE.Mesh(
     new THREE.SphereGeometry(4000, 48, 24),
     new THREE.ShaderMaterial({ uniforms, vertexShader: SKY_VERT, fragmentShader: kind === 'desert' ? DESERT_SKY : IACON_SKY, side: THREE.BackSide, depthWrite: false, fog: false }),
@@ -327,6 +357,13 @@ export const PLATED_COLOR = /* glsl */ `
   streak = mix(0.25, streak, cyDrawn(ffw.x * 0.7));
   metal *= (0.75 + 0.25 * seam) * (1.0 - 0.25 * streak * (1.0 - abs(vNW.y)));
   diffuseColor.rgb = metal;`;
+const PLATED_ROUGHNESS = /* glsl */ `
+  #if defined(CY_SLITS) || defined(CY_ROADS)
+    // Polished shoulders catch the key while recessed seams gather grime.
+    float shoulder = smoothstep(0.03, 0.055, min(edge.x, edge.y))
+      * (1.0 - smoothstep(0.055, 0.11, min(edge.x, edge.y))) * drawn;
+    roughnessFactor = clamp(roughnessFactor + 0.1 * (1.0 - seam) + 0.06 * streak - 0.19 * shoulder, 0.24, 1.0);
+  #endif`;
 export const PLATED_GLOW = /* glsl */ `
   // (the city's own glow on its metal: what a street has when the moon is
   // behind a tower and no lamp is near)
@@ -376,6 +413,7 @@ export function platedShader(shader) {
   vs = put(vs, '#include <worldpos_vertex>', `#include <worldpos_vertex>${PLATED_VERT}`);
   let fs = put(shader.fragmentShader, '#include <common>', `#include <common>${PLATED_COMMON}`);
   fs = put(fs, '#include <color_fragment>', `#include <color_fragment>${PLATED_COLOR}`);
+  fs = put(fs, '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${PLATED_ROUGHNESS}`);
   fs = put(fs, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>${PLATED_GLOW}`);
   return { vertexShader: vs, fragmentShader: fs };
 }

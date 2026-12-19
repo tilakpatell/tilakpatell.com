@@ -1,0 +1,212 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Trooper sheet</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #20262e;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A mended soldier's pass sheet, for scripts/troopers/sheet.mjs (through the dev server):
+         ?body=<url>&src=<url>,<url>…&gun=<url>&pack=<clips url>
+         Three rows, each picture labelled in the title for the caller to letter:
+           whole   the mended body front, side and back, and the game's own beside it, all at one scale
+                   (TRUE px a metre) on a floor with a line every half metre: its height read off the grid
+           close   its helmet, chest and hands beside the game's own, each framed alike on the same bones
+           poses   walk, aim and crouch halfway through, the gun at Wep_Root; and both hands on the gun close
+           last    the right hand at rest beside the game's, and the glass behind the helmet's opening
+         Lit as a room lights it (three's RoomEnvironment, for the clear coat to show) with one key light. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+
+      const q = new URLSearchParams(location.search);
+      const C = Number(q.get('cell') ?? 480); // (a cell's side; the whole row's cells are C wide, 2C tall)
+      const loader = gltfLoader();
+      const load = (u) => loader.loadAsync(u);
+      const [body, pack, ...srcs] = await Promise.all([load(q.get('body')), load(q.get('pack')), ...q.get('src').split(',').map(load)]);
+      const gun = q.get('gun') ? await load(q.get('gun')) : null;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.shadowMap.enabled = true;
+      const COLS = 4;
+      renderer.setSize(C * COLS, C * 5);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#20262e');
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environmentIntensity = 0.6;
+      const key = new THREE.DirectionalLight('#fff4e6', 2.2);
+      key.position.set(1.5, 3, 2.5);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.5, bottom: -0.5 });
+      scene.add(key);
+
+      // the floor, a line every half metre up a wall behind, for the height
+      const grid = new THREE.Group();
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.9 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      grid.add(floor);
+      for (let y = 0.5; y <= 2.01; y += 0.5) {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(8, y % 1 ? 0.004 : 0.008), new THREE.MeshBasicMaterial({ color: y === 2 ? '#d08a5a' : '#6b7685' }));
+        line.position.set(0, y, -1.2);
+        grid.add(line);
+      }
+      scene.add(grid);
+
+      const rigs = [body, ...srcs].map((g) => {
+        g.scene.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
+        return g.scene;
+      });
+      const [mine, ...theirs] = rigs;
+      // (the game's own parts share one skeleton's names: each part posed alike by the same clip)
+      const show = (list) => rigs.forEach((r) => (r.visible = list.includes(r)));
+      scene.add(...rigs);
+      const mixers = rigs.map((r) => new THREE.AnimationMixer(r));
+      // (the rest is each bone as the file stands it, not skeleton.pose(): a packed file's inverse binds carry
+      // its quantization's scale, and a rest made from them is that scale's, metres off)
+      const rest = [];
+      rigs.forEach((r) => r.traverse((o) => o.isBone && rest.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()])));
+      const toRest = () => rest.forEach(([o, p, q, s]) => (o.position.copy(p), o.quaternion.copy(q), o.scale.copy(s)));
+      const clip = (name) => pack.animations.find((c) => c.name === name);
+      function pose(name, f = 0.5) {
+        mixers.forEach((m) => m.stopAllAction());
+        toRest();
+        if (name) {
+          const c = clip(name);
+          mixers.forEach((m) => {
+            m.clipAction(c).play();
+            m.setTime(c.duration * f);
+          });
+        }
+        scene.updateMatrixWorld(true);
+      }
+      const boneOf = (root, name) => {
+        let b = null;
+        root.traverse((o) => !b && o.isBone && o.name === name && (b = o));
+        return b;
+      };
+      // the gun at the mended body's Wep_Root, as classWeapon.js hangs one
+      if (gun) {
+        gun.scene.traverse((o) => o.isMesh && ((o.castShadow = true), (o.frustumCulled = false)));
+        boneOf(mine, 'Wep_Root').add(gun.scene);
+      }
+      // the game's own mesh beside the mended one
+      theirs.forEach((r) => (r.position.x = 0));
+
+      const cam = new THREE.PerspectiveCamera(20, 1, 0.01, 50);
+      const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+      const labels = [];
+      function cell(col, row, w, h, camera, label) {
+        const y = renderer.domElement.height / renderer.getPixelRatio() - (row + h) * C;
+        renderer.setViewport(col * C, y, w * C, h * C);
+        renderer.setScissor(col * C, y, w * C, h * C);
+        renderer.render(scene, camera);
+        labels.push({ x: col * C, y: row * C, label });
+      }
+      // a view of a box at one scale: from a side, an orthographic camera TRUE px a metre (the whole row)
+      function whole(col, yaw, who, label) {
+        show([who]);
+        // (2.4 m in a 2C-tall cell, from 0.1 m under the floor: TRUE = C / 1.2 px a metre)
+        Object.assign(ortho, { left: -0.6, right: 0.6, top: 1.2, bottom: -1.2 });
+        ortho.updateProjectionMatrix();
+        ortho.position.set(Math.sin(yaw) * 6, 1.1, Math.cos(yaw) * 6);
+        ortho.lookAt(0, 1.1, 0);
+        cell(col, 0, 1, 2, ortho, label);
+      }
+      // a close look: the camera framed on a bone's place, the same for both, a little from the front
+      function close(col, row, who, bone, size, label, from = new THREE.Vector3(0.35, 0.15, 1)) {
+        show([who, ...(who === mine ? [] : theirs)]);
+        const at = boneOf(who, bone).getWorldPosition(new THREE.Vector3());
+        cam.aspect = 1;
+        cam.position.copy(at).add(from.clone().normalize().multiplyScalar(size / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))));
+        cam.lookAt(at);
+        cam.updateProjectionMatrix();
+        cell(col, row, 1, 1, cam, label);
+      }
+
+      pose(null);
+      grid.visible = true;
+      if (gun) gun.scene.visible = false; // (at rest Wep_Root is at the feet: the gun is shown in hand, below)
+      whole(0, 0, mine, 'mended · front');
+      whole(1, Math.PI / 2, mine, 'mended · side');
+      whole(2, Math.PI, mine, 'mended · back');
+      show(theirs);
+      whole(3, 0, theirs[0], 'game · front');
+      // (the source's other parts too: helmet and gloves are their own files)
+      grid.visible = false;
+      const both = (col, row, bone, size, label, from) => {
+        close(col, row, mine, bone, size, `mended · ${label}`, from);
+        show(theirs);
+        const at = boneOf(theirs[0], bone).getWorldPosition(new THREE.Vector3());
+        cam.position.copy(at).add((from ?? new THREE.Vector3(0.35, 0.15, 1)).clone().normalize().multiplyScalar(size / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))));
+        cam.lookAt(at);
+        cell(col + 1, row, 1, 1, cam, `game · ${label}`);
+      };
+      both(0, 2, 'Head', 0.42, 'helmet');
+      both(2, 2, 'Spine2', 0.62, 'chest');
+      // the hands, posed holding as the aim clip has them, with the gun; then the game's alike without
+      grid.visible = true;
+      if (gun) gun.scene.visible = true;
+      pose('aim.rifle');
+      const hands = (col, label, from) => {
+        show([mine]);
+        const a = boneOf(mine, 'RightHand').getWorldPosition(new THREE.Vector3());
+        const b = boneOf(mine, 'LeftHand').getWorldPosition(new THREE.Vector3());
+        const at = a.clone().add(b).multiplyScalar(0.5);
+        const size = a.distanceTo(b) + 0.22;
+        cam.position.copy(at).add(from.clone().normalize().multiplyScalar(size / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))));
+        cam.lookAt(at);
+        cell(col, 3, 1, 1, cam, label);
+      };
+      hands(0, 'mended · hands on the gun, from the front', new THREE.Vector3(0.25, 0.25, 1));
+      hands(1, 'mended · hands on the gun, from the left', new THREE.Vector3(-1, 0.35, 0.45));
+      // walk and crouch, three-quarters, the gun in hand
+      const posed = (col, name, row = 3) => {
+        pose(name);
+        show([mine]);
+        const at = boneOf(mine, 'Hips').getWorldPosition(new THREE.Vector3());
+        cam.position.set(at.x + 1.9, 1.2, at.z + 3.6);
+        cam.lookAt(at.x, 0.9, at.z);
+        cell(col, row, 1, 1, cam, `mended · ${name}`);
+      };
+      posed(2, 'walk');
+      posed(3, 'crouch');
+      // aim; and the hands at rest beside the game's, each framed on the right hand
+      posed(0, 'aim.rifle', 4);
+      grid.visible = false;
+      pose(null);
+      const handAt = (who, col, label) => {
+        show(who === mine ? [mine] : theirs);
+        const at = boneOf(who, 'RightHandMiddle1').getWorldPosition(new THREE.Vector3());
+        cam.position.copy(at).add(new THREE.Vector3(-0.2, 0.1, 1).normalize().multiplyScalar(0.12 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))));
+        cam.lookAt(at);
+        cell(col, 4, 1, 1, cam, label);
+      };
+      handAt(mine, 1, 'mended · right hand');
+      handAt(theirs[theirs.length - 1], 2, 'game · right hand');
+      // the visor or lenses from below and the side: the glass behind the opening
+      show([mine]);
+      const head = boneOf(mine, 'Head').getWorldPosition(new THREE.Vector3());
+      cam.position.copy(head).add(new THREE.Vector3(0.6, -0.25, 0.9).normalize().multiplyScalar(0.2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))));
+      cam.lookAt(head);
+      cell(3, 4, 1, 1, cam, 'mended · the glass behind the opening');
+      document.title = JSON.stringify(labels);
+      window.__done = true;
+    </script>
+  </body>
+</html>

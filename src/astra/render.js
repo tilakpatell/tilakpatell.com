@@ -26,9 +26,11 @@ import {eventPower} from './events.js'
 import {applyStorm} from './storms.js'
 import {createWeather} from './weather.js'
 import {createWeatherCover} from './weathercover.js'
+import {lightningAt,lightningRate} from './lightning.js'
+import {stepWetness} from './wetness.js'
 import {galactic,clamp,earth,sun,solar,LY,AU,PC,kelvin,stars,galaxies,milky,vec} from './catalog.js'
 import {createAirTexture} from './air.js'
-import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler} from './terrain.js'
+import {inlandWater,createTerrainTexture,terrainPatch,terrainHeight,forestCover,drainage,plateUniforms,reliefUniforms,drainageSampler,streamWindow} from './terrain.js'
 import {createCraft} from './craft.js'
 import {vert,skyFrag,mainFrag} from './shader.js'
 import {createGalaxy} from './galaxy.js'
@@ -38,6 +40,8 @@ import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
 import {precipUniform} from './precip.js'
 import {fogUniform} from './fog.js'
+import {planesOf} from './depthplanes.js'
+import {crystals} from './halo.js'
 import {squallUniform} from './squall.js'
 import {boltUniform} from './bolt.js'
 const V=T.Vector3
@@ -107,13 +111,19 @@ export async function renderer(canvas,host={}){
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
- if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uSquall=uniform(new T.Vector4());u.uBolt=uniform(new T.Vector4());u.uBoltSpan=uniform(new T.Vector2())}
+ if(elevated('clouds')){u.uFog=uniform(new T.Vector4());u.uFogIce=uniform(new T.Vector2());u.uSquall=uniform(new T.Vector4());u.uBolt=uniform(new T.Vector4());u.uBoltSpan=uniform(new T.Vector2())}
  // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
  if(elevated('dunes'))u.uReliefSand=uniform(0)
  // Elevation 'landforms': a world's craters, ice tectonics, maria, layered rock and dry lakes (terrain.js's reliefUniforms).
  if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0));u.uDryland=uniform(new T.Vector4());u.uStrata=uniform(0)}
+ // Elevation 'landforms': a world's craters and ice tectonics (terrain.js's reliefUniforms).
+ if(elevated('landforms')){u.uLandform=uniform(new T.Vector4());u.uIcePoles=uniform([new T.Vector3(0,1,0),new T.Vector3(0,1,0)]);u.uCold=uniform(new T.Vector4(0,0,1,0));u.uMare=uniform(new T.Vector4(2,0,1,0))}
+ // Elevation 'streams' (with 'drainage'): the nodes round the eye (terrain.js's streamWindow).
+ if(elevated('streams')&&elevated('drainage')){u.uStreams=uniform(null);for(const k of ['uStreamCell','uStreamC','uStreamE1','uStreamE2'])u[k]=uniform([0,1,2].map(()=>k==='uStreamCell'?new T.Vector4():new T.Vector3()))}
  // Elevation 'cover': the layers' sizes and a world's own rule table (cover.js's coverMaterials).
  if(elevated('cover'))for(const k of ['cvSize','cvDepth','cvOwn','uCoverWorld','uCoverRows'])u[k]=uniform(0)
+ // A host's depth planes (v.depth, m), which the ground writes its depth between; none given, its own (depthplanes.js).
+ if(elevated('host-depth'))u.uDepthPlanes=uniform(new T.Vector2())
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
  u.uInv.value=new T.Matrix3()
  u.uContours.value=new Float32Array([3.1,1,7.4,.46,16.2,.23,41.9,.121,116,.065,234,.031,562,.014])
@@ -133,7 +143,13 @@ export async function renderer(canvas,host={}){
  const quad=new T.PlaneGeometry(2,2)
  const reflectGrove=createBackwater()
  // Elevation 'clouds': the air and cloud march in its own target.
- const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
+ // The aerial-perspective volume is filled whenever the march runs: a host's
+ // things read it (host.air), and so do Astra's own drawn after its film, the
+ // grove, the rocks and the icebergs, through u's three uniforms below
+ // (airvolume.js's airReadGLSL; uAstraAirScale 1, their light is Astra's own).
+ // A host that wants none says air: false.
+ const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam,{air:host.air!==false}):null
+ if(cloudPass?.air){u.uAstraAirGlow=uniform(cloudPass.air.glow);u.uAstraAirThrough=uniform(cloudPass.air.through);u.uAstraAirScale=uniform(1)}
  const fogBase={world:null,km:0,at:0}
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
@@ -194,7 +210,7 @@ export async function renderer(canvas,host={}){
  craft.update(v.time,v.thrust,v,{gl,cs,cc,cl,ambient})
  gl.clearDepth();gl.render(cs,cc)
  }
- let grove,thumb,weather,rocks,weatherCover
+ let grove,thumb,weather,rocks,weatherCover,wetNow=0,wetClock=0,wetWorld=null
  // The cover elevation's layer array. Its size follows the quality level;
  // a change of level rebuilds it once the level has held for two seconds.
  const coverOn=elevated('cover')
@@ -343,8 +359,15 @@ export async function renderer(canvas,host={}){
  // A slow, single cloud illumination pulse. The same event clock is used
  // by the sound system, offset by the sound travel time.
  const charge=(time+(o.seed%47)*.72)%19.3
+ if(snowDrift){
+  // (the 'weather' switch: flashes at random moments at the rain's rate, each a flicker of strokes: lightning.js)
+  const bolt=lightningAt(time,o.seed|0,lightningRate(precip,climate?.temp))
+  v.thunder=bolt.thunder
+  v.flash=v.reduced?0:.56*bolt.flash
+ }else{
  v.thunder=precip>.71&&climate?.temp>7?charge:-1
  v.flash=!v.reduced&&v.thunder>=0?.56*Math.exp(-((charge-1.37)**2)/.038):0
+ }
  if(v.storm){v.flash=v.storm.flash;v.thunder=v.storm.thunder}
  const region=new T.Vector4(),weatherInfo=new T.Vector2()
  if(u.uPrecip)precipUniform(v,o,climate,1,u.uPrecip.value)
@@ -356,6 +379,9 @@ export async function renderer(canvas,host={}){
   else fogBase.km+=(groundKm-fogBase.km)*(1-Math.exp(-(now-fogBase.at)/20000))
   fogBase.world=o;fogBase.at=now
   fogUniform(v,o,climate,weight,H,fogBase.km,u.uFog.value)
+  // Its crystals in deep cold (halo.js): the forecast's temperature, or the place's.
+  const temp=Number.isFinite(v.fog?.temp)?v.fog.temp:climate?.temp
+  u.uFogIce.value.fromArray(crystals(temp))
  }
  // A squall line the host places (squall.js).
  if(u.uSquall)squallUniform(v,eye,o.r,u.uSquall.value)
@@ -386,14 +412,28 @@ export async function renderer(canvas,host={}){
  const sat=soaking&&v.clouds?Math.max(rainy,Math.min(1,v.event.age*.09)*v.event.strength):rainy
  if(sat>.12)wet={world:o,at:eye.clone().normalize(),strength:sat,start:performance.now()}
  const damp=wet?.world===o&&climate?.temp>0?wet.strength*Math.max(0,1-(performance.now()-wet.start)/45000)*Math.max(0,1-wet.at.distanceTo(eye.clone().normalize())*o.r/2):0
+ let soakNow=Math.max(sat,damp)
+ if(snowDrift){
+  // (the 'weather' switch: the ground's wetness has a memory, wetting over minutes in rain and drying over
+  // tens of minutes, faster in sun and wind, hardly when freezing: wetness.js; a mudslide's soak as before)
+  const now=performance.now()/1000,dt=wetClock?Math.min(1,now-wetClock):0
+  wetClock=now
+  if(wetWorld!==o){wetWorld=o;wetNow=0}
+  const sunUp=Math.max(0,v.light.clone().normalize().dot(eye.clone().normalize()))*(1-(climate?.cloud||0))
+  wetNow=stepWetness(wetNow,dt,rainy,{sun:sunUp,wind:climate?.wind||0,temp:climate?.temp??10})
+  soakNow=Math.max(soaking&&v.clouds?sat:0,wetNow)
+ }
  const patch=v.clearance>=0&&v.clearance*o.r<.7&&[0,1,2,6].includes(o.k)?terrainPatch(v):null
  const marshBasis=v.marsh?marshFrame(v.marsh.type):null
- let vars={uRelief:o===earth?grids.regional:texture('relief'),...field,...dustUniforms(v),...ventVars,uMarshX:marshBasis?new T.Vector4(...marshBasis.across,v.marsh.x):new T.Vector4(),uMarshY:marshBasis?new T.Vector4(...marshBasis.along,v.marsh.y):new T.Vector4(),uBackwater:new T.Vector2(v.marsh?.weight||0,reflected?v.marsh.weight*(1.-clamp((v.clearance*o.r-.065)/.075,0,1)):0),uSeaDetail:texture(molten?'meltgrain':'seadetail'),uHotEdge:patch?.hotEdge||new V(9999,0,0),...v.waveFields,...tracksUniforms(v),...giantUniforms(v),uIceZone:new T.Vector4(climate?.biomeId==='glacier'?weight:0,climate?.temp??-90,climate?.annual??50,(climate?.biomeId==='tundra'||climate?.biomeId==='taiga')?weight:0),uCirrus:new T.Vector4(o.world?.haze??(o.map==='mars'?.51:.15),o.world?.jet||1,+!!o.world?.stellarLock,+(o.map==='mars'||o.k===2&&o.eq<485&&o.air>0)),uPatchOrigin:new T.Vector3(patch?.u||0,patch?.v||0,patch?.fade||0),uSoak:new T.Vector2(Math.max(sat,damp),v.event?.kind==='mudslide'?sat:0),uUnderfoot:new T.Vector2(eye.length()-1-v.clearance,+(v.clearance*o.r<1&&inlandWater(v)?.edge<0)),uTalusTaps:3,uEruption:vent?new T.Vector4(vent.age,vent.strength,vent.row,vent.col):new T.Vector4(0,0,0,0),uHabitat:habitat,uHerbs:weight*({grassland:.94,savanna:.47,temperate:.75,wetland:.89,tundra:.51}[id]||0),uSoil:coverOn?0:soil,uFlash:v.flash,uDesert:(climate?.desert||0)*weight,uStress:v.geology?.activity||0,uRegion:region,uWeather:weatherInfo,uBasinCount:o.k===1&&!o.map?6:0,...drainage(o),...plateUniforms(o),...reliefUniforms(v),...groveVars,...companions(v,v.dayNumber),uForest:v.forest,uForestFloor:texture(soil&&!coverOn?'forestfloor':'strata'),uForestNormal:texture(soil&&!coverOn?'forestnormal':'stratanormal'),...(layers?coverVars(quality,o):{}),uHole:o.hole||0,uLocalSlope:patch?.slope||new V(),uRidgeTaps:quality>.6?8:4,uNormalTaps:quality<.44?4:8,uContactTaps:quality>.6?14:9,uShadowTaps:quality>.93?5:quality>.48?3:2,uTide:v.tide||0,uTideAxis:v.water?.axis||new V(),uNight:reflected||texture(o===earth||o.i===9?"earth_nightmap":"earth"),uParentMap:texture(o===earth?"moon":o.parent?solar[o.parent]?.map||"earth":"earth"),uClimate:o.eq||o.temp||0,uSky:target.texture,uView:view,uMap:texture(o.qso?'stars_milky_way':map),uEye:eye,uLight:L,uSource:(close||o.star?s:light).clone().normalize().applyMatrix3(local),uTint:tint,uEarth:+(o===earth),uRadius:o.r,uMapped:+!!o.map,uKind:o.k??-1,uSeed:o.seed,uColor:new T.Color(o.tint||0xe2ad7a),uAir:o.air||0,uCloud:v.clouds?(o.cloud||0):0,uRay:o.ray||[0,0,0],uTime:time,uTerrainLo:new V(eye.x-Math.fround(eye.x),eye.y-Math.fround(eye.y),eye.z-Math.fround(eye.z)),uClearance:v.clearance,o,uQuality:quality,uExposure:exposure,uScale:scale,uShift:shift,uRings:+(o.i===6||o.rings===true),uSunSize:close&&o!==sun?Math.min(.23,sun.r/pos.length()):o.star?(Math.min(.3,o.star.r/s.length())):0,uDraw:+(!o.gal&&d<2400),uPx:2*scale.y/H,uPixel:Math.max(.74,sh/1220),uPower:v.starPower,uFade:field.uFade}
+ let vars={uRelief:o===earth?grids.regional:texture('relief'),...field,...dustUniforms(v),...ventVars,uMarshX:marshBasis?new T.Vector4(...marshBasis.across,v.marsh.x):new T.Vector4(),uMarshY:marshBasis?new T.Vector4(...marshBasis.along,v.marsh.y):new T.Vector4(),uBackwater:new T.Vector2(v.marsh?.weight||0,reflected?v.marsh.weight*(1.-clamp((v.clearance*o.r-.065)/.075,0,1)):0),uSeaDetail:texture(molten?'meltgrain':'seadetail'),uHotEdge:patch?.hotEdge||new V(9999,0,0),...v.waveFields,...tracksUniforms(v),...giantUniforms(v),uIceZone:new T.Vector4(climate?.biomeId==='glacier'?weight:0,climate?.temp??-90,climate?.annual??50,(climate?.biomeId==='tundra'||climate?.biomeId==='taiga')?weight:0),uCirrus:new T.Vector4(o.world?.haze??(o.map==='mars'?.51:.15),o.world?.jet||1,+!!o.world?.stellarLock,+(o.map==='mars'||o.k===2&&o.eq<485&&o.air>0)),uPatchOrigin:new T.Vector3(patch?.u||0,patch?.v||0,patch?.fade||0),uSoak:new T.Vector2(soakNow,v.event?.kind==='mudslide'?sat:0),uUnderfoot:new T.Vector2(eye.length()-1-v.clearance,+(v.clearance*o.r<1&&inlandWater(v)?.edge<0)),uTalusTaps:3,uEruption:vent?new T.Vector4(vent.age,vent.strength,vent.row,vent.col):new T.Vector4(0,0,0,0),uHabitat:habitat,uHerbs:weight*({grassland:.94,savanna:.47,temperate:.75,wetland:.89,tundra:.51}[id]||0),uSoil:coverOn?0:soil,uFlash:v.flash,uDesert:(climate?.desert||0)*weight,uStress:v.geology?.activity||0,uRegion:region,uWeather:weatherInfo,uBasinCount:o.k===1&&!o.map?6:0,...drainage(o),...plateUniforms(o),...reliefUniforms(v),...groveVars,...companions(v,v.dayNumber),uForest:v.forest,uForestFloor:texture(soil&&!coverOn?'forestfloor':'strata'),uForestNormal:texture(soil&&!coverOn?'forestnormal':'stratanormal'),...(layers?coverVars(quality,o):{}),uHole:o.hole||0,uLocalSlope:patch?.slope||new V(),uRidgeTaps:quality>.6?8:4,uNormalTaps:quality<.44?4:8,uContactTaps:quality>.6?14:9,uShadowTaps:quality>.93?5:quality>.48?3:2,uTide:v.tide||0,uTideAxis:v.water?.axis||new V(),uNight:reflected||texture(o===earth||o.i===9?"earth_nightmap":"earth"),uParentMap:texture(o===earth?"moon":o.parent?solar[o.parent]?.map||"earth":"earth"),uClimate:o.eq||o.temp||0,uSky:target.texture,uView:view,uMap:texture(o.qso?'stars_milky_way':map),uEye:eye,uLight:L,uSource:(close||o.star?s:light).clone().normalize().applyMatrix3(local),uTint:tint,uEarth:+(o===earth),uRadius:o.r,uMapped:+!!o.map,uKind:o.k??-1,uSeed:o.seed,uColor:new T.Color(o.tint||0xe2ad7a),uAir:o.air||0,uCloud:v.clouds?(o.cloud||0):0,uRay:o.ray||[0,0,0],uTime:time,uTerrainLo:new V(eye.x-Math.fround(eye.x),eye.y-Math.fround(eye.y),eye.z-Math.fround(eye.z)),uClearance:v.clearance,o,uQuality:quality,uExposure:exposure,uScale:scale,uShift:shift,uRings:+(o.i===6||o.rings===true),uSunSize:close&&o!==sun?Math.min(.23,sun.r/pos.length()):o.star?(Math.min(.3,o.star.r/s.length())):0,uDraw:+(!o.gal&&d<2400),uPx:2*scale.y/H,uPixel:Math.max(.74,sh/1220),uPower:v.starPower,uFade:field.uFade}
  if(elevated('lava')&&molten)Object.assign(vars,lavaUniforms(v))
+ if(u.uDepthPlanes)u.uDepthPlanes.value.fromArray(planesOf(v,0,0))
  if(airAtlas)Object.assign(vars,airAtlas.uniforms(v,vars))
  // Elevation 'drainage': the world's river network in the uDEM unit, which
  // only Earth's grid reads.
  if(elevated('drainage'))vars.uDEM=drainageSampler(T,o)||grids.global
+ // Elevation 'streams': a world without them still binds a table, with every level's W at 0.
+ if(elevated('streams')&&elevated('drainage'))Object.assign(vars,streamWindow(T,o,eye)||{uStreams:dummy,uStreamCell:[0,1,2].map(()=>new T.Vector4())})
  for(let [k,a] of Object.entries(vars))if(u[k])u[k].value=a
  basis.value.copy(view);planet.value.multiplyMatrices(local,view);u.uInv.value.copy(view).transpose()
  if(sp){
@@ -428,14 +468,18 @@ export async function renderer(canvas,host={}){
  else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
- if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
+ let rocksDrawn=false
+ if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)&&(host.scatter?.(o)??true)){rocks??=createRocks(T,texture);rocks.draw(gl,v);rocksDrawn=true}
  if(surfaceReady&&(vent||v.ambientVent))drawEruption(gl,v)
  if(surfaceReady&&v.event?.kind==='mudslide')drawMudslide(gl,v)
  if(surfaceReady&&v.clouds)drawSplashes(gl,v)
- if(snowDrift)v.weatherCover=woods&&surfaceReady?(weatherCover??=createWeatherCover(T)).update(gl,v,grove.scene):null
+ if(snowDrift)v.weatherCover=surfaceReady&&(woods||rocksDrawn)?(weatherCover??=createWeatherCover(T)).update(gl,v,[woods?grove.scene:null,rocksDrawn?rocks.scene:null]):null
  if(surfaceReady&&v.clouds&&(v.storm||precip>.005||climate?.desert>.5||(snowDrift&&climate?.snow>.25&&climate?.wind>5))){weather??=createWeather(T,u.uAirNoise.value);weather.draw(gl,v)}
  if(v.craft)drawCraft(v,light)
  if(v.pilot)drawFlight(gl,v)
+ // Elevation 'host-depth': the ground's depth as the planet program wrote it between the host's planes, a texture
+ // the size of the frame, for a pass of the host's own in its hook; none without the cloud pass (depthplanes.js).
+ if(u.uDepthPlanes)v.groundDepth=cloudPass&&u.uDepthPlanes.value.x>0?{texture:cloudPass.depth(),planes:[u.uDepthPlanes.value.x,u.uDepthPlanes.value.y],size:[W,H]}:null
  host.beforeResolve?.(gl,v)
  if(v.quality>.39)resolve(gl,W,H,o.k===2&&(o.eq||o.temp)>1100&&v.clearance<.24)
  } finally {
@@ -469,5 +513,5 @@ export async function renderer(canvas,host={}){
   if(layers)await layers.ready
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady},get air(){return cloudPass?.air??null}}
 }

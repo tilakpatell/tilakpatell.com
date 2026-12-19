@@ -13,7 +13,7 @@
 
 import { starHex, starSpectrum } from '../../lib/space/starSpectrum';
 import { linearOf } from '../../lib/colour';
-import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, starColour, xyzOfLinear } from '../../lib/light/realStar';
+import { CLASS_KELVIN, D65, EARTHSHINE, SHADE, adapt, discRadiusAtEqualLight, duv, irradiance, keyAlpha, starColour, xyzOfLinear } from '../../lib/light/realStar';
 import { MATERIALS, SPACE as REAL, angularRadius, glintPeak } from '../../lib/light/physics';
 import { orbitOf } from '../../lib/space/milkyway';
 import { KEY, STARS, lightAt } from './lighting';
@@ -100,11 +100,12 @@ function penumbra() {
 }
 
 
-// a polished glint: the site draws a star as a point light (three's GGX, α = roughness²), so its glint's peak is
-// F0 · E / (4π α²) whatever the star's size; a real star's disc caps it (physics.js's glintPeak). At home the two
-// agree; near the Sun the point's peak is tens of times the disc's, and by the square law it passes what the
-// map's half-float frame holds (65,504): an Inf, and NaN through the lens's blur (claude/sun-square-law's black
-// hull with white speckles at four radii)
+// a polished glint: the site draws a star as a point light (three's GGX), but since 2026-12-16 the key's lobe is
+// widened by its star's disc where it is drawn (lib/three/light/finish.js's slDiscRough: realStar.js's keyAlpha,
+// α′ = √(α² + (sin θ / 2)²)), so its peak is F0 · E / (4π α′²); a real star's disc caps it (physics.js's
+// glintPeak). As a point (α′ = α) the peak near the Sun was tens of times the disc's and past what the map's
+// half-float frame holds (65,504): an Inf, and NaN through the lens's blur (claude/sun-square-law's black hull
+// with white speckles at four radii)
 export const HALF_MAX = 65504;
 function glints() {
   const sun = STARS[0];
@@ -116,7 +117,8 @@ function glints() {
   for (const [name, d] of [['home', home], ['4 radii', 4 * sun.r]]) {
     const E = KEY * irradiance(d, home);
     const radius = angularRadius(sun.r, d);
-    const site = (f0 * E) / (4 * Math.PI * alpha * alpha);
+    const drawn = keyAlpha(al.roughness[0], sun.r, d);
+    const site = (f0 * E) / (4 * Math.PI * drawn * drawn);
     const real = glintPeak({ irradiance: E, radius, alpha, f0 });
     const tag = name.split(' ')[0];
     out.push(row({ id: `glint-${tag}`, group: 'glint', what: `polished aluminium's glint of the Sun at ${name}, by the square law`, site, real, off: abs2(site / real), unit: 'stops', target: 0.5, owner: 'ship-light lead (the key drawn as a disc: discAlpha)' }));

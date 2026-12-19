@@ -31,6 +31,7 @@ import { FIGURE, groundTown, townStage } from '../grounded';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { gallop } from '../weathertop/props';
 import { createMinasKit } from './props';
+import { applyStoneDetail } from '../../nodes/fx/stoneDetailNode';
 import { createMinasFolk } from './folk';
 import { createCitadel } from './citadel';
 import { createCourtFolk } from './court';
@@ -230,6 +231,8 @@ export function createMinasWorld(canvas, { onLost } = {}) {
   // the site's core kit of surfaces on its stone, wood, bark, plaster and
   // iron (lib/three/core), by their names
   dress(kit.mats ?? {}, rolesFor(kit.mats ?? {}), { strength: 0.3, normal: 0.6, keep: true });
+  // the white stone's courses, grain and relief up close (../../nodes/fx/stoneDetailNode.js)
+  for (const m of [kit.mats?.wall, kit.mats?.trim]) if (m) applyStoneDetail(m);
   const folk = createMinasFolk(renderer, { tier });
   const zones = { city: new THREE.Group(), hall: new THREE.Group() };
   for (const [k, g] of Object.entries(zones)) {

@@ -28,6 +28,7 @@ The site is photoreal. For anything drawn, read “Photoreal” under the owner�
 | who the universe’s people are: an enemy, a creature, a talking character, a spawn, a line of dialogue, in any world | the living cast’s hand-off, `docs/superpowers/HANDOFF-living-cast.md` |
 | why it is so | `docs/decisions/README.md`, oldest first |
 | a library | its page, `docs/stack/<library>.md` |
+| how to run work too large for one session: managers that write no code, builders that are sessions of their own, and how usage is saved | `docs/ORCHESTRATING.md` |
 | anything else under `docs/` | `docs/README.md` |
 
 Every living page fits in one read; a part, a hand-off or a rule page that outgrows it is split (`docs/DOCUMENTING.md`).

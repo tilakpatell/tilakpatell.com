@@ -50,7 +50,7 @@ const Hero = memo(function Hero() {
       <div className="fog fog-a -z-10" aria-hidden="true" />
       <div className="fog fog-b -z-10" aria-hidden="true" />
       <div className="hero-mist -z-10" aria-hidden="true" />
-      <div className="shell on-photo relative flex min-h-[clamp(560px,90svh,940px)] flex-col justify-end pb-[clamp(7rem,20vh,12rem)] pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
+      <div className="shell on-photo relative flex min-h-[clamp(560px,90svh,940px)] flex-col justify-end pb-[clamp(7rem,20svh,12rem)] pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
         <p className="eyebrow hero-in">Travel</p>
         <PageTitle id="travel-hero-title" className="display hero-in mt-5 max-w-4xl text-[clamp(3.2rem,1.2rem+7vw,7.4rem)]" style={{ '--d': '80ms' }}>
           Places I’ve been
@@ -87,12 +87,12 @@ const HomeBase = memo(function HomeBase() {
           </p>
           <p className="mt-4 leading-relaxed text-body">Every route on the globe starts here.</p>
         </div>
-        <div className="relative pb-16 sm:pb-10">
+        <div className="relative sm:pb-10">
           <Reveal as="figure" className="m-0">
             <div className="heritage-photo aspect-[16/10]">
               <Photo id="syracuse" sizes="(min-width: 1024px) 640px, 100vw" className="h-full w-full object-cover" />
             </div>
-            <figcaption className="mt-2.5 text-sm text-muted">Downtown Syracuse</figcaption>
+            <figcaption className="mt-2.5 text-sm text-muted sm:text-right">Downtown Syracuse</figcaption>
           </Reveal>
           <Reveal delay={120} className="school-card">
             {school && (

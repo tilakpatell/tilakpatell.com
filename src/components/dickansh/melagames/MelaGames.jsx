@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiCloseLine } from 'react-icons/ri';
 import { Prompt } from '../../../runtime/hud';
+import { letGo } from '../../../runtime/look';
 import { local, useMediaQuery } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
 import { BEST, GAMES, better, nearest, played, say } from './games';
@@ -65,7 +66,7 @@ export default function MelaGames({ view, walking = false, open = null, onOpen, 
   // open: the mouse let go of the view, the card in focus, Esc back to the list or away, the walk's keys kept from it
   useEffect(() => {
     if (!open) return undefined;
-    document.exitPointerLock?.();
+    letGo(document);
     card.current?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') {

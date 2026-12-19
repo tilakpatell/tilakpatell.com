@@ -1,0 +1,72 @@
+/* The fight's sheet (docs/superpowers/specs/2026-12-17-combat-ux-and-ui-design.md, §3.4 to §3.6, §3.10, and its first
+   amendment): the words over the picture and the marks drawn in the page. Its numbers are look.js's, as custom
+   properties (fight.test.js holds the two equal); every length is the sight's unit times a number. No filter, mask,
+   backdrop-filter, mix-blend-mode or zoom: a word holds on a bright picture by UI rule 5's shadow, a mark by its casing. */
+:root {
+  --fight-u: calc(1px * var(--hud-zoom, 1)); /* (the sight's unit: a pixel times the HUD's scale) */
+  --fight-ink: rgb(255 255 255 / 0.86);
+  --fight-full: rgb(255 255 255 / 1);
+  --fight-casing: rgb(3 4 10 / 0.7);
+  --fight-accent: #ff6a52; /* (a skin's own, by its --skin-accent, where the page wears one) */
+  --fight-warn: #ff4632;
+  --fight-amber: #ffb347;
+  --fight-friend: #6dff9a;
+  --fight-line: 1.5;
+  --fight-casing-w: 3.5;
+  --fight-fs-label: calc(12px * var(--hud-zoom, 1));
+  --fight-fs-prompt: calc(16px * var(--hud-zoom, 1));
+}
+
+/* a word over the picture: the skin's text face or the house sans, sentence case, the nav map's two-layer shadow
+   (UI rule 5's: still a text shadow, never a filter). A name at full ink, a figure at the ink's, nothing fainter */
+.fight-word {
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: var(--fight-fs-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--fight-ink);
+  text-shadow:
+    0 0 calc(var(--fight-u) * 6) rgb(3 4 10 / 0.9),
+    0 var(--fight-u) calc(var(--fight-u) * 2) rgb(3 4 10 / 0.9);
+}
+.fight-word[data-size='prompt'] { font-size: var(--fight-fs-prompt); font-weight: 560; }
+.fight-word[data-role='name'] { color: var(--fight-full); font-weight: 600; }
+.fight-word[data-role='figure'] { color: var(--fight-ink); font-weight: 500; }
+.fight-word[data-role='accent'] { color: var(--skin-accent, var(--fight-accent)); }
+.fight-word[data-role='warn'] { color: var(--fight-warn); }
+.fight-word[data-role='amber'] { color: var(--fight-amber); }
+
+/* a key cap: the house cap, glass by nature, filled, its hairline a tenth of white */
+.fight-cap {
+  display: inline-block;
+  min-width: calc(var(--fight-u) * 18);
+  padding: 0 calc(var(--fight-u) * 5);
+  box-sizing: border-box;
+  border: var(--fight-u) solid rgb(255 255 255 / 0.1);
+  border-radius: calc(var(--fight-u) * 3);
+  background: var(--hud-glass-ui, rgb(7 11 19 / 0.84));
+  box-shadow: inset 0 var(--fight-u) 0 rgb(255 255 255 / 0.08);
+  font: 600 var(--fight-fs-label) / 1.5 var(--skin-face, var(--font-sans));
+  color: var(--fight-full);
+  text-align: center;
+}
+
+/* a mark drawn in the page (an svg in the sight's units): the casing under, the line over, round-ended */
+.fight-mark {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fight-mark .fight-casing { stroke: var(--fight-casing); stroke-width: var(--fight-casing-w); }
+.fight-mark .fight-line { stroke: var(--fight-ink); stroke-width: var(--fight-line); }
+
+/* a part comes in over 150 ms and leaves over 400 ms (§3.2), by its opacity alone */
+.fight-part { opacity: 0; transition: opacity 400ms ease-out; }
+.fight-part[data-on] { opacity: 1; transition-duration: 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-part,
+  .fight-part[data-on] { transition: none; }
+}

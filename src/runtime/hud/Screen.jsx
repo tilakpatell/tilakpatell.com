@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { FILMS, filmOf } from '../../lib/bf2017/films';
 import { shape as shapeOf } from '../../lib/bf2017/ui/shapes';
 import Film from './Film';
@@ -59,15 +59,7 @@ function Box({ box, parent, k, ctx }) {
   const film = box.film ? filmNamed(box.film) : null;
   const common = { 'data-id': box.id, 'data-type': box.type, 'data-wrap': box.wrap || undefined, 'data-reveal': box.reveal || undefined, hidden: box.hidden || undefined, style };
   if (box.type === 'staticList' || box.type === 'staticTabList') {
-    const cells = box.children ?? [];
-    const horizontal = cells.length > 1 ? cells[1].x !== cells[0].x : true;
-    return (
-      <div {...common} className="hud-screen-box hud-screen-list" role="list">
-        {cells.map((c, i) => (
-          <Cell key={c.id} cell={c} parent={box} k={k} ctx={ctx} index={i} cells={cells} horizontal={horizontal} />
-        ))}
-      </div>
-    );
+    return <StaticList box={box} common={common} k={k} ctx={ctx} />;
   }
   return (
     <div {...common} className={`hud-screen-box${PASSIVE.has(box.type) ? ' hud-screen-passive' : ''}`}>
@@ -87,30 +79,66 @@ function Box({ box, parent, k, ctx }) {
 // (a cell whose widget writes its own label needs no second one)
 const hasText = (b) => (b.children ?? []).some((c) => (c.type === 'text' && c.text) || hasText(c));
 
-function Cell({ cell, parent, k, ctx, index, cells, horizontal }) {
+function StaticList({ box, common, k, ctx }) {
+  const cells = box.children ?? [];
+  const horizontal = cells.length > 1 ? cells[1].x !== cells[0].x : true;
+  const [active, setActive] = useState(0);
+  const refs = useRef([]);
+  const activeIndex = cells.length ? Math.min(active, cells.length - 1) : 0;
+  const focusCell = (i) => {
+    setActive(i);
+    refs.current[i]?.focus();
+  };
+  return (
+    <div {...common} className="hud-screen-box hud-screen-list" role="list">
+      {cells.map((c, i) => (
+        <Cell
+          key={c.id}
+          cell={c}
+          parent={box}
+          k={k}
+          ctx={ctx}
+          index={i}
+          cells={cells}
+          horizontal={horizontal}
+          tabbable={i === activeIndex}
+          buttonRef={(el) => {
+            refs.current[i] = el;
+          }}
+          onFocusCell={setActive}
+          onMoveFocus={focusCell}
+        />
+      ))}
+    </div>
+  );
+}
+
+function Cell({ cell, parent, k, ctx, index, cells, horizontal, tabbable, buttonRef, onFocusCell, onMoveFocus }) {
   const onKeyDown = (e) => {
     const r = screenKey(e, { index, cells, horizontal, onLink: ctx.onLink, onAction: ctx.onAction });
-    if (r?.focus !== undefined) e.currentTarget.parentElement?.children[r.focus]?.focus();
+    if (r?.focus !== undefined) onMoveFocus(r.focus);
   };
   const go = () => (cell.link || cell.screen ? ctx.onLink?.(cell.screen ?? cell.link, cell) : ctx.onAction?.(cell.id.split('/').pop(), cell));
   return (
-    <button
-      type="button"
-      role="listitem"
-      className="hud-screen-box hud-screen-cell"
-      data-id={cell.id}
-      data-link={cell.link}
-      data-coming={cell.coming || undefined}
-      tabIndex={index === 0 ? 0 : -1}
-      style={place(cell, parent)}
-      onKeyDown={onKeyDown}
-      onClick={go}
-      aria-label={cell.label}
-      aria-disabled={cell.coming || undefined}
-    >
-      {cell.children?.length ? <Boxes boxes={cell.children} parent={cell} k={k} ctx={ctx} /> : null}
-      {hasText(cell) ? null : <span className="hud-screen-label">{cell.label}</span>}
-    </button>
+    <div role="listitem" className="hud-screen-box hud-screen-item" style={place(cell, parent)}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="hud-screen-cell"
+        data-id={cell.id}
+        data-link={cell.link}
+        data-coming={cell.coming || undefined}
+        tabIndex={tabbable ? 0 : -1}
+        onFocus={() => onFocusCell(index)}
+        onKeyDown={onKeyDown}
+        onClick={go}
+        aria-label={cell.label}
+        aria-disabled={cell.coming || undefined}
+      >
+        {cell.children?.length ? <Boxes boxes={cell.children} parent={cell} k={k} ctx={ctx} /> : null}
+        {hasText(cell) ? null : <span className="hud-screen-label">{cell.label}</span>}
+      </button>
+    </div>
   );
 }
 

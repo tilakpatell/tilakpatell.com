@@ -6,6 +6,7 @@ import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
 import {precipGLSL} from './precip.js'
 import {fogGLSL,FOG} from './fog.js'
+import {aerosolGLSL,aerosolTintGLSL} from './aerosol.js'
 import {haloGLSL} from './halo.js'
 import {boltGLSL} from './bolt.js'
 // A number as GLSL writes a float.
@@ -131,17 +132,23 @@ uniform sampler2D uAirNoise;
 // atmospheres retain their own generated scale height from the gas model.
 float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
 const float airAerosol=6.25;
-float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
+float airMie() {return (${elevated('air')?`${aerosolGLSL}`:`.010+.04*uCirrus.x+.023*uRegion.w`}+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
 // Elevation 'air': rain and the humid air over forest are aerosol in the
 // march too (rain about 0.16 per km near the ground, 1.6 km deep), not a
 // blend toward a flat colour, which hid the ground 12 km off.
 // Desert dust is aerosol in the march, 1.6 km deep on an
 // Earth-like world, about 0.07 per km at the ground in calm air and up to
-// 0.2 in wind (visibility 50 to 20 km). Its share of the aerosol scatters
+// 0.2 in wind; with the background haze (aerosol.js) visibility 26 to 14 km. Its share of the aerosol scatters
 // less blue than it removes (single-scattering albedo near .97, .93, .82).
 vec3 airDustTint(float mie){
   float share=clamp((.10+.10*uWeather.y)*uDesert*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
   return mix(vec3(1.),vec3(.97,.93,.82),share);
+}
+// The background haze's colour (aerosol.js): its share of the column scatters
+// and dims by the Ångström spectrum, blue more than red; dust and rain do not.
+vec3 airHazeTint(float mie){
+  float share=clamp((${aerosolGLSL})*sqrt(max(uRay.g,0.)/.122)/max(mie,1.e-6),0.,1.);
+  return mix(vec3(1.),${aerosolTintGLSL},share);
 }`:``}
 
 // Approximate a spherical exponential column along a ray to the sun.
@@ -385,6 +392,12 @@ uniform float uAirFrame;
 uniform int uCloudTaps;
 vec3 airThrough=vec3(1.);
 bool airClear=false;
+// airSteady: no jitter along the step (the aerial-perspective volume, airvolume.js,
+// whose cells are too few for the frames to average it out).
+bool airSteady=false;
+// airSteadyShare: the volume cell's slice, 0 nearest to 1 furthest. A near
+// slice's path is short (8 m at the first), so it takes fewer steps.
+float airSteadyShare=1.;
 `:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
   if(uAir<=0.) return base;
   float H=airH(), center=-dot(ro,rd);
@@ -407,7 +420,7 @@ bool airClear=false;
   float phaseM=1.02*airPhase(muView,.84);
   float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
   float mie=airMie();${elevated('air')?`
-  vec3 dustTint=airDustTint(mie);`:``}
+  vec3 dustTint=airDustTint(mie),hazeTint=airHazeTint(mie);`:``}
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))${elevated('clouds')?`+uAirFrame`:``})-.5;
   float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
   vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
@@ -417,7 +430,8 @@ bool airClear=false;
   int nFront=enter>start ? nHigh : 0, nBack=end>leave ? nHigh : 0;
   float samples=${elevated('clouds')?`mix(40.+120.*uQuality*uQuality,20.+56.*uQuality*uQuality,orbit)`:`mix(7.+19.*uQuality,3.+8.*uQuality,orbit)`};
   if(uCloud<=0.${elevated('clouds')?`||airClear`:``}) samples=3.+2.*uQuality;
-  samples+=min(9.+10.*uQuality,.46*thickness);
+  samples+=min(9.+10.*uQuality,.46*thickness);${elevated('clouds')?`
+  if(airSteady) samples=mix(12.,samples,airSteadyShare);`:``}
   int nBody=leave>enter ? int(ceil(samples)) : 0;
   vec3 trans=vec3(1.), result=vec3(0.);
   float prev=start;
@@ -432,7 +446,7 @@ bool airClear=false;
       float a=float(i+1-nFront-nBody)/float(nBack);
       nextT=mix(leave,end,a*a);
     }
-    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
+    float within=i>=nFront && i<nFront+nBody ? ${elevated('clouds')?`(airClear||airSteady?0.:.96*jitter)`:`mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness)`} : 0.;
     float t=mix(prev,nextT,.5+within);
     float dt=(nextT-prev)/H;${elevated('clouds')?`
     float from=prev;`:``}
@@ -447,8 +461,8 @@ bool airClear=false;
     ${elevated('air')?`
     // Light scattered once from the sun and, from the planet's table, light
     // scattered more than once. The grade keeps Astra's noon blue.
-    vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
-    vec3 dS=dM*dustTint;${elevated('clouds')?`
+    vec3 extinction=dR+dM*hazeTint+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
+    vec3 dS=dM*dustTint*hazeTint;${elevated('clouds')?`
     // Under the cloud the sun reaches the air through it (airCloudOver):
     // crepuscular rays where it has gaps, a shaded haze under a deck.
     float cloudOver=-1.;
@@ -551,7 +565,14 @@ bool airClear=false;
             float albedo=mix(${glf(FOG.ground[0])},${glf(FOG.ground[1])},clamp(uRegion.x,0.,1.));
             vec2 many=fogDiffuse(total,over,mu,albedo);
             float phase=${glf(1-FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.g/(1+FOG.g))})+${glf(FOG.g*FOG.g)}*airPhase(muView,${glf(FOG.peak)});
-            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*phase+.5*many.x)+.5*sky*many.y);
+            // In deep cold the fog is ice (halo.js): its tumbling crystals
+            // throw the rings, its level plates the sundogs and the pillar.
+            vec3 crystal=vec3(0.);
+            if(uFogIce.x+uFogIce.y>0.) {
+              crystal=uFogIce.x*airHalo(muView);
+              if(uFogIce.y>0.) crystal+=uFogIce.y*airPlates(p/r,rd,sunDir);
+            }
+            source+=dF*(sun*(exp(-${glf(1-FOG.g*FOG.g)}*over*slant)*(phase+crystal)+.5*many.x)+.5*sky*many.y);
             extinction+=dF;
           }
         }

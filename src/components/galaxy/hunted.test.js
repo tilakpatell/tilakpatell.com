@@ -40,4 +40,12 @@ describe('the galaxy’s hunters', () => {
     expect(KINDS.redleader.hp).toBe(KINDS.tieadvanced.hp);
     expect(FACTIONS.republic.kinds.map(([k]) => k)).toContain('arc170');
   });
+
+  it('sizes every galaxy-only hunter at its true MAP_METRE length', async () => {
+    const { mapLength } = await import('../../data/hulls');
+    for (const kind of ['vulture', 'trifighter', 'xwing', 'awing', 'arc170', 'delta7', 'ywing']) {
+      expect(KINDS[kind].size, kind).toBeCloseTo(mapLength(kind), 6);
+    }
+    expect(KINDS.redleader.size).toBeCloseTo(mapLength('xwing'), 6);
+  });
 });

@@ -21,13 +21,13 @@ const SOURCES = {
   'src/components/universe/spaceEnvironment.js': ['fill.visible = !joined;'],
   'src/components/universe/liveryCore.js': ['export const BACK = 0.55;'],
   'src/components/galaxy/scene.js': [
-    "new THREE.DirectionalLight('#ffffff', 2.2)",
-    "new THREE.AmbientLight('#9fb0d8', 0.32)",
-    'ambient.intensity = 0.22 + 0.12 * light;',
-    "new THREE.MeshBasicMaterial({ color: '#0c1220', side: THREE.BackSide })",
-    'multiplyScalar(i ? 5 : 8)',
-    'new THREE.Color(0.3, 0.38, 0.9)',
-    'houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } })',
+    'const GALAXY_KEY_BASE = 2.2;',
+    "new THREE.DirectionalLight('#ffffff', GALAXY_KEY_BASE)",
+    "new THREE.AmbientLight('#c7dcff', GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio)",
+    'ambient.intensity = GALAXY_KEY_BASE * SPACE_LIGHTING.starlightFillRatio * (0.4 + 0.6 * light);',
+    'createIblRig(renderer, { size: liveSky.size, maxEntries: 3, minUpdateIntervalMs: 0 })',
+    'computeDiskPlanetShine({',
+    'houseOn({ renderer, scene, sun: keys[0], hemi: planetShine, ambient, toneMap: false, look: { fog: false, physical: true, mix: 0 } })',
   ],
   'src/components/universe/shipyard/shipStage.js': ['new THREE.DirectionalLight(0xfff1dc, 1)', "dome: { material: sky.material, drawn: 'picture' }"],
   'src/runtime/imperial/exterior.js': ['new T.DirectionalLight(0xfff5e8)'],
@@ -50,8 +50,13 @@ describe('the light bench’s paths', () => {
     const page = read('scripts/preview/light-bench.html');
     for (const call of ['renderer.shadowMap.type = SHADOW_TYPE;', 'pcssOn(m, tier)', 'pcssPatch(sh, detail)', 'shadow.star(SPACE.sunRadius);', 'createSkyReflect({ renderer, sky: skyGroup, root: scene, ...reflectTier({ level: tier }) })', 'createSpaceEnvironment(renderer, null, { joined: true, size: reflectTier({ level: tier }).pmrem })', 'maker.setSky(reflect.texture, SKY_REFLECT.gain)', 'createHeroShadow(light, { size: 2048 })']) expect(page.includes(call), call).toBe(true);
     const scene = read('src/components/universe/scene.js');
-    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, star: LIT.star, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
+    for (const line of ["createSpaceEnvironment(renderer, T['sky-glow'], { joined: true, size: reflectTier({ small, level: device().detail }).pmrem })", 'envMaker.setSky(skyReflect.texture, SKY_REFLECT.gain);']) expect(scene.includes(line), line).toBe(true);
     for (const line of ['renderer.shadowMap.type = SHADOW_TYPE;', 'createHeroShadow(key, { size: plan.shadow })', 'teachPcss(m, detail)']) expect(read('src/components/universe/spaceLight.js').includes(line), line).toBe(true);
+  });
+  it('draws the galaxy path’s shadow by the galaxy’s own code', () => {
+    const page = read('scripts/preview/light-bench.html');
+    expect(page).toContain('createHullShadow(renderer, key, tier).frame(camera, holder, [], Math.tan(SPACE.sunRadius) / SUN_DISC)');
+    expect(read('src/components/galaxy/scene.js')).toContain('hullShadow.frame(camera, state.model?.group, models.slots, world.sunLights?.[0]?.size)');
   });
   it('builds every path it names', () => {
     const page = read('scripts/preview/light-bench.html');

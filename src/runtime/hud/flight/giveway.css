@@ -1,0 +1,78 @@
+/* In a fight, what is not the fight gives way (the combat UI's design, §3.2, §4.7, §4.10; the flight screen, piece 2).
+   The writer marks the map's root with what is away in the fight's state (flightHud.js: data-away, presence.js's
+   AWAY), and this sheet hides a part by its name there and nothing else: no rule here reads a state, so presence's
+   table, SHOWS, decides alone (giveway.test.js holds it). A part leaves over LEAVE_MS (400 ms) and comes back over
+   ENTER_MS (150 ms); with motion reduced, both are cuts. `J` still jumps: only its mark and its button leave.
+   Parts on the map (the overlay's marks, the cluster's, the hold, the prompt) are read under the map's root; the
+   parts on the page round it (the comms, the view switch, the help over the galaxy) under the page that holds the
+   map. */
+
+/* coming back: over ENTER_MS (the map is marked from its first flying frame on, so this is the return). Each by the
+   selector it leaves by, with [data-away] for [data-away~='<part>']: the two weigh the same, so the leave below, later
+   in the sheet, wins while a part is away (a return weighed more would make it leave over ENTER_MS) */
+.universe-map[data-away] .universe-hud > span.universe-nav,
+.universe-map[data-away] :is(.fc-jump:not(.fc-home), .universe-jump),
+.universe-map[data-away] .universe-cargo,
+.universe-map[data-away] .universe-alt,
+.universe-map[data-away] :is(.universe-wanted-word, .universe-wanted-bounty),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) :is(.universe-prompt[data-note], .universe-hint),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) .view-switch[data-size='hud'],
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away]) .universe-portrait {
+  transition: opacity 150ms ease-out, visibility 0s linear 0s;
+}
+
+/* leaving: over LEAVE_MS, then out of reach of a pointer and a screen reader's eye */
+.universe-map[data-away~='nav'] .universe-hud > span.universe-nav,
+.universe-map[data-away~='jump'] :is(.fc-jump:not(.fc-home), .universe-jump),
+.universe-map[data-away~='hold'] .universe-cargo,
+.universe-map[data-away~='height'] .universe-alt,
+.universe-map[data-away~='law'] :is(.universe-wanted-word, .universe-wanted-bounty),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away~='help']) :is(.universe-prompt[data-note], .universe-hint),
+:is(.universe-page, .galaxy-page):has(.universe-map[data-away~='view']) .view-switch[data-size='hud'] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 400ms ease-in, visibility 0s linear 400ms;
+}
+
+/* the voice line: while the faces are away the comms' card is a caption, who speaks in the skin's accent and their line
+   in its text face, over the picture with the nav map's shadow (UI rule 5): no card, no frame, no face, no meter */
+:root :is(.universe-page, .galaxy-page):has(.universe-map[data-away~='faces']) .universe-line {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+  mask: none;
+}
+:root :is(.universe-page, .galaxy-page):has(.universe-map[data-away~='faces']) :is(.universe-portrait, .universe-meter) {
+  display: none;
+}
+:root :is(.universe-page, .galaxy-page):has(.universe-map[data-away~='faces']) :is(.universe-who, .universe-said) {
+  font-family: var(--skin-face, var(--font-sans));
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+}
+:root :is(.universe-page, .galaxy-page):has(.universe-map[data-away~='faces']) .universe-who {
+  color: var(--skin-accent, var(--who));
+}
+
+/* the caption a line said in a fight is written into (caption.js, through the comms' ref: no commit), in the same look
+   (no display of its own: its `hidden` is what puts it away) */
+.universe-caption {
+  max-width: min(420px, 100%);
+  margin: 0;
+  font-family: var(--skin-face, var(--font-sans));
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+}
+.universe-caption-who { display: block; margin-bottom: 0.15rem; color: var(--skin-accent, var(--who)); font-size: var(--hud-fs-label); font-weight: 600; }
+.universe-caption-said { display: block; color: rgb(255 255 255 / 0.92); }
+
+@media (prefers-reduced-motion: reduce) {
+  .universe-map[data-away] :is(.universe-hud > span.universe-nav, .fc-jump, .universe-jump, .universe-cargo, .universe-alt, .universe-wanted-word, .universe-wanted-bounty),
+  :is(.universe-page, .galaxy-page):has(.universe-map[data-away]) :is(.universe-prompt, .universe-hint, .view-switch, .universe-portrait) {
+    transition: none;
+  }
+}

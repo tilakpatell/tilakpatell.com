@@ -2,16 +2,24 @@
    time beside the button, the chapters folded under it. */
 .guide-tours { display: grid; gap: 0.6rem; margin: 0.75rem 0 0; padding: 0; list-style: none; }
 .guide-tours > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; }
-.guide-tour-time { color: var(--muted); font-size: 0.8125rem; }
+.guide-tour-time { color: var(--muted); font-size: var(--fs-xs); }
 .guide-chapters { flex-basis: 100%; }
-.guide-chapters > summary { width: fit-content; color: var(--muted); font-size: 0.8125rem; cursor: pointer; }
+.guide-chapters > summary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 36px; width: fit-content; color: var(--muted); font-size: var(--fs-xs); cursor: pointer; list-style: none; }
+.guide-chapters > summary::-webkit-details-marker { display: none; }
+.guide-chapters > summary::before { content: ''; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-fast); }
+.guide-chapters[open] > summary::before { transform: rotate(45deg); }
 .guide-chapters > summary:hover { color: var(--text); }
-.guide-chapters ol { display: grid; gap: 0.2rem; margin: 0.35rem 0 0.2rem; padding-left: 1.4rem; font-size: 0.875rem; }
-.guide-chapter { color: var(--accent-text, var(--accent)); text-align: left; text-underline-offset: 2px; }
+.guide-chapters ol { display: grid; gap: 0.25rem; margin: 0.25rem 0; padding-left: 1.4rem; font-size: var(--fs-sm); }
+.guide-chapter { display: inline-flex; align-items: center; min-height: 36px; padding: 0.25rem 0; color: var(--accent-text, var(--accent)); text-align: left; text-underline-offset: 2px; }
 .guide-chapter:hover { text-decoration: underline; }
 /* (three tabs now share the head with the close button: a tab's name stays
    on one line, and a narrow phone tightens them rather than wrapping) */
 .guide-tabs > [role='tab'] { white-space: nowrap; }
 @media (max-width: 420px) {
-  .guide-tabs > [role='tab'] { padding: 0 0.6rem; font-size: 0.8125rem; }
+  .guide-tabs > [role='tab'] { padding: 0 0.6rem; font-size: var(--fs-xs); }
+}
+@media (pointer: coarse) {
+  .guide-tours { gap: 0.75rem; }
+  .guide-chapters > summary, .guide-chapter { min-height: 44px; }
+  .guide-chapters ol { gap: 0.5rem; }
 }

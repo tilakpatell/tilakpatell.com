@@ -101,3 +101,133 @@ export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60
 }
 
 export const glareLine = (exposure) => filmInverse(METER.white) / Math.max(exposure, METER.least);
+
+// ── AgX Filmic Tonemapping (Troy Sobotka / Blender / Three.js AgX Inset + Outset) ──
+// Preserves hue integrity under extreme HDR highlights (lightsabers, binary suns,
+// ion engines, bright stars) by smoothly desaturating toward incandescent white
+// without ACESFilmic's cyan/magenta hue twist.
+export const AGX_MIN_EV = -12.47393;
+export const AGX_MAX_EV = 4.026069;
+
+// Linear sRGB (Rec.709) <-> Linear Rec.2020 (exact Three.js r186 AgXToneMapping, row-major 3x3)
+export const LINEAR_SRGB_TO_REC2020 = Object.freeze([
+  0.6274, 0.3293, 0.0433,
+  0.0691, 0.9195, 0.0113,
+  0.0164, 0.0880, 0.8956,
+]);
+
+export const LINEAR_REC2020_TO_SRGB = Object.freeze([
+  1.6605, -0.5876, -0.0728,
+  -0.1246, 1.1329, -0.0083,
+  -0.0182, -0.1006, 1.1187,
+]);
+
+// Linear Rec.2020 -> AgX log working space (exact Three.js r186 transpose to row-major 3x3)
+export const AGX_INSET_MATRIX = Object.freeze([
+  0.856627153315983, 0.0951212405381588, 0.0482516061458583,
+  0.137318972929847, 0.761241990602591, 0.101439036467562,
+  0.11189821299995, 0.0767994186031903, 0.811302368396859,
+]);
+
+// AgX sigmoid output -> Rec.2020 display space (exact Three.js r186 transpose to row-major 3x3)
+export const AGX_OUTSET_MATRIX = Object.freeze([
+  1.1271005818144368, -0.11060664309660323, -0.016493938717834573,
+  -0.1413297634984383, 1.157823702216272, -0.016493938717834257,
+  -0.14132976349843826, -0.11060664309660294, 1.2519364065950405,
+]);
+
+const mulMat3 = (m, r, g, b) => [
+  m[0] * r + m[1] * g + m[2] * b,
+  m[3] * r + m[4] * g + m[5] * b,
+  m[6] * r + m[7] * g + m[8] * b,
+];
+
+/** 6th-order minimax polynomial approximation to Troy Sobotka's AgX default contrast sigmoid. */
+export function agxDefaultContrastApprox(x) {
+  const v = clamp(x, 0, 1);
+  const v2 = v * v;
+  const v4 = v2 * v2;
+  return (
+    15.5 * v4 * v2 -
+    40.14 * v4 * v +
+    31.96 * v4 -
+    6.868 * v2 * v +
+    0.4298 * v2 +
+    0.1191 * v -
+    0.00232
+  );
+}
+
+/**
+ * Pure-JS AgX Filmic Tonemapping (linear Rec.709 RGB -> display linear Rec.709 [0..1]).
+ * Matches Three.js r186 AgXToneMapping (Rec.2020 gamut sandwich + AgX inset/outset).
+ * Optional `punchy` applies Blender's AgX Punchy look (power 1.35, saturation 1.4).
+ */
+export function agxToneMap([r, g, b], { exposure = 1, punchy = false } = {}) {
+  const sr = Math.max(0, r * exposure);
+  const sg = Math.max(0, g * exposure);
+  const sb = Math.max(0, b * exposure);
+  if (sr === 0 && sg === 0 && sb === 0) return [0, 0, 0];
+
+  const rec2020 = mulMat3(LINEAR_SRGB_TO_REC2020, sr, sg, sb);
+  const inset = mulMat3(AGX_INSET_MATRIX, rec2020[0], rec2020[1], rec2020[2]);
+  const range = AGX_MAX_EV - AGX_MIN_EV;
+  const sig = inset.map((v) => {
+    const lv = clamp((Math.log2(Math.max(v, 1e-10)) - AGX_MIN_EV) / range, 0, 1);
+    return agxDefaultContrastApprox(lv);
+  });
+
+  let [lr, lg, lb] = sig;
+  if (punchy) {
+    const luma = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb;
+    lr = Math.max(0, lr) ** 1.35;
+    lg = Math.max(0, lg) ** 1.35;
+    lb = Math.max(0, lb) ** 1.35;
+    lr = luma + 1.4 * (lr - luma);
+    lg = luma + 1.4 * (lg - luma);
+    lb = luma + 1.4 * (lb - luma);
+  }
+
+  const outset = mulMat3(AGX_OUTSET_MATRIX, lr, lg, lb).map((v) => Math.max(0, v) ** 2.2);
+  const srgb = mulMat3(LINEAR_REC2020_TO_SRGB, outset[0], outset[1], outset[2]);
+  return srgb.map((v) => clamp(v, 0, 1));
+}
+
+/**
+ * Pure-TSL AgX Filmic Tonemapping node (+0 GLSL sites) for WebGPU / RenderPipeline.
+ */
+export function agxToneMapNode(tsl, colorNode, { exposure = 1, punchy = false } = {}) {
+  const { Fn, clamp: tClamp, dot, float, log2, max, mix, pow, vec3, vec4 } = tsl;
+  const applyMat3 = (m, v) =>
+    vec3(
+      v.x.mul(m[0]).add(v.y.mul(m[1])).add(v.z.mul(m[2])),
+      v.x.mul(m[3]).add(v.y.mul(m[4])).add(v.z.mul(m[5])),
+      v.x.mul(m[6]).add(v.y.mul(m[7])).add(v.z.mul(m[8])),
+    );
+
+  return Fn(() => {
+    const src = vec4(colorNode).toVar();
+    const expNode = exposure?.isNode ? exposure : float(exposure);
+    const val = max(src.rgb.mul(expNode), vec3(0));
+    const rec2020 = applyMat3(LINEAR_SRGB_TO_REC2020, val);
+    const inset = applyMat3(AGX_INSET_MATRIX, rec2020);
+    const lv = tClamp(log2(max(inset, vec3(1e-10))).sub(AGX_MIN_EV).div(AGX_MAX_EV - AGX_MIN_EV), 0, 1);
+    const x2 = lv.mul(lv);
+    const x4 = x2.mul(x2);
+    let mapped = x4.mul(x2).mul(15.5)
+      .sub(x4.mul(lv).mul(40.14))
+      .add(x4.mul(31.96))
+      .sub(x2.mul(lv).mul(6.868))
+      .add(x2.mul(0.4298))
+      .add(lv.mul(0.1191))
+      .sub(0.00232);
+    if (punchy) {
+      const luma = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
+      const p = pow(max(mapped, vec3(0)), vec3(1.35));
+      mapped = mix(vec3(luma), p, 1.4);
+    }
+    const outset = pow(max(applyMat3(AGX_OUTSET_MATRIX, mapped), vec3(0)), vec3(2.2));
+    const lin = tClamp(applyMat3(LINEAR_REC2020_TO_SRGB, outset), 0, 1);
+    return vec4(lin, src.a);
+  })();
+}

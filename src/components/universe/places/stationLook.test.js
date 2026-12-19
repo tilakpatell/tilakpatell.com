@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BLINK, BLINK_EVERY, EASE, LINGER, MAX, NEAR, SPAN, createStationLook } from './stationLook';
+import { BLINK, BLINK_EVERY, EASE, LINGER, MAX, NEAR, createStationLook } from './stationLook';
+import { lengthOf } from './stationPlans';
+import { MAP_METRE } from '../../../data/hulls';
+
+// (st-own-mining's longest side on the map: a planned station is drawn at its plan's metres)
+const LONG = () => lengthOf('st-own-mining') * MAP_METRE;
 
 const rows = (n) => Array.from({ length: n }, (_, i) => ({ at: [i * 100, 5, -i * 30], size: 20 + i, grow: i === 1 ? 0.5 : 1 }));
 
@@ -66,7 +71,7 @@ describe('generated stations drawn', () => {
       look.update([row(100), { ...row(40), at: [-50, 0, 0] }]);
       expect(look.nearest(out)).toBe(out);
       expect(out.at.toArray()).toEqual([-100, 0, 1000]);
-      expect(out.r).toBeCloseTo(20 * SPAN * (Math.sqrt(3) / 2) * 2, 6);
+      expect(out.r).toBeCloseTo(LONG() * (Math.sqrt(3) / 2) * 2, 6);
       look.update([]);
       expect(look.nearest(out)).toBe(null);
       look.dispose();
@@ -101,12 +106,12 @@ describe('generated stations drawn', () => {
       look.update([row(100)]);
       cut[0].getMatrixAt(0, m);
       m.decompose(new THREE.Vector3(), q, s);
-      expect(s.x).toBeCloseTo(20 * SPAN * 0.5, 6);
+      expect(s.x).toBeCloseTo(MAP_METRE * 0.5, 9);
       t += EASE;
       look.update([row(100)]);
       cut[1].getMatrixAt(0, m);
       m.decompose(new THREE.Vector3(), q, s);
-      expect(s.x).toBeCloseTo(20 * SPAN, 5);
+      expect(s.x).toBeCloseTo(MAP_METRE, 9);
       expect(q.angleTo(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0.5, -0.1)))).toBeLessThan(1e-4);
       const c = new THREE.Color();
       cut[1].getColorAt(0, c);
@@ -115,22 +120,22 @@ describe('generated stations drawn', () => {
       expect(group.children).toEqual([]);
     });
 
-    it('takes the far cut beyond NEAR sizes, blinks its running lights together, and lets a cut go after LINGER seconds', async () => {
+    it('takes the far cut beyond NEAR of its lengths, blinks its running lights together, and lets a cut go after LINGER seconds', async () => {
       const group = new THREE.Group();
       const meshes = vi.fn(async () => cutOf());
       let t = 0;
       const look = createStationLook(group, { tier: 'high', level: 'high', meshes, clock: () => t });
-      look.update([row(20 * NEAR + 1)]);
+      look.update([row(LONG() * NEAR + 1)]);
       await settle();
       expect(meshes).toHaveBeenCalledWith('st-own-mining', expect.objectContaining({ far: true }));
-      look.update([row(20 * NEAR + 1)]);
+      look.update([row(LONG() * NEAR + 1)]);
       expect(look.drawn).toEqual({ 'st-own-mining:far': 1 });
       const blink = group.children.find((m) => m.name === 'blink');
       t = BLINK / 2;
-      look.update([row(20 * NEAR + 1)]);
+      look.update([row(LONG() * NEAR + 1)]);
       expect(blink.material.color.r).toBe(1);
       t = BLINK + (BLINK_EVERY - BLINK) / 2;
-      look.update([row(20 * NEAR + 1)]);
+      look.update([row(LONG() * NEAR + 1)]);
       expect(blink.material.color.r).toBeLessThan(0.1);
       // (near: the near cut asked for, the far one drawn till it comes)
       look.update([row(10)]);

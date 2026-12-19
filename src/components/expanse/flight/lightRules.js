@@ -24,7 +24,7 @@
 //     runtime's chain (below)
 //
 // The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
-//   shadowPlan(row, { why }) → { size, taps, penumbra, split, far, slow, room } | null
+//   shadowPlan(row, { why }) → { size, taps, search, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
 //
@@ -37,7 +37,7 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
-import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
+import { CASCADE, PENUMBRA, TAPS, SEARCH } from './sunShadowRules';
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -124,7 +124,7 @@ const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 },
 export function shadowPlan(row, { why = [] } = {}) {
   if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
   const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
-  return { size, taps: TAPS[size], penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
+  return { size, taps: TAPS[size], search: SEARCH[size] ?? 0, penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made

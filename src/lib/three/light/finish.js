@@ -40,6 +40,23 @@
 //   shadeLight({ shadow, irradiance, fill, ref }) → linear [r, g, b]: the light the shade gives an albedo
 //     of one, the GLSL's sum as numbers (its tint by the probe left at one: on the map it is ~1; `ref`, the
 //     house look's full light, caps it; none, no cap)
+//   SPEC_AA                specular anti-aliasing's numbers (the swap `aa`, FINISH.uSlSpecAA): Tokuyoshi and
+//                          Kaplanyan's kernel on the shaded normal and Toksvig's from the normal map's mip;
+//                          lib/three/surface/compose.js's specularAAValue is its sum as numbers, with these
+//
+// Specular anti-aliasing (`aa`). A glint is the GGX lobe of one normal per
+// pixel; where the normal turns faster than a pixel (a far ship's edges and
+// greebles, a normal map's relief at a fine mip) the lobe lands on a
+// different pixel each frame and the glint crawls, which no sample count
+// mends (MSAA shades once a pixel). So the roughness is widened by the spread
+// of normals the pixel covers, the way Tokuyoshi and Kaplanyan filter the NDF
+// ("Improved Geometric Specular Antialiasing", I3D 2019, and its listing in
+// JCGT 10(2), 2021): α² + min(2σ² (|∂n/∂x|² + |∂n/∂y|²), κ), on the normal the
+// light is shaded with (three's own term reads only the geometry's, before
+// the normal map). A normal map's mip adds what its averaging lost (Toksvig,
+// 2005): the averaged normal's length ν against its finest level's, α² +
+// 2 (1 − ν) / ν, so a map's own quantisation and authoring are not counted
+// and a far surface's relief turns into roughness rather than into sparkle.
 //
 // Burley's shape is kept at Lambert's level: Frostbite's renormalisation
 // (1/1.51 at full roughness) took 4 % off a close view of the Falcon, and
@@ -60,7 +77,13 @@ export const FINISH = {
   uSlMean: { value: new THREE.Vector3(1, 1, 1) },
   // the environment's diffuse on a lit face (1, as three has it; 0 where a light probe is the one diffuse light)
   uSlEnvDiffuse: { value: 1 },
+  // specular anti-aliasing (the `aa` swap: SPEC_AA)
+  uSlSpecAA: { value: 1 },
 };
+
+// σ²: the screen-space pixel filter's variance, 1 / 2π; κ: the most the kernel may add to α² (the clamp that
+// keeps a silhouette's normals, which turn by most of a radian in a pixel, from going matt)
+export const SPEC_AA = Object.freeze({ sigma2: 1 / (2 * Math.PI), kappa: 0.18, _source: 'Tokuyoshi and Kaplanyan, Improved Geometric Specular Antialiasing (I3D 2019); JCGT 10(2) 2021, listing 2; Toksvig, Mipmapping Normal Maps (JGT 2005)' });
 
 export const FILL = Object.freeze({ colour: 0.5, cap: 0.35 });
 
@@ -86,20 +109,26 @@ const VS_MAIN = `
 vSlOpen = 1.0 - _ao.x;
 #endif`;
 const FS_PARS = `
+// (the key's star as a disc in the direct glint: sin θ of it at this point, set in the directional loop for the
+// key alone, 0 for every other light; the roughness three takes for it, lib/light/realStar.js's keyRoughness)
+float slDisc = 0.0;
+float slDiscRough( float roughness, float s ) { return sqrt( length( vec2( roughness * roughness, 0.5 * s ) ) ); }
 uniform float uSlBurley;
 uniform float uSlF90;
 uniform float uSlAo;
 uniform float uSlShade;
 uniform vec3 uSlMean;
 uniform float uSlEnvDiffuse;
+uniform float uSlSpecAA;
 uniform float uSlFill;
 uniform float uSlLift;
+uniform float uSlAoFloor;
 #ifdef SL_AO
 varying float vSlOpen;
 #endif
 float slOpen() {
   #ifdef SL_AO
-    return mix( 1.0, vSlOpen, uSlAo );
+    return mix( 1.0, max( vSlOpen, uSlAoFloor ), uSlAo );
   #else
     return 1.0;
   #endif
@@ -160,6 +189,38 @@ const BURLEY_TO = `{
   float slB = mix( 1.0, slBurley( slNV, dotNL, slLH, material.roughness ), uSlBurley );
   reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) * slB;
 }`;
+// A polished face's glint of the key: three draws a star as a point, so its glint's peak is the same whatever the
+// star's size, and near it far over the real disc's (and past a half-float frame's 65,504: a black hull speckled
+// white at four of the Sun's radii). The key's lobe is widened by its star's size where it is drawn, the rule of
+// lib/light/realStar.js's keyAlpha (√(α² + (sin θ / 2)²)): about 1 % on a polished face at home, about 31 times
+// lower a peak at four radii; every other light (engines, lamps, a bolt) is as three draws it.
+export const SPECULAR_FROM = 'vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
+const SPECULAR_TO = `PhysicalMaterial slKey = material;
+  slKey.roughness = slDisc > 0.0 ? slDiscRough( material.roughness, slDisc ) : material.roughness;
+  vec3 specularBRDF = BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, slKey );`;
+// (in the directional loop, after the traced shadow's line: the key told by its way, as that line tells it; its star's
+// place and radius in the view, ./traced.js's uSlStar; inside the star, the disc fills half the sky)
+const KEY_DISC = `
+		slDisc = ( uSlTrace.x > 0.0 && dot( directLight.direction, uSlKeyDir ) > 0.999 ) ? min( 1.0, uSlStar.w / max( length( uSlStar.xyz - geometryPosition ), 1e-6 ) ) : 0.0;`;
+// the GLSL's slDiscRough, in JS for its test
+export const discRough = (roughness, s) => Math.sqrt(Math.hypot(roughness * roughness, s / 2));
+// (after three's roughness, its floor and its geometry's term: on the shaded normal, and the normal map's mip)
+const AA = `
+{
+  vec3 slDu = dFdx( normal );
+  vec3 slDv = dFdy( normal );
+  float slKernel = min( ${(2 * SPEC_AA.sigma2).toFixed(8)} * ( dot( slDu, slDu ) + dot( slDv, slDv ) ), ${SPEC_AA.kappa.toFixed(4)} );
+  #if defined( USE_NORMALMAP_TANGENTSPACE ) && !defined( USE_PACKED_NORMALMAP )
+  {
+    float slLen = length( texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0 );
+    float slLen0 = length( textureLod( normalMap, vNormalMapUv, 0.0 ).xyz * 2.0 - 1.0 );
+    float slNu = clamp( slLen / max( slLen0, 1e-3 ), 1e-3, 1.0 );
+    slKernel += 2.0 * ( 1.0 - slNu ) / slNu * min( 1.0, 0.5 * dot( normalScale, normalScale ) );
+  }
+  #endif
+  float slA2 = material.roughness * material.roughness;
+  material.roughness = mix( material.roughness, sqrt( sqrt( saturate( slA2 * slA2 + slKernel ) ) ), uSlSpecAA );
+}`;
 const F90 = `
 material.specularF90 = mix( material.specularF90, saturate( 50.0 * dot( material.specularColor, vec3( 0.33 ) ) ), uSlF90 );`;
 const AO = `
@@ -181,23 +242,31 @@ const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uS
 export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.ShaderChunk, { parts = null } = {}) {
   // (a material may want only some of the swaps: `parts`, by their names in `swapped`; none given, all of them)
   const want = (p) => !parts || parts.includes(p);
-  const swapped = { burley: false, f90: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
+  const swapped = { burley: false, glint: false, f90: false, aa: false, ao: false, shade: false, traced: false, reflected: false, envDiffuse: false };
   let vs = vertexShader;
   let fs = fragmentShader;
   if (!vs.includes('#include <begin_vertex>') || !fs.includes('#include <common>')) return { vertexShader, fragmentShader, swapped };
   vs = vs.replace('#include <common>', `#include <common>${VS_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>${VS_MAIN}`);
   fs = fs.replace('#include <common>', `#include <common>${FS_PARS}${TRACE_PARS}`);
   const pars = chunks.lights_physical_pars_fragment;
-  if (want('burley') && fs.includes('#include <lights_physical_pars_fragment>') && pars?.includes(BURLEY_FROM)) {
-    // (expanded here, so its direct diffuse line can be reached)
-    fs = fs.replace('#include <lights_physical_pars_fragment>', pars.replace(BURLEY_FROM, BURLEY_TO));
-    swapped.burley = true;
+  const burley = want('burley') && Boolean(pars?.includes(BURLEY_FROM));
+  const glint = want('glint') && Boolean(pars?.includes(SPECULAR_FROM));
+  if ((burley || glint) && fs.includes('#include <lights_physical_pars_fragment>')) {
+    // (expanded here, so its direct diffuse and specular lines can be reached)
+    let p = pars;
+    if (burley) p = p.replace(BURLEY_FROM, BURLEY_TO);
+    if (glint) p = p.replace(SPECULAR_FROM, SPECULAR_TO);
+    fs = fs.replace('#include <lights_physical_pars_fragment>', p);
+    swapped.burley = burley;
+    swapped.glint = glint;
   }
   // (the key's shadow traced from each point, and the worlds traced into a reflection: ./traced.js)
   const begin = chunks.lights_fragment_begin;
-  if (want('traced') && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
-    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, TRACE_DIRECT));
-    swapped.traced = true;
+  // (and the key's star as a disc for the glint, beside it: the glint's own part, so it is set where the glint is)
+  const traced = want('traced');
+  if ((traced || swapped.glint) && fs.includes('#include <lights_fragment_begin>') && begin?.includes(DIRECT_FROM)) {
+    fs = fs.replace('#include <lights_fragment_begin>', begin.replace(DIRECT_FROM, `${traced ? TRACE_DIRECT : DIRECT_FROM}${swapped.glint ? KEY_DISC : ''}`));
+    swapped.traced = traced;
   }
   const maps = chunks.lights_fragment_maps;
   if (want('reflected') && fs.includes('#include <lights_fragment_maps>') && maps?.includes(REFLECT_FROM)) {
@@ -208,6 +277,11 @@ export function finishShader({ vertexShader, fragmentShader }, chunks = THREE.Sh
   if (want('f90') && fs.includes('#include <lights_physical_fragment>')) {
     fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${F90}`);
     swapped.f90 = true;
+  }
+  // (the standard and physical materials alone: a Phong or Lambert one has no `material.roughness`)
+  if (want('aa') && fs.includes('#include <lights_physical_fragment>')) {
+    fs = fs.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>${AA}`);
+    swapped.aa = true;
   }
   if (want('ao') && fs.includes('#include <aomap_fragment>')) {
     fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>${AO}`);
@@ -242,6 +316,11 @@ export function teachFinish(material, { ao = false, lift = 1, detailShadow = nul
   // (the fill read as the material has it when drawn: a Meshy rock's look sets it on a copy after)
   const own = {
     uSlLift: { value: lift },
+    uSlAoFloor: {
+      get value() {
+        return material.userData.aoFloor ?? 0;
+      },
+    },
     uSlFill: {
       get value() {
         return material.userData.fill ?? 0;
