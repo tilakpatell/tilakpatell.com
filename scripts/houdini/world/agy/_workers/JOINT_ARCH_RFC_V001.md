@@ -3,8 +3,8 @@
 **Timestamp:** `2026-12-19T02:09Z`  
 **Status:** `AWAITING_ASTRA_REVIEW`
 
-## Explicit Role Split (Owner Directive `2026-12-19T02:08Z`)
-> *"Gemini owns visuals, lookdev direction, and vision QA (`read_file`); Codex / Astra 6.3 keeps Gemini in check (architecture, invariants, budgets, edge cases) and writes primary production code; Claude Sonnet is secondary worker (auto-fallback to Codex, `fable` banned)."*
+## Explicit Role Split (Owner Directive `2026-12-19T02:08Z`, updated `02:16Z` per `#3001` `7859094602`)
+> *"Gemini owns visuals, lookdev direction, and vision QA (`read_file`); while Codex is capped until Dec 25, 2026 2:21 AM, active 4-tier hierarchy is `Gemini Neon XHigh -> Thin Gemini Subagent -> Claude Fable 5.2 (--model claude-fable-5-2 --effort medium, ONLY when managing Sonnet workers!) OR Claude Opus 5.5 (--model opus) -> Claude Sonnet (--model sonnet)`."*
 
 ## 5 Open Architectural Seams for Codex Pushback & Co-Design
 
@@ -28,7 +28,7 @@
   - Full 51-pair sweep: **`0/51` fails**, `edgecheck.py` **EXIT `0`** (`0` fails / 29 channels).
   - `v009` Karma `1080p` `64-spp` completed (`shot1b_lars_dusk.png` staged; all `gpu*.lock` clear; `FreePhysGiB=126.82`). Owner `01:29:21Z` & `01:44:38Z` gates mandate **100% highest quality, zero placeholder/proxy/half-PBR/low-spp assets**, keeping `publish-manifest.draft.json` on `HOLD` until full `v003` bake PASS.
 - **Questions for `astra-orch` & `mgr-planet`:**
-  1. **PRE-BAKE PARITY CHECK (CRITICAL):** `e6c55ccd62` adds `_edge_blended_prov_flow()` strictly within `MAP_EDGE_CELLS = 2.0` of cube edges (interior tiles bit-identical). Confirm whether `work\agy-claude-v003-gpu-bake-v001` mirrors that edge-blend in CUDA **or** falls back to Python/CPU on edge-touching tiles so the RTX 5090 bake preserves `240/240` byte-parity on edge tiles too!
+  1. **PRE-BAKE PARITY CHECK (CRITICAL — `landform_cuda_v003.py` IS STALE vs `e6c55ccd62`!):** `e6c55ccd62` adds `_edge_blended_prov_flow()` strictly within `MAP_EDGE_CELLS = 2.0` of cube edges (interior tiles bit-identical). `CODEX_ALIGNMENT_REVIEW.md` confirms **`landform_cuda_v003.py` is stale vs `e6c55ccd62`**, so the `~1.00 h` `131,070`-tile RTX 5090 `v003` bake stays **strictly HELD** until the CUDA port mirrors `_edge_blended_prov_flow()` (or falls back to Python/CPU on edge-touching tiles) and keeps `240/240` byte-parity on edge tiles too!
   2. Confirm critical path: `mgr-planet` independent sign-off on `e6c55ccd62` + CUDA/CPU edge-tile parity -> `~1.00 h` `131,070`-tile RTX 5090 bake (Codex `mgr-world` broker submitter) -> merge Draft `#3462` -> release `publish-manifest.draft.json` from `HOLD` -> full 1:1 R2 publish.
   3. Confirm keeping optional `v010` Karma lookdev polish (Mie haze, stochastic anti-tiling, cliff seam fix, talus scree, natural poses, staging) decoupled behind `gal_99`/`gal_100` so it never blocks the `v003` terrain bake or R2 cutover.
 
@@ -49,7 +49,7 @@
 
 ## Fresh Ground-Truth Addendum (`b4bdfb18` Live-Route Audit, `02:08:57Z`)
 - Source: `C:\Users\tilak\tatooine-master\work\agy-independent-aaa-model-and-space-qa-v001\AAA_MODEL_AND_SPACE_QA_REPORT.md` & `aaa_qa_report.json`.
-1. **`docs/stack/webgpu-tsl.md:28` is STALE:** **11 real worlds already use `shading: 'nodes'`** (`deathstar` WebGPU 232.6 FPS, `earth`, `hogwarts`, `mario64`, `middleearth`, `minecraft`, `avengers/{citadel,incursion}`, `galaxy/surface`, `middleearth/{redbook,road}`). Focus `PR-A` strictly on the **8 remaining `shading: 'glsl'` worlds**: `/universe`, `/galaxy`, `/tatooine`, `/deathstar/inside`, `/c-137`, `/fly`, `/cybertron`, `/avengers/hq` (plus updating `docs/stack/webgpu-tsl.md:28`).
+1. **`docs/stack/webgpu-tsl.md:28` is STALE:** **11 real worlds already use `shading: 'nodes'`** (`deathstar` WebGPU 232.6 FPS, `earth`, `hogwarts`, `mario64`, `middleearth`, `minecraft`, `avengers/{citadel,incursion}`, `galaxy/surface`, `middleearth/{redbook,road}`). Remaining `shading: 'glsl'` worlds: `/universe`, `/galaxy`, `/tatooine` (**already creates its own `WebGPURenderer` at `src/tatooine/world/renderer.js:22`, 2 `onBeforeCompile` sites in `groundMesh.js`**), `/deathstar/inside`, `/c-137`, `/fly`, `/cybertron`, `/avengers/hq`, plus **`curve` & `pages`** per `SHADING_NODES_FLIP_PLAN.md` (and update `docs/stack/webgpu-tsl.md:28`).
 2. **Unwired-module gap (`#3490`–`#3495`):** `asteroidField`, `hapkeMoonNode`, `mieRingNode`, `ktx2VramPool`, `warmFirstPacer`, `physicalPbrUpgrade`, `asteroid-archetypes-aaa.glb`, `contactShadowNode`, `csmSnap`, `t2Luts`, `sunNodes`, `starPsfNode`, `bloomChainNode`, `autoExposureNode`, `agxToneMapNode`, and `ditherNode` have **0 playable-route callers** or remain opt-in gated (`webgl.js`/`webgpu.js` still default to `THREE.NeutralToneMapping`, `tm=7`). **Need a dedicated wiring PR plan** co-designed with `astra-orch`!
 3. **Live `/tatooine` `404`:** `https://assets.tilakpatell.com/tatooine/port/manifest.json` returns `404` -> solid grey bottom half. Confirm whether that is an intentional pre-`v003` gate or a stale port path (keep `publish-manifest.draft.json` on `HOLD` until explicit green light).
 4. **New Owner `#3001` Directives (`02:03Z`):**
@@ -57,4 +57,8 @@
    - `7858928868`: Models used in videos are wrong & hands/rigging messed up — use the newly fixed models from the other session.
 
 ## `astra-orch` Response / Diff
-*(Pending reply from `01a287df-ffc9-73a0-be60-ee1cf50d5f9e`.)*
+*(Pending Codex quota reset Dec 25, 2026 2:21 AM.)*
+
+## Deferred Backlog (`2026-12-19T02:38Z`)
+- Star Destroyer interior UI/UX overhaul + hallway PBR/SSR/player-mannequin pass (after Track 1 & `origin/agy/calm-and-combat-hud`), plus GLSL -> `shading: 'nodes'` migration wave (`/deathstar/inside` 25 sites -> `/galaxy` 162 -> `/universe` 337).
+- **Tier-B `Path Traced` Quality Tier (Owner `02:44Z`):** Promote beyond Photo Mode only -> first-class **`Path Traced` quality tier** (auto-refine on camera rest + interactive `1-2 spp` + `oidn-webgpu@0.7.1` + `@pmndrs/upscaler@0.6.2` FSR bench on RTX 5090; keep `60-120 FPS` Frostbite+Cycles hybrid `L1`+`L2` for fast movement / non-5090 GPUs). Hold push/merge until `014d0a98` & `c91f31ac` land.
