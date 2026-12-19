@@ -12,6 +12,7 @@ import { WAR_SYSTEMS, teamsOf } from './gcw';
 import { SIDES, WARS, WAR_IDS } from './sides';
 import { systemById } from './systems';
 import { BATTLE_KINDS, HUTTS, SIZE, TEMPLATES, kindFor, layBattle, obstacles, templateFor } from './battles';
+import { HULLS, mapLength } from '../../data/hulls';
 
 const KNOWN = new Set([...Object.keys(MODELS), ...GALAXY_KINDS, ...BUILT_KINDS, ...Object.keys(STAND_IN)]);
 // a battle as gcw.js's battleAt has it
@@ -99,6 +100,11 @@ describe('the battles’ templates', () => {
   it('gives the interdiction worlds’ dark side an Interdictor', () => {
     for (const war of WAR_IDS)
       for (const id of WAR_SYSTEMS.filter((x) => kindFor(x) === 'interdiction')) expect(templateFor(id, war).dark.escorts.some((c) => c.kind === 'interdictor'), `${war} ${id}`).toBe(true);
+  });
+  it('reconciles Arquitens lightcruiser size with hulls.js (325 m) and preserves intentional battle caps', () => {
+    expect(SIZE.lightcruiser).toBeCloseTo(+(mapLength('lightcruiser')).toFixed(2), 6);
+    expect(HULLS.lightcruiser.metres).toBe(325);
+    expect(SIZE.executor).toBe(160);
   });
 });
 

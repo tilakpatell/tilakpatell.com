@@ -73,7 +73,7 @@ export const FIGURE = '#9ac2de';
 // his light: a moody slate-blue in the hood's shadow, a pale core where his face takes the light, an
 // ice-blue rim where his surface turns from the eye; `cloth` is the translucent core of what his map
 // draws near black (the hood and the robe), which light alone would leave unseen
-export const HOLO_TONES = Object.freeze({ deep: '#2f6f9e', core: '#7bc4ee', rim: '#b8e0f8', cloth: '#3b7fb0' });
+export const HOLO_TONES = Object.freeze({ deep: '#2f6f9e', core: '#7bc4ee', rim: '#b8e0f8', cloth: '#4b93c4' });
 // the bust's foot dissolving into the beam, as shares of his height: nothing below the first, whole
 // above the second (his file's own fade leaves cut edges there that catch light from the side)
 export const HOLO_FADE = Object.freeze([0.08, 0.45]);
@@ -288,8 +288,8 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
 	vec3 holoColour = mix( uHoloDeep, uHoloCore, holoShade * holoRelief ) * ( 0.18 + 1.25 * holoLum ) * ( 0.35 + 0.65 * holoRelief );
 	// the hood and robe, whatever their wool's own colour: a translucent core shaded by their folds
 	// (squared, so the cowl's inside stays deep), and the rim on every edge
-	holoColour += uHoloCloth * ( 1.0 - holoShade ) * ( 0.1 + 1.15 * holoRelief * holoRelief );
-	holoColour += uHoloRim * holoRim * ( 0.85 + 0.15 * holoShade );
+	holoColour += uHoloCloth * ( 1.0 - holoShade ) * ( 0.24 + 1.35 * holoRelief * holoRelief );
+	holoColour += uHoloRim * holoRim * ( 1.05 + 0.15 * holoShade );
 	// fine level lines, gone where finer than a pixel; a slow band rolling up through him
 	float holoLines = vHoloY * uScanLines - uScan * 6.0;
 	float holoFine = 1.0 - smoothstep( 0.35, 0.75, fwidth( holoLines ) );

@@ -186,6 +186,35 @@ describe('compileSlices', () => {
     expect(unlinked[1]).toBeGreaterThan(0);
   });
 
+  it('skips drawables already knownLinked with a matching version and recompiles once changed', async () => {
+    const gl = fakeGl({ signalAfter: 1 });
+    const r = fakeRenderer({ gl, linkAfter: 0 });
+    const scene = new THREE.Scene();
+    const a = mesh();
+    const b = mesh();
+    scene.add(a, b);
+    const first = await compileSlices(r, [scene], new THREE.PerspectiveCamera(), scene, { frame: now });
+    expect(first.size).toBe(2);
+    expect(r.compiled.length).toBe(2);
+    let calls = 0;
+    const orig = r.compile.bind(r);
+    r.compile = (...args) => {
+      calls += 1;
+      return orig(...args);
+    };
+    const steps = [];
+    const second = await compileSlices(r, [scene], new THREE.PerspectiveCamera(), scene, { frame: now, onStep: (f) => steps.push(f) });
+    expect(second.size).toBe(2);
+    expect(calls).toBe(0);
+    expect(r.compiled.length).toBe(2);
+    expect(steps.at(-1)).toBe(1);
+    a.material.map = picture();
+    a.material.needsUpdate = true;
+    await compileSlices(r, [scene], new THREE.PerspectiveCamera(), scene, { frame: now });
+    expect(calls).toBe(1);
+    expect(r.compiled.length).toBe(3);
+  });
+
   it('stops when its world is gone', async () => {
     const r = fakeRenderer({ linkAfter: Infinity });
     const scene = new THREE.Scene().add(mesh());

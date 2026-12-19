@@ -90,6 +90,17 @@ describe('the way in, by how fast', () => {
     expect(Math.max(...Array.from({ length: 100 }, (_, i) => settleAt(hot, (i / 100) * hot.T).shake))).toBeGreaterThan(SETTLE.fast.shake);
     expect(hot.D).toBeGreaterThan(fast.D);
   });
+
+  it('keeps pitch C0-continuous across touchdown for slow, fast and hot entries', () => {
+    for (const [kind, v] of [['slow', 2], ['fast', 8], ['hot', 12]]) {
+      const st = settleOf(kind, v, mouth, 1);
+      const landT = st.T * SETTLE[kind].land;
+      const before = settleAt(st, landT - 1e-4).pitch;
+      const after = settleAt(st, landT + 1e-4).pitch;
+      expect(Math.abs(after - before), kind).toBeLessThan(0.01);
+      expect(settleAt(st, st.T).pitch, `${kind} rest pitch`).toBeCloseTo(-SETTLE[kind].dig, 6);
+    }
+  });
 });
 
 describe('how it is left lying', () => {

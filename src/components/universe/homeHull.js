@@ -157,18 +157,18 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepa
     film() {},
     tick(t, camera) {
       if (steps && !steps.shown() && !gone) steps.step();
-      for (const f of made?.ticks ?? []) f(t, 1 / 60);
+      const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last));
+      last = t;
+      for (const f of made?.ticks ?? []) f(t, dt);
       if (!camera || !p.group.parent) return;
       camera.getWorldPosition(at);
       p.group.worldToLocal(at);
       const far = Math.hypot(at.x - door[0], at.y - door[1], at.z - door[2]) / length;
       if (far < NEAR_BUILD) make();
-      const dt = last === null ? 0 : Math.min(0.1, Math.max(0, t - last));
-      last = t;
       if (held || far < NEAR) return;
       const want = Math.atan2(at.x, at.z);
       const k = Math.atan2(Math.sin(want - group.rotation.y), Math.cos(want - group.rotation.y));
-      group.rotation.y += k * Math.min(1, dt * TURN_RATE || 1);
+      group.rotation.y += k * (dt > 0 ? 1 - Math.exp(-TURN_RATE * dt) : 0);
     },
     dispose() {
       gone = true;

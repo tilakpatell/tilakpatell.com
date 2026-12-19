@@ -31,7 +31,7 @@
 .imperial-views {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.45rem;
 }
 .imperial-tour .hud-btn { min-height: 36px; }
 .imperial-tour [aria-pressed='true'] {
@@ -150,8 +150,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.1rem 0.25rem;
-  padding: 0.2rem 0.55rem 0.24rem;
+  gap: 0.28rem 0.58rem;
+  padding: 0.28rem 0.72rem 0.3rem;
   background: linear-gradient(180deg, rgb(6 9 15 / 0.62), rgb(6 9 15 / 0.28));
   border: 0;
   border-bottom: 1px solid var(--imp-line);
@@ -159,6 +159,9 @@
   box-shadow: none;
   text-shadow: var(--imp-shadow);
   pointer-events: auto;
+}
+.imperial-tools-bar {
+  gap: 0.28rem 0.65rem;
 }
 .imperial-command-bar::before,
 .imperial-tools-bar::before {
@@ -173,13 +176,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.08rem 0.16rem;
+  gap: 0.24rem 0.58rem;
 }
 .imperial-command-sep {
   display: inline-block;
   inline-size: 1px;
   block-size: 0.85rem;
-  margin-inline: 0.25rem;
+  margin-inline: 0.22rem;
   border-inline-start: 1px solid var(--imp-line);
 }
 
@@ -188,14 +191,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 1.4rem;
-  padding: 0.08rem 0.34rem;
-  border: 1px solid rgb(206 224 242 / 0.32);
+  flex: none;
+  min-inline-size: 1.75rem;
+  padding: 0.16rem 0.48rem;
+  border: 1px solid rgb(206 224 242 / 0.36);
   border-radius: 2px;
-  background: rgb(6 9 15 / 0.66);
+  background: rgb(6 9 15 / 0.72);
   color: var(--imp-ink);
   font: 600 0.7rem/1.15 var(--hud-num-face, ui-monospace, monospace);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -224,8 +228,11 @@
 .imperial-tour[data-hud='thin'] .imperial-bar-btn,
 .imperial-tour[data-hud='thin'] .imperial-tool-btn {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52rem;
   min-block-size: 28px;
-  padding: 0.28rem 0.54rem;
+  padding: 0.32rem 0.62rem;
   color: #b7c8d9;
 }
 .imperial-tour[data-hud='thin'] .imperial-bar-launch {
@@ -268,9 +275,11 @@
 .imperial-tour[data-hud='thin'] .imperial-hint {
   text-transform: none;
   letter-spacing: 0.03em;
-  color: rgb(224 236 248 / 0.8);
-  padding-inline: 0.1rem;
-  text-shadow: var(--imp-shadow);
+  color: rgb(236 244 252 / 0.94);
+  padding: 0.14rem 0.6rem 0.14rem 0.25rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(4 8 15 / 0.56), rgb(4 8 15 / 0.36) 76%, transparent);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.96), 0 0 10px rgb(0 0 0 / 0.86), 0 0 22px rgb(0 0 0 / 0.62);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,
 .imperial-tour[data-hud='thin'] .imperial-force {
@@ -345,7 +354,7 @@
 .imperial-call-by {
   display: block;
   color: var(--imp-muted);
-  font: 600 10px/1.4 var(--hud-num-face, ui-monospace, monospace);
+  font: 600 0.7rem/1.4 var(--hud-num-face, ui-monospace, monospace);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -401,8 +410,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.3rem;
-  padding: 0.42rem 1.2rem 0.42rem 0.75rem;
+  gap: 0.4rem;
+  padding: 0.5rem 1.25rem 0.5rem 0.85rem;
   border: 0;
   border-inline-start: 2px solid var(--imp-cyan);
   border-radius: 0;
@@ -417,7 +426,7 @@
 .imperial-readout-row {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.62rem;
 }
 .imperial-readout-label {
   color: var(--imp-muted);
@@ -426,13 +435,13 @@
   color: #b4c8dc;
 }
 .imperial-readout-unit {
-  margin-inline-start: 0.18rem;
+  margin-inline-start: 0.28rem;
   color: var(--imp-muted);
 }
 .imperial-readout-slash,
 .imperial-readout-sep {
   color: var(--imp-dim);
-  margin-inline: 0.14rem;
+  margin-inline: 0.22rem;
 }
 .imperial-zoom-steps {
   display: inline-flex;
@@ -447,9 +456,9 @@
 .imperial-vec-row-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.42rem;
+  gap: 0.56rem;
   margin: 0;
-  padding: 0.14rem 0.22rem;
+  padding: 0.14rem 0.28rem;
   min-block-size: 24px;
   border: 0;
   border-radius: 0;
@@ -492,18 +501,19 @@
 }
 .imperial-attacks-strip {
   display: grid;
-  grid-template-columns: repeat(3, max-content);
+  grid-template-columns: repeat(3, minmax(8.1rem, max-content));
   align-items: center;
-  gap: 0.22rem 0.55rem;
-  margin-top: 0.2rem;
-  padding-top: 0.3rem;
+  gap: 0.48rem 1.15rem;
+  margin-top: 0.34rem;
+  padding-top: 0.44rem;
   border-top: 1px solid var(--imp-line);
 }
 .imperial-tour[data-hud='thin'] .imperial-attack-btn {
   justify-content: flex-start;
-  padding: 0.14rem 0.16rem;
+  padding: 0.2rem 0.24rem;
   color: #dce9f6;
-  gap: 0.3rem;
+  gap: 0.52rem;
+  white-space: nowrap;
 }
 .imperial-tour[data-hud='thin'] .imperial-attack-btn:disabled {
   color: var(--imp-dim);
@@ -515,7 +525,7 @@
 .imperial-launch-rail {
   display: flex;
   flex-direction: column;
-  min-inline-size: 16.5rem;
+  min-inline-size: 20rem;
   background: linear-gradient(270deg, rgb(5 9 15 / 0.72), rgb(5 9 15 / 0.32) 78%, transparent);
   border: 0;
   border-inline-end: 2px solid var(--imp-line-cyan);
@@ -532,7 +542,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.28rem 0.65rem 0.28rem 1rem;
+  padding: 0.36rem 0.78rem 0.34rem 1.05rem;
   border-bottom: 1px solid rgb(184 208 232 / 0.22);
   font-size: 0.7rem;
   color: #b4c8dc;
@@ -546,13 +556,13 @@
 }
 .imperial-rail-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 5.2rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.78rem;
   width: 100%;
-  min-block-size: 30px;
+  min-block-size: 32px;
   margin: 0;
-  padding: 0.28rem 0.65rem 0.28rem 1rem;
+  padding: 0.36rem 0.78rem 0.36rem 1.05rem;
   border: 0;
   border-bottom: 1px solid rgb(184 208 232 / 0.14);
   background: none;
@@ -562,6 +572,16 @@
   text-transform: inherit;
   text-align: left;
   cursor: pointer;
+}
+.imperial-rail-row > .imperial-cap {
+  justify-self: start;
+  grid-column: 1;
+}
+.imperial-rail-row > .imperial-rail-name {
+  grid-column: 2;
+}
+.imperial-rail-row > .imperial-rail-state {
+  grid-column: 3;
 }
 .imperial-rail-row[aria-disabled='true'] {
   color: var(--imp-muted);
@@ -590,14 +610,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.2rem;
-  padding: 0.22rem 0.55rem 0.26rem 0.9rem;
+  gap: 1.1rem;
+  margin-top: 0.18rem;
+  padding: 0.54rem 0.78rem 0.46rem 1.05rem;
   background: none;
 }
 .imperial-craft-btn {
   flex: 1 1 auto;
   min-block-size: 26px;
-  padding: 0.18rem 0.34rem;
+  padding: 0.22rem 0.42rem;
   border: 0;
   border-radius: 0;
   background: none;
@@ -702,6 +723,9 @@
     grid-template-columns: 1fr;
     gap: 0.6rem;
   }
+  .imperial-attacks-strip {
+    grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr));
+  }
   .imperial-foot-right {
     align-items: stretch;
   }
@@ -711,6 +735,15 @@
   }
 }
 @media (pointer: coarse) {
+  .imperial-rail-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .imperial-rail-row > .imperial-rail-name {
+    grid-column: 1;
+  }
+  .imperial-rail-row > .imperial-rail-state {
+    grid-column: 2;
+  }
   .imperial-command-bar .hud-btn,
   .imperial-tools-bar .hud-btn,
   .imperial-rail-row,

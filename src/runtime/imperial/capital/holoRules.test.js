@@ -14,6 +14,7 @@ import {
   holoReadout,
   hullSilhouetteKind,
   nextHoloRange,
+  ownScaleForRange,
   projectPoint,
   relativeYaw,
   scaleForHull,
@@ -108,15 +109,26 @@ describe('spatial projection into the ship’s frame', () => {
     expect(Math.abs(far.pos[1])).toBeLessThanOrEqual(0.22 + 1e-9);
   });
 
-  it('scales ships prominently in relative proportion and classifies capital and fighter silhouettes', () => {
-    const sd = scaleForHull(1600, { range: DEFAULT_RANGE });
+  it('scales the hero flagship prominently with enemy capitals tiered beneath it and classifies silhouettes', () => {
+    const sd = scaleForHull(1600, { range: DEFAULT_RANGE, own: true });
+    const sdClose = ownScaleForRange(HOLO_SCALES[0]);
+    const sdWide = ownScaleForRange(HOLO_SCALES[2]);
+    const enemySd = scaleForHull(1600, { range: DEFAULT_RANGE });
     const mc = scaleForHull(1200, { range: DEFAULT_RANGE });
+    const neb = scaleForHull(300, { range: DEFAULT_RANGE });
     const corv = scaleForHull(150, { range: DEFAULT_RANGE });
-    expect(sd).toBeGreaterThanOrEqual(0.28);
-    expect(sd).toBeLessThanOrEqual(0.34);
-    expect(sd).toBeGreaterThan(mc);
-    expect(mc).toBeGreaterThan(corv);
-    expect(corv).toBeGreaterThanOrEqual(0.032);
+    expect(sd).toBeCloseTo(0.52, 5);
+    expect(sd).toBeGreaterThan(0.48);
+    expect(sdClose).toBeCloseTo(0.58, 5);
+    expect(sdWide).toBeCloseTo(0.44, 5);
+    expect(mc).toBeGreaterThanOrEqual(0.24);
+    expect(mc).toBeLessThanOrEqual(0.27);
+    expect(neb).toBeCloseTo(0.13, 2);
+    expect(corv).toBeCloseTo(0.092, 2);
+    expect(sd).toBeGreaterThan(enemySd);
+    expect(enemySd).toBeGreaterThan(mc);
+    expect(mc).toBeGreaterThan(neb);
+    expect(neb).toBeGreaterThan(corv);
     expect(hullSilhouetteKind('destroyer')).toBe('wedge');
     expect(hullSilhouetteKind('moncal')).toBe('cruiser');
     expect(hullSilhouetteKind('nebulon')).toBe('frigate');
@@ -188,5 +200,22 @@ describe('live tactical snapshot and damage telemetry', () => {
     expect(player.kind).toBe('interceptor');
     expect(player.shape).toBe('interceptor');
     expect(player.yaw).toBeCloseTo(-Math.PI / 2, 5);
+  });
+
+  it('enforces minimum radial standoff clearance so hostiles never clip inside the flagship or shield', () => {
+    const watch = createWatch();
+    const fight = createFight(watch);
+    fight.arm(SIDE, { range: 200, squadron: 2 });
+    const snap = tacticalSnapshot(watch, fight, { range: HOLO_SCALES[2] });
+    const minR = snap.own.length * 0.64;
+    expect(snap.own.length).toBeCloseTo(0.44, 5);
+    expect(snap.capitals.length).toBeGreaterThan(0);
+    expect(snap.enemyFighters.length).toBeGreaterThan(0);
+    for (const c of snap.capitals) {
+      expect(Math.hypot(c.pos[0], c.pos[2])).toBeGreaterThanOrEqual(minR - 1e-6);
+    }
+    for (const f of snap.enemyFighters) {
+      expect(Math.hypot(f.pos[0], f.pos[2])).toBeGreaterThanOrEqual(minR - 1e-6);
+    }
   });
 });

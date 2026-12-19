@@ -16,6 +16,7 @@
 import { Box3, BufferGeometry, Float32BufferAttribute, Group, Mesh, Quaternion, Vector3 } from 'three';
 import { baseOf, piecesOf, restOf } from '../../lib/capital/pieces';
 import { HULLS } from '../../data/hulls';
+import { partsOf } from '../../lib/combat/shipParts';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { dressShip } from '../../lib/three/shipLook';
 import { templateFor } from './battles';
@@ -31,11 +32,13 @@ export const FIRE = Object.freeze({ venator: 'republic', acclamator: 'republic',
 export const fireOf = (kind) => FIRE[kind] ?? 'rebel';
 
 const known = (kind) => Boolean(MODELS[kind]?.url && metresOf(kind));
+// layLine lays every capital ship by its true beam from shipParts; skip hulls (like executor) with no body row yet
+const hasBody = (kind) => Boolean(partsOf(kind)?.parts?.some((p) => p.kind === 'body'));
 
 export function foeSide(system = 'tatooine', { war = 'gcw', side = 'light' } = {}) {
   const t = templateFor(system, war);
   const line = t[side] ?? {};
-  const ships = [line.flagship, ...(line.escorts ?? [])].filter((s) => s && known(s.kind)).map((s) => ({ kind: s.kind, metres: metresOf(s.kind), name: s.name ?? null, guns: gunsOf(s.kind), fire: fireOf(s.kind) }));
+  const ships = [line.flagship, ...(line.escorts ?? [])].filter((s) => s && known(s.kind) && hasBody(s.kind)).map((s) => ({ kind: s.kind, metres: metresOf(s.kind), name: s.name ?? null, guns: gunsOf(s.kind), fire: fireOf(s.kind) }));
   const fighters = (t.fighters?.[side] ?? []).filter((f) => known(f.kind)).map((f) => ({ kind: f.kind, metres: metresOf(f.kind), fire: line.flagship ? fireOf(line.flagship.kind) : 'rebel' }));
   return { name: t.name, ships, fighters };
 }

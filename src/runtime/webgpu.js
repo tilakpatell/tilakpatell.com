@@ -18,7 +18,7 @@
 // (true over WebGL 2 is the lit fixture's measurement, not a default);
 // gfx.reversedDepth says which it is.
 //
-// createWebGPU(canvas, { budget, onLost, alpha, toneMapping, exposure, forceWebGL, reversedDepth, temporal }) → Promise<gfx>
+// createWebGPU(canvas, { budget, onLost, alpha, toneMapping, exposure, forceWebGL, reversedDepth, temporal, trackTimestamp }) → Promise<gfx>
 // (`temporal: false`, development's ?traa=off for the reference shots: a
 // chain's TRAA pass left out, and gfx.jitter(i) moves the camera by shot
 // i's sub-pixel offset, lib/three/jitter; gfx.jitter(null) stops)
@@ -146,6 +146,7 @@ export function buildPostProcessing(renderer, passes) {
   const ready = Promise.all([import('three/webgpu'), import('three/tsl'), import('three/addons/tsl/display/BloomNode.js')]).then(async ([webgpu, tsl, bloomMod]) => {
     post = new (webgpu.RenderPipeline ?? webgpu.PostProcessing)(renderer);
     let node = null;
+    let displayEncoded = false;
     for (const p of passes) {
       if (p.kind === 'render') {
         // (samples: the multisampling of the scene's buffer, the renderer's
@@ -172,6 +173,16 @@ export function buildPostProcessing(renderer, passes) {
       } else if (p.kind === 'agx') {
         if (!node) throw new Error('an agx pass needs a render pass first');
         node = agxToneMapNode(tsl, node, p);
+        if (p.displayEncoded === true || p.outputLinear === false) displayEncoded = true;
+      } else if (p.kind === 'agxLut') {
+        if (!node) throw new Error('an agxLut pass needs a render pass first');
+        if (!p.lut) throw new Error('an agxLut pass needs a lut');
+        const [{ agxLutNode }, lutMod] = await Promise.all([
+          import('../lib/three/webgpuParity.js'),
+          import('three/addons/tsl/display/Lut3DNode.js'),
+        ]);
+        node = agxLutNode(tsl, lutMod.lut3D, node, p.lut, p.exposure ?? 0);
+        displayEncoded = true;
       } else if (p.kind === 'dither') {
         if (!node) throw new Error('a dither pass needs a render pass first');
         node = createBlueNoiseDitherNode(tsl, node, p);
@@ -181,6 +192,10 @@ export function buildPostProcessing(renderer, passes) {
       else throw new Error(`unknown pass ${p.kind}`);
     }
     post.outputNode = node;
+    if (displayEncoded) {
+      post.outputColorTransform = false;
+      post.needsUpdate = true;
+    }
     // (let go before it was built, as a world's look switching its bloom
     // twice in a frame does: freed now, and nothing drawn with it)
     if (disposed) {
@@ -540,7 +555,7 @@ export function sharedModelNodes(tsl, ModelNode) {
 
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
-export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
+export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, trackTimestamp = false, invalidate = null } = {}) {
   const { WebGPURenderer, NodeMaterialObserver, ShadowNode, ModelNode } = await import('three/webgpu');
   // (a shadow map three has freed is passed by, not read: lib/three/shadowGuard.js)
   guardShadowNodes(ShadowNode);
@@ -560,7 +575,7 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   // (no adapter, no limits: three would fall back to WebGL 2 by itself, so the standard buffer there)
   // (asked for outright, it is honoured over WebGL 2 too: the fixture's measurement there)
   const asked = Boolean(reversedDepth ?? (!forceWebGL && requiredLimits !== undefined));
-  const renderer = new WebGPURenderer({ canvas, alpha, antialias: budget?.antialias ?? true, powerPreference: 'high-performance', forceWebGL, requiredLimits, reversedDepthBuffer: asked, ...(hdr ? { outputType: THREE.HalfFloatType } : {}) });
+  const renderer = new WebGPURenderer({ canvas, alpha, antialias: budget?.antialias ?? true, powerPreference: 'high-performance', forceWebGL, requiredLimits, reversedDepthBuffer: asked, ...(hdr ? { outputType: THREE.HalfFloatType } : {}), ...(trackTimestamp ? { trackTimestamp: true } : {}) });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = toneMapping;
   renderer.toneMappingExposure = exposure;

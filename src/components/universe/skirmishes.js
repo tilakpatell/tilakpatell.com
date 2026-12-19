@@ -16,18 +16,61 @@
 import * as THREE from 'three';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { knock } from '../../lib/combat/contact';
+import { hyperIn, hyperOut } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, hasTrait } from './hunterRules';
 import { CIVIL_SIZE, createSkirmish } from './skirmish';
 import { fallShape } from './wellFall';
 
 const BOLT = { xwing: [5.5, 0.6, 0.5], birdperson: [0.7, 5.5, 1.2] };
+const modelPending = (m) => Boolean(m?.waiting || m?.group?.children?.[0]?.userData?.preparing);
+
+const fDir = new THREE.Vector3();
+const rDir = new THREE.Vector3();
+const uDir = new THREE.Vector3();
+const bMat = new THREE.Matrix4();
+const turnQ = new THREE.Quaternion();
+const rollQ = new THREE.Quaternion();
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+function orientAlong(obj, vel, bank, state) {
+  const spSq = vel.x * vel.x + vel.y * vel.y + vel.z * vel.z;
+  if (spSq <= 1e-6) return;
+  fDir.set(vel.x, vel.y, vel.z).multiplyScalar(1 / Math.sqrt(spSq));
+  if (!state.up) {
+    state.up = new THREE.Vector3(0, 1, 0);
+    if (Math.abs(fDir.y) > 0.99) state.up.set(0, 0, 1);
+  }
+  if (state.prevFwd) {
+    const d = Math.max(-1, Math.min(1, state.prevFwd.dot(fDir)));
+    if (d < 0.999999 && d > -0.999999) state.up.applyQuaternion(turnQ.setFromUnitVectors(state.prevFwd, fDir));
+    else if (d <= -0.999999) state.up.negate();
+  }
+  state.up.addScaledVector(fDir, -state.up.dot(fDir));
+  if (state.up.lengthSq() < 1e-6) {
+    state.up.set(Math.abs(fDir.y) < 0.9 ? 0 : 1, Math.abs(fDir.y) < 0.9 ? 1 : 0, 0);
+    state.up.addScaledVector(fDir, -state.up.dot(fDir));
+  }
+  state.up.normalize();
+  (state.prevFwd ??= new THREE.Vector3()).copy(fDir);
+  rDir.crossVectors(state.up, fDir).normalize();
+  uDir.crossVectors(fDir, rDir).normalize();
+  obj.quaternion.setFromRotationMatrix(bMat.makeBasis(rDir, uDir, fDir));
+  if (bank) obj.quaternion.multiply(rollQ.setFromAxisAngle(Z_AXIS, -bank));
+}
 
 export function createSkirmishes(parent, { fleet = createFleet(), solids = [], rand = Math.random, firstId, hulls = null, graze = false, zones = false, spark = null, wells = null } = {}) {
   const sk = createSkirmish({ solids, rand, firstId, hulls, graze, zones, wells }); // (rand: a test's seeded one; firstId: a battle's second fight numbers its own apart)
   const pool = {}; // kind → models not in use
   const shown = new Map(); // a thing (a hunter, a wingman, the freighter) → its model
+  const jumping = new Map(); // a thing → seconds since hyperspace arrival started
+  const leaving = new Map(); // a thing → { age, model, kind, pos, way, speed, size }
+  const lastState = new Map(); // a thing → { pos, vel, size, hp? }
+  const flashes = createJumpFlashes(parent, { most: 8 });
+  const pose = { k: 1, width: 1, length: 1, back: 0, ahead: 0, flash: 0, gone: false };
+  const way = new THREE.Vector3();
   const look = new THREE.Vector3();
+  let undrawn = 0;
   const geo = boltGeometry(0.009, LASER.length); // (lib/three/bolts: a hot core in its own glow)
   const additive = (c) => boltMaterials(new THREE.Color(...c));
   const factionMats = Object.fromEntries(Object.entries(FACTIONS).map(([id, f]) => [id, additive(f.laser)]));
@@ -51,36 +94,86 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
     if (fleet.loaded(kind) && pool[kind]?.length && !pool[kind][pool[kind].length - 1].model) for (const m of pool[kind].splice(0)) m.dispose();
     const model = pool[kind]?.pop() ?? fleet.make(kind);
     model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
+    model.up = null;
+    model.prevFwd = null;
+    model.group.visible = false;
     parent.add(model.group);
     return model;
+  };
+  const releaseModel = (kind, model) => {
+    model.up = null;
+    model.prevFwd = null;
+    model.group.visible = true;
+    model.group.removeFromParent();
+    (pool[kind] ??= []).push(model);
   };
   const give = (thing, kind) => {
     const model = shown.get(thing);
     if (!model) return;
-    model.group.removeFromParent();
-    (pool[kind] ??= []).push(model);
+    releaseModel(kind, model);
     shown.delete(thing);
+    jumping.delete(thing);
+    lastState.delete(thing);
+  };
+  const startLeave = (thing, kind) => {
+    const model = shown.get(thing);
+    const st = lastState.get(thing);
+    shown.delete(thing);
+    jumping.delete(thing);
+    lastState.delete(thing);
+    if (!model || !st) {
+      if (model) releaseModel(kind, model);
+      return;
+    }
+    const sp = Math.hypot(st.vel.x, st.vel.y, st.vel.z);
+    const dir = sp > 1e-6 ? new THREE.Vector3(st.vel.x / sp, st.vel.y / sp, st.vel.z / sp) : new THREE.Vector3(0, 0, 1).applyQuaternion(model.group.quaternion);
+    leaving.set(thing, { age: 0, model, kind, pos: { ...st.pos }, way: dir, speed: sp, size: st.size });
   };
   // a thing's model, where it is, nose along `vel`, banked, at `size`
-  const draw = (thing, kind, pos, vel, bank, size, t) => {
+  const drawThing = (thing, kind, pos, vel, bank, size, t, drawDt) => {
     let model = shown.get(thing);
+    let prevUp = null;
+    let prevFwd = null;
     if (model && !model.model && fleet.loaded(kind)) {
+      prevUp = model.up;
+      prevFwd = model.prevFwd;
       model.group.removeFromParent();
       model.dispose();
       model = null;
+      jumping.set(thing, 0);
     }
     if (!model) {
       model = take(kind);
+      model.up = prevUp;
+      model.prevFwd = prevFwd;
       shown.set(thing, model);
+      jumping.set(thing, 0);
     }
     const g = model.group;
+    const pending = modelPending(model);
     g.position.set(pos.x, pos.y, pos.z);
-    if (vel.x * vel.x + vel.y * vel.y + vel.z * vel.z > 1e-6) g.lookAt(parent.localToWorld(look.set(pos.x + vel.x, pos.y + vel.y, pos.z + vel.z)));
-    if (bank) g.rotateZ(-bank);
+    orientAlong(g, vel, bank, model);
     g.scale.setScalar(size * model.fit);
     // (falling into a black hole: drawn out along its nose, and smaller as it fades, wellFall.js)
     const fall = fallShape(thing.falling);
     if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
+    if (pending) {
+      g.scale.setScalar(0);
+      g.visible = false;
+    } else if (jumping.has(thing)) {
+      const age = jumping.get(thing) + drawDt;
+      hyperIn(age, pose);
+      g.scale.multiply(look.set(pose.width, pose.width, pose.length));
+      const sp = Math.hypot(vel.x, vel.y, vel.z);
+      if (sp > 1e-6) g.position.addScaledVector(way.set(vel.x / sp, vel.y / sp, vel.z / sp), -pose.back * size);
+      g.visible = true;
+      flashes.show(thing, g.position, size * 2.2, pose.flash);
+      if (pose.k >= 1) jumping.delete(thing);
+      else jumping.set(thing, age);
+    } else {
+      g.visible = true;
+    }
+    lastState.set(thing, { pos: { x: pos.x, y: pos.y, z: pos.z }, vel: { x: vel.x, y: vel.y, z: vel.z }, size });
     model.update(t);
   };
   const beam = (m, b, mat) => {
@@ -93,33 +186,67 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
   const freighterVel = { x: 0, y: 0, z: 0 };
   const kinds = new Map(); // a thing → the kind its model is (for giving it back)
   const seen = new Set(); // (the things drawn this frame: reused)
+  const wasDown = (thing, events) => {
+    if (thing.falling) return true;
+    if (thing === sk.freighter) return sk.freighter.hp <= 0;
+    if (thing.pack) return thing.hp <= 0;
+    const st = lastState.get(thing);
+    if (!st || !events?.length) return false;
+    return events.some((e) => e.type === 'down' && e.side === 'escort' && Math.hypot(e.at.x - st.pos.x, e.at.y - st.pos.y, e.at.z - st.pos.z) < 3);
+  };
 
-  const sync = (t) => {
+  const stepLeaving = (t, drawDt) => {
+    for (const [thing, lv] of [...leaving]) {
+      lv.age += drawDt;
+      hyperOut(lv.age, pose);
+      if (pose.gone) {
+        releaseModel(lv.kind, lv.model);
+        leaving.delete(thing);
+        continue;
+      }
+      lv.pos.x += lv.way.x * lv.speed * drawDt;
+      lv.pos.y += lv.way.y * lv.speed * drawDt;
+      lv.pos.z += lv.way.z * lv.speed * drawDt;
+      const g = lv.model.group;
+      const base = lv.size * lv.model.fit;
+      g.position.set(lv.pos.x, lv.pos.y, lv.pos.z).addScaledVector(way.copy(lv.way), pose.ahead * lv.size);
+      g.scale.set(base * pose.width, base * pose.width, base * pose.length);
+      g.visible = !modelPending(lv.model);
+      if (g.visible && pose.flash > 0.01) flashes.show(lv, g.position, lv.size * 2.2, pose.flash);
+      lv.model.update(t);
+    }
+  };
+
+  const sync = (t, drawDt = 0, events = null, clearing = false) => {
     parent.updateWorldMatrix(true, false); // (lookAt is in the world, and the map turns: the map's points are carried into it)
     const f = sk.freighter;
     seen.clear();
     if (f.on && f.alive) {
-      freighterVel.x = -Math.sin(f.heading);
-      freighterVel.z = -Math.cos(f.heading);
-      draw(f, f.kind, f, freighterVel, 0, CIVIL_SIZE[f.kind] ?? 1, t);
+      freighterVel.x = -Math.sin(f.heading) * f.speed;
+      freighterVel.z = -Math.cos(f.heading) * f.speed;
+      drawThing(f, f.kind, f, freighterVel, 0, CIVIL_SIZE[f.kind] ?? 1, t, drawDt);
       kinds.set(f, f.kind);
       seen.add(f);
     }
     for (const h of sk.hunt.live) {
-      draw(h, h.kind, h.pos, h.vel, h.bank, h.type.size * Math.max(0.001, h.grow), t);
+      drawThing(h, h.kind, h.pos, h.vel, h.bank, h.type.size * Math.max(0.001, h.grow), t, drawDt);
       kinds.set(h, h.kind);
       seen.add(h);
     }
     for (const w of sk.wing.live) {
-      draw(w, w.kind, w.pos, w.vel, w.bank, w.type.size, t);
+      drawThing(w, w.kind, w.pos, w.vel, w.bank, w.type.size, t, drawDt);
       kinds.set(w, w.kind);
       seen.add(w);
     }
-    for (const thing of shown.keys()) {
+    for (const thing of [...shown.keys()]) {
       if (seen.has(thing)) continue;
-      give(thing, kinds.get(thing)); // (a Map can lose the entry it's on)
+      const kind = kinds.get(thing);
+      if (clearing || wasDown(thing, events)) give(thing, kind);
+      else startLeave(thing, kind);
       kinds.delete(thing);
     }
+    if (!clearing) stepLeaving(t, drawDt);
+    flashes.sweep();
     const fm = factionMats[f.faction] ?? factionMats.empire;
     for (let i = 0; i < laserBeams.length; i++) beam(laserBeams[i], sk.hunt.lasers[i], factionMats[sk.hunt.lasers[i].faction] ?? fm);
     for (let i = 0; i < shotBeams.length; i++) beam(shotBeams[i], sk.shots[i], factionMats[sk.shots[i].faction] ?? fm);
@@ -141,17 +268,22 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
     // (`draw` false: the rules stepped and its hits flashed, the models left, as hunters.js's)
     update(dt, t, viewer = null, draw = true) {
       if (!sk.active) {
-        if (shown.size || drawn) {
-          sync(t);
+        if (shown.size || leaving.size || drawn) {
+          if (!draw) return (undrawn += dt), NONE;
+          const drawDt = dt + undrawn;
+          undrawn = 0;
+          sync(t, drawDt);
           for (const m of [...laserBeams, ...shotBeams, ...boltBeams]) m.visible = false;
-          drawn = false;
+          drawn = leaving.size > 0;
         }
         return NONE;
       }
       const events = sk.update(dt, viewer);
       if (spark) for (const s of sk.sparks) spark(s.at, s.normal, s.size);
-      if (!draw) return events;
-      sync(t);
+      if (!draw) return (undrawn += dt), events;
+      const drawDt = dt + undrawn;
+      undrawn = 0;
+      sync(t, drawDt, events);
       drawn = true;
       return events;
     },
@@ -194,7 +326,12 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
 
     clear() {
       sk.clear();
-      sync(0);
+      for (const [thing, lv] of [...leaving]) {
+        releaseModel(lv.kind, lv.model);
+        leaving.delete(thing);
+      }
+      sync(0, 0, null, true);
+      drawn = false;
     },
 
     dispose() {
@@ -203,6 +340,7 @@ export function createSkirmishes(parent, { fleet = createFleet(), solids = [], r
       geo.dispose();
       for (const m of [...Object.values(factionMats), ...Object.values(boltMats)].flat()) m.dispose();
       for (const m of [...laserBeams, ...shotBeams, ...boltBeams]) m.removeFromParent();
+      flashes.dispose();
     },
   };
 }

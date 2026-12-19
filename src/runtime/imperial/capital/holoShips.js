@@ -12,12 +12,12 @@ import { loadGLTF } from '../../../lib/three/gltfCache';
 import { imperialHull } from '../../../lib/three/imperial';
 
 const basePath = () => (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
-const lodModel = (name, noseToNegZ, edgeDeg = 22) => Object.freeze({
+const lodModel = (name, noseToNegZ, edgeDeg = 30) => Object.freeze({
   url: `/models/galaxy/lod/${name}.glb`,
   noseToNegZ,
   edgeDeg,
 });
-const impModel = (kind, noseToNegZ, edgeDeg = 22) => {
+const impModel = (kind, noseToNegZ, edgeDeg = 30) => {
   const cut = imperialHull(kind, 'far');
   return Object.freeze({ url: cut.url, noseToNegZ, edgeDeg });
 };
@@ -26,39 +26,39 @@ const impModel = (kind, noseToNegZ, edgeDeg = 22) => {
 // points along −Z, matching holoRules.js’s ship-frame projection and the bridge viewport windows.
 export const HOLO_SHIP_MODELS = Object.freeze({
   // Imperial fleet (via src/lib/three/imperial.js, zero hardcoded /models/imperial paths).
-  destroyer: impModel('destroyer', 0, 21),
-  tie: impModel('tie', Math.PI, 24),
-  interceptor: impModel('interceptor', Math.PI, 24),
-  tieadvanced: impModel('tieadvanced', Math.PI, 23),
-  tiebomber: impModel('tiebomber', Math.PI, 23),
-  tiedefender: impModel('tiedefender', Math.PI, 24),
-  tiestriker: impModel('tiestriker', Math.PI, 22),
+  destroyer: impModel('destroyer', 0, 34),
+  tie: impModel('tie', Math.PI, 30),
+  interceptor: impModel('interceptor', Math.PI, 30),
+  tieadvanced: impModel('tieadvanced', Math.PI, 30),
+  tiebomber: impModel('tiebomber', Math.PI, 30),
+  tiedefender: impModel('tiedefender', Math.PI, 30),
+  tiestriker: impModel('tiestriker', Math.PI, 30),
 
   // Rebel, Republic, Separatist and Imperial capital hulls (11–38 KB single-mesh LODs).
-  moncal: lodModel('moncal', Math.PI, 28),
-  nebulon: lodModel('nebulon', Math.PI, 21),
-  corvette: lodModel('corvette', Math.PI, 21),
-  hammerhead: lodModel('hammerhead', -Math.PI / 2, 22),
-  venator: lodModel('venator', Math.PI, 21),
-  lucrehulk: lodModel('lucrehulk', Math.PI, 25),
-  providence: lodModel('providence', Math.PI, 22),
-  munificent: lodModel('munificent', Math.PI, 22),
-  acclamator: lodModel('acclamator', Math.PI, 21),
-  interdictor: lodModel('interdictor', Math.PI, 22),
-  lightcruiser: lodModel('lightcruiser', Math.PI / 2, 21),
-  gozanti: lodModel('gozanti', Math.PI, 22),
-  executor: lodModel('executor', Math.PI, 21),
+  moncal: lodModel('moncal', Math.PI, 36),
+  nebulon: lodModel('nebulon', Math.PI, 30),
+  corvette: lodModel('corvette', Math.PI, 30),
+  hammerhead: lodModel('hammerhead', -Math.PI / 2, 30),
+  venator: lodModel('venator', Math.PI, 32),
+  lucrehulk: lodModel('lucrehulk', Math.PI, 34),
+  providence: lodModel('providence', Math.PI, 32),
+  munificent: lodModel('munificent', Math.PI, 32),
+  acclamator: lodModel('acclamator', Math.PI, 32),
+  interdictor: lodModel('interdictor', Math.PI, 32),
+  lightcruiser: lodModel('lightcruiser', Math.PI / 2, 30),
+  gozanti: lodModel('gozanti', Math.PI, 30),
+  executor: lodModel('executor', Math.PI, 34),
 
   // Rebel fighters, freighters and Imperial shuttle.
-  xwing: lodModel('xwing', 0, 23),
-  xwing65: lodModel('xwing65', 0, 23),
-  ywing: lodModel('ywing', Math.PI, 23),
-  awing: lodModel('awing', -Math.PI / 2, 24),
-  bwing: lodModel('bwing', Math.PI, 23),
-  uwing: lodModel('uwing', 0, 23),
-  falcon: lodModel('falcon', Math.PI, 22),
-  freighter: lodModel('falcon', Math.PI, 22),
-  shuttle: lodModel('shuttle', Math.PI, 22),
+  xwing: lodModel('xwing', 0, 30),
+  xwing65: lodModel('xwing65', 0, 30),
+  ywing: lodModel('ywing', Math.PI, 30),
+  awing: lodModel('awing', -Math.PI / 2, 30),
+  bwing: lodModel('bwing', Math.PI, 30),
+  uwing: lodModel('uwing', 0, 30),
+  falcon: lodModel('falcon', Math.PI, 30),
+  freighter: lodModel('falcon', Math.PI, 30),
+  shuttle: lodModel('shuttle', Math.PI, 30),
 });
 
 export function holoModelSpec(kind) {
@@ -67,7 +67,7 @@ export function holoModelSpec(kind) {
 
 // Normalise an Object3D ship tree into a single unit-length (−Z forward) BufferGeometry plus its
 // matching EdgesGeometry wireframe, stripping vertex colours and baking clean scanline UVs.
-export function normalizeHoloModel(root, { noseToNegZ = 0, edgeDeg = 22 } = {}) {
+export function normalizeHoloModel(root, { noseToNegZ = 0, edgeDeg = 30 } = {}) {
   if (!root) return null;
   const turn = new T.Group();
   turn.rotation.y = noseToNegZ;

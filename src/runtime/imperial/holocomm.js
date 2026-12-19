@@ -1,6 +1,6 @@
 // The Emperor's holocomm chamber, off the command passage's starboard wall through its H1 hatch
 // (./shipPlan.js's ROOMS.holocomm, ./shipWalk.js's 'holocomm-hatch'): the owner's Blender build
-// (public/models/imperial/holocomm-chamber.glb) drawn as it was made, lit by its own fittings, its
+// (public/models/imperial/interior/holocomm-chamber.glb) drawn as it was made, lit by its own fittings, its
 // vestibule's leaves sliding as the hatch opens, the walker's eye riding its stair down to the pit
 // where the HoloNet dais stands. The call itself is an add-on (./tourAddons.js), drawn by
 // ./palpatineHolo.js on this room's `holocomm.mount`. Numbers: ./holocommPlan.js.

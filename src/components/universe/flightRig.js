@@ -167,7 +167,12 @@ export function poseShip(m, ship, input, { t = 0, dt = 0, reduced = false, roll 
   const heft = responseOf(m.size);
   const want = -clamp(input.throttle ?? 0, -1, 1) * 0.025 * heft;
   m.nod = reduced ? 0 : THREE.MathUtils.damp(m.nod ?? 0, want, 7, dt);
-  m.pivot.rotation.set(m.nod, 0, -(ship.lean || 0) * heft - roll);
+  // Subtle capital maneuvering feedback (~3° bank into lateral strafe, ~1.7° trim on hover) kept purely visual.
+  const slipBankWant = input.hull?.capital ? clamp((ship.side ?? 0) / Math.max(1e-4, (input.hull.cruise ?? SHIP.cruise) * 0.6), -1, 1) * 0.052 : 0;
+  const hoverTrimWant = input.hull?.capital ? clamp((ship.lift ?? 0) / Math.max(1e-4, (input.hull.cruise ?? SHIP.cruise) * 0.35), -1, 1) * 0.03 : 0;
+  m.slipBank = reduced ? 0 : THREE.MathUtils.damp(m.slipBank ?? 0, slipBankWant, 3.5, dt);
+  m.hoverTrim = reduced ? 0 : THREE.MathUtils.damp(m.hoverTrim ?? 0, hoverTrimWant, 3.5, dt);
+  m.pivot.rotation.set(m.nod + m.hoverTrim, 0, -(ship.lean || 0) * heft - m.slipBank - roll);
 }
 
 export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, warp = 0, on = true } = {}) {
@@ -180,7 +185,12 @@ export function driveShip(m, exhaust, engine, ship, input, { held = false, spool
   const drive = Math.max(spool, held ? 0 : clamp01(input.throttle ?? 0));
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
-  exhaust?.set(drive, afterburner);
+  const strafe = input.strafe || 0;
+  const hover = input.hover || 0;
+  const yaw = -(input.turn || 0);
+  const pitch = input.climb || 0;
+  if (!held && (strafe || hover || yaw || pitch)) exhaust?.set(drive, afterburner, 1, { strafe, hover, yaw, pitch });
+  else exhaust?.set(drive, afterburner);
   // the model's own moving parts with the throttle and the stick (the tiers' scanner dish turning)
   m.drive?.(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
   // (the engine hears the stick and the boost's and super speed's eased levels: engineMix.js, the same on every map)

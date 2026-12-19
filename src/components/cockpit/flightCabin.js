@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { disposeTree } from '../../lib/three/renderer';
 import { cabinEnvironment, pilotProbeLook } from './cabin';
-import { createLiveProbe, sharpen } from './liveProbe';
+import { createLiveProbe, seatAniso, sharpen } from './liveProbe';
 
 // (what's drawn over the sky in the first cube: nothing)
 const SKY_ALONE = new THREE.Scene();
@@ -63,7 +63,9 @@ export async function prepareFlightCabin({ build, kind, options, region, camera,
       scene.add(built.inside);
       scene.environment = built.environment ?? probe;
       scene.environmentIntensity = built.envIntensity ?? 0.35;
-      if (live?.aniso) sharpen(built.inside, live.aniso);
+      // (the photoreal Falcon, X-wing and RV at the card's most: liveProbe.js's SHARPEST)
+      const aniso = seatAniso(kind, options.renderer, live?.aniso ?? 1);
+      if (aniso > 1) sharpen(built.inside, aniso);
       if (taken) {
         // A vehicle's own environment is the intro's world (the RV's desert
         // sky, on every surface), and the seat's out in space: its surfaces

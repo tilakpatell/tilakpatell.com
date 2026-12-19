@@ -1,8 +1,8 @@
 // The bridge’s hero parts as the owner built them in Blender, put where ./bridgeArch.js’s plan has
-// them: the kit (public/models/imperial/bridge-hero-kit.glb: `PitStair`, `WallLampJamb`,
+// them: the kit (public/models/imperial/interior/bridge-hero-kit.glb: `PitStair`, `WallLampJamb`,
 // `WallLampAft`, `ViewportMullion`, their gunmetal, brushed steel, anodised black and tread plate
 // with their own colour, normal and roughness maps, the lamps’ diffusers and cores lit) and the
-// Empire’s crest (public/models/imperial/imperial-crest.glb: six bevelled spokes, the cog ring, the
+// Empire’s crest (public/models/imperial/interior/imperial-crest.glb: six bevelled spokes, the cog ring, the
 // hub, the bezel and its fasteners in brushed steel on a recessed gunmetal backing, 1.25 m across).
 //
 //   HERO_MODELS: { kit, crest }   the two files, under the site’s base
@@ -24,7 +24,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CRESTS, LUMINAIRES, MULLIONS, STAIRS } from './bridgeArch';
 import { VIEWPORTS } from './bridgePlan';
 
-export const HERO_MODELS = Object.freeze({ kit: 'models/imperial/bridge-hero-kit.glb', crest: 'models/imperial/imperial-crest.glb' });
+export const HERO_MODELS = Object.freeze({ kit: 'models/imperial/interior/bridge-hero-kit.glb', crest: 'models/imperial/interior/imperial-crest.glb' });
 // the kit’s strut, as it was modelled: upright, from y 0.86 to 3.68
 const STRUT = Object.freeze({ foot: 0.86, head: 3.68 });
 const at = (x, y, z, yaw) => new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z);

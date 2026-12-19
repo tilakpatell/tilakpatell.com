@@ -67,10 +67,23 @@
   top: 0;
   translate: -50% -50%;
 }
+.fight-power-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--fight-u) * 20);
+  padding: calc(var(--fight-u) * 1.5) calc(var(--fight-u) * 5.5);
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+}
 .fight-power-fig,
 .fight-arms-fig,
 .fight-arc-tag {
   font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.fight-power-fig {
+  letter-spacing: 0.04em;
 }
 .fight-arms-fig {
   color: var(--fight-full);
@@ -111,9 +124,9 @@
 }
 
 /* Avoid double-drawing the old CSS conic hit arc or framed warning banner while the fight kit is active,
-   and suppress non-combat star labels/marks so nothing floats over the combat sight. */
+   and suppress non-combat star and world labels/marks so nothing floats over the combat sight. */
 .universe-hud[data-fight-kit] :is(.universe-hitarc, .universe-warn),
-.universe-map[data-fight-kit] :is(.universe-place-tag, .universe-place-mark) {
+.universe-map[data-fight-kit] :is(.universe-place-tag, .universe-place-mark, .universe-place-label) {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

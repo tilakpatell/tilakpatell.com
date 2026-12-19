@@ -19,13 +19,13 @@ export const HOLO_TABLE = Object.freeze({
   clearance: PLOT_TABLE.clearance,
   deckY: 0.88,
   volumeY: 1.24,
-  volumeRadius: 0.62,
+  volumeRadius: 0.68,
   volumeHeight: 0.44,
   reach: 1.75,
   stand: Object.freeze({ x: 2.55, z: -4.85, yaw: 0 }),
-  // Focused tactical command camera: 3/4 isometric framing beneath the bridge viewport windows.
+  // Focused tactical command camera: heroic 3/4 framing beneath the bridge viewport windows.
   view: Object.freeze({
-    position: Object.freeze([2.55, 1.62, -4.9]),
+    position: Object.freeze([2.55, 1.54, -5.06]),
     target: Object.freeze([2.55, 1.24, -6.02]),
   }),
 });
@@ -34,21 +34,21 @@ export const HOLO_TABLE = Object.freeze({
 export const HOLO_SCALES = Object.freeze([4500, 9000, 15000]);
 export const DEFAULT_RANGE = HOLO_SCALES[1];
 
-// Authentic Imperial tactical holoprojector palette (cyan flagship, ice-blue friendly TIE wings,
-// vivid amber-crimson hostiles, bright white-gold player beacon, warm amber target/damage).
+// Authentic Imperial tactical holoprojector palette tuned to hold rich colour under ACES/AgX and
+// bloom without clipping to white (deep cobalt-cyan flagship, cyan TIE wings, coral-crimson hostiles).
 export const HOLO_COLOURS = Object.freeze({
-  imperial: 0x62d6ff,
-  imperialRim: 0xa6ecff,
-  grid: 0x2f88c4,
-  friendly: 0x5ee6ff,
-  player: 0xffe7a3,
-  hostile: 0xff5a36,
-  hostileRim: 0xff926b,
-  warning: 0xffc04d,
-  ion: 0x8ad4ff,
-  boltEmpire: 0x62f29b,
-  boltHostile: 0xff5a36,
-  boltIon: 0x9ee0ff,
+  imperial: 0x28b6f6,
+  imperialRim: 0x78e4ff,
+  grid: 0x2478b5,
+  friendly: 0x42d4ff,
+  player: 0xffcf6b,
+  hostile: 0xe84a2a,
+  hostileRim: 0xff8659,
+  warning: 0xffc857,
+  ion: 0x6ec6ff,
+  boltEmpire: 0x4de690,
+  boltHostile: 0xe84a2a,
+  boltIon: 0x8ad4ff,
 });
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -104,12 +104,34 @@ export function relativeYaw(velocity, shipPose) {
   return Math.atan2(-v[0], -v[2]);
 }
 
-// Scaled holographic length for a hull (metres) inside the table volume, preserving relative ship
-// proportions while giving the flagship and enemy warships bold holographic presence.
-export function scaleForHull(metres, { range = DEFAULT_RANGE, radius = HOLO_TABLE.volumeRadius, small = false } = {}) {
-  const raw = (Math.max(1, metres) / Math.max(1, range)) * radius;
-  if (small) return clamp(raw * 5.0, 0.026, 0.04);
-  return clamp(raw * 2.75, 0.055, radius * 0.54);
+// Dedicated hero centrepiece length for the Imperial-II Star Destroyer (0.58 m at 4.5 km,
+// 0.52 m at default 9 km and 0.44 m at 15 km), keeping enemy ships arrayed around the flagship.
+export function ownScaleForRange(range = DEFAULT_RANGE, radius = HOLO_TABLE.volumeRadius) {
+  const k = radius / HOLO_TABLE.volumeRadius;
+  return clamp(0.64 - Math.max(1, range) / 75000, 0.42, 0.6) * k;
+}
+
+// Scaled holographic length for a hull (metres) inside the table volume. Passing `own: true` gives
+// the commanding centrepiece scale; enemy capitals follow a square-root fleet hierarchy around it
+// (MC80 ~0.26 m, Nebulon-B ~0.13 m and CR90 Corvette ~0.09 m at 9 km) so every class stays crisp.
+export function scaleForHull(metres, { range = DEFAULT_RANGE, radius = HOLO_TABLE.volumeRadius, small = false, own = false } = {}) {
+  if (own) return ownScaleForRange(range, radius);
+  const k = radius / HOLO_TABLE.volumeRadius;
+  if (small) {
+    const raw = (Math.max(1, metres) / Math.max(1, range)) * radius;
+    return clamp(raw * 5.0, 0.026, 0.04);
+  }
+  const zoom = clamp(0.64 - Math.max(1, range) / 75000, 0.42, 0.6) / 0.52;
+  return clamp(0.26 * Math.sqrt(Math.max(1, metres) / 1200) * zoom, 0.075, HOLO_TABLE.volumeRadius * 0.5) * k;
+}
+
+function applyStandoff(pos, minR, maxR) {
+  const horiz = Math.hypot(pos[0], pos[2]);
+  if (horiz >= minR) return pos;
+  const cap = Math.min(minR, maxR);
+  if (horiz < 1e-6) return [0, pos[1], -cap];
+  const s = cap / horiz;
+  return [pos[0] * s, pos[1], pos[2] * s];
 }
 
 const SHIP_LABELS = Object.freeze({
@@ -242,7 +264,9 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
   const pose = watch.pose;
   const battle = fight.battle;
   const projOpts = { range, radius: HOLO_TABLE.volumeRadius, height: HOLO_TABLE.volumeHeight };
-  const ownLen = scaleForHull(HULLS.destroyer.metres, projOpts);
+  const ownLen = ownScaleForRange(range, HOLO_TABLE.volumeRadius);
+  const minR = ownLen * 0.64;
+  const maxR = HOLO_TABLE.volumeRadius * 0.98;
   const ownStatus = shieldState(ship, fight);
 
   const capitals = [];
@@ -251,12 +275,13 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
 
   for (const foe of battle.foes) {
     const p = projectPoint(foe.at, pose, projOpts);
+    const pos = applyStandoff(p.pos, minR, maxR);
     if (foe.small) {
       enemyFighters.push({
         id: foe.id,
         kind: foe.kind,
         shape: fighterSilhouetteKind(foe.kind, 'xwing'),
-        pos: p.pos,
+        pos,
         yaw: relativeYaw(foe.velocity, pose),
         marked: fight.marked === foe.id,
         dist: p.dist,
@@ -272,7 +297,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
       name: displayShipName(foe),
       kind: foe.kind,
       shape: hullSilhouetteKind(foe.kind),
-      pos: p.pos,
+      pos,
       yaw: relativeYaw(foe.velocity, pose),
       length: scaleForHull(metres, projOpts),
       hullShare,

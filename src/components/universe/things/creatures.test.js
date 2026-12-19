@@ -149,4 +149,20 @@ describe('a swarm near', () => {
     expect(life.mood(e.id).lure).toBe(0);
     expect(gone.some((m) => len(m.at, ship) > TEMPER.seeker.ring * size * 3)).toBe(true);
   });
+
+  it('slerps facing direction smoothly instead of snapping between heading and look target', () => {
+    const life = createLife({ memory: createMemory() });
+    const e = { ...rowOf('ray'), kind: 'herd' };
+    const ship = [0, 3 * SIZE, 0];
+    // Start calm (look is null), then trigger a fast pass and check the first frame turns only partway.
+    fly(life, e, { at: ship, s: 0.2, dt: 0.05, t0: 100 });
+    const t1 = 100.25;
+    life.see([ship[0] + 1, ship[1], ship[2]], t1);
+    const first = life.herd(e, bodies(), life.see([ship[0] + 2, ship[1], ship[2]], t1 + 0.05), t1 + 0.05)[0];
+    expect(first.look).not.toBeNull();
+    // Target is nearly straight down (-y) away from the ship, while heading is +z: first step only turns partway.
+    expect(first.look[1]).toBeLessThan(0);
+    expect(first.look[1]).toBeGreaterThan(-0.8);
+    expect(first.look[2]).toBeGreaterThan(0.2);
+  });
 });

@@ -188,6 +188,124 @@ function hullFill(root, studio) {
 export const imperialNozzles = (kind) => imperialEngines(kind).map(([x, y, z, r]) => ({ at: [x, y, z], aft: [0, 0, kind === 'destroyer' ? 1 : -1], r }));
 const BANKED = new Set(['destroyer']);
 
+// Port/starboard & dorsal/ventral RCS maneuvering vent points on the Imperial II (model metres, bow -z, stern +z).
+// Each vent fires outward (`dir`) when the corresponding maneuvering axis demands a reaction force.
+export const DESTROYER_RCS_VENTS = Object.freeze([
+  { name: 'rcs-bow-port', at: [-140, 0, -420], dir: [-1, 0, 0], axes: { strafe: 1, yaw: 1 }, size: 26 },
+  { name: 'rcs-bow-stbd', at: [140, 0, -420], dir: [1, 0, 0], axes: { strafe: -1, yaw: -1 }, size: 26 },
+  { name: 'rcs-aft-port', at: [-380, 0, 420], dir: [-1, 0, 0], axes: { strafe: 1, yaw: -1 }, size: 28 },
+  { name: 'rcs-aft-stbd', at: [380, 0, 420], dir: [1, 0, 0], axes: { strafe: -1, yaw: 1 }, size: 28 },
+  { name: 'rcs-bow-dorsal', at: [0, 38, -360], dir: [0, 1, 0], axes: { hover: -1, pitch: -1 }, size: 24 },
+  { name: 'rcs-bow-ventral', at: [0, -36, -360], dir: [0, -1, 0], axes: { hover: 1, pitch: 1 }, size: 24 },
+  { name: 'rcs-aft-dorsal', at: [0, 128, 360], dir: [0, 1, 0], axes: { hover: -1, pitch: 1 }, size: 26 },
+  { name: 'rcs-aft-ventral', at: [0, -86, 360], dir: [0, -1, 0], axes: { hover: 1, pitch: -1 }, size: 26 },
+]);
+
+const clamp1 = (v) => Math.max(-1, Math.min(1, Number.isFinite(v) ? v : 0));
+const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+const RCS_UP = new THREE.Vector3(0, 1, 0);
+const RCS_DIR = new THREE.Vector3();
+
+// Differential maneuvering share for each stern bell (0..1). When healthy, opposite pairs trim
+// down to >= 0.6 (above engineBank's 0.5 battle-damage stutter line) while active pairs burn at 1.0.
+export function maneuverDims(kind, { strafe = 0, hover = 0, yaw = 0, pitch = 0 } = {}, baseDims = null) {
+  const nozzles = imperialEngines(kind);
+  const lat = clamp1(clamp1(strafe) * 0.75 + clamp1(yaw) * 0.35);
+  const vert = clamp1(clamp1(hover) * 0.75 + clamp1(pitch) * 0.35);
+  const neutral = Math.abs(lat) < 1e-4 && Math.abs(vert) < 1e-4;
+  return nozzles.map(([x, y], i) => {
+    const share = neutral ? 1 : Math.min(1, Math.max(0.6, 0.85 - Math.sign(x) * lat * 0.25 - Math.sign(y) * vert * 0.22));
+    const base = baseDims ? baseDims[i] : 1;
+    return clamp01(base * share);
+  });
+}
+
+// Compute each RCS vent's firing strength (0..1) from { strafe, hover, yaw, pitch }.
+export function rcsStrengths(kind, { strafe = 0, hover = 0, yaw = 0, pitch = 0 } = {}) {
+  if (kind !== 'destroyer') return [];
+  const cmd = { strafe: clamp1(strafe), hover: clamp1(hover), yaw: clamp1(yaw), pitch: clamp1(pitch) };
+  return DESTROYER_RCS_VENTS.map((v) => {
+    let sum = 0;
+    for (const [axis, sign] of Object.entries(v.axes)) sum += Math.max(0, cmd[axis] * sign);
+    return clamp01(sum);
+  });
+}
+
+let rcsGeo = null;
+function ensureRcsGroup(driver) {
+  if (!driver) return null;
+  let group = driver.children.find((o) => o.userData?.rcsGroup);
+  if (group) return group;
+  rcsGeo ??= new THREE.CylinderGeometry(0.14, 0.9, 2.6, 8, 1, true).translate(0, 1.3, 0);
+  group = new THREE.Group();
+  group.name = 'RCS thrusters';
+  group.userData.rcsGroup = true;
+  group.visible = false;
+  for (const v of DESTROYER_RCS_VENTS) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xb9e6ff,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const plume = new THREE.Mesh(rcsGeo, mat);
+    plume.name = v.name;
+    plume.position.set(...v.at);
+    RCS_DIR.set(...v.dir).normalize();
+    plume.quaternion.setFromUnitVectors(RCS_UP, RCS_DIR);
+    plume.scale.set(v.size, v.size, v.size);
+    plume.visible = false;
+    plume.renderOrder = 3;
+    plume.userData.rcsSize = v.size;
+    group.add(plume);
+  }
+  driver.add(group);
+  return group;
+}
+
+// Drive both differential stern nozzle modulation and hull RCS vent flares on a Star Destroyer bank.
+export function applyImperialManeuver(bank, maneuver = {}, health = 1, { lit = true } = {}) {
+  if (!bank) return;
+  const h = clamp01(health);
+  const count = bank.nozzles?.length ?? 7;
+  const baseDims = Array.from({ length: count }, (_, i) => (h < 0.25 && i === count - 1 ? 0 : h));
+  const dims = maneuverDims('destroyer', maneuver, baseDims);
+  dims.forEach((share, i) => bank.dim(i, share));
+  const strengths = rcsStrengths('destroyer', maneuver);
+  const active = lit && h > 0 && strengths.some((s) => s * Math.max(0.25, h) >= 0.02);
+  let group = bank.driver?.children.find((o) => o.userData?.rcsGroup) ?? null;
+  if (!active) {
+    if (group) {
+      group.visible = false;
+      for (const m of group.children) {
+        m.visible = false;
+        m.material.opacity = 0;
+      }
+    }
+    return;
+  }
+  group ??= ensureRcsGroup(bank.driver);
+  if (!group) return;
+  let any = false;
+  const pulse = prefersReducedMotion() ? 1 : 0.92 + 0.08 * Math.sin(performance.now() * 0.045);
+  group.children.forEach((m, i) => {
+    const k = (strengths[i] ?? 0) * Math.max(0.25, h);
+    if (k < 0.02) {
+      m.visible = false;
+      m.material.opacity = 0;
+      return;
+    }
+    any = true;
+    const s = m.userData.rcsSize ?? 24;
+    m.visible = true;
+    m.material.opacity = 0.55 * k * pulse;
+    m.scale.set(s * (0.7 + 0.3 * k), s * (0.45 + 1.15 * k) * pulse, s * (0.7 + 0.3 * k));
+  });
+  group.visible = any;
+}
+
 export function lightImperial(kind, root, { studio = false, fill = true } = {}) {
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);

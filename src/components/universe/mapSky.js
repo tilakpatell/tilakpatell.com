@@ -92,16 +92,29 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
 
   let gone = false;
   let ready = false; // the shapes made once
-  let place = [at[0], at[1], at[2]]; // where the ship was last told to be
-  let bakedAt = place; // where the band's shapes were last made for
-  let lookedAt = null; // where the gas was last looked up from
+  const copyVec = (dst, src) => {
+    dst[0] = src[0];
+    dst[1] = src[1];
+    dst[2] = src[2];
+    return dst;
+  };
+  const place = [at[0], at[1], at[2]]; // where the ship was last told to be
+  const bakedAt = [at[0], at[1], at[2]]; // where the band's shapes were last made for
+  const lookedAt = [0, 0, 0]; // where the gas was last looked up from
+  let hasLooked = false;
+  const camScratch = [0, 0, 0];
+  const coreScratch = [0, 0, 0];
+  const oldScratch = [0, 0, 0];
+  const youngScratch = [0, 0, 0];
+  const vantageScratch = { core: coreScratch, near: 0, side: 0, inside: 0, drift: null, band: 0, old: oldScratch, young: youngScratch, galaxy: null, axis: null, disc: 0 };
   let vantage = vantageAt(place);
   let jump = null; // { point, done, face, gas, waited }
   let cruise = null; // { at, drift, n, parts }: the band being made again in the open, n strips in
   let slow = 1; // (how many times the strips a face, by the pace's step)
   let clock = 0; // (the stars' waver's: this sky's own seconds)
   let aimed = null; // (the targets last made, and where from)
-  let aimedAt = null;
+  const aimedAt = [0, 0, 0];
+  let hasAimed = false;
   let aimedOf = -1; // (and of which stars: more arrive as the ship flies)
   band.setVantage(vantage);
   stars.setPlace(place);
@@ -138,10 +151,10 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
       vantage = vantageAt(place);
       band.setVantage(vantage);
       band.bake(vantage.drift);
-      bakedAt = place;
+      copyVec(bakedAt, place);
       gas.want(gasFor(place));
-      gas.finish();
-      lookedAt = place;
+      copyVec(lookedAt, place);
+      hasLooked = true;
       showGas();
       ready = true;
     });
@@ -157,7 +170,7 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
     const to = [point[0], point[1], point[2]];
     if (!ready || !to.every(Number.isFinite)) {
       // (before the first sky is made, that making is for wherever the ship is by then)
-      if (to.every(Number.isFinite)) place = to;
+      if (to.every(Number.isFinite)) copyVec(place, to);
       done?.();
       return;
     }
@@ -171,32 +184,49 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
     ahead: () => Promise.all([band.ahead?.(), galaxies.ahead()]),
     update(camLocal, dt = 0, { reduced = false } = {}) {
       if (gone) return;
-      const cam = [camLocal.x, camLocal.y, camLocal.z];
-      if (!cam.every(Number.isFinite)) return;
-      if (ready && away(cam, place) >= LEAP && !(jump && away(jump.point, cam) < LEAP)) jumpTo(cam);
-      place = cam;
+      camScratch[0] = camLocal.x;
+      camScratch[1] = camLocal.y;
+      camScratch[2] = camLocal.z;
+      if (!Number.isFinite(camScratch[0]) || !Number.isFinite(camScratch[1]) || !Number.isFinite(camScratch[2])) return;
+      if (ready && away(camScratch, place) >= LEAP && !(jump && away(jump.point, camScratch) < LEAP)) jumpTo(camScratch);
+      copyVec(place, camScratch);
       // (the stars need no making: they are where they are from here; a jump's far end asked for while its tunnel plays)
       clock += Math.max(0, dt);
       stars.setTime(clock, !reduced);
       seenTime(clock, !reduced); // (the stars' twinkle: sky/seen.js)
       stars.stepOut(dt);
-      stars.setPlace(cam, jump ? jump.point : cam);
+      stars.setPlace(camScratch, jump ? jump.point : camScratch);
       galaxies.setTime(clock, !reduced);
-      galaxies.setPlace(cam);
+      galaxies.setPlace(camScratch);
       // (a jump's far end made at once behind its tunnel; on a cruise, a slab of cells a frame once one is crossed)
-      deep.setPlace(cam, jump ? jump.point : cam, { quick: Boolean(jump) });
+      deep.setPlace(camScratch, jump ? jump.point : camScratch, { quick: Boolean(jump) });
       leaveNear();
       if (!ready) return;
-      const at = jump ? jump.point : cam;
-      const want = vantageAt(at);
+      const targetAt = jump ? jump.point : camScratch;
+      const want = vantageAt(targetAt);
       if (jump || reduced) vantage = want;
       else {
         const k = 1 - Math.exp(-Math.max(0, dt) * EASE);
-        const core = vantage.core.map((v, i) => v + (want.core[i] - v) * k);
-        const l = Math.hypot(...core) || 1;
-        const to = (key) => vantage[key] + (want[key] - vantage[key]) * k;
-        const hue = (key) => vantage[key].map((v, i) => v + (want[key][i] - v) * k);
-        vantage = { core: core.map((v) => v / l), near: to('near'), side: to('side'), inside: to('inside'), drift: want.drift, band: to('band'), old: hue('old'), young: hue('young'), galaxy: want.galaxy, axis: want.axis, disc: want.disc };
+        const cx = vantage.core[0] + (want.core[0] - vantage.core[0]) * k;
+        const cy = vantage.core[1] + (want.core[1] - vantage.core[1]) * k;
+        const cz = vantage.core[2] + (want.core[2] - vantage.core[2]) * k;
+        const l = Math.hypot(cx, cy, cz) || 1;
+        coreScratch[0] = cx / l;
+        coreScratch[1] = cy / l;
+        coreScratch[2] = cz / l;
+        for (let i = 0; i < 3; i++) {
+          oldScratch[i] = vantage.old[i] + (want.old[i] - vantage.old[i]) * k;
+          youngScratch[i] = vantage.young[i] + (want.young[i] - vantage.young[i]) * k;
+        }
+        vantageScratch.near = vantage.near + (want.near - vantage.near) * k;
+        vantageScratch.side = vantage.side + (want.side - vantage.side) * k;
+        vantageScratch.inside = vantage.inside + (want.inside - vantage.inside) * k;
+        vantageScratch.drift = want.drift;
+        vantageScratch.band = vantage.band + (want.band - vantage.band) * k;
+        vantageScratch.galaxy = want.galaxy;
+        vantageScratch.axis = want.axis;
+        vantageScratch.disc = want.disc;
+        vantage = vantageScratch;
       }
       band.setVantage(vantage);
       showBand(vantage);
@@ -205,31 +235,33 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
         if (jump.face < FACES) {
           band.bakeFace(jump.face, want.drift);
           jump.face += 1;
-          if (jump.face >= FACES) bakedAt = jump.point;
+          if (jump.face >= FACES) copyVec(bakedAt, jump.point);
         }
         gas.want(jump.gas);
         gas.step(dt, undefined, true); // (a whole face a frame: nobody sees this one)
         if (jump.face >= FACES && (gas.shown() === jump.gas.key || ++jump.waited > WAIT) && (stars.settled() || ++jump.stars > STAR_WAIT)) {
           gas.finish();
-          lookedAt = jump.point;
+          copyVec(lookedAt, jump.point);
+          hasLooked = true;
           const { done } = jump;
           jump = null;
           done?.();
         }
       } else {
-        if (!lookedAt || away(cam, lookedAt) >= LOOK) {
-          gas.want(gasFor(cam));
-          lookedAt = cam;
+        if (!hasLooked || away(camScratch, lookedAt) >= LOOK) {
+          gas.want(gasFor(camScratch));
+          copyVec(lookedAt, camScratch);
+          hasLooked = true;
         }
         gas.step(dt);
         // the band, made again for here once the ship has flown far enough: a
         // strip a frame, all of one making read at one place
-        if (!band.live && !cruise && away(cam, bakedAt) >= CRUISE) cruise = { at: cam, drift: want.drift, n: 0, parts: band.parts * slow };
+        if (!band.live && !cruise && away(camScratch, bakedAt) >= CRUISE) cruise = { at: [camScratch[0], camScratch[1], camScratch[2]], drift: want.drift, n: 0, parts: band.parts * slow };
         if (cruise && !gas.drew()) {
           band.bakeFace(Math.floor(cruise.n / cruise.parts), cruise.drift, undefined, [cruise.n % cruise.parts, cruise.parts]);
           cruise.n += 1;
           if (cruise.n >= FACES * cruise.parts) {
-            bakedAt = cruise.at;
+            copyVec(bakedAt, cruise.at);
             cruise = null;
           }
         }
@@ -242,8 +274,9 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
     },
     targets() {
       if (gone) return [];
-      if (!aimed || !aimedAt || away(place, aimedAt) >= LOOK || aimedOf !== stars.version()) {
-        aimedAt = place;
+      if (!aimed || !hasAimed || away(place, aimedAt) >= LOOK || aimedOf !== stars.version()) {
+        copyVec(aimedAt, place);
+        hasAimed = true;
         aimedOf = stars.version();
         aimed = [...galaxies.targets(), ...stars.targets(place)];
       }

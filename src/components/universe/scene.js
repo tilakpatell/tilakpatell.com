@@ -98,7 +98,7 @@ import { freeKit } from '../cockpit/kit';
 import { bindRig, shipLight } from '../cockpit/rigLights';
 import { createSeatProbe, createSeatSky, seatProbeLevel } from './seatProbe';
 import { audioContext } from '../../lib/audio';
-import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
+import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
 import { calibrate, calibrationKey, frameTime, recall, remember } from '../../lib/three/calibrate';
 import { prepFrame, readingIn } from './prepFrame';
@@ -385,7 +385,7 @@ import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
 import { geometryOf as cargoShape, materialOf as cargoLook } from './cargo/pieces';
 import { upgrade, warmProps } from './meshyProps';
-import { startAhead } from './startAhead';
+import { reserveHull, startAhead } from './startAhead';
 import { loadGLTF } from '../../lib/three/gltfCache';
 import { preloadDecoders } from '../../lib/three/gltf';
 import { hullMaterials } from '../../lib/three/hull/materials';
@@ -398,6 +398,7 @@ import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seat
 import { createRide } from './ride/ride';
 import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
 import { routeDock } from './aboard/walkRoute';
+import { walkOf } from './aboard/walks';
 import { projectTactical } from './aboard/commandHolo';
 import { canDockFlagship, canLaunchKind, createFlagshipState, escortOrderState, flagshipPatrolStep, ventralLaunchPose } from './aboard/bayLaunch';
 import { createFlagshipAnchor } from './aboard/flagshipScene';
@@ -548,7 +549,7 @@ export async function create(canvas, ctx) {
   map.add(rim.group);
   // the main belt round the Sun, between Mars and Jupiter, and the Trojans on Jupiter's orbit: a band of bodies from
   // afar, rocks round the ship as sparse as the belt is where it flies, Ceres, Vesta, Pallas and Hygiea (mainBeltDraw.js)
-  const mainBelt = createMainBelt(map, { tier: device().tier, detail: device().detail, prepare: (root) => precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined), small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
+  const mainBelt = createMainBelt(map, { tier: device().tier, detail: device().detail, prepare: (o) => sendAndWarm(o), small: Math.min(window.innerWidth, window.innerHeight) < 600, jupiterAt: SOLAR_BODIES.find((b) => b.id === 'jupiter').at, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   // and past Neptune, the Kuiper belt and the scattered disc, a faint thick ring from afar (outerDraw.js)
   const outerSys = createOuterSystem(map, { tier: device().tier, small: Math.min(window.innerWidth, window.innerHeight) < 600, sunAt: SUN.at, dpr: Math.min(2, window.devicePixelRatio || 1) });
   const dust = createDust({ small: Math.min(window.innerWidth, window.innerHeight) < 600 });
@@ -569,6 +570,7 @@ export async function create(canvas, ctx) {
   let dustAmount = 0;
   const dustSun = new THREE.Vector3();
   const pulse = createArrivalPulse(); // (the arrival ring: arrivalPulse.js)
+  let pulseId = null;
   map.add(pulse.mesh);
   // how fast feels (lib/flight/speedFeel.js, the galaxy's too): the boost,
   // super speed and the drop out of it read off the speed into one look, and
@@ -761,7 +763,7 @@ export async function create(canvas, ctx) {
   const worldT0 = spaceTime(Date.now());
   const releaseWorlds = claimWorlds(); // (the clock is this scene's while it lives: a mini-map drawn beside it leaves it be)
   setWorldsTime(worldT0);
-  const solar = createSolarBodies(map, { tier: device().detail, renderer, key: keyW, fix: keyFix });
+  const solar = createSolarBodies(map, { tier: device().detail, renderer, key: keyW, fix: keyFix, prepare: (o) => sendAndWarm(o) });
   const sunInMap = Object.fromEntries(BODIES.map((id) => [id, sunFor(id)]));
   // (and by how far it is from that star: its share of the key, systems.js; lights() keeps each)
   const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
@@ -1569,15 +1571,13 @@ export async function create(canvas, ctx) {
     // waited on, or uncovered, as fast as it goes)
     return precompile(renderer, singlePass(root), cam, target, post.on ? post.composer.readBuffer : undefined, { onStep, frame: () => prepFrame(), gentle: () => readingIn(document) });
   };
-  // (a model that comes after the first frame: its pictures sent as it comes, not on the frame it's first seen)
-  const sendAndWarm = (o) => {
-    uploadTextures(renderer, o);
-    return warm(o);
-  };
+  // (a model that comes after the first frame: its pictures sent in slices as it comes, not synchronously on first draw)
+  const sendAndWarm = (o) =>
+    uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, sliceMs: 6, frame: () => prepFrame(), alive: () => !disposed }).then(() => (disposed ? undefined : warm(o)));
   fleet.prepare = sendAndWarm; // (the fleet's models too: none is made before the first frame)
   // (the places' meshes: a station's model is drawn only once this has settled, places/stationLook.js, and
   // its full cut's maps are about 34 MB on the chip, so they go a slice a frame, 8 MB at most, then its shaders)
-  const sendSlicedAndWarm = (o) => uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, alive: () => !disposed }).then(() => warm(o));
+  const sendSlicedAndWarm = (o) => uploadSlices(renderer, texturesUnder(o), { sliceMB: 8, frame: () => prepFrame(), alive: () => !disposed }).then(() => (disposed ? undefined : warm(o)));
   cargo.warm(warm); // (loose cargo's shaders, made before the first spill: cargo/draw.js)
   // a landing (footScene's), readied before it's shown: the look on, its
   // pictures sent and its shaders made, a slice at a time behind the frames
@@ -1745,7 +1745,7 @@ export async function create(canvas, ctx) {
   let spottedAt = -1e9;
   const pieces = createSetPieces(map, { small, fleet, solids: () => solidsNow, hulls: hitHulls, engines });
   // the odd things near the two great gates (oddityScene.js): what spills out of the Curve Rift's portal and the way home's, and what the crew say of it and of the fleet at the hyperspace gate
-  const oddities = createOddityScene(map, { small, level: device().detail, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: (id) => sectorPortals.burp(id), portals: (points) => pieces.portals(points) });
+  const oddities = createOddityScene(map, { small, level: device().detail, make: (kind) => fleet.make(kind), emit: (e) => emit(e), burp: (id) => sectorPortals.burp(id), portals: (points) => pieces.portals(points), prepare: sendAndWarm });
   // the Federation's NX-5 Planet Remover, Rick's universe's (remover.js has
   // the rules, removerView.js draws it): one at a time, and the planets it's
   // removed (planet id → the clock it's back at)
@@ -1762,7 +1762,7 @@ export async function create(canvas, ctx) {
     removerTarget.hp = Math.max(1, (hpLeft(remover) / REMOVER.hp) * 100);
     return [removerTarget];
   };
-  const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
+  const leviathans = createLeviathans(map, { small, prepare: sendAndWarm }); // (purrgil, or a Cromulon)
   const meteors = createMeteors(map, { small, tier, detail: device().detail }); // (a stream of rocks across your path)
   const mines = createMines(map, { small, tier }); // (a minefield across your way)
   // an open rift as a black hole: what it brings and what's near, drawn in (riftFeed.js; riftAte has what it ate)
@@ -1797,7 +1797,7 @@ export async function create(canvas, ctx) {
   const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), rise: (id) => riseTo(id), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, worldT: () => state.worldT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
   // the other pilots, once online (with reduced motion too: they're people)
-  const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS, hulls: hitHulls });
+  const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS, hulls: hitHulls, prepare: sendAndWarm });
   // every other small ship, to fly into (shipHits.js)
   // (your own body by the size the hull flown is drawn: a capital ship is met where it is, not as a fighter's ball)
   const shipHits = createShipHits({ radius: () => flownR(), sources: [() => hunters?.bodies, () => wingmen?.bodies, () => far.bodies, () => npcs?.count && npcs.bodies, () => pilots.bodies, () => traffic?.bodies(state.ship, 6 + wayNow)] });
@@ -3326,7 +3326,7 @@ export async function create(canvas, ctx) {
   const roamBolts = reduced ? null : createBolts(map, { count: 64 });
   // the Star Destroyer flown here holds the one ship of her hull, the bridge's (ships/flownHelm.js): made when first flown
   let flownHelm = null;
-  const capitalRoam = reduced ? null : createCapitalRoam({ parent: map, load: (kind) => loadFoe(kind), side: (side) => foeSide(undefined, { side }), bolts: roamBolts, colourOf: (fire) => LASER[fire] ?? LASER.rebel });
+  const capitalRoam = reduced ? null : createCapitalRoam({ parent: map, load: (kind) => loadFoe(kind), side: (side) => foeSide(undefined, { side }), bolts: roamBolts, colourOf: (fire) => LASER[fire] ?? LASER.rebel, prepare: sendAndWarm });
   // (Force Focus's look, mixed into the map's own as finish() writes it: powerSeams.js)
   const powerLook = { aberration: 0, exposure: 1 };
   const ownLook = { aberration: 0, exposure: 1 };
@@ -4988,8 +4988,9 @@ export async function create(canvas, ctx) {
     if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, flownFor(powers.shipFor(live)), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
     // (the other side's capital ships while you fly one, and what they did: capitalRoam.js)
     if (capitalRoam && !props.frozen) {
-      for (const e of capitalRoam.update(dt, { flying: Boolean(live) && outsized() && state.view !== 'map', kind: state.kind, ship: live, radius: flownR() })) roamEvent(e);
-      roamBolts.update(dt);
+      const stepDt = dt * state.catchUp;
+      for (const e of capitalRoam.update(stepDt, { flying: Boolean(live) && outsized() && state.view !== 'map', kind: state.kind, ship: live, radius: flownR() })) roamEvent(e);
+      roamBolts.update(stepDt);
     }
     powers.frame(dt, live);
     unique.frame(dt);
@@ -5030,7 +5031,7 @@ export async function create(canvas, ctx) {
     }
     removerView.update(remover, dt, t);
     busy = removerView.busy || busy;
-    busy = leviathans.update(dt, t, camera) || busy;
+    busy = leviathans.update(dt * state.catchUp, t, camera) || busy;
     if (meteors.count) {
       busy = true;
       for (const e of meteors.update(dt, live)) {
@@ -5049,7 +5050,7 @@ export async function create(canvas, ctx) {
       if (e.damage > 0) state.shake = Math.max(state.shake, felt('blastNear', 1 / 3 + e.damage / 54));
     }
     // every event along its way (events/sceneEvents.js: the escort and the eclipse among them)
-    if (events.update(dt, t, live)) busy = true;
+    if (events.update(dt * state.catchUp, t, live)) busy = true;
     if (live) {
       // shields come back once you've been out of trouble a while
       thingPlay.update(state, dt, state.spaceT);
@@ -5788,7 +5789,7 @@ export async function create(canvas, ctx) {
       state.shield = shieldOf(flownHelm.holder);
       if (state.shield > 70) state.lowSaid = false;
     }
-    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle }) } : input;
+    const drive = input && !state.build ? { ...input, ...(alignHull ? { hull: alignHull } : { hull: hullFlight(state.kind) }), ...(held1 && { helmMotion: held1.motion, throttle: held1.throttle, strafe: held1.strafe, hover: held1.hover }) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const ran = approach && !flight && !jumpRun.launching ? approachStep(approach, state.ship, dt * state.catchUp) : null; // (E's run in owns the motion, as the portal's pull does)
@@ -5812,7 +5813,7 @@ export async function create(canvas, ctx) {
     const jumping = state.jump && state.jump.phase !== 'align' && state.jump.phase !== 'strain'; // (coming round onto a jump, or straining to, it still has you)
     // finishJump parks the ship under the preceding jump's overlay. Start the Rift's draw once the drop-out is visible and complete.
     const came = state.arrived?.id === 'rmportal' && jumpRun.dropping ? null : state.arrived;
-    const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
+    const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt: dt * state.catchUp, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
     if (!state.held) {
       state.ship = ship;
       if (arriveCoast) {
@@ -5842,7 +5843,7 @@ export async function create(canvas, ctx) {
         state.note = { text: holdWords(h.body, core, near), until: wall() + 4 };
       }
     }
-    portalShot.step({ pull: pulls.state, ship: state.ship, dt, aspect: size.w / size.h, fov: FOV, height: size.h });
+    portalShot.step({ pull: pulls.state, ship: state.ship, dt: dt * state.catchUp, aspect: size.w / size.h, fov: FOV, height: size.h });
     // an open rift draws a ship flown near it toward its mouth, gently (riftRules.js: the boost gets away); not on a trip
     const drawn = state.held || state.jump || state.auto || crossing || gunTake || approach || docking ? null : pieces.riftDrift(state.ship, dt);
     if (drawn && (drawn[0] || drawn[1] || drawn[2])) state.ship = { ...state.ship, x: state.ship.x + drawn[0], y: state.ship.y + drawn[1], z: state.ship.z + drawn[2] };
@@ -5932,7 +5933,7 @@ export async function create(canvas, ctx) {
 
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
-    const look = feelSpeed(speedFeel, state.ship, drive, { pulse: state.flySpace.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
+    const look = feelSpeed(speedFeel, state.ship, drive, { pulse: state.flySpace.pulse ?? SHIP.pulse, dt: dt * state.catchUp, reduced, velocity: travelVelocity });
     if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
@@ -5957,6 +5958,7 @@ export async function create(canvas, ctx) {
         if (now === 'projects' && !onFoot()) state.note = { text: 'Dock at the shipyard (H)', until: wall() + 3 };
         law?.arrive(props.wallet ?? null); // (a bounty on your head paid off here, out of the wallet)
         state.saw.add(now); // (been here: a rift takes you somewhere else)
+        pulseId = now;
         pulse.start(POSITIONS[now], byId(now), camLocal.toArray());
         cabLook.glanceAt = state.clock; // the crew have their say: a look over at them
       } else if (left && state.sel === left && !target) {
@@ -6005,13 +6007,13 @@ export async function create(canvas, ctx) {
 
     // the model on the ship's pose, leaning into a turn and dipping its nose with the throttle; its engines on the stick (flightRig.js, every map's)
     const m = state.model;
-    poseShip(m, ship, input, { t, dt, reduced, roll: powers.roll });
+    poseShip(m, ship, drive, { t, dt: dt * state.catchUp, reduced, roll: powers.roll });
     const wasStretch = jumpRun.look.stretch;
     jumpRun.stepDrop(dt * state.catchUp, { first: state.cabK >= 0.5 });
     if (pendingArriveFx && (!jumpRun.dropping || jumpRun.look.stretch < wasStretch - 1e-6)) triggerArrive();
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, drive, { held: Boolean(state.held), dt: dt * state.catchUp, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -6024,8 +6026,8 @@ export async function create(canvas, ctx) {
         input.throttle ||
         input.turn ||
         input.climb ||
-        input.roll ||
-        Math.abs(ship.speed) > 0.01 ||
+        input.roll || input.strafe || input.hover ||
+        Math.abs(ship.speed) > 0.01 || Math.abs(ship.side || 0) > 0.01 || Math.abs(ship.lift || 0) > 0.01 ||
         Math.abs(ship.vy) > 0.01 ||
         Math.abs(ship.rate || 0) > 0.002 ||
         Math.abs(ship.tipRate || 0) > 0.002 ||
@@ -6398,6 +6400,7 @@ export async function create(canvas, ctx) {
     if (!b) return false;
     if (!dockCode.value) return holdPress('dock', b.station.id);
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind })) return false;
+    handOff(700);
     powers.cancel();
     dropAuto();
     state.lock = null;
@@ -6464,14 +6467,14 @@ export async function create(canvas, ctx) {
   const BAY_SHUT = Object.freeze({ shut: 1, air: 1, alarm: false });
   const BAY_ALARM = Object.freeze({ shut: 0, air: 1, alarm: true });
   let bayWas = null; // { id, stage, air }: as last told
-  let klaxonAt = 0;
+  let klaxonAt = -1e9;
   const homeFilm = () => {
     const d = dock.phase ? dock.info() : null;
     const id = d?.home ?? null;
     // (come in hard, past the mouth, skidding: the bay's lamps go round and its klaxon, its doors still open)
     const rough = d && d.phase === 'runIn' && d.entry && d.entry !== 'slow' && (d.skid || d.shake > 0);
     const bay = d?.bay ?? (rough ? BAY_ALARM : null);
-    const t = performance.now() / 1000;
+    const t = state.clock;
     if (bayWas?.id && bayWas.id !== id) planetOf[bayWas.id]?.bay?.film(null);
     // (down in it, and on the way back up: shut)
     if (id) planetOf[id]?.bay?.film(bay ?? (d.phase === 'lift' || d.phase === 'inside' || d.phase === 'rise' ? BAY_SHUT : null), t);
@@ -6527,9 +6530,11 @@ export async function create(canvas, ctx) {
     const moves = homeLand.moves(b.station.id);
     if (b.way !== 'walk') {
       if (!dock.launchFrom({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, moves })) homeLand.hold(null);
+      else handOff(700);
       return;
     }
     if (!dock.start({ station: b.station, mouth: b.mouth, ship: state.ship, model: state.model, kind: state.kind, way: 'walk', moves })) return void homeLand.hold(null);
+    handOff(700);
     homeLand.hold(b.station.id);
     homeAgain = true;
     emit({ type: 'berth', what: 'in', id: b.station.id });
@@ -6611,6 +6616,8 @@ export async function create(canvas, ctx) {
         home: afterPut?.station?.type === 'home' ? afterPut.station.home : null,
         colour: afterPut?.station?.colour ?? null,
         aboard: isAboard,
+        // (walking a ship from its seat, the way back is that seat's, not a turbolift's: aboard/walks.js's `back`)
+        back: falconWalk.hides() ? (walkOf(falconWalk.kind())?.back ?? null) : null,
         room: afterPut?.room ?? null,
         roomName: afterPut?.roomName ?? null,
       });
@@ -7364,6 +7371,17 @@ export async function create(canvas, ctx) {
       state.vel *= 0.0035 ** (ms / 1000);
       if (Math.abs(state.vel) < 2e-6) state.vel = 0;
     }
+    const nowMs = state.held || reduced ? 0 : Date.now();
+    state.spaceT = spaceTime(nowMs);
+    if (rising.id) {
+      // (the first frame drawn of a ship back up out of a planet's flight: over its air where the planet is now)
+      const pose = places.rise(rising.id, state.spaceT);
+      rising.id = null;
+      if (pose && state.ship) {
+        state.ship = { ...state.ship, x: pose.x, y: pose.y, z: pose.z, heading: pose.heading, speed: Math.max(state.ship.speed ?? 0, pose.speed) };
+        state.carryT = state.spaceT;
+      }
+    }
     let moving = false;
     capitalNear = null;
     // (seated as a gunner, the ship is the pilot's, ridden: ride/ride.js)
@@ -7448,7 +7466,8 @@ export async function create(canvas, ctx) {
       if (state.model) {
         const [px, py, pz] = POSITIONS[d.id];
         const g = state.model.group.position;
-        g.set(g.x + (px - g.x) * e * 0.25, g.y + (py - g.y) * e * 0.25, g.z + (pz - g.z) * e * 0.25);
+        const kDive = dt > 0 ? 1 - Math.exp(-15 * e * dt) : 0;
+        g.set(g.x + (px - g.x) * kDive, g.y + (py - g.y) * kDive, g.z + (pz - g.z) * kDive);
       }
     } else if (!flying()) {
       const r = poseAt(state.flight, goal(), now);
@@ -7581,6 +7600,7 @@ export async function create(canvas, ctx) {
       state.flare = fadeFlare(state.flare, dt);
       post.flare(flareShown(state.flare, Boolean(hunters?.active))); // (held lower in a fight, as on every map)
     }
+    if (pulse.busy && pulseId && POSITIONS[pulseId]) pulse.follow(POSITIONS[pulseId]);
     pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
     const crashBusy = crashFx.update(dt, camera);
     const popBusy = pops.update(dt, camera);
@@ -7693,7 +7713,7 @@ export async function create(canvas, ctx) {
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
     spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides() || dock.indoors()), dt }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
-    if (houseFrames++ % 30 === 0) house.adopt(scene);
+    if (houseFrames++ % 240 === 0) house.adopt(scene);
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     placeSun(sun.group, camLocal, eye, skySector, size.h);
@@ -7703,17 +7723,6 @@ export async function create(canvas, ctx) {
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(eye, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT, sunResolved: sun.group.visible, height: size.h });
     aimAt();
-    const nowMs = state.held || reduced ? 0 : Date.now();
-    state.spaceT = spaceTime(nowMs);
-    if (rising.id) {
-      // (the first frame drawn of a ship back up out of a planet's flight: over its air where the planet is now)
-      const pose = places.rise(rising.id, state.spaceT);
-      rising.id = null;
-      if (pose && state.ship) {
-        state.ship = { ...state.ship, x: pose.x, y: pose.y, z: pose.z, heading: pose.heading, speed: Math.max(state.ship.speed ?? 0, pose.speed) };
-        state.carryT = state.spaceT;
-      }
-    }
     // the planet power and the worlds it moved: stepped before the expanse puts them, drawn after (stopped out of flight)
     const planetOn = flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !props.frozen && state.view !== 'map';
     planetPlay.setCrew(state.kind);
@@ -7783,7 +7792,7 @@ export async function create(canvas, ctx) {
     post.overlay(gunSeat ? gunSeat.scene : showCab ? cab.scene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
     exhaust.damaged(struck.damage().engines); // (a hit astern dims the nozzles: engineBank.js's dim)
-    exhaust.update(dt, plasmaTime, camera);
+    exhaust.update(dt * state.catchUp, plasmaTime, camera);
     hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: !reduced && flying() && !onFoot() && state.view !== 'map' && !seat.inside }); // (the Engine burn's heat behind it)
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
@@ -8677,30 +8686,53 @@ export async function create(canvas, ctx) {
   // (none on the low tier, whose props are built in code and whose fleet waits
   // for nothing it would fetch; a fleet hull is fetched as the fleet would,
   // so its template, its upload and its shaders are made from the same load)
-  const aheadJobs = () =>
-    tier === 'low'
-      ? []
-      : [
-          ['props', () => warmProps({ tier, now: true })],
-          ['decoders', () => preloadDecoders({ renderer, basis: true })],
-          ['foes', () => import('./shared/foes')],
-          ['sky', () => mapSky.ahead()],
-          ['hull worker', () => hullBuilds.warm()],
-          ...Object.keys(GLB).map((k) => [k, () => (fleet.want([k]), loadGLTF(GLB[k].url))]),
-          // (the stations' hull sets, 4K on High: fetched, then a hidden mesh a material in the map, so
-          // prepareScene sends their maps and links their programs; a station near the start, asked for
-          // by the first frames, then shares both, places/stationLook.js)
-          ['hull', () => hullMaterials({ renderer, level: device().detail }).then((mats) => {
-            if (disposed) return;
-            const held = new THREE.Group();
-            held.visible = false;
-            held.name = 'hull-ahead';
-            const g = new THREE.BoxGeometry(0.01, 0.01, 0.01);
-            g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
-            for (const m of Object.values(mats)) held.add(new THREE.Mesh(g, m));
-            map.add(held);
-          })],
-        ];
+  const aheadJobs = () => {
+    if (tier === 'low') return { foreground: [], background: [] };
+    const activeGlb = new Set(Object.keys(AHEAD_OF(sideHere())).filter((k) => Boolean(GLB[k]) && !reserveHull(k)));
+    const glbJob = (k) => [k, () => (fleet.want([k]), loadGLTF(GLB[k].url))];
+    const foreground = [
+      ['decoders', () => preloadDecoders({ renderer, basis: true })],
+      ['foes', () => import('./shared/foes')],
+      ['sky', () => mapSky.ahead()],
+      ['hull worker', () => hullBuilds.warm()],
+      ...[...activeGlb].map(glbJob),
+    ];
+    const background = [
+      ['props', () => warmProps({ tier, now: true })],
+      ...Object.keys(GLB).filter((k) => !activeGlb.has(k)).map(glbJob),
+      // (the stations' hull sets, 4K on High: fetched in the background, then instanced with instanceColor
+      // matching stationLook.js so house.adopt and sendSlicedAndWarm upload and link the same programs)
+      ['hull', () => hullMaterials({ renderer, level: device().detail }).then(async (mats) => {
+        if (disposed) return;
+        const held = new THREE.Group();
+        held.visible = false;
+        held.name = 'hull-ahead';
+        const g = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+        g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
+        const identity = new THREE.Matrix4();
+        const white = new THREE.Color(1, 1, 1);
+        const insts = Object.values(mats).map((m) => {
+          const mesh = new THREE.InstancedMesh(g, m, 1);
+          mesh.setMatrixAt(0, identity);
+          mesh.setColorAt(0, white);
+          mesh.count = 1;
+          mesh.frustumCulled = false;
+          held.add(mesh);
+          return mesh;
+        });
+        map.add(held);
+        house.adopt(held);
+        try {
+          await sendSlicedAndWarm(held);
+        } finally {
+          map.remove(held);
+          g.dispose();
+          for (const mesh of insts) mesh.dispose();
+        }
+      })],
+    ];
+    return { foreground, background };
+  };
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     await rising.in; // (a ship back up out of a planet's flight: what is near is what is near that planet, riseTo)
     // (the models of the planets near where the map opens: the rest come as
@@ -8722,12 +8754,26 @@ export async function create(canvas, ctx) {
     };
     for (const job of coming) job.then(land);
     ready.then(madeAll, () => {});
+    // Overlap foreground ahead fetches with ready + near, gating bar progress until ready settles.
+    let aheadOpen = false;
+    let aheadK = 0;
+    const { foreground, background } = aheadJobs();
+    const aheadPromise = startAhead(foreground, {
+      onStep: (k) => {
+        if (!alive() || disposed) return false;
+        aheadK = Math.max(aheadK, k);
+        if (aheadOpen) return steps.ahead(aheadK);
+        return true;
+      },
+      background,
+    });
     await settleWithin(Promise.all([ready, near]), 20000);
     if (!alive() || disposed) return;
     // what the first view wants in its first seconds, fetched and made now
-    // rather than after the veil lifts (./startAhead.js: the props, the
-    // fleet's hulls, the Basis transcoder; fifteen seconds at most)
-    await startAhead(aheadJobs(), { onStep: steps.ahead });
+    // rather than after the veil lifts (./startAhead.js: decoders, sky, foes, active fleet hulls)
+    aheadOpen = true;
+    steps.ahead(aheadK);
+    await aheadPromise;
     if (!alive() || disposed) return;
     // the ship you fly's own model mounted, its shaders made (setShip's
     // shipIn), so the first frame has the cruiser and its crew rather than
@@ -8739,13 +8785,14 @@ export async function create(canvas, ctx) {
     await settleWithin(shipIn, state.kind === 'destroyer' ? 90000 : Math.max(0, shipBy - performance.now()));
     if (!alive() || disposed) return;
     steps.ship(1);
+    sizeToBox();
     await prepareScene({
       renderer,
       roots: [scene],
       scene,
       camera,
       target: post.target,
-      render: () => borrowed.during(() => post.render(64, 64)),
+      render: () => borrowed.during(() => post.warmDraw(size.w, size.h)),
       onProgress: steps.prepare,
       // (gpuWork chains frame().then(frame): what one resolves with is never an option of the next)
       frame: () => prepFrame(),

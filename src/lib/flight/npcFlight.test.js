@@ -86,4 +86,61 @@ describe('npcFlight: a ship flown after its place', () => {
     for (const r of [b, c]) for (let i = 0; i < 3; i++) expect(Math.abs(end(r)[i] - end(a)[i])).toBeLessThan(0.15);
     for (const r of [a, b, c]) expect(r.audit.faults).toEqual([]);
   });
+
+  it('keeps roll continuous when pitching straight over the top', () => {
+    const f = createFlier({ metres: 12, metre: M });
+    const R = 30;
+    const w = 0.25;
+    const path = (t) => [R * Math.cos(w * t), R * Math.sin(w * t), 0];
+    const p0 = path(0);
+    const p1 = path(1e-3);
+    seat(
+      f,
+      p0,
+      p1.map((x, i) => (x - p0[i]) / 1e-3),
+    );
+    let lastTop = [...f.top];
+    let worstStep = 0;
+    for (let i = 1; i <= 300; i++) {
+      const t = i / 60;
+      const p = path(t);
+      const q = path(t + 1e-3);
+      steer(
+        f,
+        p,
+        q.map((x, j) => (x - p[j]) / 1e-3),
+        1 / 60,
+      );
+      const d = Math.max(-1, Math.min(1, lastTop[0] * f.top[0] + lastTop[1] * f.top[1] + lastTop[2] * f.top[2]));
+      worstStep = Math.max(worstStep, Math.acos(d));
+      lastTop = [...f.top];
+    }
+    expect(worstStep).toBeLessThan(0.15);
+  });
+
+  it('does not flip bank when vertical lift crosses 0 during a lateral turn', () => {
+    const f = createFlier({ metres: 12, metre: M });
+    seat(f, [0, 0, 0], [0, 0, 8]);
+    let prev = null;
+    let worstJump = 0;
+    for (let i = 1; i <= 40; i++) {
+      const y = (i - 20) * 0.05;
+      steer(f, [i * 0.1 + 1, y, i * 8 / 60], [2, (i - 20) * 0.15, 8], 1 / 60);
+      if (prev !== null) worstJump = Math.max(worstJump, Math.abs(f.bank - prev));
+      prev = f.bank;
+    }
+    expect(worstJump).toBeLessThan(0.15);
+  });
+
+  it('clamps tiny and large dt and feed-forward velocity spikes cleanly', () => {
+    const f = createFlier({ metres: 12, metre: M });
+    seat(f, [0, 0, 0], [0, 0, 5]);
+    steer(f, [0, 0, 1], [500, 500, 500], 1e-5);
+    expect(f.p.every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(f.p[0], f.p[1], f.p[2])).toBeLessThan(0.1);
+    steer(f, [10, 0, 50], [0, 0, 5], 10);
+    expect(f.p.every(Number.isFinite)).toBe(true);
+    expect(f.top.every(Number.isFinite)).toBe(true);
+    expect(Math.hypot(f.p[0], f.p[1], f.p[2])).toBeLessThan(5);
+  });
 });

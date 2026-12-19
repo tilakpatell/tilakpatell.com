@@ -16,7 +16,7 @@ describe('the one ship of a flown hull', () => {
     expect(h.give({ type: 'course', by: 'player', station: 'command', yaw: 1, pitch: 0, throttle: 1 }, 0)).toEqual({ ok: true, why: null });
     expect(flown('destroyer').ship().course.yaw).toBe(1);
     expect(h.give({ type: 'course', by: 'officer', yaw: -1, pitch: 0, throttle: 0.5 }, 1).ok).toBe(true);
-    expect(h.ship().course).toEqual({ yaw: -1, pitch: 0, throttle: 0.5 });
+    expect(h.ship().course).toEqual({ yaw: -1, pitch: 0, throttle: 0.5, strafe: 0, hover: 0 });
     expect(h.ship().last).toEqual({ type: 'course', by: 'officer' });
   });
 

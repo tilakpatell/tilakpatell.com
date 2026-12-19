@@ -26,34 +26,33 @@ function makeCanvasTex(w, h, paint, { repeat = false, srgb = true } = {}) {
   return tex;
 }
 
-// View-dependent Fresnel matcap texture used with MeshMatcapMaterial + AdditiveBlending so every
-// ship hull and instanced fighter gets authentic glowing rim edges with a clean translucent core.
+// View-dependent Fresnel matcap used with MeshMatcapMaterial + NormalBlending so every ship hull
+// renders with a deep translucent core, directional bevel relief and crisp rim edges without blowout.
 export function makeFresnelMatcapTex() {
   return makeCanvasTex(256, 256, (c, w, h) => {
     const cx = w / 2;
     const cy = h / 2;
     const R = w * 0.5;
-    c.fillStyle = '#242c34';
+    c.fillStyle = '#0e1e2c';
     c.fillRect(0, 0, w, h);
 
-    // Base radial Fresnel ramp: translucent dark core rising sharply at grazing silhouette angles.
+    // Base radial Fresnel ramp: dark translucent glass core rising sharply only at grazing angles.
     const g = c.createRadialGradient(cx, cy, R * 0.04, cx, cy, R);
-    g.addColorStop(0.0, 'rgb(36, 44, 52)');
-    g.addColorStop(0.4, 'rgb(48, 60, 70)');
-    g.addColorStop(0.68, 'rgb(96, 114, 128)');
-    g.addColorStop(0.84, 'rgb(184, 206, 220)');
-    g.addColorStop(0.95, 'rgb(245, 252, 255)');
-    g.addColorStop(1.0, 'rgb(255, 255, 255)');
+    g.addColorStop(0.0, 'rgb(14, 30, 44)');
+    g.addColorStop(0.45, 'rgb(24, 52, 72)');
+    g.addColorStop(0.74, 'rgb(78, 134, 168)');
+    g.addColorStop(0.92, 'rgb(154, 210, 240)');
+    g.addColorStop(1.0, 'rgb(186, 232, 255)');
     c.fillStyle = g;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fill();
 
-    // Subtle upper-dorsal key bevel so stepped terraces read crisply inside the silhouette.
-    const key = c.createRadialGradient(cx - R * 0.24, cy - R * 0.34, 2, cx - R * 0.24, cy - R * 0.34, R * 0.62);
-    key.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-    key.addColorStop(0.55, 'rgba(210, 235, 255, 0.08)');
-    key.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    // Subtle top-left directional bevel key so terraced decks, globes and trenches read in 3D relief.
+    const key = c.createRadialGradient(cx - R * 0.26, cy - R * 0.34, 2, cx - R * 0.26, cy - R * 0.34, R * 0.62);
+    key.addColorStop(0, 'rgba(190, 235, 255, 0.20)');
+    key.addColorStop(0.55, 'rgba(150, 205, 240, 0.07)');
+    key.addColorStop(1, 'rgba(150, 205, 240, 0)');
     c.fillStyle = key;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
@@ -77,13 +76,13 @@ export function makeScanlineTex() {
 export function makeConeTex() {
   return makeCanvasTex(256, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, h, 0, 0);
-    g.addColorStop(0, 'rgba(130, 224, 255, 0.56)');
-    g.addColorStop(0.35, 'rgba(94, 200, 255, 0.2)');
-    g.addColorStop(0.85, 'rgba(94, 200, 255, 0.05)');
-    g.addColorStop(1, 'rgba(94, 200, 255, 0)');
+    g.addColorStop(0, 'rgba(116, 210, 255, 0.36)');
+    g.addColorStop(0.35, 'rgba(84, 186, 245, 0.13)');
+    g.addColorStop(0.85, 'rgba(84, 186, 245, 0.03)');
+    g.addColorStop(1, 'rgba(84, 186, 245, 0)');
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(195, 242, 255, 0.16)';
+    c.fillStyle = 'rgba(168, 228, 255, 0.10)';
     for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 1.5, h);
     c.fillStyle = 'rgba(0, 0, 0, 0.28)';
     for (let y = 0; y < h; y += 6) c.fillRect(0, y, w, 2);
@@ -97,16 +96,16 @@ export function makeLensTex() {
     const R = w * 0.49;
     c.clearRect(0, 0, w, h);
     const g = c.createRadialGradient(cx, cy, 4, cx, cy, R);
-    g.addColorStop(0, 'rgba(186, 240, 255, 0.92)');
-    g.addColorStop(0.18, 'rgba(96, 204, 255, 0.45)');
-    g.addColorStop(0.55, 'rgba(38, 128, 198, 0.14)');
+    g.addColorStop(0, 'rgba(132, 214, 255, 0.52)');
+    g.addColorStop(0.18, 'rgba(76, 182, 242, 0.28)');
+    g.addColorStop(0.55, 'rgba(32, 112, 182, 0.09)');
     g.addColorStop(1, 'rgba(12, 46, 84, 0)');
     c.fillStyle = g;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fill();
-    for (const [share, alpha] of [[0.3, 0.36], [0.62, 0.28], [0.92, 0.44]]) {
-      c.strokeStyle = `rgba(130, 220, 255, ${alpha})`;
+    for (const [share, alpha] of [[0.3, 0.24], [0.62, 0.2], [0.92, 0.3]]) {
+      c.strokeStyle = `rgba(116, 206, 250, ${alpha})`;
       c.lineWidth = 2;
       c.beginPath();
       c.arc(cx, cy, R * share, 0, Math.PI * 2);
@@ -123,16 +122,16 @@ export function makeGridTex() {
     const R = w * 0.48;
 
     const rad = c.createRadialGradient(cx, cy, 8, cx, cy, R);
-    rad.addColorStop(0, 'rgba(96, 206, 255, 0.14)');
-    rad.addColorStop(0.45, 'rgba(54, 152, 224, 0.06)');
-    rad.addColorStop(1, 'rgba(30, 104, 174, 0)');
+    rad.addColorStop(0, 'rgba(76, 184, 242, 0.07)');
+    rad.addColorStop(0.45, 'rgba(42, 132, 202, 0.03)');
+    rad.addColorStop(1, 'rgba(24, 88, 152, 0)');
     c.fillStyle = rad;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fill();
 
     // Port and starboard heavy turbolaser broadside firing-arc wedges.
-    c.fillStyle = 'rgba(94, 200, 255, 0.05)';
+    c.fillStyle = 'rgba(76, 182, 242, 0.035)';
     for (const start of [-0.52, Math.PI - 0.52]) {
       c.beginPath();
       c.moveTo(cx, cy);
@@ -143,15 +142,15 @@ export function makeGridTex() {
 
     // Concentric tactical range rings.
     for (const [share, alpha, lw, dash] of [
-      [0.24, 0.28, 1.5, [6, 8]],
-      [0.46, 0.36, 1.5, []],
-      [0.7, 0.44, 2, []],
-      [0.95, 0.72, 2.5, []],
-      [0.99, 0.38, 1.5, []],
+      [0.24, 0.2, 1.5, [6, 8]],
+      [0.46, 0.26, 1.5, []],
+      [0.7, 0.32, 2, []],
+      [0.95, 0.54, 2.5, []],
+      [0.99, 0.28, 1.5, []],
     ]) {
       c.save();
       c.setLineDash(dash);
-      c.strokeStyle = `rgba(128, 220, 255, ${alpha})`;
+      c.strokeStyle = `rgba(110, 202, 248, ${alpha})`;
       c.lineWidth = lw;
       c.beginPath();
       c.arc(cx, cy, R * share, 0, Math.PI * 2);
@@ -166,7 +165,7 @@ export function makeGridTex() {
       const cardinal = deg % 90 === 0;
       const r0 = major ? R * 0.24 : deg % 15 === 0 ? R * 0.89 : R * 0.925;
       const r1 = R * 0.985;
-      c.strokeStyle = cardinal ? 'rgba(170, 234, 255, 0.62)' : major ? 'rgba(96, 204, 255, 0.24)' : 'rgba(96, 204, 255, 0.34)';
+      c.strokeStyle = cardinal ? 'rgba(148, 218, 250, 0.48)' : major ? 'rgba(84, 186, 242, 0.18)' : 'rgba(84, 186, 242, 0.26)';
       c.lineWidth = cardinal ? 2 : 1.2;
       c.beginPath();
       c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
@@ -178,7 +177,7 @@ export function makeGridTex() {
     c.font = '600 20px monospace';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillStyle = 'rgba(182, 240, 255, 0.72)';
+    c.fillStyle = 'rgba(156, 224, 255, 0.56)';
     for (const [deg, label] of [[0, '000'], [90, '090'], [180, '180'], [270, '270']]) {
       const a = (deg - 90) * (Math.PI / 180);
       const tr = R * 0.84;
@@ -186,7 +185,7 @@ export function makeGridTex() {
     }
 
     // Bow heading chevron at 000° (top of texture maps to −Z on the rotated plane).
-    c.fillStyle = 'rgba(200, 246, 255, 0.9)';
+    c.fillStyle = 'rgba(170, 232, 255, 0.72)';
     c.beginPath();
     c.moveTo(cx, cy - R * 0.995);
     c.lineTo(cx - 13, cy - R * 0.915);

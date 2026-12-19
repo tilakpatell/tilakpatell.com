@@ -42,8 +42,35 @@ describe('a capital ship under way', () => {
     expect(fly(burn, 3 / FLOWN_DRIVE, { space }).speed).toBeLessThan(cruise);
     expect(fly(burn, 12, { space }).speed).toBeCloseTo(boost);
     expect(Math.abs(fly({ throttle: -1 }, 15, { space }).speed)).toBeLessThan(cruise / 2);
-    expect(fly({ strafe: 1 }, 1, { space }).side).toBeLessThan(0.25);
-    expect(fly({ strafe: 1 }, 8, { space }).side).toBeLessThan(cruise / 2);
+    // Un-choked diagonal maneuvering: lateral + vertical thrust respond crisply, stay bounded, and combine cleanly with forward throttle.
+    const strafe1s = fly({ strafe: 1 }, 1, { space });
+    const strafe8s = fly({ strafe: 1 }, 8, { space });
+    expect(strafe1s.side).toBeGreaterThan(0.25);
+    expect(strafe1s.side).toBeLessThan(cruise * 0.6);
+    expect(strafe8s.side).toBeCloseTo(cruise * 0.6, 2);
+    expect(strafe8s.side).toBeLessThanOrEqual(cruise * 0.6 + 1e-9);
+    // Simultaneous forward + lateral + vertical diagonal translation without cancelling each other
+    const diag = fly({ throttle: 1, strafe: 1, hover: 1 }, 6, { space });
+    expect(diag.speed).toBeGreaterThan(cruise * 0.9);
+    expect(diag.side).toBeCloseTo(cruise * 0.6, 2);
+    expect(diag.lift).toBeCloseTo(cruise * 0.35, 2);
+    expect(diag.x).toBeGreaterThan(still.x + 1);
+    expect(diag.y).toBeGreaterThan(still.y + 1);
+    expect(diag.z).toBeLessThan(still.z - 1);
+    // Smooth frame-to-frame lateral acceleration and coast-down on release
+    const hz = 60;
+    let s = still;
+    let maxStep = 0;
+    for (let i = 0; i < 3 * hz; i++) {
+      const next = step(s, { ...stock, strafe: 1 }, 1 / hz, [], space).ship;
+      maxStep = Math.max(maxStep, Math.abs(next.side - (s.side || 0)) * hz);
+      s = next;
+    }
+    expect(maxStep).toBeLessThanOrEqual((cruise * 0.6) / 2.5 + 1e-6);
+    const coast1s = fly({ strafe: 0 }, 1, { from: s, space });
+    expect(coast1s.side).toBeGreaterThan(0.1);
+    expect(coast1s.side).toBeLessThan(s.side);
+    expect(fly({ strafe: 0 }, 6, { from: s, space }).side).toBe(0);
   });
 
   it('builds pulse speed slowly in open space, with an upper limit even on overdrive', () => {

@@ -9,9 +9,9 @@ const glyphOf = (one) => one.strokes.find((s) => s.glyph);
 
 describe('the powers', () => {
   it('spaces each glyph in its ring along a row about the middle', () => {
-    expect(POWERS).toEqual({ ring: 15, glyph: 20, pitch: 46 });
+    expect(POWERS).toEqual({ ring: 15, glyph: 20, pitch: 54 });
     const row = powersOf([p('ready'), { ...p('ready'), id: 'b' }, { ...p('ready'), id: 'c' }], { uses: {}, now: 0 });
-    expect(row.map((o) => o.x)).toEqual([-46, 0, 46]);
+    expect(row.map((o) => o.x)).toEqual([-54, 0, 54]);
   });
 
   it('draws a whole ring in ink when ready, in the accent while on', () => {

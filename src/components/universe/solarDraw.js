@@ -73,11 +73,13 @@ function globe(body, group, { key, fix, tier }) {
       rings?.update();
     },
     install({ map = null, normalMap = null, ring, light }) {
-      if (Boolean(material.map) !== Boolean(map) || Boolean(normalMap) !== Boolean(material.normalMap)) material.needsUpdate = true;
+      const changed = Boolean(material.map) !== Boolean(map) || Boolean(normalMap) !== Boolean(material.normalMap);
+      if (changed) material.needsUpdate = true;
       material.color.set(map ? 0xffffff : body.color);
       material.map = map;
       material.normalMap = normalMap;
       rings?.setMaps(ring, light);
+      return changed;
     },
     dispose() {
       rings?.dispose();
@@ -90,7 +92,7 @@ function globe(body, group, { key, fix, tier }) {
 }
 const rotation = new THREE.Matrix4();
 
-export function createSolarBodies(map, { tier = 'high', renderer, key, fix, memory = globalThis.navigator?.deviceMemory, load = loadTexture, forget = forgetTexture } = {}) {
+export function createSolarBodies(map, { tier = 'high', renderer, key, fix, memory = globalThis.navigator?.deviceMemory, load = loadTexture, forget = forgetTexture, prepare = null } = {}) {
   const limits = { maxTextureSize: renderer?.capabilities?.maxTextureSize, memory };
   const width = solarWidth(tier, limits);
   const nearWidth = solarWidth(tier, { ...limits, near: true });
@@ -110,6 +112,7 @@ export function createSolarBodies(map, { tier = 'high', renderer, key, fix, memo
   const rows = SOLAR_BODIES.map((body) => {
     const { id, at, r, color } = body;
     const group = new THREE.Group();
+    group.visible = false;
     map.add(group);
     const tone = new THREE.Color(color).toArray();
     const light = new THREE.Vector3(...SUN.at).sub(new THREE.Vector3(...at)).normalize().toArray();
@@ -120,32 +123,61 @@ export function createSolarBodies(map, { tier = 'high', renderer, key, fix, memo
     const base = layers(id, width);
     const finer = layers(id, nearWidth).filter((entry) => !base.some((b) => b.file === entry.file));
     let mesh = null;
+    let ready = false;
+    let inView = false;
     let maps = {};
     let detail = null;
-    const install = () => mesh?.install({ ...maps, ...detail });
+    const install = () => mesh?.install({ ...maps, ...detail }) ?? false;
     const target = {
       id, at, r, nearSet: () => finer,
       swapMaps(set) {
         detail = set;
-        install();
+        const changed = install();
+        if (changed && prepare && mesh) {
+          const owner = mesh;
+          Promise.resolve(prepare(group)).then(
+            () => {
+              if (!gone && mesh === owner && inView) group.visible = true;
+            },
+            () => {},
+          );
+        }
       },
     };
     function start() {
       mesh = globe(body, group, { key, fix, tier });
+      ready = false;
       const owner = mesh;
-      for (const { name, file, colour } of base) {
-        fetchMap(file, { color: colour }).then((texture) => {
-          // Departure evicts the request. A revisit owns a different one.
-          if (mesh !== owner) return texture.dispose();
-          maps[name] = texture;
-          install();
-        }, () => {}); // A missed layer can still arrive in the near set.
-      }
+      const show = () => {
+        if (gone || mesh !== owner) return;
+        ready = true;
+        group.visible = inView;
+      };
+      // Wait for all base maps to settle so the planet never flashes untextured or recompiles per layer.
+      Promise.allSettled(
+        base.map(({ name, file, colour }) =>
+          fetchMap(file, { color: colour }).then((texture) => {
+            // Departure evicts the request. A revisit owns a different one.
+            if (gone || mesh !== owner) {
+              texture.dispose();
+              return;
+            }
+            maps[name] = texture;
+          }),
+        ),
+      ).then(() => {
+        if (gone || mesh !== owner) return;
+        install();
+        if (prepare) Promise.resolve(prepare(group)).then(show, show);
+        else show();
+      });
     }
     function drop() {
       if (!mesh) return;
       mesh.dispose();
       mesh = null;
+      ready = false;
+      group.visible = false;
       for (const { name, file } of base) {
         maps[name]?.dispose();
         forget(file);
@@ -159,12 +191,14 @@ export function createSolarBodies(map, { tier = 'high', renderer, key, fix, memo
         group.position.fromArray(at);
         toward.fromArray(SUN.at).sub(group.position).normalize().toArray(light);
         const distance = viewer.distanceTo(group.position);
-        group.visible = sector === 'main' && distance <= limit;
-        if (!group.visible) {
+        inView = sector === 'main' && distance <= limit;
+        if (!inView) {
+          group.visible = false;
           if (sector !== 'main' || distance > limit * 1.25) drop();
           return;
         }
         if (!mesh) start();
+        group.visible = ready;
         mesh.update(light, keyStrength);
         visible.push(target);
       },

@@ -142,7 +142,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
   async function build(d, i, j, signal) {
     const t = tileRect(d, i, j)
     const land = index?.get(d, i, j)
-    let h, light = null, masks = null, weather = null, categories = null, center = null
+    let h, light = null, masks = null, weather = null, wind = null, categories = null, center = null
     if (land) {
       const [buf, lt, mt] = await Promise.all([
         landBytes(`h/${land.file}.u16`),
@@ -159,6 +159,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
         if (!light) light = background.light ?? null
         const far = background.h
         weather = background.weather ?? null
+        wind = background.wind ?? null
         masks = blendMasks(t, masks, background.masks ?? null)
         for (let r = 0, q = 0; r < SAMPLES; r++) {
           for (let c = 0; c < SAMPLES; c++, q++) {
@@ -172,6 +173,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       h = background.h
       masks = background.masks ?? null
       weather = background.weather ?? null
+      wind = background.wind ?? null
       light = background.light ?? null
       categories = background.categories ?? null
       center = background.center ?? null
@@ -194,7 +196,7 @@ export function createTileStore({ index = null, landBytes, lightBytes = async ()
       if (h[q] < lo) lo = h[q]
       if (h[q] > hi) hi = h[q]
     }
-    return { d, i, j, h, light, masks, weather, lo, hi, rect: t, categories, center }
+    return { d, i, j, h, light, masks, weather, wind, lo, hi, rect: t, categories, center }
   }
 
   function want(d, i, j, priority = 0) {

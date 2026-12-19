@@ -10,10 +10,10 @@
 //     emitter's aperture (the hologram's foot), reach the metres round it a call is offered from, the
 //     pit's floor; stand the kneeling mark (yaw the camera's, facing the dais)
 //   KNEEL: { stand, enter, hold, rise, enterSeconds, riseSeconds, reach, forward }   Vader's recorded kneel
-//     (public/models/imperial/vader-holocomm-anims.glb, on his own mixamo rig): stand → enter (1.63 s)
+//     (public/models/imperial/interior/vader-holocomm-anims.glb, on his own mixamo rig): stand → enter (1.63 s)
 //     → hold (a loop) → rise (1.53 s) → stand; reach: the metres round the mark his kneel covers
 //   EMPEROR_CLIPS: { idle, speak, command }   the Emperor's three recorded clips
-//     (public/models/imperial/palpatine-holocomm.glb); CROSSFADE: seconds between any two, either figure's
+//     (public/models/imperial/interior/palpatine-holocomm.glb); CROSSFADE: seconds between any two, either figure's
 //   emperorClipOf(state) → 'idle' | 'speak' | 'command'   speaking his line, commanding when the
 //     exchange grants an order, idle otherwise
 //   palpatineNear(room, x, z, yaw, figure) → 'palpatine' | null   in the holocomm chamber's pit,

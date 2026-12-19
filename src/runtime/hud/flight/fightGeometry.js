@@ -10,7 +10,7 @@
 // Every stroke conforms to src/runtime/hud/fight/paint.js's schema and colour roles. Pure, zero DOM.
 
 import { LOOK } from '../fight/look.js';
-import { PLOT } from '../fight/plot.js';
+import { PLOT, contactRadius } from '../fight/plot.js';
 
 export const PLOT_TILT = 0.72;
 export const BRACKET_DEG = 15;
@@ -101,66 +101,94 @@ function sweptBrackets({ rx, ry, skin, role }) {
   return out;
 }
 
-const tiltPoint = ([x, y]) => [x, +(y * PLOT_TILT).toFixed(2)];
+const tiltLift = ([x, y], stalk = 0) => [x, +(y * PLOT_TILT - stalk).toFixed(2)];
+export const contactStalk = (up) => (up ? clamp(up * 9, -11, 11) : 0);
 
 export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight', seat = false, contacts = null } = {}) {
   if (!plotStrokes?.length) return [];
   const rx = PLOT.radar + 2;
   const ry = +(PLOT.radar * PLOT_TILT).toFixed(2);
+  const rHalf = contactRadius(0.5);
   const bracketRole = state === 'critical' ? 'warn' : state === 'fight' ? 'accent' : state === 'alert' ? 'ink' : 'faint';
   const rimRole = state === 'critical' ? 'warn' : 'faint';
-  const out = [];
+  const radarOut = [];
+  const bodyOut = [];
+  const contactOut = [];
+  const lockOut = [];
   let hasRadar = false;
 
   for (const s of plotStrokes) {
     if (s.tag === 'radar') {
       hasRadar = true;
       if (s.arc) {
-        // Minimalist tilted elliptical tactical platter: outer hairline + one faint half-range ring + subtle forward wedge
-        out.push({ role: rimRole, w: 1.4, ellipse: [0, 0, rx, ry], tag: 'radar' });
-        out.push({ role: 'track', w: 1, ellipse: [0, 0, +(rx * 0.5).toFixed(2), +(ry * 0.5).toFixed(2)], tag: 'radar' });
-        const coneRad = (24 * Math.PI) / 180;
-        const cxL = +(-rx * Math.sin(coneRad)).toFixed(2);
-        const cxR = +(rx * Math.sin(coneRad)).toFixed(2);
-        const cyF = +(-ry * Math.cos(coneRad)).toFixed(2);
-        out.push({
+        // Dark translucent tilted elliptical platter backing + outer 100% rim + accurate 50% range ring + bow caret + ±26° cone
+        radarOut.push({ role: rimRole, w: 1.5, ellipse: [0, 0, rx, ry], fill: 'rgb(5 9 16 / 0.54)', tag: 'radar' });
+        radarOut.push({ role: 'faint', w: 1, ellipse: [0, 0, rHalf, +(rHalf * PLOT_TILT).toFixed(2)], tag: 'radar' });
+        const coneRad = (26 * Math.PI) / 180;
+        const rIn = PLOT.shields + 1;
+        const cx0L = +(-rIn * Math.sin(coneRad)).toFixed(2);
+        const cx0R = +(rIn * Math.sin(coneRad)).toFixed(2);
+        const cy0 = +(-rIn * Math.cos(coneRad) * PLOT_TILT).toFixed(2);
+        const cx1L = +(-rx * Math.sin(coneRad)).toFixed(2);
+        const cx1R = +(rx * Math.sin(coneRad)).toFixed(2);
+        const cy1 = +(-ry * Math.cos(coneRad)).toFixed(2);
+        radarOut.push({
           role: 'faint',
           w: 1,
           runs: [
-            [[0, 0], [cxL, cyF]],
-            [[0, 0], [cxR, cyF]],
+            [[cx0L, cy0], [cx1L, cy1]],
+            [[cx0R, cy0], [cx1R, cy1]],
           ],
           tag: 'radar-cone',
         });
+        radarOut.push({
+          role: state === 'critical' ? 'warn' : 'full',
+          w: 1.6,
+          run: [
+            [-3.6, +(3.2 - ry).toFixed(2)],
+            [0, +(-2.8 - ry).toFixed(2)],
+            [3.6, +(3.2 - ry).toFixed(2)],
+          ],
+          tag: 'radar-bow',
+        });
       } else if (s.run) {
-        out.push({ ...s, role: rimRole, run: s.run.map(([x, y]) => [+(x * (rx / PLOT.radar)).toFixed(2), +(y * PLOT_TILT).toFixed(2)]) });
+        // Skip the faint 0-degree tick superseded by the bright bow forward caret
+        const isBowTick = s.run[0][0] === 0 && s.run[0][1] < 0;
+        if (!isBowTick) {
+          radarOut.push({ ...s, role: rimRole, run: s.run.map(([x, y]) => [+(x * (rx / PLOT.radar)).toFixed(2), +(y * PLOT_TILT).toFixed(2)]) });
+        }
       }
       continue;
     }
-    if (s.tag === 'contact') {
-      if (s.runs) out.push({ ...s, runs: s.runs.map((r) => r.map(tiltPoint)) });
-      else if (s.run) out.push({ ...s, run: s.run.map(tiltPoint) });
-      else if (s.arc) out.push({ ...s, arc: [s.arc[0], +(s.arc[1] * PLOT_TILT).toFixed(2), s.arc[2], s.arc[3], s.arc[4]] });
-      else out.push(s);
+    if (s.tag === 'contact' || s.tag === 'contact-lock') {
+      const c = Number.isInteger(s.ci) ? contacts?.[s.ci] : null;
+      const stalk = c?.up ? contactStalk(c.up) : 0;
+      const target = s.tag === 'contact-lock' ? lockOut : contactOut;
+      if (s.runs) target.push({ ...s, runs: s.runs.map((r) => r.map((p) => tiltLift(p, stalk))) });
+      else if (s.run) target.push({ ...s, run: s.run.map((p) => tiltLift(p, stalk)) });
+      else if (s.arc) target.push({ ...s, arc: [s.arc[0], +(s.arc[1] * PLOT_TILT - stalk).toFixed(2), s.arc[2], s.arc[3], s.arc[4]] });
+      else if (s.dot) target.push({ ...s, dot: [s.dot[0], +(s.dot[1] * PLOT_TILT - stalk).toFixed(2), s.dot[2]] });
+      else target.push(s);
       continue;
     }
-    out.push(s);
+    bodyOut.push(s);
   }
 
-  // 3D elevation stalks connecting tilted platter plane to elevated contacts above/below the ship
+  // 3D elevation stalks connecting platter footprint ticks pixel-exact to the lifted contact centres
+  const stalkOut = [];
   if (hasRadar && Array.isArray(contacts)) {
     for (const c of contacts) {
       if (!c?.up) continue;
       const rad = (c.b * Math.PI) / 180;
-      const dist = PLOT.shields + 4 + (PLOT.radar - PLOT.shields - 6) * clamp(c.r ?? 0, 0, 1);
+      const dist = contactRadius(c.r ?? 0);
       const px = +(dist * Math.sin(rad)).toFixed(2);
       const py = +(-dist * Math.cos(rad) * PLOT_TILT).toFixed(2);
-      const stalk = clamp(c.up * 8, -11, 11);
-      out.push({
-        role: c.side === 'friend' ? 'friend' : c.side === 'foe' ? 'warn' : 'faint',
+      const stalk = contactStalk(c.up);
+      stalkOut.push({
+        role: c.side === 'friend' ? 'friend' : c.side === 'goal' ? 'amber' : c.side === 'foe' ? 'warn' : 'faint',
         w: 1.2,
         runs: [
-          [[px - 2.5, py], [px + 2.5, py]],
+          [[+(px - 2.4).toFixed(2), py], [+(px + 2.4).toFixed(2), py]],
           [[px, py], [px, +(py - stalk).toFixed(2)]],
         ],
         tag: 'contact-stalk',
@@ -168,6 +196,7 @@ export function dressPlotStrokes(plotStrokes, { skin = 'xwing', state = 'fight',
     }
   }
 
+  const out = [...radarOut, ...bodyOut, ...stalkOut, ...contactOut, ...lockOut];
   if (hasRadar) {
     out.push(...sweptBrackets({ rx, ry, skin, role: bracketRole }));
   } else if (seat) {

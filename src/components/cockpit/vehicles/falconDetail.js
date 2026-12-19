@@ -2,8 +2,9 @@
 // is crowded with past its consoles and its web of frame. Rivets round the
 // canopy's rings, facing you; conduit in bundles along the hull under the
 // glass and round the tube behind it, clamped every so often; rows of
-// rotary knobs on the consoles; switches on the overhead banks. Each kind
-// one draw (../greebles.js).
+// rotary knobs on the consoles, each seated on a washer of the bare trim, so
+// a black knob has a worn bright edge under it; switches on the overhead
+// banks. Each kind one draw (../greebles.js).
 //
 // falconDetail({ cone, onFace, faceQuat, overhead, mats }) → { group, toggles }
 //   cone: { point(u, a, inset), z(u), r(u), glass, r0, z0 } (falcon.js's cone)
@@ -73,6 +74,8 @@ export function falconDetail({ cone, onFace, faceQuat, overhead, mats }) {
     }
   }
   group.add(knobs(knobSpots, mats.black, { radius: 0.0085, height: 0.011 }));
+  // (the washers: a low, wide knob of the trim under each, its skirt the bright ring a hand has worn)
+  group.add(knobs(knobSpots.map((k) => ({ ...k, at: k.at.clone().addScaledVector(k.n, -0.0004) })), mats.trim, { radius: 0.0102, height: 0.0016 }));
 
   // two rows of switches on each overhead bank (drawn with the Falcon's own)
   const toggles = [];

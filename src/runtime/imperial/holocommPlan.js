@@ -1,7 +1,7 @@
 // The Emperor's holocomm chamber, as numbers: the one place the chamber is walked, lit, entered and
 // framed by (./holocomm.js the room, ./palpatineRules.js the call, ./shipPlan.js its place in the
 // hull, ./shipWalk.js its door, and their tests). Pure: no three.js. Metres in the chamber's own
-// frame, which is the Blender export's (public/models/imperial/holocomm-chamber.glb, glTF +y up): its
+// frame, which is the Blender export's (public/models/imperial/interior/holocomm-chamber.glb, glTF +y up): its
 // door in the west wall (−x), the HoloNet dais east of the middle, the entry landing at y 0, the
 // recessed pit at y −0.9, the ceiling's peak at y +5.9; the inner faces of its walls at ±6.
 //
@@ -32,9 +32,9 @@
 //     own: HOLO_SPOT
 
 export const MODELS = Object.freeze({
-  room: 'models/imperial/holocomm-chamber.glb',
-  emperor: 'models/imperial/palpatine-holocomm.glb',
-  kneel: 'models/imperial/vader-holocomm-anims.glb',
+  room: 'models/imperial/interior/holocomm-chamber.glb',
+  emperor: 'models/imperial/interior/palpatine-holocomm.glb',
+  kneel: 'models/imperial/interior/vader-holocomm-anims.glb',
 });
 
 export const HOLOCOMM_ROOM = Object.freeze({ size: Object.freeze([12, 6.8, 12]), sink: 0.9 });
