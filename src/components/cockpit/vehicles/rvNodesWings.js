@@ -123,7 +123,7 @@ export function wingPair(model) {
       jets.forEach((j, i) => (j.material.opacity = jets01 * (i % 2 ? 1 : 0.75) * flicker));
       const blink = lights * (Math.sin(t * 5.2) > 0.2 ? 1 : 0.18);
       tips.forEach((tip) => (tip.material.opacity = blink));
-      for (const m of mats) m.emissiveIntensity = 0.16 * night + 0.12 * jets01;
+      for (const m of mats) m.emissiveIntensity = 0.05 * night + 0.1 * jets01; // (as ./rv.js's: the jets' light, a trace of the night's)
     },
   };
 }
@@ -160,7 +160,7 @@ export function chaserOf(model) {
         lamp.core.material.opacity = on ? 1 : 0.12;
         lamp.halo.material.opacity = on ? 0.3 : 0.03;
       });
-      for (const m of mats) m.emissiveIntensity = 0.2;
+      for (const m of mats) m.emissiveIntensity = 0.05;
     },
   };
 }
@@ -244,7 +244,7 @@ export function flyerOf(model) {
       jets.forEach((j, i) => (j.material.opacity = jets01 * (i % 2 ? 1 : 0.8) * flicker));
       const blink = Math.sin(t * 5.2) > 0.2 ? 1 : 0.15;
       tips.forEach((tip) => (tip.material.opacity = blink));
-      for (const m of mats) m.emissiveIntensity = 0.1;
+      for (const m of mats) m.emissiveIntensity = 0.035;
     },
   };
 }

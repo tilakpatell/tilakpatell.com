@@ -324,7 +324,7 @@ export function createWand({ rt, scene, camera, house, houseName = 'gryffindor',
 
   function patronus(shape) {
     const s = SHAPES[shape] ?? SHAPES.stag;
-    const fig = createFigure(s, { parent: scene, colour: '#dcecff', size: shape === 'stag' ? 0.12 : 0.09 });
+    const fig = createFigure(s, { parent: scene, colour: '#b8e8ff', size: shape === 'stag' ? 0.12 : 0.09 });
     const yaw = Math.atan2(aim.x, aim.z);
     const p = new THREE.Vector3(eye.x + aim.x * 1.2, 0, eye.z + aim.z * 1.2);
     p.y = floorAt(p.x, p.z);

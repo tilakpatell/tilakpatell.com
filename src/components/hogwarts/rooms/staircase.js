@@ -360,7 +360,7 @@ function build(rt, ctx = {}) {
   const room = {
     id: 'staircase',
     name: 'The Grand Staircase',
-    exposure: 1.85,
+    exposure: 1.1,
     group,
     statics,
     spawn: { at: [spawn.at[0] + 3, 0, spawn.at[1]], yaw: -Math.PI / 2 },

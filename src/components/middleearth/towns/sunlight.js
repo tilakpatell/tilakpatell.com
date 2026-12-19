@@ -44,7 +44,7 @@
 //   shadowProxy(roots, { skip, floor }) → a Mesh of the statics' shapes, or null
 //   townShadows(fit, { coarse }) → { size, span } | null; snapTo(v, texel), texelOf(span, size),
 //   shadowFocus(cam, dir, groundY, reach); skyMoved(a, b), skyDue(last, sig, now, opts),
-//   envShare({ hemiLuma, hemi, domeLuma, share }): pure
+//   envShare({ hemiLuma, hemi, domeLuma, share, min, max }): pure; envBand(domeLuma) → [min, max] the environment is held to (ENV_BAND)
 
 import * as THREE from 'three';
 import { CubeRenderTarget } from 'three/webgpu';
@@ -59,6 +59,15 @@ export const SHED_MS = 26;
 const SHARE = 0.35;
 // the environment's most, against a dome near black (a night's)
 const MAX_ENV = 6;
+// WebGPU's diffuse IBL reads about pi times brighter than the sky light it stands for, so the town's
+// environment is held to a band by how bright its dome is: the sunlit chapters 0.14-0.28, the dark and
+// moody ones 0.08-0.16 (the sky light keeps what the band cannot carry, so a town is as bright as it was)
+export const ENV_BAND = Object.freeze({ lit: [0.14, 0.28], dark: [0.08, 0.16], from: 0.03, to: 0.15 });
+export function envBand(domeLuma, band = ENV_BAND) {
+  const k = Math.min(1, Math.max(0, (domeLuma - band.from) / (band.to - band.from)));
+  const t = k * k * (3 - 2 * k);
+  return [band.dark[0] + (band.lit[0] - band.dark[0]) * t, band.dark[1] + (band.lit[1] - band.dark[1]) * t];
+}
 // metres back along the sun from what it shadows: the tallest tower's shadow, end to end
 const BACK = 300;
 const ENV_SIZE = 128;
@@ -180,11 +189,13 @@ export function skyDue(last, sig, now, { step = 0.02, minMs = 1500, big = 0.25 }
 // the dome's light overhead.
 // A dome too dark for its share under MAX_ENV (a night's) gives what it can,
 // and the sky light keeps the rest.
-export function envShare({ hemiLuma, hemi, domeLuma, share = SHARE }) {
+export function envShare({ hemiLuma, hemi, domeLuma, share = SHARE, min = 0, max = MAX_ENV }) {
   if (!(domeLuma > 0) || !(hemiLuma > 0)) return { hemi, env: 0 };
-  const env = ((1 - share) * hemiLuma * hemi) / (Math.PI * domeLuma);
-  if (env <= MAX_ENV) return { hemi: hemi * share, env };
-  return { hemi: hemi - (MAX_ENV * Math.PI * domeLuma) / hemiLuma, env: MAX_ENV };
+  const want = ((1 - share) * hemiLuma * hemi) / (Math.PI * domeLuma);
+  if (want >= min && want <= max) return { hemi: hemi * share, env: want };
+  // (outside the band: held to it, the sky light's face as lit as before where it can)
+  const env = Math.min(max, Math.max(min, want));
+  return { hemi: Math.max(0, hemi - (env * Math.PI * domeLuma) / hemiLuma), env };
 }
 
 const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -382,7 +393,9 @@ export function createTownLight({ renderer, scene, camera, stage, sun, hemi, sky
       env.since += 1;
       if (skyDue(env.last, sig(), now) || (env.bakes < 3 && env.since >= (env.bakes === 1 ? 2 : 30))) bake(now);
       domeColour.copy(u.uTop.value).lerp(u.uHorizon.value, 0.35);
-      const s = envShare({ hemiLuma: hemi ? luma(hemi.color) : 0, hemi: hemiBase, domeLuma: luma(domeColour) });
+      const dome = luma(domeColour);
+      const [min, max] = envBand(dome);
+      const s = envShare({ hemiLuma: hemi ? luma(hemi.color) : 0, hemi: hemiBase, domeLuma: dome, min, max });
       scene.environmentIntensity = s.env;
       if (hemi) hemi.intensity = hemiSet = s.hemi;
       townSky.hemi = hemiSet;

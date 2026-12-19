@@ -44,6 +44,8 @@ import { LOOK_LIMITS, damp, poseFor } from './rig';
 import { nextLine, nextView, roomThing } from './room';
 import { createMats, canvasMap } from './mats';
 import { LOOK } from './look';
+import { gradeUniforms } from '../../../lib/three/stage3dNodes';
+import { finishNode } from '../nodes/post/finish';
 import { createReader } from './reader';
 import { createStudy } from './study';
 import { WINDOW } from './outside';
@@ -115,9 +117,17 @@ export default {
     // the post chain on the tiers that bloom: the candles, the fire, the Eye
     let post = null;
     let postReady = false;
+    // (the grade: one AgX Punchy tone map, then a cool shadow, a warm light, a vignette; ../nodes/post/finish.js)
+    const grade = gradeUniforms();
+    grade.uContrast.value = 0.1;
+    grade.uSat.value = 1.04;
+    grade.uVignette.value = 0.34;
+    grade.uGrain.value = 0.014;
+    grade.uShadow.value.setRGB(0.0, 0.008, 0.03);
+    grade.uHigh.value.setRGB(0.035, 0.015, 0.0);
     if (!host && fit.bloom >= 1 && rt.gfx?.post) {
       try {
-        post = rt.gfx.post([{ kind: 'render', scene, camera }, { kind: 'bloom', strength: LOOK.bloom.strength, radius: LOOK.bloom.radius, threshold: LOOK.bloom.threshold }, { kind: 'output' }]);
+        post = rt.gfx.post([{ kind: 'render', scene, camera }, { kind: 'bloom', strength: LOOK.bloom.strength, radius: LOOK.bloom.radius, threshold: LOOK.bloom.threshold }, { kind: 'grade', node: finishNode(grade) }, { kind: 'output' }]);
         Promise.resolve(post.ready).then(
           () => (postReady = true),
           () => {
@@ -261,11 +271,13 @@ export default {
       scene,
       resize(w, h) {
         aspect = w / Math.max(1, h);
+        grade.uAspect.value = aspect;
         focal = h / 2 / Math.tan((camera.fov * Math.PI) / 360);
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
       },
       step(dt, input) {
+        grade.uTime.value += dt;
         const covered = input?.pad && typeof document !== 'undefined' && (document.hidden || !document.hasFocus()
           || document.activeElement?.matches('input, textarea, select')
           || [...document.querySelectorAll('[aria-modal="true"], [data-pad-menu], .hud-menu-list, #guide-panel, .loading-veil:not(.is-done)')].some(el => el.getClientRects().length));

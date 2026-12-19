@@ -281,7 +281,7 @@ import { createSkirmishes } from './skirmishes';
 import { createBelt, createDust } from './belt';
 import { LENGTH, buildShip } from './shipModels';
 import { crewLooks, takeShip } from './shipLoad';
-import { swapFlare, veilShip } from './shipSwap';
+import { SEEN_MS, swapFlare, veilShip } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
 import { PAINTS, paintById } from './paint';
 import { FASTEST, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
@@ -1381,8 +1381,10 @@ export async function create(canvas, ctx) {
   let pendingWalkSpot = 'seat';
   let lastEscortAt = -Infinity;
   let tacticalTickAt = -Infinity;
+  let tacticalSigWas = '';
   let flagshipHudAt = -Infinity;
   let flagshipNearWas = false;
+  let flagshipDistWas = Infinity;
   let aboardRoomWas = null;
   const outsideTactical = () =>
     projectTactical({
@@ -2819,6 +2821,7 @@ export async function create(canvas, ctx) {
   // frame waits on, a while: prepare, below)
   let shipIn = null;
   let veil = null; // (the stand-in hidden while its model comes: ./shipSwap.js)
+  let shipSwitchedMidFlight = false;
   // a readied model mounted over its stand-in (./shipDress.js mounts it, if
   // that’s still the ship), and the map’s own as it comes in
   const putOn = (kind, model, made, standInAt) => {
@@ -2832,11 +2835,13 @@ export async function create(canvas, ctx) {
     // (and its cockpit's code asked for in an idle moment, now the ship's in: the first V then waits on the
     // cockpit's building alone, not on a download before it)
     idle(() => !disposed && state.kind === kind && CABS[kind]?.().catch(() => {}));
-    // (come in where the map was seen a while without it: under a soft flare of the bloom, not a bare
-    // pop; none under the cockpit, whose white waits for this, lib/shipReady, nor behind the Hangar: ./shipSwap.js)
+    const wasSwitch = shipSwitchedMidFlight;
+    shipSwitchedMidFlight = false;
+    // (come in where the map was seen a while without it, or after switching ships mid-flight: under a soft flare
+    // of the bloom, not a bare pop; none under the cockpit or behind the Hangar: ./shipSwap.js)
     const flare = swapFlare({
       shown: !document.hidden && (ctx.rt.host ?? ctx.el)?.closest?.('[data-gl]')?.dataset.gl === 'on',
-      seenMs: performance.now() - standInAt, // (the map on screen that long with no ship on it, or with its stand-in: it comes in under a flare either way)
+      seenMs: wasSwitch ? Math.max(SEEN_MS, performance.now() - standInAt) : performance.now() - standInAt,
       reduced,
       covered: Boolean(foreground()) || 'covered' in document.documentElement.dataset,
       frozen: Boolean(props.frozen),
@@ -3058,7 +3063,14 @@ export async function create(canvas, ctx) {
       flagship = null;
       flagshipMesh.clear();
       flagshipNearWas = false;
+      flagshipDistWas = Infinity;
       emit({ type: 'flagship', active: false, near: false, distance: Infinity });
+    }
+    const switchedMidFlight = Boolean(was && kind && was !== kind && !launchingFromBay && !dockingFlagship);
+    shipSwitchedMidFlight = switchedMidFlight;
+    if (switchedMidFlight) {
+      camQOn = false;
+      handOff(650);
     }
     state.view = seatFor(kind, state.seat);
     if (!was) retarget(state.pose ? 1600 : 0);
@@ -5543,8 +5555,10 @@ export async function create(canvas, ctx) {
       flagship = flagshipPatrolStep(flagship, dt);
       flagshipMesh.update(flagship, t);
       const dockInfo = canDockFlagship(state.ship, flagship, state.kind);
-      if (dockInfo.near !== flagshipNearWas || wall() - flagshipHudAt > 0.35) {
+      const distMoved = Math.abs(dockInfo.distance - flagshipDistWas) >= 8;
+      if (dockInfo.near !== flagshipNearWas || (distMoved && wall() - flagshipHudAt > 1.0)) {
         flagshipNearWas = dockInfo.near;
+        flagshipDistWas = dockInfo.distance;
         flagshipHudAt = wall();
         emit({ type: 'flagship', active: true, near: dockInfo.near, distance: dockInfo.distance });
       }
@@ -6177,10 +6191,15 @@ export async function create(canvas, ctx) {
         if (wingmen?.active) wingmen.update(dt, state.clock, ghostShip, hunters?.targets ?? [], {}, false);
       }
       tactical = outsideTactical();
-      if (wall() - tacticalTickAt > 0.25) {
+      if (wall() - tacticalTickAt > 0.5) {
         tacticalTickAt = wall();
         const escortActive = wingmen?.ships ? wingmen.ships.filter((w) => w.alive).length : 0;
-        emit({ type: 'tactical', tactical, escortActive, escortLastAt: lastEscortAt, now: state.clock });
+        const coolSec = Math.max(0, Math.ceil(18 - (state.clock - lastEscortAt)));
+        const sig = `${tactical?.threat ?? 'calm'}|${tactical?.hostileCount ?? 0}|${tactical?.allyCount ?? 0}|${escortActive}|${coolSec}`;
+        if (sig !== tacticalSigWas) {
+          tacticalSigWas = sig;
+          emit({ type: 'tactical', tactical, escortActive, escortLastAt: lastEscortAt, now: state.clock });
+        }
       }
     }
     dock.frame(dt, props.frozen ? {} : footInput(), tactical);

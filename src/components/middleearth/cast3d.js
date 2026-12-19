@@ -56,6 +56,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadGLTF } from '../../lib/three/gltfCache';
+import { sharpenMaterial } from '../../lib/three/textures';
 import { createAnimator } from '../../lib/three/animator';
 import { holdItem } from '../../lib/three/held';
 import { animatorCalls, seedOf } from '../../lib/three/figureCalls';
@@ -133,18 +134,28 @@ function made(name, g, files) {
   if (!(top > 0.1)) return null;
   return { name, scene, own, up, hipsY: hips.position.y, ahead: own.walk ? heading(own.walk, up) : null, top, ground };
 }
-// a copy: bones of its own (SkeletonUtils), materials of its own (matte, as
-// Meshy's colours carry their own shading; tinted for one of a crowd)
+// a copy: bones of its own (SkeletonUtils), materials of its own (tinted for
+// one of a crowd). The file's normal / roughness / metalness / AO maps stay:
+// with a map the factor is its multiplier (1), without one it is a flat matte
+// cloth (rough 0.85, no metal), never the glTF default of metalness 1.
+export function castMaterial(m, tc = null) {
+  const c = m.clone();
+  if ('roughness' in c) c.roughness = c.roughnessMap ? 1 : 0.85;
+  if ('metalness' in c) c.metalness = c.metalnessMap ? Math.min(1, c.metalness || 1) : 0;
+  if ('envMapIntensity' in c) c.envMapIntensity = 0.7;
+  if (c.normalMap && c.normalScale) c.normalScale.set(1, 1);
+  if (c.emissive && !c.emissiveMap) c.emissive.setRGB(0, 0, 0); // (an unshaded glow is never the model's own light)
+  sharpenMaterial(c); // (anisotropy; the loader has set the colour spaces)
+  if (tc && c.color) c.color.multiply(tc);
+  return c;
+}
 function copyOf(tpl, tint) {
   const model = cloneSkinned(tpl.scene);
   const mats = new Map();
   const tc = tint != null ? new THREE.Color(tint) : null;
   const swap = (m) => {
     if (!mats.has(m)) {
-      const c = m.clone();
-      if ('roughness' in c) c.roughness = 0.85;
-      if ('metalness' in c) c.metalness = 0;
-      if (tc && c.color) c.color.multiply(tc);
+      const c = castMaterial(m, tc);
       mats.set(m, c);
     }
     return mats.get(m);
@@ -154,7 +165,7 @@ function copyOf(tpl, tint) {
     o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
     o.frustumCulled = false; // (a skinned mesh's bounds don't follow its pose)
     o.castShadow = true;
-    o.receiveShadow = false;
+    o.receiveShadow = true; // (folds and hands shade the cloth under them)
   });
   return { model, materials: [...mats.values()] };
 }

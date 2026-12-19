@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, dot, float, floor, fract, hash, length, max, mix, modelViewMatrix, mx_fractal_noise_float, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, cos, dot, float, floor, fract, hash, length, max, mix, modelViewMatrix, mx_fractal_noise_float, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 // The vault: a half-ellipse barrel `width` across springing at `spring`, `rise`
 // high at its crown, the hall’s `length` long, its faces turned down into the hall.
@@ -105,6 +105,18 @@ export function createCeiling({ width = 20, length: long = 56, spring = 13, rise
   const d = normalize(positionWorld.sub(cameraPosition));
   const e = clamp(d.y, 0, 1);
   let col = mix(u.horizon, u.zenith, smoothstep(0.02, 0.75, e));
+  // by night the enchantment is a deep indigo-violet vault: a slow swirl of nebula turning about the zenith,
+  // two layers of stars (a dust of small ones, a few bright and coloured), clouds lit softly from beneath by
+  // the candles and along their edges by the moon, a gentle haze along the walls
+  const night = smoothstep(0.12, -0.12, u.sunDir.y);
+  const turn = time.mul(0.012);
+  const rot = vec3(d.x.mul(cos(turn)).sub(d.z.mul(sin(turn))), d.y, d.x.mul(sin(turn)).add(d.z.mul(cos(turn))));
+  const warp = mx_fractal_noise_float(rot.mul(1.6).add(vec3(time.mul(0.008), 0, 0)), 3);
+  const swirl = mx_fractal_noise_float(rot.mul(2.3).add(vec3(warp.mul(1.1), warp.mul(0.7), warp.mul(-0.9))), 4).mul(0.5).add(0.5);
+  const band = pow(float(1).sub(abs(rot.x.mul(0.8).add(rot.z.mul(0.6)).add(warp.mul(0.45)))), 3);
+  const nebula = vec3(0.62, 0.22, 1.05).mul(pow(swirl, 1.7)).mul(0.75).add(vec3(0.16, 0.3, 0.95).mul(band.mul(swirl)).mul(1.1));
+  const vaultNight = mix(vec3(0.16, 0.09, 0.36), vec3(0.035, 0.03, 0.2), smoothstep(0.0, 0.8, e));
+  col = mix(col, vaultNight.add(nebula.mul(smoothstep(-0.05, 0.4, e))), night.mul(0.92));
   const sd = max(dot(d, u.sunDir), 0);
   col = col.add(u.sunColour.mul(pow(sd, 900).mul(8).add(pow(sd, 12).mul(0.35))).mul(u.sunUp));
   // the moon: a disc and its halo, a little mottled
@@ -112,20 +124,30 @@ export function createCeiling({ width = 20, length: long = 56, spring = 13, rise
   const moonDisc = smoothstep(0.99955, 0.99975, md);
   const mottle = mx_fractal_noise_float(d.mul(400), 2).mul(0.12).add(0.9);
   col = col.add(vec3(0.95, 0.95, 0.88).mul(moonDisc.mul(mottle).mul(2.2)).add(vec3(0.5, 0.55, 0.7).mul(pow(md, 160).mul(0.25))).mul(u.sunUp.oneMinus()));
-  // the stars: a cell of the sky a star, now and then, twinkling
   const p = d.mul(170);
   const cell = floor(p);
   const h = hash(cell.x.add(1000).add(cell.y.add(1000).mul(73)).add(cell.z.add(1000).mul(5501)));
   const f = fract(p).sub(0.5);
   const twinkle = sin(time.mul(h.mul(3).add(1)).add(h.mul(40))).mul(0.35).add(0.75);
-  const star = smoothstep(0.988, 1, h).mul(smoothstep(0.22, 0.0, length(f))).mul(twinkle).mul(1.6);
+  const starTint = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.82, 0.62), fract(h.mul(311.7)));
+  const star = smoothstep(0.972, 1, h).mul(smoothstep(0.4, 0.0, length(f))).mul(twinkle).mul(3.2);
+  // (a dust of fainter ones, finer, over the nebula where it is thickest)
+  const q = d.mul(520);
+  const h2 = hash(floor(q).x.add(2000).add(floor(q).y.add(2000).mul(61)).add(floor(q).z.add(2000).mul(4099)));
+  const dust = smoothstep(0.9, 1, h2).mul(smoothstep(0.4, 0.0, length(fract(q).sub(0.5)))).mul(twinkle).mul(swirl.mul(0.8).add(0.35)).mul(1.6);
   // the clouds: noise over the sky’s plane at a height, drifting
   const plane = d.xz.div(max(d.y, 0.08)).mul(0.55);
   const n = mx_fractal_noise_float(vec3(plane.add(vec2(time.mul(0.012), time.mul(0.004))), time.mul(0.01)), 4).mul(0.5).add(0.5);
-  const cover = smoothstep(u.cloud.oneMinus().mul(0.8).add(0.2), u.cloud.oneMinus().mul(0.8).add(0.45), n);
+  const cl = mix(u.cloud, max(u.cloud, 0.55), night); // (the enchantment keeps its clouds by night)
+  const cover = smoothstep(cl.oneMinus().mul(0.8).add(0.2), cl.oneMinus().mul(0.8).add(0.45), n);
   const lit = mix(vec3(0.05, 0.06, 0.09), vec3(0.75, 0.75, 0.78), u.sunUp).add(u.sunColour.mul(pow(sd, 4).mul(0.3)).mul(u.sunUp));
-  col = col.add(vec3(star).mul(u.stars).mul(cover.oneMinus()));
-  col = mix(col, lit.mul(mix(float(0.85), float(0.55), u.rain)), cover.mul(0.92));
+  // (night clouds: an indigo body, the candles’ amber warming their undersides, the moon silvering the thin edges)
+  const edgeLit = smoothstep(0.1, 0.55, cover).mul(smoothstep(1, 0.5, cover));
+  const nightCloud = mix(vec3(0.12, 0.09, 0.3), vec3(0.34, 0.26, 0.58), n).add(vec3(0.5, 0.26, 0.12).mul(0.2).mul(smoothstep(0.45, 0.0, e))).add(vec3(0.5, 0.58, 0.85).mul(edgeLit).mul(pow(md, 3).mul(0.9).add(0.18)));
+  col = col.add(vec3(star).mul(starTint).mul(u.stars).mul(cover.oneMinus())).add(vec3(dust, dust, dust.mul(1.15)).mul(u.stars).mul(cover.oneMinus().mul(0.8).add(0.2)).mul(night));
+  col = mix(col, mix(lit.mul(mix(float(0.85), float(0.55), u.rain)), nightCloud, night), cover.mul(0.9));
+  // (a haze low along the vault’s springing, gently violet at night)
+  col = col.add(vec3(0.16, 0.12, 0.32).mul(pow(float(1).sub(e), 4)).mul(0.5).mul(night));
   sky.colorNode = col;
   const vault = new THREE.Mesh(vaultGeometry({ width, length: long, spring, rise }), sky);
   vault.frustumCulled = false;

@@ -13,6 +13,7 @@ export const PACK = {
     '/models/universe/arrivals/falcon.glb',
     '/models/universe/arrivals/falcon-sm.glb',
     '/models/galaxy/surface/lambda.glb',
+    '/models/galaxy/shuttle.glb', // Lambda shuttle sortie craft (runtime/imperial/capital/sortieView.js)
     '/models/galaxy/crew/luke.glb',
     '/models/galaxy/crew/han.glb',
     '/models/galaxy/crew/leia.glb',

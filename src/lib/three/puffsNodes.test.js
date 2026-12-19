@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import * as glsl from './puffs';
 import * as nodes from './puffsNodes';
 import * as gw from './wind';
@@ -44,5 +45,16 @@ describe('puffsNodes, the twin of puffs', () => {
     expect(n.material.userData.house).toBeTruthy();
     expect(n.material.customProgramCacheKey()).toContain('puff:trunk');
     expect(nodes.puffFor([[0, 0, 0], [1, 1, 1]], opts).material.customProgramCacheKey()).toContain('puff:trunk:still');
+  });
+
+  // (a nearest-filtered map is unfilterable to WGSLNodeBuilder: a program shared with a kit material's real map
+  // was declared for one and bound for the other on WebGPU, "unresolved value …_sampler")
+  it('every puff’s white map is filtered linearly, as the maps it shares a program with', () => {
+    const far = nodes.puffFor([[0.1, 0.3, 0.1], [0.4, 0.6, 0.2]], { radius: 2, height: 5 }).material.map;
+    const wood = nodes.createPuffs({ species, count: 1, wind: nw.createWind() }).crowns.material.map;
+    for (const map of [far, wood]) {
+      expect(map.minFilter).toBe(THREE.LinearFilter);
+      expect(map.magFilter).toBe(THREE.LinearFilter);
+    }
   });
 });

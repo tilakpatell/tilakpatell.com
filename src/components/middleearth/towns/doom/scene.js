@@ -15,6 +15,7 @@ import { chapterCast } from '../chapterCast';
 import * as THREE from 'three';
 import { createStage } from '../../nodes/stage';
 import { createHouse } from '../../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../../look';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
@@ -30,6 +31,9 @@ import { FIGURE, groundTown } from '../grounded';
 import { makeFolk } from '../bree/props';
 import { createGhosts } from '../../nodes/towns/ghosts';
 import { createDoomKit } from './props';
+import { addCrags } from './crags';
+import { applyMagmaCracks } from '../../nodes/fx/magmaNode';
+import { createRim } from '../../nodes/fx/rimNode';
 import { BARAD, CAMP, CROSS, CROSS_START, DOOM, EDGE, EYE_AT, FOOT, MARCH_LEN, REFUGE, ROCKS, alongMarch, groundHeight } from './layout';
 import { BURSTS, CARRY, EYE, FLIGHT } from './rules';
 import { castDo, castPlay, tickCast, upgrade } from '../../cast3d';
@@ -97,7 +101,7 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   const { scene, camera, renderer } = stage;
   // the house look (lib/three/house): one shadow colour and the sky's fog
   // on everything, under the house tone mapper; it follows the moods below
-  const houseLook = createHouse();
+  const houseLook = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = houseLook.toneMapping;
   renderer.info.autoReset = false;
   scene.fog = new THREE.Fog(0x3a1a10, 80, 1100);
@@ -105,7 +109,9 @@ export function createDoomWorld(canvas, { onLost } = {}) {
 
   const hemi = new THREE.HemisphereLight(0xa8664a, 0x1a0c08, 1.5);
   const sun = new THREE.DirectionalLight(0xff9a60, 1);
-  scene.add(hemi, sun, sun.target);
+  // a warm fiery rim from the mountain's side, behind the two of them, so their silhouettes read
+  const rim = new THREE.DirectionalLight(0xff7428, 2.4);
+  scene.add(hemi, sun, sun.target, rim, rim.target);
   const POOL = tier === 'low' ? 3 : 6;
   const pool = Array.from({ length: POOL }, () => {
     const l = new THREE.PointLight(0xffffff, 0, 14, 2); // (a real light's falloff: each one handed it below is as strong as before where it lands)
@@ -132,10 +138,12 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   // ── the plain ──
   let plainLand = null;
   {
-    const ground = makeTerrain(renderer, { size: PLAIN.size, seg: tier === 'high' ? 200 : 120, height: (x, z) => groundHeight(x + PLAIN.x, z + PLAIN.z), paint: (x, z, h, out) => paint(x + PLAIN.x, z + PLAIN.z, h, out), blades: 0 });
+    const ground = makeTerrain(renderer, { size: PLAIN.size, seg: tier === 'high' ? 200 : 120, height: (x, z) => groundHeight(x + PLAIN.x, z + PLAIN.z), paint: (x, z, h, out) => paint(x + PLAIN.x, z + PLAIN.z, h, out), blades: 0, rock: { palette: 'basalt', scale: 3, strata: 0.6, soot: 0.8, slopeLo: 0.22, slopeHi: 0.5 } });
     ground.position.set(PLAIN.x, 0, PLAIN.z);
     world.add(ground);
     plainLand = ground;
+    // hairline magma cracks glowing in the charred crust
+    applyMagmaCracks(ground.material, { scale: 0.8, gain: 0.7, edge: 0.2 });
     // and out to the horizon
     const far = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x241a16 }));
     far.position.y = -1.2;
@@ -168,6 +176,8 @@ export function createDoomWorld(canvas, { onLost } = {}) {
       fangs.push({ x, z, y: groundHeight(x, z) - 0.5, s: 0.8 + rand() * 1.6, turn: rand() * TAU });
     }
     world.add(instances(kit.spike(1), rockMat, fangs, { shadow: false }));
+    // dense angular basalt crags with scree aprons across the plain, clear of the crossing, the roads and the mountain
+    addCrags(world, { groundHeight, centre: PLAIN, size: PLAIN.size, many, keepOut: (x, z) => (x > CROSS.west - 14 && x < CROSS.east + 14 && z > CROSS.north - 14 && z < CROSS.south + 14) || Math.hypot(x - DOOM.x, z - DOOM.z) < DOOM.r + 12 || Math.hypot(x - REFUGE.x, z - REFUGE.z) < 30 });
   }
   // the camps, the one the column halts at and others far off
   const camps = [
@@ -259,6 +269,10 @@ export function createDoomWorld(canvas, { onLost } = {}) {
   const frodo = blob(folk('frodo'));
   const sam = blob(folk('sam'));
   scene.add(frodo.group, sam.group);
+  // the Mountain's fire on the edge of the two of them turned toward it: a crisp amber rim over what the lights give
+  const fireRim = createRim({ color: 0xff7a2a, strength: 2.2, power: 2.6, edge: 0.4 });
+  fireRim.apply(frodo.group);
+  fireRim.apply(sam.group);
   const gollum = kit.gollum();
   scene.add(gollum.group);
   // other travellers, online, from other worlds (../ghosts.js), out on the plain
@@ -811,6 +825,10 @@ export function createDoomWorld(canvas, { onLost } = {}) {
     sky.dome.position.copy(camera.position);
     sun.position.copy(camera.position).addScaledVector(sunDir, 80);
     sun.target.position.copy(camera.position);
+    rim.target.position.copy(frodo.group.position);
+    fireRim.toward(tmp2.set(summit.x - frodo.group.position.x, 18, summit.z - frodo.group.position.z));
+    rim.position.copy(frodo.group.position).addScaledVector(rim.target.position.set(summit.x - frodo.group.position.x, 0, summit.z - frodo.group.position.z).normalize(), 40).addScaledVector(camera.up, 24);
+    rim.target.position.copy(frodo.group.position);
     const seen = s.search?.seen ?? 0;
     stage.grade({ saturation: 0.95 - seen * 0.4, contrast: 0.12 + seen * 0.15, vignette: 0.3 + seen * 0.4, grain: 0.02, shadow: [0.03, 0.01, 0.0], high: [0.06 + seen * 0.1, 0.02, 0] });
     for (const g of grounds) g.update();

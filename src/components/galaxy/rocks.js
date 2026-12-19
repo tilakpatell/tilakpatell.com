@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { creased, grain } from '../../lib/three/grain';
 import { createPlacedRocks } from './rocksPlaced';
+import { upgradeInstancedRocks } from '../../astra/planets/asteroidArchetypes';
 
 const MAX_SOLIDS = 60;
 
@@ -245,6 +246,7 @@ export function createRocks({ kind = 'field', at = [0, 0, 0], count = 400, seed 
   // one mesh to a bucket, each on its own copy of the shape (the instance attributes can't sit on a geometry
   // others share), a rock's place and size written once, its axis and spin beside them
   const meshes = [];
+  const upgradeEntries = [];
   const m = new THREE.Matrix4();
   const still = new THREE.Quaternion();
   const sc = new THREE.Vector3();
@@ -272,7 +274,11 @@ export function createRocks({ kind = 'field', at = [0, 0, 0], count = 400, seed 
     made.push(geo);
     group.add(mesh);
     meshes.push(mesh);
+    upgradeEntries.push({ mesh, variant: b.v, coarse: b.coarse });
   }
+
+  let gone = false;
+  upgradeInstancedRocks(upgradeEntries, { isDisposed: () => gone, track: made });
 
   // the big rocks, in the world
   const w = new THREE.Vector3();
@@ -290,6 +296,7 @@ export function createRocks({ kind = 'field', at = [0, 0, 0], count = 400, seed 
       hotMat.emissiveIntensity = 2.8 + 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1);
     },
     dispose() {
+      gone = true;
       for (const mesh of meshes) mesh.dispose();
       for (const x of made) x.dispose();
       made.length = 0;

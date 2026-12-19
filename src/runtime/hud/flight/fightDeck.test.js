@@ -398,6 +398,34 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     disposeFightSurface(dom.canvas);
   });
 
+  // (regression from PR #3506: flightHud once passed {el, last} wrapper records for caution elements,
+  // throwing TypeError on the first caution and dropping 3D to the flat map)
+  it('writes a caution to real DOM elements through createFlightHud on power refusal and clears cleanly', () => {
+    let now = 0;
+    const tractor = mockPowerSlot('primary', 'tractor', 'ready', 0);
+    const dom = mockFlightDom({ skin: 'destroyer', powers: mockPowers([tractor]) });
+    const hud = createFlightHud({ distText, clock: () => now, draw: () => {} });
+    const f = createFrame();
+    f.on = true;
+    f.cluster = { on: true, vitals: { value: 100, max: 100, low: false }, arms: { name: 'Turbolasers', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }, abilities: null };
+    f.reticle.hit = true;
+    hud.place(dom.overlay, f);
+
+    tractor.el.toggleAttribute('data-denied', true);
+    tractor.reasonEl.textContent = 'Nothing in range';
+    now = 100;
+    hud.place(dom.overlay, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(true);
+    expect(dom.caution.style.transform).toContain('translate3d');
+    expect(dom.word.textContent).toBe('Nothing in range');
+    expect(dom.word.getAttribute('data-role')).not.toBeNull();
+
+    hud.place(null, f);
+    expect(dom.caution.hasAttribute('data-on')).toBe(false);
+    expect(dom.word.textContent).toBe('');
+    disposeFightSurface(dom.canvas);
+  });
+
   it('caps surface draws at SURFACE.hz', () => {
     expect(SURFACE.hz).toBe(20);
   });
@@ -428,6 +456,96 @@ describe('createFightDeck and createFlightHud live wiring', () => {
     f.lock = { on: false, name: '', tough: null, hp: 0, side: 'foe' };
     deck.update(els, f, 'fight', 200);
     expect(dom.word.textContent).toBe('');
+    disposeFightSurface(dom.canvas);
+  });
+
+  it('paints minimalist tilted elliptical plot, clean dual sight arcs, compact finite ordnance and keeps center sight text-free', () => {
+    const paints = [];
+    const deck = createFightDeck({
+      surfaceFactory: () => ({
+        resize() {},
+        draw(list) {
+          paints.push(list);
+          return true;
+        },
+      }),
+      isPad: () => false,
+    });
+    const p1 = mockPowerSlot('primary', 'focus', 'cooling', 0.4, false, '6s');
+    const p2 = mockPowerSlot('ultimate', 'salvo', 'charging', 0.8, false, '20%');
+    const powersEl = mockPowers([p1, p2]);
+    const dom = mockFlightDom({ skin: 'destroyer', powers: powersEl });
+    const metaNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
+    const arcNodes = Array.from({ length: 4 }, () => mockEl({ hidden: true }));
+    const els = {
+      map: { el: dom.map },
+      root: { el: dom.overlay },
+      fightCanvas: dom.canvas,
+      fightCaution: dom.caution,
+      fightCautionMark: dom.mark,
+      fightCautionCasing: dom.casing,
+      fightCautionLine: dom.line,
+      fightCautionWord: dom.word,
+      fightPowerCaps: dom.capsHost,
+      fightPowerMeta: { children: metaNodes },
+      fightArcMeta: { children: arcNodes },
+      powersEl,
+    };
+    const f = createFrame();
+    f.on = true;
+    f.reticle.on = true;
+    f.reticle.x = 960;
+    f.reticle.y = 540;
+    f.reticle.hit = true;
+    f.speed = { v: 14, top: 20, boosting: false, set: 14 };
+    f.lock = { on: true, x: 960, y: 500, dist: 142, name: 'TIE Fighter', side: 'foe' };
+    f.radar = { range: 120, n: 1, points: [{ x: 0.5, y: -0.2, kind: 'hostile', up: 0.7 }] };
+    f.cluster = { on: true, vitals: { value: 75, max: 100, low: false }, arms: { name: 'Proton torpedoes', ammo: 4, max: 6, filling: 0 }, abilities: null };
+    f.damage = { engines: 1, wings: 1, guns: 1, shields: 1 };
+
+    deck.update(els, f, 'fight', 100);
+    expect(paints).toHaveLength(1);
+    expect(paints[0].some((s) => s.ellipse)).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'bracket')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'radar-cone')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'right-bracket')).toBe(false);
+    expect(paints[0].some((s) => s.tag === 'weapon-pips')).toBe(false);
+    expect(paints[0].some((s) => s.tag === 'contact-stalk')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'sight-shields')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'sight-energy')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'ordnance-pip')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'threat-chevron')).toBe(true);
+    expect(paints[0].some((s) => s.tag === 'hit-confirm')).toBe(true);
+    expect(metaNodes[0].textContent).toBe('6s');
+    expect(metaNodes[0].hidden).toBe(false);
+    // Finite ordnance shows compact ratio only (never bulky weapon name banner); center sight stays text-free
+    expect(metaNodes[3].textContent).toBe('4/6');
+    expect(metaNodes[3].hidden).toBe(false);
+    expect(arcNodes.every((n) => n.hidden === true)).toBe(true);
+
+    // Infinite primary lasers hide armsNode cleanly
+    f.cluster.arms = { name: 'Laser cannons', ammo: 0, max: 0, filling: 0 };
+    deck.update(els, f, 'fight', 160);
+    expect(metaNodes[3].hidden).toBe(true);
+
+    // Unchanged frame writes zero DOM updates to right-flank and arc meta
+    expect(deck.update(els, f, 'fight', 220)).toBe(0);
+
+    // KeyX ultimate denial ("Charging") followed by charged activation never throws and shows clean caution
+    p2.el.toggleAttribute('data-denied', true);
+    p2.reasonEl.textContent = 'Charging';
+    expect(() => deck.update(els, f, 'fight', 280)).not.toThrow();
+    expect(dom.word.textContent).toBe('Charging');
+    p2.el.toggleAttribute('data-denied', false);
+    p2.el.dataset.phase = 'active';
+    p2.reasonEl.textContent = 'On 3s';
+    expect(() => deck.update(els, f, 'fight', 340)).not.toThrow();
+
+    // Returning to calm clears right-flank and arc telemetry cleanly
+    deck.update(els, f, 'calm', 400);
+    expect(metaNodes[0].hidden).toBe(true);
+    expect(metaNodes[3].hidden).toBe(true);
+    expect(arcNodes.every((n) => n.hidden === true)).toBe(true);
     disposeFightSurface(dom.canvas);
   });
 });

@@ -173,8 +173,11 @@ export function createWater({ area = null, along = null, level = 0, flow = [0, 1
     const fres = pow(max(dot(n, view), 0).oneMinus(), 5).mul(SHEEN[kind] ?? 0.95).add(0.05);
     const r = reflect(view.negate(), n);
     const zenith = mix(vec3(0.01, 0.015, 0.04), vec3(0.22, 0.42, 0.78), day);
-    const skyCol = mix(horizon, zenith, pow(max(r.y, 0), 0.5));
-    const glint = sunCol.mul(pow(max(dot(r, sunDir), 0), 220).mul(day).mul(5));
+    const toSun = max(dot(r, sunDir), 0);
+    // (the sky as the dome has it, its Mie glow too: the haze round the sun lies on the water as a warm sheen, and the
+    // ripples break the sun's own reflection into a glittering path, a broad one under a tight one)
+    const skyCol = mix(horizon, zenith, pow(max(r.y, 0), 0.5)).add(sunCol.mul(pow(toSun, 14).mul(0.28).add(pow(toSun, 3).mul(0.06))).mul(day));
+    const glint = sunCol.mul(pow(toSun, 220).mul(5).add(pow(toSun, 36).mul(0.55)).mul(day));
     const sink = smoothstep(0.2, 1.6, depth);
     const clear = mix(vec3(SHALLOW.r, SHALLOW.g, SHALLOW.b), vec3(DEEP.r, DEEP.g, DEEP.b), sink);
     const body = (murk > 0 ? mix(clear, mix(vec3(MUD.r, MUD.g, MUD.b), vec3(SILT.r, SILT.g, SILT.b), sink), murk) : clear).mul(u.uLight);

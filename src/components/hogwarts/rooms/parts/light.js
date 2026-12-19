@@ -16,7 +16,9 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cameraProjectionMatrix, float, fract, fwidth, instanceIndex, length, max, min, mix, modelViewMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraProjectionMatrix, float, fract, fwidth, instanceIndex, length, max, min, modelViewMatrix, mx_fractal_noise_float, mx_noise_float, positionGeometry, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+
+import { blackbody, isWarm, tinted } from './blackbody';
 
 const place = (mesh, list, each) => {
   const m = new THREE.Matrix4();
@@ -176,9 +178,13 @@ export function createFlames(spots, { w = 0.42, h = 0.62, colour = '#ff8a3c' } =
   const sway = n.mul(0.24).mul(p.y);
   const width = pow(float(1).sub(p.y), 0.8).mul(0.46).add(0.02);
   const body = smoothstep(1, 0.15, abs(p.x.sub(0.5).add(sway)).div(width)).mul(smoothstep(1.05, 0.25, p.y.add(n.mul(0.35)))).mul(smoothstep(0, 0.08, p.y));
+  // (§5: the heat read through the blackbody ramp, a white-gold core in an amber body and a crimson, feathered edge;
+  // filaments streak up it on their own noise, and its tip is torn away by the draught, never a clean teardrop)
   const base = new THREE.Color(colour);
-  const hot = mix(vec3(base.r, base.g * 0.6, base.b * 0.3), vec3(1, 0.9, 0.62), pow(body, 2));
-  mat.colorNode = hot.mul(body).mul(2.2).mul(uK);
+  const strand = mx_noise_float(vec3(p.x.mul(9).add(a.w), p.y.mul(2.2).sub(time.mul(3.4)), a.w.mul(0.7))).mul(0.5).add(0.5);
+  const heat = pow(body, 1.4).mul(float(1.05).sub(p.y.mul(0.55))).mul(strand.mul(0.45).add(0.75)).add(pow(body, 6).mul(0.35));
+  const ramp = isWarm(colour) ? blackbody(heat) : tinted(heat, base.toArray());
+  mat.colorNode = ramp.mul(body.mul(0.6).add(0.4)).mul(smoothstep(0.02, 0.2, body)).mul(uK);
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
   mesh.count = spots.length;
   place(mesh, spots, (_, m) => m.identity());

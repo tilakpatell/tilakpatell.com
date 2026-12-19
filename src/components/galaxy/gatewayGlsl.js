@@ -153,30 +153,44 @@ export const HYPERSPACE = Object.freeze({
 // a set of them as a material's defines (HUE_DEEP …), any left out as hyperspace's own
 export const hues = (set = HYPERSPACE) => Object.fromEntries(Object.keys(HYPERSPACE).map((k) => [`HUE_${k}`, `vec3(${(set[k] ?? HYPERSPACE[k]).map((v) => v.toFixed(4)).join(', ')})`]));
 
-// Hyperspace, down its tunnel, as the films have it: billowing ultramarine
-// and azure cloud walls turning down toward a soft glowing blue-white heart
-// at the far end (no harsh white radial streaks). `r` runs 0 at the far end
-// to 1 at the mouth's edge.
+// Hyperspace's mouth as a lensed wormhole is filmed: a black throat with a
+// few far stars drawn out round it, a hair-thin photon ring (brighter on the
+// side turning toward you), and faint dust shearing in from the rim. `r` runs
+// 0 at the far end to 1 at the mouth's edge.
 const TUNNEL = /* glsl */ `
 vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
-  float a = atan(p.y, p.x);
-  float z = 0.5 / (r + 0.08);
-  // the wall, wound a little as it goes: billowing volumetric cloud and soft azure wisps
-  float az = a + z * 0.22 + t * 0.18;
-  vec2 ring = vec2(cos(az), sin(az));
-  float n = gw_fbm3(vec3(ring * 2.1, z * 1.35 - t * 0.75));
-  float n2 = gw_fbm3(vec3(ring * 4.4, z * 1.15 - t * 1.05) + 3.7);
-  float cloud = smoothstep(0.22, 0.72, n);
-  float ridge = pow(1.0 - abs(2.0 * n2 - 1.0), 3.2) * smoothstep(0.28, 0.72, n);
-  vec3 col = mix(HUE_DEEP, HUE_MID, smoothstep(0.05, 0.65, cloud));
-  col = mix(col, HUE_HOT, smoothstep(0.18, 0.78, ridge) * 0.72);
-  col += HUE_CREST * smoothstep(0.6, 0.92, ridge) * 0.35;
-  col += HUE_HOLLOW * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.22;
-  // down the tunnel the wall is further off and dimmer, till the light at the end
-  col *= 0.35 + 0.65 * smoothstep(0.06, 1.0, r);
+  float a = atan(p.y, p.x + 1e-6);
   float boost = max(pulse - 0.5, 0.0);
-  col += HUE_END * exp(-r * r * 55.0) * (0.95 + boost * 0.28);
-  col += HUE_END_GLOW * exp(-r * r * 7.5) * (0.42 + boost * 0.14);
+  vec3 col = HUE_DEEP * (0.15 + 0.85 * smoothstep(0.42, 0.75, r));
+  // the far stars the throat's edge bends into short arcs, only a handful
+  vec2 at = vec2(a * 14.3239, r * 70.0);
+  vec2 cell = floor(at);
+  vec2 f = fract(at) - 0.5;
+  float star = smoothstep(0.992, 0.999, gw_hash(cell)) * exp(-f.x * f.x * 7.0 - f.y * f.y * 40.0);
+  col += mix(HUE_STREAK, HUE_END, gw_hash(cell + 7.3)) * star * smoothstep(0.16, 0.3, r) * (1.0 - smoothstep(0.46, 0.52, r)) * 0.55;
+  // two sheets of dust spiralling in, sheared against each other
+  float a1 = a + r * 4.2 + t * 0.11;
+  float a2 = a - r * 2.6 - t * 0.07;
+  float n1 = gw_fbm3(vec3(cos(a1) * 1.9, sin(a1) * 1.9, r * 6.5 + t * 0.32));
+  float n2 = gw_fbm3(vec3(cos(a2) * 3.4, sin(a2) * 3.4, r * 11.0 + t * 0.47) + 3.7);
+  float gap = gw_fbm3(vec3(cos(a1) * 2.7, sin(a1) * 2.7, r * 3.0) + 9.1);
+  float thread = pow(1.0 - abs(2.0 * n1 - 1.0), 6.0) + 0.7 * pow(1.0 - abs(2.0 * n2 - 1.0), 8.0);
+  thread *= 1.0 - smoothstep(0.42, 0.62, gap);
+  float disc = smoothstep(0.56, 0.68, r) * (1.0 - smoothstep(0.86, 0.99, r));
+  col += HUE_MID * disc * smoothstep(0.3, 0.8, n1) * 0.22;
+  col += mix(HUE_HOT, HUE_CREST, smoothstep(0.55, 0.9, n2)) * thread * disc * mix(0.32, 0.18, smoothstep(0.6, 0.95, r));
+  col = mix(col, HUE_HOLLOW, disc * smoothstep(0.55, 0.75, gap) * 0.5);
+  // the photon ring, and a fainter lensed glow about it that leaves the throat black
+  float r0 = 0.56 + 0.012 * sin(a * 2.0 - t * 0.4);
+  float x = (r - r0) / 0.022;
+  float ring = exp(-x * x);
+  float beam = 0.55 + 0.45 * cos(a - 0.6 - uSpin);
+  col += HUE_CREST * ring * beam * 1.15;
+  col += HUE_END * ring * beam * beam * beam * 0.5;
+  col += HUE_HOT * exp(-abs(r - r0) * 14.0) * 0.22 * smoothstep(0.44, 0.54, r) * (0.6 + 0.4 * beam);
+  // and it flares only as it surges, or a ship comes through
+  float flare = smoothstep(0.4, 1.6, boost) + smoothstep(0.05, 0.6, uSurge);
+  col += (HUE_END_GLOW * exp(-r * r * 4.0) * 0.7 + HUE_END * exp(-r * r * 30.0) * 0.45 + HUE_CREST * ring * 0.8) * flare;
   return col;
 }`;
 
@@ -233,8 +247,8 @@ void main() {
   vec3 col = gw_tunnel(vec2(cs * at.x - sn * at.y, sn * at.x + cs * at.y), r, uT, uPulse);
   // its edge lit where the emitters hold it, the more as it surges, with a gentle filmic shoulder
   float boost = max(uPulse - 0.5, 0.0);
-  col += HUE_EDGE_GLOW * pow(smoothstep(0.76, 1.0, rr), 2.8) * (0.35 + 0.12 * boost + 0.85 * uSurge);
-  col += HUE_END_GLOW * exp(-r * r * 5.0) * 0.22 * smoothstep(0.6, 2.2, boost);
+  float rim = smoothstep(0.86, 1.02, rr);
+  col += HUE_EDGE_GLOW * rim * rim * (0.22 + 0.1 * boost + 0.75 * uSurge);
   col = 1.12 * (1.0 - exp(-col * 0.95));
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
@@ -258,7 +272,7 @@ float gw_plasma(float r, float u, float a, float phase, float w, float t) {
   float ripple = gw_noise(ring * 11.0 - vec2(t * 1.4, t * 1.1) + phase * 2.1) - 0.5;
   float at = NODE_AT - bow * (0.042 + 0.025 * sin(t * 1.8 + phase)) + (flow * 0.065 + ripple * 0.028) * bow;
   float x = (r - at) / w;
-  return exp(-x * x) + 0.28 * exp(-abs(r - at) * 26.0);
+  return exp(-x * x) + 0.1 * exp(-abs(r - at) * 60.0);
 }
 void main() {
   vec2 p = (vUv * 2.0 - 1.0) * uReach;
@@ -269,7 +283,7 @@ void main() {
   float seg = floor(f);
   float u = f - seg;
   // two continuous counter-flowing plasma streams along the emitter ring
-  float w = 0.008 + 0.005 * uSurge;
+  float w = 0.004 + 0.004 * uSurge;
   float waveA = 0.45 + 0.55 * sin(uT * 2.3 + a * 3.0 + gw_noise(vec2(a * 2.0, uT * 0.6)) * 2.0);
   float waveB = 0.45 + 0.55 * sin(-uT * 1.9 + a * 5.0 + 1.7);
   float plasma = (0.35 + 0.65 * uSurge) * (waveA * gw_plasma(r, u, a, 1.3, w, uT) + 0.75 * waveB * gw_plasma(r, u, a, 4.7, w * 1.3, -uT * 0.85));
@@ -279,7 +293,7 @@ void main() {
   float nd = length(p - vec2(cos(na), sin(na)) * NODE_AT);
   float nodes = exp(-nd * nd * 240.0) * 0.52 + exp(-nd * 16.0) * 0.22;
   // soft atmospheric containment glow along the emitter ring
-  float contain = exp(-pow((r - 0.97) * 10.0, 2.0)) * 0.26 + exp(-pow((r - 0.92) * 5.0, 2.0)) * 0.12;
+  float contain = exp(-(r - 0.97) * (r - 0.97) * 225.0) * 0.14 + exp(-(r - 0.92) * (r - 0.92) * 36.0) * 0.05;
   float charge = 0.9 + 0.18 * max(uPulse - 0.5, 0.0) + 1.15 * uSurge;
   vec3 col = HUE_ARC * (plasma * 0.9 + contain + nodes * 0.85) * charge;
   gl_FragColor = vec4(col * smoothstep(0.7, 0.8, r) * smoothstep(1.02, 0.97, r), 1.0);
