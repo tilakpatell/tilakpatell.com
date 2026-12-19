@@ -301,7 +301,7 @@ function holoMaterial(source, uniforms, { fade = false } = {}) {
 	// height fade alone dissolves the bust foot into the beam (BF2 cloth COLOR_0 zeros pinned hood/strap verts)
 	float vHoloLocalY = ( vHoloY - uHoloFoot ) / uHoloTall;
 	holoColour *= smoothstep( ${HOLO_FADE[0].toFixed(2)}, ${HOLO_FADE[1].toFixed(2)}, vHoloLocalY );
-	gl_FragColor = vec4( holoColour, diffuseColor.a );`)}`;
+	gl_FragColor = vec4( holoColour, opacity );`)}`;
   };
   m.customProgramCacheKey = () => `palpatine-holo-figure-${fade ? 'fade' : 'whole'}`;
   return m;

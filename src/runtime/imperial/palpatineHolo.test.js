@@ -277,6 +277,7 @@ describe('the Emperor’s holocomm, drawn', () => {
       expect(f).toMatch(/vHoloY \* uScanLines/);
       expect(f).toMatch(/fwidth\( holoLines \)/);
       expect(f).not.toMatch(/vColor\.r/);
+      expect(f).toContain('gl_FragColor = vec4( holoColour, opacity );');
       expect(f).not.toMatch(/#include <color_fragment>/);
       expect(f).not.toMatch(/#include <opaque_fragment>/);
       // (his black wool lit whatever his map holds, and his foot dissolved by his height)

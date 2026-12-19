@@ -287,7 +287,7 @@ describe('the holocomm chamber, built', () => {
     expect(slit.emissiveIntensity).toBeCloseTo(2.2, 9);
     room.holocomm.dim(0.35);
     lights.forEach((l, i) => expect(l.intensity).toBeLessThan(before[i]));
-    expect(slit.emissiveIntensity).toBeLessThan(0.5);
+    expect(slit.emissiveIntensity).toBeLessThan(0.12);
     room.holocomm.dim(1);
     lights.forEach((l, i) => expect(l.intensity).toBeCloseTo(before[i], 9));
     expect(slit.emissiveIntensity).toBeCloseTo(2.2, 9);
