@@ -1,13 +1,26 @@
 // Pure transition planner and HUD action model for switching between character
 // ships and their interiors (outside flight, cockpit, walkable cabins, Star
-// Destroyer command deck, tactical hologram, hangar bay and command bridge).
+// Destroyer command deck, tactical hologram, hangar bay and command bridge), and
+// the decks ShipLift.jsx goes between inside the one tour it keeps mounted.
 // No React, no three.js: tested directly in Node (shipSwitch.test.js).
 
 import { hasCab, seatFor } from '../cabs';
-import { SHIP_INTERIORS, insideOf, interiorOf, stationsOf } from '../insideOf';
+import { SHIP_INTERIORS, entryOf, insideOf, interiorOf, stationsOf } from '../insideOf';
 import { BAY_SHIPS, ESCORT_WINGS, escortOrderState } from './bayLaunch';
 
 export const SHIP_ORDER = Object.freeze(['falcon', 'destroyer', 'xwing', 'cruiser', 'rv']);
+
+// ShipLift.jsx's deck buttons: the tour's rooms (runtime/imperial/rules.js's entryView takes each as a
+// start), the battery deck by its gunnery room; liftDeckOf(start) → one of them, the hangar by default
+const deck = (id, label) => Object.freeze({ id, label });
+export const LIFT_DECKS = Object.freeze([
+  deck('bridge', 'Bridge'),
+  deck('corridor', 'Corridor'),
+  deck('gunnery', 'Battery'),
+  deck('control', 'Flight control'),
+  deck('hangar', 'Hangar'),
+]);
+export const liftDeckOf = (start) => (LIFT_DECKS.some((d) => d.id === start) ? start : 'hangar');
 
 export function nextCharacterShip(currentKind, step = 1) {
   const idx = SHIP_ORDER.indexOf(currentKind);
@@ -66,6 +79,11 @@ export function planShipSwitch({
       ? Object.freeze({ onFoot: false, inStation: false, aboard: false, shipLift: false, holoOpen: false, stall: null })
       : null;
 
+  // where going aboard lands (insideOf.js's entryOf: the Star Destroyer's bridge), when it goes aboard
+  const goingAboard = nextInterior === 'walk' || nextInterior === 'decks' || nextInterior === 'lift';
+  const alreadyAboard = !changingShip && (walkAboard || deckAboard || shipLiftOpen);
+  const entry = goingAboard && !alreadyAboard ? (entryOf(toKind)?.id ?? null) : null;
+
   return Object.freeze({
     fromKind,
     toKind,
@@ -77,6 +95,7 @@ export function planShipSwitch({
     releasePointerLock,
     nextSeat,
     nextInterior,
+    entry,
     clearHudStates,
   });
 }
@@ -98,8 +117,8 @@ export function actionsForState({
   if (!info) return null;
 
   const currentStationId = (() => {
-    if (shipLift === 'bridge') return 'bridge';
-    if (shipLift === 'hangar' || shipLift === true) return 'hangar';
+    if (shipLift === true) return 'hangar';
+    if (shipLift) return info.stations.find((s) => s.mode === 'lift' && s.liftStart === shipLift)?.id ?? 'hangar';
     if (aboard && info.mode === 'decks') {
       if (aboardRoom === 'briefing') return 'holo';
       return 'deck';
@@ -141,7 +160,7 @@ export function actionsForState({
     kind,
     shipName: info.name,
     crew: info.crew,
-    roomLabel: aboardRoom ?? (shipLift === 'bridge' ? 'Command bridge' : shipLift ? 'Hangar bay' : seat === 'cockpit' ? info.prompts.cockpit : 'Outside flight'),
+    roomLabel: aboardRoom ?? (shipLift ? (stations.find((s) => s.active)?.label ?? 'Hangar bay') : seat === 'cockpit' ? info.prompts.cockpit : 'Outside flight'),
     statusLine,
     canLaunch: info.canLaunch,
     stations: Object.freeze(stations),

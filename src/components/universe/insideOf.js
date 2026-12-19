@@ -6,14 +6,16 @@
 // the RV coach (1.98 m standing headroom, aboard/rooms/rv.js) put you on your feet
 // inside them (aboard/falconWalk.js); the Star Destroyer (1.6 km) takes you down to
 // its command deck by turbolift (aboard/index.js and the dock), with its tactical
-// hologram, bridge and ventral hangar bay. Single-seat and cramped craft (the X-wing
-// and Rick’s space cruiser) open straight into their cockpits.
+// hologram, bridge and ventral hangar bay; its `entry` is the bridge, where going
+// aboard her by E, V or L is to land (the deck stays a station of hers). Single-seat
+// and cramped craft (the X-wing and Rick’s space cruiser) open straight into their cockpits.
 //
 //   INSIDE: { [kind]: 'walk' | 'decks' | 'cockpit' }
-//   SHIP_INTERIORS: { [kind]: { kind, name, crew, mode, hasCockpit, canWalk, canLaunch, prompts, stations } }
+//   SHIP_INTERIORS: { [kind]: { kind, name, crew, mode, hasCockpit, canWalk, canLaunch, prompts, stations, entry? } }
 //   insideOf(kind) → 'walk' | 'decks' | 'cockpit' | null
 //   interiorOf(kind) → SHIP_INTERIORS[kind] | null
 //   stationsOf(kind) → readonly array of stations/views for that ship
+//   entryOf(kind) → the station going aboard lands at (the Star Destroyer’s bridge), or null
 //   canLaunchFrom(kind) → whether the ship can launch subsidiary craft or fighter wings
 //   vPress({ kind, seat, aboard }) → 'out' | 'chase' | 'walk' | 'decks' | 'cockpit' | null
 //   promptFor({ kind, seat, aboard }) → human-readable prompt label for V right now
@@ -50,6 +52,7 @@ export const SHIP_INTERIORS = Object.freeze({
     hasCockpit: false,
     canWalk: true,
     canLaunch: true,
+    entry: 'bridge',
     prompts: Object.freeze({
       enter: 'Board the Star Destroyer bridge',
       cockpit: null,
@@ -129,6 +132,11 @@ export const insideOf = (kind) => (typeof kind === 'string' && Object.hasOwn(INS
 export const interiorOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_INTERIORS, kind) ? SHIP_INTERIORS[kind] : null);
 
 export const stationsOf = (kind) => interiorOf(kind)?.stations ?? [];
+
+export const entryOf = (kind) => {
+  const info = interiorOf(kind);
+  return (info?.entry && info.stations.find((s) => s.id === info.entry)) || null;
+};
 
 export const canLaunchFrom = (kind) => Boolean(interiorOf(kind)?.canLaunch);
 

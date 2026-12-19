@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHIP_ORDER, actionsForState, nextCharacterShip, planShipSwitch } from './shipSwitch';
+import { LIFT_DECKS, SHIP_ORDER, actionsForState, liftDeckOf, nextCharacterShip, planShipSwitch } from './shipSwitch';
 import { SHIP_SIZE } from '../scale';
 
 describe('shipSwitch', () => {
@@ -56,6 +56,36 @@ describe('shipSwitch', () => {
     const toLift = planShipSwitch({ fromKind: 'destroyer', toKind: 'destroyer', deckAboard: true, targetMode: 'lift' });
     expect(toLift.abortDock).toBe(false);
     expect(toLift.nextInterior).toBe('lift');
+  });
+
+  it('boards the Star Destroyer at her bridge from outside, and not again once aboard', () => {
+    const fromOutside = planShipSwitch({ fromKind: 'destroyer', toKind: 'destroyer', targetMode: 'decks' });
+    expect(fromOutside.nextInterior).toBe('decks');
+    expect(fromOutside.entry).toBe('bridge');
+
+    const fromFalcon = planShipSwitch({ fromKind: 'falcon', toKind: 'destroyer', walkAboard: true, targetMode: 'keep' });
+    expect(fromFalcon.entry).toBe('bridge');
+
+    expect(planShipSwitch({ fromKind: 'destroyer', toKind: 'destroyer', deckAboard: true, targetMode: 'lift' }).entry).toBeNull();
+    expect(planShipSwitch({ fromKind: 'destroyer', toKind: 'destroyer', targetMode: 'chase' }).entry).toBeNull();
+    // (a ship with no entry of its own walks in where it always did)
+    expect(planShipSwitch({ fromKind: 'falcon', toKind: 'falcon', targetMode: 'walk' }).entry).toBeNull();
+  });
+
+  it('offers ShipLift a button for every connected deck, each a start the tour takes', () => {
+    expect(LIFT_DECKS.map((d) => d.label)).toEqual(['Bridge', 'Corridor', 'Battery', 'Flight control', 'Hangar']);
+    expect(LIFT_DECKS.map((d) => d.id)).toEqual(['bridge', 'corridor', 'gunnery', 'control', 'hangar']);
+    expect(liftDeckOf('bridge')).toBe('bridge');
+    expect(liftDeckOf('gunnery')).toBe('gunnery');
+    expect(liftDeckOf('nowhere')).toBe('hangar');
+    expect(liftDeckOf(undefined)).toBe('hangar');
+  });
+
+  it('marks the lift station open in the action bar, by the deck it started at', () => {
+    expect(actionsForState({ kind: 'destroyer', shipLift: 'bridge' }).stations.find((s) => s.active).id).toBe('bridge');
+    expect(actionsForState({ kind: 'destroyer', shipLift: 'hangar' }).roomLabel).toBe('Hangar bay');
+    expect(actionsForState({ kind: 'destroyer', shipLift: true }).roomLabel).toBe('Hangar bay');
+    expect(actionsForState({ kind: 'destroyer', shipLift: 'bridge' }).roomLabel).toBe('Command bridge');
   });
 
   it('preserves cockpit mode when switching between two cockpitted ships', () => {
