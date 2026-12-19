@@ -315,4 +315,59 @@ describe('a Middle-earth stage on the node renderer', () => {
     expect(broken.failed).toHaveBeenCalledWith(error);
     expect(broken.presented).not.toHaveBeenCalled();
   });
+
+  it('gives a rung back after ninety fast frames in a row, and not to jittery ones', () => {
+    fitNow.current = HIGH;
+    const w = (world.current = fakeWorld());
+    w.renderer.shadowMap.enabled = true;
+    const s = createStage({}, { shadows: true });
+    const room = { isScene: true, traverse: vi.fn() };
+    s.show(room);
+    s.show(null);
+    s.setLevel('bloom');
+    expect(w.renderer.shadowMap.enabled).toBe(false);
+    expect(room.traverse).toHaveBeenCalledTimes(1);
+    // (a slow frame every so often: never ninety in a row)
+    for (let i = 0; i < 400; i++) s.render(i % 60 === 59 ? 24 : 8);
+    expect(s.quality).toBe('bloom');
+    for (let i = 0; i < 90; i++) s.render(8);
+    expect(s.quality).toBe('shadows');
+    expect(w.built.at(-1).passes.find((p) => p.kind === 'bloom').enabled).toBe(true);
+    expect(w.renderer.shadowMap.enabled).toBe(false);
+    for (let i = 0; i < 90; i++) s.render(8);
+    expect(s.quality).toBe('ratio');
+    expect(w.renderer.shadowMap.enabled).toBe(true);
+    expect(room.traverse).toHaveBeenCalledTimes(2);
+  });
+
+  it('recovers on request through the town’s own shed, and waits longer once it has had to shed again', () => {
+    fitNow.current = HIGH;
+    const w = (world.current = fakeWorld());
+    w.renderer.shadowMap.enabled = true;
+    const s = createStage({}, { shadows: true });
+    const shed = vi.fn();
+    s.onShadows = shed;
+    s.setLevel('shadows');
+    s.setLevel('full');
+    expect(s.quality).toBe('shadows');
+    s.setLevel('full', { recover: true });
+    expect(s.quality).toBe('full');
+    expect(shed.mock.calls).toEqual([[false], [true]]);
+    expect(s.shadows).toBe(true);
+    s.setLevel('shadows');
+    for (let i = 0; i < 90; i++) s.render(8);
+    expect(s.quality).toBe('shadows');
+    for (let i = 0; i < 90; i++) s.render(8);
+    expect(s.quality).toBe('ratio');
+  });
+
+  it('never gives back past a weak device’s floor', () => {
+    fitNow.current = { ...HIGH, tier: 'low', bloom: 0 };
+    const w = (world.current = fakeWorld());
+    const s = createStage({}, {});
+    for (let i = 0; i < 300; i++) s.render(8);
+    s.setLevel('full', { recover: true });
+    expect(s.quality).toBe('bloom');
+    expect(w.built.at(-1).passes.find((p) => p.kind === 'bloom').enabled).toBe(false);
+  });
 });
