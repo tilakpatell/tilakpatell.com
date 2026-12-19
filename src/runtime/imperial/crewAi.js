@@ -28,6 +28,9 @@ import { nameFrom, worldId } from '../../lib/npc/world.js';
 export const FOCAL_DOT = Math.cos((38 * Math.PI) / 180);
 export const PERIPHERAL_DOT = Math.cos((78 * Math.PI) / 180);
 export const ZONES = Object.freeze({ intrusion: 1.3, command: 2.8, social: 5.5 });
+// a salute is given on coming into the command zone and given again only once the one saluted
+// has gone this much further out than the zone's edge, so pacing at its line salutes once
+export const SALUTE_LEAVE = 1.15;
 // how far the eye reaches in each cone; the peripheral catches only what moves
 export const SIGHT = Object.freeze({ focal: 24, peripheral: 10 });
 // a stare's seconds: noticed, uneasy under it, and no longer to be borne
@@ -35,8 +38,9 @@ export const STARE = Object.freeze({ notice: 1.6, uneasy: 3.5, breaks: 6 });
 export const ROUTINES = Object.freeze(['normal_watch', 'red_alert', 'post_victory', 'reprimanded', 'saluting']);
 // how long a passing watch lasts before it gives way, in seconds
 export const ROUTINE_SECONDS = Object.freeze({ post_victory: 20, reprimanded: 12, saluting: 1.6 });
-// what the Force is heard as, and how far, by power (./force.js's names)
-export const FORCE_DREAD = Object.freeze({ push: 0.22, pull: 0.2, grip: 0.42, throw: 0.3, slam: 0.36, sense: 0.08 });
+// what the Force is heard as, and how far, by power (./force.js's names). The sense is not
+// here: it reaches out and moves nothing, and nobody feels it.
+export const FORCE_DREAD = Object.freeze({ push: 0.22, pull: 0.2, grip: 0.42, throw: 0.3, slam: 0.36 });
 const HEARD = 12;
 const WITNESSED = 6;
 // a frame's step is never longer than this, however long the tab slept
@@ -262,7 +266,7 @@ export function stepCrewPerception(npc, player = {}, dt = 0, context = {}) {
   p.canSeePlayer = Boolean(sector);
   p.recognizedPlayer = Boolean(sector);
   p.stareSeconds = staring ? p.stareSeconds + elapsed : 0;
-  if (!near) p.saluted = false;
+  if (distance > ZONES.command * SALUTE_LEAVE) p.saluted = false;
 
   // Vader near is dread for all but those who fear little; Piett near is only a superior's eye
   if (!isVader(npc)) {
@@ -303,6 +307,8 @@ const SHIPWIDE = new Set(['red_alert', 'hit', 'victory']);
 export function witnessCrewEvent(npc, event = {}, context = {}) {
   const effect = EVENT_EFFECT[event.type];
   if (!effect || isVader(npc)) return { perceived: false, reaction: null };
+  // a power nobody feels (the sense) is no happening at all
+  if (event.type === 'force' && !Object.hasOwn(FORCE_DREAD, event.power)) return { perceived: false, reaction: null };
   const data = archetypeOf(npc) ?? CREW_ARCHETYPES.bridge_officer;
   const t = context.tSeconds ?? 0;
   const target = event.targetId != null && event.targetId === npc.id;
@@ -318,7 +324,7 @@ export function witnessCrewEvent(npc, event = {}, context = {}) {
     return { perceived: true, reaction: null, duplicate: true };
   }
   npc.perception.recent = [...recent.filter((r) => Math.abs(t - r.at) < 30), { key, at: t }].slice(-WITNESSED * 2);
-  const severity = clamp(event.severity ?? (event.type === 'force' ? (FORCE_DREAD[event.power] ?? 0.2) / 0.42 : 1));
+  const severity = clamp(event.severity ?? (event.type === 'force' ? FORCE_DREAD[event.power] / FORCE_DREAD.grip : 1));
   const dread = 1 - data.resolve * 0.5;
   const weight = target ? 1.6 : 1;
   npc.meters.fear = clamp(npc.meters.fear + effect.fear * severity * weight * (effect.fear > 0 ? dread : 1));

@@ -4,26 +4,41 @@
 // the figures and the one cast; this decides and remembers. No key is bound
 // here and no event listened to: the caller hands in a letter.
 //
-// The letters are shared with the Force (./tour.js's POWER_KEYS: Q push, F
-// pull, G grip, R throw, X slam, C sense). They are the dialogue's only while
-// the player holds focus (src/lib/ai/socialFocus.js's rule: a hold belongs to
-// the person it found until release; losing them never addresses a
-// neighbour) and the Force is holding nothing (G grips, and G again throws:
-// that second G is never a word). Without a hold, the Force has every key.
-// Using a power near the crew is felt by them (notifyForceEvent).
+// The acts are four slots (./crewDialogue.js's SLOTS). The caller hands in a
+// slot, or a letter that the caps table (DEFAULT_CAPS until Wave 2 reads
+// src/lib/input/'s rows) turns into one. The letters are shared with the
+// Force (./tour.js's POWER_KEYS: Q push, F pull, G grip, R throw, X slam, C
+// sense). They are the dialogue's only while the player holds focus
+// (src/lib/ai/socialFocus.js's rule: a hold belongs to the person it found
+// until release; losing them never addresses a neighbour) and the Force is
+// holding nothing (G grips, and G again throws: that second G is never a
+// word). Without a hold, the Force has every key. A key's down is taken once:
+// a repeated key-down (the keyboard's auto-repeat) is still the dialogue's
+// but starts nothing and leaves a hold's clock running; its up lets it go.
+// Using a power near the crew is felt by them (notifyForceEvent), all but the
+// sense, which nobody feels.
+//
+// Whether a fight is on is presence's (src/runtime/hud/presence.js), handed
+// in as its state; the keys take what the screen offers (./crewHud.js's
+// offered), so nothing is offered in down. The Force is the tour's one meter:
+// `player.forceReady` says whether it can pay, and a Force act's result says
+// what it `spends`, for the tour to take from ./force.js's meter.
 //
 //   findFocusedNpc(npcs, eyePos, eyeYaw, maxDist = 4.8, maxAngleRad = 0.38) → npc | null   (pure)
 //     the candidate in the eye; never by itself a lock
 //   stepFocus(state, { candidate, held, forceBusy, dt }) → { target, owns }   (pure; state from createFocus())
 //   forceReactions(npcs, powerName, casterPos, radius, options) → [{ id, reaction, target }]
 //   createPose() / triggerPose(pose, weights, holdSeconds) / stepPose(pose, dt, targetYaw?)
-//   POSE_CLIPS: the clip each pose weight plays; playablePose(pose, has) keeps only those a body has
-//   createCrewInteraction({ crew, cast? | storage?, now?, hud? | container?, doc?, onResult? }) → {
-//     npcs, focused, locked, hold, force, model,
+//   POSE_CLIPS: the recorded clip (src/lib/three/clipLibrary.js's CLIPS) each weight plays, null
+//     where none is recorded yet (NEEDS_MOTION, for a desktop `motion` job); POSE_AFTER: the clip
+//     a weight's end plays; playablePose(pose, has) keeps only the weights a body has the clip of
+//   createCrewInteraction({ crew, cast? | storage?, now?, caps?, hud? | container?, doc?, onResult? }) → {
+//     npcs, focused, locked, hold, model,
 //     focus(eyePos, eyeYaw, player, { held, forceBusy, dt }) → the person whose keys these are, or null
-//     press(letter, down, player, world) → true when the letter was the dialogue's (the caller skips the Force)
+//     press(slotOrLetter, down, player, world) → true when the key was the dialogue's (the caller skips the Force)
 //     interact(npcId, action, player, world), notifyForceEvent(powerName, casterPos, radius = 8, options)
-//     step(dt, { tSeconds, player, world }) → the HUD model   (world.fight: 'calm' | 'fight' | 'critical')
+//     step(dt, { tSeconds, player, world, presence, force }) → the HUD model
+//       presence: presence.js's state (calm | alert | fight | critical | down);  force: ./force.js's state(now)
 //     peopleFor(room) → [{ id, archetype, place }], poseOf(id, has?), flush(), dispose() }
 
 import { createWorldCast } from '../../lib/npc/world.js';
@@ -31,16 +46,21 @@ import {
   CAST_WORLD, FORCE_DREAD, MAX_DT, crewLedgerId, deckDistance, deckPoint, forwardOf, grudgeStage, isVader, ledgerWho, lookDot,
   memoryFromFacts, peopleFor, propagateDeckGossip, stepCrewPerception, stepRoutine, witnessCrewEvent, yawToward,
 } from './crewAi.js';
-import { HOLD_SECONDS, PROMPT_KEYS, executeCrewDialogue, getCrewPrompts } from './crewDialogue.js';
-import { FORCE_COOLDOWN, createCrewHud, crewHudModel } from './crewHud.js';
+import { DEFAULT_CAPS, HOLD_SECONDS, executeCrewDialogue, getCrewPrompts, slotOf } from './crewDialogue.js';
+import { createCrewHud, crewHudModel, offered } from './crewHud.js';
 
-export const POSE_KEYS = Object.freeze(['salute', 'attention', 'throatClutch', 'flinch', 'nod', 'kneel']);
-// The clip each weight would play. The decks' 2017 bodies carry only their unarmed patrol clips
-// (./deckCrew.js's STAND and WALK), so until a body has one of these (a desktop `motion` job),
-// playablePose leaves its weight at 0 and nothing is drawn for it; the turn needs no clip.
+export const POSE_KEYS = Object.freeze(['salute', 'attention', 'throatClutch', 'flinch', 'nod', 'kneel', 'cower']);
+// The recorded clip each weight plays, by its name in src/lib/three/clipLibrary.js's CLIPS (loaded
+// with loadClip and fitted to a deck body with retarget, as the Emperor's call plays its clips).
+// There is no salute recorded, so a salute plays as attention (act-alert); a flinch is act-hit.face,
+// a nod ual-nod, a kneel ual-kneel.fix (risen from with act-stand.up), the fear that shows on a
+// figure clips-scared. Only the throat held has no clip: it waits on a desktop `motion` job, and
+// until then playablePose leaves it at 0. The turn needs no clip.
 export const POSE_CLIPS = Object.freeze({
-  salute: 'gesture.salute', attention: 'idle.attention', throatClutch: 'react.choke', flinch: 'react.flinch', nod: 'gesture.nod', kneel: 'react.kneel',
+  salute: 'alert', attention: 'alert', throatClutch: null, flinch: 'hit.face', nod: 'nod', kneel: 'kneel.fix', cower: 'scared',
 });
+export const POSE_AFTER = Object.freeze({ kneel: 'stand.up' });
+export const NEEDS_MOTION = Object.freeze(POSE_KEYS.filter((k) => POSE_CLIPS[k] == null));
 const stepOf = (dt) => Math.min(MAX_DT, Math.max(0, Number.isFinite(dt) ? dt : 0));
 
 export function findFocusedNpc(npcs = [], eyePos, eyeYaw = 0, maxDist = 4.8, maxAngleRad = 0.38) {
@@ -121,20 +141,21 @@ export function stepPose(pose, dt = 0, targetYaw = null) {
 }
 export function playablePose(pose, has = () => false) {
   const out = { turnYaw: pose.turnYaw };
-  for (const k of POSE_KEYS) out[k] = has(POSE_CLIPS[k]) ? pose[k] : 0;
+  for (const k of POSE_KEYS) out[k] = POSE_CLIPS[k] != null && has(POSE_CLIPS[k]) ? pose[k] : 0;
   return out;
 }
 
 const REACTION_POSE = Object.freeze({
   salute: [{ salute: 1, attention: 1 }, 1.6], attention: [{ attention: 1 }, 1.2], stand_rigid: [{ attention: 1 }, 2],
-  step_back: [{ flinch: 0.5, attention: 1 }, 1.2], avert_eyes: [{ attention: 0.6, nod: 0.3 }, 1.5], nod: [{ nod: 1 }, 1],
-  flinch: [{ flinch: 1 }, 0.9], gasp: [{ flinch: 1 }, 1.4], throat_clutch: [{ throatClutch: 1 }, 2.4], kneel: [{ kneel: 1 }, 3],
+  step_back: [{ flinch: 0.5, cower: 0.5, attention: 1 }, 1.2], avert_eyes: [{ attention: 0.6, cower: 0.4 }, 1.5], nod: [{ nod: 1 }, 1],
+  flinch: [{ flinch: 1 }, 0.9], gasp: [{ flinch: 0.6, cower: 1 }, 1.4], throat_clutch: [{ throatClutch: 1 }, 2.4], kneel: [{ kneel: 1 }, 3],
   brace: [{ attention: 1 }, 1.5], cheer: [{ nod: 1 }, 1.5], stiffen: [{ attention: 1 }, 1.5],
 });
 
 // The Force used near the crew: everyone in `room` within `radius` of the
 // caster who perceives it reacts by the power's dread, the one it lands on
-// most (options.targetId). Returns who reacted and how.
+// most (options.targetId). The sense has no dread (./crewAi.js's FORCE_DREAD):
+// nobody feels it, and nobody is turned against you by it. Returns who reacted and how.
 export function forceReactions(npcs = [], powerName, casterPos, radius = 8, { room = null, tSeconds = 0, targetId = null } = {}) {
   if (!Object.hasOwn(FORCE_DREAD, powerName) || !casterPos) return [];
   const at = deckPoint(casterPos);
@@ -151,9 +172,12 @@ export function forceReactions(npcs = [], powerName, casterPos, radius = 8, { ro
 }
 
 const playerOf = (player = {}) => ({ ...player, who: player.who === 'piett' ? 'piett' : 'vader' });
-const PRESSED = new Set(['fight', 'critical']);
+// a face that has gone to panic shows it in how it stands, refreshed while it lasts
+const PANIC_POSE = Object.freeze({ cower: 0.7 });
 
-export function createCrewInteraction({ crew = [], cast, storage, now, hud = null, container = null, doc = globalThis.document, onResult = null } = {}) {
+export function createCrewInteraction({
+  crew = [], cast, storage, now, caps = DEFAULT_CAPS, hud = null, container = null, doc = globalThis.document, onResult = null,
+} = {}) {
   // one cast for the page, the tour's to own; a test or a lone use makes its own on `storage`
   const memory = cast ?? createWorldCast({ world: CAST_WORLD, ...(storage !== undefined ? { storage } : {}), ...(now ? { now } : {}) });
   const npcs = [...crew];
@@ -170,15 +194,13 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
   }
   const painter = hud || (container ? createCrewHud(container, { doc }) : null);
   const gate = createFocus();
-  const state = { focused: null, locked: null, hold: null, force: { readyAt: -Infinity }, clock: 0, dialogue: null, fight: 'calm', model: crewHudModel() };
+  // down: the slots whose key is down and was taken by the dialogue
+  const state = { focused: null, locked: null, hold: null, down: new Set(), clock: 0, dialogue: null, presence: 'calm', model: crewHudModel() };
   const byId = (id) => npcs.find((n) => n.id === id) ?? null;
-  const forceReady = (player) => player.forceReady !== false && state.clock >= state.force.readyAt;
-  // the prompts on offer: all four when calm; in a fight only the first ready, as the HUD shows
-  function promptsFor(npc, player) {
-    if (!npc) return [];
-    const all = getCrewPrompts(npc, { who: player.who, forceReady: forceReady(player) });
-    return PRESSED.has(state.fight) ? all.filter((p) => !p.cooling).slice(0, 1) : all;
-  }
+  const forceReady = (player) => player.forceReady !== false;
+  const allPrompts = (npc, player) => (npc ? getCrewPrompts(npc, { who: player.who, forceReady: forceReady(player) }, caps) : []);
+  // the prompts on offer are the ones the screen shows (presence's state decides)
+  const promptsFor = (npc, player) => offered(allPrompts(npc, player), state.presence);
   // only the person addressed is written to the cast (decisions/2026-12-13-the-cast-changes-only-who-was-there.md)
   const note = (npc, entry) => memory.note(crewLedgerId(npc), ledgerWho(npc), { type: entry.type, place: entry.place ?? npc.room ?? null, ...(entry.data ? { data: entry.data } : {}) });
 
@@ -189,7 +211,6 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
     const t = world.tSeconds ?? state.clock;
     const result = executeCrewDialogue(npc, action, { who: player.who, forceReady: forceReady(player) }, { ...world, tSeconds: t, room: world.room ?? npc.room });
     if (!result.success) return result;
-    if (result.effect === 'force_probe' || result.effect === 'force_warning') state.force.readyAt = t + FORCE_COOLDOWN;
     if (result.ledger) note(npc, result.ledger);
     // those who saw or heard it for themselves grow warier, in this visit only
     if (result.gossip) {
@@ -217,17 +238,23 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
     return state.focused;
   }
 
-  function press(letter, down, rawPlayer = {}, world = {}) {
-    if (!PROMPT_KEYS.includes(letter) || !state.focused) return false;
-    const player = playerOf(rawPlayer);
-    const prompt = promptsFor(state.focused, player).find((p) => p.key === letter);
-    if (!prompt) return false;
+  function press(input, down, rawPlayer = {}, world = {}) {
+    const slot = slotOf(input, caps);
+    if (!slot) return false;
+    // an up lets go of a down the dialogue took, and of its hold
     if (!down) {
-      if (state.hold?.key === letter) state.hold = null;
-      return true;
+      if (state.hold?.slot === slot) state.hold = null;
+      return state.down.delete(slot);
     }
+    if (!state.focused) return false;
+    const player = playerOf(rawPlayer);
+    const prompt = promptsFor(state.focused, player).find((p) => p.slot === slot);
+    if (!prompt) return false;
+    // a repeated down (auto-repeat) is the dialogue's still, and starts nothing again
+    if (state.down.has(slot)) return true;
+    state.down.add(slot);
     if (prompt.cooling) return true;
-    if (prompt.hold) state.hold = { key: letter, action: prompt.action, t: 0, npcId: state.focused.id };
+    if (prompt.hold) state.hold = { slot, key: prompt.key, action: prompt.action, t: 0, npcId: state.focused.id };
     else interact(state.focused.id, prompt.action, player, world);
     return true;
   }
@@ -244,16 +271,16 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
     return reacted;
   }
 
-  function step(dt = 0, { tSeconds, player: rawPlayer = {}, world = {} } = {}) {
+  function step(dt = 0, { tSeconds, player: rawPlayer = {}, world = {}, presence = 'calm', force = null } = {}) {
     const player = playerOf(rawPlayer);
     const t = stepOf(dt);
     state.clock = tSeconds ?? state.clock + t;
-    state.fight = world.fight ?? (world.alarm === 'red' ? 'critical' : 'calm');
+    state.presence = presence;
     // a held act lands before the figures move, so its pose starts this frame
     if (state.hold) {
       state.hold.t += t;
       const live = state.focused?.id === state.hold.npcId
-        && promptsFor(state.focused, player).some((p) => p.key === state.hold.key && p.action === state.hold.action && !p.cooling);
+        && promptsFor(state.focused, player).some((p) => p.slot === state.hold.slot && p.action === state.hold.action && !p.cooling);
       if (!live) state.hold = null;
       else if (state.hold.t >= HOLD_SECONDS) {
         const { npcId, action } = state.hold;
@@ -270,14 +297,14 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
       const reaction = npc.perception.reaction;
       if (reaction && REACTION_POSE[reaction] && reaction !== npc.perception.lastPosed) triggerPose(pose, ...REACTION_POSE[reaction]);
       npc.perception.lastPosed = reaction;
+      if (npc.mood === 'panicked') triggerPose(pose, PANIC_POSE, 0.5);
       const looks = eye && npc.perception.canSeePlayer && (npc.perception.zone !== 'outside' || npc === state.focused);
       stepPose(pose, t, looks ? yawToward(npc.position, eye) : null);
     }
     const f = state.focused;
     state.model = crewHudModel({
-      focused: f ? { id: f.id, name: f.name, title: f.title ?? '', mood: f.mood, meters: isVader(f) ? null : f.meters } : null,
-      prompts: f ? getCrewPrompts(f, { who: player.who, forceReady: forceReady(player) }) : [],
-      hold: state.hold, dialogue: state.dialogue, now: state.clock, force: state.force, fight: state.fight,
+      focused: f ? { id: f.id, name: f.name, title: f.title ?? '' } : null,
+      prompts: allPrompts(f, player), hold: state.hold, dialogue: state.dialogue, now: state.clock, force, state: state.presence,
     });
     painter?.update(state.model);
     return state.model;
@@ -288,7 +315,6 @@ export function createCrewInteraction({ crew = [], cast, storage, now, hud = nul
     get focused() { return state.focused; },
     get locked() { return state.locked; },
     get hold() { return state.hold; },
-    get force() { return state.force; },
     get model() { return state.model; },
     focus, press, interact, notifyForceEvent, step,
     peopleFor: (room) => peopleFor(npcs, room),

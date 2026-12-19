@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CREW_ARCHETYPES, FOCAL_DOT, MAX_DT, MOOD_DWELL, crewName, peopleFor, PERIPHERAL_DOT, ROUTINE_SECONDS, ROUTINES, STARE, ZONES,
+  CREW_ARCHETYPES, FOCAL_DOT, FORCE_DREAD, MAX_DT, SALUTE_LEAVE, MOOD_DWELL, crewName, peopleFor, PERIPHERAL_DOT, ROUTINE_SECONDS, ROUTINES, STARE, ZONES,
   createCrewMember, crewLedgerId, forwardOf, ledgerWho, memoryFromFacts, moodOf, nextRoutine,
   propagateDeckGossip, routineBehaviour, sightOf, stepCrewPerception, stepRoutine, witnessCrewEvent, yawToward, zoneOf,
 } from './crewAi.js';
@@ -68,6 +68,21 @@ describe('perception of the one walked', () => {
     expect(npc.perception.reaction).toBe('attention');
   });
 
+  it('salutes once for pacing at the command zone’s line, and again only after leaving it well behind', () => {
+    const npc = officer();
+    const salutes = [];
+    const line = ZONES.command;
+    // back and forth across the line, a little either side of it
+    [line - 0.1, line + 0.1, line - 0.1, line + 0.2, line - 0.1].forEach((z, i) => {
+      stepCrewPerception(npc, vaderAt(z), 0.1, { tSeconds: i * 4 });
+      if (npc.perception.reaction === 'salute') salutes.push(i);
+    });
+    expect(salutes).toEqual([0]);
+    stepCrewPerception(npc, vaderAt(line * SALUTE_LEAVE + 0.2), 0.1, { tSeconds: 30 });
+    stepCrewPerception(npc, vaderAt(line - 0.1), 0.1, { tSeconds: 34 });
+    expect(npc.perception.reaction).toBe('salute');
+  });
+
   it('times a stare and raises fear under Vader’s, the coward looking away when it breaks', () => {
     const npc = officer({ temperament: 'coward' });
     const fear0 = npc.meters.fear;
@@ -123,9 +138,15 @@ describe('witnessing', () => {
     expect(b.perception.witnessed.at(-1)).toMatchObject({ type: 'force', power: 'grip', target: true });
   });
 
-  it('misses the Force in another room but hears red alert ship-wide', () => {
+  it('misses the Force in another room, feels no sense, and hears red alert ship-wide', () => {
     const npc = officer();
     expect(witnessCrewEvent(npc, { type: 'force', power: 'slam', position: [0, 0, -2], room: 'hangar' }).perceived).toBe(false);
+    // nobody feels a sense, even turned on them
+    expect(FORCE_DREAD).not.toHaveProperty('sense');
+    const sensed = officer({ id: 's' });
+    const before = { ...sensed.meters, grudge: sensed.memoryRecord.grudgeScore };
+    expect(witnessCrewEvent(sensed, { type: 'force', power: 'sense', targetId: 's' }).perceived).toBe(false);
+    expect({ ...sensed.meters, grudge: sensed.memoryRecord.grudgeScore }).toEqual(before);
     expect(witnessCrewEvent(npc, { type: 'red_alert' }, { tSeconds: 3 })).toEqual({ perceived: true, reaction: 'brace' });
     expect(npc.routine.state).toBe('red_alert');
   });

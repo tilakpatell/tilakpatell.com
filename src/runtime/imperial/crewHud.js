@@ -1,32 +1,43 @@
-// The crew's talk on the screen: which person is held, the four keys and
-// what each says, the hold winding round a key, and the one line spoken. The
-// model mirrors Tatooine's (src/tatooine/ai/hudModel.js) and is pure; the
-// renderer is plain DOM written through held elements, only when a value
-// changes, so a frame costs no React commit and no layout it does not need.
+// The crew's talk on the screen: whom focus holds, the four acts with their
+// caps and what each says, the hold winding round a cap, and the one line
+// spoken. The model mirrors Tatooine's (src/tatooine/ai/hudModel.js) and is
+// pure; the renderer is plain DOM written through held elements, only when a
+// value changes, so a frame costs no React commit and no layout it does not need.
 //
 // It is drawn as docs/health/GRAPHICS.md asks of a HUD: thin and quiet. No
 // card, no glass, no blur, no box, no shadow: small monospaced key caps (the
 // house cap, `kbd.hud-cap`, src/index.css), a hairline ring for a hold, a
-// plain subtitle. Above the caps it says that the lock-on is held, so G, R, F
-// and Q are words while a person is held and the Force's again once they are not.
+// plain subtitle. The person is shown by name and title ("TK-715 ·
+// Stormtrooper") over the acts; that the caps are there says the keys are
+// words. How afraid a person is shows on the person (their pose and their
+// words), never as numbers here.
 //
-//   crewHudModel({ focused, prompts, hold, dialogue, now, force, fight }) → { lockOn, subtitle, fight }
-//     fight: the fight's state (src/runtime/hud/fightState.js's words): 'calm' shows all four
-//     keys with their help; 'fight' and 'critical' (red alert) show one key, six words at
-//     most beside it and no help, and the reply as the crew's caption
-//     focused: { id, name, title?, mood?, routine?, meters? } | null
-//     prompts: getCrewPrompts's list;  hold: { key, t } | null (seconds held)
+// Whether a piece shows is presence's (src/runtime/hud/presence.js): the
+// state is handed in and never worked out here, and each piece asks
+// `shows(part, state)` of a row in SHOWS (CREW_PARTS; Wave 2 adds the crew's
+// own rows). So the four acts and the title show in calm and alert, the help
+// in calm alone, one act and the crew's caption in a fight, and nothing in
+// down. The Force is the tour's one meter (./force.js's state: meter, max):
+// a Force act the meter cannot pay for is dimmed, its ring how full the meter
+// is. No rule's constant is kept here.
+//
+//   CREW_PARTS: { piece: a SHOWS row };  offered(prompts, state) → the prompts the screen shows (and the keys take)
+//   crewHudModel({ focused, prompts, hold, dialogue, now, force, state }) → { now, state, lockOn, subtitle }
+//     state: presence's (calm | alert | fight | critical | down)
+//     focused: { id, name, title? } | null;  prompts: getCrewPrompts's list;  hold: { slot, t } | null (seconds held)
 //     dialogue: { speaker, playerLine, line, at } | null (the newest line spoken)
-//     force: { readyAt } in the same seconds as `now`
+//     force: { meter, max } | null (./force.js's state(now))
 //   subtitleSeconds(text) → how long a line stays up
 //   createCrewHud(container, { doc }) → { root, update(model), dispose() }
 
+import { shows } from '../hud/presence.js';
 import { HOLD_SECONDS } from './crewDialogue.js';
 
-export const LOCK_BADGE = 'NPC lock-on';
-export const LOCK_HINT = 'Keys speak while held · look away for the Force';
-// Seconds the Force rests after a probe: the cap's ring winds back over it
-export const FORCE_COOLDOWN = 12;
+export const LOCK_HINT = 'Keys speak while focus is held · let go for the Force';
+// each piece of the crew's cluster and the SHOWS row it goes by: the title and all four acts with
+// the crew's faces (calm, alert); the help with the help (calm); the one act, the name and the
+// caption with the voice line (calm to critical)
+export const CREW_PARTS = Object.freeze({ title: 'faces', acts: 'faces', help: 'help', act: 'voice', line: 'voice' });
 
 const clamp01 = (v) => Math.min(1, Math.max(0, Number.isFinite(v) ? v : 0));
 
@@ -36,49 +47,54 @@ const FADE_IN = 0.2;
 const FADE_OUT = 0.8;
 export const subtitleSeconds = (text = '') => SUBTITLE_BASE + String(text).length * SUBTITLE_PER_CHAR;
 
-const pct = (v) => Math.round(clamp01(v) * 100);
-
-// In a fight the screen keeps one key and a few words: the first act ready to take.
+// In a fight the screen keeps one cap and a few words beside it (A fight's screen, rule 3).
 export const FIGHT_WORDS = 6;
-const PRESSED = new Set(['fight', 'critical']);
 const short = (label = '') => label.split(/\s+/).slice(0, FIGHT_WORDS).join(' ');
 
-export function lockOnModel(focused, prompts = [], { hold = null, now = 0, force = { readyAt: -Infinity }, fight = 'calm' } = {}) {
-  if (!focused || !prompts.length) return null;
-  const pressed = PRESSED.has(fight);
-  const resting = now < (force?.readyAt ?? -Infinity);
-  const cooldown = resting ? clamp01((force.readyAt - now) / FORCE_COOLDOWN) : 0;
-  const m = focused.meters;
-  const shown = pressed ? prompts.filter((p) => !p.cooling).slice(0, 1) : prompts;
+// All four while the acts show; one, the first the meter can pay for, while only the act does; none in down.
+export function offered(prompts = [], state = 'calm') {
+  if (shows(CREW_PARTS.acts, state)) return prompts;
+  if (shows(CREW_PARTS.act, state)) return prompts.filter((p) => !p.cooling).slice(0, 1);
+  return [];
+}
+
+export function lockOnModel(focused, prompts = [], { hold = null, force = null, state = 'calm' } = {}) {
+  const shown = offered(prompts, state);
+  if (!focused || !shown.length) return null;
+  const full = shows(CREW_PARTS.acts, state);
+  const name = focused.name ?? '';
+  const title = shows(CREW_PARTS.title, state) ? focused.title ?? '' : '';
+  const filled = force && force.max > 0 ? clamp01(force.meter / force.max) : 0;
   return {
-    active: true, badge: LOCK_BADGE, hint: pressed ? null : LOCK_HINT, pressed,
-    id: focused.id, name: focused.name ?? '', title: pressed ? '' : focused.title ?? '', mood: focused.mood ?? null,
-    readout: m && !pressed ? `Fear ${pct(m.fear)} · Morale ${pct(m.morale)} · Loyalty ${pct(m.loyalty)}` : '',
+    active: true, id: focused.id, name, title, who: title ? `${name} · ${title}` : name, full,
+    hint: shows(CREW_PARTS.help, state) ? LOCK_HINT : null,
     prompts: shown.map((p) => {
-      const cooling = Boolean(p.cooling) || (resting && (p.action === 'force_probe' || p.action === 'force_warning'));
+      const cooling = Boolean(p.cooling);
       return {
-        key: p.key, action: p.action, label: pressed ? short(p.label) : p.label, hold: Boolean(p.hold), cooling,
-        progress: hold && hold.key === p.key && p.hold && !cooling ? clamp01(hold.t / HOLD_SECONDS) : 0,
-        cooldown: cooling ? cooldown : 0,
+        slot: p.slot, key: p.key, action: p.action, label: full ? p.label : short(p.label), hold: Boolean(p.hold), cooling,
+        progress: hold && hold.slot === p.slot && p.hold && !cooling ? clamp01(hold.t / HOLD_SECONDS) : 0,
+        meter: cooling ? filled : 0,
       };
     }),
   };
 }
 
-export function subtitleModel(dialogue, now = 0, fight = 'calm') {
+export function subtitleModel(dialogue, now = 0, state = 'calm') {
+  if (!shows(CREW_PARTS.line, state)) return null;
   if (!dialogue || (!dialogue.line && !dialogue.playerLine) || !(dialogue.at <= now)) return null;
   const spoken = [dialogue.playerLine, dialogue.line].filter(Boolean).join(' ');
   const age = now - dialogue.at;
   const span = subtitleSeconds(spoken);
   if (age > span) return null;
   const opacity = Math.min(clamp01(age / FADE_IN), clamp01((span - age) / FADE_OUT));
-  // in a fight the reply is a caption: the crew's words alone, under the action
-  const caption = PRESSED.has(fight);
+  // past alert the reply is a caption: the crew's words alone, under the action
+  const caption = !shows(CREW_PARTS.title, state);
+  if (caption && !dialogue.line) return null;
   return { speaker: dialogue.speaker ?? '', playerLine: caption ? null : dialogue.playerLine ?? null, line: dialogue.line ?? null, opacity, caption };
 }
 
-export function crewHudModel({ focused = null, prompts = [], hold = null, dialogue = null, now = 0, force, fight = 'calm' } = {}) {
-  return { now, fight, lockOn: lockOnModel(focused, prompts, { hold, now, force, fight }), subtitle: subtitleModel(dialogue, now, fight) };
+export function crewHudModel({ focused = null, prompts = [], hold = null, dialogue = null, now = 0, force = null, state = 'calm' } = {}) {
+  return { now, state, lockOn: lockOnModel(focused, prompts, { hold, force, state }), subtitle: subtitleModel(dialogue, now, state) };
 }
 
 // --- the renderer
@@ -132,14 +148,8 @@ export function createCrewHud(container, { doc = globalThis.document } = {}) {
     position: 'absolute', right: 'max(28px, env(safe-area-inset-right))', bottom: 'max(64px, calc(env(safe-area-inset-bottom) + 48px))',
     display: 'grid', justifyItems: 'end', gap: '3px',
   });
-  const badge = el('p', lock);
-  style(badge, { margin: '0', font: '500 var(--hud-fs-label, 12px)/1.3 var(--font-mono, ui-monospace, monospace)', letterSpacing: '0.12em', textTransform: 'uppercase', color: EDGE_INK });
-  const name = el('p', lock);
-  style(name, { margin: '0', fontSize: 'var(--hud-fs-value, 13px)', letterSpacing: '0.04em' });
-  const title = el('p', lock);
-  style(title, { margin: '0', fontSize: 'var(--hud-fs-label, 12px)', color: DIM });
-  const readout = el('p', lock);
-  style(readout, { margin: '0 0 4px', paddingBottom: '5px', borderBottom: `1px solid ${HAIR}`, font: 'var(--hud-fs-label, 12px)/1.3 var(--font-mono, ui-monospace, monospace)', color: DIM });
+  const who = el('p', lock);
+  style(who, { margin: '0 0 4px', paddingBottom: '5px', borderBottom: `1px solid ${HAIR}`, fontSize: 'var(--hud-fs-value, 13px)', letterSpacing: '0.04em' });
   const list = el('ul', lock);
   style(list, { margin: '0', padding: '0', listStyle: 'none', display: 'grid', gap: '2px' });
   const caps = Array.from({ length: 4 }, () => {
@@ -177,12 +187,7 @@ export function createCrewHud(container, { doc = globalThis.document } = {}) {
   function paintLock(m) {
     setHidden(lock, !m);
     if (!m) return;
-    setText(badge, m.badge);
-    setText(name, m.name);
-    setText(title, m.title);
-    setHidden(title, !m.title);
-    setText(readout, m.readout);
-    setHidden(readout, !m.readout);
+    setText(who, m.who);
     setText(hint, m.hint ?? '');
     setHidden(hint, !m.hint);
     caps.forEach((c, i) => {
@@ -194,7 +199,7 @@ export function createCrewHud(container, { doc = globalThis.document } = {}) {
       const ink = p.cooling ? DIM : EDGE.has(p.action) ? EDGE_INK : INK;
       if (c.row.style.color !== ink) c.row.style.color = ink;
       setAttr(c.row, 'data-cooling', p.cooling ? '' : null);
-      const wound = p.cooling ? p.cooldown : p.progress;
+      const wound = p.cooling ? p.meter : p.progress;
       setAttr(c.hold, 'stroke-dasharray', `${(wound * RING_C).toFixed(1)} ${RING_C.toFixed(1)}`);
     });
   }

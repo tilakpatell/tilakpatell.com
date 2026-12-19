@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CAST_KEY } from '../../lib/npc/ledger.js';
+import { CLIPS } from '../../lib/three/clipLibrary.js';
+
+// only the clips' registry is read here: no file is loaded, so the loader is left out
+vi.mock('../../lib/three/gltf', () => ({ gltfLoader: () => null }));
 import { createCrewMember } from './crewAi.js';
 import { HOLD_SECONDS } from './crewDialogue.js';
 import {
-  POSE_CLIPS, POSE_KEYS, createCrewInteraction, createFocus, createPose, findFocusedNpc, forceReactions, playablePose, stepFocus, stepPose, triggerPose,
+  NEEDS_MOTION, POSE_AFTER, POSE_CLIPS, POSE_KEYS, createCrewInteraction, createFocus, createPose, findFocusedNpc, forceReactions, playablePose, stepFocus, stepPose, triggerPose,
 } from './crewInteract.js';
 
 const memoryStorage = () => {
@@ -66,7 +70,18 @@ describe('poses', () => {
     expect(pose.throatClutch).toBeGreaterThan(0.9);
     for (let i = 0; i < 20; i++) stepPose(pose, 0.1);
     expect(pose.throatClutch).toBeLessThan(0.05);
-    expect(POSE_KEYS).toEqual(['salute', 'attention', 'throatClutch', 'flinch', 'nod', 'kneel']);
+    expect(POSE_KEYS).toEqual(['salute', 'attention', 'throatClutch', 'flinch', 'nod', 'kneel', 'cower']);
+  });
+
+  it('plays recorded clips that are on main, by their names in clipLibrary.js, and only the throat waits on a motion job', () => {
+    const named = POSE_KEYS.map((k) => POSE_CLIPS[k]).filter((c) => c != null);
+    expect(named.length).toBe(POSE_KEYS.length - 1);
+    for (const clip of [...named, ...Object.values(POSE_AFTER)]) expect(Object.hasOwn(CLIPS, clip), clip).toBe(true);
+    expect(POSE_CLIPS).toMatchObject({ salute: 'alert', attention: 'alert', flinch: 'hit.face', nod: 'nod', kneel: 'kneel.fix', cower: 'scared' });
+    expect(CLIPS[POSE_CLIPS.nod].url).toMatch(/ual-nod\.glb$/);
+    expect(CLIPS[POSE_CLIPS.flinch].url).toMatch(/act-hit\.face\.glb$/);
+    expect(POSE_AFTER).toEqual({ kneel: 'stand.up' });
+    expect(NEEDS_MOTION).toEqual(['throatClutch']);
   });
 
   it('turns toward a yaw at a measured rate, the short way round', () => {
@@ -85,7 +100,7 @@ describe('poses', () => {
   });
 
   it('draws only the weights whose clip the body has', () => {
-    const pose = triggerPose(createPose(), { salute: 1, flinch: 1 }, 2);
+    const pose = triggerPose(createPose(), { salute: 1, flinch: 1, throatClutch: 1 }, 2);
     stepPose(pose, 0.1, 1);
     const none = playablePose(pose);
     expect(POSE_KEYS.every((k) => none[k] === 0)).toBe(true);
@@ -93,6 +108,8 @@ describe('poses', () => {
     const some = playablePose(pose, (clip) => clip === POSE_CLIPS.flinch);
     expect(some.flinch).toBeGreaterThan(0);
     expect(some.salute).toBe(0);
+    // a body that has every clip still draws no throat held until one is recorded
+    expect(playablePose(pose, () => true).throatClutch).toBe(0);
   });
 });
 
@@ -129,6 +146,17 @@ describe('createCrewInteraction', () => {
     expect(ix.press('G', true, VADER, battle)).toBe(true);
     expect(ix.press('X', true, VADER, battle)).toBe(false);
     expect(ix.press('C', true, VADER, battle)).toBe(false);
+    // a slot can be handed in as well as its letter
+    expect(ix.press('answer3', true, VADER, battle)).toBe(true);
+  });
+
+  it('reads the letters from the caps table it is handed', () => {
+    const { ix, results } = make({ caps: { answer1: '1', answer2: '2', answer3: '3', answer4: '4' } });
+    ix.focus([0, 0, 0], 0, VADER, HELD);
+    expect(ix.press('G', true, VADER, battle)).toBe(false);
+    expect(ix.press('1', true, VADER, battle)).toBe(true);
+    expect(results[0].action).toBe('demand_report');
+    expect(ix.step(0.1, { tSeconds: 0.1, player: VADER, world: battle }).lockOn.prompts.map((p) => p.key)).toEqual(['1', '2', '3', '4']);
   });
 
   it('keeps the lock while the eye wanders, and gives the keys back while the Force holds something', () => {
@@ -159,7 +187,7 @@ describe('createCrewInteraction', () => {
     ix.step(0.1, { tSeconds: 0.1, player: VADER, world: battle });
     ix.step(0.1, { tSeconds: 0.2, player: VADER, world: battle });
     expect(ix.model.lockOn.prompts[1].progress).toBeGreaterThan(0.3);
-    ix.press('R', false, VADER, battle);
+    expect(ix.press('R', false, VADER, battle)).toBe(true);
     ix.step(0.1, { tSeconds: 0.8, player: VADER, world: battle });
     expect(results).toEqual([]);
     ix.press('R', true, VADER, battle);
@@ -168,26 +196,54 @@ describe('createCrewInteraction', () => {
     expect(ix.poseOf('o1').throatClutch).toBeGreaterThan(0);
   });
 
-  it('in a fight takes only the one key the screen shows', () => {
+  it('takes a held key’s down once: a repeated key-down neither starts it again nor resets its hold', () => {
+    const { ix, results } = make();
+    ix.focus([0, 0, 0], 0, VADER, HELD);
+    ix.press('R', true, VADER, battle);
+    ix.step(0.3, { tSeconds: 0.1, player: VADER, world: battle });
+    ix.step(0.1, { tSeconds: 0.2, player: VADER, world: battle });
+    expect(ix.press('R', true, VADER, battle)).toBe(true);
+    expect(ix.hold.t).toBeCloseTo(0.2);
+    for (let i = 0; i < 4; i++) ix.step(0.1, { tSeconds: 0.3 + i * 0.1, player: VADER, world: battle });
+    expect(results.map((r) => r.action)).toEqual(['force_warning']);
+    // a tap is spoken once for one down, however often the key repeats
+    ix.press('G', true, VADER, { ...battle, tSeconds: 2 });
+    ix.press('G', true, VADER, { ...battle, tSeconds: 2.1 });
+    expect(results.map((r) => r.action)).toEqual(['force_warning', 'demand_report']);
+    expect(ix.press('G', false, VADER, battle)).toBe(true);
+    expect(ix.press('G', false, VADER, battle)).toBe(false);
+  });
+
+  it('goes by presence’s state as given: one key in a fight, nothing in down, and no state read from the alarm', () => {
     const { ix } = make();
     ix.focus([0, 0, 0], 0, VADER, HELD);
-    const model = ix.step(0.1, { tSeconds: 0.1, player: VADER, world: { ...battle, fight: 'fight' } });
+    const model = ix.step(0.1, { tSeconds: 0.1, player: VADER, world: battle, presence: 'fight' });
     expect(model.lockOn.prompts.map((p) => p.key)).toEqual(['G']);
     expect(ix.press('R', true, VADER, battle)).toBe(false);
     expect(ix.press('G', true, VADER, battle)).toBe(true);
-    expect(ix.step(0.1, { tSeconds: 0.2, player: VADER, world: { ...battle, alarm: 'red' } }).fight).toBe('critical');
+    const red = ix.step(0.1, { tSeconds: 0.2, player: VADER, world: { ...battle, alarm: 'red' } });
+    expect(red.state).toBe('calm');
+    expect(red.lockOn.prompts).toHaveLength(4);
+    const down = ix.step(0.1, { tSeconds: 0.3, player: VADER, world: battle, presence: 'down' });
+    expect(down.lockOn).toBeNull();
+    expect(ix.press('F', true, VADER, battle)).toBe(false);
   });
 
-  it('makes those who saw a Force warning warier, and rests the Force', () => {
+  it('makes those who saw a Force warning warier, says what it spends, and keeps no cooldown of its own', () => {
     const { ix, crew } = make();
-    ix.interact('o1', 'force_warning', VADER, { ...battle, tSeconds: 5 });
+    const r = ix.interact('o1', 'force_warning', VADER, { ...battle, tSeconds: 5 });
+    expect(r.spends).toBe('grip');
     expect(crew[1].gossip.caution).toBeGreaterThan(0);
-    expect(ix.force.readyAt).toBeGreaterThan(5);
+    expect(ix).not.toHaveProperty('force');
     ix.focus([0, 0, 0], 0, VADER, HELD);
-    ix.step(0.1, { tSeconds: 6, player: VADER, world: battle });
-    expect(ix.model.lockOn.prompts.find((p) => p.key === 'Q').cooling).toBe(true);
+    // the Force acts are offered again at once: only the one meter rests them
+    ix.step(0.1, { tSeconds: 5.1, player: VADER, world: battle });
+    expect(ix.model.lockOn.prompts.find((p) => p.key === 'Q').cooling).toBe(false);
+    const resting = { ...VADER, forceReady: false };
+    ix.step(0.1, { tSeconds: 5.2, player: resting, world: battle, force: { meter: 5, max: 100 } });
+    expect(ix.model.lockOn.prompts.find((p) => p.key === 'Q')).toMatchObject({ cooling: true, meter: 0.05 });
     // a resting Force still keeps its key from the powers while a person is held
-    expect(ix.press('Q', true, VADER, battle)).toBe(true);
+    expect(ix.press('Q', true, resting, battle)).toBe(true);
   });
 
   it('writes only the person addressed to the cast, a reprimand as a grudge, and brings it back next visit', () => {
@@ -203,6 +259,15 @@ describe('createCrewInteraction', () => {
     const again = createCrewInteraction({ crew: [officerAt('o1', 0, -2.5)], storage, hud: false });
     expect(again.npcs[0].memoryRecord.grudgeScore).toBe(36);
     expect(again.npcs[0].memoryRecord.scarsAndInjuries).toContain('bruised_throat');
+  });
+
+  it('lets nobody feel the sense, and nobody keep a grudge for it', () => {
+    const { ix, storage, crew } = make();
+    const fear = crew[1].meters.fear;
+    expect(ix.notifyForceEvent('sense', [0, 0, 0], 8, { room: 'bridge', targetId: 'o2', tSeconds: 2 })).toEqual([]);
+    expect(crew[1].meters.fear).toBe(fear);
+    ix.flush();
+    expect(storage.data.has(CAST_KEY) ? savedPeople(storage)['destroyer:bridge:o2'] : undefined).toBeUndefined();
   });
 
   it('makes nearby crew flinch at a power and remembers only the one it was turned on', () => {
@@ -223,6 +288,8 @@ describe('createCrewInteraction', () => {
     const cast = { recall: () => ({ met: 0 }), note: (...a) => noted.push(a), flush: () => true };
     const ix = createCrewInteraction({ crew: [officerAt('o1', 0, -2.5)], cast, hud: false });
     ix.interact('o1', 'demand_report', VADER, battle);
+    ix.interact('o1', 'demand_report', VADER, { ...battle, tSeconds: 1 });
+    // a meeting is noted once a visit, not at every press
     expect(noted).toEqual([['destroyer:bridge:o1', { seed: 'o1', role: 'caller' }, { type: 'spoke', place: 'bridge' }]]);
   });
 
@@ -249,7 +316,16 @@ describe('createCrewInteraction', () => {
     ix.press('G', true, piett, battle);
     const model = ix.step(0.1, { tSeconds: 0.1, player: piett, world: battle });
     expect(model.subtitle.line).toBe('Proceed.');
-    expect(model.lockOn.readout).toBe('');
+    expect(model.lockOn.who).toBe('Darth Vader · Lord Vader');
+  });
+
+  it('shows a panicked person’s fear in how they stand, not in numbers', () => {
+    const { ix, crew } = make();
+    crew[0].meters.fear = 0.95;
+    ix.step(0.1, { tSeconds: 0.1, player: { ...VADER, position: [0, 0, 20] }, world: battle });
+    expect(crew[0].mood).toBe('panicked');
+    expect(ix.poseOf('o1').cower).toBeGreaterThan(0);
+    expect(ix.poseOf('o2').cower).toBe(0);
   });
 
   it('paints a HUD painter it is handed', () => {
