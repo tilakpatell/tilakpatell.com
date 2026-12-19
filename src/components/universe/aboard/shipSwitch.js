@@ -6,8 +6,10 @@
 import { hasCab, seatFor } from '../cabs';
 import { SHIP_INTERIORS, insideOf, interiorOf, stationsOf } from '../insideOf';
 import { BAY_SHIPS, ESCORT_WINGS, escortOrderState } from './bayLaunch';
+import { edgeOf } from '../../../runtime/hud/menu/edge.js';
 
 export const SHIP_ORDER = Object.freeze(['falcon', 'destroyer', 'xwing', 'cruiser', 'rv']);
+export const FULL_BRIDGE_ROUTE = '/deathstar/inside?ship=destroyer&station=holo';
 
 export function nextCharacterShip(currentKind, step = 1) {
   const idx = SHIP_ORDER.indexOf(currentKind);
@@ -139,11 +141,13 @@ export function actionsForState({
 
   return Object.freeze({
     kind,
+    edge: edgeOf(kind),
     shipName: info.name,
     crew: info.crew,
     roomLabel: aboardRoom ?? (shipLift === 'bridge' ? 'Command bridge' : shipLift ? 'Hangar bay' : seat === 'cockpit' ? info.prompts.cockpit : 'Outside flight'),
     statusLine,
     canLaunch: info.canLaunch,
+    fullBridgeRoute: info.canLaunch ? FULL_BRIDGE_ROUTE : null,
     stations: Object.freeze(stations),
     ships: Object.freeze(ships),
     launchShips: info.canLaunch ? BAY_SHIPS : Object.freeze([]),

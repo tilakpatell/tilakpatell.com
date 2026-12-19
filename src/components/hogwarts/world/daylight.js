@@ -27,6 +27,32 @@ const GREEN = new THREE.Color(0x3d4a2c); // (the light up off the lawns and the 
 const COLD = new THREE.Color(0.42, 0.44, 0.47); // (the shade the dementors drain it toward)
 const TINT = new THREE.Color();
 
+// The day's sun held low and to the east-south-east, a golden-hour three-quarter key (hours of the day move it
+// and warm it as before, but it never climbs into a flat overhead light): the castle's east and south fronts
+// and every turret take it raking, their shadow sides fall to the cool haze. The sun's bearing is the clock's
+// at the dawn and the dusk and this one by day; its height the clock's, squeezed toward a low gold.
+//   goldenKey(l) → l with its sun (and the haze the sky is drawn with) moved; l itself if the sun is down
+export const GOLDEN = { az: 1.2, tip: 0.07, squeeze: 0.4, warm: [1, 0.78, 0.52], haze: [0.9, 0.76, 0.64] };
+const smooth01 = (x) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+export function goldenKey(l) {
+  if (l.base) return l; // (already moved: `base` is the clock's own light, which the shade and the sky light keep)
+  const { az, el, colour } = l.sun;
+  const d = smooth01((el - 0.03) / 0.2) * (1 - 0.55 * (l.cloud ?? 0));
+  if (d <= 0) return l;
+  const lower = el < GOLDEN.tip ? el : GOLDEN.tip + (el - GOLDEN.tip) * GOLDEN.squeeze;
+  const mixTo = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  return {
+    ...l,
+    base: l,
+    sun: { az: az + (GOLDEN.az - az) * d, el: el + (lower - el) * d, colour: mixTo(colour, GOLDEN.warm, d * 0.7) },
+    // (the horizon's warm Mie glow: the haze the sky is drawn to is pale gold toward the sun by day)
+    fog: { ...l.fog, colour: mixTo(l.fog.colour, GOLDEN.haze, d * 0.32) },
+  };
+}
+
 export function createDaylight({ scene, renderer = null, house = null, sky = null, sun, hemi }) {
   const exposureWas = renderer?.toneMappingExposure ?? null;
   const base = exposureWas ?? 1;
@@ -47,17 +73,19 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
     },
     dir,
     // (`cold`: the dementors’ (Lane F’s), 0…1, the shade drained toward grey with it)
-    set(l, { cold = 0 } = {}) {
+    set(light, { cold = 0 } = {}) {
+      const l = goldenKey(light);
+      const l0 = l.base ?? l;
       sky?.set(l);
       key = keyLight(l);
       dir.set(...key.dir).normalize();
       sun.color.setRGB(...key.colour);
       sun.intensity = key.intensity;
-      hemi.intensity = skyLight(l);
+      hemi.intensity = skyLight(l0);
       // (the haze’s colour by day, a dim blue of its own by night: rules/clock.js’s skyColour)
-      hemi.color.setRGB(...skyColour(l));
+      hemi.color.setRGB(...skyColour(l0));
       hemi.groundColor.copy(GREEN).multiplyScalar(0.45 + 0.55 * Math.min(1, Math.max(0, (l.sun.el + 0.1) / 0.4)));
-      eye = l.exposure * gradeExposure;
+      eye = l0.exposure * gradeExposure;
       if (renderer) renderer.toneMappingExposure = base * eye;
       if (scene.fog) {
         scene.fog.color.setRGB(...l.fog.colour);
@@ -67,7 +95,7 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
         const haze = scene.fog?.color ?? fogColour.setRGB(...l.fog.colour);
         house.sky({ low: haze, high: haze, sunDir: dir });
         house.light({ sun, hemi });
-        house.set({ shadow: shade.setRGB(...shadeOf(l, key)).multiply(TINT.setRGB(...tint)).lerp(COLD, cold * 0.85), edge: edgeOf(key) });
+        house.set({ shadow: shade.setRGB(...shadeOf(l0, key)).multiply(TINT.setRGB(...tint)).lerp(COLD, cold * 0.85), edge: edgeOf(key) });
       }
       // (dimmed after the house has taken its measure of the full light, so what is lit by its own lamps,
       // the arrival's harbour and stair far under the grounds, is judged by the day's and not lifted)

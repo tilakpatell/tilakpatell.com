@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, dot, float, floor, max, mix, normalize, positionLocal, pow, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
+import { Fn, clamp, dot, float, floor, max, mix, normalize, positionLocal, pow, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
 import { noiseWith } from '../../../lib/three/noiseNodes';
 
 const NIGHT = new THREE.Color(0.008, 0.012, 0.035);
@@ -46,16 +46,41 @@ export function createSky({ radius = 2500, vision = uniform(0) } = {}) {
     const c = max(dot(dir, u.sunDir), 0);
     const low = smoothstep(0.5, 0.0, u.sunDir.y).mul(smoothstep(-0.25, 0.0, u.sunDir.y));
     sky.addAssign(u.sunCol.mul(pow(c, 6).mul(low.mul(0.5).add(0.12))));
-    // two layers of cloud, flattened onto a ceiling over the land
+    // the Mie glow: light scattered forward by the haze, a tight bright lobe round the sun and a wide
+    // warm one that grows as the sun lowers (a golden hour's amber), then the horizon's own band of it,
+    // warmest on the sun's side and thinning upward (the aerial perspective, never a flat grey)
+    const warm = vec3(1.0, 0.56, 0.26);
+    const day = u.day.mul(smoothstep(-0.12, 0.08, u.sunDir.y));
+    sky.addAssign(u.sunCol.mul(pow(c, 28).mul(0.42).add(pow(c, 3).mul(0.1).mul(low.add(0.25)))).mul(day));
+    const sideOn = max(dot(normalize(dir.xz.add(vec2(1e-4, 0))), normalize(u.sunDir.xz.add(vec2(1e-4, 0)))), 0);
+    const band = pow(float(1).sub(up), 7);
+    sky.addAssign(warm.mul(band).mul(pow(sideOn, 2.2).mul(0.55).add(0.1)).mul(low.mul(0.9).add(0.05)).mul(day));
+    sky.assign(mix(sky, u.horizon.mul(0.5).add(sky.mul(0.5)), band.mul(0.4)));
+    // layers of cloud, flattened onto a ceiling over the land: a high thin cirrus drawn out along the wind,
+    // and the low cumulus lit on the sun's side (a sample toward the sun that is thinner than this one is
+    // an edge facing the light; a thicker one, its shade), thin edges silvered, the undersides cool
     const flat0 = dir.xz.div(max(dir.y, 0.06));
     // (the vision’s streaks: the cloud stretched along its wind, so the noise runs long that way)
     const along = dot(flat0, u.windDir);
     const flat = flat0.sub(u.windDir.mul(along.mul(u.vision.mul(0.8))));
-    const n1 = noise(vec3(flat.mul(0.9).add(vec2(u.drift, 0)), 0), u.seed);
-    const n2 = noise(vec3(flat.mul(2.3).add(vec2(u.drift.mul(1.7), 3)), 1), u.seed);
-    const cover = smoothstep(0.45, 0.75, n1.mul(0.65).add(n2.mul(0.35))).mul(smoothstep(0.0, 0.25, dir.y));
-    const lit = mix(u.horizon.mul(0.6), u.sunCol, u.day.mul(0.6)).add(u.day.mul(0.2));
-    sky.assign(mix(sky, lit, cover.mul(0.7)));
+    const thickness = (f) => noise(vec3(f.mul(0.9).add(vec2(u.drift, 0)), 0), u.seed).mul(0.65).add(noise(vec3(f.mul(2.3).add(vec2(u.drift.mul(1.7), 3)), 1), u.seed).mul(0.35));
+    const toSun = normalize(u.sunDir.xz.add(vec2(1e-4, 0))).mul(0.16);
+    const d0 = thickness(flat);
+    const d1 = thickness(flat.add(toSun));
+    const cover = smoothstep(0.45, 0.75, d0).mul(smoothstep(0.0, 0.25, dir.y));
+    const facing = clamp(d0.sub(d1).mul(5.5).add(0.55), 0, 1).mul(u.day);
+    const thin = float(1).sub(smoothstep(0.5, 0.92, d0));
+    const shade = mix(u.horizon.mul(0.5), vec3(DAY.r, DAY.g, DAY.b).mul(0.45).add(u.horizon.mul(0.22)), 0.4).mul(u.day.mul(0.5).add(0.5));
+    const lit = u.sunCol.mul(1.2).add(0.12);
+    const body = mix(shade, lit, facing).add(u.sunCol.mul(pow(c, 5)).mul(thin.mul(0.9).add(0.12)).mul(day));
+    // (cirrus: its own stretched coordinates, over the clear sky and thinning with the cumulus)
+    const wp = vec2(dot(flat0, u.windDir), dot(flat0, vec2(u.windDir.y.negate(), u.windDir.x)));
+    const cirrus = smoothstep(0.52, 0.9, noise(vec3(wp.mul(vec2(0.22, 1.7)).add(vec2(u.drift.mul(0.6), 9)), 2), u.seed))
+      .mul(smoothstep(0.04, 0.38, dir.y))
+      .mul(0.4)
+      .mul(float(1).sub(cover));
+    sky.assign(mix(sky, u.sunCol.mul(0.9).add(0.14).mul(u.day.mul(0.75).add(0.25)).add(u.horizon.mul(0.12)), cirrus));
+    sky.assign(mix(sky, body, cover.mul(0.86)));
     // the stars, where the sky is dark enough and no cloud covers them (none
     // in a dusk still bright: they come out as the sky round them darkens)
     const cell = floor(dir.mul(STAR_GRID));

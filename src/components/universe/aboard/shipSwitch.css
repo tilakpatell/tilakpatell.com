@@ -1,6 +1,8 @@
-/* Sleek thin HUD action bar for character ship interior switching, Star Destroyer
- * command hologram controls, ventral bay ship launch and flagship docking.
- * Zero canvas blur, house tokens for every depth and corner. */
+/* Zero-blur hairline HUD command strip for character ship interior switching,
+ * Star Destroyer command hologram controls, ventral bay ship launch and
+ * full-bridge navigation. Imperial doubled-edge and character-edge language,
+ * crisp active underline, 44 px coarse-pointer targets, zero chunky boxes
+ * and zero backdrop-filter over 3D canvases. */
 
 .ship-switch-host {
   position: absolute;
@@ -12,167 +14,190 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  max-inline-size: min(94vw, 960px);
+  max-inline-size: min(94vw, 1020px);
   pointer-events: none;
 }
 
-.ship-switch-bar {
+.ship-switch-bar,
+.ship-switch-tray {
+  --ss-accent: var(--skin-accent, #8cc8ec);
+  --ss-hair: rgb(255 255 255 / 0.16);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 6px;
-  padding: 4px 8px;
-  border-radius: var(--r-panel);
-  background: var(--hud-glass-ui, rgba(10, 14, 22, 0.88));
-  border: 1px solid var(--hud-hairline, rgba(255, 255, 255, 0.14));
-  box-shadow: inset 0 1px 0 var(--hud-lift, rgba(255, 255, 255, 0.08));
-  color: rgba(240, 246, 255, 0.94);
+  gap: 2px 6px;
+  padding: 4px 12px 2px;
+  border: 0;
+  border-block-end: 1px solid var(--ss-hair);
+  border-radius: 0;
+  background: var(--hud-glass-ui, rgb(7 11 19 / 0.84));
+  box-shadow: inset 0 1px 0 var(--ss-accent);
+  color: rgb(255 255 255 / 0.86);
+  font-family: var(--skin-face, var(--font-sans));
   font-size: var(--hud-fs-label, 0.75rem);
+  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   pointer-events: auto;
+}
+
+/* Imperial doubled-edge top rule (Star Destroyer: menu/edge.js 'doubled') */
+:is(.ship-switch-bar, .ship-switch-tray)[data-edge='doubled'] {
+  --ss-accent: #ff3b3b;
+  background: rgb(9 5 6 / 0.92);
+  border-block-end-color: rgb(255 59 59 / 0.28);
+  box-shadow:
+    inset 0 1px 0 #ff3b3b,
+    inset 0 3px 0 rgb(9 5 6 / 0.96),
+    inset 0 4px 0 rgb(255 59 59 / 0.55);
+}
+
+/* Character-edge accents for other playable hulls */
+:is(.ship-switch-bar, .ship-switch-tray)[data-edge='stencilled'] {
+  --ss-accent: #ffb347;
+  box-shadow: inset 0 2px 0 rgb(255 179 71 / 0.78);
+}
+:is(.ship-switch-bar, .ship-switch-tray)[data-edge='ticked'] {
+  --ss-accent: #7fb2ff;
+  box-shadow:
+    inset 0 1px 0 rgb(127 178 255 / 0.72),
+    inset 3px 0 0 #7fb2ff;
 }
 
 .ship-switch-id {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 6px;
   white-space: nowrap;
 }
 
 .ship-switch-ship {
   font-weight: 600;
-  color: #f4f8ff;
+  color: #fff;
   letter-spacing: 0.01em;
 }
 
 .ship-switch-meta {
-  color: rgba(206, 220, 238, 0.78);
+  color: rgb(255 255 255 / 0.68);
   font-variant-numeric: tabular-nums;
 }
 
 .ship-switch-status {
-  padding: 2px 6px;
-  border-radius: var(--r-chip);
-  border: 1px solid rgba(140, 200, 236, 0.28);
-  background: rgba(140, 200, 236, 0.12);
-  color: #cbe9fa;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.7rem;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.78);
+  font-family: var(--skin-face, var(--font-sans));
+  font-size: var(--hud-fs-label, 0.75rem);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .ship-switch-status[data-threat='combat'] {
-  border-color: rgba(224, 80, 68, 0.55);
-  background: rgba(224, 80, 68, 0.18);
-  color: #ffd3ce;
+  color: #ff4632;
+  font-weight: 600;
 }
 
 .ship-switch-status[data-threat='alert'] {
-  border-color: rgba(228, 168, 76, 0.5);
-  background: rgba(228, 168, 76, 0.16);
-  color: #ffe7bf;
+  color: #ffb347;
+  font-weight: 600;
 }
 
 .ship-switch-group {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .ship-switch-sep {
   display: inline-block;
   inline-size: 1px;
-  block-size: 18px;
-  border-inline-start: 1px solid rgba(255, 255, 255, 0.16);
-  margin: 0 2px;
+  block-size: 16px;
+  border-inline-start: 1px solid rgb(255 255 255 / 0.16);
+  margin: 0 4px;
 }
 
 .ship-switch-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   min-block-size: 36px;
   min-inline-size: 36px;
-  padding: 4px 10px;
-  border-radius: var(--r-btn);
-  border: 1px solid transparent;
+  padding: 4px 10px 6px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
-  color: rgba(232, 240, 250, 0.88);
+  color: rgb(255 255 255 / 0.84);
   font: inherit;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
 }
 
 .ship-switch-btn[aria-pressed='true'] {
-  background: rgba(140, 200, 236, 0.22);
-  border-color: rgba(140, 200, 236, 0.52);
-  color: #ffffff;
+  border-block-end-color: var(--ss-accent);
+  color: #fff;
+  font-weight: 600;
 }
 
 .ship-switch-btn[data-accent='launch'] {
-  border-color: rgba(228, 168, 76, 0.36);
-  background: rgba(228, 168, 76, 0.12);
-  color: #ffebc7;
+  color: #ffb347;
+}
+
+.ship-switch-btn[data-accent='bridge'] {
+  color: #fff;
+  font-weight: 600;
+  border-block-end-color: rgb(255 59 59 / 0.65);
 }
 
 .ship-switch-btn[data-accent='escort'] {
-  border-color: rgba(106, 208, 142, 0.36);
-  background: rgba(106, 208, 142, 0.12);
-  color: #d6f8e2;
+  color: #6dff9a;
 }
 
 .ship-switch-btn[aria-disabled='true'] {
-  color: rgba(180, 194, 212, 0.62);
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  color: rgb(255 255 255 / 0.56);
+  border-block-end-color: transparent;
   cursor: not-allowed;
 }
 
 .ship-switch-btn:focus-visible {
-  outline: 2px solid var(--hud-accent-0, #8cc8ec);
-  outline-offset: 2px;
+  outline: 2px solid var(--ss-accent);
+  outline-offset: -2px;
 }
 
 @media (hover: hover) {
   .ship-switch-btn:not([aria-disabled='true']):hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.24);
-    color: #ffffff;
+    color: #fff;
+    border-block-end-color: rgb(255 255 255 / 0.45);
+  }
+
+  .ship-switch-btn[aria-pressed='true']:hover,
+  .ship-switch-btn[data-accent='bridge']:not([aria-disabled='true']):hover {
+    border-block-end-color: var(--ss-accent);
   }
 
   .ship-switch-btn[data-accent='launch']:not([aria-disabled='true']):hover {
-    background: rgba(228, 168, 76, 0.24);
-    border-color: rgba(228, 168, 76, 0.65);
+    border-block-end-color: #ffb347;
   }
 
   .ship-switch-btn[data-accent='escort']:not([aria-disabled='true']):hover {
-    background: rgba(106, 208, 142, 0.24);
-    border-color: rgba(106, 208, 142, 0.65);
+    border-block-end-color: #6dff9a;
   }
 }
 
 .ship-switch-tray {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: var(--r-panel);
-  background: var(--hud-glass-ui, rgba(10, 14, 22, 0.92));
-  border: 1px solid var(--hud-hairline, rgba(255, 255, 255, 0.16));
-  box-shadow: inset 0 1px 0 var(--hud-lift, rgba(255, 255, 255, 0.08));
-  color: rgba(240, 246, 255, 0.92);
-  font-size: var(--hud-fs-label, 0.75rem);
-  pointer-events: auto;
+  gap: 4px 8px;
+  padding: 4px 12px 2px;
 }
 
 .ship-switch-tray-label {
-  color: rgba(200, 214, 232, 0.78);
+  color: rgb(255 255 255 / 0.66);
   padding-inline: 4px;
   white-space: nowrap;
 }
@@ -205,7 +230,7 @@ dialog.imperial-lift::backdrop {
   .ship-switch-btn {
     min-block-size: 44px;
     min-inline-size: 44px;
-    padding: 6px 12px;
+    padding: 6px 12px 8px;
   }
 
   .ship-switch-bar {
@@ -214,12 +239,6 @@ dialog.imperial-lift::backdrop {
     overflow-x: auto;
     scrollbar-width: none;
     max-inline-size: 94vw;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .ship-switch-btn {
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
 }
 
@@ -232,11 +251,26 @@ dialog.imperial-lift::backdrop {
 @media (forced-colors: active) {
   .ship-switch-bar,
   .ship-switch-tray {
-    border-color: ButtonText;
+    border-block: 1px solid ButtonText;
+    box-shadow: none;
   }
 
   .ship-switch-btn[aria-pressed='true'] {
-    border-color: Highlight;
+    border-block-end-color: Highlight;
     outline: 1px solid Highlight;
   }
 }
+
+/* Aboard with a mouse: the deck bar is wide, so it clears the Menu/Classic row
+ * and pushes crew comms and the look prompt underneath without hot-path :has() scans. */
+@media (pointer: fine) and (min-width: 768px) {
+  .ship-switch-host[data-aboard] {
+    inset-block-start: calc(var(--hud-pad, 14px) + 48px);
+  }
+
+  .universe-page[data-aboard] .universe-comms,
+  .universe-map[data-aboard] .universe-look {
+    top: calc(var(--hud-pad, 14px) + 48px + 10rem);
+  }
+}
+

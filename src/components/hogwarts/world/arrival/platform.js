@@ -251,7 +251,8 @@ export function buildCanopy(S, M, H = HOUSE) {
       S.ring(M.column, x + e * 0.75, y - 0.92, cz, 0.75, 0.022, 'z', { seg: 10, tube: 4, arc: Math.PI / 2, turn: e > 0 ? Math.PI / 2 : 0 });
       S.ring(M.column, x + e * 0.38, y - 0.52, cz, 0.16, 0.014, 'z', { seg: 10, tube: 4 });
     }
-    S.ring(M.column, x, y - 0.92, cz + 0.75, 0.75, 0.022, 'x', { seg: 10, tube: 4, arc: Math.PI / 2, turn: Math.PI });
+    // (the arc runs from the column up to the beam, from angle 0: turned a half turn it curled down and away, a dark ribbon hung in the air)
+    S.ring(M.column, x, y - 0.92, cz + 0.75, 0.75, 0.022, 'x', { seg: 10, tube: 4, arc: Math.PI / 2 });
     // a rafter from the beam back to the wall
     S.box(M.darkoak, x, (y + yw) / 2 - 0.1, (cz + front) / 2, 0.09, 0.16, span - 0.3, { rx: -slope });
   }

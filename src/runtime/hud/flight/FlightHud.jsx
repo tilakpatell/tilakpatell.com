@@ -206,6 +206,8 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const homeEl = useRef(null);
   const fightCanvasRef = useRef(null);
   const fightCapsRef = useRef(null);
+  const fightMetaRef = useRef(null);
+  const fightArcMetaRef = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -279,11 +281,14 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       const f = frame.getBoundingClientRect();
       const r = row.getBoundingClientRect();
       if (!(r.width > 0)) return;
-      btn.style.setProperty('--home-x', `${Math.round(r.right - f.left + 8)}px`);
+      const b = btn.getBoundingClientRect();
+      const rightAnchored = r.left - f.left > f.width * 0.5;
+      const rawX = rightAnchored ? r.left - f.left - (b.width || 92) - 8 : r.right - f.left + 8;
+      const clampedX = Math.max(8, Math.min(Math.round(rawX), Math.max(8, Math.round(f.width - (b.width || 92) - 8))));
+      btn.style.setProperty('--home-x', `${clampedX}px`);
       btn.style.setProperty('--home-y', `${Math.round(r.top - f.top + (r.height - 44) / 2)}px`);
       btn.style.setProperty('--home-shift', '0 0');
       // (and where it ends, 8 px on, on the page: what shares the top line after it starts there, the galaxy's war line)
-      const b = btn.getBoundingClientRect();
       const pr = page?.getBoundingClientRect();
       if (page && pr && b.width > 0) page.style.setProperty('--home-end', `${Math.round(b.right - pr.left + 8)}px`);
     };
@@ -343,6 +348,32 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
         kbd.className = 'fight-cap fight-power-cap';
         kbd.hidden = true;
         capsHost.appendChild(kbd);
+      }
+    }
+    const metaHost = fightMetaRef.current;
+    if (metaHost && metaHost.childElementCount === 0) {
+      for (let i = 0; i < 3; i++) {
+        const fig = document.createElement('span');
+        fig.className = 'fight-word fight-power-fig';
+        fig.setAttribute('data-role', 'figure');
+        fig.hidden = true;
+        metaHost.appendChild(fig);
+      }
+      const arms = document.createElement('span');
+      arms.className = 'fight-word fight-arms-fig';
+      arms.setAttribute('data-role', 'figure');
+      arms.hidden = true;
+      metaHost.appendChild(arms);
+    }
+    const arcHost = fightArcMetaRef.current;
+    if (arcHost && arcHost.childElementCount === 0) {
+      const roles = ['accent', 'figure', 'amber', 'figure'];
+      for (let i = 0; i < roles.length; i++) {
+        const tag = document.createElement('span');
+        tag.className = 'fight-word fight-arc-tag';
+        tag.setAttribute('data-role', roles[i]);
+        tag.hidden = true;
+        arcHost.appendChild(tag);
       }
     }
     return () => {
@@ -455,7 +486,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
           {!foot && (
             <>
               <canvas ref={fightCanvasRef} className="fight-surface" aria-hidden="true" />
-              <span className="fight-caution" role="status" aria-live="polite">
+              <span className="fight-caution" role="status" aria-live="polite" hidden>
                 <svg className="fight-mark fight-caution-mark" viewBox="-12 -12 24 24" aria-hidden="true" hidden>
                   <g className="fight-casing" />
                   <g className="fight-line" />
@@ -463,6 +494,8 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                 <span className="fight-word fight-caution-word" data-size="prompt" />
               </span>
               <div ref={fightCapsRef} className="fight-power-caps" aria-hidden="true" />
+              <div ref={fightMetaRef} className="fight-power-meta" aria-hidden="true" />
+              <div ref={fightArcMetaRef} className="fight-arc-meta" aria-hidden="true" />
             </>
           )}
         </>

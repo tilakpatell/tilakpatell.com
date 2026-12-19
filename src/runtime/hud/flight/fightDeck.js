@@ -13,6 +13,7 @@ import { GLYPHS } from '../fight/glyphs.js';
 import { touchArcOf } from '../fight/touchArc.js';
 import { shows } from '../presence.js';
 import { hudZoom, LAMPS, lampOf } from './frame.js';
+import { dressPlotStrokes, hitConfirmStrokes, sightArcStrokes, threatChevronStrokes } from './fightGeometry.js';
 import { capOf } from '../../../lib/input/caps.js';
 import { padInUse } from '../../../lib/padInUse';
 
@@ -99,11 +100,13 @@ export function radarPointsToContacts(points, n = points?.n ?? points?.length ??
   for (let i = 0; i < n; i++) {
     const p = points[i];
     if (!p || p.kind === 'goal' || p.kind === 'pickup') continue;
-    out.push({
+    const c = {
       b: (Math.atan2(p.x, p.y) * 180) / Math.PI,
       r: clamp(Math.hypot(p.x, p.y), 0, 1),
       side: p.kind === 'ally' ? 'friend' : p.kind === 'neutral' ? 'neutral' : 'foe',
-    });
+    };
+    if (p.up) c.up = p.up;
+    out.push(c);
   }
   return out;
 }
@@ -115,13 +118,28 @@ const glyphForPower = (id) => {
   return PLANET_GLYPHS[id] ?? null;
 };
 
-// reads inline DOM state written by powerTiles.js / cataclysm/tile.js without forcing style or layout
-export function readPowerSlots(powersEl) {
-  if (!powersEl || typeof powersEl.querySelector !== 'function') return [];
-  const out = [];
+// Cache power-slot DOM refs once per powers container so steady combat frames do zero querySelector walks.
+const powerSlotNodes = new WeakMap();
+const resolvePowerSlots = (powersEl) => {
+  const cached = powerSlotNodes.get(powersEl);
+  if (cached && cached.every((r) => r.el.isConnected !== false)) return cached;
+  const rows = [];
   for (const slot of POWER_SLOTS) {
     const el = powersEl.querySelector(`[data-slot="${slot}"]`);
     if (!el) continue;
+    rows.push({ slot, el, reasonEl: el.querySelector?.('.hud-power-state') ?? null });
+  }
+  powerSlotNodes.set(powersEl, rows);
+  return rows;
+};
+
+// reads inline DOM state written by powerTiles.js / cataclysm/tile.js without forcing style or layout
+export function readPowerSlots(powersEl) {
+  if (!powersEl || typeof powersEl.querySelector !== 'function') return [];
+  const rows = resolvePowerSlots(powersEl);
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const { slot, el, reasonEl } = rows[i];
     const id = el.dataset?.power ?? el.getAttribute?.('data-power') ?? null;
     const glyph = glyphForPower(id);
     if (!glyph) continue;
@@ -131,9 +149,11 @@ export function readPowerSlots(powersEl) {
     const state = phase === 'active' ? 'on' : phase === 'ready' ? 'ready' : 'cool';
     const charge = phase === 'ready' ? 1 : 1 - k;
     const denied = Boolean(el.hasAttribute?.('data-denied'));
-    const reasonEl = el.querySelector?.('.hud-power-state') ?? null;
-    const reason = denied ? (reasonEl?.textContent?.trim() || 'Not ready') : '';
-    out.push({ slot, id: `${slot}:${id}`, action: POWER_ACTIONS[slot], glyph, state, charge, denied, reason });
+    const stateText = reasonEl?.textContent?.trim() ?? '';
+    const reason = denied ? (stateText || 'Not ready') : '';
+    // Compact tabular timer readout while cooling or active (e.g. "6s"), empty when ready
+    const timer = !denied && state !== 'ready' && /\d/.test(stateText) ? stateText : '';
+    out.push({ slot, id: `${slot}:${id}`, action: POWER_ACTIONS[slot], glyph, state, charge, denied, reason, timer });
   }
   return out;
 }
@@ -144,10 +164,16 @@ const makeSvg = (doc, tag, attrs) => {
   return n;
 };
 
+// (the caution's mark is an <svg>, which has no `hidden` property: the attribute is what shows and hides it)
+const showMark = (el, on) => {
+  el.hidden = !on;
+  el.toggleAttribute?.('hidden', !on);
+};
+
 const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
   if (!markEl || !casingEl || !lineEl) return;
   if (!shape || !GLYPHS[shape]) {
-    markEl.hidden = true;
+    showMark(markEl, false);
     markEl.removeAttribute?.('data-role');
     return;
   }
@@ -165,7 +191,7 @@ const drawCautionShape = (markEl, casingEl, lineEl, shape, role) => {
     }
   }
   markEl.setAttribute('data-role', role || 'ink');
-  markEl.hidden = false;
+  showMark(markEl, true);
 };
 
 // whether a canvas can actually paint 2D (unit/scenario tests pass bare stand-in objects)
@@ -190,6 +216,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let hitAngleWas = NaN;
   let hitOnWas = false;
   let hitStartAt = -Infinity;
+  let hitConfirmKind = null;
+  let hitConfirmUntil = -Infinity;
   let speedWas = NaN;
   let boostWas = false;
   let throttleUntil = -Infinity;
@@ -199,6 +227,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let incomingWas = false;
   let shakenWas = false;
   let shieldsZeroWas = false;
+  let subLockedWas = false;
+  let subLockedWord = '';
 
   // power usage & refusal tracking
   const powerUses = {};
@@ -208,7 +238,7 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let handWas = null;
   let handChangedAt = -Infinity;
 
-  // caution queue (kept small by pruning expired non-holding entries)
+  // caution queue (kept small by pruning expired non-holding entries in place)
   let asks = [];
 
   // DOM dirty caches
@@ -216,12 +246,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   let cautionPosKey = '';
   let cautionOn = false;
   const capCache = ['', '', ''];
+  const metaCache = ['', '', '', ''];
+  const arcMetaCache = ['', '', '', ''];
 
   const resetEdge = () => {
     contacts = [];
     hitAngleWas = NaN;
     hitOnWas = false;
     hitStartAt = -Infinity;
+    hitConfirmKind = null;
+    hitConfirmUntil = -Infinity;
     speedWas = NaN;
     boostWas = false;
     throttleUntil = -Infinity;
@@ -231,15 +265,25 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     incomingWas = false;
     shakenWas = false;
     shieldsZeroWas = false;
+    subLockedWas = false;
+    subLockedWord = '';
     asks = [];
     cautionKey = '';
     cautionPosKey = '';
     cautionOn = false;
     capCache.fill('');
+    metaCache.fill('');
+    arcMetaCache.fill('');
   };
 
   const setHoldAsk = (kind, on, words, nowS) => {
-    const idx = asks.findIndex((a) => a.kind === kind && a.holds !== undefined);
+    let idx = -1;
+    for (let i = 0; i < asks.length; i++) {
+      if (asks[i].kind === kind && asks[i].holds !== undefined) {
+        idx = i;
+        break;
+      }
+    }
     if (on) {
       if (idx === -1) asks.push({ kind, at: nowS, words, holds: true });
       else {
@@ -252,8 +296,10 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
   };
 
   const pruneAsks = (nowS) => {
-    if (!asks.length) return;
-    asks = asks.filter((a) => a.holds || nowS - a.at < 5);
+    for (let i = asks.length - 1; i >= 0; i--) {
+      const a = asks[i];
+      if (!a.holds && nowS - a.at >= 5) asks.splice(i, 1);
+    }
   };
 
   const hideCaps = (capsEl) => {
@@ -270,16 +316,45 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     return writes;
   };
 
+  const hideMeta = (metaEl) => {
+    let writes = 0;
+    const nodes = metaEl?.children;
+    if (!nodes) return 0;
+    for (let i = 0; i < nodes.length; i++) {
+      if (metaCache[i] !== '') {
+        metaCache[i] = '';
+        nodes[i].hidden = true;
+        writes++;
+      }
+    }
+    return writes;
+  };
+
+  const hideArcMeta = (arcEl) => {
+    let writes = 0;
+    const nodes = arcEl?.children;
+    if (!nodes) return 0;
+    for (let i = 0; i < nodes.length; i++) {
+      if (arcMetaCache[i] !== '') {
+        arcMetaCache[i] = '';
+        nodes[i].hidden = true;
+        writes++;
+      }
+    }
+    return writes;
+  };
+
   const hideCaution = (els) => {
     let writes = 0;
     if (cautionOn && els.fightCaution) {
       cautionOn = false;
       els.fightCaution.toggleAttribute('data-on', false);
+      els.fightCaution.hidden = true;
       writes++;
     }
     if (cautionKey !== '') {
       cautionKey = '';
-      if (els.fightCautionMark) els.fightCautionMark.hidden = true;
+      if (els.fightCautionMark) showMark(els.fightCautionMark, false);
       if (els.fightCautionWord) els.fightCautionWord.textContent = '';
       writes++;
     }
@@ -306,6 +381,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
     if (els) {
       writes += hideCaution(els);
       writes += hideCaps(els.fightPowerCaps);
+      writes += hideMeta(els.fightPowerMeta);
+      writes += hideArcMeta(els.fightArcMeta);
     }
     return writes;
   };
@@ -360,6 +437,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         }
         writes += hideCaution(els);
         writes += hideCaps(els.fightPowerCaps);
+        writes += hideMeta(els.fightPowerMeta);
+        writes += hideArcMeta(els.fightArcMeta);
         if (state === 'down' || f.on === false) {
           hitOnWas = false;
           incomingWas = false;
@@ -393,6 +472,20 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
         hitAngleWas = f.arc.angle ?? 0;
       }
       hitOnWas = hitOn;
+
+      // Latch reticle hit/crit/kill confirmation ticks on the 20 Hz surface so 1-frame hits are crisply felt
+      if (f.reticle?.kill) {
+        hitConfirmKind = 'kill';
+        hitConfirmUntil = nowS + 0.24;
+      } else if (f.reticle?.crit && (hitConfirmKind !== 'kill' || nowS >= hitConfirmUntil)) {
+        hitConfirmKind = 'crit';
+        hitConfirmUntil = nowS + 0.18;
+      } else if (f.reticle?.hit && (hitConfirmKind == null || hitConfirmKind === 'hit' || nowS >= hitConfirmUntil)) {
+        hitConfirmKind = 'hit';
+        hitConfirmUntil = nowS + 0.14;
+      } else if (hitConfirmKind && nowS >= hitConfirmUntil) {
+        hitConfirmKind = null;
+      }
 
       // throttle edge tracking (shown only while changing, boosting, or 2 s after)
       const sp = f.speed;
@@ -462,9 +555,16 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
       const subLocked = Boolean(f.lock?.on && f.lock.tough && f.lock.name && f.lock.side !== 'friend');
       if (subLocked) {
         const pct = Math.round(clamp(f.lock.hp ?? 0, 0, 1) * 100);
-        setHoldAsk('name', true, `${f.lock.name} · ${pct}%`, nowS);
-      } else {
+        const word = `${f.lock.name} · ${pct}%`;
+        if (!subLockedWas || word !== subLockedWord) {
+          setHoldAsk('name', true, word, nowS);
+          subLockedWas = true;
+          subLockedWord = word;
+        }
+      } else if (subLockedWas) {
         setHoldAsk('name', false, '', nowS);
+        subLockedWas = false;
+        subLockedWord = '';
       }
 
       pruneAsks(nowS);
@@ -473,34 +573,37 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
       const cx = f.reticle?.on ? f.reticle.x : meta.width / 2;
       const cy = f.reticle?.on ? f.reticle.y : meta.height / 2;
       const caution = shows('caution', state) ? cautionOf(asks, nowS) : null;
-      if (els.fightCaution) {
+      const cautionEl = els.fightCaution?.el ?? els.fightCaution;
+      const cautionWordEl = els.fightCautionWord?.el ?? els.fightCautionWord;
+      if (cautionEl && typeof cautionEl.toggleAttribute === 'function') {
         const on = Boolean(caution);
         if (on !== cautionOn) {
           cautionOn = on;
-          els.fightCaution.toggleAttribute('data-on', on);
+          cautionEl.toggleAttribute('data-on', on);
+          cautionEl.hidden = !on;
           writes++;
         }
         if (caution) {
           const pk = `${Math.round(cx)}|${Math.round(cy)}`;
           if (pk !== cautionPosKey) {
             cautionPosKey = pk;
-            els.fightCaution.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
+            cautionEl.style.transform = `translate3d(${Math.round(cx)}px, ${Math.round(cy)}px, 0)`;
             writes++;
           }
           const ck = `${caution.kind}|${caution.shape ?? ''}|${caution.role}|${caution.words}`;
           if (ck !== cautionKey) {
             cautionKey = ck;
             drawCautionShape(els.fightCautionMark, els.fightCautionCasing, els.fightCautionLine, caution.shape, caution.role);
-            if (els.fightCautionWord) {
-              els.fightCautionWord.textContent = caution.words;
-              els.fightCautionWord.setAttribute('data-role', caution.role);
+            if (cautionWordEl) {
+              cautionWordEl.textContent = caution.words;
+              cautionWordEl.setAttribute?.('data-role', caution.role);
             }
             writes++;
           }
         } else if (cautionKey !== '') {
           cautionKey = '';
-          if (els.fightCautionMark) els.fightCautionMark.hidden = true;
-          if (els.fightCautionWord) els.fightCautionWord.textContent = '';
+          if (els.fightCautionMark) showMark(els.fightCautionMark, false);
+          if (cautionWordEl) cautionWordEl.textContent = '';
           writes++;
         }
       }
@@ -520,7 +623,8 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             state,
             seat: Boolean(f.seat),
           });
-          if (plotStrokes.length) strokes.push(...shiftStrokes(plotStrokes, places.plot[0] / u, places.plot[1] / u));
+          const dressed = dressPlotStrokes(plotStrokes, { skin: skin ?? look.hull, state, seat: Boolean(f.seat), contacts });
+          if (dressed.length) strokes.push(...shiftStrokes(dressed, places.plot[0] / u, places.plot[1] / u));
         }
 
         let powerRow = [];
@@ -548,19 +652,51 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
           strokes.push(...shiftStrokes(hitOn ? ring : ring.filter((s) => s.tag === 'share'), cx / u, cy / u));
         }
 
-        if (sp && sp.top > 0 && nowS < throttleUntil && shows('throttle', state)) {
+        const speedShare = sp && sp.top > 0 ? clamp(sp.v / sp.top, 0, 1) : 0.45;
+        const throttleOn = Boolean(sp && sp.top > 0 && nowS < throttleUntil && shows('throttle', state));
+        if (throttleOn) {
           const throttle = throttleOf({
-            now: clamp(sp.v / sp.top, 0, 1),
-            set: sp.set != null && Number.isFinite(sp.set) ? clamp(sp.set / sp.top, 0, 1) : clamp(sp.v / sp.top, 0, 1),
+            now: speedShare,
+            set: sp.set != null && Number.isFinite(sp.set) ? clamp(sp.set / sp.top, 0, 1) : speedShare,
             boost: Boolean(sp.boosting),
           });
           strokes.push(...shiftStrokes(throttle, cx / u, cy / u));
+        }
+
+        // Minimalist AAA dual-arc sight (clean left shield arc, clean right energy/throttle arc)
+        const arcR = meta.touch ? 50 : clamp(Math.round((meta.height * 0.115) / u), 62, 78);
+        const sightArcs = sightArcStrokes({
+          shields,
+          throttleActive: throttleOn,
+          speedShare,
+          boost: Boolean(sp?.boosting),
+          arcR,
+          arms: f.cluster?.arms ?? null,
+          lock: f.lock,
+          lead: f.lead,
+          reticle: f.reticle,
+          u,
+          state,
+        });
+        if (sightArcs.length) strokes.push(...shiftStrokes(sightArcs, cx / u, cy / u));
+
+        // Off-screen enemy threat chevrons hugging outside the thin sight arcs
+        const chevrons = threatChevronStrokes({ contacts, state, r: arcR + 10 });
+        if (chevrons.length) strokes.push(...shiftStrokes(chevrons, cx / u, cy / u));
+
+        // Crisp hit/crit/kill confirmation vector ticks around reticle
+        if (hitConfirmKind && nowS < hitConfirmUntil) {
+          const ticks = hitConfirmStrokes({ kind: hitConfirmKind, state });
+          if (ticks.length) strokes.push(...shiftStrokes(ticks, cx / u, cy / u));
         }
 
         if (surface.draw(strokes, look, { at: [0, 0], now: nowS })) {
           lastPaintedAt = nowS;
           cleared = strokes.length === 0;
         }
+
+        // Keep center sight completely free of text clutter (arcs speak visually with zero labels)
+        writes += hideArcMeta(els.fightArcMeta);
 
         // update power teaching key caps (only on desktop / pad, first 3 uses or 5 s after hand switch)
         const capNodes = els.fightPowerCaps?.children;
@@ -569,18 +705,63 @@ export function createFightDeck({ surfaceFactory = createSurface, isPad = padInU
             const node = capNodes[i];
             const o = powerRow[i];
             const show = Boolean(o?.cap && places.powers);
-            const next = show ? `${o.cap}|${Math.round(places.powers[0] + o.x * u)}|${Math.round(places.powers[1] + 24 * u)}` : '';
+            const x = show ? Math.round(places.powers[0] + o.x * u) : 0;
+            const y = show ? Math.round(places.powers[1] + 24 * u) : 0;
+            const next = show ? `${o.cap}|${x}|${y}` : '';
             if (next === capCache[i]) continue;
             capCache[i] = next;
             if (!show) {
               node.hidden = true;
             } else {
               node.textContent = o.cap;
-              node.style.left = `${Math.round(places.powers[0] + o.x * u)}px`;
-              node.style.top = `${Math.round(places.powers[1] + 24 * u)}px`;
+              node.style.transform = `translate3d(${x}px, ${y}px, 0)`;
               node.hidden = false;
             }
             writes++;
+          }
+        }
+
+        // update right-flank tabular figures: power cooldown timers + compact finite ordnance count only
+        const metaNodes = els.fightPowerMeta?.children;
+        if (metaNodes) {
+          for (let i = 0; i < 3 && i < metaNodes.length; i++) {
+            const node = metaNodes[i];
+            const o = powerRow[i];
+            const raw = rawPowers[i];
+            const fig = o && raw?.timer && places.powers ? raw.timer : '';
+            const yOff = o?.cap ? 40 : 24;
+            const x = fig ? Math.round(places.powers[0] + o.x * u) : 0;
+            const y = fig ? Math.round(places.powers[1] + yOff * u) : 0;
+            const next = fig ? `${fig}|${x}|${y}` : '';
+            if (next === metaCache[i]) continue;
+            metaCache[i] = next;
+            if (!fig) {
+              node.hidden = true;
+            } else {
+              node.textContent = fig;
+              node.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+              node.hidden = false;
+            }
+            writes++;
+          }
+          const armsNode = metaNodes[3];
+          if (armsNode) {
+            const arms = f.cluster?.arms ?? null;
+            const armsFig = places.powers && arms && arms.max > 0 ? `${arms.ammo}/${arms.max}` : '';
+            const ax = armsFig ? Math.round(places.powers[0]) : 0;
+            const ay = armsFig ? Math.round(places.powers[1] - 28 * u) : 0;
+            const nextArms = armsFig ? `${armsFig}|${ax}|${ay}` : '';
+            if (nextArms !== metaCache[3]) {
+              metaCache[3] = nextArms;
+              if (!armsFig) {
+                armsNode.hidden = true;
+              } else {
+                armsNode.textContent = armsFig;
+                armsNode.style.transform = `translate3d(${ax}px, ${ay}px, 0)`;
+                armsNode.hidden = false;
+              }
+              writes++;
+            }
           }
         }
       }

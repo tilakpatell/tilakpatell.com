@@ -28,6 +28,7 @@ import { createCeiling, skyAt } from './ceiling';
 import { createHourglasses } from './hourglasses';
 import { createBanners } from './banners';
 import { createWindows } from './parts/glass';
+import { createGodrays } from './parts/godrays';
 import { createFlames, createPools, createShades, createWashes } from './parts/light';
 import { cresset, hallShell } from './hallShell';
 import { createFire } from './parts/fire';
@@ -342,6 +343,8 @@ function build(rt, ctx = {}) {
   let banners = hang(opts.cup ?? null);
   let cupFor = opts.cup ?? null;
   const windows = createWindows(shell.glass);
+  // (and the light hanging in the air between the glass and the flags: feathered shafts, moon-silver by night)
+  const rays = tier === 'low' ? null : createGodrays(shell.glass, { lean: 0.62 });
   // what the light does that no shadow is cast to say: light through the east windows lying on the
   // flags, the dark under the tables, the cressets’ fires and their wash up the stone
   const east = plan.windows.filter((w) => w.side < 0);
@@ -367,7 +370,7 @@ function build(rt, ctx = {}) {
   // The east key and the pools carry the same slant from the window to the floor.
   const daylight = new THREE.DirectionalLight(0xffebcb, 0);
   daylight.position.set(-30 * windowLean, 30, 0);
-  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
+  group.add(standGroup, dressed.group, ware.group, hourglasses.group, candles.group, ceiling.group, banners.group, windows.group, ...(rays ? [rays.group] : []), pools.mesh, shades.mesh, flames.mesh, tapersLit.mesh, washes.mesh, trees.group, hemi, daylight, daylight.target);
   let gone = false;
   // (the models in: the stand-ins go, and the house’s look goes on the models)
   dressed.ready.then((ok) => {
@@ -415,7 +418,7 @@ function build(rt, ctx = {}) {
     // The hall’s shade stays cool under the candles.
     shade: tier === 'low' ? undefined : 0x1e2129,
     get exposure() {
-      return 1.55 - upNow * 0.45;
+      return 1.2 - upNow * 0.25;
     },
     group,
     plan,
@@ -482,6 +485,7 @@ function build(rt, ctx = {}) {
         const dusk = Math.max(0, 1 - Math.abs(sky.sun.dir[1]) / 0.2) * (sky.sun.dir[1] > -0.2 ? 1 : 0);
         const rain = sky.rain ?? 0;
         windows.set({ day: up * (1 - rain * 0.4), dusk: dusk * 0.6 });
+        rays?.set({ k: (0.8 + up * 0.5) * (1 - rain * 0.6), colour: daylight.color });
         // (the moon’s light on the flags by night, the sun’s by day, none under rain)
         daylight.color.copy(MOON_COLOUR).lerp(SUN_COLOUR, up).lerp(DUSK_COLOUR, dusk * 0.55);
         pools.set({ k: (0.17 + up * 0.18 + dusk * 0.035) * (1 - rain), colour: daylight.color });
@@ -506,6 +510,7 @@ function build(rt, ctx = {}) {
       hourglasses.dispose();
       banners.dispose();
       windows.dispose();
+      rays?.dispose();
       for (const x of [pools, shades, flames, tapersLit, washes]) x.dispose();
       for (const f of fires) f.dispose();
       trees.dispose();
