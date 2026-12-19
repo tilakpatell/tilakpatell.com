@@ -14,6 +14,7 @@ import FootHint, { HINT_MS } from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const ShipLift = lazy(() => import('./aboard/ShipLift'));
 const ShipSwitchBar = lazy(() => import('./aboard/ShipSwitchBar'));
+const DestroyerFlightBar = lazy(() => import('./aboard/DestroyerFlightBar'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
@@ -280,7 +281,16 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         if (e.tactical) setTactical((prev) => ({ ...(prev ?? {}), tactical: e.tactical }));
       }
       if (e.type === 'tactical') {
-        setTactical({ tactical: e.tactical, escortActive: e.escortActive ?? 0, escortLastAt: e.escortLastAt ?? -Infinity, now: e.now ?? 0 });
+        setTactical({
+          tactical: e.tactical,
+          escortActive: e.escortActive ?? 0,
+          escortLastAt: e.escortLastAt ?? -Infinity,
+          now: e.now ?? 0,
+          wingOrder: e.wingOrder ?? null,
+          lockName: e.lockName ?? null,
+          lockSub: Boolean(e.lockSub),
+          hasSubtargets: Boolean(e.hasSubtargets),
+        });
       }
       if (e.type === 'flagship') {
         setFlagship(e.active ? { near: Boolean(e.near), distance: e.distance } : null);
@@ -725,6 +735,31 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   />
                 </Suspense>
               )}
+              {ship === 'destroyer' && on && !frozen && !hangar && !charting && !shipLift && !aboard && !holoOpen && !onFoot && !inStation && (
+                <Suspense fallback={null}>
+                  <DestroyerFlightBar
+                    escortActive={tactical?.escortActive ?? 0}
+                    escortLastAt={tactical?.escortLastAt ?? -Infinity}
+                    now={tactical?.now ?? 0}
+                    wingOrder={tactical?.wingOrder ?? null}
+                    lockName={tactical?.lockName ?? null}
+                    lockSub={Boolean(tactical?.lockSub)}
+                    hasSubtargets={Boolean(tactical?.hasSubtargets)}
+                    onStation={(st) => {
+                      setHoloOpen(false);
+                      view.current?.goStation?.(st);
+                    }}
+                    onLaunchShip={(craftKind) => {
+                      setHoloOpen(false);
+                      setShipLift(null);
+                      view.current?.launchFromBay?.(craftKind);
+                    }}
+                    onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
+                    onWingOrder={() => view.current?.wingOrder?.()}
+                    onSubtarget={(dir) => view.current?.cycleSubtarget?.(dir)}
+                  />
+                </Suspense>
+              )}
               {ship && on && !frozen && !hangar && !charting && !shipLift && (aboard || holoOpen || Boolean(flagship)) && (
                 <Suspense fallback={null}>
                   <ShipSwitchBar
@@ -769,6 +804,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <ShipLift
                     start={shipLift}
                     onLeave={() => setShipLift(null)}
+                    onCommandDeck={() => {
+                      setShipLift(null);
+                      setTimeout(() => view.current?.goStation?.({ id: 'deck', label: 'Command deck', mode: 'decks', room: 'lift' }), 0);
+                    }}
                     onLaunchShip={(craftKind) => { setShipLift(null); view.current?.launchFromBay?.(craftKind); }}
                     onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
                   />

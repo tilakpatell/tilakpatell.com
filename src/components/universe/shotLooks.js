@@ -20,6 +20,7 @@
 
 import { WEAPONS } from '../../lib/arms/ship';
 import { arsenalOf } from './weapons';
+import { tieCraftOf } from './ships/destroyerCombat';
 
 export const BOLT_FORMS = Object.freeze(['laser', 'quad', 'ion', 'plasma', 'tracer', 'pellet', 'flak']);
 export const ROUND_FORMS = Object.freeze(['torpedo', 'missile', 'grenade', 'crystal']);
@@ -47,10 +48,17 @@ const look = (form, colour, size = 1) => {
   return made.get(key);
 };
 
+const TIE_SHOTS = {
+  tieadvanced: { blaster: 'laser', spread: ['ion', '#7fd4ff'], heavy: 'torpedo' },
+  tie: { blaster: 'laser', spread: ['laser', '#3dff5a'], heavy: 'torpedo' },
+  interceptor: { blaster: 'laser', spread: ['flak', '#9df06b'], heavy: 'torpedo' },
+};
+
 export function shotLook(kind, weaponId, { paint = null } = {}) {
-  const crew = CREW[kind];
+  const tie = tieCraftOf(kind);
+  const crew = CREW[kind] ?? TIE_SHOTS[kind] ?? null;
   const w = WEAPONS[weaponId] ?? WEAPONS.blaster;
-  if (w.line === 'primary') return look(crew?.blaster ?? 'laser', paint?.bolt ?? BOLT_COLOURS[kind] ?? PLAIN);
+  if (w.line === 'primary') return look(crew?.blaster ?? 'laser', paint?.bolt ?? BOLT_COLOURS[kind] ?? tie?.boltColour ?? PLAIN);
   if (w.heavy) return look(crew?.heavy ?? 'torpedo', arsenalOf(kind).heavy);
   return crew ? look(crew.spread[0], crew.spread[1]) : look('laser', BOLT_COLOURS[kind] ?? PLAIN);
 }

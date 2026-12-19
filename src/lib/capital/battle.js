@@ -32,6 +32,7 @@
 
 import { KINDS } from './batteries';
 import { attitudeOf } from './events';
+import { stepCapitalManeuver, stepFighterDogfight } from './maneuver';
 
 // what each bolt or blow does: the ship's batteries' (lib/capital), a fighter's light guns, ordnance and collisions
 export const BOLTS = Object.freeze({
@@ -79,13 +80,13 @@ function wreckOf(foe, blow, bolt) {
 export const createBattle = () => ({ foes: [], bolts: [], friends: [], time: 0 });
 
 export function addFriend(battle, { id, kind, at, target, role = null, wing = null, speed = FRIEND.speed, range = FRIEND.range, every = FRIEND.every, damage = BOLTS.fighter.damage, metres = null, home = null }) {
-  const friend = { id, kind, at: [...at], velocity: [0, 0, 0], target, next: 0, role, wing, speed, range, every, damage, metres, home, phase: (battle.friends.length * 1.37) % (Math.PI * 2) };
+  const friend = { id, kind, at: [...at], velocity: [0, 0, 0], target, next: 0, torpNext: 1.5, role, wing, speed, range, every, damage, metres, home, phase: (battle.friends.length * 1.37) % (Math.PI * 2) };
   battle.friends.push(friend);
   return friend;
 }
 
-export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null, metres = null, guns = null, fire = null }) {
-  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit, metres, guns, fire, shot: 0, gunHealth: guns ? guns.map(() => GUN_HEALTH) : null };
+export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null, metres = null, guns = null, fire = null, ai = null, maneuverSide = 1, phaseOffset = 0 }) {
+  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit, metres, guns, fire, ai, maneuverSide, phaseOffset, shot: 0, gunHealth: guns ? guns.map(() => GUN_HEALTH) : null };
   battle.foes.push(foe);
   return foe;
 }
@@ -124,10 +125,40 @@ export function nearest(battle, at, pick = () => true) {
   return best;
 }
 
-function moveFoe(f, dt, time) {
+function moveFoe(f, dt, time, anchor) {
   if (f.held) {
     f.velocity = [...f.held()];
     for (let i = 0; i < 3; i++) f.at[i] += f.velocity[i] * dt;
+    return;
+  }
+  if (f.ai === 'capital' && anchor) {
+    const metres = f.metres ?? f.radius * 3;
+    const standOff = Math.max(1800, Math.min(3800, metres * 2.8 + 800));
+    const speed = Math.max(14, Math.min(32, 30000 / Math.max(250, metres)));
+    stepCapitalManeuver(f, anchor, dt, {
+      standOff,
+      speed,
+      turnRate: Math.max(0.04, Math.min(0.09, 75 / Math.max(250, metres))),
+      side: f.maneuverSide ?? 1,
+      time,
+      phaseOffset: f.phaseOffset ?? 0,
+      altAmp: Math.max(45, Math.min(120, metres * 0.08)),
+      baseLift: 0,
+    });
+    return;
+  }
+  if (f.ai === 'fighter' && anchor) {
+    stepFighterDogfight(f, anchor, anchor.at, dt, {
+      maxSpeed: 280,
+      boltSpeed: BOLTS.fighter.speed,
+      engageRange: 1200,
+      breakRange: 380,
+      breakTime: 2.8,
+      turnRate: 1.5,
+      time,
+      phaseOffset: f.phaseOffset ?? f.orbit?.phase ?? 0,
+      orbitRadius: f.orbit?.r ?? 750,
+    });
     return;
   }
   if (f.orbit) {
@@ -284,7 +315,8 @@ export function stepBattle(battle, dt) {
         spot.at = gunAt(foe, bolt.part);
         spot.velocity = foe.velocity;
         spot.radius = Math.max(PART_MIN, (foe.metres ?? foe.radius * 3) * PART_REACH);
-        const u = crosses(bolt, spot, t);
+        let u = crosses(bolt, spot, t);
+        if (u < 0 && foe.shields > 0) u = crosses(bolt, foe, t);
         if (u >= 0) at = u, first = foe, part = true;
       }
     } else if (friendly) {
@@ -329,7 +361,7 @@ export function stepBattle(battle, dt) {
   }
   battle.bolts = kept;
   battle.time += t;
-  for (const foe of battle.foes) moveFoe(foe, t, battle.time);
+  for (const foe of battle.foes) moveFoe(foe, t, battle.time, battle.anchor);
   for (const fr of battle.friends) {
     // Tactical plot waypoint/screen steering handled inside the one battle step.
     if (fr.plotGoal && !fr.target) {
@@ -352,32 +384,54 @@ export function stepBattle(battle, dt) {
         ?? nearest(battle, fr.at, (f) => f.hull > 0);
       fr.target = foe?.id ?? null;
     }
-    if (!foe) {
-      if (fr.home && fr.role && !fr.plot) {
-        // Escort orbit around the Star Destroyer once hostiles are cleared.
-        const c = fr.home();
-        const a = (fr.phase ?? 0) + battle.time * 0.24;
-        const r = 680;
-        const goal = [c[0] + Math.cos(a) * r, c[1] + 90 + Math.sin(a * 0.7) * 80, c[2] + Math.sin(a) * r];
-        const d = [goal[0] - fr.at[0], goal[1] - fr.at[1], goal[2] - fr.at[2]];
-        const n = Math.hypot(d[0], d[1], d[2]) || 1;
-        const spd = Math.min(fr.speed ?? FRIEND.speed, n * 1.5);
-        fr.velocity = d.map((v) => (v / n) * spd);
-        for (let i = 0; i < 3; i++) fr.at[i] += fr.velocity[i] * t;
-      } else fr.velocity = [0, 0, 0];
-      continue;
-    }
-    const d = [foe.at[0] - fr.at[0], foe.at[1] - fr.at[1], foe.at[2] - fr.at[2]];
-    const n = Math.hypot(d[0], d[1], d[2]) || 1;
+    const homePos = fr.home ? fr.home() : battle.anchor?.at ?? null;
     const engage = fr.range ?? FRIEND.range;
     const speed = fr.speed ?? FRIEND.speed;
-    const far = n > engage + foe.radius;
-    // closing at its speed, then keeping station on the foe's own way and firing
-    fr.velocity = far ? d.map((v) => (v / n) * speed) : [...foe.velocity];
-    for (let i = 0; i < 3; i++) fr.at[i] += fr.velocity[i] * t;
-    if (!far && battle.time >= fr.next) {
+    const res = stepFighterDogfight(fr, foe ?? null, homePos, t, {
+      maxSpeed: speed,
+      boltSpeed: BOLTS.fighter.speed,
+      engageRange: foe ? engage + foe.radius : engage,
+      breakRange: foe ? Math.max(180, foe.radius * 1.45) : 180,
+      breakTime: 2.2,
+      runLimit: 5.5,
+      turnRate: fr.role === 'strike' ? 1.35 : 1.9,
+      time: battle.time,
+      phaseOffset: fr.phase ?? 0,
+      orbitRadius: 680,
+    });
+    if (!foe) continue;
+    const d = [foe.at[0] - fr.at[0], foe.at[1] - fr.at[1], foe.at[2] - fr.at[2]];
+    const n = Math.hypot(d[0], d[1], d[2]) || 1;
+    // Strike craft (TIE Bombers) fire homing proton torpedoes against capitals
+    if (fr.role === 'strike' && !foe.small && res.phase === 'attack-run' && n <= engage + foe.radius + 900 && battle.time >= (fr.torpNext ?? 1.5)) {
+      fr.torpNext = battle.time + 5.5;
+      const aim = res.aim ? unit([res.aim[0] - fr.at[0], res.aim[1] - fr.at[1], res.aim[2] - fr.at[2]]) : unit(d);
+      battle.bolts.push({
+        kind: 'torpedo',
+        at: [...fr.at],
+        velocity: aim.map((v) => v * BOLTS.torpedo.speed),
+        by: 'ship',
+        target: foe.id,
+        turn: 2.2,
+        age: 0,
+        flown: 0,
+        born: battle.time,
+        muzzle: [...fr.at],
+      });
+    }
+    if (res.fireReady && battle.time >= fr.next) {
       fr.next = battle.time + (fr.every ?? FRIEND.every);
-      battle.bolts.push({ kind: 'fighter', damage: fr.damage ?? BOLTS.fighter.damage, at: [...fr.at], velocity: d.map((v, i) => (v / n) * BOLTS.fighter.speed + foe.velocity[i]), by: 'ship', flown: 0 });
+      const aim = res.aim ? unit([res.aim[0] - fr.at[0], res.aim[1] - fr.at[1], res.aim[2] - fr.at[2]]) : unit(d);
+      battle.bolts.push({
+        kind: 'fighter',
+        damage: fr.damage ?? BOLTS.fighter.damage,
+        at: [...fr.at],
+        velocity: aim.map((v, i) => v * BOLTS.fighter.speed + foe.velocity[i] * 0.25),
+        by: 'ship',
+        flown: 0,
+        born: battle.time,
+        muzzle: [...fr.at],
+      });
     }
   }
   if (events.some((e) => e.type === 'kill')) battle.foes = battle.foes.filter((f) => f.hull > 0);

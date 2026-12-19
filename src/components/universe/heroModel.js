@@ -16,6 +16,7 @@ export const AGAIN = [1500, 6000]; // ms before the second and the third try
 export function heroFile(kind, file, level) {
   // The fleet’s key. For a close view loadDestroyer tries the textured cut before Low’s silhouette.
   if (kind === 'destroyer') return imperialHull(kind, 'near', level ?? detailLevel()).url;
+  if (kind === 'tieadvanced' || kind === 'tie' || kind === 'interceptor') return imperialHull(kind, 'near', level ?? detailLevel())?.url ?? null;
   return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
 

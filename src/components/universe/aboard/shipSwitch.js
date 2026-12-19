@@ -7,6 +7,7 @@
 import { hasCab, seatFor } from '../cabs';
 import { SHIP_INTERIORS, entryOf, insideOf, interiorOf, stationsOf } from '../insideOf';
 import { BAY_SHIPS, ESCORT_WINGS, escortOrderState } from './bayLaunch';
+import { tieCraftOf } from '../ships/destroyerCombat';
 import { edgeOf } from '../../../runtime/hud/menu/edge.js';
 
 export const SHIP_ORDER = Object.freeze(['falcon', 'destroyer', 'xwing', 'cruiser', 'rv']);
@@ -136,7 +137,39 @@ export function actionsForState({
   now = 0,
 } = {}) {
   const info = interiorOf(kind);
-  if (!info) return null;
+  const tie = !info ? tieCraftOf(kind) : null;
+  if (!info && !(tie && flagship)) return null;
+
+  const ships = SHIP_ORDER.map((id) => {
+    const row = SHIP_INTERIORS[id];
+    return Object.freeze({
+      id,
+      name: row.name,
+      crew: row.crew,
+      mode: row.mode,
+      active: id === kind,
+    });
+  });
+
+  if (tie) {
+    const escort = escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' });
+    return Object.freeze({
+      kind,
+      edge: 'doubled',
+      shipName: tie.name,
+      crew: tie.crew,
+      roomLabel: 'Ventral bay sortie',
+      statusLine: `${tie.short} · ${tie.crew}`,
+      canLaunch: false,
+      fullBridgeRoute: null,
+      stations: Object.freeze([]),
+      ships: Object.freeze(ships),
+      launchShips: Object.freeze([]),
+      escortWings: ESCORT_WINGS,
+      escort,
+      flagship: Object.freeze({ ...flagship }),
+    });
+  }
 
   const currentStationId = (() => {
     if (shipLift === true) return 'hangar';
@@ -154,18 +187,8 @@ export function actionsForState({
   })();
 
   const stations = stationsOf(kind).map((s) => Object.freeze({ ...s, active: s.id === currentStationId }));
-  const ships = SHIP_ORDER.map((id) => {
-    const row = SHIP_INTERIORS[id];
-    return Object.freeze({
-      id,
-      name: row.name,
-      crew: row.crew,
-      mode: row.mode,
-      active: id === kind,
-    });
-  });
 
-  const escort = info.canLaunch ? escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' }) : null;
+  const escort = info.canLaunch || flagship ? escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' }) : null;
   const hostiles = tactical?.counts?.hostiles ?? 0;
   const allies = tactical?.counts?.allies ?? escortActive ?? 0;
   const statusLine = info.canLaunch
@@ -190,7 +213,7 @@ export function actionsForState({
     stations: Object.freeze(stations),
     ships: Object.freeze(ships),
     launchShips: info.canLaunch ? BAY_SHIPS : Object.freeze([]),
-    escortWings: info.canLaunch ? ESCORT_WINGS : Object.freeze([]),
+    escortWings: info.canLaunch || flagship ? ESCORT_WINGS : Object.freeze([]),
     escort,
     flagship: flagship && kind !== 'destroyer' ? Object.freeze({ ...flagship }) : null,
   });

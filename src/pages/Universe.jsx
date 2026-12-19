@@ -484,7 +484,7 @@ export default function Universe({ ask = false }) {
   const pickShip = (id) => {
     audioContext(); // inside the press, so the engine can start
     setShip(id);
-    local.set(SHIP_KEY, id);
+    local.set(SHIP_KEY, parseShip(id) ?? 'destroyer');
   };
 
   // Preserve the same dressed hull and crew the map last drew. The ticket

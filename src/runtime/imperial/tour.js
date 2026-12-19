@@ -139,7 +139,7 @@ export function create(canvas, ctx) {
       invalidate();
     }
   }, () => {});
-  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoGlide = null, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null, uiSyncAcc = 0.25;
+  let viaDeck = false, pending = null, said, helm = false, holoMode = false, holoSaved = null, holoGlide = null, aimed = '', rows = '', launchKey = '', holoKey = '', attacks = null, launchState = null, holoInfo = null, sortieHud = null, sortieAcc = 0, uiSyncAcc = 0.25;
   const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const easeQuint = (x) => {
     const u = Math.min(1, Math.max(0, x));
@@ -401,6 +401,7 @@ export function create(canvas, ctx) {
       attacks: helm || holoMode ? attacks : null,
       launch: showLaunch ? (launchState ?? launchSummary(launchDeck, watch, fight)) : null,
       holo: showHolo ? holoInfo : null,
+      sortie: current?.id === 'sortie' ? sortieHud : null,
       // (an add-on's own: the Emperor's call while it is up)
       call: addons.hud()?.call ?? null,
       craft: launchDeck.selectedCraft,
@@ -710,7 +711,9 @@ export function create(canvas, ctx) {
   // walked to: it is no place in the ship.
   let inside = null;
   function outside() {
-    if (!current || busy || helm) return;
+    if (!current || busy) return;
+    if (ctx.aboard && ctx.onLeave) return ctx.onLeave();
+    if (helm) return;
     if (current.id === 'exterior') return aboard();
     if (!onFoot(current)) return;
     const eye = current.camera;
@@ -1204,15 +1207,23 @@ export function create(canvas, ctx) {
       }
       if (current.draw) {
         walker.away();
+        const drawn = current.draw(key, ms / 1000, stick);
         const note = current.note?.() || null;
-        if (current.nearby && (door !== (door = nearby()) || note !== said)) {
-          said = note;
-          inform();
+        let dirty = Boolean(current.nearby && (door !== (door = nearby()) || note !== said));
+        if (dirty) said = note;
+        if (current.hud) {
+          sortieAcc += ms / 1000;
+          if (sortieAcc >= 0.065) {
+            sortieAcc = 0;
+            sortieHud = current.hud();
+            dirty = true;
+          }
         }
-        return current.draw(key, ms / 1000, stick);
+        if (dirty) inform();
+        return drawn;
       }
       const dt = ms / 1000;
-      const snap = holo ? holo.update(dt) : null;
+      const snap = holo ? holo.update(dt, { throttled: !holoMode, camera }) : null;
       uiSyncAcc += dt;
       const syncNow = uiSyncAcc >= 0.25;
       const snapKey = syncNow && snap

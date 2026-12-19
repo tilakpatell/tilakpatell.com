@@ -27,26 +27,26 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Interior from '../../../runtime/imperial/Interior';
 import { useReducedMotion } from '../../../lib/hooks';
 import { letGo } from '../../../runtime/look';
-import { BAY_SHIPS } from './bayLaunch';
-import { LIFT_DECKS, VEIL_CAP_MS, liftDeckOf, veilLifts } from './shipSwitch';
+import { BAY_SHIPS, ESCORT_WINGS } from './bayLaunch';
+import { VEIL_CAP_MS, liftDeckOf, veilLifts } from './shipSwitch';
 import './shipSwitch.css';
 import './shipLift.css';
 
 const FADE_MS = 180;
 
-export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLaunchEscort }) {
+export default function ShipLift({ start = 'hangar', onLeave, onCommandDeck, onLaunchShip, onLaunchEscort }) {
   const dialog = useRef(null);
   const viewRef = useRef(null);
   const fade = useRef(0);
   const cap = useRef(0);
   const watch = useRef(null);
   const reduced = useReducedMotion();
-  const [deckView, setDeckView] = useState(() => liftDeckOf(start));
+  const initialDeck = liftDeckOf(start);
   // the deck the mounted tour was made at: it changes only where the tour gives no handle
-  const [madeAt, setMadeAt] = useState(deckView);
+  const [madeAt, setMadeAt] = useState(initialDeck);
   const [veiled, setVeiled] = useState(false);
   const [launchTray, setLaunchTray] = useState(false);
-  const shown = useRef(deckView);
+  const shown = useRef(initialDeck);
 
   const stopVeil = () => {
     clearTimeout(fade.current);
@@ -62,7 +62,6 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
   const go = (deck) => {
     if (deck === shown.current) return;
     shown.current = deck;
-    setDeckView(deck);
     stopVeil();
     const view = viewRef.current;
     // no handle: the tour is made again at the deck, at once, behind no veil
@@ -118,8 +117,8 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
       <div className="ship-lift-fade" data-on={veiled} aria-hidden="true" />
       <div className="ship-lift-bar">
         {launchTray && (
-          <div className="ship-switch-tray" role="group" aria-label="Launch character ship from ventral bay">
-            <span className="ship-switch-tray-label">Launch into universe map:</span>
+          <div className="ship-switch-tray" role="group" aria-label="Launch craft from ventral bay" data-ship="destroyer" data-edge="doubled">
+            <span className="ship-switch-tray-label">Launch into space:</span>
             {BAY_SHIPS.map((craft) => (
               <button
                 key={craft.id}
@@ -128,51 +127,68 @@ export default function ShipLift({ start = 'hangar', onLeave, onLaunchShip, onLa
                 data-accent="launch"
                 onClick={() => handleLaunch(craft.id)}
               >
-                {craft.name}
+                {craft.short ?? craft.name}
               </button>
             ))}
-          </div>
-        )}
-        <div role="toolbar" {...{ focusgroup: 'toolbar wrap' }} aria-label="Star Destroyer decks and launch" className="ship-switch-bar">
-          <div role="group" aria-label="Decks" className="ship-switch-group">
-            {LIFT_DECKS.map(({ id, label }) => (
-              <button key={id} type="button" className="ship-switch-btn" aria-pressed={deckView === id} onClick={() => go(id)}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {(onLaunchShip || onLaunchEscort) && (
-            <>
-              <span role="separator" aria-orientation="vertical" className="ship-switch-sep" />
-              <div role="group" aria-label="Launch bay" className="ship-switch-group">
-                {onLaunchEscort && (
+            {onLaunchEscort && (
+              <>
+                <span role="separator" aria-orientation="vertical" className="ship-switch-sep" />
+                {ESCORT_WINGS.map((wing) => (
                   <button
+                    key={wing.id}
                     type="button"
                     className="ship-switch-btn"
                     data-accent="escort"
-                    onClick={() => onLaunchEscort('tie')}
+                    onClick={() => {
+                      setLaunchTray(false);
+                      onLaunchEscort(wing.id);
+                    }}
                   >
-                    Launch TIE wing
+                    {wing.short}
                   </button>
-                )}
-                {onLaunchShip && (
-                  <button
-                    type="button"
-                    className="ship-switch-btn"
-                    data-accent="launch"
-                    aria-pressed={launchTray}
-                    onClick={() => setLaunchTray((v) => !v)}
-                  >
-                    Launch ship
-                  </button>
-                )}
-              </div>
-            </>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+        <div role="toolbar" {...{ focusgroup: 'toolbar wrap' }} aria-label="Star Destroyer ventral bay and exit" className="ship-switch-bar" data-ship="destroyer" data-edge="doubled">
+          {(onLaunchShip || onLaunchEscort) && (
+            <div role="group" aria-label="Launch bay" className="ship-switch-group">
+              {onLaunchShip && (
+                <button
+                  type="button"
+                  className="ship-switch-btn"
+                  data-accent="launch"
+                  aria-pressed={launchTray}
+                  onClick={() => setLaunchTray((v) => !v)}
+                >
+                  Launch into space
+                </button>
+              )}
+              {onLaunchEscort && (
+                <button
+                  type="button"
+                  className="ship-switch-btn"
+                  data-accent="escort"
+                  onClick={() => onLaunchEscort('tie')}
+                >
+                  Scramble TIE wing
+                </button>
+              )}
+            </div>
           )}
           <span role="separator" aria-orientation="vertical" className="ship-switch-sep" />
-          <button type="button" className="ship-switch-btn" onClick={onLeave}>
-            Command deck
-          </button>
+          <div role="group" aria-label="Return to flight" className="ship-switch-group">
+            {onCommandDeck && (
+              <button type="button" className="ship-switch-btn" onClick={onCommandDeck}>
+                Command deck
+              </button>
+            )}
+            <button type="button" className="ship-switch-btn" data-accent="bridge" onClick={onLeave}>
+              <kbd className="hud-cap" aria-hidden="true">O</kbd>
+              Back to flight
+            </button>
+          </div>
         </div>
       </div>
     </dialog>

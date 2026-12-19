@@ -4,7 +4,8 @@
 // No three.js: tested directly in Node (bayLaunch.test.js).
 
 import { fromAngles, rotate } from '../../../lib/flight/orient';
-import { LENGTH, SHIP_SIZE } from '../scale';
+import { LENGTH, SHIP_SIZE, sizeOf } from '../scale';
+import { TIE_LAUNCH_CRAFT } from '../ships/destroyerCombat';
 
 export const DESTROYER_LENGTH = SHIP_SIZE.destroyer * LENGTH;
 export const BAY_LAUNCH_SPEED = 14;
@@ -15,6 +16,7 @@ export const FLAGSHIP_PATROL_SPEED = 1.1;
 export const FLAGSHIP_PATROL_RADIUS = DESTROYER_LENGTH * 0.55;
 
 export const BAY_SHIPS = Object.freeze([
+  ...TIE_LAUNCH_CRAFT.map(({ id, name, short, crew }) => Object.freeze({ id, name, short, crew, tie: true })),
   Object.freeze({ id: 'falcon', name: 'Millennium Falcon', short: 'Falcon', crew: 'Han and Chewie' }),
   Object.freeze({ id: 'xwing', name: 'X-wing', short: 'X-wing', crew: 'Luke and Artoo' }),
   Object.freeze({ id: 'cruiser', name: 'Space cruiser', short: 'Cruiser', crew: 'Rick and Morty' }),
@@ -86,12 +88,12 @@ export function flagshipPatrolStep(flagship, dt) {
 
 // Compute the exit pose of a craft bursting straight out of the Star Destroyer’s
 // ventral main hangar bay, clear of the belly plates and aligned with her bow.
-export function ventralLaunchPose(flagship, craftKind = 'falcon') {
+export function ventralLaunchPose(flagship, craftKind = 'tieadvanced') {
   if (!flagship || !canLaunchKind(craftKind)) return null;
   const q = fromAngles(flagship.heading || 0, flagship.pitch || 0, flagship.bank || 0);
   // In the ship’s local frame bow is −z, starboard +x, up +y.
   // The ventral hangar bay sits below the hull forward of midships.
-  const craftLength = (SHIP_SIZE[craftKind] ?? 1) * LENGTH;
+  const craftLength = sizeOf(craftKind) * LENGTH;
   const drop = -(DESTROYER_LENGTH * 0.16 + craftLength * 0.9);
   const forward = -(DESTROYER_LENGTH * 0.24 + craftLength * 1.1);
   const offset = rotate(q, [0, drop, forward]);

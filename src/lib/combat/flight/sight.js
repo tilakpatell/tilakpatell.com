@@ -191,6 +191,9 @@ export function createSight(state) {
       const was = state.lock?.id ?? null;
       if (state.lock !== mine) ring.length = 0;
       opts.cycle = state.cycle;
+      opts.range = o.range;
+      opts.cone = o.cone;
+      opts.hold = o.hold;
       state.lock = cands.length || state.lock ? track(ship, cands, state.lock, dt, opts) : null;
       mine = state.lock;
       if (!state.lock) ring.length = 0;
@@ -228,9 +231,9 @@ export function createSight(state) {
       // (the hand's cone, measured in the target's own apparent size at the lead's distance)
       cone = o.device && state.lead ? helpCone(o.device(), tgt.size, far, coneOut) : o.device ? helpCone(o.device(), 0, 1, coneOut) : null;
       // (a slipping lock gets no help; the rest less past the guns' effective reach)
-      fade = friend ? 0 : !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(far);
+      fade = friend ? 0 : !cone || !state.lead ? 1 : state.lock.out > 0 ? 0 : helpAt(far, o.reach);
       // (hot: a shot along the converged muzzle ray — or nose when no muzzle is given — bends all the way onto the lead)
-      const fireDir = o.muzzle ? convergeFrom(o.muzzle, ship, AIM.converge, aim) : nose(ship, aim);
+      const fireDir = o.muzzle ? convergeFrom(o.muzzle, ship, o.converge ?? AIM.converge, aim) : nose(ship, aim);
       const fireFrom = o.muzzle ?? ship;
       state.hot = Boolean(state.lead && state.lead.t <= life && fade > 0 && assistAmount(fireDir, dirTo(fireFrom, state.lead), o.help().assist * fade, cone) >= 1);
       return !o.quiet && Boolean(tgt && tgt.id !== was);

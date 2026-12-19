@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup as html } from 'react-dom/server';
 import { FULL_BRIDGE_ROUTE, LIFT_CAR_DECKS, LIFT_DECKS, SHIP_ORDER, VEIL_CAP_MS, actionsForState, liftDeckOf, liftKeyFor, nextCharacterShip, planShipSwitch, veilLifts } from './shipSwitch';
 import ShipSwitchBar from './ShipSwitchBar.jsx';
+import DestroyerFlightBar from './DestroyerFlightBar.jsx';
 import { SHIP_SIZE } from '../scale';
 
 describe('shipSwitch', () => {
@@ -151,7 +152,7 @@ describe('shipSwitch', () => {
     expect(sd.fullBridgeRoute).toBe(FULL_BRIDGE_ROUTE);
     expect(FULL_BRIDGE_ROUTE).toBe('/deathstar/inside?ship=destroyer&station=holo');
     expect(sd.stations.find((s) => s.id === 'holo').active).toBe(true);
-    expect(sd.launchShips.map((s) => s.id)).toEqual(['falcon', 'xwing', 'cruiser', 'rv']);
+    expect(sd.launchShips.map((s) => s.id)).toEqual(['tieadvanced', 'tie', 'interceptor', 'falcon', 'xwing', 'cruiser', 'rv']);
     expect(sd.escort.ready).toBe(true);
     expect(sd.statusLine).toBe('Outside · 3 hostiles · 2 escorts');
 
@@ -166,6 +167,20 @@ describe('shipSwitch', () => {
     expect(launched.fullBridgeRoute).toBeNull();
     expect(launched.flagship).toEqual({ near: true, distance: 18 });
     expect(launched.ships.find((s) => s.id === 'falcon').active).toBe(true);
+
+    const launchedTie = actionsForState({
+      kind: 'tieadvanced',
+      seat: 'chase',
+      aboard: false,
+      flagship: { near: false, distance: 42 },
+      escortActive: 2,
+      escortLastAt: 0,
+      now: 20,
+    });
+    expect(launchedTie.edge).toBe('doubled');
+    expect(launchedTie.shipName).toBe('TIE Advanced x1');
+    expect(launchedTie.flagship).toEqual({ near: false, distance: 42 });
+    expect(launchedTie.escort.ready).toBe(true);
   });
 
   it('renders the Imperial doubled-edge command strip with Full Bridge & Decks action and zero blur CSS', () => {
@@ -178,9 +193,25 @@ describe('shipSwitch', () => {
     expect(falconOut).toContain('data-edge="stencilled"');
     expect(falconOut).not.toContain('Full Bridge &amp; Decks');
 
+    const tieFlagOut = html(createElement(ShipSwitchBar, { kind: 'tieadvanced', flagship: { near: false, distance: 42 }, onLaunchEscort: () => {} }));
+    expect(tieFlagOut).toContain('data-edge="doubled"');
+    expect(tieFlagOut).toContain('Board Bridge');
+    expect(tieFlagOut).toContain('Scramble TIE wing');
+
+    const flightBarOut = html(createElement(DestroyerFlightBar, { escortActive: 3, escortLastAt: 0, now: 20, wingOrder: 'focus', hasSubtargets: true, lockSub: true, lockName: 'MC80 · port-dome' }));
+    expect(flightBarOut).toContain('data-edge="doubled"');
+    expect(flightBarOut).toContain('Bridge');
+    expect(flightBarOut).toContain('Launch TIE');
+    expect(flightBarOut).toContain('TIE 3/6');
+    expect(flightBarOut).toContain('port-dome');
+
     const css = readFileSync(new URL('./shipSwitch.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).not.toMatch(/backdrop-filter/i);
     expect(css).toMatch(/min-block-size:\s*44px/);
+
+    const flightCss = readFileSync(new URL('./destroyerFlightBar.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(flightCss).not.toMatch(/backdrop-filter/i);
+    expect(flightCss).toMatch(/min-block-size:\s*44px/);
 
     const jsx = readFileSync(new URL('./ShipSwitchBar.jsx', import.meta.url), 'utf8');
     expect(jsx).toContain('pageAhead');

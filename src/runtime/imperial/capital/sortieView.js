@@ -13,12 +13,22 @@ import { applyAnisotropy } from '../../../lib/three/webgpuParity';
 import { createFightDraw } from './fightDraw';
 import { craftSpec } from './launchRules';
 import { buildOutside } from './outside';
-import { createSortieCombat, stepSortieCombat, takeFire } from './sortieCombat';
+import { createSortieCombat, sortieHudSnapshot, stepSortieCombat, takeFire } from './sortieCombat';
 import { approach, CHASE_CAMERA, createFighter, dockAt, launchCameraState, MOUTH, releaseAt, stepFighter } from './sortieRules';
 import { fromShip, toShip, turnFromShip, velocityOf } from './space';
 import { whyWords } from './words';
 
 const spots = [{ name: 'Chase', position: [0, 0, 0], target: [0, 0, -1] }];
+const projV = new T.Vector3();
+
+function projectScreen(point, cam) {
+  if (!point || !cam) return null;
+  projV.set(point[0], point[1], point[2]).project(cam);
+  const nx = projV.x * 0.5 + 0.5;
+  const ny = -projV.y * 0.5 + 0.5;
+  const onScreen = projV.z >= -1 && projV.z <= 1 && nx >= 0.02 && nx <= 0.98 && ny >= 0.02 && ny <= 0.98;
+  return [nx, ny, onScreen];
+}
 
 function craftModelUrl(kind) {
   if (kind === 'shuttle') return '/models/galaxy/shuttle.glb';
@@ -81,6 +91,8 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const q = new T.Quaternion(), tilt = new T.Quaternion(), rollQ = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
   let first = true;
   let rollSmooth = 0;
+  let shadeTick = 0;
+  const lastShadePos = new T.Vector3(Infinity, 0, 0);
 
   // the fighter held to the ship: a place in its frame, nose pitched by `pitch`
   function ride(at, pitch) {
@@ -141,6 +153,14 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
     craftKind,
     dock: beginDock,
     note: () => note,
+    hud() {
+      if (phase !== 'fly' || !watch.fighter || !fight) return null;
+      const snap = sortieHudSnapshot(combat, watch.fighter, fight.battle);
+      const foe = snap.target ? fight.battle.foes.find((f) => f.id === snap.target.id) : null;
+      const targetScreen = foe ? projectScreen(foe.at, camera) : null;
+      const leadScreen = snap.target?.lead ? projectScreen(snap.target.lead, camera) : null;
+      return { ...snap, targetScreen, leadScreen };
+    },
     nearby: () => (phase === 'held' ? 'hangar' : canLand().ok ? 'landing' : null),
     enter() {
       if (phase === 'held') return true;
@@ -268,8 +288,14 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
       up.set(0, 1, 0).applyQuaternion(q.copy(craft.quaternion).multiply(rollQ.setFromAxisAngle(Z, rollSmooth)));
       camera.up.lerp(up, 0.22).normalize();
       camera.lookAt(aim);
-      // near the hull the fighter is in its shadow, which moves as it does
-      if (craft.position.distanceToSquared(out.hull.position) < 1.2e6) out.shade();
+      // near the hull the fighter is in its shadow, which moves as it does (throttled to cut 4K shadow redraws)
+      if (craft.position.distanceToSquared(out.hull.position) < 1.2e6) {
+        if (++shadeTick >= 4 || craft.position.distanceToSquared(lastShadePos) > 36) {
+          shadeTick = 0;
+          lastShadePos.copy(craft.position);
+          out.shade();
+        }
+      }
       battle?.update(dt, camera, renderer.getDrawingBufferSize(buffer).y);
       out.draw(camera);
       return true;

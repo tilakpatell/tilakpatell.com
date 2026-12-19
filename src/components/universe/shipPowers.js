@@ -50,6 +50,7 @@
 
 import { aimAngles, bearing, nose, sweptHit } from './targeting';
 import { inTrench } from './ship';
+import { isTieLaunchCraft } from './ships/destroyerCombat';
 
 export const POWER_KEYS = { primary: 'g', ultimate: 'x' };
 export const KEPT_KEY = 'tp:ship-powers'; // (the session's: the big one's charge, so a landing doesn't lose it)
@@ -92,14 +93,13 @@ export const POWERS = {
   // (on until the crystal goes off: its fuse, and a moment)
   heisenberg: { crew: 'rv', slot: 'ultimate', name: 'Say my name', short: 'Heisenberg', about: 'A crystal of fulminated mercury, thrown ahead: a big blue bang.', dur: 1.6, fuse: 1.4, speed: 26, near: 2, radius: 10, punch: 10, edge: 3, sub: 0.5 },
   // Vader and Piett
-  // (the magnet's hold as a capital ship has it: a longer reach and a longer
-  // hold, a slower pull, further out ahead of a hull this long, and longer between)
-  tractor: { crew: 'destroyer', slot: 'primary', plays: 'magnets', name: 'Tractor beam', short: 'Tractor', about: 'Every fighter near is caught in the beam and drawn in ahead of the bow, its guns dead.', cool: 24, dur: 5, radius: 28, ahead: 9, pull: 12, daze: 1 },
-  // (the quad guns' turret as a Destroyer's batteries: slower, from further off, each bolt twice a quad laser's)
-  barrage: { crew: 'destroyer', slot: 'ultimate', plays: 'quad', name: 'Turbolaser barrage', short: 'Barrage', about: 'Every battery fires at will, at anything near, all the way round.', dur: 10, every: 0.3, range: 45, punch: 2, chance: 0.75, speed: 60, miss: 1.5 },
+  // (the magnet's hold as a capital ship has it: clears the 21.6-unit bow and reaches surrounding fighters)
+  tractor: { crew: 'destroyer', slot: 'primary', plays: 'magnets', name: 'Tractor beam', short: 'Tractor', about: 'Every fighter near is caught in the beam and drawn in ahead of the bow, its guns dead.', cool: 24, dur: 5, radius: 75, ahead: 28, pull: 14, daze: 1.5 },
+  // (the quad guns' turret as a Destroyer's batteries: capital-range heavy green volleys across both flanks)
+  barrage: { crew: 'destroyer', slot: 'ultimate', plays: 'quad', name: 'Turbolaser barrage', short: 'Barrage', about: 'Every battery fires at will, at anything near, all the way round.', dur: 10, every: 0.28, range: 185, punch: 3.5, chance: 0.78, speed: 145, miss: 1.8 },
 };
 export const CREW_POWERS = { xwing: { primary: 'focus', ultimate: 'salvo' }, falcon: { primary: 'odds', ultimate: 'quad' }, cruiser: { primary: 'portal', ultimate: 'wubba' }, rv: { primary: 'magnets', ultimate: 'heisenberg' }, destroyer: { primary: 'tractor', ultimate: 'barrage' } };
-export const powersOf = (crew) => CREW_POWERS[crew] ?? null;
+export const powersOf = (crew) => CREW_POWERS[crew] ?? (isTieLaunchCraft(crew) ? CREW_POWERS.xwing : null);
 export const playsOf = (id) => POWERS[id]?.plays ?? id;
 // The pair a crew carries: its own, or another crew's card in the same slot
 // where the skill tree lets it (`carry`: the crews whose powers any ship may

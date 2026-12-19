@@ -160,17 +160,45 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
     <section className="imperial-tour" data-hud={hudLook()} aria-label="Star Destroyer tour" data-room={ui.room ?? ''} data-holo={ui.holoMode ? 'true' : 'false'} data-ready={Boolean(ui.room) && !ui.busy && !ui.error}>
       <div ref={wrap} className="absolute inset-0" />
       {flying && !ui.busy && !ui.error && (
-        <div className="imperial-sortie-reticle" aria-hidden="true">
-          <svg viewBox="-32 -32 64 64" focusable="false">
-            <g className="imperial-reticle-keel">
-              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
-              <circle r="1.5" />
-            </g>
-            <g className="imperial-reticle-line">
-              <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
-              <circle r="1.2" />
-            </g>
-          </svg>
+        <div className="imperial-sortie-overlay" aria-hidden="true">
+          <div className="imperial-sortie-reticle">
+            <svg viewBox="-32 -32 64 64" focusable="false">
+              <g className="imperial-reticle-keel">
+                <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+                <circle r="1.5" />
+              </g>
+              <g className="imperial-reticle-line">
+                <path d="M-20 0h9M11 0h9M0-14v6M0 8v6M-12-7l-4 7 4 7M12-7l4 7-4 7" />
+                <circle r="1.2" />
+              </g>
+            </svg>
+          </div>
+          {ui.sortie?.targetScreen?.[2] && (
+            <div
+              className={`imperial-sortie-bracket${ui.sortie.lock?.locked ? ' is-locked' : ''}`}
+              style={{ left: `${ui.sortie.targetScreen[0] * 100}%`, top: `${ui.sortie.targetScreen[1] * 100}%` }}
+            >
+              <svg viewBox="-20 -20 40 40" focusable="false">
+                <path d="M-16-8v-8h8M8-16h8v8M16 8v8h-8M-8 16h-8v-8" />
+              </svg>
+              {ui.sortie.target && (
+                <span className="imperial-sortie-tag">
+                  {ui.sortie.target.kind} · {(ui.sortie.target.distance / 1000).toFixed(1)} km
+                </span>
+              )}
+            </div>
+          )}
+          {ui.sortie?.leadScreen?.[2] && (
+            <div
+              className="imperial-sortie-lead"
+              style={{ left: `${ui.sortie.leadScreen[0] * 100}%`, top: `${ui.sortie.leadScreen[1] * 100}%` }}
+            >
+              <svg viewBox="-12 -12 24 24" focusable="false">
+                <circle r="7" />
+                <circle r="1.5" className="is-dot" />
+              </svg>
+            </div>
+          )}
         </div>
       )}
       <Hud
@@ -197,8 +225,17 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                   <button type="button" className="hud-btn imperial-bar-btn imperial-bar-launch" onClick={() => view.current?.launchPersonal()}>Launch &amp; fly</button>
                 )}
                 <button type="button" className="hud-btn imperial-bar-btn" aria-pressed={Boolean(ui.schematic)} onClick={() => view.current?.openPlan()}>Plan</button>
-                {outside && (
-                  <button type="button" className="hud-btn imperial-bar-btn" aria-pressed="true" onClick={() => view.current?.jumpTo('exterior')}>Go aboard</button>
+                {!flying && (
+                  <button
+                    type="button"
+                    className="hud-btn imperial-bar-btn"
+                    aria-pressed={outside}
+                    aria-keyshortcuts="O"
+                    onClick={() => (outside ? view.current?.jumpTo('exterior') : view.current?.outside())}
+                  >
+                    {!touch && <kbd className="imperial-cap">O</kbd>}
+                    <span>{outside ? 'Go aboard' : aboard ? 'Flight' : 'Outside'}</span>
+                  </button>
                 )}
               </div>
             </div>
@@ -226,10 +263,10 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
               className="hud-btn imperial-tool-btn"
               onClick={escAction}
               aria-keyshortcuts="Escape"
-              aria-label={aboard ? 'Back to command deck' : onMenu ? 'Open menu' : 'Leave'}
+              aria-label={aboard ? 'Back to flight' : onMenu ? 'Open menu' : 'Leave'}
             >
               {!touch && <kbd className="imperial-cap">Esc</kbd>}
-              <span>{aboard ? 'Command deck' : onMenu ? 'Menu' : 'Leave'}</span>
+              <span>{aboard ? 'Back to flight' : onMenu ? 'Menu' : 'Leave'}</span>
             </button>
             {!aboard && way && (
               <>
@@ -375,6 +412,37 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                     </button>
                   ))}
                   <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+                </div>
+              )}
+              {flying && ui.sortie && !ui.busy && (
+                <div className="imperial-holo-readout imperial-vec-panel imperial-sortie-readout" role="region" aria-label="Sortie flight readout">
+                  <div className="imperial-readout-row">
+                    <span className="imperial-readout-label">{ui.sortie.name}</span>
+                    <span className="imperial-readout-value">
+                      Hull {Math.round((ui.sortie.hull.value / Math.max(1, ui.sortie.hull.max)) * 100)}%
+                      {ui.sortie.shields.max > 0 && ` · Shd ${Math.round((ui.sortie.shields.value / ui.sortie.shields.max) * 100)}%`}
+                    </span>
+                  </div>
+                  <div className="imperial-readout-row">
+                    <span className="imperial-readout-label">Arm</span>
+                    <span className="imperial-readout-value">
+                      {ui.sortie.weapon === 'torpedoes'
+                        ? `Torpedoes (${ui.sortie.torpedoes.count}) · ${ui.sortie.lock?.locked ? 'Locked' : `${Math.round((ui.sortie.lock?.progress ?? 0) * 100)}%`}`
+                        : `Lasers${ui.sortie.torpedoes.max > 0 ? ` · Q Torp (${ui.sortie.torpedoes.count})` : ''}`}
+                    </span>
+                  </div>
+                  {ui.sortie.target && (
+                    <div className="imperial-readout-row">
+                      <span className={`imperial-readout-pip${ui.sortie.lock?.locked ? ' is-locked' : ''}`} aria-hidden="true" />
+                      <span className="imperial-readout-value">
+                        <strong>{ui.sortie.target.kind}</strong>
+                        <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                        <span>Hull {Math.round((ui.sortie.target.hull.value / Math.max(1, ui.sortie.target.hull.max)) * 100)}%</span>
+                        <span className="imperial-readout-sep" aria-hidden="true">·</span>
+                        <span className="imperial-readout-dim">{(ui.sortie.target.distance / 1000).toFixed(1)} km</span>
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
