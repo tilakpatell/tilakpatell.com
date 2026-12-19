@@ -21,6 +21,7 @@
 import { LINE_STOCK, lineWeapon } from './outfit';
 import { WEAPONS } from './weaponTable';
 import { batteryOf } from '../../lib/combat/flight/guns';
+import { tieCraftOf } from './ships/destroyerCombat';
 
 export { WEAPONS, burstOf, byCode, rackOf } from './weaponTable';
 // (a fan of shots and a homing round's steering: lib/combat/flight/guns.js's, both maps')
@@ -53,7 +54,7 @@ export const MUZZLES = Object.freeze({
 const NOSE_MOUTH = Object.freeze({ ahead: 0.16, out: 0 });
 export const muzzleOf = (kind) => (typeof kind === 'string' && Object.hasOwn(MUZZLES, kind) ? MUZZLES[kind] : NOSE_MOUTH);
 const DEFAULT = { names: ['Blaster', 'Scatter', 'Missiles'], heavy: '#ffb347' };
-export const arsenalOf = (kind) => ARSENAL[kind] ?? DEFAULT;
+export const arsenalOf = (kind) => ARSENAL[kind] ?? tieCraftOf(kind)?.arsenal ?? DEFAULT;
 
 // The weapon and the name on each line, for this crew with these skills.
 // The primary is always the blaster; the secondary and the ordnance are the

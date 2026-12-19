@@ -7,7 +7,7 @@
 // as noise carried downwind. One mesh, CPU-stepped, a pure-TSL node material
 // lit like the ground (+0 raw GLSL).
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshStandardNodeMaterial, Vector2 } from 'three/webgpu'
-import { attribute, float, mx_noise_float, positionWorld, smoothstep, uniform, vec3 } from 'three/tsl'
+import { attribute, dot, mix, mx_noise_float, positionWorld, smoothstep, uniform, vec2, vec3 } from 'three/tsl'
 import { ORIGIN } from '../world/origin.js'
 
 /** Points along a ribbon, and how often its tail takes a sample, seconds. */
@@ -62,18 +62,25 @@ export function createSaltationRibbons({ root, windAt, heightFn, quality = 'high
   for (let i = 1; i < verts * 3; i += 3) up[i] = 1
   geometry.setAttribute('normal', new BufferAttribute(up, 3))
 
-  // the grains: paler than the bed they leave (each grain catches the low sun, and the veil blurs the bed's
-  // shade under it), streaming downwind as carried noise, thinning toward the veil's top
-  const flow = uniform(new Vector2(1, 0))
+  // Sharp low-altitude wind-driven sand streaks: anisotropically stretched along the wind direction so
+  // crosswind and downwind ribbons read as distinct snaking sand streamers rather than a blurry veil.
+  const flowDir = uniform(new Vector2(1, 0))
+  const flowSpeed = uniform(8)
   const clock = uniform(0)
   const P3 = positionWorld.add(ORIGIN)
-  const stream = vec3(P3.x.sub(flow.x.mul(clock)), P3.y.mul(9), P3.z.sub(flow.y.mul(clock)))
-  const grains = smoothstep(0.28, 0.72, mx_noise_float(stream.mul(vec3(0.9, 1, 0.9))).mul(0.5).add(0.5))
-  const fine = mx_noise_float(stream.mul(4.1)).mul(0.5).add(0.5)
-  const sand = new Color(0xf4e2bf)
-  const material = new MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, metalness: 0, roughness: 1 })
-  material.colorNode = vec3(sand.r, sand.g, sand.b).mul(float(0.94).add(fine.mul(0.14)))
-  material.opacityNode = attribute('aAlpha', 'float').mul(grains.mul(0.6).add(0.4))
+  const xz = vec2(P3.x, P3.z)
+  const across = vec2(flowDir.y.negate(), flowDir.x)
+  const along = dot(xz, flowDir).sub(clock.mul(flowSpeed))
+  const side = dot(xz, across)
+  const streakCoord = vec3(along.mul(0.28), P3.y.mul(10), side.mul(3.4))
+  const filament = smoothstep(0.34, 0.84, mx_noise_float(streakCoord).mul(0.5).add(0.5))
+  const wisp = smoothstep(0.28, 0.78, mx_noise_float(vec3(along.mul(0.72), P3.y.mul(16), side.mul(7.2))).mul(0.5).add(0.5))
+  const grains = filament.mul(0.72).add(wisp.mul(0.28))
+  const sandWarm = new Color(0xe8c793)
+  const sandSunlit = new Color(0xf8e6c4)
+  const material = new MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, metalness: 0, roughness: 0.96 })
+  material.colorNode = mix(vec3(sandWarm.r, sandWarm.g, sandWarm.b), vec3(sandSunlit.r, sandSunlit.g, sandSunlit.b), wisp)
+  material.opacityNode = attribute('aAlpha', 'float').mul(grains.mul(0.85).add(0.15))
   material.name = 'tatooine_saltation_ribbons'
   const mesh = new Mesh(geometry, material)
   mesh.name = 'tatooine-saltation'
@@ -97,7 +104,7 @@ export function createSaltationRibbons({ root, windAt, heightFn, quality = 'high
       const gy = heightFn(x, z)
       windAt(x, gy + 0.5, z, w)
       if (w.flux <= 0.01) continue
-      Object.assign(r, { x, z, y: gy, age: 0, life: 1.8 + rand() * 3, alpha: 0, dead: false, since: 0, width: 0.25 + rand() * 0.5 + w.flux * 0.6, height: 0.08 + 0.38 * Math.min(1, w.flux * 1.5) + rand() * 0.08, phase: rand() * 6.28 })
+      Object.assign(r, { x, z, y: gy, age: 0, life: 1.8 + rand() * 3, alpha: 0, dead: false, since: 0, width: 0.16 + rand() * 0.34 + w.flux * 0.42, height: 0.06 + 0.24 * Math.min(1, w.flux * 1.5) + rand() * 0.06, phase: rand() * 6.28 })
       for (let i = 0; i < P; i++) r.trail.set([x, gy, z], i * 3)
       return true
     }
@@ -112,20 +119,22 @@ export function createSaltationRibbons({ root, windAt, heightFn, quality = 'high
       const j = Math.min(P - 1, i + 1)
       let tx = cx - r.trail[j * 3], tz = cz - r.trail[j * 3 + 2]
       const tl = Math.hypot(tx, tz)
-      if (tl < 1e-5) [tx, tz] = [r.vx || 1, r.vz]
+      if (!Number.isFinite(tl) || tl < 1e-5) [tx, tz] = [Number.isFinite(r.vx) && Math.abs(r.vx) > 1e-4 ? r.vx : 1, Number.isFinite(r.vz) ? r.vz : 0]
       const l = Math.hypot(tx, tz) || 1
       const sx = -tz / l, sz = tx / l
       const along = i / (P - 1)
       const taper = Math.sin(Math.PI * Math.min(1, along * 1.15 + 0.08)) ** 0.6
       const snake = Math.sin(r.phase + r.age * 3.1 + i * 0.55) * 0.22
-      const half = r.width * taper * 0.5
-      const ox = cx + sx * snake, oz = cz + sz * snake
+      const half = (Number.isFinite(r.width) ? r.width : 0.2) * taper * 0.5
+      const ox = (Number.isFinite(cx) ? cx : 0) + sx * snake, oz = (Number.isFinite(cz) ? cz : 0) + sz * snake
+      const ry = Number.isFinite(cy) ? cy : 0
+      const rh = Number.isFinite(r.height) ? r.height : 0.1
       const v = (base + i * 2) * 3
       position[v] = ox - sx * half
-      position[v + 1] = cy + 0.02
+      position[v + 1] = ry + 0.02
       position[v + 2] = oz - sz * half
       position[v + 3] = ox + sx * half
-      position[v + 4] = cy + 0.02 + r.height * taper
+      position[v + 4] = ry + 0.02 + rh * taper
       position[v + 5] = oz + sz * half
       const a = r.alpha * (1 - along) ** 0.7 * Math.min(1, i / 1.5 + 0.2) * 0.92
       alpha[base + i * 2] = a
@@ -141,7 +150,9 @@ export function createSaltationRibbons({ root, windAt, heightFn, quality = 'high
     /** Step every ribbon; `camera` where they gather, `dir` the regional wind's way (x, z). */
     update(dt, cameraPosition, t, dir = [1, 0], regionalSpeed = 8) {
       const cx = cameraPosition.x, cz = cameraPosition.z
-      flow.value.set(dir[0] * regionalSpeed * 0.8, dir[1] * regionalSpeed * 0.8)
+      const l = Math.hypot(dir[0], dir[1]) || 1
+      flowDir.value.set(dir[0] / l, dir[1] / l)
+      flowSpeed.value = regionalSpeed * 0.85
       clock.value = t % 600
       active = 0
       let spawned = 0

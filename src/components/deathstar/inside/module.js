@@ -101,8 +101,8 @@ export default {
   mb: 6, // (WORLD_MB['/deathstar/inside']: the first room’s kit and the cast)
   label: 'Aboard the Death Star',
   async create(rt, props = {}) {
-    // (the scene needs WebGL and three, so it loads only when a world is made)
-    const { createScene } = await import('./scene/index.js');
+    // (the scene needs WebGL and three, so it loads only when a world is made; Wave 2's light, ../rtPtAdapter.js, with it)
+    const [{ createScene }, { createDeathStarRtPtAdapter, reflectionsAsked }] = await Promise.all([import('./scene/index.js'), import('../rtPtAdapter.js')]);
     let renderer = rt.gfx.renderer;
     const tier = rt.quality?.tier ?? 'high';
     const small = Boolean(props.small) || tier === 'low';
@@ -127,6 +127,7 @@ export default {
     let chosen = null; // the last game begun: { station, side, hero, play }, for the start screen
     let bloom = tier === 'high' || tier === 'ultra';
     let view = null; // the scene
+    let rtPt = null; // its Wave 2 session: the blades, the room's strips and probe for Wave 1's tracer and reflections
     let post = null; // the bloom chain
     const size = { w: 1, h: 1 };
     const look = { yaw: 0, pitch: 0 };
@@ -165,11 +166,14 @@ export default {
       post?.dispose();
       post = null;
       if (!bloom || !rt.gfx.post || !view) return;
-      post = rt.gfx.post([
-        { kind: 'render', scene: view.scene, camera: view.camera },
-        { kind: 'bloom', ...BLOOM },
-        { kind: 'output' },
-      ]);
+      post = rt.gfx.post(
+        [
+          { kind: 'render', scene: view.scene, camera: view.camera },
+          { kind: 'bloom', ...BLOOM },
+          { kind: 'output' },
+        ],
+        { pathTracer: false }, // (the session's, not the chain's)
+      );
       post.composer?.setPixelRatio?.(renderer.getPixelRatio?.() ?? 1);
       post.setSize?.(size.w, size.h);
     }
@@ -186,6 +190,9 @@ export default {
       view = Object.assign(createScene(renderer, { tier, small, station }), { station });
       view.resize(size.w, size.h);
       makePost();
+      rtPt?.dispose();
+      rtPt = createDeathStarRtPtAdapter({ renderer, scene: view.scene, camera: view.camera, gfx: rt.gfx, area: 'inside', rtEnabled: reflectionsAsked() });
+      rtPt.init().catch(() => {});
       // (the first is made ready whole before it is shown: prepare, below. A station gone to later is
       // on screen at once, so only the fight's effects are compiled, behind its frames: its first shot
       // doesn't stall one)
@@ -568,6 +575,8 @@ export default {
             look.yaw += pad.rx * PAD_TURN * dt;
             look.pitch = clamp(look.pitch - pad.ry * PAD_TURN * dt, -PITCH, PITCH);
           }
+          // (a key, a stick or a turn: a converging path-traced frame hands back to tier 1 at once)
+          if (snap?.keys?.size || pad?.lx || pad?.ly || pad?.rx || pad?.ry || touch.x || touch.y) rtPt?.notifyInput();
           // (a hit's hitstop slows the steps: the scene's feel says by how much, once a frame)
           const { ticks, left } = ticksFor(dt * (view.timeScale?.(dt) ?? 1), acc);
           acc = left;
@@ -610,8 +619,17 @@ export default {
           r.info.autoReset = false;
           r.info.reset?.();
         }
-        if (post) post.render();
-        else r.render(view.scene, view.camera);
+        // Wave 2's light: the room you're in, its probe and ceiling strips (the blades' ends stay in the scene's own pool,
+        // scene/saber.js, so none is handed over yet; Wave 1's saber rect lights are the node renderer's alone)
+        const room = view.layout?.rooms?.get?.(g.you?.room);
+        const rtState = { area: 'inside', rooms: room ? [{ id: g.you.room, kind: room.kind, box: room.box, y: room.y, h: room.h }] : [] };
+        if (r.isWebGPURenderer) rtPt?.syncSaberAreaLights?.(rtState);
+        const rtStep = rtPt?.step({ dt: frame?.dt ?? 0.016, width: size.w, height: size.h, state: rtState });
+        // (a frame the session's tracer drew is the frame)
+        if (!rtStep?.renderedPathTraced) {
+          if (post) post.render();
+          else r.render(view.scene, view.camera);
+        }
         if (r.info) drawn = { calls: r.info.render.calls, triangles: r.info.render.triangles };
       },
       wants: () => !gone,
@@ -667,6 +685,7 @@ export default {
         if (mode !== 'play' || mapOpen) return;
         look.yaw += dx * SENS;
         look.pitch = clamp(look.pitch - dy * SENS, -PITCH, PITCH);
+        rtPt?.notifyInput();
       },
       stick(x, y) {
         touch.x = x;
@@ -688,6 +707,8 @@ export default {
         if (typeof window !== 'undefined') window.removeEventListener?.('pagehide', visitOver);
         silence();
         rt.input.unbind();
+        rtPt?.dispose();
+        rtPt = null;
         post?.dispose();
         view.dispose();
         if (renderer.info) renderer.info.autoReset = was.autoReset ?? true;

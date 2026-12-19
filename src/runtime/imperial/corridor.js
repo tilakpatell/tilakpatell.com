@@ -1,10 +1,11 @@
-import { DECK_HATCH, TRAINING } from './rules'
+import { DECK_HATCH, HOLOCOMM, TRAINING } from './rules'
 import * as T from 'three'
 import { DECK_EXPOSURE } from './rules'
 import { dress } from './deckSurface'
 import { beamsOf, createLamps, lampEnv, LAMP_WHITE } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { REFLECT_SIZE, guardReflector } from './reflectorGuard'
 import { createCrew } from './deckCrew'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -35,10 +36,12 @@ function deck(scene,wear){
         #include <colorspace_fragment>
       }`
   }
-  const floor = new Reflector(new T.PlaneGeometry(4.8,36.5),{shader,textureWidth:1408,textureHeight:832,multisample:0,clipBias:.001})
+  // (its picture held to REFLECT_SIZE, and taken only in sight and when the eye has moved, or one draw in four standing: ./reflectorGuard.js)
+  const floor = new Reflector(new T.PlaneGeometry(4.8,36.5),{shader,textureWidth:REFLECT_SIZE.corridor[0],textureHeight:REFLECT_SIZE.corridor[1],multisample:0,clipBias:.001})
   floor.material.uniforms.wear.value=wear
   floor.rotation.x = -Math.PI/2
   scene.add(floor)
+  guardReflector(floor)
 }
 
 function stencil(text,code){
@@ -55,6 +58,9 @@ function stencil(text,code){
   ctx.fillStyle='#c4d1dc'
   ctx.font='bold 66px monospace'
   ctx.letterSpacing='8px'
+  // (a long name is set smaller, clear of the red tab at the sign's end)
+  const wide=ctx.measureText?.(text).width??0
+  if(wide>740){ ctx.font=`bold ${Math.floor(66*740/wide)}px monospace`; ctx.letterSpacing='5px' }
   ctx.fillText(text,176,103)
   ctx.fillStyle='#ac281b'
   ctx.fillRect(936,14,60,132)
@@ -83,6 +89,7 @@ export const CORRIDOR_FIXTURES = Object.freeze([
   // (each hatch's lit sign and code plate: the recess is read by its own light)
   { id: 'hatch-training', kind: 'glow', at: [-1.7, 1.62, TRAINING.panel], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
   { id: 'hatch-deck', kind: 'glow', at: [1.7, 1.62, DECK_HATCH], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
+  { id: 'hatch-holocomm', kind: 'glow', at: [1.7, 1.62, HOLOCOMM.panel], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
   ...[-1, 1].map((f) => ({ id: f < 0 ? 'lift-bridge' : 'lift-hangar', kind: 'glow', at: [0, 2.79, f * 17.3], size: [1.15, 0.06], colour: [1, 0.05, 0.03], power: 2.2, reach: 4 })),
 ])
 // Each end door: a double door whose leaves meet on the centre line at its plane (|z| 17.99, in
@@ -91,7 +98,24 @@ export const CORRIDOR_FIXTURES = Object.freeze([
 export const CORRIDOR_DOOR = Object.freeze({ plane: 17.99, travel: 1.2, half: 1.15, height: 2.82 })
 // Each side hatch: two leaves that meet at its middle, slid 0.8 m each fore and aft along the wall;
 // its plane 1.9 m out from the passage's middle, behind the leaves' face; its clear opening.
-export const HATCH = Object.freeze({ plane: 1.9, travel: 0.8, half: 0.83, height: 2.71 })
+export const HATCH = Object.freeze({ plane: 1.9, travel: 0.825, half: 0.83, height: 2.71 })
+// A sliding hatch's leaves go into a pocket each side (x from the wall's face to the leaves' back, z
+// from the clear opening's edge past a leaf's whole travel, up to the header's underside): an open
+// leaf is out of sight inside it, never through the jambs or the next rib (./corridor.test.js). A leaf
+// as drawn: 0.823 m wide on a middle 0.417 m off the hatch's, x 1.8135 … 1.919 off the middle line
+// with its strips and rims, its top at 2.714 m.
+export const HATCH_LEAF = Object.freeze({ middle: 0.417, width: 0.823, x: Object.freeze([1.8135, 1.919]), top: 2.714 })
+export const HATCH_POCKET = Object.freeze({ x: Object.freeze([1.805, 2.035]), z: Object.freeze([0.83, 1.67]), top: 2.7375 })
+// The command passage's side hatches, by wall (s: −1 port, +1 starboard) and place along it: each
+// its code, the name on its plate, the name stencilled over it and the doorway it is (./shipWalk.js's
+// JOINS; none for the deck hatch, which still takes its prompt, its leaves standing as built). The
+// holocomm chamber's H1 is opposite the training room's C6, clear of the deck hatch at −7.5.
+export const HATCHES = Object.freeze([
+  Object.freeze({ s: -1, z: TRAINING.panel, code: 'C6', plate: 'TRAINING ROOM', sign: 'TRAINING', join: 'training-hatch' }),
+  Object.freeze({ s: 1, z: DECK_HATCH, code: 'B4', plate: 'COMMAND DECK', sign: 'COMMAND DECK', join: null }),
+  Object.freeze({ s: 1, z: HOLOCOMM.panel, code: 'H1', plate: 'HOLOCOMM CHAMBER', sign: 'HOLOCOMM CHAMBER', join: 'holocomm-hatch' }),
+])
+const hatchAt=(s,z)=>HATCHES.find(h=>h.s===s&&h.z===z)
 export const CORRIDOR_AIR = Object.freeze({
   beams: beamsOf(CORRIDOR_FIXTURES, { drop: 3.36, spread: 0.75, strength: 0.7 }),
   haze: [0.0095, 0.01, 0.0108], sigma: 0.03, reach: 36, exposure: DECK_EXPOSURE,
@@ -138,6 +162,7 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
     ...way.hatches?[
       {name:'Deck hatch',position:[.48,1.62,DECK_HATCH],target:[2.2,1.49,DECK_HATCH]},
       {name:'Training hatch',position:[-.48,1.62,TRAINING.panel],target:[-2.2,1.49,TRAINING.panel]},
+      {name:'Holocomm hatch',position:[.48,1.62,HOLOCOMM.panel],target:[2.2,1.49,HOLOCOMM.panel]},
     ]:[],
     {name:way.aft.spot,position:[-.68,1.62,13.7],target:[0,1.49,18]}
   ]
@@ -195,8 +220,8 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
   const glow=new T.PlaneGeometry()
   const flare=(x,y,z,w,h,c='w',ay=0,ax=0)=>put(glow,halo,x,y,z,w,h,1,emit[c].clone().multiplyScalar(.22),ax,ay)
   const bandLabel = new T.PlaneGeometry(.31,.13)
-  const hatchLabels=[]
-  for(const code of ["C6","B4"]){
+  const hatchLabels=new Map()
+  for(const {code,plate} of HATCHES){
     const cv=document.createElement("canvas")
     cv.width=512
     cv.height=212
@@ -211,11 +236,11 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
     g.fillRect(175,55,6,86)
     for(let i=0;i<27;i++)g.fillRect(201+i*10,53,2+(i*7%6),78)
     g.font="bold 31px monospace"
-    g.fillText(code==='C6'?'TRAINING ROOM':'COMMAND DECK',20,184)
+    g.fillText(plate,20,184)
     const map=new T.CanvasTexture(cv)
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=8
-    hatchLabels.push(new T.MeshBasicMaterial({map}))
+    hatchLabels.set(code,new T.MeshBasicMaterial({map}))
   }
   // Each diffuser panel has three staggered columns of slits.
   const shapes=[]
@@ -264,17 +289,17 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
   }
   // Lift access hatch inset between the structural ribs.
   const hatches=[], plates=new Map()
-  function hatch(s,z){
-    const label = new T.Mesh(bandLabel,hatchLabels[s<0?0:1])
+  function hatch({s,z,code,sign:named,join}){
+    const label = new T.Mesh(bandLabel,hatchLabels.get(code))
     label.rotation.y=-s*pi/2
     label.position.set(1.822*s,1.615,z+.49)
-    const sign=new T.Mesh(new T.PlaneGeometry(1.34,.21),stencil(s<0?'TRAINING':'COMMAND DECK',s<0?'C6':'B4'))
+    const sign=new T.Mesh(new T.PlaneGeometry(1.34,.21),stencil(named,code))
     sign.rotation.y=-s*pi/2
     sign.position.set(1.782*s,3.067,z)
     scene.add(sign)
     scene.add(label)
     // (the code plate is on the aft leaf: it slides with it)
-    plates.set(s,label)
+    plates.set(code,label)
     box(s*2.047,1.52,z,.17,3.024,2.082,edge)
     box(s*1.948,1.463,z,.068,2.805,1.905,black)
     for(const f of [-1,1]){
@@ -286,13 +311,18 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
       rim(s*1.839,1.36,zz,.009,2.143,.632,gray)
       box(s*1.836,1.46,z+f*.145,.029,1.868,.027,edge)
       box(s*1.83,1.876,z+f*.145,.033,.631,.035,black)
-      hatches.push({s,f,own:into})
+      hatches.push({s,f,code,own:into})
       into=null
       box(s*1.938,1.425,z+f*.994,.188,2.834,.163,steel)
       box(s*1.839,1.358,z+f*.995,.031,2.67,.06,black)
       box(s*1.816,2.604,z+f*.772,.104,.29,.682,edge,f*.766)
       for(let j=0;j<6;j++)
         box(s*1.797,.33+j*.386,z+f*.987,.046,.044,.109,steel)
+    }
+    // (a sliding hatch's pockets, each side: its open leaf inside, HATCH_POCKET)
+    if(join) for(const f of [-1,1]){
+      const {x:[a,b],z:[n,m],top}=HATCH_POCKET
+      box(s*(a+b)/2,top/2,z+f*(n+m)/2,b-a,top,m-n,edge)
     }
     box(s*1.893,2.889,z,.172,.303,1.768,edge)
     box(s*1.792,2.854,z,.039,.104,.922,black)
@@ -366,7 +396,7 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
         flare(s*1.993,3.189,q,1.81,.81,'w',pi/2)
       }
       if(i%2===0)bank(s,z)
-      else if(way.hatches&&z===(s===1?DECK_HATCH:TRAINING.panel))hatch(s,z)
+      else if(way.hatches&&hatchAt(s,z))hatch(hatchAt(s,z))
       else {
         box(s*2.046,1.643,z,.146,2.81,.128,edge)
         box(s*1.957,1.66,z,.035,2.676,.034,steel)
@@ -470,8 +500,9 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
   // the forward pair is the bridge's doorway, the aft pair the lift's (./shipWalk.js, ./liftCar.js).
   const door=()=>({leaves:[],half:CORRIDOR_DOOR.half,height:CORRIDOR_DOOR.height})
   const doors={[way.fore.join]:door(),[way.aft.join]:door(),
-    // the port hatch (C6) is the training room's door: its leaves slide fore and aft along the wall
-    ...way.hatches?{'training-hatch':{leaves:[],half:HATCH.half,height:HATCH.height}}:{}}
+    // the port hatch (C6) is the training room's door, the starboard H1 the holocomm chamber's: their
+    // leaves slide fore and aft along the wall
+    ...way.hatches?Object.fromEntries(HATCHES.filter(h=>h.join).map(h=>[h.join,{leaves:[],half:HATCH.half,height:HATCH.height}])):{}}
   for(const {f,s,own} of ends){
     const group=new T.Group()
     group.name='corridor-door-leaf'
@@ -479,17 +510,17 @@ export async function corridor(texture,{way=COMMAND_WAY}={}){
     scene.add(group)
     doors[f<0?way.fore.join:way.aft.join].leaves.push({group,dir:s,travel:CORRIDOR_DOOR.travel})
   }
-  for(const {s,f,own} of hatches){
-    if(s>0)continue
+  for(const {f,code,own} of hatches){
+    const {join}=HATCHES.find(h=>h.code===code)
+    // (the deck hatch, B4, still takes its prompt: its leaves stand as built)
+    if(!join){ instance(own,scene); continue }
     const group=new T.Group()
     group.name='corridor-hatch-leaf'
     instance(own,group)
-    if(f>0&&plates.has(s))group.add(plates.get(s))
+    if(f>0&&plates.has(code))group.add(plates.get(code))
     scene.add(group)
-    doors['training-hatch'].leaves.push({group,dir:f,travel:HATCH.travel,axis:'z'})
+    doors[join].leaves.push({group,dir:f,travel:HATCH.travel,axis:'z'})
   }
-  // (the starboard hatch, B4, still takes its prompt: its leaves stand as built)
-  for(const {s,own} of hatches) if(s>0) instance(own,scene)
   let clock=0
   const crew=await createCrew(scene,CORRIDOR_CREW,{camera})
   return {

@@ -7,8 +7,11 @@ import {
   closestPointOnTriangle, marchWaypoints, parseTerrainCutouts,
 } from './portalOracle.js'
 import { applyTerrainCutoutNode, rasterizeTerrainCutouts, sampleTerrainCutout } from './cutoutMask.js'
-import { applyPortalVisibility, createPortalCuller } from './portalCull.js'
-import { crossFadeSH9, doorwayBlendWeight, evaluateSH9, updateDoorwayProbe } from './probeCrossFade.js'
+import { applyPortalVisibility, createPortalCuller, PORTAL_THRESHOLD_MARGIN_M } from './portalCull.js'
+import {
+  createExposureAdapter, crossFadeSH9, doorwayBlendWeight, evaluateMultiDoorwayBlend,
+  evaluateSH9, INTERIOR_LIGHTING_PROFILES, updateDoorwayProbe,
+} from './probeCrossFade.js'
 import { decodeInteriorCollision, INTERIOR_SITE_IDS, loadInteriorSites, stageTerrainCutouts } from './sites.js'
 
 const floor = (y, x0 = -4, x1 = 4, z0 = -4, z1 = 4) => [
@@ -205,6 +208,33 @@ describe('terrain cutouts and lighting', () => {
     expect(probe.sh.coefficients[8].toArray()).toEqual([16, 3, 3])
     const reference = probe.sh.getIrradianceAt(new Vector3(0, 1, 0), new Vector3()).toArray()
     evaluateSH9(crossFadeSH9(out, room, 0.5), [0, 1, 0]).forEach((value, i) => expect(value).toBeCloseTo(reference[i], 6))
+  })
+
+  it('guards open doorway straddling against flicker and adapts interior exposure asymmetrically', () => {
+    expect(PORTAL_THRESHOLD_MARGIN_M).toBe(0.45)
+    const rooms = { main: { minXYZ: [-4, 0, 0], maxXYZ: [4, 4, 8] } }
+    const door = { from: 'exterior_street', to: 'main', centerXYZ: [0, 0, 0], normal: [0, 0, 1], widthM: 3, heightM: 3, state: 'OPEN' }
+    const culler = createPortalCuller({ rooms, doorways: [door] })
+    const straddle = culler.update([0, 1.6, 0.1])
+    expect(straddle.straddlingDoorway).toBeTruthy()
+    expect(straddle.visibleRooms.has('main')).toBe(true)
+    expect(straddle.exteriorVisible).toBe(true)
+
+    for (const id of INTERIOR_SITE_IDS) {
+      expect(INTERIOR_LIGHTING_PROFILES[id]?.sh9).toHaveLength(9)
+    }
+    const multi = evaluateMultiDoorwayBlend([0, 1, 0.5], [door])
+    expect(multi.weight).toBeGreaterThan(0.5)
+
+    const adapter = createExposureAdapter({ exteriorExposure: 1.0, interiorExposure: 1.5, tauDark: 0.65, tauLight: 0.35 })
+    const entering = adapter.update(1, 0.25)
+    expect(entering).toBeGreaterThan(1.0)
+    expect(entering).toBeLessThan(1.5)
+    for (let i = 0; i < 40; i++) adapter.update(1, 0.1)
+    expect(adapter.value).toBeCloseTo(1.5, 2)
+    const exiting = adapter.update(0, 0.25)
+    // Bright adaptation (tauLight=0.35) responds faster than dark adaptation (tauDark=0.65)
+    expect(1.5 - exiting).toBeGreaterThan(entering - 1.0)
   })
 })
 

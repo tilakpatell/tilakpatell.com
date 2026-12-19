@@ -90,10 +90,11 @@ describe('which model each station is drawn from', () => {
   it('takes the 4096-texel cut only on the strongest graphics', () => {
     expect(exteriorUrl('ds1', 'ultra')).toBe('/models/universe/death-star.hq.glb');
     expect(exteriorUrl('ds2', 'ultra')).toBe('/models/galaxy/deathstar2.hq.glb');
-    for (const level of ['high', 'mid', 'low']) {
-      expect(exteriorUrl('ds1', level)).toBe('/models/universe/death-star.glb');
-      expect(exteriorUrl('ds2', level)).toBe('/models/galaxy/deathstar2.glb');
-    }
+    for (const level of ['high', 'mid', 'low']) expect(exteriorUrl('ds1', level)).toBe('/models/universe/death-star.glb');
+    // (the second's light cut on Mid and Low)
+    expect(exteriorUrl('ds2', 'high')).toBe('/models/galaxy/deathstar2.glb');
+    for (const level of ['mid', 'low']) expect(exteriorUrl('ds2', level)).toBe('/models/galaxy/deathstar2.lo.glb');
+    expect(exteriorUrl('nowhere', 'high')).toBeNull();
   });
 });
 
@@ -488,7 +489,8 @@ describe('the station from outside', () => {
       ['ds1-exterior', 'ultra', '/models/universe/death-star.hq.glb'],
       ['ds1-exterior', 'mid', '/models/universe/death-star.glb'],
       ['ds2-exterior', 'ultra', '/models/galaxy/deathstar2.hq.glb'],
-      ['ds2-exterior', 'low', '/models/galaxy/deathstar2.glb'],
+      ['ds2-exterior', 'high', '/models/galaxy/deathstar2.glb'],
+      ['ds2-exterior', 'low', '/models/galaxy/deathstar2.lo.glb'],
     ]) {
       const { load, asked } = fakeLoad();
       const view = createView(kind, { tier, load, paint: fakePaint });

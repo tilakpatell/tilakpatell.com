@@ -14,6 +14,7 @@ import FootHint, { HINT_MS } from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
 const ShipLift = lazy(() => import('./aboard/ShipLift'));
 const ShipSwitchBar = lazy(() => import('./aboard/ShipSwitchBar'));
+const DestroyerFlightBar = lazy(() => import('./aboard/DestroyerFlightBar'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
@@ -120,6 +121,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [footHint, setFootHint] = useState(false);
   const [aboard, setAboard] = useState(false); // (walking your own ship's interior or decks, aboard/)
   const [aboardRoom, setAboardRoom] = useState(null);
+  const [aboardBack, setAboardBack] = useState(null); // (a walked ship's own way back to its seat: aboard/walks.js's `back`)
   const [shipLift, setShipLift] = useState(null); // null | 'hangar' | 'bridge'
   const [holoOpen, setHoloOpen] = useState(false);
   const [tactical, setTactical] = useState(null);
@@ -170,7 +172,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   events.current = onEvent;
   const reduced = useReducedMotion();
   const flier = crewById(ship) ?? null; // (whose ship the loading screen says is coming)
-  const { host, on, meant, rt, status } = useWorld(universeModule, {
+  const { host, on, meant: meantNow, rt, status, hasDrawn, recovering } = useWorld(universeModule, {
     near: '0px', // (made once its box is in view, as useScene had it)
     progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
@@ -239,15 +241,19 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setInStation(e.where === 'station');
         setAboard(Boolean(e.aboard));
         setAboardRoom(e.room ?? null);
+        setAboardBack(e.back ?? null);
         setHoloOpen(false);
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
+      // (P aboard a walked ship: what P says next, on the line on foot)
+      if (e.type === 'aboardView') setAboardBack((b) => (b ? { ...b, view: e.view } : b));
       if (e.type === 'foot' && (e.id === 'off' || e.id === 'in')) {
         setOnFoot(false);
         setInStation(false);
         setAboard(false);
         setAboardRoom(null);
+        setAboardBack(null);
         setArrive(null);
         setStall(null);
         setShipLift(null);
@@ -275,7 +281,16 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         if (e.tactical) setTactical((prev) => ({ ...(prev ?? {}), tactical: e.tactical }));
       }
       if (e.type === 'tactical') {
-        setTactical({ tactical: e.tactical, escortActive: e.escortActive ?? 0, escortLastAt: e.escortLastAt ?? -Infinity, now: e.now ?? 0 });
+        setTactical({
+          tactical: e.tactical,
+          escortActive: e.escortActive ?? 0,
+          escortLastAt: e.escortLastAt ?? -Infinity,
+          now: e.now ?? 0,
+          wingOrder: e.wingOrder ?? null,
+          lockName: e.lockName ?? null,
+          lockSub: Boolean(e.lockSub),
+          hasSubtargets: Boolean(e.hasSubtargets),
+        });
       }
       if (e.type === 'flagship') {
         setFlagship(e.active ? { near: Boolean(e.near), distance: e.distance } : null);
@@ -289,6 +304,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       events.current?.(e);
     },
   });
+  // drawn once (useWorld's `hasDrawn`, for this universe and motion: a pocket is a page of its own, keyed): never
+  // its loading page again, for a lag, a quality step or the context lost and the map made again behind its last
+  // picture (UniverseLoading.jsx). Made again after a lost context, the 3D page stays, not the flat map, with a
+  // quiet word in a corner (useWorld's `recovering`)
+  const meant = meantNow || (hasDrawn && recovering);
   // the scene itself, while it's the world on the runtime: its own calls (dive, travel, fire…)
   const view = useMemo(
     () => ({
@@ -319,8 +339,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // at 'ready' (begun) to be uncovered; made means its shaders too (its
   // `ready`), which on a low tier the runtime begins it without. Gone with
   // the page.
+  // (drawn here once, it stays drawn for the launch: a recovery never puts its cover back)
   useEffect(() => {
-    if (!meant || on) {
+    if (!meant || on || hasDrawn) {
       mapDrawing();
       return undefined;
     }
@@ -332,7 +353,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     return () => {
       live = false;
     };
-  }, [meant, on, status, rt]);
+  }, [meant, on, hasDrawn, status, rt]);
   useEffect(() => forgetMap, []);
 
   useEffect(() => {
@@ -504,7 +525,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* (until the map is drawing: everything sent to the graphics chip first, so it flies smoothly from its first frame;
               drawn, the bar runs on to the end as the veil fades, by its own transition. The chart is of where the ship is
               going, how far along under it; with a ship, a brief beside them: UniverseLoading.jsx) */}
-          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} />
+          <UniverseLoading module={universeModule} on={on} loading={meant && !on} ship={ship} flier={flier} selected={selected} link={startAt} universe={universe} pocket={pocket ? pocketName : null} hasDrawn={hasDrawn} recovering={recovering} />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
               <li key={u.id}>
@@ -665,7 +686,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} />}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} back={aboardBack} />}
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />
@@ -714,6 +735,31 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   />
                 </Suspense>
               )}
+              {ship === 'destroyer' && on && !frozen && !hangar && !charting && !shipLift && !aboard && !holoOpen && !onFoot && !inStation && (
+                <Suspense fallback={null}>
+                  <DestroyerFlightBar
+                    escortActive={tactical?.escortActive ?? 0}
+                    escortLastAt={tactical?.escortLastAt ?? -Infinity}
+                    now={tactical?.now ?? 0}
+                    wingOrder={tactical?.wingOrder ?? null}
+                    lockName={tactical?.lockName ?? null}
+                    lockSub={Boolean(tactical?.lockSub)}
+                    hasSubtargets={Boolean(tactical?.hasSubtargets)}
+                    onStation={(st) => {
+                      setHoloOpen(false);
+                      view.current?.goStation?.(st);
+                    }}
+                    onLaunchShip={(craftKind) => {
+                      setHoloOpen(false);
+                      setShipLift(null);
+                      view.current?.launchFromBay?.(craftKind);
+                    }}
+                    onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
+                    onWingOrder={() => view.current?.wingOrder?.()}
+                    onSubtarget={(dir) => view.current?.cycleSubtarget?.(dir)}
+                  />
+                </Suspense>
+              )}
               {ship && on && !frozen && !hangar && !charting && !shipLift && (aboard || holoOpen || Boolean(flagship)) && (
                 <Suspense fallback={null}>
                   <ShipSwitchBar
@@ -758,6 +804,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <ShipLift
                     start={shipLift}
                     onLeave={() => setShipLift(null)}
+                    onCommandDeck={() => {
+                      setShipLift(null);
+                      setTimeout(() => view.current?.goStation?.({ id: 'deck', label: 'Command deck', mode: 'decks', room: 'lift' }), 0);
+                    }}
                     onLaunchShip={(craftKind) => { setShipLift(null); view.current?.launchFromBay?.(craftKind); }}
                     onLaunchEscort={(wingId) => view.current?.launchEscort?.(wingId)}
                   />

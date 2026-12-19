@@ -11,12 +11,15 @@
 // A fixed pool of them, as the lamps' pool is: so many by the level, handed
 // each frame to the fixtures nearest you, each faded to nothing by the
 // distance at which the pool runs out, so a light changes fixture only while
-// it is dark and nothing is ever seen to switch.
+// it is dark and nothing is ever seen to switch. Handed out again only when
+// you have moved or another room has come into sight or gone from it: a
+// visitor standing still sorts the deck's fixtures no more.
 //
 //   nearestOf(fixtures, me, n) → [{ fixture, k }]   the n nearest and how lit each is, 0 … 1 (pure, tested)
 //   distanceTo(fixture, me) → metres to the nearest point of a fixture's face, along the deck (pure)
-//   createDeckLights(fixtures, { count }) → { root, update(me, shows), dispose() }
-//     fixtures: destroyer.js's FIXTURES; me: { x, z } | null (null: all dark); shows(room): only the rooms in sight light
+//   createDeckLights(fixtures, { count }) → { root, update(me, shows) → bool, dispose() }
+//     fixtures: destroyer.js's FIXTURES; me: { x, z } | null (null: all dark); shows(room): only the rooms in sight light;
+//     update says whether it handed the pool out again (false: you stood where you stood, the same rooms in sight)
 
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
@@ -64,11 +67,32 @@ export function createDeckLights(fixtures, { count = 6 } = {}) {
     return l;
   });
   const to = new THREE.Vector3();
+  // what the pool was last handed out for: where you stood, and which fixtures' rooms were in sight
+  const seen = new Uint8Array(fixtures.length);
+  let handed = false, had = false, lastX = NaN, lastZ = NaN;
+  const same = (me, shows) => {
+    let changed = !handed || had !== Boolean(me) || (me && (me.x !== lastX || me.z !== lastZ));
+    if (me) {
+      for (let i = 0; i < fixtures.length; i++) {
+        const s = shows(fixtures[i].room) ? 1 : 0;
+        if (seen[i] !== s) {
+          seen[i] = s;
+          changed = true;
+        }
+      }
+    }
+    handed = true;
+    had = Boolean(me);
+    lastX = me?.x;
+    lastZ = me?.z;
+    return !changed;
+  };
   return {
     root,
     count: n,
     update(me, shows = () => true) {
-      const lit = nearestOf(me ? fixtures.filter((f) => shows(f.room)) : [], me, n);
+      if (same(me, shows)) return false;
+      const lit = nearestOf(me ? fixtures.filter((_, i) => seen[i]) : [], me, n);
       lights.forEach((l, i) => {
         const got = lit[i];
         if (!got || got.k <= 0) return void (l.intensity = 0);
@@ -82,6 +106,7 @@ export function createDeckLights(fixtures, { count = 6 } = {}) {
         l.up.set(...(f.up ?? [0, 1, 0]));
         l.lookAt(to.set(f.at[0] + f.face[0], f.at[1] + f.face[1], f.at[2] + f.face[2]));
       });
+      return true;
     },
     dispose() {
       root.removeFromParent();

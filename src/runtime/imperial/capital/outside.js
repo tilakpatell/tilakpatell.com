@@ -34,6 +34,7 @@ import { createHeroShadow, heroSphere, shadowRoles } from '../../../lib/three/li
 import { joinPicture } from '../../../lib/three/picture';
 import { envSize, shadowPlan } from '../../../lib/three/pictureRules';
 import { fitTexture } from '../../../lib/three/textures';
+import { applyAnisotropy, createOptionalPathTracer } from '../../../lib/three/webgpuParity';
 
 // how far the hull turns before its shadow is drawn again (radians): under a texel at the bow
 export const SHADOW_TURN = 0.002;
@@ -126,6 +127,8 @@ export async function buildOutside({ renderer, watch }) {
   sun.shadow.autoUpdate = false;
   lightImperial('destroyer', model);
   lightDestroyer(model);
+  applyAnisotropy(model, Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 16));
+  const magField = model.getObjectByName('Primary hangar mag-con field') ?? null;
 
   const shadows = renderer.shadowMap;
   const original = { enabled: shadows.enabled, type: shadows.type };
@@ -139,11 +142,19 @@ export async function buildOutside({ renderer, watch }) {
   composer.addPass(output);
   const dim = new T.Vector2(), centre = new T.Vector3();
   let w = 0, h = 0, drawnYaw = NaN, drawnPitch = NaN;
+  let deckDirty = true;
+  const lastCamPos = new T.Vector3(NaN, NaN, NaN);
+  const lastCamQuat = new T.Quaternion(0, 0, 0, 1);
+  let lastCamInit = false;
+  const curCamPos = new T.Vector3();
+  const curCamQuat = new T.Quaternion();
 
   const witness = new T.PerspectiveCamera(40, 1, 1, 90000);
   const seenFrom = new T.Vector3(), seenTo = new T.Vector3();
+  let lastCamera = pass.camera;
+  let pathTracerHandle = null;
   const self = {
-    scene, hull, sun, model,
+    scene, hull, sun, model, magField,
     look: null,
     sync() {
       const { at, yaw, pitch } = watch.pose;
@@ -156,11 +167,20 @@ export async function buildOutside({ renderer, watch }) {
         drawnYaw = yaw;
         drawnPitch = pitch;
         sun.shadow.needsUpdate = true;
+        deckDirty = true;
       }
       // (the map's box follows the hull every frame, so a map drawn a turn ago is still read where it was drawn)
       shadow.fit(model.localToWorld(centre.copy(bounds.at)), bounds.reach * model.matrixWorld.getMaxScaleOnAxis());
     },
-    shade() { sun.shadow.needsUpdate = true; },
+    shade() { sun.shadow.needsUpdate = true; deckDirty = true; },
+    async enablePathTracer(opts = {}) {
+      const res = await createOptionalPathTracer(renderer, scene, lastCamera, opts);
+      if (!res.available) return res;
+      pathTracerHandle?.dispose();
+      pathTracerHandle = res;
+      await res.setScene();
+      return res;
+    },
     draw(camera) {
       shadows.enabled = true;
       shadows.type = T.PCFShadowMap;
@@ -170,9 +190,9 @@ export async function buildOutside({ renderer, watch }) {
         h = dim.y;
         composer.setPixelRatio(1);
         composer.setSize(w, h);
+        deckDirty = true;
       }
       stars.material.uniforms.ratio.value = Math.max(1, h / 720);
-      if (plate) deck.draw(plate, size);
       if (self.look) {
         witness.fov = self.look.fov ?? 40;
         witness.aspect = w / Math.max(1, h);
@@ -183,9 +203,28 @@ export async function buildOutside({ renderer, watch }) {
         witness.updateMatrixWorld(true);
         pass.camera = witness;
       } else pass.camera = camera;
+      lastCamera = pass.camera;
+      if (plate) {
+        lastCamera.getWorldPosition(curCamPos);
+        lastCamera.getWorldQuaternion(curCamQuat);
+        const camMoved = !lastCamInit || curCamPos.distanceToSquared(lastCamPos) > 0.0625 || Math.abs(curCamQuat.angleTo(lastCamQuat)) > 0.002;
+        if (deckDirty || camMoved) {
+          deck.draw(plate, size);
+          deckDirty = false;
+          lastCamInit = true;
+          lastCamPos.copy(curCamPos);
+          lastCamQuat.copy(curCamQuat);
+        }
+      }
+      if (pathTracerHandle?.pathTracer?.renderToCanvas && typeof pathTracerHandle.pathTracer.renderSample === 'function') {
+        pathTracerHandle.pathTracer.renderSample();
+        return;
+      }
       composer.render();
     },
     dispose() {
+      pathTracerHandle?.dispose();
+      pathTracerHandle = null;
       Object.assign(shadows, original);
       deck.dispose();
       sun.shadow.dispose();

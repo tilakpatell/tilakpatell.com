@@ -10,6 +10,11 @@
 // the saucer's starboard side on its tube.
 //
 //   hullForSeat(tier) → Promise<Group | null>, the map's ship, or null if its file failed
+//   cutPlates(geometry, toFrame, flagOf) → BufferGeometry | null: the file's
+//     triangles a seat keeps (flagOf(x, y, z) in the seat's frame gives bits:
+//     bit 1 on any corner drops the triangle; any other bit on all three does)
+//   seatPaint(material, name) → a copy of a hull material, toned as the seats see it
+//     (the gun station's well, ../stations/falcon.js, cuts and paints the same ship)
 //   falconHull({ mat, greeble, lite }) → { group }, the stand-in built in code
 //     mat: the plated hull's material (plates a metre or so across, by its
 //     own uv in metres); greeble: the machinery's
@@ -27,14 +32,20 @@ import { lathe, merged } from './falconParts';
 const coneRadius = (z) => 1.12 + (0.34 - 1.12) * Math.max(0, Math.min(1, (-0.32 - z) / 1.54));
 
 function forwardPlates(geometry, toSeat) {
+  return cutPlates(geometry, toSeat, (x, y, z) => {
+    // Drop vertices inside the cockpit glass cone (plus 6 cm margin); clip far aft/port/keel.
+    const inCone = z >= -1.95 && z <= 0.4 && Math.hypot(x, y - 1.24) < coneRadius(z) + 0.06;
+    return (inCone ? 1 : 0) | (x < 2.2 * z - 0.6 ? 2 : 0) | (x < -14 ? 4 : 0) | (y < -0.07 ? 8 : 0);
+  });
+}
+
+export function cutPlates(geometry, toFrame, flagOf) {
   const { attributes, index } = geometry;
   const point = new THREE.Vector3();
   const flags = new Uint8Array(attributes.position.count);
   for (let i = 0; i < flags.length; i++) {
-    const { x, y, z } = point.fromBufferAttribute(attributes.position, i).applyMatrix4(toSeat);
-    // Drop vertices inside the cockpit glass cone (plus 6 cm margin); clip far aft/port/keel.
-    const inCone = z >= -1.95 && z <= 0.4 && Math.hypot(x, y - 1.24) < coneRadius(z) + 0.06;
-    flags[i] = (inCone ? 1 : 0) | (x < 2.2 * z - 0.6 ? 2 : 0) | (x < -14 ? 4 : 0) | (y < -0.07 ? 8 : 0);
+    const { x, y, z } = point.fromBufferAttribute(attributes.position, i).applyMatrix4(toFrame);
+    flags[i] = flagOf(x, y, z);
   }
   const remap = new Int32Array(flags.length).fill(-1);
   const kept = [];
@@ -86,24 +97,28 @@ export async function hullForSeat(tier, load = loadGLTF) {
     if (/window/i.test(matName)) return;
     const plates = forwardPlates(o.geometry, group.matrix.clone().multiply(o.matrixWorld));
     if (!plates) return;
-    const mat = o.material.clone();
-    if (matName === 'Rim') {
-      mat.color.set('#7a7d82');
-      mat.roughness = 0.72;
-      mat.metalness = 0.18;
-    } else if (matName === 'Main_Shader1' || matName === 'Details_Shader1') {
-      mat.color.multiplyScalar(0.76);
-      mat.roughness = Math.min(1, (mat.roughness ?? 1) * 0.92);
-      mat.metalness = Math.min(0.28, Math.max(mat.metalness ?? 0.19, 0.22));
-    }
-    mat.needsUpdate = true;
-    const mesh = new THREE.Mesh(plates, mat);
+    const mesh = new THREE.Mesh(plates, seatPaint(o.material, matName));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.applyMatrix4(o.matrixWorld);
     group.add(mesh);
   });
   return group.children.length ? group : null;
+}
+
+export function seatPaint(material, name = material.name || '') {
+  const mat = material.clone();
+  if (name === 'Rim') {
+    mat.color.set('#7a7d82');
+    mat.roughness = 0.72;
+    mat.metalness = 0.18;
+  } else if (name === 'Main_Shader1' || name === 'Details_Shader1') {
+    mat.color.multiplyScalar(0.76);
+    mat.roughness = Math.min(1, (mat.roughness ?? 1) * 0.92);
+    mat.metalness = Math.min(0.28, Math.max(mat.metalness ?? 0.19, 0.22));
+  }
+  mat.needsUpdate = true;
+  return mat;
 }
 
 // the saucer's middle, and its outline: [r, y] from its foot to its crown

@@ -11,10 +11,17 @@
 // calls (jump, goTo, fire…) as rt.current.world.scene. Landing on a planet
 // is a handover to ./surface/module.js (pages/Galaxy.jsx), and taking off
 // is one back (pages/GalaxySurface.jsx).
+//
+// Wave 2's light in orbit (./rtPtAdapter.js) rides on the world from here,
+// so ./scene.js is left as it is: its session, loaded with the world, is
+// stepped each frame drawn, and a frame its tracer drew is the frame (the
+// scene then steps without its picture, as under a cover); it is let go
+// before the scene. Its scene and camera are the development handle's
+// (__galaxyDebug), none in a build: there it reports, and draws nothing.
 
 import { fromScene } from '../../runtime/module';
 
-export default fromScene('galaxy', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
+const base = fromScene('galaxy', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
   mb: 37, // (WORLD_MB['/galaxy']: the galaxy and its worlds' surfaces)
   ratio: 2, // (the canvas's most; the scene's is 1.5, scene.js's mostRatio)
   sharpness: 'own', // (the pace's steps are the post's: lowerQuality)
@@ -22,3 +29,26 @@ export default fromScene('galaxy', (canvas, ctx) => import('./scene').then((m) =
   canvas: 'screen', // (the least and the render resolution are the post's: its finish)
   calibrateAs: 'galaxy-fsr', // (a level kept from the stretched canvas says nothing of this one)
 });
+
+export default {
+  ...base,
+  async create(rt, props = {}) {
+    const [world, { createGalaxyRtPtAdapter, reflectionsAsked }] = await Promise.all([base.create(rt, props), import('./rtPtAdapter')]);
+    const planetId = props.system ?? 'naboo';
+    const own = globalThis.__galaxyDebug;
+    const rtPt = createGalaxyRtPtAdapter({ renderer: rt.gfx?.renderer, scene: own?.scene ?? null, camera: own?.camera ?? null, gfx: rt.gfx, planetId, view: 'orbit', rtEnabled: reflectionsAsked() });
+    rtPt.init().catch(() => {});
+    const { draw, dispose } = world;
+    const canvas = rt.gfx?.canvas;
+    return Object.assign(world, {
+      draw(frame) {
+        const traced = !frame.unseen && rtPt.step({ dt: Math.min(0.05, frame.dt), width: canvas?.width || 1, height: canvas?.height || 1, nowMs: frame.now, state: { view: 'orbit', planetId } }).renderedPathTraced;
+        draw(traced ? { ...frame, unseen: true } : frame);
+      },
+      dispose() {
+        rtPt.dispose();
+        dispose();
+      },
+    });
+  },
+};

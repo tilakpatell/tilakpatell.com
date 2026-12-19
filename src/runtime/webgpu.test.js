@@ -452,6 +452,27 @@ describe('adapterLimits', () => {
     const gpu = { requestAdapter: async () => ({ limits: { maxTextureDimension2D: 16384 } }) };
     expect(await adapterLimits(gpu)).toEqual({ maxTextureDimension2D: 16384 });
   });
+  it('asks for storage buffer and max buffer limits too so OIDN and GPU BVHs run in a single pass', async () => {
+    expect(RAISED_LIMITS).toContain('maxStorageBufferBindingSize');
+    expect(RAISED_LIMITS).toContain('maxBufferSize');
+    const gpu = { requestAdapter: async () => ({ limits: { maxStorageBufferBindingSize: 2147483644, maxBufferSize: 4294967292 } }) };
+    expect(await adapterLimits(gpu)).toEqual({ maxStorageBufferBindingSize: 2147483644, maxBufferSize: 4294967292 });
+  });
+  it('exposes lazy attachPathTracer and attachHybridReflections hooks with clean WebGL2 fallbacks', async () => {
+    const gl = await createWebGPU(fakeCanvas(), { forceWebGL: true });
+    const glPt = await gl.attachPathTracer({}, {});
+    const glRefl = await gl.attachHybridReflections({}, {});
+    expect(glPt.available).toBe(false);
+    expect(glPt.renderFrame()).toBe(false);
+    expect(glRefl.available).toBe(false);
+    expect(glRefl.render()).toBe(false);
+    gl.dispose();
+
+    const gpu = await createWebGPU(fakeCanvas());
+    expect(typeof gpu.attachPathTracer).toBe('function');
+    expect(typeof gpu.attachHybridReflections).toBe('function');
+    gpu.dispose();
+  });
   it('is nothing without WebGPU, an adapter, or when the adapter throws', async () => {
     expect(await adapterLimits(undefined)).toBeUndefined();
     expect(await adapterLimits({ requestAdapter: async () => null })).toBeUndefined();

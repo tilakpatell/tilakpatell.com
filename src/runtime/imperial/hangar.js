@@ -1,5 +1,5 @@
 import { fighters } from './fighters'
-import { solidAt } from './berths'
+import { buildHangarBerths, solidAtCraft } from './hangarCraft'
 import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { deckLight } from './deckLight'
@@ -7,6 +7,7 @@ import { createCrew } from './deckCrew'
 import { beamsOf, createLamps } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { REFLECT_SIZE, capSize, guardReflector } from './reflectorGuard'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 // Ventral bay study, based on the Imperial Star Destroyer and TIE fighter
@@ -177,7 +178,8 @@ export async function hangar(texture, opts = {}){
   }
   const rows=[-22.2,-9.4,3.4,16.2]
   // the racked fighters, the site's own model at true size (./fighters.js), in before the key's shadow is set
-  const rack=fighters(scene,{renderer:opts.renderer??null})
+  const hangarBerths=buildHangarBerths()
+  const rack=fighters(scene,{renderer:opts.renderer??null,berths:hangarBerths})
   // Repeating, recessed service galleries against the outer walls
   for(const s of sides){
     place(s*24,0,0,-s*H)
@@ -525,11 +527,14 @@ export async function hangar(texture, opts = {}){
       return
     }
     projectionKey=''
+    // (the live deck's picture at the frame's aspect, held to REFLECT_SIZE: ./reflectorGuard.js)
     renderer.getDrawingBufferSize(size)
-    const ratio=Math.min(.67,3072/Math.max(size.x,size.y))
-    if(!deck.fullSize || deck.getRenderTarget().width!==320) deck.getRenderTarget().setSize(Math.max(16,Math.round(size.x*ratio)),Math.max(16,Math.round(size.y*ratio)))
+    const [w,h]=capSize(size.x,size.y,REFLECT_SIZE.hangar)
+    if(deck.getRenderTarget().width!==w || deck.getRenderTarget().height!==h) deck.getRenderTarget().setSize(w,h)
     reflect.call(deck,renderer,scene,source,...args)
   }
+  // (taken only in sight and when the eye has moved, or one draw in four standing)
+  guardReflector(deck)
   deck.material.uniforms.rough.value=scratches
   deck.rotation.x=-H
   scene.add(deck)
@@ -666,8 +671,8 @@ export async function hangar(texture, opts = {}){
   const walkable=(x,z)=>{
     if(Math.abs(z)>29.6 && Math.abs(x)>12.7) return false
     if(Math.abs(x)<5||Math.abs(x)>15) return true
-    // (each berth's fighter as drawn, its true wings and ball: ./berths.js)
-    return !solidAt(x,z)
+    // (each berth's craft as drawn, its measured wings and ball: ./hangarCraft.js)
+    return !solidAtCraft(x,z,hangarBerths)
   }
   const { berths, dispose: unrack }=await rack
   const crew=await createCrew(scene,HANGAR_CREW,{camera})

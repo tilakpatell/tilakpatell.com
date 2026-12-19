@@ -52,6 +52,7 @@ export const WING_KINDS = {
   ...pacedAll({
   tie: { speed: 25, accel: 21, turn: 2.8, fire: [0.8, 1.4], spread: 0.15, size: 0.3, colour: [0.5, 5.5, 0.9] },
   interceptor: { speed: 29, accel: 25, turn: 3.1, fire: [0.6, 1.1], spread: 0.18, size: 0.32, stay: 3, tour: 20, colour: [0.5, 5.5, 0.9] },
+  tiebomber: { speed: 21, accel: 16, turn: 2.0, fire: [1.1, 1.8], spread: 0.1, size: 0.38, damage: 2.5, colour: [0.5, 5.5, 0.9] },
   arc170: { speed: 22, accel: 18, turn: 2.2, fire: [1.0, 1.7], spread: 0.12, size: 0.46, damage: 2, colour: [5.8, 0.75, 0.55] },
   delta7: { speed: 30, accel: 26, turn: 3.3, fire: [0.6, 1.0], spread: 0.15, size: 0.3, colour: [5.8, 0.75, 0.55] },
   vulture: { speed: 24, accel: 20, turn: 2.7, fire: [0.9, 1.6], spread: 0.25, size: 0.3, colour: [6.0, 2.5, 0.5] },
@@ -84,7 +85,7 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
   const allSolids = typeof solids === 'function' ? solids : () => solids;
   const near = []; // the solids near the wing this frame (it's kept out of them)
   const live = [];
-  const bolts = Array.from({ length: boltCount }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, target: null }));
+  const bolts = Array.from({ length: boltCount }, () => ({ on: false, kind: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, target: null }));
   let nextId = 1;
   let idle = 0; // seconds with nobody to fight
   let leaving = false;
@@ -151,6 +152,7 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
       else if (isTail) k *= 0.35;
       else if (t.threat > 0) k *= t.id === grudge ? 0.5 : 1;
       else k = dist + (t.role === 'flank' ? 8 : 14);
+      if (w.kind === 'tiebomber' && t.capital) k *= 0.45;
       if (!isFocus && isTaken(w, t.id)) k += 1e6;
       if (k < score) {
         score = k;
@@ -175,13 +177,14 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
     l = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
     const b = bolts.find((o) => !o.on) ?? bolts[0];
     b.on = true;
+    b.kind = w.kind;
     b.x = w.pos.x + (ax / l) * w.type.size * 0.6;
     b.y = w.pos.y + (ay / l) * w.type.size * 0.6;
     b.z = w.pos.z + (az / l) * w.type.size * 0.6;
     b.vx = (ax / l) * speed;
     b.vy = (ay / l) * speed;
     b.vz = (az / l) * speed;
-    b.life = WING.life;
+    b.life = t.capital ? WING.life * 2.1 : WING.life;
     b.target = t.id;
     b.damage = (w.type.damage ?? 1) * PLATING.per; // (a wing's bolt as it was tuned, against a hunter's plated hull)
     w.cool = between(rand, w.type.fire);
@@ -192,15 +195,14 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
     live,
     bolts,
 
-    // a wing of `n` of `kind` comes up from behind `ship` (`back` behind it:
-    // a skirmish's escort is already with its freighter)
-    join(kind, ship, n = 2, { back: from0 = WING.from } = {}) {
+    // a wing of `n` of `kind` comes up from behind `ship` (or drops out of the ventral bay when `fromBay` is true)
+    join(kind, ship, n = 2, { back: from0 = WING.from, fromBay = false, stay: customStay = null, tour: customTour = null } = {}) {
       const type = WING_KINDS[kind] ?? WING_KINDS.xwing;
       const f = nose(ship);
       leaving = false;
       idle = 0;
-      stay = type.stay ?? WING.stay;
-      tour = type.tour ?? Infinity;
+      stay = customStay ?? type.stay ?? WING.stay;
+      tour = customTour ?? type.tour ?? Infinity;
       touring = 0;
       // (any still about are called back, and the new ones take the slots behind them)
       for (const w of live) w.gone = 0;
@@ -214,9 +216,21 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
         const sl = Math.sqrt(sx * sx + sz * sz) || 1;
         sx /= sl;
         sz /= sl;
-        const back = from0 + row * 4;
-        const pos = clearOf({ x: ship.x - f[0] * back + sx * side * (4 + row * 2), y: ship.y - f[1] * back + 0.8, z: ship.z - f[2] * back + sz * side * (4 + row * 2) }, allSolids());
-        live.push({ id: nextId++, kind, type, pos, prev: { ...pos }, vel: { x: f[0] * type.speed, y: f[1] * type.speed, z: f[2] * type.speed }, side, row, target: null, cool: between(rand, [0.6, 1.4]), bank: 0, turnRate: 0, age: 0, chase: 0, rest: 0, alive: true, gone: 0, view: null });
+        let spawn;
+        if (fromBay) {
+          const drop = -6.5 - row * 1.4;
+          const aheadBay = 8.5 + row * 2.8;
+          spawn = {
+            x: ship.x + f[0] * aheadBay + sx * side * (2.6 + row * 1.6),
+            y: (ship.y ?? 0) + drop,
+            z: ship.z + f[2] * aheadBay + sz * side * (2.6 + row * 1.6),
+          };
+        } else {
+          const back = from0 + row * 4;
+          spawn = { x: ship.x - f[0] * back + sx * side * (4 + row * 2), y: ship.y - f[1] * back + 0.8, z: ship.z - f[2] * back + sz * side * (4 + row * 2) };
+        }
+        const pos = clearOf(spawn, allSolids());
+        live.push({ id: nextId++, kind, type, fromBay: Boolean(fromBay), pos, prev: { ...pos }, vel: { x: f[0] * type.speed, y: f[1] * type.speed, z: f[2] * type.speed }, side, row, target: null, cool: between(rand, [0.6, 1.4]), bank: 0, turnRate: 0, age: 0, chase: 0, rest: 0, alive: true, gone: 0, view: null });
       }
       events.push({ type: 'joined', kind });
     },
@@ -321,11 +335,13 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
           }
         }
         if (t) {
-          // in behind it, where it's going, at a little over its speed
+          // in behind it, where it's going, at a little over its speed (wider stand-off on capital ships)
           const tv = Math.sqrt(t.vel.x ** 2 + t.vel.y ** 2 + t.vel.z ** 2) || 1;
-          const bx = t.at.x - (t.vel.x / tv) * WING.behind + t.vel.x * 0.4 - pos.x;
-          const by = t.at.y - (t.vel.y / tv) * WING.behind + t.vel.y * 0.4 - pos.y;
-          const bz = t.at.z - (t.vel.z / tv) * WING.behind + t.vel.z * 0.4 - pos.z;
+          const capPad = t.capital ? (t.size ?? 8) * 0.55 : 0;
+          const behind = WING.behind + capPad;
+          const bx = t.at.x - (t.vel.x / tv) * behind + t.vel.x * 0.4 - pos.x;
+          const by = t.at.y - (t.vel.y / tv) * behind + t.vel.y * 0.4 - pos.y;
+          const bz = t.at.z - (t.vel.z / tv) * behind + t.vel.z * 0.4 - pos.z;
           want[0] = bx;
           want[1] = by;
           want[2] = bz;
@@ -338,9 +354,10 @@ export function createWing({ rand = Math.random, bolts: boltCount = 16, solids =
             w.rest = WING.rest;
             w.target = null;
           }
-          // firing: in its sights and in range
+          // firing: in its sights and in range (extended for capital hulls)
+          const fireRange = WING.range + (t.capital ? (t.size ?? 8) * 0.8 + 18 : 0);
           w.cool -= dt;
-          if (w.cool <= 0 && gap < WING.range) {
+          if (w.cool <= 0 && gap < fireRange) {
             const on = (dir[0] * (t.at.x - pos.x) + dir[1] * (t.at.y - pos.y) + dir[2] * (t.at.z - pos.z)) / (gap || 1);
             if (on > WING.sights) fire(w, t);
           }

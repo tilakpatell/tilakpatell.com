@@ -36,13 +36,17 @@
 //
 // When the pace steps down: the probe first (from step 1: no captures, the
 // last environment kept), the shadow's size halved (2), the pool's lights out
-// (3); the trace a world fewer at steps 1 and 2, never fewer than one.
+// (3); the trace a world fewer at steps 1 and 2, never fewer than one. The
+// shadow's map is made once, at the plan's size, and kept at every step: only
+// the floor (`setStep(step, true)`, the pace's last word) makes it again at the
+// halved size. Halved and made again at each step, it was freed and made anew
+// as a lag spike stepped the pace down and back (mapSize, 2026-12-19).
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
 //   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel, station, fleet }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
-//   setStep(step)             the pace's step
+//   setStep(step, floor)      the pace's step, and whether it is the floor
 //   parts({ probe, finish, shadow, lights, trace, edge })   DEV: a part off (false) or on, at once, compiling nothing
 //     (but edge: off is three's PCF in place of the star's edge, which compiles the lit materials again)
 //   traced()                  DEV: what the trace has this frame ({ on, count, casters, at, star, fix, plan })
@@ -60,7 +64,8 @@
 //   skyLevel() → the sky's own light, linear [r, g, b], or null: given, the probe takes its level from it
 //     in space (not the ambient, which may then be gone: ambient null) and the cube round the ship lights
 //     reflections only (FINISH.uSlEnvDiffuse 0), so a shade is lit once; house: the house look or the
-//     picture (lib/three/picture.js: adopt and material alike, its materials marked userData.picture);
+//     picture (lib/three/picture.js: adopt and material alike, its materials marked userData.picture; one marked
+//     userData.ownPicture is under a picture of its own, aboard/falconWalk.js's room, and left to it);
 //   reflect: { probe() → ./skyReflect.js's, or null (low), ready() → whether
 //     the sky may be taken, whole() → the environment made from its cube }
 //
@@ -201,6 +206,7 @@ const linear = (hex) => new THREE.Color(hex ?? '#808080');
 export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, glints = null, reflect = null, touch = coarse(), skyLevel = null, station = () => null, fleet = () => [], capital = () => false, envDiffuse = false, skyBase = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
+  let mapSize = now.shadow; // (the shadow's map as made: kept at every step but the floor, setStep)
   const skyLight = skySH(sky);
 
   // A: the probe, the ambient kept as the value it was
@@ -230,17 +236,26 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   };
 
   let deck = null;
-  const isHero = (o) => {
-    const g = hero?.();
-    if (!g) return false;
-    for (let p = o; p; p = p.parent) if (p === g) return true;
+  const underGroup = (o, group) => {
+    if (!group) return false;
+    for (let p = o; p; p = p.parent) if (p === group) return true;
     return false;
   };
+  const safeHero = () => {
+    // (scene.js creates spaceLight before declaring footOn/state, so its hero() thunk throws ReferenceError during init)
+    try {
+      return hero?.() ?? null;
+    } catch (err) {
+      if (err instanceof ReferenceError) return null;
+      throw err;
+    }
+  };
   // D, E: the finish on whatever the house look takes on
-  const teach = (root) =>
+  const teach = (root) => {
+    const heroGroup = root === scene ? safeHero() : null;
     root?.traverse?.((o) => {
       if (!o.material) return;
-      const heroMesh = root === scene && isHero(o);
+      const heroMesh = heroGroup !== null && underGroup(o, heroGroup);
       if (plan.shadow && o.isMesh && (root !== scene || heroMesh)) {
         const { cast, receive } = shadowRoles(o.material);
         o.receiveShadow = receive;
@@ -249,6 +264,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       const opts = aoOf(o.geometry);
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m?.userData?.house && !m?.userData?.picture) continue;
+        // (a room under a picture of its own, the walk aboard's: not the map's light, and taught now and then, as
+        // anything new came into the scene, its programs were made again mid-walk)
+        if (m.userData.ownPicture) continue;
         if (m.userData.destroyer) {
           deck ??= createDeckShadow(renderer, key);
           teachFinish(m, { ...opts, detailShadow: deck });
@@ -256,6 +274,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         if (plan.shadow) teachPcss(m, detail); // (C: the edge from the star's size, lib/three/light/starShadow.js)
       }
     });
+  };
   const adopt = house.adopt;
   house.adopt = (root) => {
     const n = adopt(root);
@@ -573,12 +592,12 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         const own = b.reach * group.matrixWorld.getMaxScaleOnAxis();
         const st = station(stationNow) ?? (on.shadow ? wing(centre, own) : null);
         const f = fitOf({ at: [centre.x, centre.y, centre.z], r: own }, st ? { at: [st.at.x, st.at.y, st.at.z], r: st.r } : null);
-        shadow.setSize(now.shadow);
+        shadow.setSize(mapSize);
         shadow.fit(fitAt.set(f.at[0], f.at[1], f.at[2]), f.r);
       }
       // Same scale as the outer map up to 2,048, over just the tower
       // and its deck. Never draw the 46,967 instances a second time.
-      deck?.draw(on.shadow && group?.visible ? b?.deck : null, now.shadow);
+      deck?.draw(on.shadow && group?.visible ? b?.deck : null, mapSize);
       // F: the lights given to what glows most on screen
       if (pool) {
         candidates.length = 0;
@@ -662,9 +681,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       key.shadow.intensity = on.shadow ? 1 : 0;
       return { ...on };
     },
-    setStep(step) {
+    setStep(step, floor = false) {
       now = shed(plan, step);
-      if (shadow) shadow.setSize(now.shadow);
+      mapSize = floor ? now.shadow : plan.shadow;
+      if (shadow) shadow.setSize(mapSize);
       if (pool && !now.lights) pool.set([]);
     },
     dispose() {

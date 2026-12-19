@@ -98,6 +98,8 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   const root = new T.Group();
   root.name = 'bridge-tactical-hologram';
   root.userData.noLightmap = true;
+  // (a moving prop: the bake's export leaves it out by name, scripts/imperial-room-export.mjs)
+  root.userData.roomLightExclude = true;
   root.position.fromArray(HOLO_TABLE.at);
   room.scene.add(root);
 
@@ -573,9 +575,35 @@ export function createHoloTable({ room, watch, fight, reduced = null, loadShip =
   let lastShield = 1;
   let shieldFlash = 0;
   let lastSnap = null;
+  let throttleAcc = 0;
+  const _holoWorld = new T.Vector3();
+  const _camFwd = new T.Vector3();
+  const _camPos = new T.Vector3();
+  const _toHolo = new T.Vector3();
 
-  function update(dt = 0) {
+  function update(dt = 0, opts = null) {
+    const throttled = Boolean(opts?.throttled);
+    const cam = opts?.camera ?? null;
     const motion = !isReduced();
+    if (throttled && lastSnap) {
+      throttleAcc += Math.max(0, dt);
+      if (throttleAcc < 0.055) return lastSnap;
+      if (cam?.getWorldPosition && cam?.getWorldDirection && root.getWorldPosition) {
+        cam.getWorldPosition(_camPos);
+        cam.getWorldDirection(_camFwd);
+        root.getWorldPosition(_holoWorld);
+        _toHolo.subVectors(_holoWorld, _camPos);
+        if (_toHolo.lengthSq() > 4 && _toHolo.dot(_camFwd) < -0.25 * _toHolo.length()) {
+          throttleAcc = 0;
+          if (motion) clock += Math.min(Math.max(0, dt), 0.1);
+          return lastSnap;
+        }
+      }
+      dt = throttleAcc;
+      throttleAcc = 0;
+    } else {
+      throttleAcc = 0;
+    }
     if (motion) clock += Math.min(Math.max(0, dt), 0.1);
 
     const snap = tacticalSnapshot(watch, fight, { range, maxBolts: MAX_BOLTS });

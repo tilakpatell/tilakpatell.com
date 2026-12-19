@@ -6,8 +6,10 @@
 //   PLANS: { [ship kind]: { deck, lights, grade, lift } }, a row for every one of DECKS
 //   buildShip(station, { tier }) → { layout, inside, lamps, spots, solids, ready, boardAt, stepOut, reflect } | null
 //     boardAt: { x, z, reach }, where E takes the turbolift back up; stepOut: 0, you stand where the lift leaves you;
-//     reflect({ renderer, scene }) → what the deck reflects: deckProbe.js's cube of the room you stand in and the
-//     deck's own mirror (floorMirror.js); null where there is no renderer for them
+//     reflect({ renderer, scene, stride }) → what the deck reflects: deckProbe.js's cube of the room you stand in and the
+//     deck's own mirror (floorMirror.js); null where there is no renderer for them. stride: a face every so many
+//     steps (1 here: the dock takes its first cube whole, six steps in one go, ../places/dockScene.js; the tour's
+//     deck, tourDeck.js, steps once a frame and asks for deckProbe.js's PROBE.stride)
 //   lamps: the pool's shadow spots (../places/homeLamps.js) and the kit's lit faces as panels of light (deckLights.js)
 
 import { buildLayout } from '../../../lib/rooms/layout';
@@ -64,8 +66,8 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
       spots.dispose();
     },
   };
-  const reflect = ({ renderer, scene }) => {
-    const probe = createDeckProbe({ renderer, scene, layout, size: level.cube });
+  const reflect = ({ renderer, scene, stride = 1 }) => {
+    const probe = createDeckProbe({ renderer, scene, layout, size: level.cube, stride });
     if (!probe) return null;
     probe.fit(inside.root);
     // (and the deck its own mirror, read where the room's cube was: after the box, which it falls back to)
@@ -78,6 +80,10 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
     return {
       get texture() {
         return probe.texture;
+      },
+      // (a cube part taken: the deck asks for frames till it is in, deckProbe.js's)
+      get busy() {
+        return probe.busy;
       },
       step: (at) => probe.step(at),
       dispose() {

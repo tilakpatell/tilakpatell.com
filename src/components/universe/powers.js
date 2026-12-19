@@ -63,6 +63,7 @@ import { DENIED_FOR, createPowerTiles } from './powerTiles';
 import { steer } from './weapons';
 import { PLATING } from './sides';
 import { aimAngles, assist, dirTo, intercept, nose } from './targeting';
+import { selectDestroyerMuzzles } from './ships/destroyerCombat';
 
 // Chewie's bolts off the quad guns: the Rebellion's red, hot enough to bloom (galaxy/fx.js's LASER.rebel; a scene may hand its own as `laser`)
 const REBEL_LASER = [5.8, 0.75, 0.55];
@@ -101,7 +102,7 @@ const session = {
   },
 };
 
-export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, laser = REBEL_LASER, refuse = null }) {
+export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, laser = REBEL_LASER, refuse = null, extraTargets = null, extraStrike = null }) {
   // (with motion reduced there are no hunters or battles to use them on: no powers)
   const fx = reduced || !hunters ? null : createPowerFx(parent);
   // the salvo's torpedoes and Walt's crystal, as the crews' own rounds: a
@@ -163,6 +164,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
   // and the war's (its fighters only, for Chewie)
   const huntersNow = () => (hunters?.targets ?? []).filter((t) => !t.prey);
   const warNow = () => war?.targets ?? [];
+  const extraNow = () => (typeof extraTargets === 'function' ? extraTargets() : []) ?? [];
   const warFighters = () => warNow().filter((t) => !isObjective(t));
   // a power's hit on one of the war's: a shot through its own hit(), aimed
   // at it from `from` (shipPowers.js's shotAt), so it counts as the guns' do
@@ -171,8 +173,9 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     const r = war?.hit(s.from, s.to, punch);
     return r ? scored(kill(r), { src: 'war', by }) : null;
   };
-  const known = (t) => Boolean(t) && (hunters?.targets.includes(t) || warNow().includes(t));
-  const srcOf = (t) => (hunters?.targets.includes(t) ? 'hunters' : 'war');
+  const hasTarget = (list, t) => Boolean(t) && (list.includes(t) || (t.id !== undefined && list.some((e) => e.id === t.id)));
+  const known = (t) => hasTarget(hunters?.targets ?? [], t) || hasTarget(warNow(), t) || hasTarget(extraNow(), t);
+  const srcOf = (t) => (hasTarget(hunters?.targets ?? [], t) ? 'hunters' : hasTarget(warNow(), t) ? 'war' : 'extra');
   // a battle's punch for what a shot from `from` to `to` meets first: its
   // fighters the whole of it, its objectives the cut (`sub`)
   const warPunch = (from, to, punch, sub, dt) => {
@@ -191,7 +194,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     run.kills = POWERS[id].slot === 'ultimate' ? 0 : run.kills;
     if (id === 'salvo') {
       const P = POWERS.salvo;
-      const picked = pickTargets(ship, [...huntersNow(), ...warNow()], P);
+      const picked = pickTargets(ship, [...huntersNow(), ...warNow(), ...extraNow()], P);
       const lock = known(s.lockTarget) ? s.lockTarget : null;
       run.salvo = 0;
       run.queue = Array.from({ length: P.count }, (_, i) => ({ at: i * P.every, target: picked[i] ?? lock ?? picked[i % Math.max(1, picked.length)] ?? null, side: i % 2 ? 1 : -1 }));
@@ -200,7 +203,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       lastSide = roll ? Math.sign(roll) : -lastSide;
       run.jink = { t: 0, side: lastSide, roll: 0 };
       hunters.breakOff();
-    } else if (playsOf(id) === 'quad') run.turret = { id, next: 0, prev: null, side: 1 }; // (`id`: the card it fires by, the Falcon's or a Destroyer's barrage)
+    } else if (playsOf(id) === 'quad') run.turret = { id, next: 0, prev: null, side: 1, shot: 0 }; // (`id`: the card it fires by, the Falcon's or a Destroyer's barrage)
     else if (id === 'portal') {
       // (its mouth where the ship will be as the hop goes: it's flown into)
       const P = POWERS.portal;
@@ -261,7 +264,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       run.torps.push({ x: s.x + nx * 0.2 + rx * 0.12 * q.side, y: s.y + ny * 0.2, z: s.z + nz * 0.2 + rz * 0.12 * q.side, v: [nx * v, ny * v, nz * v], vx: 0, vy: 0, vz: 0, life: P.life, target: q.target });
       say('launch', 'ultimate', 'salvo');
     }
-    const live = new Set([...(hunters?.targets ?? []), ...warNow()]);
+    const live = new Set([...(hunters?.targets ?? []), ...warNow(), ...extraNow()]);
     for (let i = run.torps.length - 1; i >= 0; i--) {
       const t = run.torps[i];
       t.life -= dt;
@@ -303,20 +306,29 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
   const turret = (dt) => {
     const tu = run.turret;
     const P = POWERS[tu.id];
-    const own = tu.id === 'quad'; // (the Falcon's pair of red bolts; a Destroyer's is one heavy green one)
+    const own = tu.id === 'quad'; // (the Falcon's pair of red bolts; a Destroyer's is heavy green turbolaser volleys)
     const color = own ? laser : EMPIRE_LASER;
-    const width = own ? 0.045 : 0.09;
+    const width = own ? 0.045 : 0.28;
+    const length = own ? 2.2 : 9.0;
     tu.next -= dt;
     while (tu.next <= 0) {
       tu.next += P.every;
       const s = state.ship;
-      const pool = [...huntersNow(), ...warFighters()];
+      const pool = own ? [...huntersNow(), ...warFighters()] : [...huntersNow(), ...warFighters(), ...extraNow()];
       const t = turretPick(s, pool, P.range, tu.prev);
       if (!t) continue;
       tu.prev = t.id;
       tu.side = -tu.side;
-      // (from the dorsal and the ventral turret in turn; a Destroyer's from the batteries either side of its tower)
-      const from = own ? v1.set(s.x, s.y + 0.08 * tu.side, s.z) : v1.set(s.x + Math.cos(s.heading) * BATTERY_OUT * tu.side, s.y + 0.06, s.z - Math.sin(s.heading) * BATTERY_OUT * tu.side);
+      // (from the dorsal and the ventral turret in turn; a Destroyer's from its actual dorsal heavy barbettes)
+      let from;
+      if (own) {
+        from = v1.set(s.x, s.y + 0.08 * tu.side, s.z);
+      } else {
+        const muzzles = selectDestroyerMuzzles(s, t.at, 'primary', tu.shot++);
+        const m0 = muzzles[0]?.at;
+        from = m0 ? v1.set(m0.x, m0.y, m0.z) : v1.set(s.x + Math.cos(s.heading) * BATTERY_OUT * tu.side, s.y + 0.06, s.z - Math.sin(s.heading) * BATTERY_OUT * tu.side);
+        flashes?.at(from, { size: 1.4, color: [0.55, 4.2, 0.9], life: 0.2, bright: 1.3 });
+      }
       const lead = intercept(from, P.speed, t.at, t.vel) ?? t.at;
       const lands = Math.random() < P.chance;
       v2.set(lead.x, lead.y, lead.z);
@@ -328,13 +340,18 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
         color,
         speed: P.speed,
         width,
-        length: 2.2,
+        length,
         onHit: lands
           ? () => {
               if (was !== gen) return;
               if (src === 'hunters') {
                 const r = hunters.damage(t.id, P.punch * big * PLATING.per); // (as tuned, against a plated hull)
                 if (r) scored(kill(r), { src, by: tu.id });
+                return;
+              }
+              if (src === 'extra') {
+                const r = extraStrike?.(t, origin, P.punch * big);
+                if (r) scored(kill(r), { src: 'extra', by: tu.id });
                 return;
               }
               // (one of the war's, if it's still up: one shot down comes back

@@ -7,6 +7,7 @@ import { liftFor } from '../../../lib/three/light/aoBake';
 import { BODY } from '../../../lib/rooms/walker';
 import { DECK, HANGAR_DOOR, LIFT_DOOR } from './destroyer';
 import { createDeckWalk, deckExit } from './deckWalk';
+import { PROBE, shouldRefreshProbe } from './deckProbe';
 import { buildShip } from './shipDock';
 import { briefingHoloAnchor } from './commandHolo';
 import { aboardOf } from './index';
@@ -46,7 +47,8 @@ export async function deck(_, { renderer, invalidate }) {
     inside.ao?.then(() => {
       if (!inside.root.userData.gone) invalidate?.();
     });
-    reflection = ship.reflect({ scene, renderer });
+    // (a face every PROBE.stride frames: the cube's twelve draws and its filtering spread over the walk)
+    reflection = ship.reflect({ scene, renderer, stride: PROBE.stride });
   } catch (error) {
     dispose();
     throw error;
@@ -54,6 +56,7 @@ export async function deck(_, { renderer, invalidate }) {
   const { body, doors, step, settled, ajar, destinations, guide } = createDeckWalk(layout, inside.solids);
   let remaining = 0;
   let previous;
+  let wasSettled = true;
   return {
     scene, camera, spots, dispose, destinations,
     select({ room, position: [x, , z] }) {
@@ -61,6 +64,7 @@ export async function deck(_, { renderer, invalidate }) {
       // When the lift lets us out its bulkhead is already open.
       step({ x: 0, z: 0 }, false, 0.5);
       previous = null;
+      wasSettled = true;
     },
     nearby: () => deckExit(body, camera.rotation.y),
     drawMap: (ctx, size, target) => drawPlan(ctx, size, body, camera.rotation.y, guide(target)),
@@ -73,16 +77,20 @@ export async function deck(_, { renderer, invalidate }) {
       holo?.update(dt, tactical);
       const room = layout.rooms.get(body.room);
       const mask = room.doors.reduce((value, id, i) => value | (Number(ajar(id)) << i), 0);
-      // A cube takes six frames. Allow a pending capture to complete, then
-      // take the new one and let the render loop sleep while standing still.
-      if (previous?.room !== room || previous?.mask !== mask || !settled()) remaining = 13;
+      // A cube takes six faces, one every second frame (./deckProbe.js's PROBE). Taken on entering a
+      // room, or once a door has finished sliding: never again and again while one slides. A cube part
+      // taken is finished first; then the render loop sleeps while standing still.
+      const nowSettled = settled();
+      if (shouldRefreshProbe({ previous, room, mask, settled: nowSettled, wasSettled })) remaining = PROBE.frames;
       previous = { room, mask };
-      if (remaining > 0) {
+      wasSettled = nowSettled;
+      if (remaining > 0 || reflection?.busy) {
         const texture = reflection?.step({ room: room.id, doors: mask });
         if (texture) scene.environment = texture;
-        remaining--;
+        remaining = Math.max(0, remaining - 1);
       }
-      return remaining > 0 || body.room === 'briefing';
+      // (and frames while a door slides, the cube waiting for it to stop)
+      return remaining > 0 || Boolean(reflection?.busy) || !nowSettled || body.room === 'briefing';
     },
   };
 }

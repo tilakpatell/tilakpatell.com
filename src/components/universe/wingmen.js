@@ -16,12 +16,11 @@ import { knock } from '../../lib/combat/contact';
 import { hyperIn, hyperOut } from './arrive';
 import { createJumpFlashes } from './arriveFx';
 import { createFleet } from './glbFleet';
-import { createWing } from './wingRules';
+import { createWing, WING_KINDS } from './wingRules';
 import { fallShape } from './wellFall';
-import { alliesOf } from './sides';
 
 const BOLT = { length: 0.34, radius: 0.01 };
-const COLOUR = Object.fromEntries(Object.entries(alliesOf(null)).map(([k, a]) => [k, a.colour ?? [5.5, 0.6, 0.5]]));
+const COLOUR = Object.fromEntries(Object.entries(WING_KINDS).map(([k, a]) => [k, a.colour ?? [5.5, 0.6, 0.5]]));
 const modelPending = (m) => Boolean(m?.waiting || m?.group?.children?.[0]?.userData?.preparing);
 
 const fDir = new THREE.Vector3();
@@ -76,6 +75,7 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
     parent.add(m);
     return m;
   });
+  const boltLightEntries = wing.bolts.map(() => ({ at: { x: 0, y: 0, z: 0 }, colour: [1, 1, 1] }));
   const shooter = new Map(); // a bolt → the kind that fired it (its colour)
   let kindNow = 'xwing';
   const look = new THREE.Vector3();
@@ -122,11 +122,11 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
   };
 
   return {
-    // a wing of `n` of `kind` (one of the side's allies) up from behind `ship`
-    join(kind, ship, n = 2) {
+    // a wing of `n` of `kind` (one of the side's allies) up from behind `ship` (or out of the bay with `opts.fromBay`)
+    join(kind, ship, n = 2, opts = undefined) {
       fleet.want?.([kind]);
       kindNow = kind;
-      wing.join(kind, ship, n);
+      wing.join(kind, ship, n, opts);
     },
 
     // (`draw` false: the rules stepped, the models left, as hunters.js's)
@@ -168,14 +168,14 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
           model.group.removeFromParent();
           model.dispose();
           model = null;
-          jumping.set(w, 0);
+          if (!w.fromBay) jumping.set(w, 0);
         }
         if (!model) {
           model = take(w.kind);
           model.up = prevUp;
           model.prevFwd = prevFwd;
           shown.set(w, model);
-          jumping.set(w, 0);
+          if (!w.fromBay) jumping.set(w, 0);
         }
         const g = model.group;
         const pending = modelPending(model);
@@ -209,14 +209,28 @@ export function createWingmen(parent, { fleet = createFleet(), solids = [], well
       for (let i = 0; i < wing.bolts.length; i++) {
         const b = wing.bolts[i];
         const m = beams[i];
-        if (b.on && !m.visible) shooter.set(b, kindNow);
+        const bKind = b.kind ?? kindNow;
+        if (b.on && !m.visible) shooter.set(b, bKind);
         m.visible = b.on;
         if (!b.on) continue;
-        m.material = boltMats[shooter.get(b)] ?? boltMats.xwing;
+        m.material = boltMats[b.kind ?? shooter.get(b)] ?? boltMats.xwing;
         m.position.set(b.x, b.y, b.z);
         m.lookAt(parent.localToWorld(look.set(b.x + b.vx, b.y + b.vy, b.z + b.vz)));
       }
       return r;
+    },
+
+    *bolts() {
+      for (let i = 0; i < wing.bolts.length; i++) {
+        const b = wing.bolts[i];
+        if (!b.on) continue;
+        const e = boltLightEntries[i];
+        e.at.x = b.x;
+        e.at.y = b.y;
+        e.at.z = b.z;
+        e.colour = COLOUR[b.kind ?? shooter.get(b)] ?? COLOUR.xwing;
+        yield e;
+      }
     },
 
     get active() {

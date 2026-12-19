@@ -29,6 +29,8 @@ describe('the ship’s schematic', () => {
     expect(command.rooms.find((r) => r.id === 'bridge')).toMatchObject({ here: false, other: true, door: false });
     // the training room is walked into from the passage, by its hatch
     expect(command.rooms.find((r) => r.id === 'training').door).toBe(true);
+    // and the holocomm chamber from the passage too, by the hatch opposite
+    expect(command.rooms.find((r) => r.id === 'holocomm')).toMatchObject({ name: 'Holocomm chamber', door: true });
     expect(plan.rows.filter((r) => r.car).length).toBe(1);
     expect(plan.away).toBe(null);
     expect(plan.riding).toBe(false);

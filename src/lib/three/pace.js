@@ -62,9 +62,12 @@
 //
 // createPace({ steady, steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
 //   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
-// `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window` and `missed` for the scene
-// that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
-// ones it was made with.
+// `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window`, `missed`, `settle` and
+// `wait` for the scene that follows (the runtime's, as it starts each world, from the module's `pace`);
+// `tune(null)` puts back the ones it was made with. A world whose every step costs it something (the universe
+// map's, whose passes and shadows follow the level) asks for a longer `settle` (ms after any step before the
+// next step down) and `wait` (ms of clean runs after a step down before a climb), so a lag spike or a short
+// burst of load is never a step down and straight back up: the drop and climb that see-sawed its effects.
 // `set(level)` puts it at a step and holds it there as its ceiling (lib/three/
 // calibrate's answer): it steps down from there if it must, never up past it;
 // with a `target` and `climb`, it starts there and may climb past it, a run
@@ -94,7 +97,7 @@ export const softer = (level, last) => Math.min(level + 1, last);
 export const sharper = (level, ceiling) => Math.max(level - 1, ceiling);
 
 export function createPace({ steady = false, steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
-  const made = { window, missed, climb, target, trim, strikes, over, room };
+  const made = { window, missed, climb, target, trim, strikes, over, room, settle, wait };
   let tuned = { ...made };
   let stuck = 0; // runs in a row at the last step with frames still late
   let told = false; // onFloor called (once)
@@ -111,7 +114,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
   let clean = 0; // ms of runs with nothing missed since the last change
   let changedAt = -Infinity;
   let upAt = -Infinity;
-  let hold = wait; // ms of clean running before going back up a step
+  let hold = tuned.wait; // ms of clean running before going back up a step
   const held = () => Boolean(typeof steady === 'function' ? steady() : steady);
 
   // (it used to keep the level and the waits, so a scene after a struggling
@@ -129,7 +132,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
     recent.length = 0;
     changedAt = -Infinity;
     upAt = -Infinity;
-    hold = wait;
+    hold = tuned.wait;
   };
 
   return {
@@ -149,6 +152,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
     tune(opts) {
       tuned = { ...made, ...(opts ?? {}) };
       if (times.length !== tuned.window) times = new Float64Array(tuned.window);
+      hold = tuned.wait; // (the scene that follows waits its own first wait: reset() comes first)
       n = 0;
       late = 0;
       strike = 0;
@@ -225,7 +229,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
         }
         strike += 1;
         if (strike < tuned.strikes) return null;
-        if (now - changedAt < settle) return null;
+        if (now - changedAt < tuned.settle) return null;
         strike = 0;
         // straight back down after going up: wait longer next time
         if (now - upAt < 5000) hold = nextHold(hold, longest);

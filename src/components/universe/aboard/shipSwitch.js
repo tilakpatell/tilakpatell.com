@@ -1,15 +1,49 @@
 // Pure transition planner and HUD action model for switching between character
 // ships and their interiors (outside flight, cockpit, walkable cabins, Star
-// Destroyer command deck, tactical hologram, hangar bay and command bridge).
+// Destroyer command deck, tactical hologram, hangar bay and command bridge), and
+// the decks ShipLift.jsx goes between inside the one tour it keeps mounted.
 // No React, no three.js: tested directly in Node (shipSwitch.test.js).
 
 import { hasCab, seatFor } from '../cabs';
-import { SHIP_INTERIORS, insideOf, interiorOf, stationsOf } from '../insideOf';
+import { SHIP_INTERIORS, entryOf, insideOf, interiorOf, stationsOf } from '../insideOf';
 import { BAY_SHIPS, ESCORT_WINGS, escortOrderState } from './bayLaunch';
+import { tieCraftOf } from '../ships/destroyerCombat';
 import { edgeOf } from '../../../runtime/hud/menu/edge.js';
 
 export const SHIP_ORDER = Object.freeze(['falcon', 'destroyer', 'xwing', 'cruiser', 'rv']);
 export const FULL_BRIDGE_ROUTE = '/deathstar/inside?ship=destroyer&station=holo';
+
+// ShipLift.jsx's deck buttons: the tour's rooms (runtime/imperial/rules.js's entryView takes each as a
+// start), the battery deck by its gunnery room; liftDeckOf(start) → one of them, the hangar by default
+const deck = (id, label) => Object.freeze({ id, label });
+export const LIFT_DECKS = Object.freeze([
+  deck('bridge', 'Bridge'),
+  deck('corridor', 'Corridor'),
+  deck('gunnery', 'Battery'),
+  deck('control', 'Flight control'),
+  deck('hangar', 'Hangar'),
+]);
+export const liftDeckOf = (start) => (LIFT_DECKS.some((d) => d.id === start) ? start : 'hangar');
+
+// The veil ShipLift.jsx draws over a deck change made through the mounted tour's handle: it lifts
+// when the tour's section (Interior.jsx) says data-ready in a room other than the one left, or in
+// the room asked for (a walker already there), or at VEIL_CAP_MS whatever it says. A change made
+// by making the tour again draws no veil at all.
+export const VEIL_CAP_MS = 1500;
+export const veilLifts = ({ ready, room, from, to } = {}) => String(ready) === 'true' && Boolean(room) && (room !== from || room === to);
+
+// The lift car's keys, a rule of state and key: 1 to 4 ride to its stops in its panel's order,
+// top row first (runtime/imperial/liftCar.js's DECKS, held equal by shipSwitch.test.js; copied
+// here so this module costs no three.js), and only in the 'lift' mode, standing in the car. In every
+// other mode the digits are another's: the helm's and the plot's 1 to 5 (tour.js's ATTACK_KEYS),
+// Shift+1 to 3 the wings, the duel's forms 1 to 7, the Emperor's choices 1 to 4. Wave 2's one
+// table of the tour's keys (tourKeys.js) takes this as the lift's rows.
+export const LIFT_CAR_DECKS = Object.freeze(['command', 'battery', 'control', 'flight']);
+export function liftKeyFor(code, mode) {
+  if (mode !== 'lift' || typeof code !== 'string') return null;
+  const m = /^(?:Digit|Numpad)([1-4])$/.exec(code);
+  return m ? LIFT_CAR_DECKS[Number(m[1]) - 1] : null;
+}
 
 export function nextCharacterShip(currentKind, step = 1) {
   const idx = SHIP_ORDER.indexOf(currentKind);
@@ -68,6 +102,11 @@ export function planShipSwitch({
       ? Object.freeze({ onFoot: false, inStation: false, aboard: false, shipLift: false, holoOpen: false, stall: null })
       : null;
 
+  // where going aboard lands (insideOf.js's entryOf: the Star Destroyer's bridge), when it goes aboard
+  const goingAboard = nextInterior === 'walk' || nextInterior === 'decks' || nextInterior === 'lift';
+  const alreadyAboard = !changingShip && (walkAboard || deckAboard || shipLiftOpen);
+  const entry = goingAboard && !alreadyAboard ? (entryOf(toKind)?.id ?? null) : null;
+
   return Object.freeze({
     fromKind,
     toKind,
@@ -79,6 +118,7 @@ export function planShipSwitch({
     releasePointerLock,
     nextSeat,
     nextInterior,
+    entry,
     clearHudStates,
   });
 }
@@ -97,11 +137,43 @@ export function actionsForState({
   now = 0,
 } = {}) {
   const info = interiorOf(kind);
-  if (!info) return null;
+  const tie = !info ? tieCraftOf(kind) : null;
+  if (!info && !(tie && flagship)) return null;
+
+  const ships = SHIP_ORDER.map((id) => {
+    const row = SHIP_INTERIORS[id];
+    return Object.freeze({
+      id,
+      name: row.name,
+      crew: row.crew,
+      mode: row.mode,
+      active: id === kind,
+    });
+  });
+
+  if (tie) {
+    const escort = escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' });
+    return Object.freeze({
+      kind,
+      edge: 'doubled',
+      shipName: tie.name,
+      crew: tie.crew,
+      roomLabel: 'Ventral bay sortie',
+      statusLine: `${tie.short} · ${tie.crew}`,
+      canLaunch: false,
+      fullBridgeRoute: null,
+      stations: Object.freeze([]),
+      ships: Object.freeze(ships),
+      launchShips: Object.freeze([]),
+      escortWings: ESCORT_WINGS,
+      escort,
+      flagship: Object.freeze({ ...flagship }),
+    });
+  }
 
   const currentStationId = (() => {
-    if (shipLift === 'bridge') return 'bridge';
-    if (shipLift === 'hangar' || shipLift === true) return 'hangar';
+    if (shipLift === true) return 'hangar';
+    if (shipLift) return info.stations.find((s) => s.mode === 'lift' && s.liftStart === shipLift)?.id ?? 'hangar';
     if (aboard && info.mode === 'decks') {
       if (aboardRoom === 'briefing') return 'holo';
       return 'deck';
@@ -115,18 +187,8 @@ export function actionsForState({
   })();
 
   const stations = stationsOf(kind).map((s) => Object.freeze({ ...s, active: s.id === currentStationId }));
-  const ships = SHIP_ORDER.map((id) => {
-    const row = SHIP_INTERIORS[id];
-    return Object.freeze({
-      id,
-      name: row.name,
-      crew: row.crew,
-      mode: row.mode,
-      active: id === kind,
-    });
-  });
 
-  const escort = info.canLaunch ? escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' }) : null;
+  const escort = info.canLaunch || flagship ? escortOrderState({ activeCount: escortActive, lastLaunchAt: escortLastAt, now, wingId: 'tie' }) : null;
   const hostiles = tactical?.counts?.hostiles ?? 0;
   const allies = tactical?.counts?.allies ?? escortActive ?? 0;
   const statusLine = info.canLaunch
@@ -144,14 +206,14 @@ export function actionsForState({
     edge: edgeOf(kind),
     shipName: info.name,
     crew: info.crew,
-    roomLabel: aboardRoom ?? (shipLift === 'bridge' ? 'Command bridge' : shipLift ? 'Hangar bay' : seat === 'cockpit' ? info.prompts.cockpit : 'Outside flight'),
+    roomLabel: aboardRoom ?? (shipLift ? (stations.find((s) => s.active)?.label ?? 'Hangar bay') : seat === 'cockpit' ? info.prompts.cockpit : 'Outside flight'),
     statusLine,
     canLaunch: info.canLaunch,
     fullBridgeRoute: info.canLaunch ? FULL_BRIDGE_ROUTE : null,
     stations: Object.freeze(stations),
     ships: Object.freeze(ships),
     launchShips: info.canLaunch ? BAY_SHIPS : Object.freeze([]),
-    escortWings: info.canLaunch ? ESCORT_WINGS : Object.freeze([]),
+    escortWings: info.canLaunch || flagship ? ESCORT_WINGS : Object.freeze([]),
     escort,
     flagship: flagship && kind !== 'destroyer' ? Object.freeze({ ...flagship }) : null,
   });

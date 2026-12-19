@@ -37,12 +37,12 @@ import { attachContactShadows } from '../../astra/light/shadowRig.js'
 import { createVolumetricShaftsNode, shaftsTierFor } from '../../astra/light/volumetricShaftsNode.js'
 import { createFilm } from './filmNode.js'
 
-/** GTAO reach, strength, and per-quality half-res scale (reversed-Z native). */
-export const AO = Object.freeze({ radius: 1.5, strength: 0.85, scale: { ultra: 0.5, high: 0.38, mid: 0.35 } })
+/** GTAO reach, strength, and per-quality resolution scale (full-res 1.0 on RTX 5090 Ultra, scaled down cleanly). */
+export const AO = Object.freeze({ radius: 1.5, strength: 0.85, scale: { ultra: 1.0, high: 0.5, mid: 0.35 } })
 /** Contact-shadow reach and strength (grounds boots, rocks, and props against coarse CSM texels). */
-export const CONTACT_SHADOW = Object.freeze({ strength: 0.72, maxDistance: 0.5, thickness: 0.08 })
-/** Bounded crepuscular volumetric light shafts (strongest at low binary-sunset elevation). */
-export const SHAFTS = Object.freeze({ maxContribution: 0.08, baseIntensity: 0.14, scatteringG: 0.72 })
+export const CONTACT_SHADOW = Object.freeze({ strength: 0.78, maxDistance: 0.65, thickness: 0.08 })
+/** Bounded crepuscular volumetric light shafts (warm Geonosis/Tatooine Mie forward scattering). */
+export const SHAFTS = Object.freeze({ maxContribution: 0.1, baseIntensity: 0.18, scatteringG: 0.76 })
 
 export function createPost(renderer, scene, camera, { temporal, film: filmOn = true, quality = 'high' }) {
   const pipeline = new RenderPipeline(renderer)

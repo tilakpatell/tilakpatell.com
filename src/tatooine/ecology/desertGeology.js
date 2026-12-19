@@ -66,7 +66,7 @@ export const DEFAULT_SETTLEMENTS = Object.freeze([
   }),
   settlement({
     id: 'lars_homestead', kind: 'homestead', x: 96, z: -64, radius: 22,
-    pads: [pad('lars_courtyard', 96, -64, 13)],
+    pads: [pad('lars_courtyard', 96, -64, 13), pad('bantha_grazing', 54, -28, 17)],
     awnings: 0, crates: 3, braziers: 2, droids: 2, vaporators: true, banthas: 5,
   }),
   settlement({
@@ -308,7 +308,10 @@ export function planDesertEcology({
     if (!inside(x, z)) return
     const f = at(x, z)
     const head = sampleTerrainFeatures(heightFn, x - WIND_DIR[0] * length * 0.4, z - WIND_DIR[1] * length * 0.4)
-    if (f.slopeDeg > TAIL.maxDeg || head.slopeDeg > TAIL.maxDeg || !clear(f, length * 0.25)) return
+    const tip = sampleTerrainFeatures(heightFn, x + WIND_DIR[0] * length * 0.45, z + WIND_DIR[1] * length * 0.45)
+    // Reject sand tails whose tip overhangs a steep cliff brink or sharp ridge crest (no floating pancakes on canyon rims)
+    const drop = f.y - tip.y
+    if (f.slopeDeg > TAIL.maxDeg || head.slopeDeg > TAIL.maxDeg || tip.slopeDeg > TAIL.maxDeg || drop > length * 0.32 || f.curvature > 0.025 || !clear(f, length * 0.25)) return
     const tail = seatRock(heightFn, { x, z, scale: length, spec: TAIL, f, yaw: DOWNWIND_YAW + (hash2(n, 13, seed) - 0.5) * 0.16, embed: 0.18 + 0.04 * hash2(n, 14, seed), tint: 1, order: hash2(n, 15, seed), variant: hash2(n, 16, seed) })
     tail.of = rock
     tails.push(tail)
@@ -360,18 +363,34 @@ export function planDesertEcology({
   return plan
 }
 
-// Seat a rock so its base is nowhere above the ground: lean it partway toward
-// the surface normal, sink it by `embed` of its height, and sink it further if
-// any point of its footing rim would still hang in the air.
+// Seat a rock so its base is deeply rooted in the final (post-cliff-lift) ground:
+// lean it partway toward the surface normal, embed proportionally to footprint radius
+// and local slope (and extra convexity drop for canyon-rim crags so zero crags perch
+// or hover), and verify both inner and outer footing rings stay below the terrain.
 function seatRock(heightFn, { x, z, scale, spec, f, yaw, embed, tint, order, variant = 0 }) {
   const height = scale * ROCK_ASPECT[spec.type]
   const ux = f.nx * spec.lean, uz = f.nz * spec.lean, uy = 1 - spec.lean + f.ny * spec.lean
   const len = Math.hypot(ux, uy, uz)
   const up = [ux / len, uy / len, uz / len]
-  let baseY = f.y - embed * height
-  for (let k = 0; k < 8; k++) {
-    const dx = Math.cos((k / 8) * TAU) * scale * 0.35, dz = Math.sin((k / 8) * TAU) * scale * 0.35
-    baseY = Math.min(baseY, heightFn(x + dx, z + dz) + (up[0] * dx + up[2] * dz) / up[1])
+  const radius = scale * 0.5
+  const slopeTan = Math.min(1.3, Math.tan(f.slopeRad))
+  const isCrag = spec.type === 'crag'
+  const isTail = spec.type === 'sandtail'
+  // Embed -0.30 to -0.45 * radius (deeper on slopes and convex canyon rims), keeping embed in [0.18, 0.32].
+  const radiusSink = isTail ? 0 : radius * (isCrag ? 0.45 + 0.1 * Math.min(1, slopeTan) : 0.3 + 0.12 * Math.min(1, slopeTan))
+  const rimSink = isCrag ? height * 0.34 + Math.max(0, f.curvature) * scale * 0.8 + radius * 0.22 * slopeTan : 0
+  let baseY = f.y - Math.max(embed * height, radiusSink + rimSink)
+  const rings = isTail ? [0.35] : isCrag ? [0.35, 0.55] : [0.35, 0.5]
+  const margin = isTail ? 0 : isCrag ? radius * 0.24 : radius * 0.08
+  const convex = !isTail && f.curvature > 0.008
+  for (const ring of rings) {
+    for (let k = 0; k < 8; k++) {
+      const dx = Math.cos((k / 8) * TAU) * scale * ring, dz = Math.sin((k / 8) * TAU) * scale * ring
+      const tiltLift = (up[0] * dx + up[2] * dz) / up[1]
+      const hHere = heightFn(x + dx, z + dz)
+      // On convex brinks/ridges never let uphill tilt lift a rock above the downhill footing rim
+      baseY = Math.min(baseY, hHere + (convex ? Math.min(0, tiltLift) : tiltLift) - margin)
+    }
   }
   return {
     type: spec.type, variant: Math.min(ROCK_VARIANTS[spec.type] - 1, Math.floor(variant * ROCK_VARIANTS[spec.type])),

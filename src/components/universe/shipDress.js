@@ -42,6 +42,7 @@ import { paintById } from './paint';
 import { loadTextures } from './planetMaps';
 import { createShipExhaust } from './shipExhaust';
 import { SHIP_MODELS, buildShip } from './shipModels';
+import { isTieLaunchCraft } from './ships/destroyerCombat';
 
 export const HERO_MAPS = ['plates', 'plates-normal', 'plates-rough', 'hull', 'hull-normal', 'hull-rough'];
 
@@ -54,7 +55,7 @@ export function createPlumes({ parent, small }) {
   return { engines, exhaust };
 }
 
-export const hasModel = (kind) => Boolean(SHIP_MODELS[kind] || kind === 'cruiser');
+export const hasModel = (kind) => Boolean(SHIP_MODELS[kind] || kind === 'cruiser' || isTieLaunchCraft(kind));
 // (the X-wing’s, the Falcon’s or the RV’s a copy of the file, the cruiser the C-137 page’s, crew aboard)
 const shipRoot = (kind, made) => (kind === 'cruiser' ? made.group : made);
 export const goneShip = (made) => {

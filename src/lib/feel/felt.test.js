@@ -62,7 +62,7 @@ describe('the maps’ shakes on the table', () => {
   });
 
   it('calls the table at every site with a kind it has and a weight in nought to one', () => {
-    for (const [file, n] of [['src/components/universe/scene.js', 25], ['src/components/galaxy/scene.js', 10]]) {
+    for (const [file, n] of [['src/components/universe/scene.js', 27], ['src/components/galaxy/scene.js', 10]]) {
       const src = readFileSync(file, 'utf8');
       const calls = [...src.matchAll(/felt\('(\w+)', ([^)]+?)(?:, [^)]+)?\)\)/g)];
       // (and the hit in `hurt`, its kind by whether the shields held it: a kind each side)

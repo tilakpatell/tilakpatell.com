@@ -38,6 +38,8 @@
 //     fit(root)                every lit material under `root` reads it boxed
 //     dispose() }
 //   sharpen(root, anisotropy): every picture under `root` sharp at a slant
+//   seatAniso(kind, renderer, want) → the taps a seat's pictures are read with:
+//     the card's most for SHARPEST's kinds, else `want` under it
 
 import * as THREE from 'three';
 import { boxReflect, boxed, boxUniforms } from '../../lib/three/light/boxReflect';
@@ -243,6 +245,19 @@ export function createLiveProbe({ renderer, pmrem, size = 128 }) {
     },
   };
   return probe;
+}
+
+// The seats whose pictures are read at the most taps the card has, whatever
+// the level: the photoreal Falcon, X-wing and RV (their cockpits, the
+// Falcon's gun well, the walked decks and coach), where a panel's paint and
+// plate are seen edge-on from a hand's breadth away. The others keep their
+// level's (`want`, under the card's most); with no card to ask, `want`.
+export const SHARPEST = Object.freeze(new Set(['falcon', 'xwing', 'rv']));
+export function seatAniso(kind, renderer, want = 1) {
+  const w = Math.max(1, want ?? 1);
+  const most = renderer?.capabilities?.getMaxAnisotropy?.();
+  if (!(most >= 1)) return w;
+  return SHARPEST.has(kind) ? most : Math.min(w, most);
 }
 
 // Every picture under `root` sharp at a slant (a dash seen edge-on from the

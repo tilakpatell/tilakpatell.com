@@ -26,6 +26,11 @@ export const PACK = {
     '/models/galaxy/crew/vader.glb',
     '/models/seven-forms/vader.glb', // the Star Destroyer tour's Vader, the owner's own figure, and his clips (runtime/imperial/deckPerson.js)
     '/models/seven-forms/vader.anim',
+    '/models/imperial/interior/holocomm-chamber.glb', // the Emperor's holocomm chamber off the command passage (runtime/imperial/holocomm.js)
+    '/models/imperial/interior/palpatine-holocomm.glb', // the Emperor in light, his three clips (runtime/imperial/palpatineHolo.js)
+    '/models/imperial/interior/vader-holocomm-anims.glb', // Vader's kneel, on the tour's own Vader's rig (runtime/imperial/palpatineHolo.js)
+    '/models/imperial/interior/bridge-hero-kit.glb', // the bridge's pit stairs, wall lamps and viewport struts, the owner's Blender kit (runtime/imperial/bridgeHero.js)
+    '/models/imperial/interior/imperial-crest.glb', // the Empire's crest on the bridge's side bulkheads (runtime/imperial/bridgeHero.js)
     '/models/cockpit/chewie.glb', // Chewbacca: the cockpit's Meshy model, rigged as the crew are
     '/models/deathstar/c3po.glb', // C-3PO, rigged again on the crew's skeleton
     '/models/galaxy/surface/gonk.glb',
@@ -67,9 +72,10 @@ export const PACK = {
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',
     '/models/galaxy/deathstar2.hq.glb',
+    '/models/galaxy/deathstar2.lo.glb', // (Mid and Low's view of the second, scene/views.js's EXTERIOR)
     '/models/galaxy/bf2017/crew/officer.glb', // the decks' crew (runtime/imperial/deckCrew.js)
     '/models/galaxy/bf2017/crew/stormtrooper.glb',
   ], // single files
-  globs: ['/models/imperial/interior/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
+  globs: ['/models/imperial/interior/*.webp', '/textures/imperial/bay/*.webp', '/games/meshy/clips-*.glb', '/models/galaxy/troops/clip-*.glb', '/models/gen3d/deck-imperial-*.glb', '/models/gen3d/crew-admiral-piett*.glb'], // folders: `*` within a folder, `**` any depth
   computed: ['/models/gen3d', '/models/galaxy/lod'], // folders the source only builds paths in: deckFittings.js's `deck-imperial-` + name, holoShips.js's LOD hulls listed above
 };

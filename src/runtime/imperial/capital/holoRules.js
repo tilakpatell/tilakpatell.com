@@ -7,14 +7,16 @@ import { HULLS } from '../../../data/hulls';
 import { effectsOf } from '../../../lib/capital/systems';
 import { MOUNTS } from './damageRules';
 import { forwardOf, toShip, turnToShip } from './space';
+import { PLOT_TABLE } from '../bridgePlan';
 
 // Placement on the forward starboard tactical bay of the Imperial-II bridge (metres in bridge.js’s
-// frame): clear of the command walk, the repeater lectern (x 0.74, z −6.55), Admiral Piett
-// (x −1.6, z −6.9), the starboard crew pit rail (z −4.15 at x 2.55) and the forward viewports.
+// frame, its place ../bridgePlan.js's PLOT_TABLE): clear of the command walk, the repeater lectern
+// (x 0.74, z −6.55), Admiral Piett (x −1.6, z −6.9), the starboard crew pit rail (z −4.15 at x 2.55)
+// and the forward viewports.
 export const HOLO_TABLE = Object.freeze({
-  at: Object.freeze([2.55, 0, -6.0]),
-  radius: 0.7,
-  clearance: 0.22,
+  at: PLOT_TABLE.at,
+  radius: PLOT_TABLE.radius,
+  clearance: PLOT_TABLE.clearance,
   deckY: 0.88,
   volumeY: 1.24,
   volumeRadius: 0.68,
@@ -353,7 +355,7 @@ export function tacticalSnapshot(watch, fight, { range = DEFAULT_RANGE, maxBolts
     const step = b.kind === 'heavy' ? 0.24 : b.kind === 'ion' ? 0.22 : 0.14;
     const tailWorld = [b.at[0] - v[0] * step, b.at[1] - v[1] * step, b.at[2] - v[2] * step];
     const tail = projectPoint(tailWorld, pose, projOpts);
-    const side = b.kind === 'ion' ? 'ion' : (b.by === 'ship' || b.by === 'strike' ? 'empire' : 'hostile');
+    const side = b.kind === 'ion' ? 'ion' : (b.by === 'ship' || b.by === 'strike' || b.by === 'fighter' ? 'empire' : 'hostile');
     bolts.push({ from: tail.pos, to: head.pos, side, kind: b.kind });
   }
 

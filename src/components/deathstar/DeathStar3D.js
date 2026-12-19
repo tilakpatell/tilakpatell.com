@@ -18,6 +18,7 @@ import { guardOf } from '../../lib/three/pipelineGuard';
 import { glowMap } from '../../lib/three/glowMaps';
 import { BLOOMS } from './look';
 import { atmosphere, chain, roomLight, starField } from './nodes';
+import { createDeathStarRtPtAdapter, reflectionsAsked } from './rtPtAdapter';
 
 const DS = { x: 505, y: 292, r: 145 };
 const DISH = { x: 446, y: 232, r: 38 };
@@ -533,7 +534,10 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
 
   // ── post: bloom on what glows (the beam, the lights, the fire), through
   // the runtime's node chain (./nodes.js) ──
-  const post = chain(gfx, scene, camera, BLOOMS.station);
+  // (the path tracer is Wave 2's session's, not the chain's: ./rtPtAdapter.js, the superlaser its light)
+  const post = chain(gfx, scene, camera, BLOOMS.station, { pathTracer: false });
+  const rtPt = createDeathStarRtPtAdapter({ renderer, scene, camera, gfx, area: 'exterior', rtEnabled: reflectionsAsked() });
+  rtPt.init().catch(() => {});
 
   const emitterWorld = new THREE.Vector3();
   const cast = { x: NaN, s: NaN, on: null, settle: 2 }; // (where the station was when its shadow was last drawn)
@@ -602,7 +606,8 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     // (the view's ratio moves when the runtime's buffer grows to fit it, after
     // the picture was sized: drawn at the ratio it has now)
     if (view.ratio !== drawnAt) resize(size.w, size.h, frame);
-    view.draw(post.render);
+    const superlaser = { focus: focusAt.toArray(), beamEnd: firing ? W(TARGET.x, TARGET.y, 0).toArray() : null, firing, lensRadius: REACH * 40 };
+    if (!rtPt.step({ dt, width: size.w, height: size.h, state: { area: 'exterior', superlaser } }).renderedPathTraced) view.draw(post.render);
   }
 
   // a machine that can't keep up (the runtime's governor, ./module.js's
@@ -632,6 +637,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
 
   const dispose = () => {
     off();
+    rtPt.dispose();
     view.dispose();
     const seen = new Set();
     scene.traverse((o) => {

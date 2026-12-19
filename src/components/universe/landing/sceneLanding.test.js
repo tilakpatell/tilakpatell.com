@@ -369,7 +369,8 @@ describe('the scene’s landings in the scene', () => {
 
   it('hands the landing the air, and forgets what it said where the scene goes in', () => {
     const fly = between('\n  const fly = (dt, t) => {', '\n  };\n');
-    expect(fly).toMatch(/\n {4}if \(!outsized\(\) && !state\.jump && !state\.auto && landing\.air\(state\.ship\)\) return true;(?: \/\/[^\n]*)?\n/);
+    // (held a frame or two after a lag spike, hitchHeld: where a spike's step put the ship never starts a dive)
+    expect(fly).toMatch(/\n {4}if \(!hitchHeld && !outsized\(\) && !state\.jump && !state\.auto && landing\.air\(state\.ship\)\) return true;(?: \/\/[^\n]*)?\n/);
     // (the fandom planets' rule moved whole into the landing, its said-once flags with it)
     expect(scene).not.toMatch(/entering\(state\.ship, LANDABLE\)/);
     expect(scene).not.toMatch(/\bhotSaid\b|\bremovedSaid\b/);

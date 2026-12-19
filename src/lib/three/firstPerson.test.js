@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { canFirstPerson, canLookOut, eyeOf, eyeOver, eyeUp, hideAll, hideHead } from './firstPerson';
+import { canFirstPerson, canLookOut, eyeOf, eyeOver, eyeUp, headParts, hideAll, hideHead } from './firstPerson';
 
 // a 2017 figure: a Head bone 1.6 m up, a body, a head and hair as their own meshes
 const figure = () => {
@@ -48,6 +48,13 @@ describe('first person', () => {
     // (a figure with nothing apart: nothing hidden)
     expect(() => hideHead({ model: new THREE.Group() })()).not.toThrow();
   });
+  it('finds the head and hair, seen or not, and nothing else', () => {
+    const { fig, face, hair } = figure();
+    face.visible = false;
+    expect(headParts(fig).sort((a, b) => a.id - b.id)).toEqual([face, hair].sort((a, b) => a.id - b.id));
+    expect(headParts({ model: new THREE.Group() })).toEqual([]);
+    expect(headParts(null)).toEqual([]);
+  });
 });
 
 describe('seeing out of a figure that isn’t the 2017 game’s', () => {
@@ -86,5 +93,17 @@ describe('seeing out of a figure that isn’t the 2017 game’s', () => {
     back();
     expect(fig.model.visible).toBe(true);
     expect(() => hideAll(null)()).not.toThrow();
+  });
+});
+
+describe('the head hidden, counted', () => {
+  it('says how many parts it hid, and none for a figure whose head is not a part of its own', () => {
+    const { fig } = figure();
+    const back = hideHead(fig);
+    expect(back.count).toBe(2);
+    back();
+    const plain = { model: new THREE.Group() };
+    plain.model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({ name: 'suit' })));
+    expect(hideHead(plain).count).toBe(0);
   });
 });

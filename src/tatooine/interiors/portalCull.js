@@ -3,6 +3,7 @@ import { add, cross, dot, norm, parseTerrainCutouts, scale, subtract, unit } fro
 export const PORTAL_DISTANCE_M = 45
 export const PORTAL_REENTER_M = 40
 export const SUBTERRANEAN_DEPTH_M = 2.5
+export const PORTAL_THRESHOLD_MARGIN_M = 0.45
 const WORLD_UP = [0, 1, 0]
 const EPSILON = 1e-6
 
@@ -65,9 +66,11 @@ export function createPortalCuller({ rooms = {}, doorways = [], terrainCutouts =
       doors.get(id).push({ door, corners })
     }
   }
+  const openDoorways = []
   for (const door of doorways) {
     if (!door.from || !door.to || !door.centerXYZ || !door.normal || !(door.widthM > 0 && door.heightM > 0)) continue
     connect(door, doorwayCorners(door))
+    if (door.state !== 'CLOSED' && door.state !== 'SEALED') openDoorways.push(door)
   }
   for (const cutout of parseTerrainCutouts({ terrainCutouts })) {
     const [x0, x1, z0, z1] = cutout.bboxXZ
@@ -113,7 +116,24 @@ export function createPortalCuller({ rooms = {}, doorways = [], terrainCutouts =
         }
       }
       for (const id of starts) visit(id, frustum, new Set())
-      return { active, distance, visibleRooms, exteriorVisible }
+      // Anti-flicker portal threshold straddle guard: while the eye crosses within
+      // PORTAL_THRESHOLD_MARGIN_M of an open doorway plane, keep both adjacent rooms
+      // (and exterior when connected) visible so zero 1-frame black/cutout pops occur.
+      let straddlingDoorway = null
+      for (const door of openDoorways) {
+        const dPlane = Math.abs(dot(subtract(eye, door.centerXYZ), unit(door.normal)))
+        const offset = subtract(eye, door.centerXYZ)
+        const dCenter = norm(offset)
+        const maxLateral = Math.hypot(door.widthM * 0.5, door.heightM) + PORTAL_THRESHOLD_MARGIN_M
+        if (dPlane <= PORTAL_THRESHOLD_MARGIN_M && dCenter <= maxLateral) {
+          straddlingDoorway = door
+          for (const side of [door.from, door.to]) {
+            if (Object.hasOwn(rooms, side)) visibleRooms.add(side)
+            if (outdoor.has(side) || virtualExterior.has(side)) exteriorVisible = true
+          }
+        }
+      }
+      return { active, distance, visibleRooms, exteriorVisible, straddlingDoorway }
     },
   }
 }

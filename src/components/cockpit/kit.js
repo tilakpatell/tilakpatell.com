@@ -220,7 +220,9 @@ export function glassMat({ tint = '#b9d2e6', opacity = 0.035, rim = 0.14, smudge
   mat.customProgramCacheKey = () => `cockpit-glass-${opacity}-${rim}-${smudge}`;
   // (the live probe's reflection reads this: ./liveProbe.js)
   mat.userData.glass = true;
-  mat.userData.glassDirt = true; // (its shader's `d`, the smudges and scratches here, which the probe's glazing lights: ./liveProbe.js's SUN)
+  // (its shader's `d`, the smudges and scratches here, which the probe's glazing lights: ./liveProbe.js's SUN; a
+  // clean pane, `smudge` 0, has none for the star to catch in)
+  mat.userData.glassDirt = smudge > 0;
   // how the light outside catches the smudges (the tunnel's blue, the portal's green)
   mat.userData.setLight = (c) => mat.userData.shader?.uniforms.uLight.value.copy(c);
   return mat;

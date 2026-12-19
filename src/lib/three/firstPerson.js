@@ -15,7 +15,9 @@
 //   eyeOver(fig, up, forward, out) → the eye in the world, `up` over its feet
 //   hideAll(fig) → () => void: the whole figure hidden; the call puts it back
 //   eyeOf(fig, forward, out) → the eye in the world (the head bone's, EYE ahead along `forward`)
-//   hideHead(fig) → () => void: the head's parts hidden; the call puts them back
+//   headParts(fig) → the meshes of its head and hair (by their materials' names), seen or not
+//   hideHead(fig) → () => void: the head's parts hidden; the call puts them back (its `count`:
+//     how many parts it hid, none for a figure whose head is not a part of its own)
 
 import * as THREE from 'three';
 
@@ -72,13 +74,18 @@ export function eyeOf(fig, forward, out = new THREE.Vector3()) {
   return out.copy(_p).addScaledVector(forward, EYE);
 }
 
-export function hideHead(fig) {
-  const hid = [];
+export function headParts(fig) {
+  const out = [];
   fig?.model?.traverse((o) => {
-    if (o.isMesh && o.visible && [].concat(o.material).some((m) => HEAD_PARTS.test(m?.name ?? ''))) {
-      o.visible = false;
-      hid.push(o);
-    }
+    if (o.isMesh && [].concat(o.material).some((m) => HEAD_PARTS.test(m?.name ?? ''))) out.push(o);
   });
-  return () => hid.forEach((o) => (o.visible = true));
+  return out;
+}
+
+export function hideHead(fig) {
+  const hid = headParts(fig).filter((o) => o.visible);
+  for (const o of hid) o.visible = false;
+  const back = () => hid.forEach((o) => (o.visible = true));
+  back.count = hid.length;
+  return back;
 }

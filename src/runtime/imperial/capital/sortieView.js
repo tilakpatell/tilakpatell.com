@@ -9,15 +9,26 @@ import { BAY, landingOk } from '../../../lib/capital/hangar';
 import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
 import { imperialHull, lightImperial } from '../../../lib/three/imperial';
 import { detailLevel } from '../../../lib/detail';
-import { BOLTS, spawnBolt } from './battle';
+import { applyAnisotropy } from '../../../lib/three/webgpuParity';
 import { createFightDraw } from './fightDraw';
 import { craftSpec } from './launchRules';
 import { buildOutside } from './outside';
-import { approach, createFighter, dockAt, MOUTH, releaseAt, stepFighter, velocityOfFighter } from './sortieRules';
-import { forwardOf, fromShip, toShip, turnFromShip, velocityOf } from './space';
+import { createSortieCombat, sortieHudSnapshot, stepSortieCombat, takeFire } from './sortieCombat';
+import { approach, CHASE_CAMERA, createFighter, dockAt, launchCameraState, MOUTH, releaseAt, stepFighter } from './sortieRules';
+import { fromShip, toShip, turnFromShip, velocityOf } from './space';
 import { whyWords } from './words';
 
 const spots = [{ name: 'Chase', position: [0, 0, 0], target: [0, 0, -1] }];
+const projV = new T.Vector3();
+
+function projectScreen(point, cam) {
+  if (!point || !cam) return null;
+  projV.set(point[0], point[1], point[2]).project(cam);
+  const nx = projV.x * 0.5 + 0.5;
+  const ny = -projV.y * 0.5 + 0.5;
+  const onScreen = projV.z >= -1 && projV.z <= 1 && nx >= 0.02 && nx <= 0.98 && ny >= 0.02 && ny <= 0.98;
+  return [nx, ny, onScreen];
+}
 
 function craftModelUrl(kind) {
   if (kind === 'shuttle') return '/models/galaxy/shuttle.glb';
@@ -30,20 +41,29 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const [out, file] = await Promise.all([buildOutside({ renderer, watch }), loadGLTF(craftModelUrl(craftKind))]);
   if (!file) throw new Error(`Could not load the ${spec.label}`);
   watch.stand('hangar');
-  // the fighter: the model fitted to its true length, its nose down −z as the ship's is
+  // Fit the craft to its canon max dimension (TIE/ln 6.4m L × 6.4m W × 7.5m H matches berths.js/hangarCraft.js).
   const model = cloneScene(file);
   const box = new T.Box3().setFromObject(model);
-  model.scale.setScalar(spec.length / Math.max(1e-6, box.max.z - box.min.z));
+  const boxSize = new T.Vector3();
+  box.getSize(boxSize);
+  model.scale.setScalar(spec.length / Math.max(1e-6, boxSize.x, boxSize.y, boxSize.z));
   model.rotation.y = Math.PI;
   model.traverse((o) => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
+  applyAnisotropy(model, Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 16));
   const exhaust = craftKind === 'shuttle' ? null : lightImperial(craftKind, model);
+  const camScale = Math.max(1, spec.length / 9.2);
+  // Dynamic ion-ignition & bay rim fill light bathing nearby 2K durasteel ribs & clamps on launch/dock.
+  const ionLight = new T.PointLight(0x88dcff, 0, 72 * camScale, 2);
+  ionLight.name = 'Sortie ion fill';
+  ionLight.position.set(0, 1.4 * camScale, 3.8 * camScale);
+  ionLight.castShadow = false;
   const craft = new T.Group();
   craft.rotation.order = 'YXZ';
-  craft.add(model);
+  craft.add(model, ionLight);
   out.scene.add(craft);
-  const camera = new T.PerspectiveCamera(55, 1, 0.5, 90000);
+  const camera = new T.PerspectiveCamera(CHASE_CAMERA.bayFov, 1, 0.5, 90000);
   out.scene.add(camera);
   // the same fight, seen from the fighter: the ship's batteries firing as the officer fights her
   const battle = fight ? createFightDraw({ scene: out.scene, fight, loadFoe, tier: detailLevel(), hull: out.hull, watch, model: out.model }) : null;
@@ -53,8 +73,10 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   let phase, t0 = watch.now, from = null, note = '';
   let returnDest = 'hangar';
   let pendingDock = null;
-  let nextFire = 0;
-  let gunSide = 1;
+  let wasQ = false;
+  let wasT = false;
+  const combat = createSortieCombat(craftKind === 'shuttle' ? 'tie' : craftKind);
+  const combatReader = fight?.reader?.() ?? null;
   if (start.phase === 'flying' && watch.fighter) phase = 'fly';
   else if (start.phase === 'docked') {
     const r = watch.give({ type: 'launch' });
@@ -65,9 +87,12 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
     phase = 'release';
     t0 = start.at;
   }
-  const v = new T.Vector3(), aim = new T.Vector3(), want = new T.Vector3(), up = new T.Vector3();
-  const q = new T.Quaternion(), tilt = new T.Quaternion(), X = new T.Vector3(1, 0, 0);
+  const v = new T.Vector3(), aim = new T.Vector3(), want = new T.Vector3(), wantAim = new T.Vector3(), up = new T.Vector3();
+  const q = new T.Quaternion(), tilt = new T.Quaternion(), rollQ = new T.Quaternion(), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
   let first = true;
+  let rollSmooth = 0;
+  let shadeTick = 0;
+  const lastShadePos = new T.Vector3(Infinity, 0, 0);
 
   // the fighter held to the ship: a place in its frame, nose pitched by `pitch`
   function ride(at, pitch) {
@@ -128,6 +153,14 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
     craftKind,
     dock: beginDock,
     note: () => note,
+    hud() {
+      if (phase !== 'fly' || !watch.fighter || !fight) return null;
+      const snap = sortieHudSnapshot(combat, watch.fighter, fight.battle);
+      const foe = snap.target ? fight.battle.foes.find((f) => f.id === snap.target.id) : null;
+      const targetScreen = foe ? projectScreen(foe.at, camera) : null;
+      const leadScreen = snap.target?.lead ? projectScreen(snap.target.lead, camera) : null;
+      return { ...snap, targetScreen, leadScreen };
+    },
     nearby: () => (phase === 'held' ? 'hangar' : canLand().ok ? 'landing' : null),
     enter() {
       if (phase === 'held') return true;
@@ -147,9 +180,17 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
       out.hull.updateMatrixWorld(true);
       const ship = watch.ship();
       const t = watch.now - t0;
-      if (phase === 'held') ride(releaseAt(0, spec).at, 0);
-      else if (phase === 'release') {
+      let localY = MOUTH.at[1];
+      let dockProgress = 0;
+      let boostOn = false;
+      let throttleVal = 0.5;
+      if (phase === 'held') {
+        const p0 = releaseAt(0, spec);
+        localY = p0.at[1];
+        ride(p0.at, 0);
+      } else if (phase === 'release') {
         const r = releaseAt(t, spec);
+        localY = r.at[1];
         ride(r.at, r.pitch);
         if (r.handOver) {
           watch.fighter = createFighter(r, watch.pose, ship.motion.speed, spec);
@@ -161,34 +202,46 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
           }
         }
       } else if (phase === 'fly') {
+        throttleVal = 0.5 + 0.5 * (key('ArrowUp') - key('ArrowDown'));
+        boostOn = Boolean(key('ShiftLeft') || key('ShiftRight'));
         const f = (watch.fighter = stepFighter(watch.fighter, {
           yaw: key('KeyD') - key('KeyA') + (stick?.x ?? 0),
           pitch: key('KeyS') - key('KeyW') + (stick?.y ?? 0),
-          throttle: 0.5 + 0.5 * (key('ArrowUp') - key('ArrowDown')),
-          boost: Boolean(key('ShiftLeft') || key('ShiftRight')),
+          throttle: throttleVal,
+          boost: boostOn,
         }, dt, spec));
         craft.position.fromArray(f.at);
         craft.rotation.set(f.pitch, -f.yaw, f.bank);
-        // Personal craft laser cannons (Space or touch Fire button) fighting alongside launched wings.
-        if (fight && spec.canFire && key('Space') && watch.now >= nextFire) {
-          nextFire = watch.now + spec.fireEvery;
-          gunSide = -gunSide;
-          const dir = forwardOf(f);
-          const fv = velocityOfFighter(f);
-          const side = [Math.cos(f.yaw) * gunSide * (spec.length * 0.16), -0.4, Math.sin(f.yaw) * gunSide * (spec.length * 0.16)];
-          const muzzle = [f.at[0] + dir[0] * spec.length * 0.6 + side[0], f.at[1] + dir[1] * spec.length * 0.6 + side[1], f.at[2] + dir[2] * spec.length * 0.6 + side[2]];
-          spawnBolt(fight.battle, {
-            kind: 'fighter',
-            at: muzzle,
-            velocity: dir.map((d, i) => d * BOLTS.fighter.speed + fv[i]),
-            by: 'ship',
+        // Personal craft combat through the single battle (by: 'fighter', no duplicate bolts).
+        if (fight && spec.canFire) {
+          const downQ = Boolean(key('KeyQ'));
+          const downT = Boolean(key('KeyT'));
+          const cycleWeapon = downQ && !wasQ;
+          const cycleTarget = downT && !wasT;
+          wasQ = downQ;
+          wasT = downT;
+          const heard = combatReader ? combatReader.drain() : [];
+          for (const ev of heard) {
+            if (ev.type === 'fighter-hit') takeFire(combat, { by: ev.by, damage: ev.damage });
+          }
+          stepSortieCombat(combat, {
+            fighter: f,
+            battle: fight.battle,
+            input: { fire: Boolean(key('Space')), boost: boostOn, cycleWeapon, cycleTarget },
+            dt,
+            shipPose: watch.pose,
+            tractorWorks: Boolean(ship.systems?.tractor && !ship.systems.tractor.out),
+            events: heard,
           });
         }
         const why = canLand().why;
         // (only the bay's own advice, and only near it: far off there is nothing to say)
         note = why && why !== 'far' ? whyWords(why) : '';
       } else if (phase === 'dock') {
-        ride(dockAt(t, from, spec), 0);
+        const dp = dockAt(t, from, spec);
+        localY = dp[1];
+        dockProgress = Math.min(1, Math.max(0, t / Math.max(0.1, BAY.land)));
+        ride(dp, 0);
         if (ship.bay.phase === 'docked' || t > BAY.land + 0.5) {
           watch.fighter = null;
           phase = 'done';
@@ -196,27 +249,61 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
         }
       }
       if (exhaust) exhaust.visible = phase === 'fly' || (phase === 'release' && releaseAt(t, spec).engines);
-      // the eye: beside and under the fighter while the ship holds it, behind it once it flies
+      // C2 multi-stage bay launch crane, dynamic ion-ignition fill light, mag-con ripple & FOV breathe.
       craft.updateMatrixWorld(true);
-      const held = phase !== 'fly';
-      const camScale = Math.max(1, spec.length / 9.2);
-      v.set((held ? 16 : 0) * camScale, (held ? -7 : 4.5) * camScale, (held ? 30 : 24) * camScale).applyQuaternion(craft.quaternion);
+      const camState = launchCameraState(phase, t, spec, { boost: boostOn, throttle: throttleVal, craftY: localY, dockProgress });
+      ionLight.intensity = camState.engineLight;
+      const magMesh = out.magField;
+      if (magMesh?.material) {
+        const baseOp = magMesh.userData.baseOpacity ?? 0.24;
+        const baseEm = magMesh.userData.baseEmissive ?? 1.35;
+        const idle = 0.025 * Math.sin(watch.now * 1.85);
+        magMesh.material.opacity = Math.min(0.88, Math.max(0.12, baseOp + idle + 0.34 * camState.magPulse));
+        magMesh.material.emissiveIntensity = baseEm + 2.4 * camState.magPulse;
+        if (magMesh.material.map) magMesh.material.map.offset.y = (watch.now * 0.015) % 1;
+      }
+
+      v.fromArray(camState.offset).applyQuaternion(craft.quaternion);
       want.copy(craft.position).add(v);
-      if (first) camera.position.copy(want);
-      else camera.position.lerp(want, 1 - Math.exp(-dt * (held ? 3 : 9)));
+      wantAim.fromArray(camState.target).applyQuaternion(craft.quaternion).add(craft.position);
+      if (first) {
+        camera.position.copy(want);
+        aim.copy(wantAim);
+        rollSmooth = camState.roll;
+        camera.fov = camState.fov;
+        camera.updateProjectionMatrix();
+      } else {
+        const kPos = 1 - Math.exp(-dt * (phase === 'fly' ? 9.5 : 6.0));
+        const kAim = 1 - Math.exp(-dt * (phase === 'fly' ? 12.0 : 6.5));
+        camera.position.lerp(want, kPos);
+        aim.lerp(wantAim, kAim);
+        rollSmooth += (camState.roll - rollSmooth) * (1 - Math.exp(-dt * 5.0));
+        const nextFov = camera.fov + (camState.fov - camera.fov) * (1 - Math.exp(-dt * 5.0));
+        if (Math.abs(nextFov - camera.fov) > 0.01) {
+          camera.fov = nextFov;
+          camera.updateProjectionMatrix();
+        }
+      }
       first = false;
-      aim.set(0, held ? 0 : 1.5 * camScale, held ? 0 : -40 * camScale).applyQuaternion(craft.quaternion).add(craft.position);
-      up.set(0, 1, 0).applyQuaternion(q.copy(craft.quaternion));
-      camera.up.lerp(up, 0.2).normalize();
+      up.set(0, 1, 0).applyQuaternion(q.copy(craft.quaternion).multiply(rollQ.setFromAxisAngle(Z, rollSmooth)));
+      camera.up.lerp(up, 0.22).normalize();
       camera.lookAt(aim);
-      // near the hull the fighter is in its shadow, which moves as it does
-      if (craft.position.distanceToSquared(out.hull.position) < 1.2e6) out.shade();
+      // near the hull the fighter is in its shadow, which moves as it does (throttled to cut 4K shadow redraws)
+      if (craft.position.distanceToSquared(out.hull.position) < 1.2e6) {
+        if (++shadeTick >= 4 || craft.position.distanceToSquared(lastShadePos) > 36) {
+          shadeTick = 0;
+          lastShadePos.copy(craft.position);
+          out.shade();
+        }
+      }
       battle?.update(dt, camera, renderer.getDrawingBufferSize(buffer).y);
       out.draw(camera);
       return true;
     },
     dispose() {
+      combatReader?.close?.();
       battle?.dispose();
+      ionLight.dispose?.();
       exhaust?.geometry?.dispose();
       exhaust?.material?.dispose();
       out.dispose();

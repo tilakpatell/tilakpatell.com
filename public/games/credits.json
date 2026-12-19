@@ -1175,6 +1175,46 @@
     ],
     "license": "Fan model made for this site. Breaking Bad belongs to its rights holders."
   },
+  "aboard/falcon-gunner-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/falcon-gunner-turret.glb",
+    "id": "blender-falcon-gunner-turret",
+    "name": "the Millennium Falcon’s dorsal gunner turret from the seat (the drum and its quilted pads, the round porthole’s ribbed frame and gasket, the consoles and their conduits, the grips, the sight on its arm, the yoke and its two barrels), modelled 1:1 and finished for this site in Blender, with its gunmetal, console paint, knurled rubber, braided hose, pad, barrel steel and heat-blued muzzle maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Star Wars belongs to Lucasfilm.",
+    "use": "the Falcon’s gun station, Chewie’s seat on the universe map (src/components/cockpit/stations/falcon.js)"
+  },
+  "aboard/xwing-artoo-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/xwing-artoo-turret.glb",
+    "id": "blender-xwing-artoo-turret",
+    "name": "the X-wing astromech turret collar, blue anodized panels, optic scope housing and twin fluted laser cannon yoke, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Star Wars belongs to Lucasfilm.",
+    "use": "the X-wing astromech gun station, Artoo’s seat on the universe map (src/components/cockpit/stations/xwing.js)"
+  },
+  "aboard/rv-roof-gun": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/rv-roof-gun.glb",
+    "id": "blender-rv-roof-gun",
+    "name": "the RV’s welded roof-hatch ring mount, bolted flange, spade grips, perforated cooling jacket, baffled muzzle brake, ammo box, brass shell belt and tactical sight housing, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Breaking Bad belongs to its rights holders.",
+    "use": "the RV roof gun station, Jesse’s seat on the universe map (src/components/cockpit/stations/rv.js)"
+  },
+  "aboard/cruiser-belly-turret": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/public/models/universe/aboard/cruiser-belly-turret.glb",
+    "id": "blender-cruiser-belly-turret",
+    "name": "the space cruiser’s ribbed belly turret pod frame, chamfered mullions, contoured stitched-leather bucket backrest, grips, sight mount and twin underside fluted cannons, modelled 1:1 and finished in Blender with embedded WebP PBR maps",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Fan model made for this site. Rick and Morty belongs to its rights holders.",
+    "use": "the space cruiser belly gun station, Morty’s seat on the universe map (src/components/cockpit/stations/cruiser.js)"
+  },
   "meshy/summer": {
     "source": "https://www.meshy.ai",
     "id": "01a10a94-eb45-76f2-9dd7-2400bc0349aa",
@@ -8111,6 +8151,48 @@
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
     "use": "The hull and solar sheets have 4,096 px colour, 2,048 px relief and packed occlusion, roughness and metalness. Low and Mid take tie-striker.lo.glb with maps up to 1,024 px. The distant cut uses vertex colours."
   },
+  "imperial/bridge-hero-kit": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Star Destroyer tour’s bridge hero kit, built in Blender by the site’s owner: the crew pits’ ship’s stair, the side stations’ and the aft door’s wall lamps and the viewports’ armoured struts, in gunmetal, brushed steel, anodised black and tread plate with their own colour, normal and roughness maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its designs belong to Lucasfilm"
+  },
+  "imperial/imperial-crest": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Galactic Empire’s crest on the Star Destroyer bridge’s side bulkheads, modelled in Blender by the site’s owner: six bevelled spokes, the cog ring, the hub and the bezel with its fasteners in brushed steel on a recessed gunmetal backing, with their own colour, normal and packed material maps (src/runtime/imperial/bridgeHero.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; the Empire’s crest and Star Wars belong to Lucasfilm"
+  },
+  "imperial/holocomm-chamber": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Emperor’s holocomm chamber off the Star Destroyer tour’s command passage, built in Blender by the site’s owner: its vestibule, landing, stair, recessed pit and HoloNet dais, the walls’ slits and the Meditation Sphere’s alcove, with the anchors the tour stands its call by (src/runtime/imperial/holocomm.js); re-encoded for the web by the site’s pipeline, its meshes and bounds unchanged (public/models/imperial/README.md)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its designs belong to Lucasfilm"
+  },
+  "imperial/palpatine-holocomm": {
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "name": "the Emperor in the holocomm’s light: Emperor Palpatine from EA DICE’s Star Wars Battlefront II (2017) (characters/hero/palpatine, on the game’s own skeleton), prepared in Blender by the site’s owner with three clips of his (idle, speaking, commanding) for the Star Destroyer tour (src/runtime/imperial/palpatineHolo.js)",
+    "authors": [
+      "EA DICE (the figure)",
+      "Tilak Patel (the clips)"
+    ],
+    "license": "permission",
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "imperial/vader-holocomm-anims": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Darth Vader’s kneel to the Emperor, four clips (a stand, the kneel down, held and the rise) keyed in Blender by the site’s owner on the rig of the tour’s own Vader (public/models/seven-forms/vader.glb), with no mesh of its own (src/runtime/imperial/palpatineHolo.js)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for this site; Star Wars and its characters belong to Lucasfilm"
+  },
   "meshy/peoples/biped": {
     "source": "https://www.meshy.ai",
     "name": "biped, one of the generated universe's peoples (the living cast), made for this site with Meshy AI from a description written for it (scripts/meshy-peoples.mjs)",
@@ -9572,6 +9654,15 @@
     "license": "CC-BY-4.0",
     "derived": "Cut for the site by scripts/gen3d/web.mjs (simplified, its maps to WebP); an air taxi in Coruscant’s lanes",
     "file": "public/models/flight/city/city-cab-lo.glb"
+  },
+  "galaxy/deathstar2": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com/blob/main/scripts/deathstar2-ilm.mjs",
+    "name": "the second Death Star, half built, made in code for this site (2026-12-19): its unfinished side, girders, decks, reactor shaft, plating, lights and superlaser dish by scripts/blender/deathstar2/ (Python, numpy and Blender), packed in three cuts and a far copy by scripts/deathstar2-ilm.mjs",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "The site’s own work. Star Wars and the Death Star belong to Lucasfilm",
+    "use": "The Endor system’s station in the galaxy (galaxy/models.js: deathstar2.hq.glb on ultra, deathstar2.glb on high, deathstar2.lo.glb on mid and low, lod/deathstar2.glb far off) and the Death Star interiors’ view out (deathstar/scene/views.js). It replaced N8’s Sketchfab model (CC BY 4.0)."
   },
   "polyhaven/tatooine/cliffs/namaqualand_cliff_02_lod0": {
     "source": "https://polyhaven.com/a/namaqualand_cliff_02",

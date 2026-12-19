@@ -13,9 +13,9 @@ import { NOISE_GLSL } from './noise.js'
 import { calibrate, CLASS_SET } from './surfaces.js'
 import { HORIZON_GLSL } from './horizon.js'
 
-// grid cells along a patch's side, by quality: Ultra's patch puts its
-// level-0 vertices 0.25 m apart
-export const PATCH_CELLS = Object.freeze({ ultra: 64, high: 64, mid: 48, low: 32 })
+// grid cells along a patch's side, by quality: RTX 5090 Ultra runs 192 (9x vertex
+// density = ~0.08 m spacing near camera for razor-sharp ridges/talus at 60+ FPS); lower tiers untouched.
+export const PATCH_CELLS = Object.freeze({ ultra: 192, high: 64, mid: 48, low: 32 })
 const ROOT = 262144 // metres across the quadtree: the ground reaches the horizon at any eye height the views use
 const MAX_PATCHES = 4096
 

@@ -25,9 +25,14 @@ const spots = [
 
 // Orbit about the selected detail. A lens zoom keeps the eye outside the
 // hull, even on the close shots. The same two fingers can zoom and pan.
-function controls(canvas, camera, target, invalidate) {
+// The view is kept built while the walker is back aboard (./preloadCache.js's
+// own slot), its listeners on the tour's one canvas: they hear it only while
+// the view is drawn (`setActive`), so a drag or a wheel indoors turns nothing
+// out here and takes no pointer from the walk.
+export function controls(canvas, camera, target, invalidate) {
   const events = new AbortController();
   const held = new Map();
+  let enabled = true;
   const offset = new T.Vector3();
   const orbit = new T.Spherical();
   function rotate(x, y) {
@@ -48,7 +53,7 @@ function controls(canvas, camera, target, invalidate) {
     camera.updateProjectionMatrix();
   }
   function listen(type, fn) {
-    canvas.addEventListener(type, fn, { signal: events.signal, passive: false });
+    canvas.addEventListener(type, (e) => enabled && fn(e), { signal: events.signal, passive: false });
   }
   listen('contextmenu', (e) => e.preventDefault());
   listen('pointerdown', (e) => {
@@ -85,6 +90,13 @@ function controls(canvas, camera, target, invalidate) {
       if (side) pan(-side * dt * canvas.clientHeight * 0.5, 0);
       if (z) zoom(Math.exp(z * dt));
       return Boolean(x || y || z || side);
+    },
+    setActive(on) {
+      enabled = Boolean(on);
+      if (!enabled) held.clear();
+    },
+    get active() {
+      return enabled;
     },
     dispose: () => events.abort(),
   };
@@ -167,6 +179,11 @@ function compositor(renderer){
   }))
   const size = new T.Vector2();
   return {
+    // (out of sight: its multisampled half-float target let go, hundreds of MB at 4K, made again at the next draw)
+    release() {
+      buffer.setSize(2, 2);
+      buffer.dispose();
+    },
     draw(scene, camera) {
       const { x: width, y: height } = renderer.getDrawingBufferSize(size);
       const samples = width * height > 1.5e7 ? 0 : Math.min(renderer.capabilities.maxSamples, 4);
@@ -258,6 +275,11 @@ export async function exterior(_, { renderer, invalidate, reduced }) {
       deck.draw(plate, size);
       post.draw(scene, camera);
       return moving || (!reduced && direction.z < 0);
+    },
+    // shown or put away by the tour (./tour.js's show): put away, it hears no pointer and holds no frame's target
+    setActive(on) {
+      input.setActive(on);
+      if (!on) post.release();
     },
     dispose() {
       input.dispose();

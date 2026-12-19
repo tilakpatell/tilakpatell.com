@@ -7,6 +7,20 @@
 // where the next, coarser cut becomes good enough; a model stops being drawn
 // when its whole size on screen falls under `cull` pixels.
 
+/**
+ * Centralized RTX 5090 Ultra streaming & LOD knobs.
+ * Keeping Ultra budgets in one frozen config makes scaling lower tiers later trivial.
+ */
+export const ULTRA_LOD_CONFIG = Object.freeze({
+  pixels: 0.5,
+  cull: 0.75,
+  scatterNear: 220,
+  scatterFar: 1100,
+  landmarkLod0MinM: 450,
+  landmarkHorizonMaxM: 24000,
+  fadeBand: 0.14,
+})
+
 /** Pixels a length of `metres` covers at `distance` (vertical field of view `fovY` radians, `height` pixels tall). */
 export const pixelsAt = (metres, distance, fovY, height) => (metres * height) / (2 * Math.max(distance, 1e-3) * Math.tan(fovY / 2))
 
@@ -25,6 +39,25 @@ export function lodRanges({ errors, radius, scale = 1, fovY, height, pixels = 1,
   // a range never shrinks: a coarse cut good enough nearer than a finer one starts where the finer one ends
   for (let i = 1; i < out.length; i++) out[i] = Math.max(out[i], out[i - 1])
   return out
+}
+
+/**
+ * Iconic landmark / horizon "weanie" LOD ranges (Jabba's Palace, Sandcrawler, Lars Homestead,
+ * Bay 94, Krayt bones, Sail Barge, AT-ST, Lambda Shuttle): guarantees full LOD0 close/mid
+ * fidelity (`>= landmarkLod0MinM`) and horizon silhouette persistence up to `landmarkHorizonMaxM`.
+ */
+export function landmarkLodRanges({
+  errors, radius, scale = 1, fovY, height, config = ULTRA_LOD_CONFIG,
+}) {
+  const ranges = lodRanges({
+    errors, radius, scale, fovY, height, pixels: config.pixels, cull: config.cull,
+  })
+  if (!ranges.length) return ranges
+  ranges[0] = Math.max(ranges[0], config.landmarkLod0MinM)
+  for (let i = 1; i < ranges.length; i++) ranges[i] = Math.max(ranges[i], ranges[i - 1])
+  const last = ranges.length - 1
+  ranges[last] = Math.min(config.landmarkHorizonMaxM, Math.max(ranges[last], config.landmarkLod0MinM * 4))
+  return ranges
 }
 
 /** The cut to draw at `distance`, or -1 past the last range. */

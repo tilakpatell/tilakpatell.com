@@ -54,7 +54,7 @@ import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
 import { bearingOf, shipFire } from './gunnery';
-import { fromShip, turnFromShip, turnToShip } from './space';
+import { fromShip, turnFromShip, turnToShip, velocityOf } from './space';
 import { MOUTH } from './sortieRules';
 import { HULLS } from '../../../data/hulls';
 import { MASS_PER_M3 } from '../../../lib/capital/helm';
@@ -160,6 +160,7 @@ export function createFight(watch, { onFighterHit = null, place = 'tour', seed =
       }
       // (every bolt fired this frame, whoever fired it, carries when and where it left: a shot needs no event)
       for (const b of battle.bolts) if (b.born == null) b.born = battle.time, b.muzzle = [...b.at];
+      battle.anchor = { at: [...watch.pose.at], velocity: velocityOf(watch.pose, watch.ship().motion) };
       const clamped = Math.min(Math.max(0, dt), 0.1);
       for (const e of stepBattle(battle, clamped)) events.push(e);
       for (const e of strikes(watch, fight, clamped)) {
@@ -216,6 +217,10 @@ export function createFight(watch, { onFighterHit = null, place = 'tour', seed =
     },
     drain() {
       return reader.drain();
+    },
+    // a separate event reader off the one engagement (#3498), so RTS and sortie never steal fightDraw's events
+    reader() {
+      return engagement.reader();
     },
     // the target's own guns, one after another, then the whole ship again: the player's `target` order with a part
     nextPart() {

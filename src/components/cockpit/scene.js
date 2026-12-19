@@ -58,8 +58,9 @@ import { levelOf, ratioFor } from './levels';
 import { lensAt, lensPass } from './lens';
 import { bakeSkies } from './bake';
 import { bloomSize, gradeOf, whiteOutAt } from './grade';
-import { createLiveProbe, sharpen } from './liveProbe';
+import { createLiveProbe, seatAniso, sharpen } from './liveProbe';
 import { cabinEnvironment, pilotProbeLook } from './cabin';
+import { createInteriorPathTracer } from '../../lib/three/interiorPathTrace';
 
 const BUILD = {
   falcon: () => import('./vehicles/falcon'),
@@ -151,6 +152,7 @@ export function run(canvas, opts) {
   const inside = new THREE.Scene();
   const outside = new THREE.Scene();
   inside.environmentIntensity = 0.35;
+  let interiorPT = null;
 
   // one eye for both passes: the rig sits at the seat, the head turns
   const rig = new THREE.Object3D();
@@ -569,8 +571,11 @@ export function run(canvas, opts) {
       // chip. Where nothing burnt it (one pass, or the RV's night) it goes
       // on moving as it fades.
       // Sat, now and then a frame is timed on the chip (TRAILS_MS).
+      if (L.on) interiorPT?.notifyInput('launch');
       if (L.peaked && lens && whiteOut) {
         /* the last frame stands */
+      } else if (!L.on && interiorPT?.active && interiorPT.tick({ nowMs: now })) {
+        /* rest-refined path-traced frame presented */
       } else if (timer && !L.on && !timing && fade < 0.01 && drawn % 20 === 0) {
         timing = true;
         const of = vid;
@@ -650,6 +655,7 @@ export function run(canvas, opts) {
   // ── building a vehicle ──
   const dropVehicle = ({ kit = true } = {}) => {
     if (!v) return;
+    interiorPT?.disable();
     sound?.stop();
     sound = null;
     inside.remove(v.inside);
@@ -726,7 +732,8 @@ export function run(canvas, opts) {
       // their programs are made (the cruiser's too: its riveted metal and
       // its canopy give back the dusk street and the portal's green; its
       // toon paint, which reflects nothing, is left as it is)
-      sharpen(v.inside, Math.min(row.aniso ?? 1, renderer.capabilities.getMaxAnisotropy()));
+      // (the photoreal Falcon, X-wing and RV at the card's most: liveProbe.js's SHARPEST)
+      sharpen(v.inside, seatAniso(id, renderer, row.aniso));
       // (development: window.__tpNoLive keeps the painted one, for a before and after)
       if (row.probe && !(import.meta.env.DEV && window.__tpNoLive)) {
         live ??= createLiveProbe({ renderer, pmrem, size: row.probe });
@@ -838,6 +845,7 @@ export function run(canvas, opts) {
     if (gpuMs.length >= 3 && median(gpuMs) > TRAILS_MS) trailsOff = true;
     L.t = reduced ? skipTo(L.plan, 0) : 0;
     v.launch?.();
+    interiorPT?.notifyInput('launch');
     sound?.launch?.(L.plan, L.t);
     cb.onPhase?.('launch');
     kick();
@@ -860,6 +868,8 @@ export function run(canvas, opts) {
     // one by one takes frames' worth of time, and the launch's end is the
     // first moment the visitor flies the map
     const free = () => {
+      interiorPT?.dispose();
+      interiorPT = null;
       dropVehicle({ kit: false });
       live?.dispose();
       pmrem.dispose();
@@ -929,6 +939,7 @@ export function run(canvas, opts) {
     // a mouse over the cockpit: where it points, -1…1 each way
     point(nx, ny) {
       look.own = true;
+      interiorPT?.notifyInput('point');
       look.ty = look.rest[0] - nx * look.range[0] * 0.9;
       look.tp = look.rest[1] - ny * look.range[1] * 0.9;
       clampLook();
@@ -937,6 +948,7 @@ export function run(canvas, opts) {
     // a finger dragging: by how much (pixels)
     drag(dx, dy) {
       look.own = true;
+      if (dx || dy) interiorPT?.notifyInput('drag');
       const k = 2.4 / Math.max(size.w, size.h);
       look.ty += dx * k;
       look.tp += dy * k;
@@ -945,17 +957,36 @@ export function run(canvas, opts) {
     // the arrow keys
     nudge(dx, dy) {
       look.own = true;
+      if (dx || dy) interiorPT?.notifyInput('nudge');
       look.ty -= dx * 0.18;
       look.tp -= dy * 0.12;
       clampLook();
     },
     centre() {
+      interiorPT?.notifyInput('centre');
       look.ty = look.rest[0];
       look.tp = look.rest[1];
     },
     // a click or tap: launches if it was on the vehicle's lever (or wheel)
     press(nx, ny) {
+      interiorPT?.notifyInput('press');
       return hit(nx, ny) ? go() : false;
+    },
+    async enablePathTracer(ptOpts = {}) {
+      if (stopped || failed) return { available: false, reason: 'Cockpit is stopped' };
+      interiorPT ??= createInteriorPathTracer(renderer, inside, camIn, {
+        onFallback: () => kick(),
+      });
+      const res = await interiorPT.enable({ ...ptOpts, scene: inside, camera: camIn });
+      if (res.available) kick();
+      return res;
+    },
+    disablePathTracer() {
+      interiorPT?.dispose();
+      interiorPT = null;
+    },
+    pathTracerStatus() {
+      return interiorPT?.status() ?? null;
     },
     stop() {
       if (stopped) return L.done;

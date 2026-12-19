@@ -87,8 +87,13 @@
     transform: translateX(-50%);
     z-index: 4;
     width: max-content;
-    max-width: calc(100% - 440px);
+    max-width: min(760px, calc(100% - 500px));
+    gap: 0.2rem 0.36rem;
+    padding: 0.24rem 0.5rem 0.26rem;
     justify-content: center;
+  }
+  .imperial-tour .imperial-command-group {
+    gap: 0.18rem 0.34rem;
   }
 }
 
@@ -278,7 +283,7 @@
   color: rgb(236 244 252 / 0.94);
   padding: 0.14rem 0.6rem 0.14rem 0.25rem;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgb(4 8 15 / 0.56), rgb(4 8 15 / 0.36) 76%, transparent);
+  background: linear-gradient(90deg, rgb(4 8 15 / 0.74), rgb(4 8 15 / 0.60) 92%, transparent);
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.96), 0 0 10px rgb(0 0 0 / 0.86), 0 0 22px rgb(0 0 0 / 0.62);
 }
 .imperial-tour[data-hud='thin'] .imperial-who,
@@ -286,6 +291,14 @@
   padding-inline: 0.1rem;
   color: rgb(234 242 250 / 0.9);
   text-shadow: var(--imp-shadow);
+}
+/* Who is walked and the Force meter sit over the bridge's white ceiling strips: a dark edge keeps them read. */
+.imperial-tour[data-hud] .hud-chip.imperial-who,
+.imperial-tour[data-hud] .hud-chip.imperial-force {
+  text-shadow: 0 0 2px rgb(4 7 12 / 0.95), 0 1px 3px rgb(4 7 12 / 0.85), 0 0 10px rgb(4 7 12 / 0.6);
+}
+.imperial-tour[data-hud] .imperial-force-bar {
+  box-shadow: 0 0 0 1px rgb(4 7 12 / 0.55), 0 1px 4px rgb(4 7 12 / 0.6);
 }
 
 /* Three-zone bottom command layout: bare vector readout left, transient status centre, launch rail right. */
@@ -324,6 +337,67 @@
 .imperial-foot-center > *,
 .imperial-foot-right > * {
   pointer-events: auto;
+}
+/* The Emperor's call: a thin cinema caption, the line said and the answers under it. */
+.imperial-call {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  max-inline-size: min(46rem, 92vw);
+}
+.imperial-call-line {
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid var(--imp-line);
+  background: rgb(7 10 15 / 0.72);
+  color: var(--imp-ink);
+  font: 500 15px/1.45 var(--hud-face, system-ui, sans-serif);
+  text-align: center;
+  text-wrap: pretty;
+}
+.imperial-call-by {
+  display: block;
+  color: var(--imp-muted);
+  font: 600 0.7rem/1.4 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.imperial-call-choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.imperial-call-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 32px;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--imp-line);
+  border-radius: 2px;
+  background: rgb(7 10 15 / 0.8);
+  color: var(--imp-ink);
+  font: 500 12px/1.2 var(--hud-face, system-ui, sans-serif);
+  cursor: pointer;
+}
+.imperial-call-choice:focus-visible {
+  outline: 2px solid var(--imp-cyan);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .imperial-call-choice:hover { border-color: var(--imp-line-cyan); }
+}
+/* In the holocomm chamber the frame is nearly black: the caption thins to a line over it. */
+.imperial-tour[data-room='holocomm'] .imperial-call-line {
+  padding-block: 0.25rem;
+  background: rgb(4 6 10 / 0.55);
+  font-size: 14px;
+}
+.imperial-tour[data-room='holocomm'] .imperial-call-choice {
+  min-block-size: 30px;
+  background: rgb(4 6 10 / 0.66);
 }
 .imperial-status-note {
   color: var(--imp-ink);
@@ -682,6 +756,7 @@
   .imperial-vec-btn,
   .imperial-vec-key,
   .imperial-vec-row-btn,
+  .imperial-call-choice,
   .imperial-schematic-jump .hud-btn {
     min-block-size: 44px;
     padding-inline: 0.55rem;
@@ -692,8 +767,9 @@
   .imperial-rail-row,
   .imperial-craft-btn,
   .imperial-vec-btn,
-  .imperial-vec-row-btn {
-    transition: color 120ms ease, background-color 120ms ease;
+  .imperial-vec-row-btn,
+  .imperial-call-choice {
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
   }
 }
 @media (forced-colors: active) {
@@ -705,6 +781,7 @@
   .imperial-tools-bar,
   .imperial-launch-rail,
   .imperial-holo-readout,
+  .imperial-call-choice,
   .imperial-cap {
     border-color: ButtonText;
   }
@@ -713,16 +790,21 @@
   }
 }
 
-/* Optical TIE sortie crosshair: pure precision hairlines with dark keel backing, zero fill, zero blur. */
+/* Optical TIE sortie crosshair, projected target bracket and lead pip: crisp hairlines, zero blur. */
+.imperial-sortie-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
 .imperial-sortie-reticle {
   position: absolute;
   left: 50%;
   top: 50%;
-  z-index: 2;
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
-  pointer-events: none;
 }
 .imperial-sortie-reticle svg {
   display: block;
@@ -744,6 +826,67 @@
 .imperial-reticle-line circle {
   fill: var(--imp-ready);
   stroke: none;
+}
+.imperial-sortie-bracket {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  color: #ff6652;
+}
+.imperial-sortie-bracket.is-locked {
+  color: #ff3b3b;
+}
+.imperial-sortie-bracket svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.imperial-sortie-tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  margin-top: 4px;
+  padding: 0.1rem 0.36rem;
+  background: rgb(6 9 15 / 0.76);
+  border-bottom: 1px solid currentColor;
+  color: var(--imp-ink);
+  font: 600 0.72rem/1.2 var(--hud-num-face, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.imperial-sortie-lead {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  color: var(--imp-ready);
+}
+.imperial-sortie-lead svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.imperial-sortie-lead .is-dot {
+  fill: currentColor;
+  stroke: none;
+}
+.imperial-sortie-readout {
+  min-inline-size: 210px;
+}
+
+/* Keep bottom-corner telemetry and ventral launch rail clear of ShipLift's bottom toolbar. */
+dialog.imperial-lift .imperial-foot-left,
+dialog.imperial-lift .imperial-foot-right {
+  margin-block-end: 64px;
 }
 
 /* Dark-scope the site's ? guide button while the dark Star Destroyer bridge is mounted. */

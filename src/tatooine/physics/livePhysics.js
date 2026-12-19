@@ -4,6 +4,11 @@
 // it), loose stones seeded round the walker, the sand ribbons, the cloths on
 // the vaporators, the overlay, and the keys: Space jumps, V is a Force push
 // along the look, P shows the overlay.
+import { CylinderGeometry, DoubleSide, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from 'three/webgpu'
+import { mx_noise_float, normalView, positionLocal, positionWorld, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl'
+import { MEASURED } from '../land/albedo.js'
+import { dustDevils } from '../air/dust.js'
+import { devilShear } from '../air/devils.js'
 import { createSurfaceReader } from './surfacePhysics.js'
 import { createWindField } from './windField.js'
 import { createTatooinePhysicsWorld } from './tatooinePhysicsWorld.js'
@@ -12,6 +17,84 @@ import { createBodyDraw } from './bodyDraw.js'
 import { createSaltationRibbons } from './saltationRibbons.js'
 import { createWindCloths } from './windCloths.js'
 import { createPhysicsOverlay } from './physicsOverlay.js'
+
+const MAX_LIVE_DEVILS = 4
+
+// Pure-TSL wind-coupled dust devils and haboob dust wall (lives in physics/ to avoid touching sky/nodeLight.js; +0 raw GLSL).
+function createWindAirFx({ root, windAt, heightFn, seed }) {
+  const clock = uniform(0)
+  const sandCol = vec3(MEASURED.sand[0] * 1.15, MEASURED.sand[1] * 1.12, MEASURED.sand[2] * 1.08)
+  const devilGeo = new CylinderGeometry(2.6, 0.85, 1, 20, 8, true).translate(0, 0.5, 0)
+  const devils = Array.from({ length: MAX_LIVE_DEVILS }, () => {
+    const uStrength = uniform(0), uSpin = uniform(1)
+    const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide })
+    const h = uv().y
+    const twist = uv().x.mul(Math.PI * 2).sub(uSpin.mul(clock.mul(2.4).add(h.mul(7))))
+    const swirl = mx_noise_float(vec3(sin(twist).mul(2.2), h.mul(4.5).sub(clock.mul(0.8)), positionLocal.z.mul(2.2)))
+    const fade = smoothstep(0, 0.14, h).mul(smoothstep(1, 0.3, h)).mul(normalView.z.abs().pow(1.4))
+    mat.colorNode = sandCol
+    mat.opacityNode = uStrength.mul(fade).mul(smoothstep(-0.2, 0.65, swirl)).mul(0.42)
+    mat.name = 'tatooine_wind_devil'
+    const mesh = new Mesh(devilGeo, mat)
+    mesh.visible = false
+    mesh.renderOrder = 4
+    root.add(mesh)
+    return { mesh, mat, uStrength, uSpin }
+  })
+  const wallGeo = new PlaneGeometry(16000, 1000, 20, 6).translate(0, 500, 0)
+  const wallFade = uniform(0), wallChurn = uniform(0)
+  const wallMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide })
+  const wUv = uv()
+  const billow = mx_noise_float(vec3(positionWorld.x.div(700), positionWorld.y.div(350).sub(wallChurn.mul(0.05)), positionWorld.z.div(700)))
+  wallMat.colorNode = sandCol.mul(0.88)
+  wallMat.opacityNode = wallFade.mul(smoothstep(1, 0.55, wUv.y.add(billow.mul(0.18)))).mul(smoothstep(0, 0.08, wUv.y)).mul(smoothstep(-0.3, 0.6, billow).mul(0.55).add(0.45)).mul(0.6)
+  wallMat.name = 'tatooine_wind_haboob'
+  const wall = new Mesh(wallGeo, wallMat)
+  wall.visible = false
+  wall.frustumCulled = false
+  wall.renderOrder = 4
+  root.add(wall)
+  let churn = 0, lastT = null
+  const tmpW = {}
+  return {
+    update(t, camPos, reg, haboob, shimmer = 0.5) {
+      clock.value = t % 3600
+      const u10 = windAt(camPos.x, camPos.y + 8, camPos.z, tmpW).u10 ?? reg.speed
+      churn = lastT !== null ? churn + Math.max(0, Math.min(1, t - lastT)) * Math.max(0.5, u10 / 14) : t % 3600
+      lastT = t
+      wallChurn.value = churn % 3600
+      const weather = { windSpeed: reg.speed, wind: [reg.dir[0], 0, reg.dir[1]] }
+      const near = dustDevils(t, seed, { shimmer }, weather, [camPos.x, camPos.z], 4000, windAt)
+        .sort((a, b) => Math.hypot(a.x - camPos.x, a.z - camPos.z) - Math.hypot(b.x - camPos.x, b.z - camPos.z))
+      for (let i = 0; i < MAX_LIVE_DEVILS; i++) {
+        const d = near[i], slot = devils[i]
+        const s = d ? d.strength * devilShear(windAt(d.x, 10, d.z, tmpW).u10) : 0
+        slot.mesh.visible = s > 0.015
+        if (!slot.mesh.visible) continue
+        slot.mesh.position.set(d.x, heightFn(d.x, d.z), d.z)
+        slot.mesh.scale.set(d.radius, d.height, d.radius)
+        slot.uStrength.value = s
+        slot.uSpin.value = d.spin
+      }
+      const showWall = Boolean(haboob?.front) && haboob.intensity > 0.02 && haboob.intensity < 0.85
+      wall.visible = showWall
+      if (showWall) {
+        const f = haboob.front
+        const gy = heightFn(camPos.x, camPos.z)
+        wallFade.value = 1 - Math.min(1, haboob.intensity * 1.2)
+        wall.position.set(f.dir[0] * (haboob.s ?? 0), gy - 20, f.dir[1] * (haboob.s ?? 0))
+        wall.rotation.set(0, Math.atan2(f.dir[0], f.dir[1]), 0)
+      }
+    },
+    dispose() {
+      root.remove(wall, ...devils.map((d) => d.mesh))
+      devilGeo.dispose()
+      for (const d of devils) d.mat.dispose()
+      wallGeo.dispose()
+      wallMat.dispose()
+    },
+  }
+}
 
 /** A grid of the ecology's rocks for the wind's lee: `(x, z, r)` → those near, as { x, z, r, top }. */
 export function rockObstacles(rocks, cell = 24) {
@@ -65,7 +148,8 @@ export function createLivePhysics({ root, ground, groundHeight, sampleAt, ecolog
   const draw = createBodyDraw({ root })
   ecology?.texturesReady?.then((sets) => draw.setTextures(sets)).catch(() => {})
   const ribbons = createSaltationRibbons({ root, windAt: field.at, heightFn: groundHeight, quality, seed })
-  const cloths = createWindCloths({ root, windAt: field.at, heightFn: groundHeight })
+  const cloths = createWindCloths({ root, windAt: field.at, heightFn: groundHeight, quality })
+  const airFx = createWindAirFx({ root, windAt: field.at, heightFn: groundHeight, seed })
   const overlay = createPhysicsOverlay({ visible: showOverlay })
   const vaporators = ecology?.plan?.vaporators ?? []
   // the engine: asked with a long wait (a cold dev server compiles it first), asked once more if that fails
@@ -153,6 +237,7 @@ export function createLivePhysics({ root, ground, groundHeight, sampleAt, ecolog
       const reg = field.regional
       timed('ribbons', () => ribbons.update(dt, c, t, reg.dir, reg.speed))
       timed('cloths', () => cloths.update(dt, t))
+      airFx.update(t, c, reg, field.haboob)
       overlay.paint(() => world.telemetry(state.x, state.z), () => ({ regional: reg, haboob: field.haboob.intensity, storm: reg.storm, ribbons: ribbons.active, cloths: cloths.masts.length }))
       cost.total += (performance.now() - start - cost.total) * 0.1
     },
@@ -204,6 +289,7 @@ export function createLivePhysics({ root, ground, groundHeight, sampleAt, ecolog
     },
     dispose() {
       overlay.dispose()
+      airFx.dispose()
       cloths.dispose()
       ribbons.dispose()
       draw.dispose()
