@@ -269,6 +269,14 @@
   padding-inline: 0.15rem;
   color: #a9bccf;
 }
+/* Who is walked and the Force meter sit over the bridge's white ceiling strips: a dark edge keeps them read. */
+.imperial-tour[data-hud] .hud-chip.imperial-who,
+.imperial-tour[data-hud] .hud-chip.imperial-force {
+  text-shadow: 0 0 2px rgb(4 7 12 / 0.95), 0 1px 3px rgb(4 7 12 / 0.85), 0 0 10px rgb(4 7 12 / 0.6);
+}
+.imperial-tour[data-hud] .imperial-force-bar {
+  box-shadow: 0 0 0 1px rgb(4 7 12 / 0.55), 0 1px 4px rgb(4 7 12 / 0.6);
+}
 
 /* Three-zone bottom command layout: bare vector readout left, transient status centre, launch rail right. */
 .imperial-tour .hud-foot {

@@ -63,6 +63,8 @@ export const EMPEROR_CLIPS = Object.freeze({ stand: 'idle.calm', gesture: 'talk.
 // the films' transmission: a pale grey-blue, never a neon cyan whose blue clips first
 export const CORE = '#a3bccb';
 export const SHELL = '#c3d2dc';
+// the figure's own tint: a touch paler and bluer than the beam, so his face reads against the ceiling's strips
+export const FIGURE = '#a8cbe0';
 export const LAMP_COLOUR = '#a7bdcc';
 export const MOTES = Object.freeze({ low: 40, mid: 80, high: 140, ultra: 200 });
 // the hologram's lamp's shadow map: the same shadow on every level, smaller where it must run
@@ -118,6 +120,22 @@ const scanlines = () => paintTexture(4, 128, (x, y) => {
   const band = 0.75 + 0.25 * Math.sin((y / 128) * Math.PI * 2);
   return [line * band, line * band, line * band, 255];
 });
+const smooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// the beam's fade along its height (an alphaMap, read by its green): in from the lens, out well before its top
+const beamFade = () => {
+  const tex = paintTexture(4, 64, (x, y) => {
+    const v = y / 63;
+    const a = 255 * smooth(0, 0.06, v) * (1 - smooth(0.45, 1, v));
+    return [a, a, a, 255];
+  });
+  // (row 0 at the beam's foot on both the canvas's and the data's path)
+  tex.flipY = false;
+  tex.wrapT = T.ClampToEdgeWrapping;
+  return tex;
+};
 // a mote: a soft round falloff
 const mote = () => paintTexture(32, 32, (x, y) => {
   const d = Math.hypot(x - 15.5, y - 15.5) / 15.5;
@@ -130,18 +148,43 @@ const owned = () => {
   return { keep: (t) => (things.add(t), t), all: () => [...things] };
 };
 
+// The beam: three's basic material, its height faded by an alphaMap and its sides by a colour per
+// vertex worked out each frame from where the camera stands (no shader of its own): a side seen
+// edge-on goes dark, so the cone has no hard straight edges, only light thickening to its core.
 function buildBeam(make) {
   const map = make.keep(scanlines());
   map.repeat.set(1, 7);
+  const geo = make.keep(new T.CylinderGeometry(1.05, BEAM_FOOT, BEAM_HEIGHT, 32, 1, true));
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const colours = new T.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3);
+  geo.setAttribute('color', colours);
   const mat = make.keep(new T.MeshBasicMaterial({
-    color: CORE, map, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false,
+    color: CORE, map, alphaMap: make.keep(beamFade()), vertexColors: true, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false,
   }));
   // (its foot on the lens's top, the mount: no wider than the lens)
-  const cone = new T.Mesh(make.keep(new T.CylinderGeometry(1.05, BEAM_FOOT, BEAM_HEIGHT, 32, 1, true)), mat);
+  const cone = new T.Mesh(geo, mat);
   cone.position.y = BEAM_HEIGHT / 2;
   cone.name = 'palpatine-beam';
   cone.renderOrder = 2;
-  return { cone, mat, map };
+  const eye = new T.Vector3();
+  const p = new T.Vector3();
+  const n = new T.Vector3();
+  const inv = new T.Matrix4();
+  // (straight into the buffer: nothing made a frame)
+  const edges = (camera) => {
+    if (!camera?.matrixWorld) return;
+    eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv.copy(cone.matrixWorld).invert());
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i);
+      n.fromBufferAttribute(nrm, i);
+      const facing = Math.abs(n.dot(p.subVectors(eye, p).normalize()));
+      const f = smooth(0.05, 0.6, facing);
+      colours.setXYZ(i, f, f, f);
+    }
+    colours.needsUpdate = true;
+  };
+  return { cone, mat, map, edges };
 }
 
 function buildMotes(make, level) {
@@ -187,7 +230,7 @@ function buildMotes(make, level) {
 // his own colour map as tinted emission, by its brightness, with level scan lines laid by the world's height
 function holoMaterial(map, scan) {
   const m = new T.MeshBasicMaterial({
-    color: CORE, map, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
+    color: FIGURE, map, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
   });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uScan = scan;
@@ -198,10 +241,10 @@ function holoMaterial(map, scan) {
     shader.fragmentShader = `uniform float uScan;\nuniform float uScanLines;\nuniform float uScanDepth;\nvarying float vHoloY;\n${shader.fragmentShader.replace('#include <map_fragment>', `
 #ifdef USE_MAP
 	vec4 holoTexel = texture2D( map, vMapUv );
-	diffuseColor.rgb *= 0.16 + 1.2 * dot( holoTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+	diffuseColor.rgb *= 0.24 + 1.2 * dot( holoTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 #endif
 	float holoLine = fract( vHoloY * uScanLines - uScan );
-	diffuseColor.rgb *= 1.0 - uScanDepth * smoothstep( 0.62, 0.9, holoLine );`)}`;
+	diffuseColor.rgb *= 1.0 - uScanDepth * ( 0.5 - 0.5 * cos( 6.2831853 * holoLine ) );`)}`;
   };
   m.customProgramCacheKey = () => 'palpatine-holo-figure';
   return m;
@@ -216,7 +259,9 @@ function makeEmperor(gltf, make, scan) {
   if (!(tall > 0)) return null;
   const rest = restOf(figure);
   const hipsY = figure.getObjectByName('Hips')?.position.y ?? null;
-  const depth = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+  // (pushed a hair back, so his visible pass, a different program over the same skin, never loses to
+  // it by a rounding and tears; his far folds still lie far enough behind to be hidden)
+  const depth = make.keep(new T.MeshBasicMaterial({ colorWrite: false, depthWrite: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
   const glow = [];
   const meshes = [];
   figure.traverse((o) => { if (o.isMesh) meshes.push(o); });
@@ -385,6 +430,12 @@ export function createPalpatineHolo({
   lamp.shadow.bias = -0.0004;
   lamp.shadow.normalBias = 0.02;
   lamp.shadow.autoUpdate = false;
+  // One pass on the first frame, though the lamp is dark: three makes a shadow map only in a pass,
+  // and a casting spot with none leaves its sampler2DShadow slot bound to three's 1×1 stand-in,
+  // which an array of shadow samplers binds with no compare mode set. WebGL2 then refuses every lit
+  // draw on the bridge (GL_INVALID_OPERATION: texture format and sampler type mismatch) and the
+  // room's solid things come out black until a call first turns the shadow's updates on.
+  lamp.shadow.needsUpdate = true;
   pad.add(lamp, lamp.target);
   const scan = { value: 0 };
   (mount ?? scene)?.add(group);
@@ -441,6 +492,7 @@ export function createPalpatineHolo({
       beam.mat.opacity = 0.14 * w.beamAlpha * flick;
       beam.map.offset.y = (beam.map.offset.y - (step * rate) / BEAM_LINES) % 1;
       beam.cone.visible = on;
+      if (on) beam.edges(camera);
       motes.mat.opacity = 0.8 * w.beamAlpha;
       motes.points.visible = on;
       // (held where they are when the visitor asks for less motion)
@@ -453,7 +505,7 @@ export function createPalpatineHolo({
       holo.visible = w.holoScaleY > 1e-3;
       scan.value = (scan.value + step * rate) % 1;
       if (emperor) {
-        const o = 0.62 * w.beamAlpha * flick * (1 - 0.5 * w.interference);
+        const o = 0.7 * w.beamAlpha * flick * (1 - 0.5 * w.interference);
         for (const m of emperor.glow) m.opacity = o;
         emperor.pose(step, w);
       }

@@ -69,7 +69,7 @@ export const CLOSE = 0.8;
 export const DIM = 0.35;
 export const dimLamps = (lamp, share) => ({ white: (lamp?.white ?? 1) * share, red: (lamp?.red ?? 0) * share });
 export const FLICKER = Object.freeze({ hz: 1.7, depth: 0.12 });
-export const SCAN = Object.freeze({ perMetre: 22, hz: 1.5, depth: 0.32 });
+export const SCAN = Object.freeze({ perMetre: 22, hz: 1.5, depth: 0.2 });
 
 const choiceKeys = (who) => Object.freeze(BRANCHES[who].map(({ id, key, alt }) => Object.freeze({ id, key, alt })));
 export const PALPATINE_KEYS = Object.freeze({

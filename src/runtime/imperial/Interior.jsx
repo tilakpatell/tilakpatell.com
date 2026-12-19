@@ -122,8 +122,9 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
   // (the Emperor's call holds the walker: no stations, no hints, no stick until it ends)
   const call = ui.call ?? null;
   const showSwitch = Boolean(ui.room) && !ui.busy && !ui.error && !ui.duel && !call;
-  const showHoloReadout = Boolean(!ui.busy && !ui.error && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
-  const showLaunchRail = Boolean(!ui.busy && !ui.error && ui.launch);
+  // (and the combat panels too: the call is framed on Vader, the Emperor and the caption alone)
+  const showHoloReadout = Boolean(!ui.busy && !ui.error && !call && (ui.holoMode || ui.helm || ui.room === 'bridge') && ui.holo);
+  const showLaunchRail = Boolean(!ui.busy && !ui.error && !call && ui.launch);
   const showHint = !ui.busy && !ui.error && !ui.holoMode && !call;
   const showPrompt = Boolean(ui.door && !ui.busy && !call && !(ui.holoMode && ui.door === 'holo-off'));
   useToolbarRoving(toolbarRef, showSwitch);

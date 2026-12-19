@@ -206,6 +206,8 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(depth.length).toBeGreaterThan(0);
     for (const d of depth) {
       expect(d.material).toMatchObject({ colorWrite: false, depthWrite: true, transparent: false });
+      // (pushed a hair back: his visible pass never loses to it by a rounding and tears)
+      expect(d.material).toMatchObject({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       expect(d.renderOrder).toBeGreaterThan(0);
       expect(d.renderOrder).toBeLessThan(d.parent.children.find((o) => o.isMesh && o.name !== 'holo-depth').renderOrder);
     }
@@ -232,6 +234,42 @@ describe('the Emperor’s holocomm, drawn', () => {
     expect(setRoomLight).toHaveBeenLastCalledWith(1);
     expect(lamp.intensity).toBe(0);
     expect(glow).toHaveBeenLastCalledWith(0);
+  });
+  it('asks for one shadow pass while still dark, so its shadow map exists from the first frame', () => {
+    // (a casting spot with no map leaves a sampler2DShadow bound to a texture with no compare mode:
+    // WebGL2 refuses every lit draw on the bridge and its solid things come out black)
+    const lamp = named(make().holo.group, 'palpatine-lamp');
+    expect(lamp.castShadow).toBe(true);
+    expect(lamp.intensity).toBe(0);
+    expect(lamp.shadow.autoUpdate).toBe(false);
+    expect(lamp.shadow.needsUpdate).toBe(true);
+  });
+  it('fades its beam along its height and toward the edges it is seen from, with no shader of its own', () => {
+    const { holo } = make();
+    const beam = named(holo.group, 'palpatine-beam');
+    expect(beam.material.alphaMap).toBeTruthy();
+    expect(beam.material.alphaMap.flipY).toBe(false);
+    expect(beam.material.vertexColors).toBe(true);
+    const camera = new T.PerspectiveCamera();
+    camera.position.set(0, 3, 6);
+    holo.group.position.set(0, 0, 0);
+    camera.updateMatrixWorld(true);
+    holo.group.updateMatrixWorld(true);
+    holo.update(1 / 30, { state: active(), camera });
+    const col = beam.geometry.attributes.color;
+    const pos = beam.geometry.attributes.position;
+    const nrm = beam.geometry.attributes.normal;
+    const eye = beam.worldToLocal(camera.position.clone());
+    let edge = 1;
+    let face = 0;
+    for (let i = 0; i < col.count; i++) {
+      const p = new T.Vector3().fromBufferAttribute(pos, i);
+      const facing = Math.abs(new T.Vector3().fromBufferAttribute(nrm, i).dot(eye.clone().sub(p).normalize()));
+      if (facing < 0.05) edge = Math.min(edge, col.getX(i));
+      if (facing > 0.9) face = Math.max(face, col.getX(i));
+    }
+    expect(edge).toBe(0);
+    expect(face).toBe(1);
   });
   it('is the arch’s one lamp at the pad, a row of the lamps’ table', () => {
     const lamp = named(make().holo.group, 'palpatine-lamp');
