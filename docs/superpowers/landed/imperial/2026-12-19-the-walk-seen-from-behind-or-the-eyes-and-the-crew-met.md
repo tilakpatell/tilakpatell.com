@@ -1,0 +1,11 @@
+# The walk seen from behind or the eyes, and the crew met
+
+**The walk seen from behind or the eyes, and the crew met** (2026-12-19, `claude/sd-wave2-npc-and-walk`). The crew's minds (#3515) merged onto the Star Destroyer with the holocomm and the Emperor (#3526) kept whole. The walked decks gained a third person on P. How it works: [the part](../../../architecture/destroyer-walk.md).
+
+- The view: `walkView.js` and `walker.js`. The arm is `soldier.js`'s, at 2.15 m (1.35 m in the car) with its new `shoulder` option. `src/lib/three/camera/armCast.js` casts five rays of 0.12 m against the walked floor, kept 0.18 m off the floor and 0.14 m off the ceiling. The choice is kept for the visit (`viewMode.js`'s `keptView`), and the blend takes 0.25 s. Out of the eyes, Vader's helmet primitive is hidden with `castShadow` untouched; Piett is hidden whole. The Emperor's kneel, the plot and the duel keep their own cameras.
+- His walk: `deckPerson.js`'s `walk` plays `Walk_Fight_Forward` at the eye's own speed over 1.1 m/s, clamped to a rate of 0.6 to 2.4. `gesture('force')` raises his hand (`mage_soell_cast`).
+- The keys: P is the view on foot and the target's next gun at the helm. A held crewman's acts are G, R, F and Q (F the Force warning, Q the dismissal). The car's decks are 1 to 4. A test holds that the crew's four never take P, E, V, Escape or a digit.
+- The crew: `tourCrew.js` joins `crewInteract.js` to the rooms; the right mouse button is held on a crewman. A Force act is offered only while `force.js`'s one meter can pay for it, and it is paid as it lands (`can`, `pay`). Their reactions play their own clips (`ai.rifle.hit`, `aware.alert`, `aware.relax`). The words are captions only.
+- Tests: `walkView.test.js` (18), `tourCrew.test.js` (9), `armCast.test.js`, and additions to `viewMode`, `soldier`, `firstPerson`, `tourKeys` and the crew's own tests. Vitest over `src/runtime/imperial/`, `src/lib/three/camera/`, `src/lib/npc/`, `src/lib/force/` and `sequel.test.js`: every test passed except `capital/bayMouth.test.js`'s three, which already fail on Windows (`C:\C:\` from a URL's pathname).
+
+Not seen in a browser in this lane: the build and the captures are the orchestrator's. What is left: [the walk and the crew](../../left/universe/the-destroyers-walk-and-crew-what-is-left.md).

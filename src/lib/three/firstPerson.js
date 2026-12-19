@@ -15,7 +15,8 @@
 //   eyeOver(fig, up, forward, out) → the eye in the world, `up` over its feet
 //   hideAll(fig) → () => void: the whole figure hidden; the call puts it back
 //   eyeOf(fig, forward, out) → the eye in the world (the head bone's, EYE ahead along `forward`)
-//   hideHead(fig) → () => void: the head's parts hidden; the call puts them back
+//   hideHead(fig) → () => void: the head's parts hidden; the call puts them back (its `count`:
+//     how many parts it hid, none for a figure whose head is not a part of its own)
 
 import * as THREE from 'three';
 
@@ -80,5 +81,7 @@ export function hideHead(fig) {
       hid.push(o);
     }
   });
-  return () => hid.forEach((o) => (o.visible = true));
+  const back = () => hid.forEach((o) => (o.visible = true));
+  back.count = hid.length;
+  return back;
 }

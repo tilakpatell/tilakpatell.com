@@ -4,8 +4,10 @@
 // three.js. rig.js puts the pose on a camera.
 //
 //   soldierPose(state, rows, { yaw, pitch, stance, aiming, weaponId, level,
-//     side, height, dt, castArm(from, dir, len) → dist | null, floorAt(x, z) → y | null,
+//     side, shoulder, height, dt, castArm(from, dir, len) → dist | null, floorAt(x, z) → y | null,
 //     memo }) → { at, lookAt, fov, roll, arm, pitch, cull }
+//     shoulder: metres to the side (SHOULDER where it is not given: a walk with a rig of its own,
+//     the Star Destroyer's, hands in its own)
 //   armFor(row, pitchDeg) → the arm's length before any wall (m)
 //   cullFor(row, stance) → how near the camera may come before the player's
 //     own body fades (m)
@@ -67,7 +69,7 @@ export function createSoldierMemo() {
 
 const feetOf = (s) => (Array.isArray(s?.at) ? s.at : [s?.x ?? 0, s?.y ?? 0, s?.z ?? 0]);
 
-export function soldierPose(state, rows, { yaw = 0, pitch = 0, stance = 'stand', aiming = false, weaponId = null, level = 0, side = 1, height = null, dt = 0, castArm = null, floorAt = null, memo = createSoldierMemo() } = {}) {
+export function soldierPose(state, rows, { yaw = 0, pitch = 0, stance = 'stand', aiming = false, weaponId = null, level = 0, side = 1, shoulder = SHOULDER, height = null, dt = 0, castArm = null, floorAt = null, memo = createSoldierMemo() } = {}) {
   const row = rows.soldier;
   const max = row.maxPitch * RAD;
   const p = clamp(fin(pitch) ? pitch : 0, -max, max);
@@ -78,7 +80,7 @@ export function soldierPose(state, rows, { yaw = 0, pitch = 0, stance = 'stand',
   const cp = Math.cos(p);
   const d = [Math.sin(y) * cp, Math.sin(p), Math.cos(y) * cp];
   const right = [-Math.cos(y), 0, Math.sin(y)];
-  const s = (side < 0 ? -1 : 1) * SHOULDER;
+  const s = (side < 0 ? -1 : 1) * (fin(shoulder) ? shoulder : SHOULDER);
   const pivot = [feet[0], feet[1] + lift, feet[2]];
   const arm = armFor(row, p / RAD);
   const want = [pivot[0] + right[0] * s - d[0] * arm, pivot[1] - d[1] * arm, pivot[2] + right[2] * s - d[2] * arm];

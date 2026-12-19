@@ -196,7 +196,8 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
               {walked && vader && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
-              {afoot && !ui.helm && !touch && (ui.room === 'bridge' ? ' · H hologram' : '') + ` · V walk as ${other} · O outside · M plan`}
+              {afoot && !ui.helm && !touch && (ui.room === 'bridge' ? ' · H hologram' : '') + ` · V walk as ${other} · O outside · M plan · P ${ui.view === 'first' ? 'third' : 'first'} person`}
+              {walked && !ui.helm && !touch && ' · Hold right button on the crew to talk'}
             </p>
           )}
           {afoot && !ui.busy && ui.who && <p className="imperial-who hud-chip" aria-live="polite">{NAMES[ui.who]}</p>}
@@ -272,6 +273,7 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
             <div className="imperial-powers">
               {ui.room === 'bridge' && <TouchButton size={52} aria-label="Open tactical hologram" onPress={() => view.current?.openHolo(true)}>Holo</TouchButton>}
               <TouchButton size={52} aria-label={`Walk as ${other}`} onPress={() => view.current?.swap()}>{vader ? 'Piett' : 'Vader'}</TouchButton>
+              <TouchButton size={52} aria-label={ui.view === 'first' ? 'Third person' : 'First person'} aria-pressed={ui.view === 'first'} onPress={() => view.current?.view()}>{ui.view === 'first' ? 'Behind' : 'Eyes'}</TouchButton>
               <TouchButton size={52} aria-label="See the ship from outside" onPress={() => view.current?.outside()}>Outside</TouchButton>
               <TouchButton size={52} aria-label="The ship’s plan" onPress={() => view.current?.openPlan()}>Plan</TouchButton>
             </div>
@@ -331,10 +333,11 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
                     </button>
                   </div>
                   <div className="imperial-readout-row">
-                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.part()} aria-keyshortcuts="P">
+                    <button type="button" className="imperial-vec-row-btn" onClick={() => view.current?.part()} aria-keyshortcuts={ui.helm || ui.holoMode ? 'P' : undefined}>
                       <span className="imperial-readout-label">Battery</span>
                       <span className="imperial-readout-value imperial-readout-dim">{targetPartLabel(locked)}</span>
-                      <kbd className="imperial-cap">P</kbd>
+                      {/* (P is the target's next gun at the helm and the plot; on foot it is the view) */}
+                      {(ui.helm || ui.holoMode) && <kbd className="imperial-cap">P</kbd>}
                     </button>
                   </div>
                   {(ui.helm || ui.holoMode) && ui.attacks && (
