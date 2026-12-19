@@ -5,6 +5,7 @@ import { dress } from './deckSurface'
 import { beamsOf, createLamps, lampEnv, LAMP_WHITE } from './deckLamps'
 import { lampOf, readout, shipNow } from './shipState'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { REFLECT_SIZE, guardReflector } from './reflectorGuard'
 import { createCrew } from './deckCrew'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -35,10 +36,12 @@ function deck(scene,wear){
         #include <colorspace_fragment>
       }`
   }
-  const floor = new Reflector(new T.PlaneGeometry(4.8,36.5),{shader,textureWidth:1408,textureHeight:832,multisample:0,clipBias:.001})
+  // (its picture held to REFLECT_SIZE, and taken only in sight and when the eye has moved, or one draw in four standing: ./reflectorGuard.js)
+  const floor = new Reflector(new T.PlaneGeometry(4.8,36.5),{shader,textureWidth:REFLECT_SIZE.corridor[0],textureHeight:REFLECT_SIZE.corridor[1],multisample:0,clipBias:.001})
   floor.material.uniforms.wear.value=wear
   floor.rotation.x = -Math.PI/2
   scene.add(floor)
+  guardReflector(floor)
 }
 
 function stencil(text,code){

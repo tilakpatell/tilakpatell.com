@@ -22,7 +22,7 @@
 //     solids              what the walker goes round: door jambs, wall panels and the room's furniture
 //     stream(here, open)  draws the rooms in sight of `here`
 //     shows(room) → bool
-//     doors(state)        slides the leaves to the rooms library's door state
+//     doors(state)        slides the leaves to the rooms library's door state (a leaf already there is left)
 //     liftAt(dt, lamps, dir)  the ride: the shaft's lights going by the car's door, dir +1 down, −1 up
 //     counts() → { rooms, draws, triangles }   what was baked, for the checks
 //     deck() → { meshes, material, y }         the deck planes, for the mirror (floorMirror.js)
@@ -293,6 +293,9 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     doors(state) {
       for (const l of leaves) {
         const open = state?.[l.door]?.open ?? 0;
+        // (a leaf where it stood is left: its matrix, and the world's under it, are as they were)
+        if (open === l.lastOpen) continue;
+        l.lastOpen = open;
         const { x, y, z } = l.travel;
         l.mesh.matrix.copy(m4.makeTranslation(open * x, open * y, open * z).multiply(l.base));
         l.mesh.matrixWorldNeedsUpdate = true;

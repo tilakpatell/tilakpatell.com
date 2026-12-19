@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { IMPERIAL_FILES, IMPERIAL_SCANS, createTourCache, cutOf, fallbackOf, imperialFetches, imperialUrls, isCacheableRoom, shouldPrefetch, warmImperialAssets, warmRoomsFor } from './preloadCache';
+import { EPHEMERAL_ROOMS, IMPERIAL_FILES, IMPERIAL_SCANS, OWN_SLOT_ROOMS, createTourCache, cutOf, fallbackOf, hasOwnSlot, imperialFetches, imperialUrls, isCacheableRoom, shouldPrefetch, warmImperialAssets, warmRoomsFor } from './preloadCache';
 import { imperialHull } from '../../lib/three/imperial';
 import { lighterUrl } from '../../lib/three/lighter';
 import { cutFor } from '../../lib/three/walrus';
@@ -287,17 +287,52 @@ describe('warmImperialAssets', () => {
     expect(warmImperialAssets({ level: 'high', fetchFn, idleFn: now, seen }).urls).toEqual([]);
   });
 
-  it('never warm-caches ephemeral sortie, battery or exterior views', () => {
+  it('never warm-caches the ephemeral sortie or battery views, and keeps the exterior', () => {
+    expect([...EPHEMERAL_ROOMS].sort()).toEqual(['battery', 'sortie']);
     expect(isCacheableRoom('sortie')).toBe(false);
     expect(isCacheableRoom('battery')).toBe(false);
-    expect(isCacheableRoom('exterior')).toBe(false);
+    expect(isCacheableRoom('exterior')).toBe(true);
     expect(isCacheableRoom('bridge')).toBe(true);
     expect(isCacheableRoom('hangar')).toBe(true);
     const cache = createTourCache({ maxWarmRooms: 4 });
     cache.rememberRoom('sortie', { id: 'sortie' });
+    cache.rememberRoom('battery', { id: 'battery' });
     cache.rememberRoom('bridge', { id: 'bridge' });
+    cache.rememberRoom('exterior', { id: 'exterior' });
     expect(cache.getRoom('sortie')).toBeNull();
+    expect(cache.getRoom('battery')).toBeNull();
     expect(cache.getRoom('bridge')).toEqual({ id: 'bridge' });
+    expect(cache.getRoom('exterior')).toEqual({ id: 'exterior' });
+  });
+
+  it('gives the exterior a slot of its own: counted in no cap, and never evicted for a room walked', () => {
+    expect([...OWN_SLOT_ROOMS]).toEqual(['exterior']);
+    expect(hasOwnSlot('exterior')).toBe(true);
+    expect(hasOwnSlot('bridge')).toBe(false);
+    const cache = createTourCache({ maxWarmRooms: 4 });
+    // (the bridge walked, the rooms a door or two away built round it, and then out to see her: O)
+    for (const id of ['bridge', 'corridor', 'training', 'lift']) {
+      cache.rememberRoom(id, { id });
+      expect(cache.evictFor(id)).toEqual([]);
+    }
+    cache.rememberRoom('exterior', { id: 'exterior' });
+    cache.getRoom('exterior');
+    expect(cache.evictFor('exterior')).toEqual([]);
+    expect(cache.stats()).toMatchObject({ rooms: ['bridge', 'corridor', 'training', 'lift'], own: ['exterior'], maxWarmRooms: 4 });
+    // back aboard, and on: the walked rooms take the cap among themselves, the exterior stays whatever is evicted
+    cache.getRoom('bridge');
+    cache.rememberRoom('holocomm', { id: 'holocomm' });
+    const out = cache.evictFor('holocomm', ['bridge']);
+    expect(out.map(([id]) => id)).toEqual(['corridor']);
+    expect(cache.getRoom('exterior')).toEqual({ id: 'exterior' });
+    // (and a cap of one evicts every other walked room, never her)
+    const tight = createTourCache({ maxWarmRooms: 1 });
+    for (const id of ['exterior', 'bridge', 'corridor', 'hangar']) tight.rememberRoom(id, { id });
+    expect(tight.evictFor('hangar').map(([id]) => id)).toEqual(['bridge', 'corridor']);
+    expect(tight.stats()).toMatchObject({ rooms: ['hangar'], own: ['exterior'] });
+    // (forgotten by name, as the tour's dispose does, it goes)
+    expect(tight.forgetRoom('exterior')).toEqual({ id: 'exterior' });
+    expect(tight.stats().own).toEqual([]);
   });
 
   it('does nothing where there is no fetch', async () => {

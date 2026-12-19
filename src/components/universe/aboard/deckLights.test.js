@@ -68,4 +68,22 @@ describe('the deck’s lamps as panels of light', () => {
     expect(lights.root.children.every((l) => l.intensity === 0)).toBe(true);
     lights.dispose();
   });
+
+  it('hand the pool out again only when you have moved or the rooms in sight have changed', () => {
+    const lights = createDeckLights(FIXTURES, { count: LEVELS.high.panels });
+    const pad = DECK.starts.rebel;
+    const lift = (room) => room === 'lift';
+    expect(lights.update({ x: pad.x, z: pad.z }, lift)).toBe(true);
+    const held = lights.root.children.map((l) => [l.intensity, ...l.position.toArray()]);
+    // (standing still, the same rooms in sight, however they are asked about: nothing sorted)
+    expect(lights.update({ x: pad.x, z: pad.z }, lift)).toBe(false);
+    expect(lights.update({ x: pad.x, z: pad.z }, (room) => room === 'lift')).toBe(false);
+    expect(lights.root.children.map((l) => [l.intensity, ...l.position.toArray()])).toEqual(held);
+    expect(lights.update({ x: pad.x + 0.5, z: pad.z }, lift)).toBe(true);
+    expect(lights.update({ x: pad.x + 0.5, z: pad.z }, () => true)).toBe(true);
+    expect(lights.update(null)).toBe(true);
+    expect(lights.update(null)).toBe(false);
+    expect(lights.update({ x: pad.x + 0.5, z: pad.z }, () => true)).toBe(true);
+    lights.dispose();
+  });
 });

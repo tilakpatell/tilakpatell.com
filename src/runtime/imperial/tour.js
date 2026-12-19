@@ -39,6 +39,7 @@ import { ceilingOf, cineOf } from './walkView';
 import { createTourCrew } from './tourCrew';
 import { berthNear, berthPrompt, mayLaunch } from './hangarCraft';
 import { createTourCache, isCacheableRoom, warmRoomsFor } from './preloadCache';
+import { createBuildQueue } from './buildQueue';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 // At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
@@ -66,8 +67,14 @@ const rooms = {
   ...STATION_ROOMS,
 };
 
+// (a page's callbacks a pooled tour takes afresh as another Interior holds it: ./tourPool.js)
+const REBOUND = Object.freeze(['report', 'onLeave', 'onMenu', 'onForce', 'onFighterHit', 'onPower']);
+
 function release(room) {
   if (!room) return;
+  // (the bridge's fight beyond its glass and its holotable, kept with it while it stood built: show's)
+  room._glass?.dispose();
+  room._holo?.dispose();
   room.dispose?.();
   room.scene.traverse((o) => {
     if (o.isReflector || o.isInstancedMesh) o.dispose();
@@ -86,7 +93,10 @@ export function create(canvas, ctx) {
   const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, steady: holdsSharp });
   const level = device().detail;
   const ratio = () => tourRatio({ w: width, h: height, level, base: maxRatio(), sharp: sharpness(), phone: handheld() });
-  const { invalidate, report, onLeave } = ctx;
+  const { invalidate } = ctx;
+  // (read from ctx as they are called: a pooled tour is rebound to the Interior that holds it now)
+  const report = (state) => ctx.report?.(state);
+  const onLeave = () => ctx.onLeave?.();
   const { samples } = budget();
   // (every map at the card's greatest anisotropy, but where the device row filters none: software GL)
   const aniso = budget().aniso > 1 ? frame.renderer.capabilities.getMaxAnisotropy() || 1 : 1;
@@ -174,7 +184,8 @@ export function create(canvas, ctx) {
   // the rooms that stand built (./shipWalk.js's SHIP, by lib/rooms/stream.js's plan): the one drawn,
   // and those a doorway from it, so a door is walked through and nothing loads
   const built = new Map(), making = new Map();
-  let streaming = 0;
+  // (whether the tour is shown: put away, ./tourPool.js's parked, it hears no key and builds nothing ahead)
+  let shown = true;
   // the lift's car (./liftCar.js): its door is a doorway of the deck it stands at, or is bound for
   const car = createCar();
   // the two people the ship is walked as (./people.js): the one walked now, and where the other was left
@@ -513,12 +524,30 @@ export function create(canvas, ctx) {
     return job;
   }
   // The rooms round the walker: a room a doorway away is built before it is reached, and one out
-  // of reach is freed. A view outside the ship's plan (the hull, a cockpit, a station taken) stands alone.
+  // of reach is freed. The rooms ahead are built one at a time, each once the room entered has drawn
+  // and while the walker stands still (./buildQueue.js), never several at once in the frames he
+  // has just begun to look about in. A view outside the ship's plan (the hull, a cockpit, a station
+  // taken) builds nothing ahead and frees none of the rooms round where he last walked: they are
+  // what he goes back aboard to.
+  let walkedLast = null;
+  const ahead = createBuildQueue({
+    build: (id) => (built.has(id) || !active ? null : make(id)),
+    ready: () => shown && !busy && !drag && !keys.size && !stick.x && !stick.y && !holoGlide,
+    // (a room the tour was left before it was in is no failure: nothing is said of it)
+    onError: (err) => active && import.meta.env.DEV && console.error('A room ahead could not be built', err),
+  });
+  const free = (room) => {
+    picture.forget(room.scene);
+    release(room);
+  };
   function stream() {
     const here = current.id;
     const ship = layoutOf(doorsNow());
-    const want = plan(ship, here, () => false, built.keys());
-    const keepIds = [...built.keys()].filter((id) => id === here || (!want.free.has(id) && ship.rooms.has(here)));
+    const onPlan = ship.rooms.has(here);
+    if (onPlan) walkedLast = here;
+    const anchor = onPlan ? here : walkedLast ?? here;
+    const want = plan(ship, anchor, () => false, built.keys());
+    const keepIds = [...built.keys()].filter((id) => id === here || id === anchor || (!want.free.has(id) && ship.rooms.has(anchor)));
     const evict = [];
     for (const [id, room] of [...built]) {
       if (id !== here && !isCacheableRoom(id)) {
@@ -533,16 +562,12 @@ export function create(canvas, ctx) {
       for (const made of figures.values()) if (made?.root.parent === room.scene) made.away();
       doorView.forget(room);
       built.delete(id);
-      release(room);
+      free(room);
     }
     // (a freed room hands the renderer's clipping back as it found it: the rooms that stand still clip)
     if ([...built.values()].some((room) => room.bow || room.id === 'control')) frame.renderer.localClippingEnabled = true;
-    clearTimeout(streaming);
-    // (after the room just entered has drawn its first frames)
-    streaming = setTimeout(() => {
-      if (!active || current?.id !== here) return;
-      for (const id of want.build) if (!built.has(id)) make(id).catch((err) => import.meta.env.DEV && console.error('A room ahead could not be built', err));
-    }, 500);
+    // (after the room just entered has drawn its first frames: what was pending for the room left is dropped)
+    ahead.want(onPlan ? [...want.build].filter((id) => !built.has(id)) : []);
   }
   const shadowed = (room) => ['deck', 'hangar', 'bridge', 'training', 'holocomm', 'gunnery', 'control'].includes(room.id);
   // The room drawn from now on.
@@ -551,19 +576,29 @@ export function create(canvas, ctx) {
       interiorPT.disable();
       interiorPTRoom = null;
     }
+    const prev = current;
     current = room;
     tourCache.getRoom(room.id);
+    // (a kept view that listens to the canvas, the hull outside's orbit, hears it only while it is drawn: ./exterior.js)
+    if (prev && prev !== room) prev.setActive?.(false);
+    room.setActive?.(true);
     const shadows = frame.renderer.shadowMap;
     shadows.enabled = shadowed(room);
     shadows.type = T.PCFShadowMap;
     dress(current);
     sizePicture();
     arm(current);
-    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js) and on the tactical holotable
-    glass?.dispose();
-    glass = room.id === 'bridge' ? createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail }) : null;
-    holo?.dispose();
-    holo = room.id === 'bridge' ? createHoloTable({ room, watch, fight, reduced: ctx.reduced }) : null;
+    // from the bridge, the fight is beyond its own glass (./capital/bridgeGlass.js) and on the tactical holotable:
+    // made the first time the bridge is shown and kept with it (released with the room), stepped only on it
+    if (room.id === 'bridge') {
+      if (!('_glass' in room)) room._glass = createBridgeGlass({ room, fight, watch, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), tier: device().detail });
+      if (!('_holo' in room)) room._holo = createHoloTable({ room, watch, fight, reduced: ctx.reduced });
+    }
+    // (the fight beyond the glass is seen from the bridge alone: not through its door, frozen, from the passage)
+    if (glass && glass !== room._glass) glass.space.visible = false;
+    glass = room.id === 'bridge' ? room._glass : null;
+    holo = room.id === 'bridge' ? room._holo : null;
+    if (glass) glass.space.visible = true;
     addons.show(room);
   }
   async function change(id, viaDoor = false) {
@@ -927,7 +962,7 @@ export function create(canvas, ctx) {
   });
   listen(canvas, 'lostpointercapture', (e) => { if (e.pointerId === drag?.pointerId) drag = null; });
   // the right button held is the crew's focus (./tourCrew.js); its menu is not the page's here
-  const focusOf = (e) => { if (e.pointerType === 'mouse') crew.hold((e.buttons & 2) !== 0); };
+  const focusOf = (e) => { if (shown && e.pointerType === 'mouse') crew.hold((e.buttons & 2) !== 0); };
   listen(canvas, 'pointerdown', focusOf);
   listen(canvas, 'pointermove', focusOf);
   listen(window, 'pointerup', focusOf);
@@ -948,11 +983,14 @@ export function create(canvas, ctx) {
     crew.hold(false);
   });
   listen(window, 'keyup', (e) => {
+    if (!shown) return;
     keys.delete(e.code);
     // (a crew act's key let go: its hold, if it was one, is let go with it)
     if (ANSWER_KEYS[e.code]) crew.press(`answer${ANSWER_KEYS[e.code]}`, false, people.who);
   });
   listen(window, 'keydown', (e) => {
+    // (a tour put away hears no key: the map's and the command deck's are their own)
+    if (!shown) return;
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (e.target.closest?.('dialog,[role="dialog"]') && !ctx.aboard) return;
     if (document.querySelector('dialog[open]:not(.imperial-lift),[aria-modal="true"]:not(.imperial-lift)') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
@@ -1121,7 +1159,23 @@ export function create(canvas, ctx) {
       sizePicture();
       if (current) fit();
     },
-    setVisible(on) { if (!on) stop(); },
+    // off: its keys and drag let go, its window listeners deaf and the rooms ahead left unbuilt, till it is shown again
+    setVisible(on) {
+      shown = Boolean(on);
+      if (shown) return ahead.resume();
+      stop();
+      crew.hold(false);
+      ahead.pause();
+    },
+    // the page's callbacks taken afresh (./tourPool.js: the same tour, held by another Interior)
+    rebind(props = {}) {
+      for (const key of REBOUND) if (key in props) ctx[key] = props[key];
+    },
+    // the HUD told again and a frame asked for: a page that has just taken the tour reads it on its first frame
+    sync() {
+      inform();
+      invalidate();
+    },
     render(ms, now) {
       if (!current || busy) return false;
       const { camera, scene, id } = current;
@@ -1273,7 +1327,8 @@ export function create(canvas, ctx) {
       const opening = doors(dt);
       current.update?.(dt);
       if (addons.update(dt, current)) inform();
-      for (const made of figures.values()) made?.update(dt);
+      // (only those standing in the room drawn: a figure left in another room waits as he stood)
+      for (const made of figures.values()) if (made?.root?.parent === scene) made.update(dt);
       glass?.update(dt, camera, height);
       if (force) {
         // (the Force's one clock, the same its casts are timed by)
@@ -1311,7 +1366,7 @@ export function create(canvas, ctx) {
     dispose() {
       active = false;
       signal.abort();
-      clearTimeout(streaming);
+      ahead.cancel();
       disablePathTracer();
       addons.dispose();
       walker.dispose();
@@ -1319,12 +1374,12 @@ export function create(canvas, ctx) {
       for (const made of figures.values()) made?.dispose();
       doorView.dispose();
       force?.dispose();
-      holo?.dispose();
-      glass?.dispose();
+      // (the bridge's glass and holotable go with it: release's)
+      glass = holo = null;
       unstep();
       setShip(null);
       setOutside(null);
-      built.forEach(release);
+      built.forEach(free);
       built.clear();
       tourCache.dispose();
       picture.dispose();

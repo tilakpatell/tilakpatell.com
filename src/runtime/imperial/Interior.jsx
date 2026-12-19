@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
+import { usePooledTour } from './usePooledTour';
+import { disposePooledTour, pooledTourStats } from './tourPool';
 import { Hud, Stick, Prompt, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import { STATION_NAMES, STATION_VERBS } from './capital/deck';
@@ -110,7 +112,16 @@ export default function Interior({ onLeave, onMenu, way, start, station, loadDec
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit } });
+  const props = { report, onLeave, onMenu, entry, station, loadDeck, loadFoes, loadDuel, system, war, against, aboard, onForce, onFighterHit };
+  // Aboard (the map's lift, ShipLift.jsx) the one tour of the visit is taken and parked again as the lift
+  // opens and shuts (./tourPool.js): its context, renderer and rooms kept. On its own page, a tour of its own.
+  const own = useScene(load, { enabled: !aboard, id: 'imperial-tour', props });
+  const pooled = usePooledTour(load, { enabled: aboard, props });
+  const { wrap, view, status } = aboard ? pooled : own;
+  // (the tour on its own page: the lift's parked one, kept for a map left behind, is let go)
+  useEffect(() => {
+    if (!aboard && pooledTourStats().state === 'parked') disposePooledTour('page');
+  }, [aboard]);
   // Hand the single mounted tour handle to ShipLift so deck switches stay in one tour with live battle state.
   useEffect(() => {
     if (!viewRef) return;
