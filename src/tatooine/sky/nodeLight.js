@@ -176,13 +176,15 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
     }
     return sum
   })
+  const spaceFade = uniform(0)
   const background = Fn(() => {
     // Houdini's dome: u round the azimuth from north, clockwise, less the slot's turn; v down from the zenith
     const az = atan(view.x, view.z.negate()).div(2 * Math.PI)
     const v = float(0.5).sub(asin(clamp(view.y, -1, 1)).div(Math.PI))
     const read = (s) => texture(s.tex, vec2(az.sub(s.turn.div(2 * Math.PI)).add(2).fract(), v)).rgb
     const domesMixed = blend(read(domeSlots[0]), read(domeSlots[1]), domeShare)
-    return blend(texture(sky, equirectUV(view)).rgb, domesMixed, native)
+    const skyCol = blend(texture(sky, equirectUV(view)).rgb, domesMixed, native)
+    return blend(skyCol, vec3(0.004, 0.006, 0.011), spaceFade)
   })
   scene.backgroundNode = vec4(background().add(discs()).mul(exposure), 1)
   scene.environment = sky
@@ -221,7 +223,9 @@ export function createTatooineLight({ scene, root = scene, quality = 'high', pin
       shares[at[i]] = m.weight
       turns[at[i]] = m.turn
     })
-    aerial.mix(shares, turns)
+    aerial.mix(shares, turns, height)
+    const st = Math.min(1, Math.max(0, (height - 28000) / 92000))
+    spaceFade.value = st * st * (3 - 2 * st)
   }
 
   // The two suns, 2 degrees or so apart, as one light: their light summed, their direction
