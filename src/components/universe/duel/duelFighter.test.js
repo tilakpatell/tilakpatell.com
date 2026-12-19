@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyPose, turnToward, TURN_HALF_LIFE } from './duelFighter';
+import * as T from 'three';
+import { FIGURES, applyPose, bakedGrip, handPlan, turnToward, TURN_HALF_LIFE } from './duelFighter';
+import { HILTS } from '../../../lib/three/saberHilt';
 
 const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
@@ -32,5 +34,39 @@ describe('a fighter drawn', () => {
     applyPose(bones, { q: Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.5, 0.5, 0.5]), hip: Float32Array.from([0.3, 0.98, -0.2]) }, hips);
     expect(bones[2].quaternion.q).toEqual([0.5, 0.5, 0.5, 0.5]);
     expect(hips.position.p).toEqual([0, Math.fround(0.98), 0]);
+  });
+
+  it('adds to the hands only what the files do not hold', () => {
+    const roll = (name) => ({ roll: { name } });
+    const game = Array.from({ length: 22 }, (_, i) => `Bone${i}`);
+    // (the game's files as they are: an open hand, 22 bones keyed, no rolls)
+    expect(handPlan({ grip: false, bones: game, rolls: [] })).toEqual({ right: true, left: true, rolls: [] });
+    // (a file closed round its grip, a pack keying the left hand's fingers and two of four rolls)
+    const fingers = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].flatMap((f) => [1, 2, 3].map((k) => `LeftHand${f}${k}`));
+    const rolls = ['mixamorig:LeftForeArmRoll1', 'mixamorig:LeftForeArmRoll2', 'mixamorig:RightForeArmRoll1', 'mixamorig:RightForeArmRoll2'].map(roll);
+    const plan = handPlan({ grip: true, bones: [...game, ...fingers, 'LeftForeArmRoll1', 'LeftForeArmRoll2'], rolls });
+    expect(plan.right).toBe(false);
+    expect(plan.left).toBe(false);
+    expect(plan.rolls.map((r) => r.roll.name)).toEqual(['mixamorig:RightForeArmRoll1', 'mixamorig:RightForeArmRoll2']);
+  });
+
+  it('reads the hilt off a grip node: its middle, +y toward the blade, +z out of the palm', () => {
+    const hand = new T.Object3D();
+    hand.position.set(0.3, 1.2, 0.1);
+    hand.rotation.z = Math.PI / 2;
+    const grip = new T.Object3D();
+    grip.position.set(0, 0.05, 0);
+    hand.add(grip);
+    hand.updateMatrixWorld(true);
+    const g = bakedGrip(grip);
+    expect(g.at.x).toBeCloseTo(0.25, 6);
+    expect(g.at.y).toBeCloseTo(1.2, 6);
+    expect(g.dir.x).toBeCloseTo(-1, 6);
+    expect(g.palm.z).toBeCloseTo(1, 6);
+  });
+
+  it('names each figure’s hilt file', () => {
+    expect(FIGURES.vader.hilt).toBe(HILTS.vader);
+    expect(FIGURES.duelist.hilt).toBe(HILTS.duelist);
   });
 });

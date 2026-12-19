@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as T from 'three';
 import { seeded } from '../seeded';
-import { BURST, createSaberSparks, stepSpark } from './saberSparks';
+import { BURST, createSaberSparks, stepSpark, STREAK, streakTexture } from './saberSparks';
 
 describe('the sparks', () => {
   it('fall, slow, bounce once off the floor and die', () => {
@@ -42,6 +42,30 @@ describe('the sparks', () => {
     expect(fx.live()).toBeGreaterThan(0);
     for (let i = 0; i < 400; i++) fx.update(1 / 60, null);
     expect(fx.live()).toBe(0);
+    fx.dispose();
+    expect(scene.children).toHaveLength(0);
+  });
+
+  it('lays a level streak beside a clash’s starburst, white along its middle row and dark at its ends', () => {
+    const tex = streakTexture(64, 9);
+    const at = (x, y) => tex.image.data[(y * 64 + x) * 4 + 3];
+    expect(at(31, 4)).toBeGreaterThan(200);
+    expect(at(31, 0)).toBeLessThan(at(31, 4) / 4);
+    expect(at(0, 4)).toBeLessThan(10);
+    expect(at(10, 4)).toBeLessThan(at(31, 4));
+    tex.dispose();
+    const scene = new T.Scene();
+    const fx = createSaberSparks(scene, { level: 'low', seed: 4 });
+    fx.clashFlash(new T.Vector3(0, 1.2, 0), new T.Color(1, 0.96, 0.85), 0.5, 0.16);
+    const streaks = scene.children.filter((o) => o.isSprite && o.visible && o.scale.x > o.scale.y * 4);
+    expect(streaks).toHaveLength(1);
+    expect(streaks[0].scale.x).toBeCloseTo(0.5 * STREAK.wide, 5);
+    expect(streaks[0].position.y).toBeCloseTo(1.2, 5);
+    const wide = streaks[0].scale.y;
+    fx.update(0.08, null);
+    expect(streaks[0].scale.y).toBeLessThan(wide);
+    for (let i = 0; i < 30; i++) fx.update(1 / 60, null);
+    expect(streaks[0].visible).toBe(false);
     fx.dispose();
     expect(scene.children).toHaveLength(0);
   });
