@@ -10,7 +10,10 @@
 //
 // Flashes are a few point lights made at the start (so nothing recompiles
 // when they fire), lent out to the newest flash: each falls off as the square
-// of its life.
+// of its life. A clash's starburst sprite carries a second one beside it, a
+// thin horizontal streak (an anamorphic lens's flare: streakTexture) as wide
+// as STREAK.wide of the starburst and STREAK.tall of it high, always level on
+// the screen, narrowing faster than the starburst fades.
 //
 // Scorch marks are decals on the floor: a ragged dark ring, white-hot where
 // it is new, cooling to embers and then to soot over CHAR.life seconds.
@@ -18,6 +21,7 @@
 //   BURST: the sparks' gravity (m/s²), drag (1/s), streak (s of velocity drawn), size (m), gain
 //   SPARKS: { low, mid, high, ultra } how many sparks at most at each level
 //   stepSpark(s, dt, rng) → 'live' | 'bounced' | 'dead'   one spark a step, pure: s { p:[x,y,z], v, life, span, bounced }
+//   streakTexture(w, h) → DataTexture   the streak: white-hot along its middle row, falling off across and toward its ends
 //   createSaberSparks(scene, { level, seed }) → fx
 //     fx: { emit(at, dir, n, speed, spread, life), fire(at, color, peak, span),
 //       clashFlash(at, color, size, span), burn(x, z, r, heat),
@@ -28,6 +32,9 @@ import { seeded } from '../seeded';
 
 export const BURST = Object.freeze({ gravity: 9.81, drag: 0.9, streak: 0.023, size: 0.0022, gain: 8.8 });
 export const SPARKS = Object.freeze({ low: 500, mid: 900, high: 1500, ultra: 2400 });
+// the clash's streak against its starburst's size: how wide and how tall
+export const STREAK = Object.freeze({ wide: 3.6, tall: 0.14 });
+const WHITE = new T.Color(1, 1, 1);
 export const CHAR = Object.freeze({ count: 120, life: 40 });
 const FLOOR = 0.004;
 
@@ -54,6 +61,31 @@ function clashTexture(size = 96) {
     }
   }
   const tex = new T.DataTexture(data, size, size, T.RGBAFormat);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// The anamorphic streak: a hairline along the middle row, a soft sheath round it, both falling off toward the
+// ends as a lens's flare does; a touch of blue at its ends as a coated lens gives it
+export function streakTexture(w = 256, h = 16) {
+  const data = new Uint8Array(w * h * 4);
+  const midX = (w - 1) / 2;
+  const midY = (h - 1) / 2;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = Math.abs(x - midX) / midX;
+      const v = Math.abs(y - midY) / midY;
+      const along = Math.exp(-u * 3.1) * (1 - u * u);
+      const line = Math.exp(-v * v * 38) + 0.35 * Math.exp(-v * 5.5);
+      const k = Math.max(0, Math.min(1, along * line * (1 - v)));
+      const i = (y * w + x) * 4;
+      data[i] = Math.round(255 * Math.min(1, k * (1.02 - 0.22 * u)));
+      data[i + 1] = Math.round(255 * Math.min(1, k * (1.0 - 0.08 * u)));
+      data[i + 2] = Math.round(255 * Math.min(1, k * (0.96 + 0.2 * u)));
+      data[i + 3] = Math.round(255 * k);
+    }
+  }
+  const tex = new T.DataTexture(data, w, h, T.RGBAFormat);
   tex.needsUpdate = true;
   return tex;
 }
@@ -153,7 +185,14 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
 
   // incandescent clash starburst sprites pooled at startup (additive, zero extra GLSL sites)
   const flareTex = clashTexture(96);
+  const streakTex = streakTexture();
   const flares = Array.from({ length: flashes }, () => {
+    const smat = new T.SpriteMaterial({ map: streakTex, color: new T.Color(4, 3.8, 3.6), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const streak = new T.Sprite(smat);
+    streak.visible = false;
+    streak.frustumCulled = false;
+    streak.renderOrder = 5;
+    scene.add(streak);
     const mat = new T.SpriteMaterial({
       map: flareTex,
       color: new T.Color(4, 3.8, 3.2),
@@ -168,7 +207,7 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
     sp.frustumCulled = false;
     sp.renderOrder = 5;
     scene.add(sp);
-    return { sp, mat, life: 0, span: 1, size: 0.4, baseColor: new T.Color(1, 0.96, 0.86) };
+    return { sp, mat, streak, smat, life: 0, span: 1, size: 0.4, baseColor: new T.Color(1, 0.96, 0.86) };
   });
 
   // the scorch: CHAR.count decals, the oldest written over
@@ -230,6 +269,11 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
       f.sp.scale.setScalar(size);
       f.mat.color.copy(f.baseColor).multiplyScalar(4.2);
       f.mat.opacity = 1;
+      f.streak.position.copy(at);
+      f.streak.visible = true;
+      f.streak.scale.set(size * STREAK.wide, size * STREAK.tall, 1);
+      f.smat.color.copy(f.baseColor).lerp(WHITE, 0.35).multiplyScalar(3.4);
+      f.smat.opacity = 1;
     },
     // a scorch at (x, z): r its radius (m), heat 0…1 how hot it is left
     burn(x, z, r, heat = 1) {
@@ -276,6 +320,11 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
         f.sp.scale.setScalar(f.size * (0.55 + 0.75 * Math.sqrt(k)));
         f.mat.color.copy(f.baseColor).multiplyScalar(4.2 * k * k);
         f.mat.opacity = k;
+        // (the streak: as wide as it came while it narrows, and gone a little before the starburst)
+        f.streak.visible = f.sp.visible;
+        f.streak.scale.set(f.size * STREAK.wide * (0.8 + 0.2 * k), f.size * STREAK.tall * k, 1);
+        f.smat.color.copy(f.baseColor).lerp(WHITE, 0.35).multiplyScalar(3.4 * k * k * k);
+        f.smat.opacity = k;
       }
     },
     live: () => live.length,
@@ -289,9 +338,12 @@ export function createSaberSparks(scene, { level = 'high', seed = 1, flashes = 3
       lights.forEach((f) => f.l.removeFromParent());
       flares.forEach((f) => {
         f.sp.removeFromParent();
+        f.streak.removeFromParent();
         f.mat.dispose();
+        f.smat.dispose();
       });
       flareTex.dispose();
+      streakTex.dispose();
     },
   };
   return fx;

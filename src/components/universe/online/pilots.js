@@ -24,7 +24,7 @@
 // that should have finished a hunter takes it off the sky at once, without
 // waiting to hear (it's back if its pilot says otherwise).
 //
-// createPilots(parent, { T, colors, here, fleet, kinds, hulls }) → { update(dt, now, client, view),
+// createPilots(parent, { T, colors, here, fleet, kinds, hulls, prepare }) → { update(dt, now, client, view),
 //   hit(from, to, damage) → { id, at, size, normal? } (a pilot) or { id, hunter, kind,
 //   at, size, down } (one of the hunters after pilot `id`), targets, mates
 //   (your allies in view: { id, name, at }, for the HUD's markers at the
@@ -72,15 +72,16 @@ import { POSITIONS } from '../layout';
 import { byId } from '../universes';
 import { STALE_MS, TRIP_HOLD_MS, sample } from './protocol';
 import { UNIVERSE } from './where';
-import { howToDraw } from './pilotsRules';
+import { DRAW, howToDraw } from './pilotsRules';
 import { distText, fontPx, keepIn, tagMode } from './tagRules';
 import { relation } from './relations';
 import { isMate } from './mates';
 import { quipEl, quipLine, setQuip } from './quipBubble';
 import { RANKS } from '../../galaxy/ranks';
-import { gltfLoader } from '../../../lib/three/gltf';
+import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
 
 const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/cruiser.glb' }; // (a pilot is drawn only when near, pilotsRules.js: the cruiser you fly yourself, no crew aboard; the shared loader takes its lighter cut on mid and low)
+const DRAW_FADE_START = DRAW * 0.85; // smoothly shrink pilots between 85% and 100% of DRAW so they never pop
 export const SIZE = 0.3; // across, for the guns, for hits and for a ram (contact.js's size)
 const HIT_R = 0.22; // how close a bolt must pass to hit
 const BOLTS = 24;
@@ -89,8 +90,6 @@ const THREAT_MS = 8000; // a pilot whose shot hit you this lately is a threat
 const PACK_STALE = 1500; // ms: hunters not heard of for this long are gone
 const PACK_AHEAD = 0.4; // seconds, at most, a hunter's flown on from where it was last said to be
 const GONE_MS = 2500; // a hunter your shot should have finished stays off the sky this long, unless its pilot says it's down
-
-const loader = gltfLoader();
 
 // how far a ship's lowest point is below its middle, flying size (it sits
 // that much off the ground, parked)
@@ -128,7 +127,7 @@ const R = new THREE.Vector3();
 // `here` is the place they're drawn in: the universe map, unless it's one
 // of the galaxy's systems (a function, read each frame: the galaxy's page
 // stays up from one system to the next)
-export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fleet = null, kinds = {}, hulls = null } = {}) {
+export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fleet = null, kinds = {}, hulls = null, prepare = null } = {}) {
   // (their ships' hit shapes, each made from the ship it is drawn as: pilotHulls.js; `hulls`: the fleet's, hitHulls.js's, for the hunters after them)
   const shipHulls = createPilotHulls();
   const POSE = drawnPose(parent, 1);
@@ -156,21 +155,16 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     (spare[g.kind] ??= []).push(g.model);
     ghosts.delete(key);
   };
-  const cache = new Map(); // url → Promise<scene | null>
   let disposed = false;
 
-  const modelFor = (url) => {
-    if (!cache.has(url)) cache.set(url, loader.loadAsync(url).then((g) => g.scene).catch(() => null));
-    return cache.get(url);
-  };
-
-  // a ship's own parts go with it; the models it shares with the others stay
+  // a ship's own parts go with it; the shared geometries and textures in gltfCache stay
   const drop = (sh) => {
     sh.model.group.removeFromParent();
     sh.model.dispose();
-    const shared = [];
-    sh.model.group.traverse((o) => o.userData.shared && shared.push(o));
-    for (const o of shared) o.removeFromParent();
+    if (sh.copy) {
+      sh.copy.removeFromParent();
+      disposeTree(sh.copy, { keepShared: true });
+    }
     disposeTree(sh.model.group);
     sh.tag?.remove();
   };
@@ -181,14 +175,25 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     parent.add(model.group);
     const url = heroFile(kind, MODELS[kind]); // (a Falcon drawn as a ship is near, so the size this device flies)
     if (url) {
-      modelFor(url).then((scene) => {
+      loadGLTF(url).then(async (gltf) => {
         const sh = ships.get(id);
-        if (!scene || disposed || sh?.model !== model) return;
-        const copy = scene.clone(true);
-        copy.traverse((o) => (o.userData.shared = true));
-        model.dress(copy, { clone: true }); // (its own materials, for its own paint)
-        if (!model.mount(copy)) copy.removeFromParent();
+        if (!gltf?.scene || disposed || sh?.model !== model) return;
+        const copy = cloneScene(gltf);
+        model.dress(copy, { clone: true }); // (its own materials, for its own paint; rigged and banked before compile)
+        if (prepare) {
+          try {
+            await prepare(copy);
+          } catch {
+            // (compile on first draw if the scene is not ready)
+          }
+          if (disposed || ships.get(id)?.model !== model) {
+            disposeTree(copy, { keepShared: true });
+            return;
+          }
+        }
+        if (!model.mount(copy)) disposeTree(copy, { keepShared: true });
         else {
+          sh.copy = copy;
           sh.under = null; // (sits differently now: measured again)
           sh.mounted = true; // (and is another shape to hit)
         }
@@ -343,6 +348,8 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         const last = p.pose ?? s;
         sh.mode = !flying ? null : spread ? howToDraw(last, view.from) : 'ship';
         const on = sh.mode === 'ship';
+        const drawDist = spread && on && last && view.from ? Math.hypot(last.x - view.from.x, last.y - view.from.y, last.z - view.from.z) : 0;
+        const fade = spread && on ? 1 - THREE.MathUtils.smoothstep(drawDist, DRAW_FADE_START, DRAW) : on ? 1 : 0;
         const was = sh.shown;
         sh.shown = on;
         // (for flying to them: where they are now, while they're flying here, near or far)
@@ -365,7 +372,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         sh.threat = on && !sh.ally && now - p.hitAt < THREAT_MS ? 1 : 0;
         const g = sh.model.group;
         // (not the ship you ride in as its gunner: you're inside it, ride/ride.js)
-        g.visible = (on && p.id !== view?.inside) || Boolean(down);
+        g.visible = (on && fade > 0.001 && p.id !== view?.inside) || Boolean(down);
         if (down && !sh.parked) sh.model.park?.(true);
         if (!down && sh.parked) sh.model.park?.(false);
         sh.parked = Boolean(down);
@@ -387,7 +394,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         } else if (on) {
           live += 1;
           busy = true;
-          g.scale.setScalar(1);
+          g.scale.setScalar(fade);
           g.position.set(s.x, s.y, s.z);
           g.rotation.set(s.pitch, s.heading, -s.bank, 'YXZ'); // (any way round: loops, rolls, upside down)
           sh.model.setThrottle(Math.min(1, Math.abs(s.speed) / SHIP.cruise) * (s.boost ? 1 : 0.7));
@@ -490,6 +497,19 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
               // on along its way, and eased onto where it's said to be
               g.prev.copy(g.at);
               g.at.addScaledVector(g.vel, dt).lerp(aim, 1 - Math.exp(-dt * 8));
+              const drawn = type.model ?? e.kind;
+              if (!g.model.model && !g.swapped && fleet.loaded(drawn)) {
+                g.swapped = true;
+                const next = takeModel(e.kind);
+                if (next.model) {
+                  g.model.group.removeFromParent();
+                  g.model.dispose();
+                  g.model = next;
+                } else {
+                  next.group.removeFromParent();
+                  next.dispose();
+                }
+              }
             }
             g.seen = tick;
             g.vel.set(e.vx, e.vy, e.vz);
@@ -649,8 +669,6 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       ships.clear();
       for (const [key, g] of ghosts) dropGhost(key, g);
       for (const list of Object.values(spare)) for (const m of list.splice(0)) m.dispose();
-      for (const p of cache.values()) p.then((scene) => scene && disposeTree(scene));
-      cache.clear();
       for (const b of bolts) b.removeFromParent();
       boltGeo.dispose();
       for (const m of boltMats.values()) m.dispose();

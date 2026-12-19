@@ -152,6 +152,7 @@ describe('static-pixel relaxation', () => {
   it('compiles the motion-aware box and blend terms into the fragment shader', () => {
     const pass = createTemporalResolve();
     try {
+      expect(pass.copyMaterial).toBeInstanceOf(THREE.ShaderMaterial);
       const frag = pass.material.fragmentShader;
       expect(frag).toContain('float motion = length((was - vUv) / uTexel);');
       expect(frag).toContain(`float still = 1.0 - smoothstep(${STILL.lo.toFixed(2)}, ${STILL.hi.toFixed(2)}, motion);`);

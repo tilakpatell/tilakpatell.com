@@ -14,23 +14,25 @@ import { DOWN, battery, bells, capital, hangar, part, section, thirds } from './
 
 const PI = Math.PI;
 
-// the Nebulon-B (one front section, the thin spar, the engine block astern: meshes Plane and Rear), its mast
-// forward, the bridge on the block's top, one bank of drives; turbolasers fore and aft placed by hand
+// the Nebulon-B (the forward section with its hanging keel, the thin spar, the engine block astern), its file's
+// bow to -z, so its nose is a half turn (models.js; till 2026-12-19 it flew engine first, and these were read off
+// it that way round: each is the same place on the hull turned with it, (x, y, z) to (-x, y, -z)); the bridge
+// on the forward section's top, one bank of drives on the block's stern; turbolasers on both placed by hand
 const nebulon = capital({
   file: 'models/galaxy/nebulon.glb',
-  nose: 0,
+  nose: PI,
   sections: [
-    section('aft', [-0.062, -0.198, -0.5, 0.057, 0.198, -0.167], [0, 0, -0.167], 'mesh Rear, the engine block'),
-    section('mid', [-0.051, -0.156, -0.164, 0.057, 0.135, 0.137], [0, 0, 0], 'the spar between the two'),
-    section('fore', [-0.092, -0.084, 0.182, 0.092, 0.142, 0.5], [0, 0.03, 0.182], 'the front section of mesh Plane'),
+    section('aft', [-0.092, -0.084, -0.5, 0.092, 0.142, -0.182], [0, 0.03, -0.182], 'the engine block'),
+    section('mid', [-0.057, -0.156, -0.137, 0.051, 0.135, 0.164], [0, 0, 0], 'the spar between the two'),
+    section('fore', [-0.057, -0.198, 0.167, 0.062, 0.198, 0.5], [0, 0, 0.167], 'the forward section and its hanging keel'),
   ],
-  bridge: part('bridge', 'bridge', [-0.017, 0.089, -0.322, 0.043, 0.168, -0.285], 'glass', 'the engine block\'s tallest cluster, seen from above'),
-  shields: [part('shield', 'shield', box([0, 0.17, -0.31], [0.02, 0.006, 0.02]), 'shield-emitter', `the bridge's top, ${BY_HAND}`)],
-  engines: bells([[-0.001, 0.067, 0.064, 0.055]], ['centre']),
-  sensors: part('sensors', 'sensors', [0.012, 0.08, 0.341, 0.063, 0.142, 0.415], 'panel', 'the mast on the front section, its tallest cluster'),
+  bridge: part('bridge', 'bridge', [-0.043, 0.089, 0.285, 0.017, 0.168, 0.322], 'glass', 'the forward section\'s tallest cluster, seen from above'),
+  shields: [part('shield', 'shield', box([0, 0.17, 0.31], [0.02, 0.006, 0.02]), 'shield-emitter', `the bridge's top, ${BY_HAND}`)],
+  engines: bells([[0.001, 0.067, 0.064, 0.055]], ['centre']),
+  sensors: part('sensors', 'sensors', [-0.063, 0.08, -0.415, -0.012, 0.142, -0.341], 'panel', 'the mast on the engine block, its tallest cluster'),
   batteries: [
-    ...[1, -1].map((s) => battery(s > 0 ? 'port-1' : 'starboard-1', [r3(s * 0.09), 0.03, 0.35], 'heavy', `the front section's flank, ${BY_HAND}`)),
-    ...[1, -1].map((s) => battery(s > 0 ? 'port-2' : 'starboard-2', [r3(s * 0.06), 0.1, -0.35], 'defence', `the engine block's flank, ${BY_HAND}`)),
+    ...[1, -1].map((s) => battery(s > 0 ? 'port-1' : 'starboard-1', [r3(s * 0.09), 0.03, -0.35], 'heavy', `the engine block's flank, ${BY_HAND}`)),
+    ...[1, -1].map((s) => battery(s > 0 ? 'port-2' : 'starboard-2', [r3(s * 0.06), 0.1, 0.35], 'defence', `the forward section's flank, ${BY_HAND}`)),
   ],
   body: [-0.092, -0.198, -0.5, 0.092, 0.198, 0.5],
 });

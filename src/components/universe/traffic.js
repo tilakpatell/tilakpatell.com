@@ -92,7 +92,8 @@
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
-import { fadeIn as lightIn } from './arrive';
+import { HYPER, fadeIn as lightIn, hyperIn, hyperOut } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 import { grazeHit } from '../../lib/combat/hulls';
 import { grazeRadius } from '../../lib/combat/contact';
 import { drawnPose } from '../../lib/three/drawnHull';
@@ -198,7 +199,6 @@ function kAlong(arc, u) {
   const b = arc[i];
   return (i - 1 + (b > a ? (u - a) / (b - a) : 0)) / ARC;
 }
-const FADE_OVER = 8; // map units over which a ship whose run was cut short fades into sight (or out of it)
 const COLUMN = { out: 2.4, up: 0.6, weave: 0.5 }; // a convoy's escorts: how far out to the side of the column and up, and room for their weave
 const COLUMN_WIDE = Math.hypot(COLUMN.out, COLUMN.up) + COLUMN.weave; // (so how much further its runs keep off what's solid)
 
@@ -314,6 +314,12 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const VIEW = { at: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 1 }, tan: 1, aspect: 1, px: 1 };
   let view = null;
 
+  let flashes = null;
+  const getFlashes = () => (flashes ??= createJumpFlashes(parent, { most: small ? 6 : 12 }));
+  const POSE_J = { k: 1, width: 1, length: 1, back: 0, ahead: 0, flash: 0, gone: false };
+  const modelPending = (m) => Boolean(m?.waiting || m?.group?.children?.[0]?.userData?.preparing);
+  const usesHyperIn = (g) => Boolean(g.fadeIn && g.dock !== 'out');
+  const usesHyperOut = (g) => g.dock !== 'in' && (g.fadeOut || g.port || g.event === 'convoy' || g.event === 'distress' || g.event === 'escort' || g.event === 'arrival');
   const ready = (kind) => fleet.has(kind);
   const kinds = () => kindsFor(sideFor(crew)).filter(ready);
   // out there: the system's side's, their models asked for once a side
@@ -373,6 +379,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     model.dispose();
   };
   const give = (kind, model) => {
+    model.group.visible = true;
     model.group.removeFromParent();
     (pool[kind] ??= []).push(model);
   };
@@ -395,12 +402,12 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   // out; its runs clear of `solids`. Null for an everyday civilian whose way
   // passes near a shock (nobody new comes there while it lasts). `by`: the
   // world its lane was laid round, when that goes round its star (worldsNow.js)
-  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS, by = null } = {}) {
+  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS, by = null, noRuns = false, fadeIn: forceFadeIn, fadeOut: forceFadeOut, waitingSince = null, outlaw = false } = {}) {
     const type = TYPES[kind];
     // the way it's heading where the lane starts and where it ends, and the
     // straight runs in and out, as far as they're clear (one coming in to
     // land stops on the body, one launching starts on it); one cut short
-    // fades into sight there, or out of it
+    // drops out of hyperspace there, or jumps away
     const dirIn = [0, 0, 0];
     const dirOut = [0, 0, 0];
     tangent(pts, 0, dirIn);
@@ -412,37 +419,37 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const run = runOf(speed ?? type.speed);
     const wide = column ? COLUMN_WIDE : 0;
     const wayBack = [-dirIn[0], -dirIn[1], -dirIn[2]];
-    let runIn = port || dock === 'out' ? 0 : clearRun(pts[0], wayBack, run, solids, wide);
-    const runOut = port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids, wide);
+    let runIn = noRuns || port || dock === 'out' ? 0 : clearRun(pts[0], wayBack, run, solids, wide);
+    const runOut = noRuns || port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids, wide);
     // everyday traffic doesn't come into being where you can see it: a way
     // in that starts in sight starts further back along it where that's
-    // clear and out of sight, or fades in (someone's script keeps its time)
+    // clear and out of sight, or jumps in (someone's script keeps its time)
     let sighted = false;
     const throughTraffic = !event || event === 'convoy';
-    if (view && throughTraffic && !port && dock !== 'out' && runIn >= run) {
+    if (view && throughTraffic && !noRuns && !port && dock !== 'out' && runIn >= run) {
       const from = at3(pts[0]);
       const way = at3(wayBack);
-      const most = clearRun(pts[0], wayBack, run * CROWD.farther, solids, wide);
+      const most = clearRun(pts[0], wayBack, Math.max(run * CROWD.farther, type.size * 30), solids, wide);
       const r = type.size * 0.5;
       const hid = most > run ? hideAlong(from, way, [run, most], r, view, { px: CROWD.px }) : unseen({ x: from.x + way.x * run, y: from.y + way.y * run, z: from.z + way.z * run }, r, view, { px: CROWD.px }) ? run : null;
       if (hid === null) sighted = true;
       else runIn = hid;
     }
     // (an event's ship keeps its script's time and place, so one that would
-    // start in sight fades in there instead: nothing pops in)
-    if (view && !throughTraffic && !port && dock !== 'out') {
+    // start in sight jumps in there instead: nothing pops in)
+    if (view && !throughTraffic && !noRuns && !port && dock !== 'out') {
       const from = at3(pts[0]);
       const r = type.size * 0.5;
       sighted = !unseen({ x: from.x - dirIn[0] * runIn, y: from.y - dirIn[1] * runIn, z: from.z - dirIn[2] * runIn }, r, view, { px: CROWD.px });
     }
     // (an everyday civilian whose way passes near a shock doesn't come at all)
     if (!event && type.civil && !clearOfShocks(pts, dirIn, runIn, dirOut, runOut)) return null;
-    const fadeIn = port || sighted || (dock !== 'out' && runIn < run);
-    const fadeOut = port || (dock !== 'in' && runOut < run) || Boolean(view && (event === 'convoy' || event === 'distress'));
+    const fadeIn = forceFadeIn ?? (port || sighted || (dock !== 'out' && runIn < run));
+    const fadeOut = forceFadeOut ?? (port || (dock !== 'in' && runOut < run) || Boolean(view && (event === 'convoy' || event === 'distress')));
     // (one landing, launching or fading in by a planet comes alone: a wedge
     // behind it would be inside the planet; a port lane's ends are beside its
     // ports, clear of them)
-    const alone = !port && (dock || fadeIn || fadeOut) && !kinds;
+    const alone = !noRuns && !port && (dock || fadeIn || fadeOut) && !kinds;
     const n = kinds?.length ?? (alone ? 1 : Math.round(between(rand, type.crew[0], type.crew[1] + 0.49)));
     // a wing of fighters come past you peels apart behind you
     const peel = flyby && !port && !column && !type.civil && !type.big && n >= 2;
@@ -451,6 +458,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const members = Array.from({ length: n }, (_, i) => {
       const k = kinds?.[i] ?? kind;
       const model = take(k);
+      model.group.visible = false;
       parent.add(model.group);
       let offset;
       let peelTo = null;
@@ -473,7 +481,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         const row = Math.ceil(i / 2);
         offset = i === 0 ? [0, 0, 0] : [(i % 2 ? 1 : -1) * row * type.size * 2.2, (rand() - 0.5) * type.size, -row * type.size * 2.6];
       }
-      return { kind: k, size: TYPES[k].size, model, offset, peelTo, phase: rand() * 10, alive: true, fly: createFlier({ metres: TYPES[k].size / MAP_METRE, metre: MAP_METRE }) };
+      return { kind: k, size: TYPES[k].size, model, offset, peelTo, phase: rand() * 10, alive: true, inAge: 0, revealAge: waitingSince == null ? null : 0, fly: createFlier({ metres: TYPES[k].size / MAP_METRE, metre: MAP_METRE }) };
     });
     const len = laneLength(pts);
     const arc = arcTable(pts);
@@ -481,8 +489,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const id = nextGroup++;
     // (its nature from its own number, not the shared rand: what flies is as it was)
     const temper = temperament(seeded(id * 7919 + 17));
-    const g = { id, kind, type, members, pts, len, arc, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by, drag: { x: 0, y: 0, z: 0 }, fell: null, swallowed: false };
+    const g = { id, kind, type, members, pts, len, arc, runIn, runOut, total: noRuns ? len : len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, waitingSince, outlaw, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, outAge: null, gone: 1, by, drag: { x: 0, y: 0, z: 0 }, fell: null, swallowed: false };
     live.push(g);
+    place(g, clock, 0);
     return g;
   }
 
@@ -491,6 +500,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const fwd = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  const altUp = new THREE.Vector3(0, 0, 1);
   const lift = new THREE.Vector3();
   const side = new THREE.Vector3();
   const basis = new THREE.Matrix4();
@@ -503,6 +513,8 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const TOP = new THREE.Vector3();
   const AT = [0, 0, 0];
   const V = [0, 0, 0];
+  const BACK = [0, 0, 0];
+  const FWD_ARR = [0, 0, 0];
   function place(g, t, dt = 0) {
     // in straight, along the lane, and on out straight
     const along = g.t * g.total;
@@ -556,16 +568,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     }
     const spread = fall ? fall.shrink : 1; // (its ships drawn in together as it goes)
     fwd.set(T[0], T[1], T[2]).normalize();
-    right.crossVectors(fwd, up).normalize();
-    lift.crossVectors(right, fwd);
+    right.crossVectors(fwd, Math.abs(fwd.y) > 0.99 ? altUp : up).normalize();
+    lift.crossVectors(right, fwd).normalize();
     // (the lane's own way, level: the frame its formation's slots are in)
-    // landing or launching: into the body, or out of it
-    const reveal = g.waitingSince == null ? 1 : lightIn(clock - g.waitingSince, 2);
-    const grow = reveal * dockScale(g.dock, g.k) * (g.fadeIn ? smoothstep(0, FADE_OVER, along) : 1) * (g.fadeOut ? smoothstep(0, FADE_OVER, g.total - along) : 1) * g.gone;
-    g.grow = grow;
-    // a wing past you peels apart, each to its own slot; small ships running
-    // from a fight jink (in their slots: flown, banked, never a bob); big ones don't
+    const hyperInGroup = usesHyperIn(g);
+    const dockK = dockScale(g.dock, g.k);
+    const pace = g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow);
     const apart = g.peel ? smoothstep(PEEL.from, PEEL.to, g.k) : 0;
+    let groupGrow = 0;
     for (const m of g.members) {
       if (!m.alive) continue;
       // A long pass can outlast a full hull’s download. Hand over once
@@ -574,36 +584,89 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         m.model.group.removeFromParent();
         drop(m.model);
         m.model = take(m.kind);
+        m.model.group.visible = false;
         parent.add(m.model.group);
+        m.inAge = 0;
+        if (g.waitingSince != null) m.revealAge = 0;
       }
       const o = m.offset;
       const gr = m.model.group;
+      const pending = modelPending(m.model);
+      if (!pending && dt > 0) {
+        if (hyperInGroup && m.inAge < HYPER.time) m.inAge += dt;
+        if (g.waitingSince != null && m.revealAge < 2) m.revealAge += dt;
+      }
+      const reveal = g.waitingSince == null ? 1 : pending ? 0 : lightIn(m.revealAge ?? 0, 2);
       // its slot: the lane's point, its place in the formation, the peel's and the jink's
       SLOT.set(P[0], P[1], P[2]).addScaledVector(right, o[0] * spread).addScaledVector(lift, o[1] * spread).addScaledVector(fwd, o[2] * spread);
       if (apart > 0 && m.peelTo) SLOT.addScaledVector(right, (m.peelTo[0] - o[0]) * apart).addScaledVector(lift, (m.peelTo[1] - o[1]) * apart).addScaledVector(fwd, (m.peelTo[2] - o[2]) * apart);
       if (g.flee > 0 && m.size < JINK.under) SLOT.addScaledVector(right, Math.sin(g.weave + m.phase) * m.size * JINK.wide * g.flee);
+      const jinkRate = g.flee > 0 && m.size < JINK.under ? Math.cos(g.weave + m.phase) * (1.3 + g.flee * 2) * m.size * JINK.wide * g.flee : 0;
       // flown there (lib/flight/npcFlight.js): along its nose, turned and rolled as its size allows
       const f = m.fly;
       if (fall) seatFlier(f, SLOT.toArray(AT), VEL.set(T[0], T[1], T[2]).normalize().multiplyScalar(g.speed).toArray(V)); // (a black hole's, not its own: wellFall.js)
-      else if (!f.seated) seatFlier(f, SLOT.toArray(AT), VEL.copy(fwd).multiplyScalar(g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow)).toArray(V));
-      else if (dt > 0) steer(f, SLOT.toArray(AT), VEL.copy(SLOT).sub(m.at).divideScalar(dt).toArray(V), dt);
+      else if (!f.seated) seatFlier(f, SLOT.toArray(AT), VEL.copy(fwd).multiplyScalar(pace).addScaledVector(right, jinkRate).toArray(V));
+      else if (dt > 0) steer(f, SLOT.toArray(AT), VEL.copy(fwd).multiplyScalar(pace).addScaledVector(right, jinkRate).toArray(V), dt);
       m.at = (m.at ?? new THREE.Vector3()).copy(SLOT);
       gr.position.set(f.p[0], f.p[1], f.p[2]);
-      gr.scale.setScalar(m.size * m.model.fit * Math.max(1e-3, grow));
-      if (fall) {
-        gr.scale.multiplyScalar(fall.shrink);
-        gr.scale.z *= fall.stretch;
-      }
       NOSE.set(f.nose[0], f.nose[1], f.nose[2]);
       TOP.set(f.top[0], f.top[1], f.top[2]);
       gr.quaternion.setFromRotationMatrix(basis.makeBasis(side.crossVectors(TOP, NOSE), TOP, NOSE));
+      const base = m.size * m.model.fit;
+      let mGrow = reveal * dockK * g.gone;
+      let sx = 1;
+      let sz = 1;
+      if (pending) {
+        mGrow = 0;
+        gr.visible = false;
+        gr.scale.setScalar(0);
+      } else {
+        let flash = 0;
+        if (g.outAge !== null) {
+          hyperOut(g.outAge, POSE_J);
+          sx *= POSE_J.width;
+          sz *= POSE_J.length;
+          mGrow = reveal * dockK * POSE_J.k;
+          if (POSE_J.ahead > 0) {
+            FWD_ARR[0] = f.nose[0];
+            FWD_ARR[1] = f.nose[1];
+            FWD_ARR[2] = f.nose[2];
+            const ahead = Math.min(POSE_J.ahead * m.size, clearRun(f.p, FWD_ARR, POSE_J.ahead * m.size, g.solids));
+            gr.position.addScaledVector(NOSE, ahead);
+          }
+          flash = Math.max(flash, POSE_J.flash);
+        } else if (hyperInGroup && m.inAge < HYPER.time) {
+          hyperIn(m.inAge, POSE_J);
+          sx *= POSE_J.width;
+          sz *= POSE_J.length;
+          mGrow *= POSE_J.k;
+          if (POSE_J.back > 0) {
+            BACK[0] = -f.nose[0];
+            BACK[1] = -f.nose[1];
+            BACK[2] = -f.nose[2];
+            const shift = Math.min(POSE_J.back * m.size, clearRun(f.p, BACK, POSE_J.back * m.size, g.solids));
+            gr.position.addScaledVector(NOSE, -shift);
+          }
+          flash = Math.max(flash, POSE_J.flash);
+        }
+        const scale = base * Math.max(1e-3, reveal * dockK * (g.outAge !== null ? 1 : g.gone));
+        gr.scale.set(scale * sx, scale * sx, scale * sz);
+        if (fall) {
+          gr.scale.multiplyScalar(fall.shrink);
+          gr.scale.z *= fall.stretch;
+        }
+        gr.visible = true;
+        if (flash > 0.01) getFlashes().show(m, gr.position, m.size * 2.2, flash);
+      }
+      if (mGrow > groupGrow) groupGrow = mGrow;
       // its engines as hard as it's flown: holding its pace, harder speeding up or running, easing off to slow or land
       if (m.model.engine) {
-        const pace = g.speed > 0 ? f.speed / g.speed : 0;
-        engines.set(m.model.engine, { throttle: g.speed === 0 ? 0 : throttleOf(f, (g.dock ? 0.3 : 0.45) * Math.min(1, pace) + 0.45 * g.flee), boost: Math.max(0, Math.min(1, (pace - 1.2) * 2)) });
+        const ratio = g.speed > 0 ? f.speed / g.speed : 0;
+        engines.set(m.model.engine, { throttle: g.speed === 0 ? 0 : throttleOf(f, (g.dock ? 0.3 : 0.45) * Math.min(1, ratio) + 0.45 * g.flee), boost: Math.max(0, Math.min(1, (ratio - 1.2) * 2)) });
       }
       m.model.update(t + m.phase);
     }
+    g.grow = groupGrow;
   }
 
   // a black hole's pull on a group: its lead carried in (g.drag, on its way), and once it's
@@ -680,6 +743,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       clock += dt;
       const events = [];
       view = viewOf(camera, parent, px, VIEW);
+      if (view) getFlashes();
       shocks.step(clock);
       const shaken = shocks.list.length > 0;
       if (here) wantHere(here.side);
@@ -778,12 +842,29 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         // sight, which flies on until it isn't (or a while, then shrinks away)
         if (g.t >= 1 && !g.fell) {
           g.over += dt;
-          if (g.gone < 1 || (lingers(g) && g.over >= CROWD.linger && inSight(g))) g.gone -= dt / CROWD.gone;
-          else if (!lingers(g) || !inSight(g)) {
-            end(g);
-            continue;
-          }
-          if (g.gone <= 0) {
+          if (g.outAge !== null) {
+            g.outAge += dt;
+            hyperOut(g.outAge, POSE_J);
+            g.gone = POSE_J.k;
+            if (POSE_J.gone) {
+              end(g);
+              continue;
+            }
+          } else if (lingers(g)) {
+            if (!inSight(g)) {
+              end(g);
+              continue;
+            }
+            if (g.over >= CROWD.linger) {
+              g.outAge = 0;
+              hyperOut(0, POSE_J);
+              g.gone = POSE_J.k;
+            }
+          } else if (view && usesHyperOut(g) && inSight(g)) {
+            g.outAge = 0;
+            hyperOut(0, POSE_J);
+            g.gone = POSE_J.k;
+          } else {
             end(g);
             continue;
           }
@@ -801,6 +882,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           }
         }
       }
+      flashes?.sweep();
       return events;
     },
 
@@ -997,7 +1079,6 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       const pts = laneNear(ship, rand, solids) ?? flybyLane(ship, rand, { cross: true }, solids);
       if (!pts) return null;
       const g = spawn(side.distress.civil, pts, true, { kinds: [side.distress.civil], speed: 2.6 * PACE, event: 'distress', solids });
-      place(g, clock); // pirates acquire its actual location in the same frame
       return g.members[0].model.group;
     },
 
@@ -1012,10 +1093,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // ship to shoot down: its hit says so (civil false, outlaw true)
     escort(path, speed, side = sideFor(crew), { outlaw = false } = {}) {
       if (!side) return null;
-      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'escort' });
-      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: speed > 0, fadeOut: speed === 0, outlaw }); // (it drops in where you may well see it: it fades in)
-      if (speed === 0) g.waitingSince = clock;
-      place(g, clock); // a pooled ship is at its beacon before the next draw
+      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'escort', noRuns: true, fadeIn: speed > 0, fadeOut: speed === 0, waitingSince: speed === 0 ? clock : null, outlaw });
       const m = g.members[0];
       return {
         id: g.id,
@@ -1044,13 +1122,13 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // its group's id (progress(id), end(id)), false with no side
     pulled(path, speed, side = sideFor(crew)) {
       if (!side) return false;
-      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'tidal', dock: 'in' });
-      Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: true, fadeOut: false });
+      const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'tidal', dock: 'in', noRuns: true, fadeIn: true, fadeOut: false });
       return g.id;
     },
 
     clear() {
       while (live.length) end(live[0]);
+      flashes?.sweep();
     },
 
     // something happened out here (lib/ai/population.js's SHOCK: 'shots',
@@ -1115,6 +1193,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     dispose() {
       while (live.length) end(live[0]);
       for (const list of Object.values(pool)) for (const m of list) drop(m);
+      flashes?.dispose();
     },
   };
 }

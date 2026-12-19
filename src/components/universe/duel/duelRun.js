@@ -1,8 +1,14 @@
 // A duel run: you against the game's opponent, or two of its opponents
-// against each other (a fight watched). Each frame your controls and the
-// brain's (lib/combat/sevenFormsAi.js) go through lib/combat/sevenFormsFight.js
-// exactly alike, and what happened comes out as its events, for a scene to
-// play as sound, sparks and the figures' reactions. Each fighter's state and
+// against each other (a fight watched). Each opponent is a mind (lib/combat/
+// sevenFormsMind.js): it sees you a reaction late, learns your habits (how
+// you answer, how early your guard goes up, what you strike with) and
+// chooses by them, feinting, baiting, holding a strike past an early parry,
+// punishing. Each frame your controls and the minds' go through lib/combat/
+// sevenFormsFight.js exactly alike, and what happened comes out as its
+// events, for a scene to play as sound, sparks and the figures' reactions.
+// More than one opponent (`more`) take their turns as a squad
+// (sevenFormsSquad.js). A run told to rest (a drill) lets its opponents
+// stand, so the room can set you something else to answer. Each fighter's state and
 // how long it has been in it (`since`), and how it moved against the way it
 // faces this frame, are kept here for ./duelPose.js.
 //
@@ -12,15 +18,22 @@
 // body held in place; and a dodge, which the rules make in one frame, is
 // travelled over the dodge's own time along its clip, so nobody jumps.
 //
-//   createDuelRun({ a, b, level, rng, watch, rootOf }) → { duel, step(dt, ctl?) → events,
+//   createDuelRun({ a, b, more, level, rng, watch, rootOf, bounds, read }) → { duel, step(dt, ctl?, { rest }) → events,
 //     poseArgs(i) → [fighter, since, motion, { dodge }] (for poseOf), winner() }
-//     a, b: { who, pos: [x, z], form?, hp? } (a: you, unless `watch`); level: the brain's (0…2)
+//     a, b: { who, pos: [x, z], form?, hp? } (a: you, unless `watch`); more: further opponents, alike
+//     level: 0…2 (the duel game's Initiate, Knight, Master) or the cast's 'easy' | 'normal' | 'hard'
+//     read: the minds learn you (false: they answer by fixed chances); bounds: the rules' (a circle or a box)
 //     rootOf(i, clip, t) → [x, z] the clip's ground travel at t for fighter i (sevenFormsAnim's rootAt), optional
-//   BODY: the nearest two stand, drawn; keepApart(fighters, body, arena) holds them to it and in the room
+//   levelName(level) → 'easy' | 'normal' | 'hard'
+//   BODY: the nearest two stand, drawn; keepApart(fighters, body, bounds) holds each pair to it and all in the room
 //   DODGE: { back, side } the clip each dodge plays; dodgeShare(i, kind, s, rootOf) → 0…1 of the way gone
 
-import { createDuel, fightStep, PACE, view, winner } from '../../../lib/combat/sevenFormsFight';
-import { createBrain, idleControls, think } from '../../../lib/combat/sevenFormsAi';
+import { createDuel, fightStep, PACE, winner } from '../../../lib/combat/sevenFormsFight';
+import { idleControls } from '../../../lib/combat/sevenFormsAi';
+import { createMind } from '../../../lib/combat/sevenFormsMind';
+import { DUEL_LEVEL } from '../../../lib/combat/sevenFormsCast';
+import { createSquad } from '../../../lib/combat/sevenFormsSquad';
+import { inBounds } from '../../../lib/combat/sevenFormsMotion';
 import { MOVES } from '../../../lib/combat/sevenForms';
 
 export const DODGE = Object.freeze({ back: 'Back_Jump', side: 'Stand_Dodge' });
@@ -32,21 +45,47 @@ export const DODGE_CLIP = Object.freeze({ back: 0.93, side: 0.9 });
 // nearer still. The drawn ground keeps them this far, each pushed back half the overlap, and in the room.
 export const BODY = 1.2;
 
-export function keepApart(f, body = BODY, arena = PACE.arena) {
-  const [a, b] = f;
-  const dx = b.pos[0] - a.pos[0];
-  const dz = b.pos[1] - a.pos[1];
-  const d = Math.hypot(dx, dz);
-  if (d < body) {
-    // (one atop the other: apart along the way the first faces)
-    const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [Math.sin(a.yaw), Math.cos(a.yaw)];
-    const k = (body - d) / 2;
-    a.pos[0] -= ux * k; a.pos[1] -= uz * k;
-    b.pos[0] += ux * k; b.pos[1] += uz * k;
-  }
-  for (const x of f) {
-    const r = Math.hypot(x.pos[0], x.pos[1]);
-    if (r > arena) { x.pos[0] *= arena / r; x.pos[1] *= arena / r; }
+export const levelName = (level) =>
+  typeof level === 'number' && Number.isFinite(level) ? DUEL_LEVEL[Math.max(0, Math.min(2, Math.round(level)))] : DUEL_LEVEL.includes(level) ? level : 'normal';
+
+// (whether a step along (ux, uz) would take one out of the room: then the other gives way for both)
+const pinned = (x, ux, uz, bounds) => {
+  const p = [x.pos[0] + ux * 0.02, x.pos[1] + uz * 0.02];
+  const [qx, qz] = inBounds(p, bounds);
+  return Math.hypot(qx - p[0], qz - p[1]) > 1e-4;
+};
+
+export function keepApart(f, body = BODY, bounds = { circle: [0, 0, PACE.arena] }) {
+  // a few passes, so a pair parted against a wall, or a third standing by, settles
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (let i = 0; i < f.length; i++) {
+      for (let j = i + 1; j < f.length; j++) {
+        const a = f[i];
+        const b = f[j];
+        const dx = b.pos[0] - a.pos[0];
+        const dz = b.pos[1] - a.pos[1];
+        const d = Math.hypot(dx, dz);
+        if (d >= body - 1e-9) continue;
+        // (one atop the other: apart along the way the first faces)
+        const [ux, uz] = d > 1e-6 ? [dx / d, dz / d] : [Math.sin(a.yaw), Math.cos(a.yaw)];
+        const ka = pinned(a, -ux, -uz, bounds) ? 0 : 1;
+        const kb = pinned(b, ux, uz, bounds) ? 0 : 1;
+        const sum = ka + kb || 2;
+        const over = body - d + 1e-7; // (a hair past, so rounding never leaves them nearer)
+        const sa = ka + kb ? ka / sum : 0.5;
+        const sb = ka + kb ? kb / sum : 0.5;
+        a.pos[0] -= ux * over * sa; a.pos[1] -= uz * over * sa;
+        b.pos[0] += ux * over * sb; b.pos[1] += uz * over * sb;
+        moved = true;
+      }
+    }
+    for (const x of f) {
+      const [px, pz] = inBounds(x.pos, bounds);
+      x.pos[0] = px;
+      x.pos[1] = pz;
+    }
+    if (!moved) break;
   }
 }
 
@@ -61,14 +100,25 @@ export function dodgeShare(i, kind, s, rootOf) {
   return all > 1e-3 ? Math.min(Math.hypot(now[0], now[1]) / all, 1) : smooth(k);
 }
 
-export function createDuelRun({ a, b, level = 1, rng = Math.random, watch = false, rootOf = null }) {
-  const duel = createDuel({ a, b });
-  const brains = [watch ? createBrain({ level, rng }) : null, createBrain({ level, rng })];
+export function createDuelRun({ a, b, more = [], level = 1, rng = Math.random, watch = false, rootOf = null, bounds, read = true }) {
+  const lv = levelName(level);
+  // (several opponents share a squad, which hands out the turns to strike; one alone strikes when it chooses)
+  const squad = more.length ? createSquad({ level: lv }) : null;
+  const mind = (o) => o.mind ?? createMind({ level: lv, rng, squad, read });
+  const duel = createDuel({
+    a: { ...a, mind: watch ? createMind({ level: lv, rng, read }) : null },
+    b: { ...b, mind: mind(b) },
+    more: more.map((o) => ({ ...o, mind: mind(o) })),
+    level: lv,
+    bounds,
+  });
   const st = duel.f.map(() => ({ state: null, since: 0, motion: { along: 0, across: 0 }, dodge: null, slide: null }));
+  const still = idleControls();
   return {
     duel,
-    step(dt, ctl = idleControls()) {
-      const ctls = duel.f.map((f, i) => (brains[i] ? think(brains[i], view(f), view(duel.f[1 - i]), dt) : ctl));
+    // (null asks a fighter's mind: you are the one fighter given controls, unless the fight is watched)
+    step(dt, ctl = idleControls(), { rest = false } = {}) {
+      const ctls = duel.f.map((f, i) => (i === 0 && !watch ? ctl : rest ? still : null));
       const before = duel.f.map((f) => [...f.pos]);
       const acts = duel.f.map((f) => (f.state === 'attack' && f.act ? { id: f.act.id, t: f.act.t } : null));
       const events = fightStep(duel, ctls, dt);
@@ -109,7 +159,7 @@ export function createDuelRun({ a, b, level = 1, rng = Math.random, watch = fals
           f.pos[1] += -dx * sin + dz * cos;
         }
       });
-      keepApart(duel.f);
+      keepApart(duel.f, BODY, duel.bounds);
       duel.f.forEach((f, i) => {
         const s = st[i];
         const key = f.hp <= 0 ? 'dead' : f.state === 'attack' ? `attack:${f.act?.id}` : f.dodgeT > 0 ? 'dodge' : f.state;

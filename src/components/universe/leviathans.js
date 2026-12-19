@@ -50,13 +50,15 @@ import { parts } from './kit';
 import { PROPS, fitted, loadProp } from './meshyProps';
 import { bezier, convoyLane, flybyLane, laneLength, laneNear, tangent } from './lanes';
 import { SOLIDS, forward } from './ship';
+import { fadeIn, fadeOut, hyperOut } from './arrive';
+import { createJumpFlashes } from './arriveFx';
 
 const POD_MAX = 5;
 const PURRGIL_SPEED = 2.2; // map units a second
 const PURRGIL_LENGTH = 6; // the lead's, map units
 const BEAR_SIZE = 7; // map units tall
 const BEAR_SPEED = 1.6; // map units a second
-const CROMULON = { far: 40, near: 24, ahead: 45, stop: 20, come: 6, talkFrom: 2.5, talkTo: 7, leave: 9, drift: 3, gone: 90 };
+const CROMULON = { far: 40, near: 24, ahead: 45, stop: 20, come: 6, talkFrom: 2.5, talkTo: 7, leave: 9, ramp: 2.5, drift: 3, gone: 90, fadeIn: 1.5, fadeOut: 15 };
 const FLASH = 0.8; // (how much a jumping purrgil's glow rises for each of its flash's)
 // a purrgil's arrival out of hyperspace: how long (s), how long it's drawn at first (times its
 // length), how far behind its place it comes from (in its lengths), and how bright its flash
@@ -113,10 +115,11 @@ const segmentDistance = (a, b, c) => {
 export const pastShip = (at, dir, ship, margin = 0) => (at[0] - ship.x) * dir[0] + (at[1] - ship.y) * dir[1] + (at[2] - ship.z) * dir[2] > margin;
 const PAST = 10; // map units past you a pod's lead (or the bear) is gone by
 
-export function createLeviathans(parent, { small = false, tier = device().tier, loader } = {}) {
+export function createLeviathans(parent, { small = false, tier = device().tier, loader, prepare = null } = {}) {
   const made = [];
   let disposed = false;
   const keep = (x) => (made.push(x), x);
+  const outPose = { k: 1, width: 1, length: 1, ahead: 0, flash: 0, gone: false };
   const seg = (big, low) => (small ? low : big);
   const back = keep(new THREE.MeshStandardMaterial({ color: PURRGIL_COLOURS.back, roughness: 0.85, metalness: 0.05 }));
   const belly = keep(new THREE.MeshStandardMaterial({ color: PURRGIL_COLOURS.belly, roughness: 0.9 }));
@@ -152,19 +155,21 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
       g.add(m);
     }
     g.visible = false;
-    return { group: g, built: [...g.children], model: null, tentacles, flukes, back: 0, side: 0, rise: 0, scale: 1, phase: 0, age: -1 };
+    return { group: g, built: [...g.children], model: null, tentacles, flukes, back: 0, side: 0, rise: 0, scale: 1, phase: 0, age: -1, outAge: -1 };
   };
   const pod = { group: new THREE.Group(), members: Array.from({ length: POD_MAX }, purrgil), on: false, n: 0, pts: null, len: 1, t: 0, mood: null, shot: false, model: false };
   for (const m of pod.members) pod.group.add(m.group);
   parent.add(pod.group);
   // (Meshy's purrgil, from mid up, asked for now: one geometry for the pod, skinned and swimming, a
-  // material each, so each can flash as it jumps. `ready` once it's in or has failed: till then a
+  // material each, so each can flash as it jumps. `ready` once it's in (and prepared) or has failed: till then a
   // pod's members are kept from view)
   let ready = tier === 'low';
   if (!ready)
     loadProp('purrgil', { loader }).then((p) => {
-      ready = true;
-      if (!p || disposed) return;
+      if (!p || disposed) {
+        ready = true;
+        return;
+      }
       const fit = new THREE.BoxGeometry(0.3, 0.3, 1); // (the built one's length, 1 along z)
       const g = keep(swim(skin(paint(fitted(p.geometry, fit, PROPS.purrgil), 'purrgil'), 'purrgil'), 'purrgil'));
       fit.dispose();
@@ -175,7 +180,18 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
         m.group.add(m.model);
         for (const c of m.built) c.visible = false;
       }
-      pod.model = true;
+      if (prepare) {
+        Promise.resolve(prepare(pod.group))
+          .catch(() => {})
+          .then(() => {
+            if (disposed) return;
+            pod.model = true;
+            ready = true;
+          });
+      } else {
+        pod.model = true;
+        ready = true;
+      }
     });
 
   // ── the Cromulon, a head 1 tall ──
@@ -253,6 +269,7 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
     return { group: g, on: false, pts: null, len: 1, t: 0, age: 0, spin: new THREE.Vector3(0.1, 0.2, 0.05) };
   })();
   parent.add(bear.group);
+  const flashes = createJumpFlashes(parent, { most: POD_MAX });
 
   const p = [0, 0, 0];
   const d = [0, 0, 0];
@@ -313,6 +330,7 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
           m.rise = i === 0 ? 0 : (rand() - 0.5) * 5;
           m.phase = rand() * PI * 2;
           m.age = -1;
+          m.outAge = -1;
         });
         pod.on = true;
         return 'purrgil';
@@ -327,12 +345,12 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
       look.set(ship.x, ship.y, ship.z);
       cromulon.age = 0;
       cromulon.on = true;
-      cromulon.group.scale.setScalar(9);
+      cromulon.group.scale.setScalar(0.001);
       cromulon.group.position.copy(cromulon.from);
       cromulon.group.lookAt(look);
       cromulon.group.rotateY(PI); // (its face is on its −z side)
       cromulon.jaw.rotation.x = 0;
-      cromulon.group.visible = true;
+      cromulon.group.visible = false;
       return 'cromulon';
     },
 
@@ -369,7 +387,31 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
             continue;
           }
           if (ti > 1) {
-            m.group.visible = false;
+            // (past the lane's end: jump out into hyperspace instead of vanishing)
+            m.outAge = m.outAge < 0 ? 0 : m.outAge + dt;
+            hyperOut(m.outAge, outPose);
+            if (outPose.gone) {
+              m.group.visible = false;
+              continue;
+            }
+            anyLeft = true;
+            bezier(pod.pts, 1, p);
+            tangent(pod.pts, 1, d);
+            dir.set(d[0], d[1], d[2]).normalize();
+            right.crossVectors(dir, up).normalize();
+            pos.set(p[0], p[1], p[2]).addScaledVector(right, m.side).addScaledVector(up, m.rise);
+            pos.addScaledVector(dir, PURRGIL_SPEED * m.outAge + outPose.ahead * m.scale);
+            const w = t * 0.9 + m.phase;
+            pos.addScaledVector(up, sin(w) * 0.6);
+            m.group.scale.set(m.scale * outPose.width, m.scale * outPose.width, m.scale * outPose.length);
+            if (m.model) {
+              m.model.material.emissiveIntensity = m.glow + outPose.flash * FLASH;
+              swimAt('purrgil', t, m.phase, m.model.morphTargetInfluences);
+            }
+            m.group.position.copy(pos);
+            m.group.lookAt(a3.copy(pos).addScaledVector(dir, -1));
+            m.group.visible = true;
+            if (outPose.flash > 0.01) flashes.show(m, pos, m.scale * 2.2, outPose.flash);
             continue;
           }
           anyLeft = true;
@@ -419,15 +461,18 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
           for (const m of pod.members) m.group.visible = false;
         }
       }
+      flashes.sweep();
       if (bear.on) {
         busy = true;
         bear.age += dt;
-        bear.group.scale.setScalar(BEAR_SIZE * Math.max(0.001, Math.min(1, bear.age / BEAR_IN)) ** 0.5);
         bear.t += (dt * BEAR_SPEED) / bear.len;
         if (bear.t > 1) {
           bear.on = false;
           bear.group.visible = false;
         } else {
+          const inK = Math.min(1, bear.age / BEAR_IN) ** 0.5;
+          const outK = fadeOut(bear.t - 0.94, 0.06);
+          bear.group.scale.setScalar(BEAR_SIZE * Math.max(0.001, inK * outK));
           bear.group.visible = true;
           bezier(bear.pts, bear.t, p);
           tangent(bear.pts, bear.t, d);
@@ -448,9 +493,14 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
           const e = 1 - (1 - k) ** 3;
           g.position.lerpVectors(cromulon.from, cromulon.stop, e);
         } else if (age > CROMULON.leave) {
-          g.position.addScaledVector(cromulon.away, dt * CROMULON.drift);
-          g.rotateY(dt * 0.05);
+          const ramp = fadeIn(age - CROMULON.leave, CROMULON.ramp);
+          g.position.addScaledVector(cromulon.away, dt * CROMULON.drift * ramp);
+          g.rotateY(dt * 0.05 * ramp);
         }
+        const distOut = g.position.distanceTo(cromulon.stop);
+        const fade = fadeIn(age, CROMULON.fadeIn) * fadeOut(distOut - (CROMULON.gone - CROMULON.fadeOut), CROMULON.fadeOut);
+        g.scale.setScalar(9 * Math.max(0.001, fade));
+        g.visible = true;
         // the talking: the jaw opens and shuts four times
         let open = 0;
         if (age > CROMULON.talkFrom && age < CROMULON.talkTo) {
@@ -458,7 +508,7 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
           open = Math.max(0, sin(k * PI * 4)) * 0.45;
         }
         cromulon.jaw.rotation.x = -open;
-        if (age > CROMULON.leave && g.position.distanceTo(cromulon.stop) > CROMULON.gone) {
+        if (age > CROMULON.leave && distOut > CROMULON.gone) {
           cromulon.on = false;
           g.visible = false;
         }
@@ -492,6 +542,7 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
       pod.group.removeFromParent();
       cromulon.group.removeFromParent();
       bear.group.removeFromParent();
+      flashes.dispose();
       for (const x of made) x.dispose();
     },
   };

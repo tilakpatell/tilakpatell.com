@@ -35,10 +35,10 @@
 :where(.hud-cluster-row):not(hud-none):not(hud-nil) { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; max-width: 100%; gap: 8px; }
 :where(.hud-glass):not(hud-none):not(hud-nil) { display: grid; gap: 6px; min-width: 170px; padding: 8px 12px 10px; border: 1px solid var(--hud-cluster-line, var(--hud-hairline)); border-radius: var(--hud-radius); background: var(--hud-cluster-glass, var(--hud-glass-ui)); box-shadow: var(--hud-lift); }
 :where(.hud-line):not(hud-none):not(hud-nil) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-:where(.hud-label):not(hud-none):not(hud-nil) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); font-weight: 500; letter-spacing: 0.01em; }
+:where(.hud-label):not(hud-none):not(hud-nil) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 :where(.hud-cluster b):not(hud-none):not(hud-nil) { font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-fs-value); font-weight: 600; font-variant-numeric: tabular-nums; }
 :where(.hud-keys):not(hud-none):not(hud-nil) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: var(--hud-fs-label); }
-:where(.hud-bar):not(hud-none):not(hud-nil) { position: relative; display: block; height: 4px; overflow: hidden; border-radius: min(2px, var(--hud-pill)); background: rgb(255 255 255 / 0.1); }
+:where(.hud-bar):not(hud-none):not(hud-nil) { position: relative; display: block; height: 4px; overflow: hidden; border-radius: min(2px, var(--hud-pill)); background: rgb(255 255 255 / 0.14); box-shadow: 0 1px 2px rgb(3 4 10 / 0.85); }
 :where(.hud-bar > span):not(hud-none):not(hud-nil) { position: absolute; inset: 0; transform-origin: left; scale: var(--v, 0) 1; transition: scale 0.15s; }
 
 /* the vitals: the bar in the world's colour, flat; red, lit and blinking
@@ -63,45 +63,102 @@
 :where(.hud-arms[data-line='ordnance']):not(hud-none):not(hud-nil) { --hud-arms-c: #ffc070; }
 :where(.hud-arms-name):not(hud-none):not(hud-nil) { overflow: hidden; max-width: 160px; color: var(--hud-arms-c); font-size: var(--hud-fs-value); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 :where(.hud-arms-lines, .hud-arms-rack):not(hud-none):not(hud-nil) { display: flex; gap: 4px; }
-:where(.hud-arms-line):not(hud-none):not(hud-nil) { width: 22px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.16); }
+:where(.hud-arms-line):not(hud-none):not(hud-nil) { width: 22px; height: 3px; border-radius: 1px; background: rgb(255 255 255 / 0.2); }
 :where(.hud-arms-line[data-on]):not(hud-none):not(hud-nil) { background: var(--hud-arms-c); }
-:where(.hud-arms-pip):not(hud-none):not(hud-nil) { position: relative; width: 18px; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.14); }
+:where(.hud-arms-pip):not(hud-none):not(hud-nil) { position: relative; width: 18px; height: 5px; overflow: hidden; border-radius: 1px; background: rgb(255 255 255 / 0.16); }
 :where(.hud-arms-pip)::after { content: ''; position: absolute; inset: 0; background: #ffb347; transform-origin: left; transform: scaleX(var(--fill, 0)); }
 :where(.hud-arms-pip[data-full])::after { transform: none; }
 :where(.hud-arms-pip[hidden]):not(hud-none):not(hud-nil) { display: none; }
-/* (no rack on this line: no empty row under it) */
-:where(.hud-arms-rack:not(:has(.hud-arms-pip:not([hidden])))):not(hud-none):not(hud-nil) { display: none; }
+/* (no rack on this line: data-empty set by cluster.js, zero :has()) */
+:where(.hud-arms-rack[data-empty]):not(hud-none):not(hud-nil) { display: none; }
 /* a gun in the hand (on foot): its heat in place of the lines and the rack,
    red once it's locked, and then the vent's marker running over the sweet
    spot (lib/arms/handRules.js's VENT.sweet, 35 to 55 per cent) */
 :where(.hud-arms-heat, .hud-keys-hand):not(hud-none):not(hud-nil) { display: none; }
 :where(.hud-arms[data-line='hand'] .hud-keys-lines, .hud-arms[data-line='hand'] .hud-arms-lines, .hud-arms[data-line='hand'] .hud-arms-rack):not(hud-none):not(hud-nil) { display: none; }
 :where(.hud-arms[data-line='hand'] .hud-keys-hand):not(hud-none):not(hud-nil) { display: inline; }
-:where(.hud-arms[data-line='hand'] .hud-arms-heat):not(hud-none):not(hud-nil) { position: relative; display: block; width: 120px; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 0.14); }
+:where(.hud-arms[data-line='hand'] .hud-arms-heat):not(hud-none):not(hud-nil) { position: relative; display: block; width: 148px; height: 4px; overflow: hidden; border-radius: 1px; background: rgb(255 255 255 / 0.16); box-shadow: 0 1px 2px rgb(3 4 10 / 0.85); }
 :where(.hud-arms-heat > span):not(hud-none):not(hud-nil) { position: absolute; inset: 0; transform-origin: left; scale: var(--heat, 0) 1; background: linear-gradient(90deg, #ffd36b, #ff8a3d); }
 :where(.hud-arms[data-locked] .hud-arms-heat > span):not(hud-none):not(hud-nil) { background: #ff4a3d; }
 :where(.hud-arms-sweet, .hud-arms-vent):not(hud-none):not(hud-nil) { position: absolute; top: 0; bottom: 0; display: none; }
-:where(.hud-arms-sweet):not(hud-none):not(hud-nil) { left: 35%; width: 20%; background: rgb(255 255 255 / 0.3); }
+:where(.hud-arms-sweet):not(hud-none):not(hud-nil) { left: 35%; width: 20%; background: rgb(255 255 255 / 0.36); }
 :where(.hud-arms-vent):not(hud-none):not(hud-nil) { left: calc(var(--vent, 0) * 100%); width: 2px; background: #fff; }
 :where(.hud-arms[data-locked] .hud-arms-sweet, .hud-arms[data-locked] .hud-arms-vent):not(hud-none):not(hud-nil) { display: block; }
 
-/* the abilities on foot (Abilities.jsx): a tile each, the key over its icon
-   and its name, the seconds in its corner while it cools down under a shade
-   that runs down (--k, written by the world: ./cluster.js), the world's
-   power colour round it while it's on. Dimmed by colour while it cools. */
-:where(.hud-abilities):not(hud-none):not(hud-nil) { display: flex; gap: 6px; min-width: 0; margin: 0; padding: 6px; list-style: none; }
-:where(.hud-ability):not(hud-none):not(hud-nil) { position: relative; display: grid; justify-items: center; gap: 1px; min-width: 56px; padding: 4px 6px; overflow: hidden; border: 1px solid var(--hud-hairline); border-radius: calc(var(--hud-radius) * 2 / 3); background: var(--hud-cluster-glass, var(--hud-glass-ui)); box-shadow: var(--hud-lift); color: var(--hud-cluster-ink, #e8f4ff); }
-:where(.hud-ability:has(> .hud-ability-btn)):not(hud-none):not(hud-nil) { padding: 0; }
-:where(.hud-ability-btn):not(hud-none):not(hud-nil) { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; width: 100%; height: 100%; min-width: 56px; min-height: 36px; margin: 0; padding: 4px 6px; border: 0; border-radius: inherit; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+/* the abilities on foot (Abilities.jsx): frameless precision badges with a
+   thin bottom accent rule when ready, quiet keycap, icon and name, cooldown
+   seconds under a dark shade that sweeps down (--k, written by ./cluster.js).
+   Dimmed by colour while it cools. */
+:where(.hud-abilities):not(hud-none):not(hud-nil) { display: flex; align-items: flex-end; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; list-style: none; }
+:where(.hud-ability):not(hud-none):not(hud-nil) { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 58px; padding: 5px 8px 6px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.2); border-bottom: 2px solid color-mix(in srgb, var(--hud-power, var(--hud-accent, var(--hud-accent-0))) 68%, transparent); border-radius: 2px; background: rgb(6 9 15 / 0.58); box-shadow: 0 1px 3px rgb(3 4 10 / 0.72); color: var(--hud-cluster-ink, #f4f8ff); }
+:where(.hud-abilities[data-press] > .hud-ability):not(hud-none):not(hud-nil) { padding: 0; }
+:where(.hud-ability-btn):not(hud-none):not(hud-nil) { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; width: 100%; height: 100%; min-width: 58px; min-height: 36px; margin: 0; padding: 5px 8px 6px; border: 0; border-radius: inherit; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 :where(.hud-ability-btn:focus-visible):not(hud-none):not(hud-nil) { outline: 2px solid var(--hud-power, var(--hud-accent, var(--hud-accent-0))); outline-offset: -2px; }
-:where(.hud-ability-name):not(hud-none):not(hud-nil) { font-size: var(--hud-fs-label); white-space: nowrap; }
-:where(.hud-ability-left):not(hud-none):not(hud-nil) { position: absolute; right: 4px; top: 2px; font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-min); font-variant-numeric: tabular-nums; }
+:where(.hud-ability-name):not(hud-none):not(hud-nil) { font-size: var(--hud-fs-label); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9); }
+:where(.hud-ability-left):not(hud-none):not(hud-nil) { position: absolute; right: 4px; top: 3px; font-family: var(--hud-flight-face, var(--font-mono)); font-size: var(--hud-min); font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9); }
 :where(.hud-ability-name:empty):not(hud-none):not(hud-nil) { display: none; }
-:where(.hud-ability)::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); transform-origin: bottom; transform: scaleY(var(--k, 0)); transition: transform 0.1s linear; pointer-events: none; }
-:where(.hud-ability[data-cooling]):not(hud-none):not(hud-nil) { color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); }
-:where(.hud-ability[data-on]):not(hud-none):not(hud-nil) { border-color: var(--hud-power, var(--hud-accent, var(--hud-accent-0))); box-shadow: var(--hud-lift), inset 0 0 0 1px var(--hud-power, var(--hud-accent, var(--hud-accent-0))); }
+:where(.hud-ability)::after { content: ''; position: absolute; inset: 0; background: rgb(3 4 10 / 0.68); transform-origin: bottom; transform: scaleY(var(--k, 0)); transition: transform 0.1s linear; pointer-events: none; }
+:where(.hud-ability[data-cooling]):not(hud-none):not(hud-nil) { border-bottom-color: rgb(255 255 255 / 0.18); color: var(--hud-cluster-label, rgb(217 243 255 / 0.78)); }
+:where(.hud-ability[data-on]):not(hud-none):not(hud-nil) { border-color: var(--hud-power, var(--hud-accent, var(--hud-accent-0))); background: color-mix(in srgb, var(--hud-power, var(--hud-accent, var(--hud-accent-0))) 22%, rgb(6 9 15 / 0.72)); box-shadow: inset 0 0 0 1px var(--hud-power, var(--hud-accent, var(--hud-accent-0))), 0 1px 3px rgb(3 4 10 / 0.8); }
 @media (prefers-reduced-motion: reduce) {
   :where(.hud-ability)::after { transition: none; }
+}
+
+/* Frameless AAA on-foot and exterior combat cluster (.fc-foot): zero bulky
+   glass card boxes; precision hairlines, luminous keel-backed gauges and
+   two-layer shadowed text read effortlessly over bright sand or dark decks. */
+:where(.hud-cluster.fc-foot .hud-cluster-row):not(hud-none):not(hud-nil) {
+  align-items: flex-end;
+  gap: 14px 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:where(.hud-cluster.fc-foot .hud-glass):not(hud-none):not(hud-nil) {
+  min-width: 156px;
+  padding: 4px 0 8px;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 0 6px rgb(3 4 10 / 0.9), 0 1px 2px rgb(3 4 10 / 0.9);
+}
+:where(.hud-cluster.fc-foot .hud-abilities):not(hud-none):not(hud-nil) {
+  padding: 0;
+  border-bottom: 0;
+}
+:where(.hud-cluster.fc-foot .hud-vitals-block):not(hud-none):not(hud-nil) {
+  min-width: 192px;
+}
+:where(.hud-cluster.fc-foot .hud-vitals-n):not(hud-none):not(hud-nil) {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+:where(.hud-cluster.fc-foot .hud-arms):not(hud-none):not(hud-nil) {
+  min-width: 148px;
+}
+:where(.hud-cluster.fc-foot .hud-bar, .hud-cluster.fc-foot .hud-arms-heat):not(hud-none):not(hud-nil) {
+  height: 4px;
+  border-radius: 1px;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow: 0 0 0 1px rgb(3 4 10 / 0.55), 0 1px 3px rgb(3 4 10 / 0.85);
+}
+:where(.hud-cluster.fc-foot .hud-arms-name):not(hud-none):not(hud-nil) {
+  font-size: var(--hud-fs-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff;
+}
+:where(.hud-cluster.fc-foot .hud-ability):not(hud-none):not(hud-nil) {
+  min-width: 58px;
+}
+@media (forced-colors: active) {
+  :where(.hud-ability, .hud-cluster.fc-foot .hud-glass):not(hud-none):not(hud-nil) { border-color: CanvasText; }
+  :where(.hud-bar, .hud-arms-heat):not(hud-none):not(hud-nil) { border: 1px solid CanvasText; }
 }
 
 /* a laptop's width: the blocks a little narrower */
@@ -123,6 +180,7 @@
   :where(.hud-cluster-row):not(hud-none):not(hud-nil) { display: contents; }
   :where(.hud-arms, .hud-vitals-block .hud-label):not(hud-none):not(hud-nil) { display: none; }
   :where(.hud-vitals-block):not(hud-none):not(hud-nil) { position: absolute; left: var(--hud-edge, 12px); bottom: 118px; width: 48px; min-width: 0; padding: 5px 6px; gap: 3px; }
+  :where(.hud-cluster.fc-foot .hud-vitals-block):not(hud-none):not(hud-nil) { width: 52px; min-width: 0; padding: 3px 0 6px; }
   :where(.hud-vitals-block > .hud-line > svg):not(hud-none):not(hud-nil) { display: block; width: 14px; height: 14px; flex: none; color: #9ef3ff; }
   :where(.hud-vitals-block > .hud-line):not(hud-none):not(hud-nil) { flex-direction: column; justify-content: center; gap: 1px; align-items: center; }
 }

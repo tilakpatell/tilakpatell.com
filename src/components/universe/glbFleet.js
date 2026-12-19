@@ -203,6 +203,8 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             if (!ownExhaust && !custom) root.traverse((o) => {
               if (!o.isMesh || !o.material || o.userData.imperialExhaust) return;
               const m = o.material;
+              // (a material the capital restore baked keeps its glow and roughness: docs/assets/capital-restore.md)
+              if (m.userData?.capitalRestore) return;
               if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);
               // engines and lights: hot enough to bloom
               if (/glow|light|engine/i.test(m.name) && m.emissive) {

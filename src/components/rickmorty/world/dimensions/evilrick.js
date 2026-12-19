@@ -71,14 +71,14 @@ export async function buildEvilrick(kit) {
   });
   R.frame(...P(0, (A.z1 - A.z0) / 2 - 0.14), Math.PI, { list: 'fixed' }).decal('evilsign', 0, 3.4, 0.06, 4, 1);
   // the yellow portal Evil Morty leaves by, where his chair is
-  const swirlMat = R.own(kit.portal());
-  swirlMat.uniforms.open.value = 0;
-  const swirl = new THREE.Mesh(R.own(new THREE.PlaneGeometry(2.6, 3)), swirlMat);
+  const door = R.own(kit.portal(2.6, 3));
+  door.update(0, 0);
+  const swirl = door.mesh;
   swirl.position.set(ex, 1.6, ez + 1.2);
   swirl.visible = false;
   R.add(swirl, { ink: false });
   // (its colour: the show's yellow, not Rick's green)
-  if (swirlMat.uniforms.tint) swirlMat.uniforms.tint.value = new THREE.Color(0xffd84a);
+  if (door.uniforms.tint) door.uniforms.tint.value = new THREE.Color(0xffd84a);
 
   S.people();
   let leftAt = null;
@@ -96,8 +96,7 @@ export async function buildEvilrick(kit) {
     if (leftAt != null) {
       const age = t - leftAt;
       swirl.visible = age < 5;
-      swirlMat.uniforms.t.value = t;
-      swirlMat.uniforms.open.value = age < 4 ? 1 : Math.max(0, 5 - age);
+      door.update(t, age < 4 ? 1 : Math.max(0, 5 - age));
       if (camera) swirl.rotation.y = Math.atan2(camera.position.x - swirl.position.x, camera.position.z - swirl.position.z);
     }
   });

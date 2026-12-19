@@ -181,13 +181,19 @@ vec3 slShade( vec3 nView, vec3 shadow, vec3 ref ) {
   float room = max( 0.0, ${FILL.cap.toFixed(3)} * dot( ref, vec3( 0.2126, 0.7152, 0.0722 ) ) - dot( base, vec3( 0.2126, 0.7152, 0.0722 ) ) );
   return base + ( lf > room ? f * ( room / max( lf, 1e-5 ) ) : f );
 }`;
-// (three r186's lines the finish hangs on; a three that moves one leaves that part out, and says so)
-export const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+// (three r187's lines the finish hangs on; a three that moves one leaves that part out, and says so)
+export const BURLEY_FROM = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
+// (three's diffuseBRDF is Lambert's, or under diffuseRoughness EON's rough diffuse, whose own retro-reflection
+// Burley's would count twice: there the factor is 1)
 const BURLEY_TO = `{
+  #ifdef USE_DIFFUSE_ROUGHNESS
+  float slB = 1.0;
+  #else
   float slNV = saturate( dot( geometryNormal, geometryViewDir ) );
   float slLH = saturate( dot( directLight.direction, halfDir ) );
   float slB = mix( 1.0, slBurley( slNV, dotNL, slLH, material.roughness ), uSlBurley );
-  reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F ) * slB;
+  #endif
+  reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F ) * slB;
 }`;
 // A polished face's glint of the key: three draws a star as a point, so its glint's peak is the same whatever the
 // star's size, and near it far over the real disc's (and past a half-float frame's 65,504: a black hull speckled
@@ -235,7 +241,7 @@ const AO = `
 export const SHADE_FROM = 'lkAlbedo * uLookShadow, lkShade)';
 const SHADE_TO = 'lkAlbedo * slShade( normal, uLookShadow, uLookRef ) * slMultiBounce( lkAlbedo, slOpen() ) * slLift(), lkShade)';
 
-// (three r186's: the environment's irradiance on a face, scaled by uSlEnvDiffuse)
+// (three r187's: the environment's irradiance on a face, scaled by uSlEnvDiffuse)
 export const ENV_DIFFUSE_FROM = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
 const ENV_DIFFUSE_TO = 'iblIrradiance += getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse;';
 

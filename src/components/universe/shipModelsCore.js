@@ -445,6 +445,64 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   if (foils) group.userData.foils = foils; // (what lib/flight/foils.js's openOf reads)
   let rig = null;
   let lastT = null;
+  let preppedModel = null;
+  let banked = null;
+  const prepHeroModel = (model) => {
+    if (preppedModel === model) return banked;
+    if (preppedModel && preppedModel !== model) {
+      bells.clear();
+      lights.length = 0;
+      rig = null;
+      banked = null;
+    }
+    preppedModel = model;
+    // The Star Destroyer’s and the X-wing’s engines are a bank on the model itself (lib/three/engineBank.js): the
+    // glow on its nozzles’ own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
+    // file’s engine layer (‘Engine core’, ‘Engine liner’) is the bank’s and not a flat emissive (`bells`).
+    if (foils && !rig && !findBank(model)) {
+      rig = rigFoils(model, { inner: (m) => m?.name === 'xwing_wings' }); // (shut, as the file stands, so the bank finds each nozzle’s faces where its row says)
+      model.updateMatrixWorld(true);
+    }
+    const rows = rig ? HERO_NOZZLES[kind].map((n) => ({ ...n, node: rig.nodeAt(n.at) })) : HERO_NOZZLES[kind];
+    banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: rows, ...HERO_BANK[kind] })) : null;
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        // The viewer’s authored materials have their own metal, roughness
+        // and emission. A paint map used as a fill here used to become a
+        // white engine light on the whole deck as the throttle rose.
+        // Only the Star Destroyer’s bell cores and liners glow, at their own strength; no other of its
+        // materials is taken for an engine light.
+        if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
+        // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
+        // metal, glass never rough, black paint never a hole, the sky in it the scene’s own, 1 (not the ship
+        // profile’s half metal 0.65 or its sky at 1.3). Not a paint this file has finished above, nor the Star
+        // Destroyer’s, the captain’s own file’s paint and steel (AS_MADE): those keep their own and the sky at 1.
+        if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
+        else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? 1;
+        sharpenMaterial(m);
+        // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
+        // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a
+        // mirror: on the map it reflected the sky, a blue pane over each engine that hid the glow behind it
+        // and looked the same at cruise and at boost.
+        if (banked && MOUTH_CARD[kind]?.test(m.name) && !m.userData.follows) {
+          m.userData.follows = true;
+          if ('envMapIntensity' in m) m.envMapIntensity = 0;
+          Object.assign(m, { metalness: 0, roughness: 1 });
+          banked.follow(m, 0.15, MOUTH_GLOW);
+        }
+        // (a model’s engine layer that a bank has taken is the bank’s to light, not this glow’s)
+        if (kind !== 'destroyer' && m.emissive && !m.userData.engineLayer && !(banked && MOUTH_CARD[kind]?.test(m.name)) && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
+      }
+    });
+    // (the livery copies the materials it paints: the engines’ light taught to the copies)
+    banked?.teach();
+    if (rig) {
+      rig.pose(foils.open);
+      model.updateMatrixWorld(true);
+    }
+    return banked;
+  };
   const glow = () => {
     const k = parked ? 0.15 : 0.5 + 2.8 * throttle; // (past 1 at speed, so it blooms)
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
@@ -461,14 +519,21 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     length: LENGTH * size, // (map units, nose to tail: its true length, hulls.js through SHIP_SIZE)
     update(t) {
       if (foils) {
-        foils.step(lastT === null ? 0 : Math.min(0.25, Math.max(0, t - lastT)));
-        lastT = t;
+        let dt = 0;
+        if (!Number.isFinite(t)) dt = foils.moving ? 1 / 60 : 0;
+        else {
+          dt = lastT === null ? 0 : t === lastT ? (foils.moving ? 1 / 60 : 0) : Math.min(0.25, Math.max(0, t - lastT));
+          lastT = t;
+        }
+        foils.step(dt);
         rig?.pose(foils.open);
       }
       mounted?.update?.(t);
       ship.update?.(t);
     },
     dispose() {
+      preppedModel = null;
+      banked = null;
       mounted?.dispose?.();
       ship.dispose?.();
       modules?.dispose();
@@ -526,13 +591,13 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       mounted?.tint?.(coat?.glow ?? null);
       glow();
     },
-    // the ship's model, taught the paint before it's mounted (and before its
-    // shaders are made, so mounting it doesn't stall); `clone` when its
-    // materials are shared with others
+    // the ship’s model, taught the paint, rigged and banked before its shaders
+    // are made so mounting it doesn’t stall; `clone` when its materials are shared
     dress(model, { clone = false } = {}) {
       if (!model) return model;
       livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind], shade: SHADED[kind] });
       finish(kind, model);
+      prepHeroModel(model);
       return model;
     },
     // parked on a planet (true): the engines' glow goes out
@@ -549,56 +614,23 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       mounted = extra;
       livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind], shade: SHADED[kind] }); // (if it wasn't dressed already)
       finish(kind, model);
+      const bank = prepHeroModel(model);
       if (coat) extra.tint?.(coat.glow);
+      if (rig && foils.open !== 0) {
+        rig.pose(0);
+        model.updateMatrixWorld(true);
+      }
       const box = new THREE.Box3().setFromObject(model);
       const dims = box.getSize(new THREE.Vector3());
       model.position.sub(box.getCenter(new THREE.Vector3()));
+      if (rig) {
+        rig.pose(foils.open);
+        model.updateMatrixWorld(true);
+      }
       const holder = new THREE.Group();
       holder.add(model);
       holder.scale.setScalar(built / Math.max(dims.x, dims.z, 1e-6)); // (the stand-in's measure, so it flies at the table's length too)
       holder.rotation.y = NOSE[kind] ?? ship.nose ?? 0; // turned so its nose points along −z
-      // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin
-      // with no metal in it, the parts named as metal 0.65), the sky round
-      // it in the hull (./skyReflect.js), its maps sharp at a grazing angle (the chase camera's)
-      // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
-      // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
-      // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      if (foils && !rig && !findBank(model)) {
-        rig = rigFoils(model, { inner: (m) => m?.name === 'xwing_wings' }); // (shut, as the file stands, so the bank finds each nozzle's faces where its row says)
-        model.updateMatrixWorld(true);
-      }
-      const rows = rig ? HERO_NOZZLES[kind].map((n) => ({ ...n, node: rig.nodeAt(n.at) })) : HERO_NOZZLES[kind];
-      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: rows, ...HERO_BANK[kind] })) : null;
-      model.traverse((o) => {
-        if (!o.isMesh) return;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          // The viewer's authored materials have their own metal, roughness
-          // and emission. A paint map used as a fill here used to become a
-          // white engine light on the whole deck as the throttle rose.
-          // Only the Star Destroyer's bell cores and liners glow, at their own strength; no other of its
-          // materials is taken for an engine light.
-          if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
-          // Each read as what it is (lib/three/shipClass.js): paint, bare metal, glass or a light, never a half
-          // metal, glass never rough, black paint never a hole, the sky in it the scene's own, 1 (not the ship
-          // profile's half metal 0.65 or its sky at 1.3). Not a paint this file has finished above, nor the Star
-          // Destroyer's, the captain's own file's paint and steel (AS_MADE): those keep their own and the sky at 1.
-          if (!m.userData.finished && kind !== 'destroyer') settle(m, { paint: AS_MADE.has(kind) ? undefined : SHIP_PROFILE.roughness });
-          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? 1;
-          sharpenMaterial(m);
-          // The part a file lays across a mouth glows with the bank, in its own colour: dull with the engines out,
-          // bright at full thrust, never the 3.3 times white the throttle drove it to. And it is a light, not a
-          // mirror: on the map it reflected the sky, a blue pane over each engine that hid the glow behind it
-          // and looked the same at cruise and at boost.
-          if (banked && MOUTH_CARD[kind]?.test(m.name) && !m.userData.follows) {
-            m.userData.follows = true;
-            if ('envMapIntensity' in m) m.envMapIntensity = 0;
-            Object.assign(m, { metalness: 0, roughness: 1 });
-            banked.follow(m, 0.15, MOUTH_GLOW);
-          }
-          // (a model's engine layer that a bank has taken is the bank's to light, not this glow's)
-          if (kind !== 'destroyer' && m.emissive && !m.userData.engineLayer && !(banked && MOUTH_CARD[kind]?.test(m.name)) && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
-        }
-      });
       if (kind === 'destroyer' && model.userData.destroyer) {
         group.userData.destroyer = true;
         lightDestroyer(model, holder.scale.x * pivot.scale.x);
@@ -607,14 +639,15 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       if (lights.length || bells.size) extra = { ...extra, ownGlow: true };
       ship.stand.visible = false;
       ship.group.add(holder);
-      // (the livery copies the materials it paints: the engines' light taught to the copies)
-      banked?.teach();
-      // A model whose engines are a bank glows on its own bells. The stand-in's flat discs across its mouths go
-      // with the stand-in: left drawn, they covered every bell with a white disc at 3.3 times the film's white.
-      if (banked) {
+      // A model whose engines are a bank glows on its own bells. The stand-in’s flat discs across its mouths go
+      // with the stand-in: left drawn, they covered every bell with a white disc at 3.3 times the film’s white.
+      if (bank) {
         extra = { ...extra, ownGlow: true };
+        const inside = new Set();
+        holder.traverse((o) => inside.add(o.id));
+        const glowMats = new Set(ship.glow.map((g) => g.mat));
         ship.group.traverse((o) => {
-          if (o.isMesh && !holder.getObjectById(o.id) && ship.glow.some((g) => g.mat === o.material)) o.visible = false;
+          if (o.isMesh && !inside.has(o.id) && glowMats.has(o.material)) o.visible = false;
         });
       }
       hull = holder;

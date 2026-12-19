@@ -116,7 +116,10 @@ export const MODELS = {
   // Lucrehulk (scripts/bf2017-fleet.mjs), and the galaxy's own from Sketchfab
   // where the game has no model (the head's list)
   deathstar: { url: '/models/universe/death-star.glb', nose: 0 },
-  nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 },
+  // (the Nebulon-B's file has its bow to -z, its engine block to +z: a half turn, so it flies bow first; till
+  // 2026-12-19 nose 0 flew it engine first. Its parts, kit mounts and hull turned with it: shipPartsCorvettes.js,
+  // capitalKitMounts.js, galaxyHulls.json's `turn`)
+  nebulon: { url: '/models/galaxy/nebulon.glb', nose: Math.PI },
   bwing: { url: '/models/galaxy/bwing.glb', nose: 0 },
   ghost: { url: '/models/galaxy/ghost.glb', nose: 0 },
   executor: { url: '/models/galaxy/executor.glb', nose: 0 },
@@ -233,7 +236,7 @@ export const HIGH_CUTS = Object.fromEntries(Object.entries(SURFACE_FILES).map(([
 // the archive's own 2,048 maps (scripts/sketchfab-galaxy.mjs delta7hq,
 // ig2000hq): the same mesh and nose as the plain cuts, whose maps are 512.
 export const HQ = {
-  nebulon: { url: '/models/galaxy/hq/nebulon.glb', nose: 0 },
+  nebulon: { url: '/models/galaxy/hq/nebulon.glb', nose: Math.PI }, // (bow to -z as it comes, as the plain cut's)
   delta7: { url: '/models/galaxy/hq/delta7.glb', nose: 0 },
   ig2000: { url: '/models/galaxy/hq/ig2000.glb', nose: 0 },
 };
@@ -457,6 +460,8 @@ export async function finishShip(kind, root, def = MODELS[kind] ?? {}) {
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      // (a material the capital restore baked keeps its maps, roughness and per-material glow, 8.5 to 10.5 on the drives)
+      if (m.userData.capitalRestore) continue;
       if (bare(m) && !asMade) {
         m.color.copy(HULL);
         if ('metalness' in m) m.metalness = Math.max(m.metalness, 0.45);

@@ -196,4 +196,74 @@ describe('a pod of purrgil, shot at', () => {
     expect(lead.position.distanceTo(was)).toBeLessThan(1e-6);
     l.dispose();
   });
+
+  it('waits for prepare before revealing Purrgil and jumps them out past the lane end', async () => {
+    const loader = {
+      loadAsync: vi.fn(async () => {
+        const scene = new THREE.Group();
+        scene.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 1, 1, 1, 8), new THREE.MeshStandardMaterial()));
+        return { scene };
+      }),
+    };
+    let finishPrepare;
+    const prepare = vi.fn(() => new Promise((r) => (finishPrepare = r)));
+    const parent = new THREE.Group();
+    const l = createLeviathans(parent, { tier: 'mid', loader, prepare });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(prepare).toHaveBeenCalledTimes(1);
+    l.pass(ship, { leviathan: 'purrgil' }, seeded(3), []);
+    l.update(0.5, 0.5);
+    expect(shown(parent)).toHaveLength(0);
+    finishPrepare();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(l.pod().model).toBe(true);
+    let t = 1;
+    while (!shown(parent).length && t < 120) l.update(0.1, (t += 0.1));
+    const [lead] = shown(parent);
+    expect(lead).toBeTruthy();
+    // Advance until lead passes lane end and triggers hyperOut stretch + flash
+    let jumpedOut = false;
+    for (let i = 0; i < 4000 && l.busy; i++) {
+      l.update(0.2, (t += 0.2));
+      if (lead.visible && lead.scale.z > lead.scale.x * 1.5 && parent.children.some((c) => c.name === 'a jump’s flash' && c.visible)) {
+        jumpedOut = true;
+        break;
+      }
+    }
+    expect(jumpedOut).toBe(true);
+    l.dispose();
+  });
+
+  it('fades the bear out near the end and ramps the Cromulon velocity smoothly from rest', () => {
+    const parent = new THREE.Group();
+    const l = createLeviathans(parent, { tier: 'low' });
+    const bearGroup = parent.children[2];
+    expect(l.pass(ship, { leviathan: 'bear' }, seeded(3), [])).toBe('bear');
+    let t = 0;
+    let peak = 0;
+    let shrunk = false;
+    for (let i = 0; i < 4000 && l.busy; i++) {
+      l.update(0.25, (t += 0.25));
+      if (bearGroup.visible) {
+        peak = Math.max(peak, bearGroup.scale.x);
+        if (peak > 6 && bearGroup.scale.x < peak * 0.5) shrunk = true;
+      }
+    }
+    expect(shrunk).toBe(true);
+
+    const crom = parent.children[1];
+    expect(l.pass(ship, { leviathan: 'cromulon' }, seeded(3), [])).toBe('cromulon');
+    expect(crom.visible).toBe(false);
+    let ct = 0;
+    l.update(0.1, (ct += 0.1));
+    expect(crom.visible).toBe(true);
+    expect(crom.scale.x).toBeLessThan(9 * 0.1);
+    while (ct < 8.9) l.update(0.1, (ct += 0.1));
+    const atNine = crom.position.clone();
+    l.update(0.05, (ct += 0.05));
+    const step = crom.position.distanceTo(atNine) / 0.05;
+    expect(step).toBeLessThan(0.5);
+    l.dispose();
+  });
 });
+

@@ -1,6 +1,6 @@
 # three-mesh-bvh
 
-**Version** ^0.9.1 (`package.json`, a production dependency) · **Page owner** `scripts/light/` · **Decision** [the reference renderer](../decisions/2026-12-16-a-cpu-path-tracer-is-the-lights-reference.md)
+**Version** ^0.10.1 (`package.json`, a production dependency) · **Page owner** `scripts/light/` · **Decision** [the reference renderer](../decisions/2026-12-16-a-cpu-path-tracer-is-the-lights-reference.md)
 
 ## What it is, and why it is here
 
@@ -29,7 +29,7 @@ The browser bundle currently has no imports of `three-mesh-bvh`. The package is 
 
 ## Upgrading
 
-`npm install --save-prod three-mesh-bvh@<version>`, then `node scripts/light/bench.mjs --quick` and `npx vitest run scripts/light`. Added at 0.9.1 on 2026-12-16 and promoted at the same locked version.
+`npm install --save-prod three-mesh-bvh@<version>`, then `node scripts/light/bench.mjs --quick` and `npx vitest run scripts/light`. Added at 0.9.1 on 2026-12-16 and promoted at the same locked version; 0.10.1 on 2026-12-19, with three r187 (its peer is `three >= 0.159.0`; `MeshBVH`, `SAH` and `raycastFirst` as the site calls them are unchanged, and 0.10 adds a WebGPU entry, `three-mesh-bvh/webgpu`, which the site does not import).
 
 ## Gotchas
 

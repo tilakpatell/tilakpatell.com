@@ -648,19 +648,16 @@ export function buildDeepSpace({ small = false, tier = 'high', detail = null, re
       if (m.userData.depthWhole) m.depthWrite = k * near >= 1;
     }
     mawHole.shadow.visible = k > 0.5 && near > 0;
-    // Three compiles opaque materials with a fixed alpha of one.
-    if (mawHole.shadow.transparent !== (near < 1)) {
-      mawHole.shadow.transparent = near < 1;
-      mawHole.shadow.needsUpdate = true;
-    }
     mawHole.shadow.opacity = near;
     mawHole.shadow.depthWrite = near >= 1;
   };
   const blackHole = (w) => {
     const g = place(w);
-    // (one drawing, the generated universe's black holes too: blackHole.js; its light by a constant
+    // (one drawing, the generated universe’s black holes too: blackHole.js; its light by a constant
     // blend, whole till the trace takes it over)
     const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112), fade: true });
+    // Keep shadow transparent permanently so mid-approach fading never triggers a shader recompile.
+    hole.shadow.transparent = true;
     for (const m of hole.lit) fadeLight(m, 1);
     hole.tilt.rotation.set(...TILT); // (maw.js: its pull goes round the way the disk does)
     hole.aim();

@@ -68,11 +68,21 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     lightBytes: async (file) => lit.has(file.slice(2, -4)) ? lightBytes(file) : null,
     maskBytes: landMan.mask_tiles ? maskBytes : async () => null,
     planet,
+    feather: 2400,
   })
 
   // the land's masks, as groundMaterial reads them: in its tiles (mask_tiles), else its mosaics (the near window's
-  // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either
-  const maskTiles = landMan.mask_tiles ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) } : planet?.surfaces ? { sets: PLANET_SETS } : null
+  // 0.25 m over the mouth's 1 m over the region's 8 m); the wear's grids over either.
+  // Packed v003/v4 planet tiles also carry per-tile wear and wind planes (v003Surface.js), appended as sets 4 and 5.
+  const V003_EXTRA_SETS = [
+    ['dust', 'streak', 'drift', 'wearVarnish'],
+    ['windEast', 'windNorth', null, null],
+  ]
+  const maskTiles = landMan.mask_tiles
+    ? { sets: landMan.mask_tiles.sets.map((k) => landMan.masks[k]) }
+    : planet?.surfaces
+      ? { sets: planet.packed ? [...PLANET_SETS, ...V003_EXTRA_SETS] : PLANET_SETS }
+      : null
   const grids = []
   const mos = landMan.mask_tiles ? {} : landMan.mask_mosaics ?? {}
   for (const place of ['near', 'mouth', 'region']) {
@@ -86,7 +96,14 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   let land = null
   if (withSurfaces) {
     const sbase = (await url('surfaces', '')).replace(/\/$/, '')
-    const assets = await loadGroundAssets({ renderer, base: sbase, quality }).catch((e) => {
+    const ultraFullArrays = Boolean(renderer?.backend?.isWebGPUBackend && quality === 'ultra')
+    const assets = await loadGroundAssets({
+      renderer,
+      base: sbase,
+      quality,
+      allSets: ultraFullArrays,
+      bootSize: ultraFullArrays ? '2k' : '1k',
+    }).catch((e) => {
       console.warn('tatooine ground: surfaces', e.message)
       return null
     })
@@ -120,7 +137,7 @@ export async function createPortGround({ renderer, quality = 'high' }) {
           const { x0, x1, z0, z1 } = index.window
           const east = min(position.x.sub(x0), position.x.negate().add(x1))
           const south = min(position.z.sub(z0), position.z.negate().add(z1))
-          layer.inside = smoothstep(0, 600, min(east, south))
+          layer.inside = smoothstep(0, 2400, min(east, south))
         }
         return layer
       })
@@ -129,10 +146,20 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     },
   }
   const interiors = await interiorPort
-  const cutoutMask = Object.values(interiors?.metadata.sites ?? {}).flatMap((site) => {
+  // Keep terrain cutout fragment-discard disabled for a site until its walkable interior GLB is mounted
+  // (avoids punching an empty nadir-sky void when running terrain-only without interior geometry).
+  const mountedInteriors = new Set()
+  const cutoutMask = Object.entries(interiors?.metadata.sites ?? {}).flatMap(([siteId, site]) => {
     const mask = rasterizeTerrainCutouts(stageTerrainCutouts(site))
-    return mask ? [mask] : []
+    if (!mask) return []
+    mask.siteId = siteId
+    mask.enabled.value = 0
+    return [mask]
   })
+  const setInteriorMounted = (siteId, mounted = true) => {
+    if (mounted) mountedInteriors.add(siteId)
+    else mountedInteriors.delete(siteId)
+  }
   const terrain = createTerrain({ renderer, store, quality, masks, maskTiles, material, cutoutMask, v003: planet?.cache })
   let nextPromotion = 0
 
@@ -157,6 +184,10 @@ export async function createPortGround({ renderer, quality = 'high' }) {
   function update(camera) {
     const { x, y, z } = camera.position
     for (const mask of cutoutMask) {
+      if (!mountedInteriors.has(mask.siteId)) {
+        mask.enabled.value = 0
+        continue
+      }
       const [x0, x1, z0, z1] = mask.bounds
       mask.enabled.value = Number(Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)) <= CUTOUT_RANGE_M)
     }
@@ -198,5 +229,5 @@ export async function createPortGround({ renderer, quality = 'high' }) {
     for (const mask of cutoutMask) mask.map.dispose()
     terrain.dispose()
   }
-  return { mesh: terrain.mesh, update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, loadInteriors, dispose }
+  return { mesh: terrain.mesh, update, heightAt: terrain.heightAt, sample, prime, stats: terrain.stats, loadInteriors, setInteriorMounted, dispose }
 }

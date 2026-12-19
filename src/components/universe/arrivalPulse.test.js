@@ -89,4 +89,17 @@ describe('the arrival ring', () => {
     expect(p.mesh.visible).toBe(false);
     p.dispose();
   });
+
+  it('tracks a moving planet with follow(at) and ignores follow when inactive', () => {
+    const p = createArrivalPulse();
+    expect(p.follow([10, 0, 0])).toBe(false);
+    expect(p.start(AT, HOME, ABOVE)).toBe(true);
+    const moved = [50, 5, -20];
+    expect(p.follow(moved)).toBe(true);
+    expect(p.mesh.position.toArray()).toEqual(moved);
+    // Camera sitting on the moved ring band fades it out completely.
+    p.update(0.65, [moved[0] + HOME.size * 1.85, moved[1], moved[2]]);
+    expect(p.mesh.material.color.r + p.mesh.material.color.g + p.mesh.material.color.b).toBe(0);
+    p.dispose();
+  });
 });

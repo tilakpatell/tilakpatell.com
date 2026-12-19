@@ -239,6 +239,30 @@ describe('the portals’ pulls', () => {
     const [across, along] = squashOf({ phase: 'grabbed', id: 'rmportal', k: 1, t: 0 });
     expect(across * across * along).toBeCloseTo(1, 6); // (its volume kept)
   });
+
+  it('eases bank from the ship’s entry bank in the gate’s well and eases orientation in the Rift’s grab', () => {
+    const gate = PULLS.find((q) => q.id === 'starwars');
+    const dt = 1 / 60;
+    let s = { ...toward(gate.at, BEAM.lock + 30), bank: 0.5 };
+    let st = flying(s);
+    for (let t = 0; t < 2 && st.phase !== 'locked'; t += dt) {
+      const r = pullStep(st, s, { dt, now: t });
+      st = r.st;
+      s = r.ship;
+    }
+    expect(st.phase).toBe('locked');
+    expect(s.bank).toBeGreaterThan(0.4);
+    expect(s.bank).toBeLessThan(0.5);
+
+    const rift = PULLS.find((q) => q.id === 'rmportal');
+    const entry = { ...toward(rift.at, 400), pitch: -0.15, bank: 0.4 };
+    const r = pullStep(flying(entry), entry, { dt, now: 0 });
+    expect(r.st.phase).toBe('grabbed');
+    expect(r.ship.pitch).toBeLessThan(-0.1);
+    expect(r.ship.pitch).toBeGreaterThan(-0.15);
+    expect(r.ship.bank).toBeGreaterThan(0.2);
+    expect(r.ship.bank).toBeLessThan(0.4);
+  });
 });
 
 describe('the gate’s gravity, once its beam has hauled the ship in', () => {

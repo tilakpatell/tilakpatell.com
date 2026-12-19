@@ -20,6 +20,7 @@ import {
   texture,
   uniform,
   vec2,
+  vec3,
   vec4,
 } from 'three/tsl'
 import { exposureScale, meterLux } from '../world/film.js'
@@ -203,6 +204,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
   let domeKeys = [null, null]
   const domeShare = uniform(0)
   const useV003Dome = uniform(0)
+  const spaceFade = uniform(0)
 
   const view = positionWorldDirection
   const background = Fn(() => {
@@ -213,7 +215,9 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
     const analytic = binarySky.node()
     // When v003 domes are explicitly loaded during clear daytime, blend with our crisp binary sky;
     // at night, storm, orbit, or offline/pre-cutover, pure-TSL Hillaire binary sky drives 100%.
-    return blend(analytic, domesMixed, useV003Dome)
+    // High-altitude orbit (>28 km..120 km, PR #3540) fades dome cleanly into deep orbital space.
+    const skyCol = blend(analytic, domesMixed, useV003Dome)
+    return blend(skyCol, vec3(0.004, 0.006, 0.011), spaceFade)
   })
   scene.backgroundNode = vec4(background().mul(exposure), 1)
   scene.environment = skyEnv
@@ -386,7 +390,7 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
       tShares[tPlaced.at[i]] = m.weight
       tTurns[tPlaced.at[i]] = m.turn
     })
-    aerial.mix(tShares, tTurns)
+    aerial.mix(tShares, tTurns, camHeight)
   }
 
   function paintEnvIfNeeded(zenith, horizon, ground, sunDir, sunRgb, storm, key) {
@@ -507,6 +511,8 @@ export function createTatooineLight({ scene, root = scene, quality = 'ultra', pi
     bsu.uNight.value = nightAmt
     bsu.uStarVis.value = THREE.MathUtils.smoothstep(-elev0Deg, 0, 11)
     bsu.uAltitude.value = camAlt
+    const st = Math.min(1, Math.max(0, (camAlt - 28000) / 92000))
+    spaceFade.value = st * st * (3 - 2 * st)
 
     // Primary shadow-casting directional light: binary suns by day, silver-blue moonlight by night
     const sunLuxTotal = s0.illuminance + s1.illuminance

@@ -26,7 +26,9 @@
 //   you and hangs there, nose on, its searchlight on you, while the SUVs
 //   hold you; when they're seen off (or after a while) it climbs away.
 // - Portals: green portals swirl open where the Council of Ricks comes
-//   through (as many as there are of them), and close behind them.
+//   through (as many as there are of them), and close behind them: Rick’s
+//   portal, the one Houdini fluid on its funnel with the drops it throws
+//   (lib/three/portal/face.js), each door at its own moment in the loop.
 // - A comet: a bright head in a glowing coma, a straight blue ion tail and a
 //   broader, curving dust tail, both streaming away from the sun, crossing
 //   the sky well away from you; or, handed a pass (events/sweeps.js's
@@ -68,7 +70,7 @@ import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { RIFT_FRAG, RIFT_QUAD, riftUniforms } from './riftLook';
 import { RIFT_GULP, RIFT_TIME, riftCrossed, riftDrift, riftPhase } from './riftRules';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
+import { createPortalFace } from '../../lib/three/portal/face';
 import { createEjection } from './cme';
 import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
@@ -88,22 +90,19 @@ export const CAPITAL_WAIT = 20;
 const BRACKET = 2.0;
 // the capital ships' turbolaser bolts, by ship
 const BOLT_COLOR = { destroyer: [0.6, 5.5, 1.0], fedcruiser: [0.6, 2.2, 6.5], madrigal: [6.0, 1.4, 0.6] };
-const CHOPPER = { len: 1.6, ahead: 22, above: 0.4, stay: 45, climb: 6 }; // map units long; where it hangs; seconds it stays, and climbing away
+const CHOPPER = { len: 1.6, ahead: 22, above: 0.4, stay: 45, climb: 6, arrive: 1.5, fadeOut: 1.5 }; // map units long; where it hangs; seconds it stays, arrives, climbs and fades
+const smooth = (x) => {
+  const k = Math.max(0, Math.min(1, x));
+  return k * k * (3 - 2 * k);
+};
 const FLARE_RISE = 3; // seconds the star swells before the shell leaves it
 const FLARE_SPEED = 150; // map units a second the shell runs out at
 const RIFT = { r: RIFT_R, life: 20 }; // its radius (nav.js picks where it opens) and how long it holds (riftRules.js times its opening and closing)
 
-const PORTAL_FRAG = `
-uniform float uT;
-uniform float uOpen;
-varying vec2 vUv;
-${RICK_PORTAL_GLSL}
-void main() {
-  vec4 c = portalLinear((vUv * 2.0 - 1.0) * 1.22, uT, uOpen, 7.0);
-  if (c.a < 0.004) discard;
-  gl_FragColor = c;
-  ${RICK_PORTAL_OUTPUT}
-}`;
+// a Council portal: its lip, in its mesh’s units, where the flat card it was
+// once drawn on had it (half the card, which reached 1.22 lip radii out), and
+// the first door’s seed, each next door’s a step on (setpiecesNodes.js’s the same)
+const COUNCIL_PORTAL = { lip: 0.5 / 1.22, seed: 7 };
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
 // the comet's tails: a long strip that turns to face the camera about its
@@ -237,7 +236,8 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   };
   // the roadblock's helicopter: hanging ahead of you ('here'), then climbing away ('out')
   let chopper = null;
-  const hover = { state: null, age: 0, at: new THREE.Vector3(), heading: 0 };
+  const hover = { state: null, age: 0, at: new THREE.Vector3(), heading: 0, pitch: 0, pitchFrom: 0 };
+  let sdFlashDue = false;
   const sdFlash = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: flare, color: new THREE.Color(2.4, 3.2, 5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
   sdFlash.visible = false;
   parent.add(sdFlash);
@@ -300,15 +300,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const capEvents = []; // what the fight did since the scene last asked (drain)
   let endFlash = -1; // the blast as it's gone: seconds since, or −1
 
-  // portals, a few at once
-  const portalGeo = keep(new THREE.PlaneGeometry(1, 1));
-  const portals = Array.from({ length: 4 }, () => {
-    const mat = keep(new THREE.ShaderMaterial({ vertexShader: UV_VERT, fragmentShader: PORTAL_FRAG, uniforms: { uT: { value: 0 }, uOpen: { value: 0 } }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide }));
-    const m = new THREE.Mesh(portalGeo, mat);
-    m.visible = false;
-    m.userData.age = 0;
-    parent.add(m);
-    return m;
+  // portals, a few at once: each Rick’s, its fluid’s own light put through the
+  // output transform here as the card’s was (light: false)
+  const portals = Array.from({ length: 4 }, (_, i) => {
+    const p = keep(createPortalFace({ lip: COUNCIL_PORTAL.lip, seed: COUNCIL_PORTAL.seed + i, light: false }));
+    p.mesh.name = 'council-portal';
+    p.mesh.visible = false;
+    p.mesh.userData.age = 0;
+    parent.add(p.mesh);
+    return p;
   });
 
   // the comet
@@ -367,9 +367,10 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       const { heading } = spot;
       const d = cap.arrive(kind, spot.at, heading, { len: LENGTH[kind] ?? LENGTH.destroyer, top: sdTop });
       if (!d) return null;
-      sd.group.visible = true;
-      sdFlash.visible = true;
+      sd.group.visible = false;
+      sdFlash.visible = false;
       sdFlash.position.set(...cap.at);
+      sdFlashDue = true;
       return { hangar: new THREE.Vector3(...d.hangar), heading };
     },
     // the capital ship that may come here (sides.js's `capitalShip`): its
@@ -380,7 +381,11 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // and it jumps away (early: the TIEs are all down)
     leave() {
       cap.leave();
-      if (hover.state === 'here') hover.age = Math.max(hover.age, CHOPPER.stay);
+      if (hover.state === 'here' || hover.state === 'in') {
+        hover.pitchFrom = hover.pitch;
+        hover.state = 'out';
+        hover.age = 0;
+      }
     },
     // its fighters are all gone: another wave, or it goes (capitalRules.js)
     cleared() {
@@ -415,13 +420,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       const [fx, fz] = forward(ship.heading);
       hover.at.set(ship.x + fx * (CHOPPER.ahead + lead), ship.y + CHOPPER.above, ship.z + fz * (CHOPPER.ahead + lead));
       hover.heading = ship.heading + Math.PI; // (nose on to you)
-      hover.state = 'here';
+      hover.state = 'in';
       hover.age = 0;
-      chopper.group.visible = true;
+      hover.pitch = 0;
+      hover.pitchFrom = 0;
+      chopper.group.visible = false;
       return true;
     },
     get chopperHere() {
-      return hover.state === 'here';
+      return hover.state === 'here' || hover.state === 'in';
     },
     // where the comet's head is, for checking from a browser
     get cometAt() {
@@ -446,7 +453,7 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // portals opening at these points (the Council coming through)
     portals(points) {
       points.slice(0, portals.length).forEach((p, i) => {
-        const m = portals[i];
+        const m = portals[i].mesh;
         m.position.copy(p);
         m.userData.age = 0;
         m.visible = true;
@@ -589,6 +596,12 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         const { stretch, shift } = jumpSmear(cap.state, cap.age / JUMP, cap.len);
         g.scale.set(cap.len, cap.len, cap.len * stretch);
         g.translateZ(shift);
+        g.visible = true;
+        if (sdFlashDue) {
+          sdFlashDue = false;
+          sdFlash.visible = true;
+          sdFlash.position.set(...cap.at);
+        }
         sd.update(t);
         // (hard on as it comes and harder as it goes, ticking over while it holds, out as it dies)
         engines?.set(sd.engine, { throttle: cap.state === 'here' ? 0.35 : cap.state === 'dying' ? 0 : 1, boost: cap.state === 'out' ? 1 : 0 });
@@ -667,31 +680,50 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       if (hover.state) {
         busy = true;
         hover.age += dt;
-        if (hover.state === 'here' && hover.age > CHOPPER.stay) {
+        if (hover.state === 'in' && hover.age >= CHOPPER.arrive) {
+          hover.state = 'here';
+          hover.age = 0;
+        } else if (hover.state === 'here' && hover.age > CHOPPER.stay) {
+          hover.pitchFrom = hover.pitch;
           hover.state = 'out';
           hover.age = 0;
         }
         const g = chopper.group;
-        // hanging there, a little unsteady; then up and away, nose down, gone
-        const up = hover.state === 'out' ? hover.age * hover.age * 1.6 : 0;
-        g.position.set(hover.at.x + Math.sin(t * 0.7) * 0.25, hover.at.y + Math.sin(t * 1.3) * 0.12 + up, hover.at.z + Math.cos(t * 0.6) * 0.25);
-        g.rotation.set(hover.state === 'out' ? Math.min(0.4, hover.age * 0.2) : 0.12, hover.heading + Math.PI + Math.sin(t * 0.4) * 0.08, Math.sin(t * 0.9) * 0.05);
-        g.scale.setScalar(CHOPPER.len);
+        // ease down in, hang there unsteady, then pitch smoothly and climb away fading out
+        let dy = 0;
+        let scaleK = 1;
+        if (hover.state === 'in') {
+          const k = smooth(hover.age / CHOPPER.arrive);
+          dy = 14 * (1 - k);
+          scaleK = k;
+          hover.pitch = 0.12 * k;
+        } else if (hover.state === 'out') {
+          dy = hover.age * hover.age * 1.6;
+          scaleK = 1 - smooth((hover.age - (CHOPPER.climb - CHOPPER.fadeOut)) / CHOPPER.fadeOut);
+          hover.pitch = hover.pitchFrom + (0.4 - hover.pitchFrom) * smooth(hover.age / 1.4);
+        } else {
+          hover.pitch = 0.12;
+        }
+        g.position.set(hover.at.x + Math.sin(t * 0.7) * 0.25, hover.at.y + Math.sin(t * 1.3) * 0.12 + dy, hover.at.z + Math.cos(t * 0.6) * 0.25);
+        g.rotation.set(hover.pitch, hover.heading + Math.PI + Math.sin(t * 0.4) * 0.08, Math.sin(t * 0.9) * 0.05);
+        g.scale.setScalar(CHOPPER.len * Math.max(0.001, scaleK));
+        g.visible = true;
         chopper.update(t);
-        if (hover.state === 'out' && hover.age > CHOPPER.climb) {
+        if (hover.state === 'out' && hover.age >= CHOPPER.climb) {
           hover.state = null;
           g.visible = false;
         }
       }
 
-      for (const m of portals) {
+      for (const p of portals) {
+        const m = p.mesh;
         if (!m.visible) continue;
         busy = true;
         m.userData.age += dt;
         const a = m.userData.age;
         const open = a < 0.5 ? a / 0.5 : a < 1.6 ? 1 : Math.max(0, 1 - (a - 1.6) / 0.5);
-        m.material.uniforms.uOpen.value = open;
-        m.material.uniforms.uT.value = t;
+        // (grown from a point and wound up as it opens, the card’s way; its drops thrown with it)
+        p.update(t, open);
         m.scale.setScalar(1.3 * (0.3 + 0.7 * open));
         face(m, camera);
         if (a > 2.1) m.visible = false;

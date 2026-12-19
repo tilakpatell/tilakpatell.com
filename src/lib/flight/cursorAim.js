@@ -17,13 +17,13 @@ export const CURSOR_AIM = Object.freeze({
   bank: 0.42, // coordinated roll-into-turn share
 });
 
-export function cursorSteer(x, y, w, h, { invert = false } = {}) {
+export function cursorSteer(x, y, w, h, { invert = false, cx = w * 0.5, cy = h * 0.5 } = {}) {
   const span = Math.min(w, h);
-  if (!(span > 0) || !Number.isFinite(x) || !Number.isFinite(y)) {
+  if (!(span > 0) || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(cx) || !Number.isFinite(cy)) {
     return { turn: 0, climb: 0, roll: 0, active: false };
   }
-  const dx = x - w * 0.5;
-  const dy = y - h * 0.5;
+  const dx = x - cx;
+  const dy = y - cy;
   const r = Math.hypot(dx, dy);
   const dead = span * CURSOR_AIM.deadzone;
   if (r <= dead) return { turn: 0, climb: 0, roll: 0, active: false };

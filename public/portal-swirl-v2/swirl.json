@@ -1,0 +1,23 @@
+{
+  "version": 3,
+  "half": 1.42,
+  "frames": 64,
+  "cols": 8,
+  "rows": 8,
+  "fps": 24.0,
+  "blend": 16,
+  "flowTop": 0.08198577165603638,
+  "curlTop": 19.71733856201172,
+  "pitch": 3.15,
+  "sizes": [
+    512,
+    256
+  ],
+  "voxel": 0.0038,
+  "spin": 80,
+  "seed": 13,
+  "houdini": "22.0.508",
+  "solver": "Houdini 22 SOP Solver v3: MacCormack bubbly cellular marbled viscous portal + scalloped splash rim",
+  "loopSeconds": 2.6666666666666665,
+  "lipTurn": 1.5707963267948966
+}

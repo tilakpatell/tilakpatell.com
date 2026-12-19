@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, createDuelRun, dodgeShare, keepApart } from './duelRun';
+import { BODY, createDuelRun, dodgeShare, keepApart, levelName } from './duelRun';
 import { poseOf } from './duelPose';
 
 // (a seeded chance, so the same fight fences the same way)
@@ -39,6 +39,48 @@ describe('a duel run', () => {
       for (const f of run.duel.f) expect(Math.hypot(...f.pos)).toBeLessThanOrEqual(7.2 + 1e-9);
     }
     expect(nearest).toBeGreaterThanOrEqual(BODY - 1e-9);
+  });
+  it('fights you with a mind that reads you, at the level asked, by the duel game’s names or the cast’s', () => {
+    expect([levelName(0), levelName(1), levelName(2), levelName(9), levelName('hard'), levelName('nonsense')]).toEqual(['easy', 'normal', 'hard', 'hard', 'hard', 'normal']);
+    const run = createDuelRun({ a: { who: 'vader', pos: [0, 1.5] }, b: { who: 'default', pos: [0, -1.5] }, level: 2, rng: seeded(5) });
+    expect(run.duel.f[0].mind).toBeNull();
+    expect(run.duel.f[1].mind?.n.level).toBe('hard');
+    const chose = new Set();
+    for (let k = 0; k < 600; k++) {
+      run.step(1 / 60);
+      if (run.duel.f[1].intent) chose.add(run.duel.f[1].intent);
+    }
+    // (it chose for itself, and said what: press, bait, wait…)
+    expect(chose.size).toBeGreaterThan(0);
+    expect(Object.values(run.duel.f[1].mind.counts).reduce((x, y) => x + y, 0)).toBeGreaterThan(0);
+  });
+  it('lets its opponents stand while it rests (a drill), and fight again after', () => {
+    const run = createDuelRun({ a: { who: 'vader', pos: [0, 2] }, b: { who: 'default', pos: [0, -2] }, rng: seeded(9) });
+    const at = [...run.duel.f[1].pos];
+    for (let k = 0; k < 240; k++) for (const e of run.step(1 / 60, undefined, { rest: true })) expect(e.by).not.toBe(1);
+    expect(Math.hypot(run.duel.f[1].pos[0] - at[0], run.duel.f[1].pos[1] - at[1])).toBeLessThan(0.05);
+    let moved = 0;
+    for (let k = 0; k < 240; k++) {
+      run.step(1 / 60);
+      moved = Math.max(moved, Math.hypot(run.duel.f[1].pos[0] - at[0], run.duel.f[1].pos[1] - at[1]));
+    }
+    expect(moved).toBeGreaterThan(0.05);
+  });
+  it('takes more opponents as a squad, every pair kept apart', () => {
+    const run = createDuelRun({ a: { who: 'vader', pos: [0, 0] }, b: { who: 'default', pos: [0, -2.5] }, more: [{ who: 'default', pos: [2, 2] }], rng: seeded(13) });
+    expect(run.duel.f).toHaveLength(3);
+    expect(run.duel.f[1].mind.squad).toBe(run.duel.f[2].mind.squad);
+    for (let k = 0; k < 600 && run.winner() == null; k++) {
+      run.step(1 / 60);
+      const f = run.duel.f;
+      for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) expect(Math.hypot(f[i].pos[0] - f[j].pos[0], f[i].pos[1] - f[j].pos[1])).toBeGreaterThanOrEqual(BODY - 1e-6);
+    }
+  });
+  it('parts a pair pinned against the wall by moving only the one that can give way', () => {
+    const f = [{ pos: [7.2, 0], yaw: 0 }, { pos: [6.6, 0], yaw: 0 }];
+    keepApart(f);
+    expect(f[0].pos[0]).toBeCloseTo(7.2, 6);
+    expect(7.2 - f[1].pos[0]).toBeGreaterThanOrEqual(BODY - 1e-9);
   });
   it('parts two atop each other along the way the first faces', () => {
     const f = [{ pos: [0, 0], yaw: 0 }, { pos: [0, 0], yaw: Math.PI }];

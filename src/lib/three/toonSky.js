@@ -14,18 +14,20 @@
 // lit end as it was, its steps between kept. The owner's ruling (2026-12-14): a cartoon keeps its drawn
 // design and is lit properly.
 //
-// Three defines neither USE_ENVMAP nor the cube-UV sizes for a toon
-// material, so the sampler is this file's own, with three's own reader
-// (cube_uv_reflection_fragment) and the sizes of the one environment the
-// site makes for a scene (PMREMGenerator.fromScene's 256: a 768 × 1024
-// sheet). An environment of another size is not read (setToonSky holds the
-// level at 0), and neither is one whose diffuse the scene takes from a
-// light probe instead, which a toon material has from three already: the
-// scene says so with `on`.
+// Three defines no USE_ENVMAP for a toon material, so the sampler is this
+// file's own. A prefiltered environment is, from three r187, a cube whose
+// mips are its roughnesses (PMREMGenerator's cube render target, its
+// texture marked isPMREMTexture), and the diffuse light is its roughest
+// mip, read as three's getIBLIrradiance reads it (textureLod at
+// ENVMAP_MAX_LOD, here uToonEnvLod: the cube's mips less one, so a PMREM of
+// any size is read). An environment that is not one (a picture three would
+// prefilter itself) is not read (setToonSky holds the level at 0), and
+// neither is one whose diffuse the scene takes from a light probe instead,
+// which a toon material has from three already: the scene says so with `on`.
 //
 // TOON_SKY: the uniforms every such material shares ({ uToonEnv,
-//   uToonEnvLevel, uToonEnvTurn })
-// ENV_SHEET = { width, height }: the sheet read
+//   uToonEnvLevel, uToonEnvLod, uToonEnvTurn })
+// isPmrem(texture) → whether it is a prefiltered cube three made, the kind read
 // toonSkyShader(fragmentShader) → the fragment shader with the term in (pure)
 // skyOnToon(material) → material: taught once; a copy of it is not marked
 // skyOnFigure(root) → how many materials: every toon material under root
@@ -38,28 +40,21 @@
 
 import * as THREE from 'three';
 
-export const ENV_SHEET = Object.freeze({ width: 768, height: 1024 });
 export const TOON_SKY = {
   uToonEnv: { value: null },
   uToonEnvLevel: { value: 0 },
+  uToonEnvLod: { value: 0 },
   uToonEnvTurn: { value: new THREE.Matrix3() },
 };
+export const isPmrem = (texture) => texture?.isPMREMTexture === true && texture.mipmaps?.length > 0;
 
 const AT_COMMON = '#include <common>';
 const AT_END = '#include <lights_fragment_end>';
 const AT_RAMP = '#include <gradientmap_pars_fragment>';
-// (three's WebGLProgram: generateCubeUVSize, for a sheet 1024 high)
-const maxMip = Math.log2(ENV_SHEET.height) - 2;
 const PARS = `
-#ifndef ENVMAP_TYPE_CUBE_UV
-	#define ENVMAP_TYPE_CUBE_UV
-	#define CUBEUV_TEXEL_WIDTH ${1 / (3 * Math.max(2 ** maxMip, 7 * 16))}
-	#define CUBEUV_TEXEL_HEIGHT ${1 / ENV_SHEET.height}
-	#define CUBEUV_MAX_MIP ${maxMip}.0
-	#include <cube_uv_reflection_fragment>
-#endif
-uniform sampler2D uToonEnv;
+uniform samplerCube uToonEnv;
 uniform float uToonEnvLevel;
+uniform float uToonEnvLod;
 uniform mat3 uToonEnvTurn;`;
 // (the ramp read through this from here on: three's own lights_toon_pars_fragment calls it by the old name)
 const RAMP = `
@@ -77,8 +72,8 @@ vec3 toonSkyGradient( vec3 normal, vec3 lightDirection ) {
 const TERM = `
 #if defined( RE_IndirectDiffuse )
 	if ( uToonEnvLevel > 0.0 ) {
-		vec3 toonSkyNormal = inverseTransformDirection( normal, viewMatrix );
-		irradiance += PI * textureCubeUV( uToonEnv, uToonEnvTurn * toonSkyNormal, 1.0 ).rgb * uToonEnvLevel;
+		vec3 toonSkyNormal = transformNormalByInverseViewMatrix( normal, viewMatrix );
+		irradiance += PI * textureLod( uToonEnv, uToonEnvTurn * toonSkyNormal, uToonEnvLod ).rgb * uToonEnvLevel;
 	}
 #endif`;
 
@@ -131,9 +126,10 @@ export function turnOf(rotation, out = new THREE.Matrix3()) {
 
 export function setToonSky(scene, on = true) {
   const env = scene?.environment ?? null;
-  const fits = Boolean(env?.image) && env.image.width === ENV_SHEET.width && env.image.height === ENV_SHEET.height;
+  const fits = isPmrem(env);
   TOON_SKY.uToonEnv.value = fits ? env : null;
   TOON_SKY.uToonEnvLevel.value = on && fits ? (scene.environmentIntensity ?? 1) : 0;
+  TOON_SKY.uToonEnvLod.value = fits ? env.mipmaps.length - 1 : 0;
   if (fits) turnOf(scene.environmentRotation, TOON_SKY.uToonEnvTurn.value);
   return TOON_SKY.uToonEnvLevel.value;
 }

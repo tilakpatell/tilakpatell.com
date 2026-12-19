@@ -216,6 +216,7 @@ export const cuts = (before, now) => before.angleTo(now) > CUT_TURN;
 const historyTarget = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
 
 const m4 = () => new THREE.Matrix4();
+const invScratch = m4();
 
 /**
  * The matrices the resolve reprojects by, from the camera's view space now
@@ -229,8 +230,8 @@ export function reprojection({ camera, prevViewProjection, anchor = null }, out 
   const camWorld = camera.matrixWorld;
   out.toPrev.multiplyMatrices(prevViewProjection, camWorld);
   if (anchor) {
-    const inv = m4().copy(anchor.now).invert();
-    out.toLocal.multiplyMatrices(inv, camWorld);
+    invScratch.copy(anchor.now).invert();
+    out.toLocal.multiplyMatrices(invScratch, camWorld);
     out.toPrevAnchor.multiplyMatrices(prevViewProjection, anchor.prev).multiply(out.toLocal);
   }
   return out;
@@ -373,6 +374,7 @@ export function createTemporalResolve({ cheap = false } = {}) {
   }
   const pass = new TemporalResolvePass();
   pass.material = material; // (for making its shader before the first frame)
+  pass.copyMaterial = copy; // (for precompiling the RCAS copy pass before the first frame)
   return pass;
 }
 

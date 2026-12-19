@@ -123,12 +123,12 @@ export const CLASSES = Object.freeze({
 // (components/universe/wars.js's FIGHTERS) by classes.test.js, so a new ship
 // fails the test until it is put here.
 const KIND_LISTS = {
-  interceptor: ['awing', 'interceptor', 'tieadvanced', 'tiedefender', 'vulture', 'trifighter', 'delta7', 'vwing', 'gromflomite', 'mortyfighter', 'mortysniper', 'wardrone', 'lowrider', 'saulcaddy', 'carbomb', 'cousins', 'councilship', 'citadelsaucer', 'isbenforcer', 'fedenforcer', 'deatactical', 'rebelinterceptor', 'meeseeks'],
-  fighter: ['xwing', 'xwing65', 'tie', 'tiestriker', 'arc170', 'cruiser', 'saucer', 'patrol', 'squanchship', 'poopyship', 'birdperson', 'phoenixperson', 'krombopulos', 'evilmortyship', 'suv', 'suvace', 'mikesedan', 'beater', 'gusvolvo', 'isbpatrol', 'fedcop', 'apdcruiser', 'rebelpatrol', 'redleader'],
+  interceptor: ['awing', 'interceptor', 'tieadvanced', 'tiedefender', 'n1', 'vulture', 'trifighter', 'delta7', 'vwing', 'gromflomite', 'mortyfighter', 'mortysniper', 'wardrone', 'lowrider', 'saulcaddy', 'carbomb', 'cousins', 'councilship', 'citadelsaucer', 'isbenforcer', 'fedenforcer', 'deatactical', 'rebelinterceptor', 'meeseeks'],
+  fighter: ['xwing', 'xwing65', 'tie', 'tiestriker', 'arc170', 'cloudcar', 'cruiser', 'saucer', 'patrol', 'squanchship', 'poopyship', 'birdperson', 'phoenixperson', 'krombopulos', 'evilmortyship', 'suv', 'suvace', 'mikesedan', 'beater', 'gusvolvo', 'isbpatrol', 'fedcop', 'apdcruiser', 'rebelpatrol', 'redleader'],
   bomber: ['ywing', 'bwing', 'tiebomber', 'hyena', 'goldleader', 'missileboat', 'isbgunboat', 'fedwarden', 'swattruck', 'pollosrocket', 'rebelbomber'],
   gunship: ['gunboat', 'gunship', 'uwing', 'skiff', 'rv', 'pickup', 'pestvan', 'pollostruck', 'deachopper', 'houndstooth'],
-  freighter: ['falcon', 'freighter', 'ghost', 'slave1', 'ig2000', 'punishingone', 'zigerion'],
-  support: ['shuttle', 'repairshuttle', 'isbshuttle', 'fedmedic', 'apdsupport', 'rebelmedic'],
+  freighter: ['falcon', 'freighter', 'ghost', 'slave1', 'razorcrest', 'scimitar', 'ig2000', 'punishingone', 'zigerion'],
+  support: ['shuttle', 'nubian', 'naboocruiser', 'repairshuttle', 'isbshuttle', 'fedmedic', 'apdsupport', 'rebelmedic'],
   corvette: ['transport', 'gozanti', 'corvette', 'nebulon', 'lightcruiser', 'gearship', 'hauler', 'federation', 'madrigal', 'balloon', 'hammerhead', 'gauntlet', 'acclamator'],
   capital: ['destroyer', 'moncal', 'fedcruiser', 'fedbattleship', 'councildread', 'superlab', 'hacienda', 'venator', 'executor', 'lucrehulk', 'coreship', 'munificent', 'interdictor', 'providence', 'deathstar', 'deathstar2'],
 };

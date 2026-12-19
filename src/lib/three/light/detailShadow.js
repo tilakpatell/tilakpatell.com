@@ -5,7 +5,10 @@
 // never doubles the shade. The map's finish already expanded the loop.
 
 import * as THREE from 'three';
-import { createHeroShadow, SOFT } from './heroShadow';
+import { createHeroShadow } from './heroShadow';
+
+const ANGLE = 0.018;
+const COOLDOWN = 2;
 
 const READ = 'getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )';
 const WHEN = '#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SL_PCSS ) )'; // (./starShadow.js's kernel has the comparing read too)
@@ -78,6 +81,7 @@ export function createDeckShadow(renderer, key) {
   const targetAt = new THREE.Vector3();
   let target = null;
   let caster = null;
+  let since = COOLDOWN;
 
   function recast(size) {
     const was = renderer.getRenderTarget();
@@ -106,6 +110,8 @@ export function createDeckShadow(renderer, key) {
     uniforms.uDetailPCF.value.x = 0;
     if (caster) pass.remove(caster);
     caster = null; // geometry belongs to the source
+    last.set(0, 0, 0);
+    since = COOLDOWN;
     depth.dispose();
   }
 
@@ -126,14 +132,17 @@ export function createDeckShadow(renderer, key) {
         caster.matrixAutoUpdate = false;
         pass.add(caster);
       }
-      // The existing filter's angular width hides a turn this small.
+      since += 1;
+      // Ignore turns under ANGLE (~1 deg) and hold angle-triggered recasts for COOLDOWN frames.
       // Translation alone never changes what the star sees.
-      if (target?.width !== size || caster.geometry !== source.geometry || !caster.matrix.equals(source.matrix) || dir.angleTo(last) > SOFT) {
+      const must = !target || target.width !== size || caster.geometry !== source.geometry || !caster.matrix.equals(source.matrix) || last.lengthSq() === 0;
+      if (must || (since >= COOLDOWN && dir.angleTo(last) > ANGLE)) {
         caster.geometry = source.geometry;
         caster.matrix.copy(source.matrix);
         caster.matrixWorldNeedsUpdate = true;
         last.set(0, 0, 0);
         recast(size);
+        since = 0;
       }
       uniforms.uDetailMatrix.value.multiplyMatrices(shadow.matrix, inv);
       uniforms.uDetailNormal.value = shadow.normalBias * frame.getMaxScaleOnAxis();
