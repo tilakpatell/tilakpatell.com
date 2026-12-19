@@ -12,7 +12,7 @@ import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, finishShip, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LIGHT_STATIONS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, finishShip, lodLevels, lodUrl, modelsAt, withHq, MAX, PBR, REMADE, REMADE_ON, remadeUrl } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -557,8 +557,17 @@ describe('the galaxy’s models', () => {
       for (const detail of ['high', 'mid', 'low']) {
         const n = withHq(base, detail);
         if (detail !== 'high') expect(n.deathstar, detail).toEqual(base.deathstar);
-        expect(n.deathstar2, detail).toEqual(base.deathstar2);
+        // (low and mid: the second's light cut, scripts/deathstar2-ilm.mjs)
+        expect(n.deathstar2, detail).toEqual(detail === 'high' ? base.deathstar2 : { ...base.deathstar2, url: LIGHT_STATIONS.deathstar2 });
       }
+    });
+
+    it('draws the second Death Star made again in code: three cuts and its far copy on the site, each lighter than the one above', () => {
+      const files = [HD_MAPS.deathstar2, '/models/galaxy/deathstar2.glb', LIGHT_STATIONS.deathstar2, '/models/galaxy/lod/deathstar2.glb'];
+      for (const f of files) expect(onSite(f), f).toBe(true);
+      for (let i = 1; i < files.length; i++) expect(bytesOf(files[i]), files[i]).toBeLessThan(bytesOf(files[i - 1]));
+      // (under the static host's 25 MiB a file)
+      expect(bytesOf(HD_MAPS.deathstar2)).toBeLessThan(25 * 1048576);
     });
 
     it('are in the site, and keep the lighter cut’s far-off copy (the same hull)', () => {

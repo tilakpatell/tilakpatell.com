@@ -109,14 +109,18 @@ describe('nodes/world, the twin of world', () => {
     const m = n.dsShield.mat;
     expect(m.isNodeMaterial).toBe(true);
     expect(n.dsShield.R).toBe(a.dsShield.R);
-    expect(Object.keys(m.uniforms).sort()).toEqual(['uHit', 'uOn']);
+    expect(Object.keys(m.uniforms).sort()).toEqual(['uFeed', 'uHit', 'uHitAt', 'uOn', 'uT']);
     for (const k of ['transparent', 'blending', 'depthWrite', 'side']) expect(m[k], k).toBe(a.dsShield.mat[k]);
-    n.shieldHit();
-    a.shieldHit();
+    // (struck from the moon's side: lit there, on the unit sphere)
+    const at = new THREE.Vector3(...systemById('endor').pieces[0].at).multiplyScalar(0.5);
+    n.shieldHit(at);
+    a.shieldHit(at);
     expect(m.uniforms.uHit.value).toBe(1);
+    expect(m.uniforms.uHitAt.value.length()).toBeCloseTo(1, 6);
+    expect(m.uniforms.uHitAt.value.dot(m.uniforms.uFeed.value)).toBeGreaterThan(0.99);
     for (const w of [a, n]) w.update(T0, 0.2, camera, null);
-    expect(m.uniforms.uHit.value).toBeCloseTo(a.dsShield.mat.uniforms.uHit.value, 10);
-    expect(m.uniforms.uOn.value).toBeCloseTo(a.dsShield.mat.uniforms.uOn.value, 10);
+    for (const k of ['uHit', 'uOn', 'uT']) expect(m.uniforms[k].value, k).toBeCloseTo(a.dsShield.mat.uniforms[k].value, 10);
+    expect(m.uniforms.uHitAt.value).toEqual(a.dsShield.mat.uniforms.uHitAt.value);
     a.dispose();
     n.dispose();
   });

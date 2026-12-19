@@ -7,10 +7,9 @@
 // object, `k`; `k.live` holds what changes under them (dead, camAt).
 //
 // What differs on the node renderer:
-// - the second Death Star’s shield is a MeshBasicNodeMaterial, its colour the
-//   GLSL’s fresnel line for line (the normal and the way to the camera made
-//   on the vertex, as the GLSL’s varyings were); uOn and uHit are uniform
-//   nodes on `material.uniforms`, so the frame code writes `.value` as before.
+// - the second Death Star’s shield is ./shieldShell.js’s MeshBasicNodeMaterial,
+//   ../shieldShell.js’s GLSL line for line, built with its beam by
+//   ../shieldBeam.js on the node twin of MeshBasicMaterial.
 // - Coruscant’s skylanes were points sized by gl_PointSize; the node renderer
 //   draws a point one pixel wide, so a ship is a sprite instanced once a ship
 //   (three’s PointsNodeMaterial on a Sprite with a count, aLane, aPhase and
@@ -23,13 +22,13 @@
 //   settings.
 //
 // setPieces(k) → { [piece type]: (piece, i) → void } (world.js’s BUILD)
-// shieldMaterial() → the shield’s material; lanesMaterial(size, ratio, geo) → the skylanes’
+// lanesMaterial(size, ratio, geo) → the skylanes’
 // Helpers shared with ./world.js: TAU, SPIN, Y, Zf, frac, clamp01, smooth,
 // seeded, pointAlong, ROUND, FACE (world.js’s, copied).
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
-import { abs, cameraPosition, clamp, cos, dot, float, instancedBufferAttribute, length, modelWorldMatrix, normalLocal, normalize, positionLocal, positionView, pow, screenDPR, sin, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { clamp, cos, float, instancedBufferAttribute, length, positionView, screenDPR, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { createRocks } from './rocks';
 import { createTrench } from '../../universe/trench';
 import { trenchBand } from '../../universe/deep';
@@ -37,6 +36,8 @@ import { DS_SEGMENTS } from '../deathStarLook';
 import { DEATHSTAR_REACH, STATION_NAMES, TRACTOR_REACH } from '../systems';
 import { LASER } from './fx';
 import { buildBeam, dishAt, faceDish } from '../stationFx';
+import { buildShield } from '../shieldBeam';
+import { shieldMaterial } from './shieldShell';
 
 export const TAU = Math.PI * 2;
 export const SPIN = TAU / 900; // a planet turns once in fifteen minutes
@@ -81,21 +82,6 @@ export function pointAlong(obj, dir, up = Y) {
   vy.crossVectors(vz, vx);
   basis.makeBasis(vx, vy, vz);
   obj.quaternion.setFromRotationMatrix(basis);
-}
-
-// The second Death Star’s shield: a fresnel rim, brighter where it was hit,
-// faded in and out with the shield (the GLSL’s, line for line)
-export function shieldMaterial() {
-  const uniforms = { uOn: uniform(1), uHit: uniform(0) };
-  const mat = new MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
-  // vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz), on the vertex
-  const w = modelWorldMatrix.mul(vec4(positionLocal, 1));
-  const vN = normalize(modelWorldMatrix.mul(vec4(normalLocal, 0)).xyz).toVarying('vN');
-  const vV = normalize(cameraPosition.sub(w.xyz)).toVarying('vV');
-  const f = pow(float(1).sub(abs(dot(vN, vV))), 3);
-  mat.colorNode = vec3(0.35, 0.85, 1.0).mul(f.mul(0.5).add(uniforms.uHit.mul(0.35))).mul(uniforms.uOn);
-  mat.uniforms = uniforms;
-  return mat;
 }
 
 // Coruscant’s skylanes: each ship on its lane (radius, inclination, node,
@@ -282,20 +268,20 @@ export function setPieces(k) {
         if (p.shield) {
           const R = p.size * 0.66;
           const shell = addSolid({ id: 'ds2-shield', at: p.at, r: R, reach: R, shield: true });
+          // (the bubble, and the beam that projects it up from Endor's surface: ../shieldBeam.js)
           const mat = shieldMaterial();
-          const bubble = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat);
-          bubble.position.copy(at);
-          group.add(bubble);
-          disposers.push(() => (bubble.geometry.dispose(), mat.dispose()));
-          out.dsShield = { solid: shell, mat, R };
+          const shield = buildShield({ parent: group, at, R, moonR: sys.body?.r ?? 0, material: mat, Basic: MeshBasicNodeMaterial, small });
+          disposers.push(() => shield.dispose());
+          out.dsShield = { solid: shell, mat, R, hit: shield.hit };
           // the shield is up for four minutes, then the strike team on Endor gets it down for two
           let was = null;
-          ticks.push((t, dt) => {
+          ticks.push((t, dt, camera) => {
             const up = hold.shield ?? frac(t / 360) < 0.66;
             shell.r = up ? R : 0;
             shell.reach = up ? R : 0;
             mat.uniforms.uOn.value += ((up ? 1 : 0) - mat.uniforms.uOn.value) * clamp01(dt * 2);
             mat.uniforms.uHit.value = Math.max(0, mat.uniforms.uHit.value - dt * 1.5);
+            shield.update(t, dt, camera, mat.uniforms.uOn.value);
             if (was !== null && was !== up) events.push({ type: 'event', id: up ? 'shield-up' : 'shield-down' });
             was = up;
             return mat.uniforms.uHit.value > 0;

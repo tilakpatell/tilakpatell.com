@@ -13,7 +13,11 @@
 //        bones scaled to nothing, so never seen, and boxing the model 2 units
 //        past the hull, which made the galaxy draw it a tenth small and off
 //        centre) are left out.
-//   ds2  N8's Death Star II (CC BY 4.0), maps up to 4096: in place of the
+//   ds2  (retired 2026-12-19: the second Death Star is the site's own now,
+//        made in code by scripts/deathstar2-ilm.mjs, so this step and its
+//        far copy refuse to run rather than write N8's over it. Kept for the
+//        record of how N8's was cut.)
+//        N8's Death Star II (CC BY 4.0), maps up to 4096: in place of the
 //        512-pixel one as public/models/galaxy/deathstar2.glb (colour maps at
 //        2048) and deathstar2.hq.glb (at their own size, to 4096), and a new
 //        far-off copy (scripts/galaxy-lod.mjs). Turned so its dish faces +z
@@ -32,7 +36,7 @@
 // and the DS1's lossless WebP (its seams on flat plates pack to 0.8 MB that
 // way at 4096, against 1.9 MB as KTX2). The rest are WebP.
 //
-//   SKETCHFAB_API_TOKEN=… NODE_USE_ENV_PROXY=1 node scripts/deathstar-hd.mjs [ds1] [ds2] [lod] [credits]
+//   SKETCHFAB_API_TOKEN=… NODE_USE_ENV_PROXY=1 node scripts/deathstar-hd.mjs [ds1] [credits]
 //   node scripts/deathstar-hd.mjs shots     the pictures in docs/superpowers/shots/deathstar-hd/
 //
 // The downloads (each model's glTF archive, its maps at full size) are kept
@@ -572,20 +576,22 @@ async function credits() {
   // (each .hq file is credited with its lighter cut; the first Death Star hangs
   // in Scarif's sky too, galaxy/surface/sites/edge.js)
   all['death-star'] = await credit('ds1', 'the Death Star', '/models/universe/death-star.glb', ['galaxy-surface']);
-  // (and N8's changed beyond a cut for the web, which a credit says: CREDITS.md)
-  all['galaxy-deathstar2'] = await credit('ds2', 'the second Death Star, its hull’s gaps plated over', '/models/galaxy/deathstar2.glb', ['galaxy']);
+  // (the second Death Star is the site's own since 2026-12-19, credited in
+  // public/games/credits.json as galaxy/deathstar2: scripts/deathstar2-ilm.mjs)
+  delete all['galaxy-deathstar2'];
   const sorted = Object.fromEntries(
     Object.keys(all)
       .sort()
       .map((k) => [k, all[k]]),
   );
   await writeFile(CREDITS, `${JSON.stringify(sorted, null, 2)}\n`);
-  console.log(`credits: death-star → ${all['death-star'].author}, galaxy-deathstar2 → ${all['galaxy-deathstar2'].author}`);
+  console.log(`credits: death-star → ${all['death-star'].author}`);
 }
 
 async function main() {
   const asked = process.argv.slice(2);
-  const steps = asked.length ? asked : ['ds1', 'ds2', 'lod', 'credits'];
+  const steps = asked.length ? asked : ['ds1', 'credits'];
+  if (steps.includes('ds2') || steps.includes('lod')) throw new Error('ds2 and its far copy are made by scripts/deathstar2-ilm.mjs now (the site’s own model): not overwritten with N8’s');
   if (steps.includes('shots')) {
     const { shots } = await import('./deathstar-hd-shots.mjs');
     await shots(resolve(ROOT, 'docs/superpowers/shots/deathstar-hd'));

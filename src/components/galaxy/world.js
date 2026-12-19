@@ -57,6 +57,8 @@ import { LASER } from './fx';
 import { HULLS } from '../universe/wars';
 import { garrisonFleet, piecesShown } from './warEffects';
 import { DISH, buildBeam, dishAt, faceDish } from './stationFx';
+import { buildShield } from './shieldBeam';
+import { shieldMaterial } from './shieldShell';
 
 const TAU = Math.PI * 2;
 const SPIN = TAU / 900; // a planet turns once in fifteen minutes
@@ -378,48 +380,20 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
         if (p.shield) {
           const R = p.size * 0.66;
           const shell = addSolid({ id: 'ds2-shield', at: p.at, r: R, reach: R, shield: true });
-          const mat = new THREE.ShaderMaterial({
-            vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vP; void main() { vP = normalize(position); vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-            // (a thin grazing rim and a faint grid of energy cells on a cube's faces, so no pole pinches them; the
-            // scan rides on the angle it is seen at, so it moves as the ship does)
-            fragmentShader: `uniform float uOn; uniform float uHit; varying vec3 vN; varying vec3 vV; varying vec3 vP;
-              void main() {
-                float e = clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0);
-                vec3 P = normalize(vP);
-                vec3 a = abs(P);
-                vec2 q = (a.x > a.y && a.x > a.z ? P.yz / a.x : a.y > a.z ? P.xz / a.y : P.xy / a.z) * 14.0;
-                vec2 r = vec2(1.0, 1.7320508);
-                vec2 g1 = mod(q, r) - r * 0.5;
-                vec2 g2 = mod(q - r * 0.5, r) - r * 0.5;
-                vec2 gv = abs(dot(g1, g1) < dot(g2, g2) ? g1 : g2);
-                float y = 0.5 - max(dot(gv, normalize(r)), gv.x);
-                float w = fwidth(y) * 1.5;
-                float line = (1.0 - smoothstep(0.0, w + 0.03, y)) * (0.03 / (w + 0.03));
-                float scan = 0.5 + 0.5 * sin(dot(P, vec3(23.0, 41.0, 17.0)) + e * 30.0);
-                float rim = pow(e, 6.0) * 0.22 + pow(e, 2.5) * 0.035;
-                float cells = line * (0.025 + 0.09 * e) * (0.7 + 0.3 * scan);
-                vec3 c = vec3(0.35, 0.85, 1.0) * (rim + cells + uHit * (0.12 + 0.35 * e + 0.5 * line)) * uOn;
-                gl_FragColor = vec4(c, 1.0);
-              }`,
-            uniforms: { uOn: { value: 1 }, uHit: { value: 0 } },
-            transparent: true,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            side: THREE.DoubleSide,
-          });
-          const bubble = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), mat);
-          bubble.position.copy(at);
-          group.add(bubble);
-          disposers.push(() => (bubble.geometry.dispose(), mat.dispose()));
-          out.dsShield = { solid: shell, mat, R };
+          // (the bubble, and the beam that projects it up from Endor's surface: ./shieldBeam.js)
+          const mat = shieldMaterial();
+          const shield = buildShield({ parent: group, at, R, moonR: sys.body?.r ?? 0, material: mat, Basic: THREE.MeshBasicMaterial, small });
+          disposers.push(() => shield.dispose());
+          out.dsShield = { solid: shell, mat, R, hit: shield.hit };
           // the shield is up for four minutes, then the strike team on Endor gets it down for two
           let was = null;
-          ticks.push((t, dt) => {
+          ticks.push((t, dt, camera) => {
             const up = hold.shield ?? frac(t / 360) < 0.66;
             shell.r = up ? R : 0;
             shell.reach = up ? R : 0;
             mat.uniforms.uOn.value += ((up ? 1 : 0) - mat.uniforms.uOn.value) * clamp01(dt * 2);
             mat.uniforms.uHit.value = Math.max(0, mat.uniforms.uHit.value - dt * 1.5);
+            shield.update(t, dt, camera, mat.uniforms.uOn.value);
             if (was !== null && was !== up) events.push({ type: 'event', id: up ? 'shield-up' : 'shield-down' });
             was = up;
             return mat.uniforms.uHit.value > 0;
@@ -973,9 +947,10 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
       return st && DISH[kind] ? dishAt(kind, st.holder, st.r) : null;
     },
   };
-  // the second Death Star's shield, lit where the ship bumped it
-  out.shieldHit = () => {
-    if (out.dsShield) out.dsShield.mat.uniforms.uHit.value = 1;
+  // the second Death Star's shield, lit where the ship bumped it (`at`,
+  // world space; all round it with none)
+  out.shieldHit = (at) => {
+    if (out.dsShield) out.dsShield.hit(at);
   };
   out.sunLights = sunLights;
   out.setDetail = (k) => {

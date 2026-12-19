@@ -89,10 +89,17 @@ export function mountTurrets(root, gun) {
     yaw.add(seat);
     for (const o of [h, b]) o.castShadow = o.receiveShadow = true;
     mount.add(yaw);
-    mount.userData.gun = { yaw, seat, pitch, house: h, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth, dark: false, saved: null };
+    mount.userData.gun = { yaw, seat, pitch, house: h, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth, dark: false, saved: null, toJSON: numbers };
     n++;
   }
   return n;
+}
+
+// What a copy of the gun takes: Object3D.copy carries userData through JSON, and the objects themselves would be
+// written out whole, their maps as pictures, at every mount of every copy (Ultra's 4,096 maps held /galaxy's page
+// for minutes). The copy keeps the numbers; gunOf finds its own objects.
+function numbers() {
+  return { rest: this.rest, metre: this.metre, mouth: this.mouth, dark: false, saved: null };
 }
 
 // Re-bind userData.gun to this mount's own children when a Destroyer template has been cloned (galaxy/models.js, breakUp).
