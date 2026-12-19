@@ -98,7 +98,10 @@ describe('the second Death Star’s shield and the beam that projects it', () =>
   it('compiles its node twin, lattice and all (the fragment WebGL 2 builds from the graph, in Node: no device)', () => {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), shieldNodes());
     const canvas = { style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => null, width: 1, height: 1 };
-    const b = new GPU.GLSLNodeBuilder(mesh, new GPU.WebGPURenderer({ canvas, forceWebGL: true }));
+    const renderer = new GPU.WebGPURenderer({ canvas, forceWebGL: true });
+    // (three r187 shares bind groups through the renderer's bindings, which init() makes: none here, so each group is its own)
+    renderer._bindings = { getSharedBindGroup: (group) => group };
+    const b = new GPU.GLSLNodeBuilder(mesh, renderer);
     b.scene = new THREE.Scene();
     b.camera = new THREE.PerspectiveCamera();
     b.material = mesh.material;
