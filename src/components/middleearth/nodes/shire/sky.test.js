@@ -6,6 +6,8 @@ import { createHouse } from '../../../../lib/three/houseNodes';
 import { envShare } from '../../towns/sunlight';
 
 const value = (v) => (v?.toArray ? v.toArray() : v);
+// (last-digit float differences between platforms are not a change: compared to 12 digits)
+const near = (x) => JSON.parse(JSON.stringify(x, (k, v) => (typeof v === 'number' ? +v.toPrecision(12) : v)));
 
 // what the GLSL original (../../shire/sky.js) had when it was deleted
 // (2026-12-05): its exports, its moods, a new dome's uniforms, and what its
@@ -142,7 +144,7 @@ describe('nodes/shire/sky, the twin of the Shire’s sky', () => {
         exposure: stage.renderer.toneMappingExposure,
       };
     };
-    expect(run(nodes, nodeWater().material)).toEqual(BLENDED);
+    expect(near(run(nodes, nodeWater().material))).toEqual(near(BLENDED));
   });
 });
 

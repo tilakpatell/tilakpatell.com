@@ -24,7 +24,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { abs, attribute, float, fract, mix, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
+import { abs, attribute, float, fract, mix, mx_noise_float, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { createMesh } from '../castle/mesh';
 import { onColor } from '../../../../lib/three/hookNodes';
 import { wear } from '../../../../lib/three/coreNodes';
@@ -143,6 +143,7 @@ export function createPitch({ house = null, materials, ground, tier = 'high' } =
   if (tier !== 'low') {
     const blank = (r, g, b) => {
       const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
+      t.minFilter = t.magFilter = THREE.LinearFilter; // (nearest is unfilterable: no sampler for .grad())
       t.needsUpdate = true;
       return t;
     };
@@ -336,7 +337,11 @@ export function createPitch({ house = null, materials, ground, tier = 'high' } =
     (d) => {
       const p = positionLocal;
       const folds = sin(p.x.add(p.z).mul(2.3)).mul(0.5).add(0.5);
-      return d.rgb.mul(mix(float(0.78), float(1.05), folds)).mul(smoothstep(-0.5, 6, p.y).mul(0.25).add(0.75));
+      // (weathered: a mildew and rain-stain mottle, the fine weave of the canvas, the sun-faded crowns paler)
+      const stain = mx_noise_float(p.mul(vec3(0.35, 0.12, 0.35))).mul(0.5).add(0.5);
+      const weave = sin(p.x.mul(95)).mul(sin(p.z.mul(95).add(p.y.mul(40)))).mul(0.035).add(1);
+      const aged = mix(float(1), stain.mul(0.35).add(0.7), smoothstep(0.2, 0.7, mx_noise_float(p.mul(0.5)).mul(0.5).add(0.5)));
+      return d.rgb.mul(mix(float(0.78), float(1.05), folds)).mul(smoothstep(-0.5, 6, p.y).mul(0.25).add(0.75)).mul(aged).mul(weave);
     },
     'pitch:cloth',
   );

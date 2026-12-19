@@ -12,10 +12,11 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, abs, attribute, cameraPosition, cos, dot, float, floor, fract, length, max, mix, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cameraPosition, cameraViewMatrix, cos, materialColor, materialNormal, vertexColor, dot, float, floor, fract, length, max, mix, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { canvasTexture } from '../../../../lib/three/stage3dNodes';
 import { fbm, makeCanvas, makeNoise, normalFromField, paintPixels } from '../../../../lib/paint';
 import { follow, instanceMatrixOf, onPosition } from '../../../../lib/three/hookNodes';
+import { jaggedRockNodes } from '../fx/jaggedRockNode';
 
 // A tiling detail texture and its relief: mottled earth and grass, with a
 // few pebbles and footprints of wet; `blades` streaks it like grass.
@@ -45,9 +46,35 @@ function detailTextures(renderer, { blades = 0.3, repeat = 48 } = {}) {
   };
 }
 
+// the ground's rock where it is steep: a warm earth stone unless a town names its own
+const EARTH_ROCK = { dark: [0.04, 0.037, 0.033], mid: [0.15, 0.135, 0.115], light: [0.33, 0.3, 0.26] };
+
+// The slope-masked rock (nodes/fx/jaggedRockNode: ridged relief, strata, fracture crags, read in
+// world space so a bank is never stretched) over the flat map, and, on the flat, a normal tilted by
+// slow swells of the world's x and z, so a field of grass is never one sheet facing straight up and
+// the sun finds its mounds; the albedo mottles a little the same way.
+function rockAndSwell(material, rock) {
+  const P = positionWorld;
+  const swellX = sin(P.x.mul(0.131).add(sin(P.z.mul(0.071)).mul(2.1))).add(sin(P.x.mul(0.37).add(P.z.mul(0.23))).mul(0.5));
+  const swellZ = cos(P.z.mul(0.113).add(sin(P.x.mul(0.083)).mul(1.9))).add(cos(P.z.mul(0.41).sub(P.x.mul(0.19))).mul(0.5));
+  const tilt = vec3(swellX, 0, swellZ).mul(0.085);
+  const mottle = swellX.mul(swellZ).mul(0.05).add(1);
+  const r = jaggedRockNodes({ palette: rock.palette ?? EARTH_ROCK, scale: rock.scale ?? 6, strata: rock.strata ?? 0.3, relief: rock.relief ?? 1, slopeLo: rock.slopeLo ?? 0.3, slopeHi: rock.slopeHi ?? 0.62, soot: rock.soot ?? 0.5, seed: rock.seed ?? 5 });
+  const m = r.mask;
+  // (the vertex colour multiplies after the colour node: the rock is divided by it, so it comes out as itself)
+  const base = materialColor.rgb.mul(mottle);
+  material.colorNode = vec4(mix(base, r.color.div(vertexColor().rgb.max(0.08)), m), 1);
+  material.roughnessNode = mix(float(material.roughness ?? 0.94), r.roughness, m);
+  const baseN = normalize(materialNormal.add(cameraViewMatrix.mul(vec4(tilt, 0)).xyz.mul(float(1).sub(m))));
+  material.normalNode = normalize(mix(baseN, cameraViewMatrix.mul(vec4(r.normal, 0)).xyz, m));
+  material.aoNode = mix(float(1), r.ao, m);
+  return material;
+}
+
 // The ground: a square `size` across, `seg` squares a side, raised by
 // height(x, z) and coloured by paint(x, z, h, out) (out: [r, g, b], 0…1).
-export function makeTerrain(renderer, { size, seg = 180, height, paint, blades, roughness = 0.94 }) {
+// `rock`: false for none, or the rock's own look ({ palette: 'basalt' | 'limestone' | 'slate' | { dark, mid, light }, scale, strata, relief, slopeLo, slopeHi, soot, seed }).
+export function makeTerrain(renderer, { size, seg = 180, height, paint, blades, roughness = 0.94, rock = {} }) {
   const geo = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
   const colours = new Float32Array(p.count * 3);
@@ -70,6 +97,7 @@ export function makeTerrain(renderer, { size, seg = 180, height, paint, blades, 
     normalScale: new THREE.Vector2(0.7, 0.7),
     roughness,
   });
+  if (rock) rockAndSwell(material, rock);
   const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   mesh.name = 'terrain';

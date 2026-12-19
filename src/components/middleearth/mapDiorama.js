@@ -29,6 +29,7 @@ import { hot } from '../../lib/three/stage3dNodes';
 import { makeNoise } from '../../lib/paint';
 import { creased } from '../../lib/three/grain';
 import { FORESTS, RANGES, SHEET, peaks, trees } from './mapData';
+import { jaggedPeakGeometry } from './mapPeaks';
 import { placeAt } from './sheet';
 import { STOPS } from './road';
 import { EMBER, FIRE, SMOKE, createParticles } from './nodes/kit';
@@ -179,11 +180,17 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
         (black ? dark : rock).push([x, 0, z, s, Math.random() * 6]);
       }
     }
-    const peak = new THREE.ConeGeometry(0.95, 2, 9).translate(0, 1, 0);
-    const cap = new THREE.ConeGeometry(0.45, 0.62, 9).translate(0, 1.7, 0);
-    instanced(world, peak, mat(0x9a8f80), rock);
-    instanced(world, cap, mat(0xf6f3ea, { roughness: 0.5 }), rock, { shadow: false });
-    instanced(world, peak, mat(0x3a2c27), dark);
+    // (three broken shapes, each peak one of them: a range is never one mountain over and over)
+    const shapes = [1, 2, 3].map((seed) => jaggedPeakGeometry(seed));
+    const rockMat = mat(0x9a8f80);
+    const snowMat = mat(0xf6f3ea, { roughness: 0.5 });
+    const darkMat = mat(0x3a2c27);
+    shapes.forEach(({ peak, cap }, i) => {
+      const some = (list) => list.filter((_, j) => j % 3 === i);
+      instanced(world, peak, rockMat, some(rock));
+      instanced(world, cap, snowMat, some(rock), { shadow: false });
+      instanced(world, peak, darkMat, some(dark));
+    });
     instanced(world, new THREE.ConeGeometry(0.3, 0.4, 5).translate(0, 1.82, 0), glow(0xff5a1a, 1.2), dark.filter((_, i) => i % 4 === 0), { shadow: false });
   }
 

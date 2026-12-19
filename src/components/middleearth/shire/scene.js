@@ -25,6 +25,7 @@ import { bake, dotTexture, farTree } from '../towns/bake';
 import { createGhosts } from '../nodes/towns/ghosts';
 import { budget, device } from '../../../lib/device';
 import { createHouse } from '../../../lib/three/houseNodes';
+import { MIDDLE_EARTH_LOOK } from '../look';
 import { drawLanding } from '../../../lib/three/landingNodes';
 import { dress } from '../../../lib/three/coreNodes';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
@@ -43,6 +44,7 @@ import { SHIRE_CORE } from './dress';
 import { shireTuning } from './tune';
 import { createFx } from '../nodes/shire/fx';
 import { calm, dance, makePerson, sit } from './people';
+import { createRim } from '../nodes/fx/rimNode';
 import { INSIDE, buildBagEnd } from './bagend/index';
 import { landing as LANDING } from './landing';
 import {
@@ -109,7 +111,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   // the house look (lib/three/house): one shadow colour and a fog that is
   // the sky, on everything, under the house tone mapper; the moods in
   // ./sky.js move it with the time of day
-  const house = createHouse();
+  const house = createHouse(MIDDLE_EARTH_LOOK);
   renderer.toneMapping = house.toneMapping;
   scene.fog = new THREE.Fog(0xe8dcb8, 46, 210);
   const many = tier === 'high' ? 1 : tier === 'mid' ? 0.55 : 0.28;
@@ -396,6 +398,9 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
   // ── the people ──
   const frodo = makePerson('frodo');
   outdoors.add(frodo.group);
+  // the low sun behind him: a crisp warm rim on his hair, his shoulders and the edge of his cloak
+  const sunRim = createRim({ color: 0xffd9a0, strength: 1.3, power: 3, edge: 0.5 });
+  sunRim.apply(frodo.group);
   // other travellers, online, from other worlds (../towns/ghosts.js)
   const ghosts = createGhosts({ height: groundY });
   outdoors.add(ghosts.group);
@@ -573,6 +578,7 @@ export async function createShireWorld(canvas, { onLost, reduced = false, landin
     const hy = groundY(h.x, h.z);
     frodo.group.position.set(h.x, hy, h.z);
     faceTo(frodo.group, h.face);
+    sunRim.aim(camera, frodo.group);
     // (and not till you are shown stood by the ship, as the landing comes round onto you)
     const coming = s.mode === 'landing' && landed && (s.landingT ?? 0) < landed.plan.T - LANDING.GLIDE;
     frodo.group.visible = A.wraith < 0.5 && s.mode !== 'inside' && !coming;
