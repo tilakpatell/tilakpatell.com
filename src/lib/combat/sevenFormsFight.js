@@ -30,9 +30,10 @@
 //     the frame is between two steps, to draw between them
 
 import {
-  MOVES, TUNING, FORMS, PARRY_SCALE, createFighter, setForm, tryAttack, raiseGuard, live, meet, strikeDamage, push, regen, spend, styleFor,
+  MOVES, TUNING, FORMS, PARRY_SCALE, PERFECT_PARRY, isPerfectParry, createFighter, setForm, tryAttack, raiseGuard, live, meet, strikeDamage, push, regen, spend, styleFor,
   restoreGuard, parryWindow,
 } from './sevenForms.js';
+export { PERFECT_PARRY, isPerfectParry };
 import { forceCost, gainForce, spendForce, regenForce, pull, slow, hold, tickForce, timeScale } from './sevenFormsForce.js';
 import { tellOf, naturalTell, bearing } from './sevenFormsTell.js';
 import { FINISH, earned, beginFinish, stepFinish, interruptFinish } from './sevenFormsFinish.js';
@@ -481,10 +482,13 @@ function resolve(duel, i, j, m, ev) {
   const weight = weightOf(m, f.form);
   const moveId = f.act.id;
   if (r.kind === 'parry') {
+    const perfect = isPerfectParry(raised, w);
+    const broken = f.posture <= 0;
     react(f, 'stagger', PACE.react.parried);
+    if (broken) f.broken = true;
     gainForce(foe, 'parry');
     // early: how early inside the window the guard went up, 0 at the blow, 1 at the window's first moment
-    ev.push({ type: 'parry', by: j, to: i, weight, early: Math.min(1, Math.max(0, raised / w)), at });
+    ev.push({ type: 'parry', by: j, to: i, weight, early: Math.min(1, Math.max(0, raised / w)), perfect, broken: Boolean(f.broken), at });
     return;
   }
   if (r.kind === 'guardBroken') {

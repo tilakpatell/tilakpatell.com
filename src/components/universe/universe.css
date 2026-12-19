@@ -564,7 +564,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-weapon:active,
 .universe-target:active { background: rgb(255 179 71 / 0.25); }
 /* Auto in the touch controls: assisted fire on or off (thumbs.css puts it at Fire's corner; lit amber while on) */
-.universe-autofire {
+.universe-autofire,
+.universe-countermeasure {
   display: none;
   place-items: center;
   padding: 0 10px;
@@ -574,7 +575,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
   touch-action: none;
   user-select: none;
 }
-.universe-autofire[aria-pressed='true'] { background: rgb(255 179 71 / 0.25); }
+.universe-autofire[aria-pressed='true'],
+.universe-countermeasure:active { background: rgb(255 179 71 / 0.25); }
 @keyframes universe-shield-blink { 50% { opacity: 0.45; } }
 /* the law (wanted.js): its stars, what it's doing, and the bounty on you;
    up under the comms, where a glance finds it */
@@ -954,6 +956,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-boost,
   .universe-fire,
   .universe-autofire,
+  .universe-countermeasure,
   .universe-weapon,
   .universe-target,
   .universe-view,

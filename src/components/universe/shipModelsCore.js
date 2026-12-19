@@ -304,6 +304,9 @@ const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer
 // gear; the Falcon's hull and its details, not its windows; the Star
 // Destroyer's hull and its plating, not its windows, its bells or its greebles)
 export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/, destroyer: /^Painted alloy$/ };
+// Hull parts that never take a custom paint coat yet share its space fill and rim (liveryCore.js's uHullFill):
+// without it, the Star Destroyer's shadowed belly, bridge-neck and stern greebles sit 4x darker than the plating.
+const SHADED = { destroyer: /^(Service galleries|Drive casings)$/ };
 // a model whose other surfaces were given their values as it was cut
 // (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
 // which the ship profile's satin would undo: its paint is finished here, and
@@ -528,7 +531,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     // materials are shared with others
     dress(model, { clone = false } = {}) {
       if (!model) return model;
-      livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind] });
+      livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind], shade: SHADED[kind] });
       finish(kind, model);
       return model;
     },
@@ -544,7 +547,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     mount(model, extra = {}) {
       if (!ship.stand || !model) return false;
       mounted = extra;
-      livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind] }); // (if it wasn't dressed already)
+      livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind], shade: SHADED[kind] }); // (if it wasn't dressed already)
       finish(kind, model);
       if (coat) extra.tint?.(coat.glow);
       const box = new THREE.Box3().setFromObject(model);

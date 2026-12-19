@@ -60,6 +60,7 @@ export const TOUCH_LABELS = Object.freeze({
   'universe-boost': 'Boost button',
   'universe-fire': 'Fire button',
   'universe-autofire': 'Auto-fire button',
+  'universe-countermeasure': 'Countermeasure button',
   'universe-target': 'Target button',
   'universe-weapon': 'Weapon cycle',
   'universe-jump': 'Jump button',

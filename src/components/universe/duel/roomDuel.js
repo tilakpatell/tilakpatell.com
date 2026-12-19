@@ -7,47 +7,41 @@
 // training room aboard the Star Destroyer is the first (runtime/imperial/
 // training.js, lent this module by the page, as the galaxy's fleet is).
 //
-// Each holds a lightsaber (lib/three/saberBlade.js: the owner's game's hilt,
-// blade, glow, trail and light), gripped in its right hand; Vader's crimson,
-// the duelist's azure. Where the fight says blades met (a parry, a block, a
-// guard broken or crushed), sparks fly from where the two blades come
-// nearest, a flash lights the two of them, and both blades flare; where it
-// says a blow landed, they fly from the blade's nearest point to the one hit,
-// hotter, with a bigger flash; a blade's tip through the floor scorches it
-// (lib/three/saberSparks.js). An attacker is drawn closer over its wind-up
-// (the lunge, motion warping) so that a blow lands where the rules land it,
-// the blades touching. The blades and the flashes are the moving light
-// on the fighters and the floor. Each blade hums and swings by its tip's
-// speed, two blades held on each other sizzle, and the blows ring, burn and
-// thud (./duelSound.js); a watched fight (the checks') is silent.
-//
-// `watch` lets the game's brain fence for you too: a fight seeded and
-// scripted, the same every time, for the checks and the pictures.
+// Each holds a lightsaber (lib/three/saberBlade.js: machined hilt, filmic
+// dual-core white-hot plasma, Fresnel aura, Catmull-Rom swing ribbon and
+// dynamic bounce lights), gripped inside the closed palm; Vader's crimson,
+// the duelist's azure, with single, double, dual and crossguard stance
+// support. Where blades meet (parry, block, guard break or crush), molten
+// sparks and an incandescent clash starburst erupt from the contact point,
+// tactile hit-stop freezes the clash for ~55-85 ms while sparks fly, and
+// directional camera impulse and brief guard-break slow-motion sell the weight.
 //
 //   START: { you, foe } where each stands as the fight begins ([x, z], the room's metres)
 //   STEP: the rules' longest step (s): a slow frame is fought in steps no longer
 //   BLADES: [Vader's, the duelist's] blade colours
 //   LUNGE, lungeFor(view, dist) → m: how far an attacker is drawn toward its foe (pure)
-//   contact(a, b, near) → { at: [x, y, z], s, t, dist } where two blades ([base, tip] each) come nearest, pure
-//   createRoomDuel({ scene, camera, canvas, level, reduced, seed, brain, watch, base, onStop })
+//   impactFor(event) → { hitStop, slow, slowScale, trauma, kickDeg, fovPunch, sparks, flashPeak, flareSize, clash } (pure)
+//   contact(a, b) → { at: [x, y, z], s, t, dist } where two blades ([base, tip] each) come nearest, pure
+//   createRoomDuel({ scene, camera, canvas, level, reduced, seed, brain, watch, styles, base, onStop })
 //     → Promise<duel | null>   null: a figure would not load
-//     duel: { step(dt, { key, stick }) → { events, over }, note(), stop(), dispose(), run, fighters, blades, view() }
-//     blades: lib/three/saberBlade.js's, for a room that lights its own floor by them
-//     view() → { shot, frames, events (each with the frame it came in), sources, offsets, blades, sparks, gaps }: for the checks
+//     duel: { step(dt, { key, stick }) → { events, over }, deflectBolt(i, at, dir), note(), stop(), dispose(),
+//       run, fighters, blades, offBlades, view() }
 
 import * as T from 'three';
 import { rootAt } from '../../../lib/three/sevenFormsAnim';
 import { createSaberBlade } from '../../../lib/three/saberBlade';
 import { createSaberSparks } from '../../../lib/three/saberSparks';
+import { createFeel } from '../../../lib/three/feel';
+import { createKick } from '../../../lib/feel/felt';
 import { segSeg } from '../../../lib/combat/bolt';
-import { FORMS } from '../../../lib/combat/sevenForms';
+import { FORMS, deflectDetail } from '../../../lib/combat/sevenForms';
+import { HITSTOP, view as rulesView } from '../../../lib/combat/sevenFormsFight';
 import { seeded } from '../../../lib/seeded';
 import { BODY, createDuelRun } from './duelRun';
 import { loadFighter } from './duelFighter';
 import { createGuard } from './duelGuard';
 import { createDuelSound } from './duelSound';
-import { view as rulesView } from '../../../lib/combat/sevenFormsFight';
-import { createDuelCamera } from './duelCamera';
+import { FRAME, createDuelCamera } from './duelCamera';
 import { createDuelInput } from './duelInput';
 
 export const START = Object.freeze({ you: Object.freeze([0, 2.6]), foe: Object.freeze([0, -0.4]) });
@@ -55,16 +49,109 @@ export const STEP = 1 / 60;
 const AFTER = 3.5; // s the fight stays on after its last blow, for the fall
 export const BLADES = Object.freeze(['crimson', 'azure']);
 const MEET = new Set(['parry', 'block', 'guardBroken', 'crushed']);
-const WHITE_HOT = new T.Color(1, 0.95, 0.85);
+const WHITE_HOT = new T.Color(1, 0.96, 0.86);
+const POSTURE_GOLD = new T.Color(1, 0.86, 0.48);
+const BOLT_RED = new T.Color(1, 0.36, 0.18);
 
 // the lunge (m, s, 1/s): an attacker within LUNGE.lead s of its live edge is drawn toward its foe, at
-// most LUNGE.most, to stand LUNGE.meet from it as the blow lands (the rules land one from as far as
-// PACE.reach, 2.4 m, past where a drawn arm and blade reach); eased in fast and back out slower
+// most LUNGE.most, to stand LUNGE.meet from it as the blow lands; eased in fast and back out slower
 export const LUNGE = Object.freeze({ meet: 1.75, most: 1.0, lead: 0.35, in: 14, out: 4 });
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 export function lungeFor(v, dist) {
   if (!v.attacking || v.edgeT > v.liveEnd + 0.1) return 0;
   return Math.min(LUNGE.most, Math.max(0, dist - LUNGE.meet)) * clamp01(1 - v.timeToHit / LUNGE.lead);
+}
+
+// Tactile impact envelope for each combat event (pure, tested)
+export function impactFor(e) {
+  if (!e) return null;
+  if (e.type === 'parry') {
+    const perfect = Boolean(e.perfect);
+    return {
+      hitStop: perfect ? 0.075 : 0.055,
+      slow: e.broken ? 0.22 : 0,
+      slowScale: e.broken ? 0.58 : 1,
+      trauma: perfect ? 0.34 : 0.22,
+      kickDeg: perfect ? 0.58 : 0.36,
+      fovPunch: perfect ? -2.0 : -1.2,
+      sparks: perfect ? 175 : 115,
+      flashPeak: perfect ? 22 : 16,
+      flareSize: perfect ? 0.52 : 0.38,
+      clash: perfect ? 1.4 : 1.05,
+    };
+  }
+  if (e.type === 'guardBroken') {
+    return {
+      hitStop: 0.085,
+      slow: 0.24,
+      slowScale: 0.58,
+      trauma: 0.42,
+      kickDeg: 0.65,
+      fovPunch: -2.4,
+      sparks: 200,
+      flashPeak: 24,
+      flareSize: 0.58,
+      clash: 1.45,
+    };
+  }
+  if (e.type === 'crushed') {
+    return {
+      hitStop: 0.055,
+      slow: 0,
+      slowScale: 1,
+      trauma: 0.28,
+      kickDeg: 0.42,
+      fovPunch: 1.1,
+      sparks: 135,
+      flashPeak: 15,
+      flareSize: 0.4,
+      clash: 1.0,
+    };
+  }
+  if (e.type === 'block') {
+    return {
+      hitStop: 0.024,
+      slow: 0,
+      slowScale: 1,
+      trauma: 0.12,
+      kickDeg: 0.22,
+      fovPunch: 0,
+      sparks: 80,
+      flashPeak: 11,
+      flareSize: 0.28,
+      clash: 0.85,
+    };
+  }
+  if (e.type === 'hit') {
+    const big = Boolean(e.heavy) || (e.dmg ?? 0) >= 18;
+    return {
+      hitStop: big ? 0.055 : 0,
+      slow: 0,
+      slowScale: 1,
+      trauma: big ? 0.36 : 0.14,
+      kickDeg: big ? 0.5 : 0.22,
+      fovPunch: big ? 1.8 : 0,
+      sparks: big ? 115 : 68,
+      flashPeak: big ? 14 : 8,
+      flareSize: big ? 0.36 : 0.22,
+      clash: big ? 0.85 : 0.5,
+    };
+  }
+  if (e.type === 'finished') {
+    return {
+      hitStop: HITSTOP.finished,
+      slow: 0.25,
+      slowScale: 0.55,
+      trauma: 0.48,
+      kickDeg: 0.72,
+      fovPunch: -2.5,
+      sparks: 210,
+      flashPeak: 26,
+      flareSize: 0.6,
+      clash: 1.5,
+    };
+  }
+  return null;
 }
 
 export function contact([a0, a1], [b0, b1]) {
@@ -74,7 +161,19 @@ export function contact([a0, a1], [b0, b1]) {
   return { at: [0, 1, 2].map((i) => (p[i] + q[i]) / 2), s: c.s, t: c.t, dist: c.dist };
 }
 
-export async function createRoomDuel({ scene, camera, canvas = null, level = 'high', reduced = false, seed = 7, brain = 1, watch = false, base, onStop = () => {} }) {
+export async function createRoomDuel({
+  scene,
+  camera,
+  canvas = null,
+  level = 'high',
+  reduced = false,
+  seed = 7,
+  brain = 1,
+  watch = false,
+  styles = ['single', 'single'],
+  base,
+  onStop = () => {},
+}) {
   const [you, foe] = await Promise.all([loadFighter('vader', { base }), loadFighter('duelist', { base })]);
   if (!you || !foe) {
     you?.dispose();
@@ -94,9 +193,14 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
     },
   });
   scene.add(you.root, foe.root);
-  const blades = BLADES.map((color, i) => createSaberBlade(scene, { color, level, seed: seed + i * 17 }));
+  const bladeStyles = [styles[0] ?? 'single', styles[1] ?? 'single'];
+  const blades = BLADES.map((c, i) => createSaberBlade(scene, { color: c, level, seed: seed + i * 17, style: bladeStyles[i] }));
+  const offBlades = BLADES.map((c, i) => (bladeStyles[i] === 'dual' ? createSaberBlade(scene, { color: c, level, seed: seed + i * 17 + 71, style: 'dual' }) : null));
   const fx = createSaberSparks(scene, { level, seed: seed + 3 });
+  const feel = createFeel({ seed: seed + 13, calm: reduced, baseFov: FRAME.fov, offset: 0.085 });
+  const kick = createKick({ calm: reduced });
   const grips = fighters.map(() => ({ at: new T.Vector3(), dir: new T.Vector3(), palm: new T.Vector3() }));
+  const offGrips = fighters.map(() => ({ at: new T.Vector3(), dir: new T.Vector3(), palm: new T.Vector3() }));
   const guards = fighters.map((f) => createGuard(f.rig));
   const stateOf = (f) => (f.hp <= 0 ? 'dead' : f.dodgeT > 0 ? 'dodging' : f.state);
   const seg = (i) => [blades[i].seg.a.toArray(), blades[i].seg.b.toArray()];
@@ -106,66 +210,110 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
   const scorched = [new T.Vector3(99, 0, 99), new T.Vector3(99, 0, 99)];
   let clock = 0;
   let touching = 0;
+  let hitStopT = 0;
+  let slowT = 0;
+  let slowScale = 1;
   const gaps = []; // how far apart the drawn blades were at each meeting the fight called (m), for the checks
   const sound = watch ? null : createDuelSound(2);
   const onScreen = new T.Vector3();
+  const lastKick = { yaw: 0, pitch: 0 };
+
+  const applyImpact = (imp, dirVec) => {
+    if (!imp) return;
+    if (imp.hitStop > 0) hitStopT = Math.max(hitStopT, imp.hitStop);
+    if (imp.slow > 0) {
+      slowT = Math.max(slowT, imp.slow);
+      slowScale = Math.min(slowScale, imp.slowScale);
+    }
+    if (imp.trauma > 0) feel.trauma(imp.trauma);
+    if (imp.fovPunch) feel.punch(imp.fovPunch);
+    if (imp.kickDeg > 0) {
+      const dx = dirVec && dirVec.lengthSq() > 1e-6 ? dirVec.x : 0.7;
+      const dy = dirVec && dirVec.lengthSq() > 1e-6 ? dirVec.y : 0.5;
+      kick.add(dx, dy, imp.kickDeg);
+    }
+  };
+
   // the blades in the hands, and what the fight's blows leave
-  const draw = (dt, events) => {
+  const draw = (dt, events, frozen = false) => {
     clock += dt;
-    // the guards first (each meets the other's blade as it was last drawn), then the blades in the hands
-    const rules = run.duel.f;
-    fighters.forEach((f, i) => {
-      guards[i].step(dt, clock, {
-        index: i,
-        frame: { pos: [f.root.position.x, f.root.position.z], yaw: f.root.rotation.y, height: f.height },
-        state: stateOf(rules[i]),
-        form: FORMS[rules[i].formIndex].name,
-        me: rulesView(rules[i]),
-        foe: rulesView(rules[1 - i]),
-        foeGuarding: guards[1 - i].threat,
-        foeBlade: { a: blades[1 - i].seg.a, b: blades[1 - i].seg.b, on: blades[1 - i].on },
-        grip: () => f.grip(grips[i]),
+    if (!frozen) {
+      // the guards first (each meets the other's blade as it was last drawn), then the blades in the hands
+      const rules = run.duel.f;
+      const leftWeights = fighters.map((f, i) => {
+        const res = guards[i].step(dt, clock, {
+          index: i,
+          frame: { pos: [f.root.position.x, f.root.position.z], yaw: f.root.rotation.y, height: f.height },
+          state: stateOf(rules[i]),
+          form: FORMS[rules[i].formIndex].name,
+          me: rulesView(rules[i]),
+          foe: rulesView(rules[1 - i]),
+          foeGuarding: guards[1 - i].threat,
+          foeBlade: { a: blades[1 - i].seg.a, b: blades[1 - i].seg.b, on: blades[1 - i].on },
+          grip: () => f.grip(grips[i]),
+          dual: bladeStyles[i] === 'dual',
+        });
+        return res?.left ?? 0.35;
       });
-    });
-    fighters.forEach((f, i) => {
-      const g = f.grip(grips[i]);
-      if (g) blades[i].pose(g.at, g.dir);
-      blades[i].update(dt, clock);
-    });
+      fighters.forEach((f, i) => {
+        const g = f.grip(grips[i], bladeStyles[i] === 'dual' ? 1 : leftWeights[i]);
+        if (g) blades[i].pose(g.at, g.dir, g.palm);
+        blades[i].update(dt, clock);
+        if (offBlades[i]) {
+          const og = f.offGrip(offGrips[i]);
+          if (og) offBlades[i].pose(og.at, og.dir, og.palm);
+          offBlades[i].update(dt, clock);
+        }
+      });
+    } else {
+      // during hit-stop, keep blade flicker, clash flare and lights alive while poses hold on impact
+      blades.forEach((b) => b.update(0, clock));
+      offBlades.forEach((b) => b?.update(0, clock));
+    }
+
     for (const e of events) {
+      const imp = impactFor(e);
       if (MEET.has(e.type)) {
-        // blades met: from where they come nearest, thrown back against the striker's swing
+        // blades met: molten plasma sparks + incandescent clash starburst + hit-stop + camera impulse
         const c = contact(seg(0), seg(1));
         gaps.push({ frame: frames, type: e.type, gap: +c.dist.toFixed(3) });
         if (gaps.length > 200) gaps.shift();
         const by = blades[e.by ?? 0];
-        const hard = e.type === 'parry' ? 1 : e.type === 'block' ? 0.6 : 1.4;
+        const hard = e.type === 'parry' ? (e.perfect ? 1.35 : 1.0) : e.type === 'block' ? 0.65 : 1.45;
         v3.fromArray(c.at);
         way.subVectors(by.seg.b, by.prev.b);
-        way.lengthSq() > 1e-8 ? way.normalize().multiplyScalar(-0.6) : way.set(0, 0, 0);
-        way.y += 0.6;
-        fx.emit(v3, way, Math.round(46 * hard), 4.5 + hard, 0.9, 0.9);
+        way.lengthSq() > 1e-8 ? way.normalize().multiplyScalar(-0.65) : way.set(0, 0, 0);
+        way.y += 0.65;
+        const burstColor = e.type === 'guardBroken' || e.broken ? POSTURE_GOLD : WHITE_HOT;
+        fx.emit(v3, way, imp.sparks, 4.8 + hard * 1.1, 0.95, 1.05);
+        fx.clashFlash(v3, burstColor, imp.flareSize, e.type === 'guardBroken' ? 0.22 : 0.16);
+        fx.fire(v3, burstColor, imp.flashPeak, 0.16 + 0.04 * hard);
+        blades.forEach((b) => b.clash(imp.clash));
+        offBlades.forEach((b) => b?.clash(imp.clash * 0.8));
         if (e.type === 'parry') sound?.parry();
         else sound?.clash(hard);
-        fx.fire(v3, WHITE_HOT, 3.5 + 2.2 * hard, 0.14 + 0.03 * hard);
-        blades.forEach((b) => b.clash(Math.min(1, 0.6 + 0.3 * hard)));
-      } else if (e.type === 'hit' && e.by != null) {
+        applyImpact(imp, way);
+      } else if ((e.type === 'hit' || e.type === 'finished') && e.by != null) {
         // a blow landed: from the blade's nearest point to the one hit, the blade's colour in the flash
         const to = fighters[e.to].root.position;
         const body = [[to.x, 0.5, to.z], [to.x, 1.5, to.z]];
         const c = contact(seg(e.by), body);
         v3.fromArray(c.at);
         way.set(v3.x - to.x, 0, v3.z - to.z);
-        way.lengthSq() > 1e-8 ? way.normalize().multiplyScalar(0.8) : way.set(0, 0, 0);
+        way.lengthSq() > 1e-8 ? way.normalize().multiplyScalar(0.85) : way.set(0, 0, 0);
         way.y += 0.6;
-        const big = (e.dmg ?? 0) >= 20;
-        fx.emit(v3, way, big ? 90 : 55, 3.2, 0.8, 1.3);
-        color.copy(blades[e.by].lights[0].color).lerp(WHITE_HOT, 0.35);
-        fx.fire(v3, color, big ? 8 : 5.5, 0.22);
+        const big = e.type === 'finished' || Boolean(e.heavy) || (e.dmg ?? 0) >= 18;
+        fx.emit(v3, way, imp.sparks, big ? 4.4 : 3.4, 0.85, 1.25);
+        color.copy(blades[e.by].lights[0].color).lerp(WHITE_HOT, 0.45);
+        fx.clashFlash(v3, color, imp.flareSize, big ? 0.18 : 0.12);
+        fx.fire(v3, color, imp.flashPeak, 0.22);
+        blades[e.by].clash(imp.clash);
         sound?.burn();
         if (big) sound?.thud();
+        applyImpact(imp, way);
       }
     }
+
     // a tip through the floor scorches it, a mark every 5 cm, with a few sparks
     blades.forEach((b, i) => {
       if (!b.on) return;
@@ -176,15 +324,15 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
         if (v3.distanceTo(scorched[i]) > 0.05) {
           fx.burn(v3.x, v3.z, 0.085 + 0.05 * ((clock * 7.3) % 1), 1);
           scorched[i].copy(v3);
-          fx.emit(v3.setY(0.02), way.set(0, 1.6, 0), 5, 2.4, 1, 0.6);
+          fx.emit(v3.setY(0.02), way.set(0, 1.6, 0), 8, 2.6, 1, 0.65);
         }
       }
     });
-    // two blades held on each other: they sizzle, and spit a spark now and then
+    // two blades held on each other: they sizzle, and spit sparks
     const near = blades[0].on && blades[1].on ? contact(seg(0), seg(1)) : null;
-    const held = near && near.dist < 0.03 ? 1 : 0;
+    const held = near && near.dist < 0.035 ? 1 : 0;
     touching += (held - touching) * Math.min(1, dt * 20);
-    if (held && dt > 0 && ((clock * 60) | 0) % 4 === 0) fx.emit(v3.fromArray(near.at), way.set(0, 0.6, 0), 2, 2.2, 1, 0.5);
+    if (held && dt > 0 && ((clock * 60) | 0) % 3 === 0) fx.emit(v3.fromArray(near.at), way.set(0, 0.6, 0), 4, 2.5, 1, 0.55);
     sound?.contact(touching);
     blades.forEach((b, i) => {
       onScreen.copy(b.seg.a).lerp(b.seg.b, 0.5).project(camera);
@@ -192,6 +340,7 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
     });
     fx.update(dt, camera);
   };
+
   const view = createDuelCamera({ reduced, wall: 8.1 });
   let stopped = false;
   const input = watch ? null : createDuelInput({ canvas, onStop: () => { stopped = true; onStop(); } });
@@ -199,8 +348,10 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
   let ended = 0;
   let frames = 0;
   let shot = null;
+  let shotOverride = null;
   const history = []; // the fight's events by the frame they came in (the last 400), for the checks' strips
   const warp = [0, 0];
+
   const pose = (dt) => {
     run.duel.f.forEach((f, i) => {
       const [fighter, since, motion, look] = run.poseArgs(i);
@@ -221,54 +372,131 @@ export async function createRoomDuel({ scene, camera, canvas = null, level = 'hi
     fighters[1].root.position.x -= (dx / dist) * warp[1];
     fighters[1].root.position.z -= (dz / dist) * warp[1];
   };
+
   pose(0);
-  draw(0, []);
+  draw(0, [], false);
+
   return {
     run,
     fighters,
     blades,
+    offBlades,
+    // Resolve an incoming blaster bolt against fighter i's blade with full deflection spark & clash payoff
+    deflectBolt(i, at, dir) {
+      const f = run.duel.f[i];
+      if (!f) return { kind: 'hit', perfect: false, raised: Infinity, postureBonus: 0 };
+      const res = deflectDetail(f, f.time);
+      if (res.kind !== 'hit') {
+        v3.copy(at);
+        way.copy(dir).normalize();
+        const perf = res.perfect;
+        fx.emit(v3, way, perf ? 95 : 55, perf ? 5.6 : 4.2, 0.75, 0.85);
+        fx.clashFlash(v3, perf ? WHITE_HOT : BOLT_RED, perf ? 0.36 : 0.24, 0.13);
+        fx.fire(v3, perf ? WHITE_HOT : BOLT_RED, perf ? 14 : 9, 0.15);
+        blades[i]?.clash(perf ? 1.15 : 0.75);
+        if (perf) {
+          sound?.parry();
+          applyImpact({ hitStop: 0.045, slow: 0, slowScale: 1, trauma: 0.18, kickDeg: 0.32, fovPunch: -0.9 }, way);
+        } else {
+          sound?.clash(0.6);
+        }
+      }
+      return res;
+    },
     step(dt, { key, stick } = {}) {
       const events = [];
       const ctl = input?.read({ key, stick, yaw, formIndex: run.duel.f[0].formIndex });
-      // (a slow frame is fought in steps no longer than STEP; a press counts once)
-      // (a still frame, dt 0, steps nothing: the brain draws on its dice only as time passes, so a held fight stays the same fight)
-      const n = dt > 0 ? Math.max(1, Math.ceil(dt / STEP - 1e-6)) : 0;
-      for (let k = 0; k < n; k++) {
-        const c = k === 0 || !ctl ? ctl : { ...ctl, light: false, heavy: false, special: false, push: false, dodge: false, form: -1 };
-        events.push(...run.step(dt / n, c));
+      const frozen = dt > 0 && hitStopT > 1e-6;
+      if (frozen) {
+        hitStopT = Math.max(0, hitStopT - dt);
+        draw(dt, events, true);
+      } else {
+        let simDt = dt;
+        if (dt > 0 && slowT > 1e-6) {
+          slowT = Math.max(0, slowT - dt);
+          simDt = dt * slowScale;
+          if (slowT <= 1e-6) slowScale = 1;
+        }
+        const n = simDt > 0 ? Math.max(1, Math.ceil(simDt / STEP - 1e-6)) : 0;
+        for (let k = 0; k < n; k++) {
+          const c = k === 0 || !ctl ? ctl : { ...ctl, light: false, heavy: false, special: false, push: false, dodge: false, form: -1 };
+          events.push(...run.step(simDt / n, c));
+        }
+        pose(simDt);
+        draw(dt, events, false);
+        if (run.winner() != null || run.duel.over) ended += dt;
+        for (const e of events) history.push({ frame: frames, ...e });
+        if (history.length > 400) history.splice(0, history.length - 400);
+        if (n) frames++;
       }
-      pose(dt);
-      draw(dt, events);
+
       // (framed on where the two are drawn: a lunge brings them closer than the rules have them)
       const [a, b] = fighters.map((f) => [f.root.position.x, f.root.position.z]);
       shot = view.step(a, b, dt, { turn: input?.turn(dt) ?? 0 });
       yaw = shot.yaw;
-      camera.position.fromArray(shot.pos);
-      camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);
-      if (camera.fov !== shot.fov) {
-        camera.fov = shot.fov;
-        camera.updateProjectionMatrix();
+      if (shotOverride) {
+        camera.position.fromArray(shotOverride.pos);
+        camera.lookAt(shotOverride.look[0], shotOverride.look[1], shotOverride.look[2]);
+        const f = shotOverride.fov ?? shot.fov;
+        if (Math.abs(camera.fov - f) > 1e-3) {
+          camera.fov = f;
+          camera.updateProjectionMatrix();
+        }
+      } else {
+        camera.position.fromArray(shot.pos);
+        camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);
+        feel.setBaseFov(shot.fov);
+        feel.update(dt, camera);
+        const kOff = kick.step(dt);
+        lastKick.yaw = kOff.yaw;
+        lastKick.pitch = kOff.pitch;
+        if (!reduced && (kOff.yaw !== 0 || kOff.pitch !== 0)) {
+          camera.rotateY(T.MathUtils.degToRad(kOff.yaw));
+          camera.rotateX(T.MathUtils.degToRad(kOff.pitch));
+        }
+        if (reduced && camera.fov !== shot.fov) {
+          camera.fov = shot.fov;
+          camera.updateProjectionMatrix();
+        }
       }
-      if (run.winner() != null || run.duel.over) ended += dt;
-      for (const e of events) history.push({ frame: frames, ...e });
-      if (history.length > 400) history.splice(0, history.length - 400);
-      if (n) frames++;
       return { events, over: stopped || ended > AFTER };
+    },
+    setShot(next) {
+      shotOverride = next ?? null;
     },
     note() {
       const [a, b] = run.duel.f;
       return `Vader ${Math.ceil(a.hp)} · ${FORMS[a.formIndex].name} · Duelist ${Math.ceil(b.hp)}`;
     },
-    stop() { stopped = true; },
-    view: () => ({ shot, frames, events: history, sources: fighters.map((f) => f.source()), offsets: fighters.map((f) => f.offset()),
-      blades: blades.map((b, i) => ({ a: b.seg.a.toArray(), b: b.seg.b.toArray(), on: b.on, tipSpeed: b.tipSpeed, hand: grips[i].at.toArray() })),
+    stop() {
+      stopped = true;
+    },
+    view: () => ({
+      shot,
+      frames,
+      events: history,
+      sources: fighters.map((f) => f.source()),
+      offsets: fighters.map((f) => f.offset()),
+      blades: blades.map((b, i) => ({
+        style: b.style,
+        a: b.seg.a.toArray(),
+        b: b.seg.b.toArray(),
+        on: b.on,
+        tipSpeed: b.tipSpeed,
+        hand: grips[i].at.toArray(),
+        emitters: b.emitters.map((em) => ({ kind: em.kind, mouth: em.mouth.toArray(), tip: em.tip.toArray(), length: em.length })),
+      })),
       sparks: fx.live(),
       gaps,
+      hitStop: hitStopT,
+      slow: slowT,
+      kick: { ...lastKick },
     }),
     dispose() {
       input?.dispose();
       fighters.forEach((f) => f.dispose());
       blades.forEach((b) => b.dispose());
+      offBlades.forEach((b) => b?.dispose());
       fx.dispose();
       sound?.dispose();
     },
