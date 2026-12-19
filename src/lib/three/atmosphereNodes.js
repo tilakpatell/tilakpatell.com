@@ -13,7 +13,14 @@
 // STEPS, a #define there, is a number baked into the graph when it is built
 // (a Loop of a constant count), and FLAT a branch taken in JS.
 //
-// inscatter(u, { steps, scatter }) → Fn(ro, rd, tMax) → vec4: the light scattered
+// The scatter march has two things the GLSL’s does not: an ozone layer (the
+// Chappuis band: it takes the middle of the spectrum on a long low path, so
+// a twilight zenith goes deep blue) and a share of the light scattered more
+// than once, the same from every side, so the terminator’s shadowed air is
+// not black. `ozone` and `fill` scale each (0: the GLSL’s march); both of
+// the two suns light both. createAtmosphere takes them too.
+//
+// inscatter(u, { steps, scatter, ozone, fill }) → Fn(ro, rd, tMax) → vec4: the light scattered
 //   toward the eye in xyz, how much of what’s behind gets through in w (the
 //   GLSL’s `out float trans`). Planet-centred, in radii. `u` holds uAtmo,
 //   uAtmoP, uSunset (nodes) and uSunDir, uSunCol (two nodes each, as an
@@ -44,10 +51,16 @@ const pairOf = (h) => (Array.isArray(h) ? h : (h.nodes ?? h.value.map((v, i) => 
 // ray (7 unless told: the galaxy’s). Where the ray misses the air, nothing
 // scattered and everything through: worked out and then chosen, as WGSL
 // will not branch a return.
-export function inscatter(u, { steps = 7, scatter = false } = {}) {
+// the ozone’s vertical optical depth per unit of the blue Rayleigh depth (Earth’s: 0.650, 1.881 and
+// 0.085 × 10⁻³ a km over 15 km, against 33.1 × 10⁻³ over 8 km), its layer’s height and half width as
+// shares of the shell, and the isotropic share of the light scattered again
+export const OZONE = Object.freeze({ depth: Object.freeze([0.037, 0.106, 0.005]), height: 0.25, width: 0.15 });
+export const MULTI_FILL = 0.12;
+
+export function inscatter(u, { steps = 7, scatter = false, ozone = 1, fill = 1 } = {}) {
   const [dir0, dir1] = pairOf(u.uSunDir);
   const [col0, col1] = pairOf(u.uSunCol);
-  if (scatter) return scattered(u, steps, [dir0, dir1], [col0, col1]);
+  if (scatter) return scattered(u, steps, [dir0, dir1], [col0, col1], { ozone, fill });
   return Fn(([ro, rd, tMax]) => {
     const Ra = u.uAtmoP.x;
     const b = dot(ro, rd);
@@ -85,7 +98,7 @@ export function inscatter(u, { steps = 7, scatter = false } = {}) {
 // thinned on its way in by its local airmass, the planet’s shadow on its air
 const airmass = (mu, g) => float(2).div(mu.add(sqrt(mu.mul(mu).add(g.mul(g).mul(4)))));
 const maxOf = (c) => max(max(c.x, c.y), max(c.z, 1e-4));
-function scattered(u, steps, dirs, cols) {
+function scattered(u, steps, dirs, cols, { ozone, fill }) {
   return Fn(([ro, rd, tMax]) => {
     const Ra = u.uAtmoP.x;
     const b = dot(ro, rd);
@@ -106,6 +119,9 @@ function scattered(u, steps, dirs, cols) {
     const bM = u.uAtmoP.w.mul(MIE_K);
     const gg = MIE_G * MIE_G;
     const cs = (1.5 * (1 - gg)) / (2 + gg);
+    // the ozone’s extinction: a tent about its height, its vertical depth OZONE.depth of the blue one
+    const half = Ra.sub(1).mul(OZONE.width);
+    const eO = vec3(...OZONE.depth).mul(k.mul(maxOf(eR)).mul(H).div(half)).mul(ozone);
     const phases = dirs.map((d) => {
       const mu = dot(rd, d);
       const pR = mu.mul(mu).add(1).mul(0.75);
@@ -115,6 +131,7 @@ function scattered(u, steps, dirs, cols) {
     const sum = vec3(0).toVar();
     const odR = float(0).toVar();
     const odM = float(0).toVar();
+    const odO = float(0).toVar();
     Loop(steps, ({ i }) => {
       const p = ro.add(rd.mul(t0.add(dt.mul(float(i).add(0.5)))));
       const l = length(p);
@@ -122,20 +139,30 @@ function scattered(u, steps, dirs, cols) {
       const fade = smoothstep(0.85, 1, h).oneMinus();
       const rR = exp(h.negate().mul(u.uAtmoP.y)).mul(fade);
       const rM = exp(h.negate().mul(u.uAtmoP.y).mul(MIE_H)).mul(fade);
+      const rO = max(0, float(1).sub(h.sub(OZONE.height).abs().div(OZONE.width)));
       odR.addAssign(rR.mul(dt).mul(0.5));
       odM.addAssign(rM.mul(dt).mul(0.5));
+      odO.addAssign(rO.mul(dt).mul(0.5));
+      // the share of the layer still above this point, for the light on its way in
+      const low = max(0, min(1, float(OZONE.height + OZONE.width).sub(h).div(2 * OZONE.width)));
       dirs.forEach((d, j) => {
         const ps = dot(p, d);
         const lit = select(ps.lessThan(0), smoothstep(SHADOW[0], SHADOW[1], l.mul(l).sub(ps.mul(ps))), float(1));
         const up = ps.div(l);
-        const tau = eR.mul(odR.add(rR.mul(H).mul(airmass(up, gR)))).add(bM.mul(1.1).mul(odM.add(rM.mul(H.div(MIE_H)).mul(airmass(up, gM)))));
+        // (a thin shell’s slant path: no airmass past a few dozen, as its curve allows)
+        const slant = sqrt(max(0.02, float(1).sub(float(1).sub(up.mul(up)).mul(0.93)))).reciprocal();
+        const sunO = half.mul(low).mul(slant);
+        const tau = eR.mul(odR.add(rR.mul(H).mul(airmass(up, gR)))).add(bM.mul(1.1).mul(odM.add(rM.mul(H.div(MIE_H)).mul(airmass(up, gM))))).add(eO.mul(odO.add(sunO)));
         const [pR, pM] = phases[j];
         sum.addAssign(cols[j].mul(exp(tau.negate()).mul(lit)).mul(bR.mul(rR.mul(pR)).add(bM.mul(rM).mul(pM))));
+        // scattered more than once: from every side alike, thinned along the view alone, dying out past dusk
+        sum.addAssign(cols[j].mul(exp(eR.mul(odR).add(bM.mul(1.1).mul(odM)).add(eO.mul(odO)).negate())).mul(bR.mul(rR)).mul(smoothstep(-0.25, 0.2, up).mul(MULTI_FILL * fill)));
       });
       odR.addAssign(rR.mul(dt).mul(0.5));
       odM.addAssign(rM.mul(dt).mul(0.5));
+      odO.addAssign(rO.mul(dt).mul(0.5));
     });
-    const trans = exp(dot(eR, vec3(1 / 3)).mul(odR).add(bM.mul(1.1).mul(odM)).negate());
+    const trans = exp(dot(eR, vec3(1 / 3)).mul(odR).add(bM.mul(1.1).mul(odM)).add(dot(eO, vec3(1 / 3)).mul(odO)).negate());
     const hit = disc.greaterThan(0).and(t1.greaterThan(t0));
     return select(hit, vec4(sum.mul(dt).mul(EXPOSURE), trans), vec4(0, 0, 0, 1));
   }, 'vec4');
@@ -144,9 +171,9 @@ function scattered(u, steps, dirs, cols) {
 // ── The atmosphere’s shell: drawn from inside (back faces), so it’s there
 // whether you’re out in space (the glow round the limb) or down in it (the
 // sky); the ground hides the part behind the planet ──
-function shellColour(u, { steps, flat, scatter }) {
+function shellColour(u, { steps, flat, scatter, ozone, fill }) {
   const n = Object.fromEntries(['uR', 'uCenter', 'uAtmo', 'uAtmoP', 'uSunset', 'uInner', 'uStrength'].map((k) => [k, follow(u[k])]));
-  const march = inscatter({ ...n, uSunDir: u.uSunDir, uSunCol: u.uSunCol }, { steps, scatter: scatter && !flat });
+  const march = inscatter({ ...n, uSunDir: u.uSunDir, uSunCol: u.uSunCol }, { steps, scatter: scatter && !flat, ozone, fill });
   return Fn(() => {
     const ro = cameraPosition.sub(n.uCenter).div(n.uR);
     const rd = normalize(positionWorld.sub(cameraPosition));
@@ -189,7 +216,7 @@ const setColour = (c, v) => (Array.isArray(v) ? c.setRGB(v[0], v[1], v[2]) : c.s
 const STEP_SCALE = { low: 0.5, mid: 0.625, high: 1, ultra: 2 };
 export const stepsFor = (level, base = 8) => Math.max(3, Math.round(base * (STEP_SCALE[level] ?? 1)));
 
-export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, scatter = false, uniforms = null } = {}) {
+export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000', density = DEFAULTS.density, falloff = DEFAULTS.falloff, sunset = DEFAULTS.sunset, glow = DEFAULTS.glow, suns = [], segments = [64, 40], steps = 7, inner = 0.995, flat = false, scatter = false, ozone = 1, fill = 1, uniforms = null } = {}) {
   const p = atmosphereParams({ colour, top, falloff, density, glow, sunset });
   const own = {
     uR: uniform(radius),
@@ -204,7 +231,7 @@ export function createAtmosphere({ radius, top = DEFAULTS.top, colour = '#000000
   const geo = new THREE.SphereGeometry(radius * top, segments[0], segments[1]);
   // (unlit, and neither fogged nor tone mapped here: the GLSL shell was neither)
   const mat = new MeshBasicNodeMaterial({ side: THREE.BackSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false });
-  mat.colorNode = shellColour(u, { steps, flat, scatter });
+  mat.colorNode = shellColour(u, { steps, flat, scatter, ozone, fill });
   mat.uniforms = u; // (the names ShaderMaterial’s had, for a caller that reads them)
   mat.userData.atmosphere = { steps, flat, scatter: scatter && !flat };
   const mesh = new THREE.Mesh(geo, mat);

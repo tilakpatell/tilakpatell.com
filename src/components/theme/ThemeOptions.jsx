@@ -52,7 +52,7 @@ export function AmbienceToggle({ compact }) {
       </button>
     );
   return (
-    <button type="button" className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)]" aria-pressed={on} onClick={() => set(!on)}>
+    <button type="button" className="flex w-full items-center gap-3 rounded-[var(--r-row)] px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)] [@media(pointer:coarse)]:min-h-[44px]" aria-pressed={on} onClick={() => set(!on)}>
       <span className="flex-1">
         <span className="text-ink">Backgrounds</span>
         <span className="block text-xs text-muted">Behind the classic site</span>
@@ -100,7 +100,7 @@ export default function ThemeOptions({ onPick, compact = false, backgrounds = tr
       </div>
     );
   }
-  const row = 'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)]';
+  const row = 'flex w-full items-center gap-3 rounded-[var(--r-row)] px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)] [@media(pointer:coarse)]:min-h-[44px]';
   return (
     <div role="group" aria-label="Site colours">
       <button type="button" className={row} aria-pressed={!pinned} onClick={() => choose(null)}>

@@ -91,3 +91,5 @@ The third change (`claude/toon-sky`, on top of the walker’s shadow): Rick, Mor
 The frame’s counts are as they were (High 184 → 185 draw calls and 788k triangles; Low 243 → 246 and 897k → 900k, within what moves from one run to the next): the term is a few lines in a shader the figure already ran.
 
 What these pictures do not show: the side of a figure turned from the sun, which is where the change is largest (the ramp gave it 0.52 of the key; it now has the sky’s light and the ground’s bounce alone). On these landings the sun stands overhead wherever a crew comes down (0.99 at two spots 64° apart), and from above nothing is turned from it. A lower sun, or a camera at eye height on a real chip, is needed to judge it; in software rendering it is held by the shader’s tests, not by a picture.
+
+The whole path from landing to lift-off, played by keys and filmed on the game’s clock on 2026-12-17, is [its own page](2026-12-17-the-path-as-it-is.md).

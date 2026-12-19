@@ -4,6 +4,8 @@ How a planet of the universe is made photoreal, to the standard of a released AA
 
 The owner, 17 December 2026, as written: “Once everything is done and you checked to make sure all aspects of tattoine are photorealistic accurate to source and tested with ship and the photorealistic of crew walking wnd NPCs and perfected then take pictures and make sure to outline detailed steps for future planets to see how and what photo realism is and how to make a AAA quality world”. His other words are in the design.
 
+**To make another planet, start at [make another world](make-another-world.md):** fifteen steps from choosing the world to its last picture, with what to take from Tatooine and when each step is good enough. Behind it: [how every number was worked out](numbers-and-decisions.md), [where textures, rocks and models come from](assets/README.md), [how it is done in Houdini](houdini/README.md), [what worlds share](shared-between-worlds.md), the plans for [Hoth](planets/hoth.md), [Kamino](planets/kamino.md) and [Coruscant](planets/coruscant.md), and [how a manager runs its builder sessions](running-the-sessions.md).
+
 What photoreal is, the ten things that decide it, and how each is told: [what photoreal is](what-photoreal-is.md). What has to pass before the pictures are taken: [the last test](the-last-test.md).
 
 ## An AAA world, step by step

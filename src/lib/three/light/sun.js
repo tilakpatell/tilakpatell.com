@@ -78,6 +78,7 @@
 import { readEntry, sunDir } from './entry.js';
 import { loadCSM, loadThree } from './three.js';
 import { guardShadowNodes } from '../shadowGuard.js';
+import { snapCascadeCamera } from '../../../astra/post/csmSnap.js';
 
 export const ULTRA_SHADOW_FAR = 140; // m: the site's ultra (the record's Ultra is 70, a 2017 console's)
 export const BLEND = 0.15; // the last cascade's share faded into the distant shadow
@@ -383,7 +384,21 @@ async function sunCSM() {
 // filter, clouds, cadence and shadow sun as createSun's, its colour, strength
 // and direction left to the world. Null only where the visitor's video
 // setting turned the shadows off.
-export async function castCascades(light, entry, { tier = 'high', filter = null, farShadow = null, cloud = null, cadence = null, video = null } = {}) {
+const csmOptionsFor = (cascades, maxFar, lightMargin, lambda) =>
+  Number.isFinite(lambda)
+    ? {
+        cascades,
+        maxFar,
+        mode: 'custom',
+        lightMargin,
+        customSplitsCallback: (amount, near, far, target) => {
+          const splits = splitsFor(near, far, amount, lambda);
+          for (let i = 1; i < splits.length; i++) target.push(i === splits.length - 1 ? 1 : splits[i] / Math.max(far, 1e-6));
+        },
+      }
+    : { cascades, maxFar, mode: 'practical', lightMargin };
+
+export async function castCascades(light, entry, { tier = 'high', filter = null, farShadow = null, cloud = null, cadence = null, video = null, lambda = null } = {}) {
   const { THREE } = await loadThree();
   const record = readShadowRecord(entry);
   const { n, far, map } = cascadesFor(tier, record.viewDistance, video);
@@ -406,7 +421,7 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
   Object.assign(light.shadow.camera, { near: 0.5, far: LIGHT_MARGIN * 2 + far * 2 });
   const Csm = await sunCSM();
   const pace = paceFor(cadence, n, tier);
-  const csm = new Csm(light, { cascades: n, maxFar: Math.min(far, params.shadow.far ?? far), mode: 'practical', lightMargin: LIGHT_MARGIN }, { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
+  const csm = new Csm(light, csmOptionsFor(n, Math.min(far, params.shadow.far ?? far), LIGHT_MARGIN, lambda), { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
   csm.fade = true;
   light.shadow.shadowNode = csm;
   let projection = '';
@@ -443,7 +458,7 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
   };
 }
 
-export async function createSun(entry, { tier = 'high', rays = false, filter = null, farShadow = null, cloud = null, cadence = null, video = null } = {}) {
+export async function createSun(entry, { tier = 'high', rays = false, filter = null, farShadow = null, cloud = null, cadence = null, video = null, lambda = null } = {}) {
   const { THREE } = await loadThree();
   const record = readShadowRecord(entry);
   const { n, far, map } = cascadesFor(tier, record.viewDistance, video);
@@ -469,7 +484,7 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
     Object.assign(light.shadow.camera, { near: 0.5, far: LIGHT_MARGIN * 2 + far * 2 });
     const Csm = await sunCSM();
     const pace = paceFor(cadence, n, tier);
-    csm = new Csm(light, { cascades: n, maxFar: Math.min(far, params.shadow.far ?? far), mode: 'practical', lightMargin: LIGHT_MARGIN }, { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
+    csm = new Csm(light, csmOptionsFor(n, Math.min(far, params.shadow.far ?? far), LIGHT_MARGIN, lambda), { shadowDir, filter, farShadow, cloud, base: { bias: params.shadow.bias, normalBias: params.shadow.normalBias }, cadence: pace });
     csm.fade = true;
     light.shadow.shadowNode = csm;
   }
@@ -524,6 +539,10 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
       raysLight.position.copy(camera.position).addScaledVector(dir, RAYS_FAR / 2);
       raysLight.target.updateMatrixWorld();
       raysLight.updateMatrixWorld();
+      Object.assign(raysLight.shadow.camera, { left: -RAYS_BOX, right: RAYS_BOX, top: RAYS_BOX, bottom: -RAYS_BOX });
+      raysLight.shadow.camera.position.copy(raysLight.position);
+      raysLight.shadow.camera.lookAt(raysLight.target.position);
+      snapCascadeCamera(raysLight.shadow.camera, raysOf.map);
     },
     dispose() {
       csm?.free();

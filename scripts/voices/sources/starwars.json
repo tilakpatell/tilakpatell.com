@@ -2,8 +2,8 @@
   "vader": {
     "show": "star-wars",
     "clips": [
-      "public/audio/clips/i-am-your-father.mp3",
-      "public/audio/clips/force-is-strong.mp3"
+      "public/audio/clips/lack-of-faith.mp3",
+      "public/audio/clips/i-am-your-father.mp3"
     ],
     "quotes": [
       "I find your lack of faith disturbing",
@@ -16,7 +16,11 @@
       "Empire Strikes Back Darth Vader Cloud City Lando deal scene",
       "Empire Strikes Back Vader bounty hunters scene",
       "Return of the Jedi Vader Luke Endor walkway scene",
-      "Empire Strikes Back Admiral Piett apology accepted scene"
+      "Empire Strikes Back Admiral Piett apology accepted scene",
+      "A New Hope Darth Vader Princess Leia interrogation Tantive IV scene",
+      "Empire Strikes Back Darth Vader Emperor hologram conversation scene",
+      "Empire Strikes Back Darth Vader Boba Fett no disintegrations scene",
+      "Return of the Jedi Darth Vader Death Star arrival Moff Jerjerrod scene"
     ],
     "avoid": [
       "obi-wan kenobi series",
@@ -24,7 +28,8 @@
       "reaction",
       "lego",
       "voice actor"
-    ]
+    ],
+    "per_query": 5
   },
   "threepio": {
     "show": "star-wars",

@@ -133,11 +133,12 @@ describe('the shot’s plan', () => {
     expect(plan.on).toBe(true);
   });
 
-  it('runs once out, the engines lit, and ends as the chase view', () => {
+  it('runs once out, the engines lit, and coasts cleanly after the chase view ends', () => {
     const plan = createEmergeOut();
     plan.begin('rifthome');
     plan.out();
     expect(plan.phase).toBe('out');
+    expect(plan.coast).toBe(0);
     expect(plan.input.throttle).toBe(1);
     expect(plan.side).toBe(EMERGE_OUT.side.rifthome);
     // (fly() writes into what it’s given: a new one each time)
@@ -149,6 +150,9 @@ describe('the shot’s plan', () => {
     }
     expect(plan.on).toBe(false);
     expect(plan.phase).toBeNull();
+    expect(plan.coast).toBeGreaterThan(0.9);
+    for (let i = 0; i < 180; i++) plan.step(1 / 60);
+    expect(plan.coast).toBe(0);
     expect(last.yaw).toBeCloseTo(0, 4);
     expect(last.dist).toBeCloseTo(1, 4);
     expect(last.look).toBeCloseTo(1, 4);

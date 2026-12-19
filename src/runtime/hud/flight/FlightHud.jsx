@@ -28,7 +28,7 @@
 //     space (the galaxy's gate, the Curve's portal): a mark beside the jump's, U its key; a button on a touch screen.
 //     The world listens for U itself; the mark only says it. name: a word or two; label: the whole of it, for a reader;
 //     wide: the touch button's words while it's new, saying where it goes
-//   controls: { fire | null, boost, climb, strafe?, target?, view, viewName?, weapon | null } | null: the touch buttons, in one grid
+//   controls: { fire | null, boost, climb, strafe?, target?, view, viewName?, weapon | null, autoFire? (the Auto button, beside Fire) } | null: the touch buttons, in one grid
 //     (target(down): the Target button, true as it's pressed and false let go: a tap the next target, held what's on you)
 //     (strafe: the slide rocker's, −1 / 1 held, 0 let go, given while the flight settings' A and D is Strafe: none, no rocker)
 //     (a null fire or weapon draws no button for it; viewName the view button's word, else Switch on foot and View flying)
@@ -45,14 +45,18 @@ import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { resizeFightSurface, disposeFightSurface } from './fightDeck.js';
 import { LAMPS } from './frame.js';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import { INCOMING } from '../../../lib/combat/flight/incoming';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
+import './giveway.css'; // (in a fight, what is not the fight gives way: the map's data-away)
+import '../fight/fight.css'; // (the fight kit's tokens, shadow words, caps and cased marks)
+import './fightDeck.css'; // (live wiring for the single-canvas fight instrument kit)
 
-// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
-const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 'b', 't', 'q']); // (B: the universe map's planet power, universe/cataclysm/)
+// the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, countermeasures, subtargets, wingmen, the targets
+const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', '6', 'g', 'x', 'b', 't', 'q', 'y', ']']); // (B: the universe map's planet power, universe/cataclysm/)
 // (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
@@ -200,6 +204,8 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const homeEl = useRef(null);
+  const fightCanvasRef = useRef(null);
+  const fightCapsRef = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -234,6 +240,8 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const poked = (fn) => (quiet && fn ? (x) => (pokeHud(hudRef?.current ?? null), fn(x)) : fn);
   const fire = poked(controls?.fire);
   const weapon = poked(controls?.weapon);
+  const autoFire = poked(controls?.autoFire);
+  const countermeasure = poked(controls?.countermeasure);
   // the cluster's height on the map (--hud-cluster-h), for what sits over it (the jump button, the prompt, the keys card): it grows
   // when the row wraps in a narrow window, or the strip over it fills. (On a touch screen the row has no box of its own: 0.) And on
   // the page round the map, for what's beside it rather than in it: the side panel stops short of the cluster (universe.css)
@@ -310,6 +318,39 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       page.style.removeProperty('--thumbs-w');
     };
   }, [flying, touchy]);
+  // the fight kit's single canvas: measured only on mount/resize/pointer-change, disposed cleanly on unmount,
+  // and its three reusable power key caps created client-side so static markup keeps the exact cap count
+  useEffect(() => {
+    const canvas = fightCanvasRef.current;
+    if (!canvas || !flying || foot) return undefined;
+    const mq = typeof window.matchMedia === 'function' ? window.matchMedia('(pointer: coarse)') : null;
+    const fit = () => {
+      resizeFightSurface(canvas, {
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+        touch: Boolean(mq?.matches),
+        ratio: window.devicePixelRatio || 1,
+      });
+    };
+    fit();
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    watch?.observe(canvas);
+    mq?.addEventListener?.('change', fit);
+    const capsHost = fightCapsRef.current;
+    if (capsHost && capsHost.childElementCount === 0) {
+      for (let i = 0; i < 3; i++) {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'fight-cap fight-power-cap';
+        kbd.hidden = true;
+        capsHost.appendChild(kbd);
+      }
+    }
+    return () => {
+      watch?.disconnect();
+      mq?.removeEventListener?.('change', fit);
+      disposeFightSurface(canvas);
+    };
+  }, [flying, foot]);
   // (three places, the same with a ship or without, so the world's overlay, a battle's HUD, is never made again as one comes or goes)
   return (
     <>
@@ -360,6 +401,17 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             </Vitals>
             {/* (its keys are on the keys card on the galaxy: the row has no room for them beside the radar and the target) */}
             <Arms keys={armsKeys} />
+            {/* how to shoot (the keys', a pad's fire, none by touch, which has its Fire, Weapon and Auto buttons) and the AUTO lamp, lit while assisted fire is on (lib/combat/flight/autoFire.js) */}
+            {!foot && (
+              <div className="hud-glass fc-shoot" aria-hidden="true">
+                {(!touchy || pad) && (
+                  <span className="hud-keys">
+                    <kbd className="hud-cap">{pad ? PAD_CAPS.fire : 'F'}</kbd> fire · <kbd className="hud-cap">R</kbd> weapon · <kbd className="hud-cap">N</kbd> auto-fire
+                  </span>
+                )}
+                <b className="fc-auto">AUTO</b>
+              </div>
+            )}
             {!foot && (
               <div className="hud-glass fc-target" aria-hidden="true">
                 <span className="hud-label">
@@ -400,6 +452,19 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <b className="universe-wanted-bounty" />
           </div>
           <FlightOverlay hudRef={hudRef} crosshair={crosshair} quiet={quiet} />
+          {!foot && (
+            <>
+              <canvas ref={fightCanvasRef} className="fight-surface" aria-hidden="true" />
+              <span className="fight-caution" role="status" aria-live="polite">
+                <svg className="fight-mark fight-caution-mark" viewBox="-12 -12 24 24" aria-hidden="true" hidden>
+                  <g className="fight-casing" />
+                  <g className="fight-line" />
+                </svg>
+                <span className="fight-word fight-caution-word" data-size="prompt" />
+              </span>
+              <div ref={fightCapsRef} className="fight-power-caps" aria-hidden="true" />
+            </>
+          )}
         </>
       )}
       {overlay}
@@ -478,9 +543,20 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   Fire
                 </HeldButton>
               )}
+              {/* (Auto: assisted fire on or off, in Fire's own cell, at its corner; its aria-pressed is written by flightHud.js) */}
+              {fire && autoFire && (
+                <button type="button" className="universe-autofire" aria-pressed="false" aria-label="Auto-fire" onPointerDown={(e) => e.stopPropagation()} onClick={autoFire} onContextMenu={noMenu}>
+                  Auto
+                </button>
+              )}
               <HeldButton size={76} className="universe-boost" onHold={controls.boost}>
                 {foot ? 'Run' : 'Boost'}
               </HeldButton>
+              {!foot && countermeasure && (
+                <button type="button" className="universe-countermeasure" aria-label="Countermeasure" onPointerDown={(e) => e.stopPropagation()} onClick={countermeasure} onContextMenu={noMenu}>
+                  Flare
+                </button>
+              )}
             </div>
           )}
         </>

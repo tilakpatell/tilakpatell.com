@@ -32,9 +32,9 @@ RATE = 24000
 SPREAD_FLOOR = (0.1, 0.09, 0.1)
 
 
-def chosen(segments, who, cents, least_sim=0.6, least_margin=0.15, shortest=1.2, longest=15.0):
-    """The segments ({source: [segment, ...]}) that are surely `who`, best first, as
-    [(source, segment, sim, margin)]."""
+def chosen(segments, who, cents, least_sim=0.6, least_margin=0.15, shortest=1.2, longest=15.0, least_bak=2.6, max_floor=-36.0):
+    """The segments ({source: [segment, ...]}) that are surely `who` and clean behind
+    the voice, best first, as [(source, segment, sim, margin)]."""
     out = []
     for sid, segs in segments.items():
         for g in segs:
@@ -42,6 +42,10 @@ def chosen(segments, who, cents, least_sim=0.6, least_margin=0.15, shortest=1.2,
             if not g.get("vp") or not shortest <= seconds <= longest or g.get("clipped", 0) >= 0.002:
                 continue
             if g.get("halves") is not None and g["halves"] < 0.35:  # its halves are two people
+                continue
+            if g.get("bak") is not None and g["bak"] < least_bak:
+                continue
+            if g.get("floor") is not None and g["floor"] > max_floor:
                 continue
             sim, margin = pick.identify(np.asarray(g["vp"], dtype=np.float32), who, cents)
             if sim >= least_sim and margin >= least_margin:
@@ -91,7 +95,7 @@ def main():
             piece[-fade:] *= np.linspace(1, 0, fade, dtype=np.float32)
             f = out / f"{n:04d}.wav"
             write(f, piece, RATE)
-            rows.append({"n": n, "audio": str(f), "text": g["text"], "source": sid, "start": g["start"], "seconds": round(g["end"] - g["start"], 2), "sim": round(sim, 3), "margin": round(margin, 3), "utmos": g.get("utmos"), "ovrl": g.get("ovrl")})
+            rows.append({"n": n, "audio": str(f), "text": g["text"], "source": sid, "start": g["start"], "seconds": round(g["end"] - g["start"], 2), "sim": round(sim, 3), "margin": round(margin, 3), "utmos": g.get("utmos"), "ovrl": g.get("ovrl"), "bak": g.get("bak"), "floor": g.get("floor")})
         rows.sort(key=lambda r: r.pop("n"))
         if rows:  # how each line feels, for generate.py to clone each line from one that feels like it should
             import judge

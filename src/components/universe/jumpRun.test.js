@@ -49,34 +49,49 @@ describe('the universe map’s jump: the launch', () => {
     }
   });
 
-  it('holds the camera where it was from behind, and lets it ride along from the seat', () => {
+  it('glides the camera smoothly along entry velocity without pulling backward, and lets it ride along from the seat', () => {
     const run = createJumpRun({ length: LEN });
     run.start(ship, NOSE, { pace: 0 });
     const quat = new THREE.Quaternion();
     const at = (s) => ({ target: new THREE.Vector3(s.x, s.y, s.z), quat, dist: 1.5 });
     const eye = (v) => v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist);
     const first = eye(run.view(at(run.step(0))));
+    let prevZ = first.z;
     let s = null;
-    for (let i = 0; i < 60; i++) s = run.step(1 / 60);
-    const held = eye(run.view(at(s)));
-    expect(held.distanceTo(first)).toBeLessThan(1e-6);
-    // (the ship has gone on a long way from it)
-    expect(new THREE.Vector3(s.x, s.y, s.z).distanceTo(held)).toBeGreaterThan(20);
+    for (let i = 0; i < 60; i++) {
+      s = run.step(1 / 60);
+      const cur = eye(run.view(at(s)));
+      expect(cur.z).toBeLessThanOrEqual(prevZ + 1e-9); // (never pulls backward along +z)
+      prevZ = cur.z;
+    }
+    const end = eye(run.view(at(s)));
+    expect(end.z).toBeLessThan(first.z); // (glided forward along entry velocity)
+    // (the ship has gone on a long way ahead of the camera)
+    expect(new THREE.Vector3(s.x, s.y, s.z).distanceTo(end)).toBeGreaterThan(20);
     // from the seat, the view is the ship's own
     const v = at(s);
     expect(run.view(v, { first: true })).toBe(v);
   });
 
-  it('draws the model out behind its nose, and puts it back to size once it’s over', () => {
+  it('draws the model out behind its nose at its true world length, and smoothly zeroes bank and lean', () => {
     const run = createJumpRun({ length: LEN });
     const group = new THREE.Group();
-    run.start(ship, NOSE, { pace: 1 });
+    const banked = { ...ship, heading: 0.25, bank: 0.5, lean: 0.3, rate: 0.4, tipRate: -0.2, rollRate: 0.3 };
+    const worldLen = 43.2; // Star Destroyer world length
+    run.start(banked, NOSE, { pace: 1, length: worldLen });
+    const s0 = run.step(0);
+    expect(s0.bank).toBeCloseTo(0.5, 6);
+    expect(s0.lean).toBeCloseTo(0.3, 6);
     for (let i = 0; i < 60; i++) run.step(1 / 60);
+    const s1 = run.step(0);
+    expect(s1.heading).toBeCloseTo(0, 6);
+    expect(s1.bank).toBeCloseTo(0, 6);
+    expect(s1.lean).toBeCloseTo(0, 6);
     group.position.set(0, 0, 0);
     run.shape(group, NOSE);
-    expect(group.scale.z).toBeGreaterThan(5);
+    expect(group.scale.z).toBeCloseTo(LAUNCH.stretch, 6);
     expect(group.scale.x).toBeLessThan(1);
-    expect(group.position.z).toBeGreaterThan(0); // (moved back along the nose: the streak trails)
+    expect(group.position.z).toBeCloseTo(((LAUNCH.stretch - 1) * worldLen) / 2, 6); // (anchored to worldLen, not 0.26)
     run.clear();
     run.shape(group, NOSE);
     expect(group.scale.toArray()).toEqual([1, 1, 1]);
@@ -84,17 +99,21 @@ describe('the universe map’s jump: the launch', () => {
 });
 
 describe('the universe map’s jump: coming out', () => {
-  it('comes in drawn long and snaps to size, then leaves the model alone', () => {
+  it('comes in drawn long and snaps forward from back to park, then leaves the model alone', () => {
     const run = createJumpRun({ length: LEN });
     const group = new THREE.Group();
-    run.dropIn();
+    const worldLen = 0.94;
+    run.dropIn(0, { length: worldLen });
     expect(run.dropping).toBe(true);
     expect(run.look.stretch).toBeCloseTo(DROP.stretch, 6);
+    expect(run.look.back).toBeCloseTo(DROP.back, 6);
     run.shape(group, NOSE);
     expect(group.scale.z).toBeCloseTo(DROP.stretch, 6);
+    expect(group.position.z).toBeCloseTo(((DROP.stretch - 1) * worldLen) / 2 + DROP.back * worldLen, 6);
     for (let t = 0; t <= DROP.time + 0.05; t += 1 / 60) run.stepDrop(1 / 60);
     expect(run.dropping).toBe(false);
     expect(run.look.fov).toBe(0);
+    expect(run.look.back).toBe(0);
     run.shape(group, NOSE);
     expect(group.scale.toArray()).toEqual([1, 1, 1]);
     group.scale.set(2, 2, 2); // (someone else's scale, after: not touched)

@@ -1,0 +1,323 @@
+/* Tatooine's AI on the screen (hud.js): a lock-on cluster of ringed caps at
+   the bottom right, one subtitle at the foot, the Wanted chevrons at the top
+   right, an eye over each witness and the edge of the view closing in on a
+   rage. Ink is warm ivory with brass hairlines; words wear a soft dark
+   shadow, not a box. Nothing here is drawn unless the AI has something to
+   say, so a calm street has empty corners. */
+
+.tat-ai-hud {
+  --tat-ivory: rgb(243 237 225);
+  --tat-ivory-dim: rgb(243 237 225 / 0.62);
+  --tat-brass: rgb(214 186 128);
+  --tat-hairline: rgb(222 204 160 / 0.34);
+  --tat-crimson: rgb(196 38 40);
+  --tat-shadow: 0 1px 2px rgb(8 6 4 / 0.85), 0 0 14px rgb(8 6 4 / 0.42);
+  position: fixed;
+  inset: 0;
+  /* above the world's canvas (40) and its credits line (41) */
+  z-index: var(--z-float);
+  pointer-events: none;
+  color: var(--tat-ivory);
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* a part comes in by fading up from a little below, and goes the same way */
+.tat-ai-part {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    display var(--t-slow),
+    opacity var(--t-slow) ease-out,
+    translate var(--t-slow) ease-out;
+  transition-behavior: allow-discrete;
+}
+@starting-style {
+  .tat-ai-part {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.tat-ai-part[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 6px;
+}
+
+/* --- the lock-on cluster */
+.tat-lock {
+  position: absolute;
+  right: max(28px, env(safe-area-inset-right));
+  bottom: max(64px, calc(env(safe-area-inset-bottom) + 48px));
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  text-shadow: var(--tat-shadow);
+}
+.tat-lock-head {
+  display: grid;
+  justify-items: end;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--tat-hairline);
+  min-width: 168px;
+}
+.tat-lock-name {
+  font-size: var(--hud-fs-value);
+  letter-spacing: 0.04em;
+}
+.tat-lock-title {
+  font-size: var(--hud-fs-label);
+  color: var(--tat-brass);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.tat-lock-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tat-lock-row {
+  display: grid;
+  grid-template-columns: auto 34px;
+  align-items: center;
+  justify-items: end;
+  column-gap: 10px;
+  font-size: var(--hud-fs-value);
+  transition: opacity var(--t-base) ease-out;
+}
+/* the rows and lines set their own display, so [hidden] must be said again */
+.tat-lock-row[hidden],
+.tat-sub [hidden] {
+  display: none;
+}
+.tat-lock-row + .tat-lock-row {
+  border-top: 1px solid rgb(222 204 160 / 0.12);
+  padding-top: 2px;
+}
+.tat-lock-row[data-cooling] {
+  /* dimmed by colour, never below the house's 0.55 */
+  color: var(--tat-ivory-dim);
+}
+.tat-lock-row[data-tone='edge'] .tat-lock-label {
+  color: rgb(236 196 160);
+}
+.tat-lock-chance {
+  margin-left: 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--hud-fs-label);
+  color: var(--tat-ivory-dim);
+}
+.tat-lock-cap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+}
+.tat-lock-cap svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.tat-lock-key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--hud-fs-label);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--tat-ivory);
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.tat-ring-casing {
+  fill: none;
+  stroke: rgb(8 6 4 / 0.5);
+  stroke-width: 3;
+}
+.tat-ring-track {
+  fill: none;
+  stroke: var(--tat-ivory-dim);
+  stroke-width: 1;
+}
+.tat-ring-hold {
+  fill: none;
+  stroke: var(--tat-brass);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.tat-ring-chance {
+  fill: none;
+  stroke: rgb(200 222 236 / 0.85);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+.tat-ring-cooldown {
+  fill: none;
+  stroke: rgb(200 222 236 / 0.45);
+  stroke-width: 2;
+}
+
+/* --- the subtitle: words on a whisper of shade, no panel */
+.tat-sub {
+  position: absolute;
+  left: 50%;
+  bottom: max(56px, calc(env(safe-area-inset-bottom) + 40px));
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(60ch, 78vw);
+  text-align: center;
+  text-shadow: var(--tat-shadow);
+  isolation: isolate;
+}
+@starting-style {
+  .tat-sub {
+    translate: -50% 6px;
+  }
+}
+.tat-sub[hidden] {
+  translate: -50% 6px;
+}
+.tat-sub::before {
+  content: '';
+  position: absolute;
+  inset: -22px -72px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(14 10 7 / 0.3), rgb(14 10 7 / 0.12) 62%, transparent);
+}
+.tat-sub-player {
+  margin: 0 0 4px;
+  font-size: var(--hud-fs-value);
+  font-style: italic;
+  color: var(--tat-ivory-dim);
+}
+.tat-sub-line {
+  margin: 0;
+  font-size: var(--hud-fs-prompt);
+  line-height: 1.4;
+}
+.tat-sub-speaker {
+  margin-right: 8px;
+  font-size: var(--hud-fs-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tat-brass);
+}
+
+/* --- Wanted: five chevrons and the bounty, top right */
+.tat-wanted {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  right: max(28px, env(safe-area-inset-right));
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  text-shadow: var(--tat-shadow);
+}
+.tat-pips {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tat-pip {
+  width: 16px;
+  height: 11px;
+  overflow: visible;
+}
+.tat-pip-casing {
+  fill: none;
+  stroke: rgb(8 6 4 / 0.55);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tat-pip-line {
+  fill: none;
+  stroke: rgb(243 237 225 / 0.3);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--t-base) ease-out;
+}
+.tat-pip[data-lit] .tat-pip-line {
+  stroke: var(--tat-ivory);
+}
+.tat-wanted[data-escalating] .tat-pip[data-lit] .tat-pip-line {
+  stroke: var(--tat-crimson);
+  animation: tat-pip-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes tat-pip-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+.tat-bounty {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--hud-fs-label);
+  letter-spacing: 0.08em;
+  color: var(--tat-ivory-dim);
+}
+
+/* --- the witnesses' eyes, in the world's own place on the screen */
+.tat-eyes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tat-eye-casing {
+  fill: none;
+  stroke: rgb(8 6 4 / 0.5);
+  stroke-width: 3.4;
+}
+.tat-eye-track {
+  fill: none;
+  stroke: rgb(243 237 225 / 0.32);
+  stroke-width: 1.2;
+}
+.tat-eye-fill {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.tat-eye-lid {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+
+/* --- the edge of the view closing in on a rage (its strength is --tat-rage, 0..0.34) */
+.tat-vignette {
+  position: absolute;
+  inset: 0;
+  opacity: var(--tat-rage, 0);
+  background: radial-gradient(ellipse at center, transparent 52%, rgb(26 12 6 / 0.85) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tat-ai-part,
+  .tat-ai-part[hidden] {
+    translate: 0 0;
+  }
+  @starting-style {
+    .tat-ai-part {
+      translate: 0 0;
+    }
+  }
+  .tat-sub,
+  .tat-sub[hidden] {
+    translate: -50% 0;
+  }
+  .tat-wanted[data-escalating] .tat-pip[data-lit] .tat-pip-line {
+    animation: none;
+  }
+}

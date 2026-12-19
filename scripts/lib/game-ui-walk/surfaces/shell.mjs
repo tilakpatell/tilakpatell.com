@@ -91,42 +91,47 @@ export async function sheetWalk(page, ctx, name, { hand, family = 'generic' }) {
   if (!opened) {
     // a control on the page that opens it: reached by this hand?
     const corner = await page.evaluate((q) => {
+      document.querySelectorAll('[data-walk-corner]').forEach((e) => delete e.dataset.walkCorner);
       const el = [...document.querySelectorAll(q)].find((e) => e.getClientRects().length);
       if (!el) return null;
       el.dataset.walkCorner = '1';
       const r = el.getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, words: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 40), tab: el.tabIndex >= 0 };
     }, sheet.corner);
-    if (!corner) row('open', hand === 'keys' && sheet.key ? 'finding' : 'finding', `${sheet.words}: no control on the page opens it for ${hand}`);
-    else if (hand === 'touch') {
-      row('touch', Math.min(corner.w, corner.h) >= 44 ? 'ok' : 'finding', `${sheet.words}: its button “${corner.words}” is ${Math.round(corner.w)} × ${Math.round(corner.h)} px`);
-      await page.touchscreen.tap(corner.x, corner.y);
-      opened = await page.waitForFunction(shown, sheet.sel, { timeout: 6000, polling: 50 }).then(() => true, () => false);
-      row('open', opened ? 'ok' : 'finding', `${sheet.words}: a tap on “${corner.words}” ${opened ? 'opens it' : 'opens nothing'}`);
-    } else if (hand === 'pad') {
-      const all = await page.evaluate(controlsIn, null);
-      const target = all.find((c) => c.words === corner.words);
-      const from = (await page.evaluate(focused, null)).id;
-      const r = target ? padReach(all, from) : null;
-      const i = r ? r.list.findIndex((c) => c.id === target.id) : -1;
-      const reached = r && i >= 0 && r.dist.has(i);
-      row('open', reached ? 'ok' : 'finding', `${sheet.words}: by a controller, “${corner.words}” ${reached ? `is ${r.dist.get(i)} D-pad presses away (if the page gives the pad its focus)` : 'is not reached by the D-pad'}`);
-      if (reached) {
-        await page.evaluate(() => document.querySelector('[data-walk-corner]')?.focus());
-        await pressPad(page, BTN.a, (s) => [...document.querySelectorAll(s)].some((el) => el.getClientRects().length), sheet.sel, 4000);
-        opened = await page.evaluate(shown, sheet.sel);
-        row('open', opened ? 'ok' : 'finding', `${sheet.words}: A on it ${opened ? 'opens it' : 'opens nothing'}`);
-      }
-    } else if (hand === 'keys') {
-      let k = 0;
-      await page.evaluate(() => document.activeElement?.blur?.());
-      for (; k < 80 && !(await page.evaluate(() => Boolean(document.activeElement?.dataset?.walkCorner))); k++) await page.keyboard.press('Tab');
-      const on = await page.evaluate(() => Boolean(document.activeElement?.dataset?.walkCorner));
-      row('open', on ? 'ok' : 'finding', `${sheet.words}: “${corner.words}” ${on ? `is ${k} Tab presses from the top` : 'is not reached by Tab'}`);
-      if (on) {
-        await page.keyboard.press('Enter');
+    try {
+      if (!corner) row('open', hand === 'keys' && sheet.key ? 'finding' : 'finding', `${sheet.words}: no control on the page opens it for ${hand}`);
+      else if (hand === 'touch') {
+        row('touch', Math.min(corner.w, corner.h) >= 44 ? 'ok' : 'finding', `${sheet.words}: its button “${corner.words}” is ${Math.round(corner.w)} × ${Math.round(corner.h)} px`);
+        await page.touchscreen.tap(corner.x, corner.y);
         opened = await page.waitForFunction(shown, sheet.sel, { timeout: 6000, polling: 50 }).then(() => true, () => false);
+        row('open', opened ? 'ok' : 'finding', `${sheet.words}: a tap on “${corner.words}” ${opened ? 'opens it' : 'opens nothing'}`);
+      } else if (hand === 'pad') {
+        const all = await page.evaluate(controlsIn, null);
+        const target = all.find((c) => c.words === corner.words);
+        const from = (await page.evaluate(focused, null)).id;
+        const r = target ? padReach(all, from) : null;
+        const i = r ? r.list.findIndex((c) => c.id === target.id) : -1;
+        const reached = r && i >= 0 && r.dist.has(i);
+        row('open', reached ? 'ok' : 'finding', `${sheet.words}: by a controller, “${corner.words}” ${reached ? `is ${r.dist.get(i)} D-pad presses away (if the page gives the pad its focus)` : 'is not reached by the D-pad'}`);
+        if (reached) {
+          await page.evaluate(() => document.querySelector('[data-walk-corner]')?.focus());
+          await pressPad(page, BTN.a, (s) => [...document.querySelectorAll(s)].some((el) => el.getClientRects().length), sheet.sel, 4000);
+          opened = await page.evaluate(shown, sheet.sel);
+          row('open', opened ? 'ok' : 'finding', `${sheet.words}: A on it ${opened ? 'opens it' : 'opens nothing'}`);
+        }
+      } else if (hand === 'keys') {
+        let k = 0;
+        await page.evaluate(() => document.activeElement?.blur?.());
+        for (; k < 80 && !(await page.evaluate(() => Boolean(document.activeElement?.dataset?.walkCorner))); k++) await page.keyboard.press('Tab');
+        const on = await page.evaluate(() => Boolean(document.activeElement?.dataset?.walkCorner));
+        row('open', on ? 'ok' : 'finding', `${sheet.words}: “${corner.words}” ${on ? `is ${k} Tab presses from the top` : 'is not reached by Tab'}`);
+        if (on) {
+          await page.keyboard.press('Enter');
+          opened = await page.waitForFunction(shown, sheet.sel, { timeout: 6000, polling: 50 }).then(() => true, () => false);
+        }
       }
+    } finally {
+      await page.evaluate(() => document.querySelectorAll('[data-walk-corner]').forEach((el) => delete el.dataset.walkCorner));
     }
   }
   if (opened) await walkOpen(page, sheet, row, hand === 'touch' ? 'touch' : hand === 'keys' ? 'keys' : 'pad', family);

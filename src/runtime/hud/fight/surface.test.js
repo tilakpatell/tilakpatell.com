@@ -110,4 +110,15 @@ describe('the surface', () => {
     expect(s.draw(list, look, { at: [0, 0], now: 0 })).toBe(false);
     expect(calls).toEqual([]);
   });
+
+  it('detects nested dash, tag, -0 normalisation and look changes without JSON.stringify', () => {
+    const { canvas } = fake();
+    const s = createSurface(canvas, { ratio: 1 });
+    s.resize();
+    expect(s.draw(list, look, { at: [0, 0], now: 0 })).toBe(true);
+    expect(s.draw(list, look, { at: [-0, 0], now: 1 })).toBe(false);
+    expect(s.draw([{ ...list[0], dash: [4, 2] }], look, { at: [0, 0], now: 2 })).toBe(true);
+    expect(s.draw([{ ...list[0], dash: [4, 2], tag: 'contact' }], look, { at: [0, 0], now: 3 })).toBe(true);
+    expect(s.draw([{ ...list[0], dash: [4, 2], tag: 'contact' }], { ...look, accent: '#ff0000' }, { at: [0, 0], now: 4 })).toBe(true);
+  });
 });

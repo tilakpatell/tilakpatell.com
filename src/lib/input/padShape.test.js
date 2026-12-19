@@ -19,6 +19,16 @@ const between = (r, lo, hi) => lo + r() * (hi - lo);
 // settings drawn from the whole of what the settings allow
 const anySettings = (r) => ({ dead: between(r, LIMITS.dead[0], LIMITS.dead[1]), curve: between(r, LIMITS.curve[0], LIMITS.curve[1]) });
 
+describe('the limits, as the proof takes them (proofs/Proofs/PadShape.lean)', () => {
+  it('keep a dead zone under 1 and a curve not below nought, at both ends', () => {
+    expect(LIMITS.dead[0]).toBeGreaterThanOrEqual(0);
+    expect(LIMITS.dead[1]).toBeLessThan(1);
+    expect(LIMITS.curve[0]).toBeGreaterThan(0);
+    expect(PAD_DEFAULTS.dead).toBeLessThan(1);
+    expect(PAD_DEFAULTS.curve).toBeGreaterThan(0);
+  });
+});
+
 describe('the default', () => {
   it('is today’s fixed dead zone, straight, the sticks where they are', () => {
     expect(PAD_DEFAULTS).toEqual({ layout: 'default', dead: DEAD, curve: 1, trigger: 0.5 });

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { use3D } from '../lib/gpu';
 import { WorldHost, useWorld } from '../runtime';
 import { Hud, Menu, MenuItem, Stick, Toast, TouchButton } from '../runtime/hud';
 import { wayOut } from '../components/worlds/worlds';
@@ -8,6 +9,7 @@ import { useAchievements } from '../components/Achievements';
 import citadelModule from '../components/avengers/citadel/module';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import WorldFallback from '../components/worlds/WorldFallback';
 import ModelCredits from '../components/ModelCredits';
 import { WorldMenu, WorldMenuItem, useWorldMenu } from '../components/universe/shared/menu';
 
@@ -40,6 +42,8 @@ export default function MarvelCitadel() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
+  const three = use3D();
+  const [attempt, setAttempt] = useState(0);
   const { unlock } = useAchievements();
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const [props] = useState(() => ({ reduced }));
@@ -60,16 +64,17 @@ export default function MarvelCitadel() {
     },
     [said, unlock],
   );
-  const { host, status, rt, progress } = useWorld(citadelModule, { props, onEvent });
+  const { host, status, rt, progress, meant } = useWorld(citadelModule, { props, onEvent, attempt });
   const on = status === 'on';
-  const patience = usePrepareWait(citadelModule, progress, !on);
+  const waiting = meant ? !on : Boolean(three.held);
+  const patience = usePrepareWait(citadelModule, progress, meant && !on);
   const api = useCallback(() => (rt?.current?.module === citadelModule ? rt.current.world : null), [rt]);
 
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="mv-citadel-stage">
         <LoadingVeil
-          shown={!on}
+          shown={waiting}
           progress={on ? 1 : progress.value}
           step={progress.step}
           kicker="Marvel"
@@ -78,6 +83,7 @@ export default function MarvelCitadel() {
           waiting={patience.waiting}
           onSkip={patience.onSkip}
         />
+        {!meant && !three.held && <WorldFallback name="The Citadel at the End of Time" status={status} three={three} way={wayOut(pathname)} onRetry={() => setAttempt((a) => a + 1)} />}
         {on && (
           <Hud
             touch={touch}

@@ -38,8 +38,8 @@ const STAR_R = 100; // how far out the points sit (they are drawn on the far pla
 const SPLIT = new THREE.Vector3(0, 0.38, 1).normalize();
 const CORE = new THREE.Vector3(0.94, -0.26, 0.22).normalize();
 // the two lights, linear: [O III] at 496 and 501 nm, and hydrogen's red with its blue-green line mixed in
-const TEAL = [0.03, 0.52, 0.47];
-const BERRY = [0.66, 0.07, 0.3];
+const TEAL = [0.018, 0.57, 0.49];
+const BERRY = [0.71, 0.055, 0.28];
 const GOLD = [1.0, 0.82, 0.62]; // the far stars' light, unresolved
 
 // where each neighbour galaxy lies, how big it is (radians), how far it leans from face-on, which way its long
@@ -127,13 +127,13 @@ void main() {
   // is very faint and a knot is bright: a wide range, and no edge drawn round anything
   vec3 q2 = q * 3.1 + 0.55 * (vec3(fbm(q * 2.7 + 5.0), fbm(q * 2.7 + 9.0), fbm(q * 2.7 + 13.0)) - 0.5);
   float dens = smoothstep(0.26, 0.78, fbm(q2));
-  float glow = dens * dens;
+  float glow = dens * dens * mix(0.72, 1.12, dens);
   // sheets of it seen edge-on: thin bright wisps, coarse and fine, only where there is gas to make them
   float wisp = pow(ridge(q2 * 1.9 + 7.0), 2.2) + 0.6 * pow(ridge(q2 * 4.6 + 19.0), 2.6);
-  float gas = band * (0.1 + 0.9 * thick) * (glow + 1.15 * wisp * dens);
+  float gas = band * (0.08 + 0.92 * thick) * (glow + 1.28 * wisp * dens);
   // and thin gas well off the band, in long faint streamers: the sky between is not a cut-out
   float high = exp(-(mid * mid) / 0.2) * (1.0 - band);
-  gas += high * 0.05 * pow(ridge(q * 2.2 + 33.0), 2.0) * smoothstep(0.35, 0.7, broad);
+  gas += high * 0.032 * pow(ridge(q * 2.2 + 33.0), 2.0) * smoothstep(0.35, 0.7, broad);
 
   // which light. In a cloud lit from inside, the oxygen glows blue-green at the hot heart and the hydrogen red
   // round it; and across the whole sky the Curve has its two banks, which meet off the Citadel's bow
@@ -162,8 +162,8 @@ void main() {
   float reach = exp(-(mid * mid) / (wide * wide));
   float dust = reach * smoothstep(0.5, 0.58, dn) * (0.5 + 0.5 * smoothstep(0.58, 0.74, dn));
   float edge = reach * smoothstep(0.46, 0.5, dn) * (1.0 - smoothstep(0.5, 0.55, dn));
-  col *= exp(-dust * vec3(2.8, 3.3, 4.0));
-  col += light * edge * (0.2 + 0.8 * dens) * band * 0.3;
+  col *= exp(-dust * vec3(3.0, 3.5, 4.2));
+  col += light * edge * (0.1 + 0.9 * dens) * band * 0.34;
 
   // (kept under the cube's white: only the bulge's heart gets near it)
   float top = max(col.r, max(col.g, col.b));
@@ -219,7 +219,7 @@ vec3 galaxy(vec3 d, vec4 at, vec4 look) {
   float pile = 1.0 / max(0.3, cos(look.x));
   vec3 col = vec3(1.0, 0.8, 0.58) * exp(-r * r / 0.012) * 0.55;
   col += vec3(1.0, 0.86, 0.7) * exp(-r / 0.09) * 0.11;
-  col += mix(vec3(0.62, 0.74, 1.0), vec3(0.95, 0.9, 0.85), smoothstep(0.5, 0.0, r)) * disc * (0.03 + 0.2 * arm * (0.55 + 0.9 * grain)) * pile;
+  col += mix(vec3(0.62, 0.74, 1.0), vec3(0.95, 0.9, 0.85), 1.0 - smoothstep(0.0, 0.5, r)) * disc * (0.03 + 0.2 * arm * (0.55 + 0.9 * grain)) * pile;
   col += vec3(1.0, 0.22, 0.34) * knots * disc * 0.5;
   col *= 1.0 - 0.62 * lane * smoothstep(0.05, 0.25, r) * (1.0 - smoothstep(0.7, 1.1, r)) * (0.5 + 0.5 * grain);
   return col * (1.0 - smoothstep(0.85, 1.3, r));
@@ -233,7 +233,8 @@ void main() {
   col *= 0.8 + 0.4 * fine;
   for (int i = 0; i < ${GALAXIES.length}; i++) col += galaxy(d, uGal[i], uGalLook[i]);
   // (a fraction of a step either way, against bands in the faint gradients once the lens has exposed them)
-  col += (hash3(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.0015;
+  float dither = smoothstep(0.0003, 0.004, max(col.r, max(col.g, col.b)));
+  col += (hash3(vec3(gl_FragCoord.xy, 3.0)) - 0.5) * 0.0015 * dither;
   gl_FragColor = vec4(max(col, 0.0), 1.0);
 }`;
 

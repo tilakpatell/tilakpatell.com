@@ -8,9 +8,9 @@
 //
 //   CAPITAL_HELM.scale: 'true' (the hull's true turn, helmFor at its length) or 'map' (the map's
 //     own rate for it, built up over the true time): the owner's choice, in one place
-//   capitalHelm(kind, { scale, mapTurn }) → the helm (helmFor's, its turnMax the true one or
+//   capitalHelm(kind, { scale, mapTurn, flown = false }) → the helm (helmFor's, its turnMax the true one or
 //     `mapTurn`, and `agility` the crew's tier 1 for the hull), or null for a hull that isn't a
-//     capital (data/hulls.js's massOf)
+//     capital (data/hulls.js's massOf); `flown`: the hull the player flies, helm.js's flown helm
 //   stepTurns(state, input, helm, dt, { engines, agility }) → { yawRate, pitchRate }: each toward
 //     input.yaw or input.pitch (−1 … 1) × turnMax × agility, at turnAccel × agility at most
 //     (`agility`, the crew's tiers as a share of tier 1's; `engines`, what is left of them); given
@@ -23,11 +23,11 @@ import { coreStats } from './profiles';
 
 export const CAPITAL_HELM = Object.freeze({ scale: 'true' });
 
-export function capitalHelm(kind, { scale = CAPITAL_HELM.scale, mapTurn = null } = {}) {
+export function capitalHelm(kind, { scale = CAPITAL_HELM.scale, mapTurn = null, flown = false } = {}) {
   const h = HULLS[kind];
   if (!h || massOf(kind) !== 'capital') return null;
   // (`agility`: the crew's tier-1 agility for this hull, what a tier's share is reckoned against)
-  const helm = { ...helmFor({ length: h.metres }), agility: coreStats(kind).agility };
+  const helm = { ...helmFor({ length: h.metres, flown }), agility: coreStats(kind).agility };
   if (scale !== 'map' || !(mapTurn > 0)) return Object.freeze({ ...helm, scale: 'true' });
   return Object.freeze({ ...helm, turnMax: mapTurn, turnAccel: mapTurn / helm.timeToTurn, scale: 'map' });
 }

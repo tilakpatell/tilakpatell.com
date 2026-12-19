@@ -19,7 +19,7 @@ import { createBridgeGlass } from './capital/bridgeGlass';
 import { outsideFor } from './capital/space';
 import { setShip } from './shipState';
 import { bakeTourRoom } from './roomBake';
-import { setOutside, STANDING } from './outsideState';
+import { outsideNow, setOutside } from './outsideState';
 import { plan } from '../../lib/rooms/stream';
 import { arrive, crossing, JOINS, layoutOf, toHull, turnOf, walked } from './shipWalk';
 import { createCar, DECKS, DOORS } from './liftCar';
@@ -64,6 +64,10 @@ function release(room) {
   room.maps.forEach((map) => map.dispose());
 }
 
+// what the opener said lies outside her (the map's lift, the galaxy's boarding link; the tour's own
+// standing orbit when nobody did), read once as the tour is made and turned by the helm each step
+export const outsideTurner = (standing = outsideNow()) => (pose) => outsideFor(pose, standing);
+
 export function create(canvas, ctx) {
   const frame = createRenderer(canvas, { alpha: false, toneMapping: T.ACESFilmicToneMapping, onLost: ctx.onLost });
   const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, steady: holdsSharp });
@@ -91,9 +95,10 @@ export function create(canvas, ctx) {
   // (ctx.onFighterHit: the page's, told when an enemy bolt meets the flown fighter)
   const fight = createFight(watch, { onFighterHit: (hit) => ctx.onFighterHit?.(hit) });
   // the decks read the one ship and what lies outside her as she heads now (./shipState.js, ./outsideState.js)
+  const turned = outsideTurner();
   const unstep = watch.onStep(({ ship, pose }) => {
     setShip(ship);
-    setOutside(outsideFor(pose, STANDING));
+    setOutside(turned(pose));
   });
   let glass = null;
   fight.standing = TOUR_WORLD;
@@ -260,7 +265,7 @@ export function create(canvas, ctx) {
       room: current?.id, spot: current?.spot,
       destinations: current?.destinations,
       note: current?.note?.() || said || null,
-      helm,
+      helm, duel: current?.fighting?.() ?? false,
       who: people.who,
       // the ship's plan, while it is open (M): where the one walked is, where the other was left, the car's deck
       schematic: planOpen ? { here: current?.id ?? null, other: people.at(people.other)?.room ?? null, car: car.deck } : null,
@@ -343,7 +348,7 @@ export function create(canvas, ctx) {
           maps.set(name, await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp')));
         })]);
         if (!active) throw new Error('The tour was left');
-        const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), go: (to) => change(to, true), car, ride });
+        const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), loadDuel: ctx.loadDuel, go: (to) => change(to, true), car, ride });
         const room = { ...next, id, maps, fov: next.camera.fov };
         if (!active) {
           release(room);
@@ -700,6 +705,17 @@ export function create(canvas, ctx) {
       // the ship lives whatever is drawn: stepped once, here
       watch.step(ms / 1000);
       fight.step(ms / 1000);
+      // a fight in the room (the training room's duel) takes the frame while it is on
+      const fought = current.fight?.(key, ms / 1000, stick);
+      if (fought !== undefined) {
+        const note = current.note?.() || null;
+        if (note !== said || door) {
+          said = note;
+          door = null;
+          inform();
+        }
+        return fought;
+      }
       if (current.draw) {
         const note = current.note?.() || null;
         if (current.nearby && (door !== (door = nearby()) || note !== said)) {

@@ -34,9 +34,12 @@ describe('the ship', () => {
     expect(s.y).toBeLessThan(200);
   });
 
-  it('turns the heading by yawRate × dt', () => {
-    const s = stepShip(at(), { ...none, yaw: 1 }, 0.1);
-    expect(s.yaw).toBeCloseTo(SHIP.yawRate * 0.1, 9);
+  it('ramps heading smoothly toward yawRate without a one-frame snap', () => {
+    const first = stepShip(at(), { ...none, yaw: 1 }, 0.1);
+    expect(first.yaw).toBeGreaterThan(0);
+    expect(first.yaw).toBeLessThan(SHIP.yawRate * 0.1);
+    const settled = run(at(), { ...none, yaw: 1 }, 1.5);
+    expect(settled.yawVel).toBeCloseTo(SHIP.yawRate, 4);
   });
 
   it('banks under roll, and the bank turns it', () => {
@@ -45,8 +48,10 @@ describe('the ship', () => {
     expect(s.yaw).not.toBe(0);
   });
 
-  it('levels its wings when let go', () => {
+  it('levels its wings when let go and holds bank while pitching', () => {
     const banked = run(at(), { ...none, roll: 1 }, 0.4);
+    const pitched = run(banked, { ...none, pitch: 0.5 }, 0.5);
+    expect(Math.abs(pitched.roll)).toBeGreaterThan(Math.abs(banked.roll) * 0.9);
     expect(Math.abs(run(banked, none, 3).roll)).toBeLessThan(0.05);
   });
 
@@ -154,8 +159,10 @@ describe('hovering', () => {
     expect(Math.abs(s.roll)).toBeLessThanOrEqual(0.3 + 1e-9);
   });
 
-  it('turns on the spot twice as fast as it does flying', () => {
-    expect(stepShip(at({ speed: 0 }), { ...none, yaw: 1 }, 0.1).yaw).toBeCloseTo(SHIP.yawRate * 0.2, 9);
+  it('turns on the spot twice as fast as it does flying once ramped up', () => {
+    const flyYaw = run(at(), { ...none, yaw: 1 }, 1.5).yawVel;
+    const hoverYaw = run(at({ speed: 0 }), { ...none, yaw: 1 }, 1.5).yawVel;
+    expect(hoverYaw).toBeCloseTo(flyYaw * 2, 4);
   });
 });
 

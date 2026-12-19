@@ -20,18 +20,21 @@ import { loadGLTF } from '../../../lib/three/gltfCache';
 import { rng } from '../kit';
 import { lathe, merged } from './falconParts';
 
-// Keep the plates ahead of the seat, clear of the cockpit's own glass and
-// tube. The file's nose is +z. Test whole triangles so a long plate running
-// back under the cabin still meets the ones in front of it.
+// Keep the plates ahead of the seat, clear of the cockpit's own glass cone.
+// The file's nose is +z. Test whole triangles so a long plate running back
+// under the cabin still meets the ones in front of it, and preserve the
+// cockpit-to-saucer connecting collar so the hull never reads as detached.
+const coneRadius = (z) => 1.12 + (0.34 - 1.12) * Math.max(0, Math.min(1, (-0.32 - z) / 1.54));
+
 function forwardPlates(geometry, toSeat) {
   const { attributes, index } = geometry;
   const point = new THREE.Vector3();
   const flags = new Uint8Array(attributes.position.count);
   for (let i = 0; i < flags.length; i++) {
     const { x, y, z } = point.fromBufferAttribute(attributes.position, i).applyMatrix4(toSeat);
-    // The back ring blocks anything more than 65° to the left, even
-    // leaning in. The nearer mandible hides the far side and the keel.
-    flags[i] = (x > -1.57 ? 1 : 0) | (x < 2.2 * z - 0.6 ? 2 : 0) | (x < -14 ? 4 : 0) | (y < -0.07 ? 8 : 0);
+    // Drop vertices inside the cockpit glass cone (plus 6 cm margin); clip far aft/port/keel.
+    const inCone = z >= -1.95 && z <= 0.4 && Math.hypot(x, y - 1.24) < coneRadius(z) + 0.06;
+    flags[i] = (inCone ? 1 : 0) | (x < 2.2 * z - 0.6 ? 2 : 0) | (x < -14 ? 4 : 0) | (y < -0.07 ? 8 : 0);
   }
   const remap = new Int32Array(flags.length).fill(-1);
   const kept = [];
@@ -79,9 +82,24 @@ export async function hullForSeat(tier, load = loadGLTF) {
   model.scene.updateMatrixWorld(true);
   model.scene.traverse((o) => {
     if (!o.isMesh) return;
+    const matName = o.material?.name || o.name || '';
+    if (/window/i.test(matName)) return;
     const plates = forwardPlates(o.geometry, group.matrix.clone().multiply(o.matrixWorld));
     if (!plates) return;
-    const mesh = new THREE.Mesh(plates, o.material.clone());
+    const mat = o.material.clone();
+    if (matName === 'Rim') {
+      mat.color.set('#7a7d82');
+      mat.roughness = 0.72;
+      mat.metalness = 0.18;
+    } else if (matName === 'Main_Shader1' || matName === 'Details_Shader1') {
+      mat.color.multiplyScalar(0.76);
+      mat.roughness = Math.min(1, (mat.roughness ?? 1) * 0.92);
+      mat.metalness = Math.min(0.28, Math.max(mat.metalness ?? 0.19, 0.22));
+    }
+    mat.needsUpdate = true;
+    const mesh = new THREE.Mesh(plates, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     mesh.applyMatrix4(o.matrixWorld);
     group.add(mesh);
   });
@@ -159,9 +177,20 @@ function mandible() {
   return g;
 }
 
+// connecting collar between cockpit tube (x = -1.12) and saucer/mandible (x = -4.2)
+function collar() {
+  const g = new THREE.CylinderGeometry(0.95, 0.78, 3.12, 24, 1, false);
+  g.rotateZ(Math.PI / 2);
+  g.scale(1, 0.86, 1.08);
+  g.translate(-2.66, 1.24, 0.55);
+  const uv = g.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, (uv.getX(k) * 3.12) / PLATE, (uv.getY(k) * 4.8) / PLATE);
+  return g;
+}
+
 export function falconHull({ mat, greeble, lite = false }) {
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(merged([saucer(), mandible()]), mat));
+  group.add(new THREE.Mesh(merged([saucer(), mandible(), collar()]), mat));
   if (lite) return { group };
   // machinery: boxes down the mandible's back and round the front of the rim
   const r = rng(31);

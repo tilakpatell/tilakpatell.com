@@ -167,7 +167,9 @@ export const forcedOf = (events, { pid, tid }) => {
   const forced = mine.filter((e) => (e.name === 'Layout' || e.name === 'UpdateLayoutTree') && inside(e));
   const where = new Map();
   for (const e of forced) {
-    const k = placeOf(e.args?.beginData?.stackTrace?.[0] ?? e.args?.data?.stackTrace?.[0]);
+    const stack = e.args?.beginData?.stackTrace ?? e.args?.data?.stackTrace ?? [];
+    // (the first frame in the site's own code: the bench's wrappers in the page, a canvas font's, sit above it)
+    const k = placeOf(stack.find((f) => /\/src\//.test(f.url ?? '')) ?? stack[0]);
     where.set(k, (where.get(k) ?? 0) + 1);
   }
   return {
@@ -223,3 +225,28 @@ export const gapTo = (held, target) =>
   Object.entries(target)
     .filter(([k, t]) => typeof t === 'number' && typeof held[k] === 'number')
     .map(([k, t]) => ({ what: k, is: held[k], target: t, gap: round(Math.max(0, held[k] - t)) }));
+
+// the components a React commit rendered, from its root's current fiber: a function (or a memo's or forwardRef's
+// inner one) that did work this commit (flag 1, PerformedWork). Below a fiber whose child is its alternate's child
+// nothing rendered (React reused the subtree, and its flags are from an earlier commit), so the walk does not go
+// there: the rule React's own devtools use. Self-contained, so the page can be given its source.
+export function renderedNames(top) {
+  const out = [];
+  const stack = [top];
+  let seen = 0;
+  while (stack.length && seen < 20000) {
+    const f = stack.pop();
+    seen++;
+    const t = f.type;
+    if (f.flags & 1) {
+      if (typeof t === 'function') out.push(t.displayName || t.name || 'anonymous');
+      else if (t && typeof t === 'object' && (t.render || t.type)) {
+        const inner = t.render || t.type;
+        out.push(t.displayName || inner.displayName || inner.name || 'anonymous');
+      }
+    }
+    if (f.sibling) stack.push(f.sibling);
+    if (f.child && !(f.alternate && f.alternate.child === f.child)) stack.push(f.child);
+  }
+  return out;
+}

@@ -1,0 +1,255 @@
+{
+  "format": "NEDW",
+  "version": 1,
+  "checkpoint": "2026-12-08",
+  "license": "Apache-2.0",
+  "upstream": {
+    "repository": "https://github.com/zhojyu/nedo",
+    "commit": "7fdfb8c074c44d8257089f992e37cb431ed58933",
+    "sourcePath": "checkpoints/2026-12-08.pt",
+    "sourceSha256": "5df65e05d5b5f9247aa3b35abc78bd22505d395375afcaa14f8263476f85762a"
+  },
+  "network": {
+    "width": 96,
+    "depth": 1,
+    "initialScale": 0.0001,
+    "paramCount": 113574,
+    "layerNormEps": 1e-05,
+    "minLogScale": -20.0
+  },
+  "artifacts": {
+    "fp16": {
+      "file": "nedo-2026-12-08.fp16.nedw",
+      "byteLength": 227180,
+      "sha256": "2300b6381abe72ceb1db31f6875d8fbd740d610b65dc0aecef6abeb5b70cee8c",
+      "payloadCrc32": 1397195948
+    }
+  },
+  "tensors": [
+    {
+      "name": "input_encoder.0.weight",
+      "shape": [
+        96,
+        9
+      ],
+      "numel": 864,
+      "elementOffset": 0,
+      "fp16ByteOffset": 32
+    },
+    {
+      "name": "input_encoder.0.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 864,
+      "fp16ByteOffset": 1760
+    },
+    {
+      "name": "input_encoder.2.weight",
+      "shape": [
+        96,
+        96
+      ],
+      "numel": 9216,
+      "elementOffset": 960,
+      "fp16ByteOffset": 1952
+    },
+    {
+      "name": "input_encoder.2.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 10176,
+      "fp16ByteOffset": 20384
+    },
+    {
+      "name": "blocks.0.norm1.weight",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 10272,
+      "fp16ByteOffset": 20576
+    },
+    {
+      "name": "blocks.0.norm1.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 10368,
+      "fp16ByteOffset": 20768
+    },
+    {
+      "name": "blocks.0.projection.weight",
+      "shape": [
+        96,
+        96
+      ],
+      "numel": 9216,
+      "elementOffset": 10464,
+      "fp16ByteOffset": 20960
+    },
+    {
+      "name": "blocks.0.projection.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 19680,
+      "fp16ByteOffset": 39392
+    },
+    {
+      "name": "blocks.0.norm2.weight",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 19776,
+      "fp16ByteOffset": 39584
+    },
+    {
+      "name": "blocks.0.norm2.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 19872,
+      "fp16ByteOffset": 39776
+    },
+    {
+      "name": "blocks.0.mlp.0.weight",
+      "shape": [
+        384,
+        96
+      ],
+      "numel": 36864,
+      "elementOffset": 19968,
+      "fp16ByteOffset": 39968
+    },
+    {
+      "name": "blocks.0.mlp.0.bias",
+      "shape": [
+        384
+      ],
+      "numel": 384,
+      "elementOffset": 56832,
+      "fp16ByteOffset": 113696
+    },
+    {
+      "name": "blocks.0.mlp.2.weight",
+      "shape": [
+        96,
+        384
+      ],
+      "numel": 36864,
+      "elementOffset": 57216,
+      "fp16ByteOffset": 114464
+    },
+    {
+      "name": "blocks.0.mlp.2.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 94080,
+      "fp16ByteOffset": 188192
+    },
+    {
+      "name": "output_norm.weight",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 94176,
+      "fp16ByteOffset": 188384
+    },
+    {
+      "name": "output_norm.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 94272,
+      "fp16ByteOffset": 188576
+    },
+    {
+      "name": "direction_head.0.weight",
+      "shape": [
+        96,
+        96
+      ],
+      "numel": 9216,
+      "elementOffset": 94368,
+      "fp16ByteOffset": 188768
+    },
+    {
+      "name": "direction_head.0.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 103584,
+      "fp16ByteOffset": 207200
+    },
+    {
+      "name": "direction_head.2.weight",
+      "shape": [
+        3,
+        96
+      ],
+      "numel": 288,
+      "elementOffset": 103680,
+      "fp16ByteOffset": 207392
+    },
+    {
+      "name": "direction_head.2.bias",
+      "shape": [
+        3
+      ],
+      "numel": 3,
+      "elementOffset": 103968,
+      "fp16ByteOffset": 207968
+    },
+    {
+      "name": "scale_head.0.weight",
+      "shape": [
+        96,
+        96
+      ],
+      "numel": 9216,
+      "elementOffset": 103971,
+      "fp16ByteOffset": 207974
+    },
+    {
+      "name": "scale_head.0.bias",
+      "shape": [
+        96
+      ],
+      "numel": 96,
+      "elementOffset": 113187,
+      "fp16ByteOffset": 226406
+    },
+    {
+      "name": "scale_head.2.weight",
+      "shape": [
+        3,
+        96
+      ],
+      "numel": 288,
+      "elementOffset": 113283,
+      "fp16ByteOffset": 226598
+    },
+    {
+      "name": "scale_head.2.bias",
+      "shape": [
+        3
+      ],
+      "numel": 3,
+      "elementOffset": 113571,
+      "fp16ByteOffset": 227174
+    }
+  ]
+}

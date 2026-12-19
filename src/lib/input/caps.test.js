@@ -60,21 +60,33 @@ describe('what a prompt shows', () => {
     expect(capOf('flight', 'act', { hand: 'pad', bindings: pad, family: 'playstation' })).toBe('△');
   });
 
-  it('on a pad is today’s PAD_CAPS for a standard or an Xbox pad', () => {
+  it('on an Xbox pad is today’s PAD_CAPS', () => {
     const AS = { throttle: 'throttleUp', nose: 'noseUp', brake: 'throttleDown', menu: 'out' };
     for (const [name, cap] of Object.entries(PAD_CAPS)) {
-      for (const family of ['xbox', 'generic']) {
+      for (const family of ['xbox']) {
         const bindings = name === 'brake' ? bindingsOf('flight', rebind({}, 'flight', 'throttleDown', 'pad', ['lt'])) : undefined;
         expect(capOf('flight', AS[name] ?? name, { hand: 'pad', family, bindings }), `${name}, ${family}`).toBe(cap);
       }
     }
   });
 
+  it('on a pad the browser cannot name is a place on the diamond for a face button', () => {
+    expect(capOf('flight', 'boost', { hand: 'pad', family: 'generic' })).toBe('◆↓');
+    expect(capOf('flight', 'weapon', { hand: 'pad', family: 'generic' })).toBe('◆↑');
+    expect(capOf('flight', 'fire', { hand: 'pad', family: 'generic' })).toBe('RT');
+    expect(capOf('flight', 'map', { hand: 'pad', family: 'generic' })).toBe('Select');
+  });
+
+  it('shows both buttons of a chord', () => {
+    expect(capOf('flight', 'ultimate', { hand: 'pad', family: 'xbox' })).toBe('LB+B');
+    expect(capOf('flight', 'planetPower', { hand: 'pad', family: 'playstation' })).toBe('L1+□');
+  });
+
   it('on a PlayStation pad is its own legend', () => {
     expect(capOf('flight', 'boost', { hand: 'pad', family: 'playstation' })).toBe('✕');
     expect(capOf('flight', 'fire', { hand: 'pad', family: 'playstation' })).toBe('R2');
     expect(capOf('flight', 'out', { hand: 'pad', family: 'playstation' })).toBe('Options');
-    expect(capOf('flight', 'jettison', { hand: 'pad', family: 'playstation' })).toBe('Create');
+    expect(capOf('flight', 'map', { hand: 'pad', family: 'playstation' })).toBe('Create'); // (View is the map everywhere)
   });
 
   it('has a cap for every button in every family', () => {
@@ -84,15 +96,15 @@ describe('what a prompt shows', () => {
   it('is nothing by touch (the control is its own prompt), and nothing for a hand an action has not', () => {
     expect(capOf('flight', 'boost', { hand: 'touch' })).toBe(null);
     expect(capOf('helm', 'target', { hand: 'pad', family: 'xbox' })).toBe(null); // (the grammar’s RB, not read aboard yet)
-    expect(capOf('flight', 'weapon1', { hand: 'pad', family: 'xbox' })).toBe(null);
-    expect(capOf('gunner', 'aimLeft', { hand: 'keys' })).toBe(null);
+    expect(capOf('flight', 'weapon1', { hand: 'pad', family: 'xbox' })).toBe(null); // (no button: the cycle picks)
+    expect(capOf('duel', 'guard', { hand: 'keys' })).toBe(null); // (the right button alone, today)
     expect(capOf('flight', 'nothing', { hand: 'keys' })).toBe(null);
   });
 
   it('wears the hand padInUse.js says when no hand is given', () => {
     expect(capOf('flight', 'fire')).toBe('F');
     setPadInUse(true);
-    expect(capOf('flight', 'fire')).toBe('RT');
+    expect(capOf('flight', 'fire', { family: 'xbox' })).toBe('RT');
     expect(capOf('flight', 'fire', { family: 'playstation' })).toBe('R2');
   });
 });

@@ -3,12 +3,10 @@
 // press, not the hold, so one press is one act. Pure: the scene hands it the frame's reading.
 //
 // PAD_ACT: the button's name in the reading, and the cap the prompt shows while a pad is in use
-// PAD_DUMP: the button for a jettison (cargo/jettison.js), and its cap
 // createPadAct(button = PAD_ACT.button) → { pressed(reading | null) → true on the frame the button goes down }
 
 export const PAD_ACT = Object.freeze({ button: 'x', cap: 'X' });
-// (and Back/View for a jettison: lane F1's assignment of the pad's buttons, its #1676)
-export const PAD_DUMP = Object.freeze({ button: 'back', cap: 'View' });
+// (View, which was a jettison, is the map everywhere now; a jettison is K held and a row of the menu: lib/input's table)
 
 export function createPadAct(button = PAD_ACT.button) {
   let was = false;

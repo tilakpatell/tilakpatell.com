@@ -8,7 +8,8 @@
 // about the station's axis, held while a ship docks or launches.
 //
 // It is built the first time you come within NEAR_BUILD of it: the kit's
-// painted surfaces at the level's size (lib/three/built/roomRules.js), its
+// painted surfaces at the level's size (lib/three/built/roomRules.js), made
+// ahead as WebP and decoded off the main thread (hullSurfaces.js), its
 // library and the exterior, imported then, so the map's bundle does not
 // carry them, and built a step a frame (hullSteps.js: a surface a frame, the
 // pieces, their programs compiled off the frame, then shown). Until then, and where the page has no canvas, a plain box its
@@ -22,6 +23,7 @@ import * as THREE from 'three';
 import { METRE } from './foot';
 import { mouthAt, ownDoorAt } from './places/homeBays';
 import { createSteps } from './hullSteps';
+import { bakedPaint, loadBaked } from './hullSurfaces';
 
 // each owner’s station’s hull, fetched as you come near (its module’s `stand` says where it stands in the dock’s frame)
 const EXTERIORS = Object.freeze({
@@ -74,14 +76,25 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepa
   let making = false;
   let gone = false;
   let steps = null; // (the build a step a frame: hullSteps.js)
+  let bitmaps = null; // (its surfaces' decoded files, closed with it)
   const make = () => {
     if (making || typeof document === 'undefined') return;
     making = true;
     Promise.all([import('../../lib/three/built/maps'), import('../../lib/three/built/library'), import('../../lib/three/built/roomRules'), (EXTERIORS[u.id] ?? EXTERIORS.projects)()])
-      .then(([{ createMaps }, { createLibrary }, { levelOf }, { buildExterior, SURFACES = [] }]) => {
-        if (gone) return;
+      // (its surfaces made ahead, fetched and decoded off the main thread: hullSurfaces.js; one not baked is painted)
+      .then((mods) => {
+        const level = mods[2].levelOf(tier);
+        const sizes = (name) => mods[0].sizeOf(name, { tex: level.tex, deck: level.deck });
+        return (typeof createImageBitmap === 'function' ? loadBaked(mods[3].SURFACES ?? [], sizes) : Promise.resolve(new Map())).then((baked) => [...mods, baked]);
+      })
+      .then(([{ createMaps, SURFACES: RECIPES }, { createLibrary }, { levelOf }, { buildExterior, SURFACES = [] }, baked]) => {
+        if (gone) {
+          for (const b of baked.values()) for (const x of [b.colour, b.normal, b.orm]) x.close?.();
+          return;
+        }
         const level = levelOf(tier);
-        const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer });
+        bitmaps = baked;
+        const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, paint: bakedPaint(baked, (name, size) => RECIPES[name].paint(size)) });
         const L = createLibrary(maps);
         const ref = new THREE.Group();
         ref.rotation.y = own.stand?.turn ?? Math.PI;
@@ -166,6 +179,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null, prepa
       if (made?.ref && !made.ref.parent) made.ref.traverse((o) => o.geometry?.dispose());
       made?.maps.dispose();
       made?.L.dispose();
+      for (const b of bitmaps?.values() ?? []) for (const x of [b.colour, b.normal, b.orm]) x.close?.();
     },
   };
 }

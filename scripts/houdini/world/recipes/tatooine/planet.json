@@ -1,0 +1,1062 @@
+{
+  "what": "Tatooine's planet: its body, its suns and moons, where the 24 km region sits on it, and its named places. The tools under scripts/houdini/world/planet/ read this and hold no number of their own.",
+  "research": "docs/research/2026-12-17-tatooine-the-planet.md",
+  "body": {
+    "radiusKm": 5232.5,
+    "radiusSource": "diameter 10,465 km: Legends (Wookieepedia, the Holonet); repeated by Syfy as 'lore'",
+    "gravityG": 1.0,
+    "gravitySource": "'standard' in Legends; no canon number. With this radius 1 g needs a mean density of 6.7 g/cm3, 1.22 times Earth's: an iron-rich world (ours)",
+    "dayHours": 23,
+    "yearLocalDays": 304,
+    "axialTiltDeg": 12,
+    "axialTiltSource": "ours, the planet flight's own Tatooine row; no source gives one. Low tilt: weak seasons, as the films' one hot season",
+    "surfaceWaterShare": 0.01,
+    "pressureBar": 0.97
+  },
+  "suns": [
+    {
+      "name": "Tatoo I",
+      "temperatureK": 5900,
+      "angularRadiusDeg": 0.33,
+      "kind": "G, yellow-white",
+      "source": "Legends; temperature and size as src/tatooine/sky/suns.js; illuminance above the air as suns.js",
+      "illuminanceLux": 118000
+    },
+    {
+      "name": "Tatoo II",
+      "temperatureK": 4600,
+      "angularRadiusDeg": 0.24,
+      "kind": "K, orange",
+      "source": "Legends; temperature and size as src/tatooine/sky/suns.js; illuminance above the air as suns.js",
+      "illuminanceLux": 36000
+    }
+  ],
+  "moons": [
+    {
+      "name": "Ghomrassen",
+      "orbit": "ordinary",
+      "source": "Legends; named after a village near Tataouine, Tunisia"
+    },
+    {
+      "name": "Guermessa",
+      "orbit": "ordinary",
+      "source": "Legends; named after a village near Tataouine"
+    },
+    {
+      "name": "Chenini",
+      "orbit": "highly elliptical",
+      "source": "Legends; named after a village near Tataouine"
+    }
+  ],
+  "region": {
+    "what": "the 24,576 m region of the land lane, set on the planet with its centre here and its z axis to true north",
+    "centreLatDeg": 33.6,
+    "centreLonDeg": 8.0,
+    "why": "ours: the latitude of the Chott el Djerid, on whose north-west tip the homestead's dome stands, so the suns climb as they did over the set. Longitude 8 E as Nefta's; the planet's prime meridian is ours too",
+    "sizeM": 24576
+  },
+  "anchors": {
+    "lars_homestead": {
+      "regionX": 3000,
+      "regionZ": -3600,
+      "source": "the land's region, sites.homesteadPit"
+    },
+    "mos_eisley": {
+      "regionX": -1600,
+      "regionZ": 2600,
+      "source": "the land's region, sites.mosEisleyPad"
+    }
+  },
+  "places": [
+    {
+      "id": "lars_homestead",
+      "name": "Lars homestead",
+      "at": {
+        "anchor": "lars_homestead"
+      },
+      "on": "the north-west margin of the Great Chott salt flat",
+      "kind": "film",
+      "sources": [
+        "https://starwars.archivum.wiki/article/great_chott_salt_flat",
+        "https://www.atlasobscura.com/places/lars-homestead"
+      ],
+      "note": "the dome was filmed on the Chott el Djerid's north-west tip near Nefta; the courtyard in Matmata"
+    },
+    {
+      "id": "mos_eisley",
+      "name": "Mos Eisley",
+      "at": {
+        "anchor": "mos_eisley"
+      },
+      "on": "a wide valley in the Great Mesra Plateau",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/mos_eisley"
+      ],
+      "note": "north of Anchorhead and south-east of the Jundland Wastes. The overlook with the actors was filmed at the Maguer gorge (Jebel Sidi Bouhlel), 34.0362 N 8.2803 E; the town in the view is a matte painting based on Dante's View, Death Valley (C:/Users/tilak/tatooine-master/sources/tatooine_planet.json)"
+    },
+    {
+      "id": "canyon_mouth",
+      "name": "the canyon mouth (step 1)",
+      "at": {
+        "regionX": 5280,
+        "regionZ": 1540
+      },
+      "on": "the southern scarp of the Jundland: pale limestone caps over sandstone ledges (the manager, 17 December 2026)",
+      "kind": "ours",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/PLAN.md"
+      ]
+    },
+    {
+      "id": "great_chott",
+      "name": "Great Chott salt flat",
+      "area": {
+        "fromAnchor": "lars_homestead",
+        "bearingDeg": 118,
+        "distanceKm": 60,
+        "radiiKm": [
+          62,
+          30
+        ],
+        "rotDeg": 115
+      },
+      "on": "the floor of a dried sea",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/great_chott_salt_flat"
+      ],
+      "note": "the southernmost Jundland; once the seabed of one of the planet's oceans. Size ours, about the Chott el Djerid's (some 7,000 km2): the region's pan is its north-west arm. rotDeg: compass bearing of the long axis, clockwise from north"
+    },
+    {
+      "id": "anchorhead",
+      "name": "Anchorhead",
+      "at": {
+        "regionX": -2000,
+        "regionZ": -20000
+      },
+      "on": "the gravel plain north of the chott",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/mos_eisley",
+        "https://www.starwars.com/databank/anchorhead",
+        "C:/Users/tilak/tatooine-master/sources/anchorhead.json"
+      ],
+      "note": "south of Mos Eisley (canon); its distance is ours, a short drive from the homestead. Filmed at the Sidi Jemour mosque, Djerba (33.8314 N 10.7482 E), with Tosche Station. The Obi-Wan Kenobi series (Ben rides between Anchorhead, his cave and the farm) outranks the Legends 80 km to Mos Eisley"
+    },
+    {
+      "id": "tosche_station",
+      "name": "Tosche Station",
+      "at": {
+        "regionX": 500,
+        "regionZ": -20500
+      },
+      "on": "the Great Chott beside Anchorhead",
+      "kind": "canon",
+      "sources": [
+        "https://www.starwars.com/databank/tosche-station",
+        "C:/Users/tilak/tatooine-master/sources/tosche_station.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "on the salt flat just outside Anchorhead (archivum, from Complete Locations); filmed at the Sidi Jemour mosque, Djerba, with Anchorhead"
+    },
+    {
+      "id": "beggars_canyon",
+      "name": "Beggar's Canyon",
+      "at": {
+        "regionX": -6000,
+        "regionZ": 10500
+      },
+      "on": "a dry river bed cut through Ben's Mesa",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/Beggar%27s_Canyon",
+        "https://www.starwars.com/databank/beggar-s-canyon",
+        "C:/Users/tilak/tatooine-master/sources/beggars_canyon.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "on the 40 km lap from the Grand Arena (Complete Locations, 2016), 'back home' (A New Hope), 16.7 km from the farm. Between the Desert Plain and Ebe Crater Valley, joined at the Notch. What it is canon; its place ours"
+    },
+    {
+      "id": "great_mesra_plateau",
+      "name": "Great Mesra Plateau",
+      "area": {
+        "regionX": -20000,
+        "regionZ": -80000,
+        "radiiKm": [
+          170,
+          85
+        ],
+        "rotDeg": 100
+      },
+      "on": "a rock plateau with gravel plains and wide valleys, south of the Dune Sea",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Mos_Eisley/Legends"
+      ],
+      "note": "Mos Eisley lies in a wide valley of the Great Mesra Plateau (Legends); Anchorhead's gravel plain and Bestine's plain on it. Extent ours (tat-planet, 17 December 2026): from the Dune Sea's south edge some 160 km south, so the heartland stands on rock and gravel and not in an erg"
+    },
+    {
+      "id": "jundland_wastes",
+      "name": "Jundland Wastes",
+      "area": {
+        "fromAnchor": "mos_eisley",
+        "bearingDeg": 294.5,
+        "distanceKm": 68.6,
+        "radiiKm": [
+          100,
+          32
+        ],
+        "rotDeg": 292
+      },
+      "on": "rugged mesas, canyons and bedded rock",
+      "kind": "canon",
+      "sources": [
+        "https://www.starwars.com/databank/jundland-wastes"
+      ],
+      "note": "where mesas meet the Dune Sea; Tusken clans. Its extent is ours. Reshaped 17 December 2026 (tat-planet): a band 200 by 64 km from the canyon mouth and Ben Kenobi's cave at its south-east end to Ben Kenobi's home at its north-west end, along the Dune Sea's south-west edge, so it no longer lies inside the Dune Sea"
+    },
+    {
+      "id": "the_needles",
+      "name": "The Needles",
+      "at": {
+        "fromAnchor": "mos_eisley",
+        "bearingDeg": 300,
+        "distanceKm": 60
+      },
+      "on": "spires in the Jundland",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/tusken_raider"
+      ],
+      "note": "Tusken camps scattered across them; the place is ours"
+    },
+    {
+      "id": "ben_kenobi_home",
+      "name": "Ben Kenobi's home",
+      "at": {
+        "fromAnchor": "lars_homestead",
+        "bearingDeg": 295,
+        "distanceKm": 136
+      },
+      "on": "a high point in the Jundland, the Western Dune Sea round it",
+      "kind": "legends",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Ben_Kenobi%27s_home/Legends",
+        "https://www.starwars.com/databank/obi-wan-kenobis-house"
+      ],
+      "note": "136 km from the homestead and on the Dune Sea's south-west edge (Legends); in the Jundland, surrounded by the Western Dune Sea (Databank). Bearing ours. Filmed at the Amghar mosque near Ajim, Djerba (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). 'Beyond the Dune Sea' (A New Hope): dune sand lies between the farm and the house"
+    },
+    {
+      "id": "western_dune_sea",
+      "name": "Western Dune Sea",
+      "area": {
+        "fromAnchor": "lars_homestead",
+        "bearingDeg": 285,
+        "distanceKm": 260,
+        "radiiKm": [
+          220,
+          150
+        ],
+        "rotDeg": 0
+      },
+      "on": "sand",
+      "kind": "canon",
+      "sources": [
+        "https://www.starwars.com/databank/obi-wan-kenobis-house"
+      ],
+      "note": "extent ours"
+    },
+    {
+      "id": "dune_sea",
+      "name": "the Dune Sea (Northern Dune Sea)",
+      "area": {
+        "regionX": 28500,
+        "regionZ": 154000,
+        "radiiKm": [
+          420,
+          138
+        ],
+        "rotDeg": 118
+      },
+      "on": "sand over a dried ocean's floor",
+      "kind": "canon",
+      "sources": [
+        "https://www.starwars.com/databank/dune-sea",
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "its south edge just north of the Grand Arena (3190, 9740), where the Xelric Draw meets it (Ultimate Star Wars); the palace's spur, the pit, the krayt skeleton and the escape pod inside it (A New Hope: the droids land in the Dune Sea). Its size ours, about the Rub' al Khali's (650,000 km2); its shape ours. Ellipse fitted 17 December 2026 (tat-planet) to the corrections: south edge 10.6 km north of the region's centre, the palace just inside (u 0.96), the pit, the krayt skeleton and the escape pod inside, Beggar's Canyon, Mos Espa and the Needles outside"
+    },
+    {
+      "id": "mos_espa",
+      "name": "Mos Espa",
+      "at": {
+        "regionX": 4090,
+        "regionZ": 8290
+      },
+      "on": "a rock plain at the Dune Sea's southern edge",
+      "kind": "canon",
+      "sources": [
+        "https://bobafettfanclub.com/fettpedia/mos-espa",
+        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
+        "https://www.starwars.com/databank/mos-espa",
+        "C:/Users/tilak/tatooine-master/sources/mos_espa.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "8.0 km north-east of Mos Eisley: Pablo Hidalgo (Lucasfilm), Mos Eisley 5 miles south-west of Mos Espa (databank level); the films agree (Beggar's Canyon 'back home'; the farm 'over by Mos Eisley'). Its Grand Arena where the Northern Dune Sea meets the Xelric Draw (Ultimate Star Wars, canon). The set is in the Eriguet dunes, 33.9943 N 7.8427 E, about 9 km south-west of the Ong Jemel rock (OpenStreetMap way 180722251)"
+    },
+    {
+      "id": "xelric_draw",
+      "name": "Xelric Draw",
+      "area": {
+        "regionX": 87762,
+        "regionZ": 40522,
+        "radiiKm": [
+          90,
+          12
+        ],
+        "rotDeg": 70
+      },
+      "on": "a long dry valley",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.archivum.wiki/article/mos_espa_grand_arena",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "runs to the Grand Arena (Ultimate Star Wars, canon): its south-west end at the arena, 90 km at 70 degrees beyond. Course ours"
+    },
+    {
+      "id": "jabba_palace",
+      "name": "Jabba's palace",
+      "at": {
+        "regionX": 4090,
+        "regionZ": 18290
+      },
+      "on": "a rock spur at the Northern Dune Sea's southern edge, gate facing 200 degrees",
+      "kind": "canon",
+      "sources": [
+        "https://www.starwars.com/databank/jabba-the-hutts-palace",
+        "C:/Users/tilak/tatooine-master/sources/jabba_palace.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "10 km north of Mos Espa: near Mos Espa, a short trip (The Book of Boba Fett, series); the Northern Dune Sea's south-western edge near Mos Eisley (Legends, Inside the Worlds of Star Wars Trilogy). Distance ours",
+      "gateBearingDeg": 200
+    },
+    {
+      "id": "pit_of_carkoon",
+      "name": "Great Pit of Carkoon",
+      "at": {
+        "regionX": 10090,
+        "regionZ": 28682
+      },
+      "on": "dunes of the Northern Dune Sea",
+      "kind": "film",
+      "sources": [
+        "https://starwars.archivum.wiki/article/great_pit_of_carkoon",
+        "C:/Users/tilak/tatooine-master/sources/pit_of_carkoon.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "12 km from the palace at 30 degrees, in the dunes. No source gives a distance: ours, chosen alike by two researchers. Filmed in Buttercup Valley, the Imperial Sand Dunes west of Yuma"
+    },
+    {
+      "id": "freetown",
+      "name": "Freetown (Mos Pelgo)",
+      "at": {
+        "fromAnchor": "mos_eisley",
+        "bearingDeg": 5,
+        "distanceKm": 330
+      },
+      "on": "a rock outcrop in the dune country",
+      "kind": "canon",
+      "sources": [
+        "https://starwars.com/databank/freetown-mos-pelgo"
+      ],
+      "note": "northern hemisphere (canon); the krayt's ground. Place ours"
+    },
+    {
+      "id": "krayt_skeleton",
+      "name": "the krayt skeleton",
+      "at": {
+        "fromAnchor": "lars_homestead",
+        "bearingDeg": 330,
+        "distanceKm": 45
+      },
+      "on": "dunes at the Jundland's edge",
+      "kind": "film",
+      "sources": [
+        "https://starwars.fandom.com/wiki/Greater_krayt_dragon"
+      ],
+      "note": "where the droids part in A New Hope; filmed at Gour Beni Mzab, west of Nefta, on 24 March 1976 (C:/Users/tilak/tatooine-master/notes/check/tat-planet.md). Place ours"
+    },
+    {
+      "id": "bestine",
+      "name": "Bestine",
+      "at": {
+        "fromAnchor": "mos_eisley",
+        "bearingDeg": 200,
+        "distanceKm": 160
+      },
+      "on": "a plain",
+      "kind": "legends",
+      "sources": [
+        "https://swg.fandom.com/wiki/Tatooine"
+      ],
+      "note": "Legends (Star Wars Galaxies); place ours"
+    },
+    {
+      "id": "mos_espa_grand_arena",
+      "name": "Mos Espa Grand Arena",
+      "at": {
+        "regionX": 3190,
+        "regionZ": 9740
+      },
+      "on": "where the Xelric Draw meets the Northern Dune Sea",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_grand_arena.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "mushroom_mesa",
+      "name": "Mushroom Mesa",
+      "at": {
+        "regionX": 1490,
+        "regionZ": 11720
+      },
+      "on": "a rock mesa on the podrace course near the arena",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mushroom_mesa.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "ben_kenobi_cave",
+      "name": "Ben Kenobi's cave",
+      "at": {
+        "regionX": -1000,
+        "regionZ": -11000
+      },
+      "on": "a cave in the Jundland's rock, a ride from Anchorhead and the farm (the Obi-Wan Kenobi series)",
+      "kind": "canon",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/ben_kenobi_cave.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "tusken_camp_shmi",
+      "name": "the Tusken camp where Shmi was held",
+      "at": {
+        "regionX": -40000,
+        "regionZ": 50000
+      },
+      "on": "the Jundland's edge (Attack of the Clones)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/tusken_camp_shmi.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "escape_pod",
+      "name": "the droids' escape pod",
+      "at": {
+        "regionX": -18500,
+        "regionZ": 40500
+      },
+      "on": "dunes of the Dune Sea (A New Hope)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/escape_pod.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    },
+    {
+      "id": "mos_espa_slave_quarters",
+      "name": "Mos Espa slave quarters",
+      "at": {
+        "regionX": 3090,
+        "regionZ": 8415
+      },
+      "on": "the edge of Mos Espa (The Phantom Menace)",
+      "kind": "film",
+      "sources": [
+        "C:/Users/tilak/tatooine-master/sources/mos_espa_slave_quarters.json",
+        "C:/Users/tilak/tatooine-master/sources/corrections.md"
+      ],
+      "note": "what it is from the sources' file; its place ours"
+    }
+  ],
+  "map": {
+    "what": "the numbers make_map.py reads, each a cause's size; see docs/worldmaking/planet.md",
+    "seed": 1977,
+    "crust": {
+      "swellM": 1400,
+      "swellFreq": 1.3,
+      "roughM": 350,
+      "roughFreq": 5.0,
+      "warpFreq": 1.5,
+      "warpAmount": 0.25
+    },
+    "belts": [
+      {
+        "name": "old range A",
+        "from": [
+          12,
+          60
+        ],
+        "to": [
+          48,
+          118
+        ],
+        "widthKm": 220,
+        "heightM": 2200,
+        "ridgeFreq": 30
+      },
+      {
+        "name": "old range B",
+        "from": [
+          -18,
+          -62
+        ],
+        "to": [
+          -52,
+          8
+        ],
+        "widthKm": 260,
+        "heightM": 1800,
+        "ridgeFreq": 28
+      },
+      {
+        "name": "old range C",
+        "from": [
+          62,
+          -120
+        ],
+        "to": [
+          22,
+          -168
+        ],
+        "widthKm": 200,
+        "heightM": 2400,
+        "ridgeFreq": 32
+      },
+      {
+        "name": "old range D",
+        "from": [
+          -4,
+          150
+        ],
+        "to": [
+          -40,
+          -172
+        ],
+        "widthKm": 240,
+        "heightM": 1600,
+        "ridgeFreq": 26
+      }
+    ],
+    "shapes": [
+      {
+        "place": "dune_sea",
+        "deltaM": -1100,
+        "inner": 0.5,
+        "outer": 1.35,
+        "ragged": 0.06,
+        "sandM": 60,
+        "sandInner": 0.9
+      },
+      {
+        "place": "western_dune_sea",
+        "deltaM": -700,
+        "ragged": 0.12,
+        "sandM": 40,
+        "sandInner": 0.85
+      },
+      {
+        "place": "great_chott",
+        "deltaM": -450,
+        "inner": 0.45,
+        "outer": 1.2,
+        "salt": true,
+        "saltInner": 0.55,
+        "sandMaxM": 0,
+        "capInner": 0.8
+      },
+      {
+        "place": "jundland_wastes",
+        "deltaM": 800,
+        "inner": 0.6,
+        "outer": 1.3,
+        "ragged": 0.12,
+        "sandMaxM": 10,
+        "capInner": 0.8
+      },
+      {
+        "place": "great_mesra_plateau",
+        "deltaM": 150,
+        "inner": 0.6,
+        "outer": 1.3,
+        "ragged": 0.15,
+        "sandMaxM": 6,
+        "capInner": 0.85
+      }
+    ],
+    "sea": {
+      "pastShare": 0.38,
+      "laterShare": 0.18,
+      "floorKeep": 0.35,
+      "benchM": 25,
+      "benchPull": 0.6,
+      "sedimentKm": 60
+    },
+    "rivers": {
+      "passes": 3,
+      "K": 0.067,
+      "m": 0.5,
+      "n": 1.0,
+      "dt": 1.0,
+      "maxCutM": 600
+    },
+    "beds": {
+      "inUplands": 1.0,
+      "aboveShare": 0.8,
+      "elsewhere": 0.6,
+      "tiltM": 150,
+      "thicknessM": 180,
+      "cliffShare": 0.25
+    },
+    "detailM": 40,
+    "detailFreq": 60,
+    "pans": {
+      "reachKm": 250,
+      "minDepthM": 2,
+      "panDepthM": 12,
+      "belowM": 0.5,
+      "basinDepthM": 60
+    },
+    "wind": {
+      "seasonShiftDeg": 5,
+      "belts": {
+        "edge": 32,
+        "polar": 62,
+        "trade": 9,
+        "wester": 11,
+        "merid": 3,
+        "edgeWhy": "32 degrees, not 36: the region at 33.6 N stands just beyond the dry belt, in the westerlies, so the planet's wind agrees with the region as built (from 250 degrees, scripts/houdini/tatooine/tatooine_region.py WIND_TO) and with Jabba's palace. At 36 the trades put the region's sand drifting to 253 degrees, the opposite way. Earth's Hadley cell ends near 30 degrees. The manager's decision, 17 December 2026"
+      },
+      "steer": {
+        "slope": 0.02,
+        "turn": 0.8
+      },
+      "smoothKm": 120,
+      "waveMS": 5,
+      "waveFreq": 2.2
+    },
+    "sand": {
+      "basinM": 120,
+      "fromSeaFloor": 1.0,
+      "fromRivers": 0.6,
+      "riverLog10": 10,
+      "spread": 4,
+      "capacity": 0.004,
+      "thresholdMS": 5,
+      "trap": 0.95,
+      "rate": 0.3,
+      "travelKm": 6000,
+      "hopsASeason": 20,
+      "meanDepthM": 15,
+      "seaM": 20,
+      "barchanBelowM": 40,
+      "basinKm": 300,
+      "sheetKm": 80,
+      "sheetShare": 0.5
+    },
+    "badlandsShare": 0.15,
+    "mountainAboveSeaM": 500,
+    "mountainShare": 0.93,
+    "volcanic": {
+      "count": 18,
+      "radiusKm": [
+        90,
+        320
+      ],
+      "heightM": 500,
+      "coneM": 0,
+      "coneWidth": 0.22
+    },
+    "reliefKm": 150,
+    "dissect": {
+      "freq": 50,
+      "gain": 0.62,
+      "ridgedShare": 0.6,
+      "uplandM": 500,
+      "lowlandM": 60,
+      "highFrom": 0.6,
+      "highTo": 0.95,
+      "why": "ours: a 100 km to 4 km relief that falls by 0.62 an octave (a Hurst exponent of about 0.7), as measured landscapes do; uplands like the Tassili and the Hoggar's flanks stand a few hundred metres over their valleys, plains tens"
+    },
+    "shapesWhy": "sandM: the erg the sources put there, held to at least that many metres of sand inside the stated edge (sandInner to 1 of the ellipse); ragged: how far the edge wanders, as a share of the radius. The Dune Sea keeps 0.06 so its south edge stays where the corrections put it (10.6 km north of the region centre). Ours, 17 December 2026. sandMaxM: ground the sources say is rock or flat, where the wind's sand is held to that depth inside capInner of the edge; salt: a salt flat the sources name (the Great Chott), its floor salt inside saltInner"
+  },
+  "refine": {
+    "what": "refine.py's numbers: the map brought to its final size, and the land lane's region set in",
+    "detailM": {
+      "1": 6,
+      "2": 3,
+      "3": 30,
+      "4": 60,
+      "5": 0.5,
+      "6": 40,
+      "7": 2
+    },
+    "detailFreq": 900,
+    "ringKm": [
+      4,
+      20
+    ],
+    "blendKm": 30,
+    "blendRagged": 0.6,
+    "blendRaggedFreq": 700,
+    "regionClassToProvince": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 3,
+      "5": 5,
+      "6": 7,
+      "7": 6,
+      "8": 1,
+      "9": 1,
+      "10": 1
+    },
+    "why": "detailM by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor): ours, so a 2 km sample's relief is about what its coarse neighbour's slope already says. The region's classes go to the nearest province: talus counts as rock, the damp margin as old sea floor, wash, pad and pit as reg"
+  },
+  "orbit": {
+    "what": "render_orbit.py's numbers: the ground's albedo from orbit (linear), the air, the shots",
+    "albedo": {
+      "sand": [
+        0.7,
+        0.52,
+        0.47
+      ],
+      "oldSand": [
+        0.62,
+        0.43,
+        0.37
+      ],
+      "rock": [
+        0.36,
+        0.25,
+        0.22
+      ],
+      "mountains": [
+        0.085,
+        0.036,
+        0.03
+      ],
+      "salt": [
+        0.75,
+        0.72,
+        0.68
+      ],
+      "badlands": [
+        0.34,
+        0.23,
+        0.21
+      ],
+      "seaFloor": [
+        0.68,
+        0.53,
+        0.48
+      ],
+      "alluvium": [
+        0.6,
+        0.46,
+        0.41
+      ],
+      "bedContrast": 0.3,
+      "wadiLog10": 9.5,
+      "varnish": 0.35,
+      "source": "film: the colours of Tatooine from orbit in The Phantom Menace (pale pinkish sand basins, dark mauve uplands with crisp edges, white wisps, a pale blue limb), measured from a screenshot of the shot on Wookieepedia (File:Tatooine TPM.png) and fitted through this renderer; the screenshot is not kept in git or on the bucket",
+      "basalt": [
+        0.1,
+        0.075,
+        0.075
+      ],
+      "serir": [
+        0.56,
+        0.4,
+        0.35
+      ],
+      "hammada": [
+        0.34,
+        0.2,
+        0.16
+      ],
+      "seaFloorFullM": 250,
+      "regStreak": 0.35,
+      "ergStreak": 0.048,
+      "streaks": {
+        "sizeKm": 40,
+        "stepKm": 12
+      },
+      "hammadaReliefM": 120,
+      "uplands": [
+        0.09,
+        0.036,
+        0.028
+      ],
+      "uplandsShape": {
+        "share": 0.55,
+        "edgeM": 60,
+        "edgeNoise": 0.6,
+        "sandBelowM": 10,
+        "bandContrast": 0.3
+      },
+      "clouds": {
+        "cover": 0.035,
+        "clusterFreq": 3,
+        "freq": 22,
+        "octaves": 6,
+        "detail": 0.7,
+        "warp": 0.0,
+        "streak": 0.25,
+        "soft": 0.1,
+        "opacity": 0.95,
+        "albedo": 0.9
+      },
+      "mottle": [
+        0.46,
+        0.27,
+        0.19
+      ],
+      "mottleShape": {
+        "from": 0.0,
+        "to": 0.45,
+        "streak": 0.5,
+        "amount": 0.6
+      }
+    },
+    "air": {
+      "topM": 100000,
+      "rayleigh550": 1.3558e-05,
+      "rayleighScaleM": 8000,
+      "dustScaleM": 1600,
+      "aod": 0.12,
+      "absorption": 0.07,
+      "g": 0.76,
+      "source": "src/tatooine/sky/air.js: a clear desert day"
+    },
+    "detailAmp": 0.1,
+    "reliefExag": 1.0,
+    "ambient": 0.15,
+    "exposureGrey": 0.46,
+    "shots": {
+      "disc": {
+        "what": "the whole disc, as Apollo 17 saw the Earth (29,000 km over a 6,371 km planet), scaled to this radius",
+        "eye": [
+          24,
+          12,
+          23800
+        ],
+        "at": [
+          24,
+          12
+        ],
+        "hfovDeg": 50,
+        "subSolar": [
+          14,
+          2
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "iss": {
+        "what": "from 400 km, a low orbit, looking north-east over the Jundland toward the Dune Sea",
+        "eye": [
+          30.5,
+          4.5,
+          400
+        ],
+        "at": [
+          35.5,
+          10.5
+        ],
+        "hfovDeg": 70,
+        "subSolar": [
+          8,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "canon": {
+        "eye": [
+          24,
+          12,
+          23800
+        ],
+        "at": [
+          24,
+          12
+        ],
+        "hfovDeg": 40,
+        "subSolar": [
+          38,
+          -32
+        ],
+        "sunSeparationDeg": 2.6,
+        "why": "lit from one side as the canon shot of Tatooine from orbit is (The Phantom Menace): the suns about 45 degrees off the line of sight"
+      },
+      "terminator": {
+        "what": "the whole disc with the terminator across it: both suns low over the region, their two shadow edges side by side",
+        "eye": [
+          33.6,
+          8.0,
+          23800
+        ],
+        "at": [
+          33.6,
+          8.0
+        ],
+        "hfovDeg": 40,
+        "subSolar": [
+          20,
+          -76
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_dunesea": {
+        "what": "300 km up, looking north-east over the Dune Sea",
+        "eye": [
+          32.0,
+          5.4,
+          300
+        ],
+        "at": [
+          35.3,
+          8.4
+        ],
+        "hfovDeg": 60,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_jundland": {
+        "what": "300 km up, looking north-east over the Jundland Wastes",
+        "eye": [
+          31.3,
+          4.6,
+          300
+        ],
+        "at": [
+          33.95,
+          7.2
+        ],
+        "hfovDeg": 60,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      },
+      "low_region": {
+        "what": "250 km up, looking north-east at the region, the Great Chott and the Dune Sea edge",
+        "eye": [
+          31.7,
+          6.4,
+          250
+        ],
+        "at": [
+          33.6,
+          8.0
+        ],
+        "hfovDeg": 55,
+        "subSolar": [
+          18,
+          -30
+        ],
+        "sunSeparationDeg": 2.6
+      }
+    },
+    "streaks": {
+      "amp": 0.03,
+      "sizeKm": 6,
+      "stepKm": 4
+    },
+    "whiteBalanceK": 5500
+  },
+  "near": {
+    "what": "near.py: the ground round the region at about 125 m, a window of cube face 0 at faceN samples a face, tiles of tile samples, tilesHalf tiles each way from the region (2,560 samples, 321 km a side). Numbers ours, 17 December 2026, unless said",
+    "faceN": 65536,
+    "tile": 256,
+    "tilesHalf": 5,
+    "seedM": {
+      "1": 8,
+      "2": 4,
+      "3": 60,
+      "4": 120,
+      "5": 0.5,
+      "6": 80,
+      "7": 3
+    },
+    "seedFreq": 1000,
+    "seedWhy": "the relief a 2 km sample cannot hold, by province (1 reg, 2 sand sea, 3 bedded rock, 4 mountains, 5 salt pan, 6 badlands, 7 old sea floor), with wavelengths from about R/seedFreq (5 km) down to 0.3 km; only a seed: the valleys, mesas and dunes come from the causes after it",
+    "incise": {
+      "passes": 5,
+      "K": 0.04,
+      "m": 0.5,
+      "n": 1.0,
+      "dt": 1.0,
+      "maxCutM": 300,
+      "lakeM": 2
+    },
+    "beds": {
+      "thicknessM": 40,
+      "cliffShare": 0.3,
+      "tiltM": 60,
+      "why": "the region's own beds run 10 to 60 m (land/mouth meta beds); 40 m reads as mesa steps at 125 m"
+    },
+    "dunes": {
+      "towardDeg": 70,
+      "towardSource": "planet/wind.json region: from 250, toward 70",
+      "cellM": 250,
+      "slabM": 5,
+      "shadowDeg": 15,
+      "reposeDeg": 33,
+      "shadowReachCells": 12,
+      "eventsPerCell": 600,
+      "hopCells": 6,
+      "ps": 0.6,
+      "pns": 0.4,
+      "meanCells": 200,
+      "coverFromM": 1,
+      "coverToM": 6,
+      "why": "Werner (1995): shadow 15 degrees, repose 33, ps 0.6 and pns 0.4 as his paper. 250 m cells hold the megadunes (draa) a low orbit sees, 1 to 3 km apart, as the Rub al Khali and the Namib sand sea"
+    },
+    "blendM": 3000,
+    "regionWind": {
+      "towardDeg": 70,
+      "speedMS": 8,
+      "source": "planet/wind.json region"
+    },
+    "edgeFadeM": 12000
+  },
+  "publish": {
+    "what": "publish.py: the map as the others read it. Heights in tiles as 16-bit PNG, h = heightMinM + value * heightStepM; masks as two RGBA PNGs",
+    "tile": 256,
+    "heightMinM": -1000,
+    "heightStepM": 0.1,
+    "coverFromM": 1,
+    "coverToM": 6,
+    "windStepMS": 0.25
+  }
+}

@@ -8,8 +8,169 @@
 // its own.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grain } from '../../../lib/three/grain';
 
 const V3 = THREE.Vector3;
+
+export const DESERT_SUN = 0xffb85c;
+export const GAUGE_AMBER = 0xffb16a;
+
+export function finishCab(M) {
+  for (const [material, strength] of [[M.tan, 0.28], [M.tanDeep, 0.32], [M.brown, 0.21], [M.pad, 0.42], [M.beige, 0.16]]) {
+    material.bumpMap = null;
+    grain(material, 'plaster', { repeat: 5, strength });
+  }
+  M.brown.color.setHex(0x493127);
+  M.brown.roughness = 0.63;
+  M.beige.roughness = 0.44;
+  grain(M.wood, 'bark', { repeat: [2, 1], strength: 0.12 });
+  grain(M.satin, 'metal', { repeat: 3, strength: 0.16 });
+}
+
+// The two front panes share a specular pass. The existing dirt and Fresnel
+// pass still draws every window, with the roadside view visible through it.
+export function windscreenReflection(inside, std, panes) {
+  const material = grain(std({
+    color: 0x000000, roughness: 0.2, transparent: true, opacity: 0.24,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
+  }), 'plaster', { repeat: 4, strength: 0.12 });
+  material.forceSinglePass = true;
+  const reflection = new THREE.Mesh(mergeGeometries(panes.slice(0, 2)), material);
+  reflection.renderOrder = 11;
+  inside.add(reflection);
+  return material;
+}
+
+// Reuse the original road light as the left lamp, keeping both targets in
+// the tilting road scene as the nose rises during take-off.
+export function headlamps(left) {
+  const right = left.clone();
+  left.parent.add(right, right.target);
+  const lamps = [left, right];
+  lamps.forEach((lamp, i) => {
+    const side = i ? 1 : -1;
+    lamp.color.setHex(i ? 0xffe4be : 0xffedcf);
+    lamp.angle = 0.23;
+    lamp.penumbra = 0.66;
+    lamp.position.x = side * 0.8;
+    lamp.target.position.x = side * 1.45;
+  });
+  return lamps;
+}
+
+export function labLight(inside) {
+  const lamp = new THREE.PointLight(0x31b4ff, 0, 3.3, 2);
+  lamp.position.set(0.65, 0.98, 1.96);
+  inside.add(lamp);
+  return lamp;
+}
+
+const SHOCKS = [0.17, 0.35, 0.53, 0.71];
+const { lerp, smoothstep } = THREE.MathUtils;
+
+function shockAt(t) {
+  return Math.max(...SHOCKS.map((centre) => 1 - smoothstep(Math.abs(t - centre), 0.008, 0.069)));
+}
+
+function plumeTexture(core) {
+  const width = 32;
+  const height = 64;
+  const data = new Uint8Array(width * height * 4);
+  const white = new THREE.Color(0xecfcff);
+  const cyan = new THREE.Color(0x53ccff);
+  const amber = new THREE.Color(0xffad52);
+  const orange = new THREE.Color(0xc24814);
+  const colour = new THREE.Color();
+  for (let y = 0; y < height; y++) {
+    const t = y / (height - 1);
+    const shock = shockAt(t);
+    const fade = smoothstep(t, 0, 0.08) * (1 - smoothstep(t, core ? 0.68 : 0.35, 1));
+    if (core) {
+      colour.copy(cyan).lerp(amber, smoothstep(t, 0.32, 0.9));
+      colour.lerp(white, Math.max(shock * (1 - 0.58 * t), 1 - smoothstep(t, 0.03, 0.18)));
+    } else {
+      colour.copy(amber).lerp(orange, smoothstep(t, 0.12, 0.93));
+    }
+    const intensity = core ? 0.20 + 0.70 * shock + 0.34 * (1 - smoothstep(t, 0.08, 0.19)) : 0.52 + 0.11 * shock;
+    for (let x = 0; x < width; x++) {
+      const u = x / (width - 1) * Math.PI * 2;
+      const streak = 0.84 + 0.10 * Math.cos(5 * u + 11 * t) + 0.06 * Math.cos(9 * u - 7 * t);
+      const alpha = Math.min(1, fade * streak * intensity);
+      data.set([255 * colour.r, 255 * colour.g, 255 * colour.b, 255 * alpha], (y * width + x) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(data, width, height);
+  map.minFilter = map.magFilter = THREE.LinearFilter;
+  map.colorSpace = THREE.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
+
+function plumeCone(radius, length, core) {
+  const geometry = new THREE.ConeGeometry(radius, length, 24, core ? 32 : 1, true).rotateZ(-Math.PI / 2);
+  if (core) {
+    // The cone’s UVs run from the nozzle at zero to the tail at one.
+    // Pinch the flow between shock peaks so it reads as diamonds in profile.
+    const { position, uv } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const t = uv.getY(i);
+      const spread = lerp(0.58, 1, Math.max(shockAt(t), 1 - smoothstep(t, 0, 0.11)));
+      position.setXYZ(i, position.getX(i), position.getY(i) * spread, position.getZ(i) * spread);
+    }
+  }
+  return geometry;
+}
+
+// Both wing builders attach the same pair of exhaust sprites. Keep the
+// amber nozzle bloom and layer a shock diamond core inside the plasma sheath.
+export function finishExhaust(group, basic, { exterior = false } = {}) {
+  const cores = [];
+  group.traverse((o) => {
+    if (!o.isSprite) return;
+    const colour = o.material.color.getHex();
+    if (colour === 0xff8a3a) {
+      o.material.color.setHex(0xffa25c).multiplyScalar(0.52);
+      o.scale.x *= 0.83;
+      o.scale.y *= 0.42;
+    }
+    if (colour === 0xfff0d8) cores.push(o);
+  });
+  if (!cores.length) return () => {};
+
+  const length = exterior ? 3.7 : 2.1;
+  const radius = exterior ? 0.22 : 0.14;
+  const layers = [
+    { core: true, radius: 0.62, length: 0.85, strength: 0.88 },
+    { core: false, radius: 1.15, length: 1.08, strength: 0.46 },
+  ].map((layer) => {
+    const span = layer.length * length;
+    const material = basic({
+      map: plumeTexture(layer.core), opacity: 0, transparent: true, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false,
+      forceSinglePass: true,
+    });
+    return { material, geometry: plumeCone(layer.radius * radius, span, layer.core), span, strength: layer.strength };
+  });
+  const worldScale = new V3();
+  const flames = cores.flatMap((core) => {
+    core.material.color.setHex(0xf0fbff);
+    core.parent.getWorldScale(worldScale);
+    const scale = Math.abs(worldScale.x);
+    return layers.map(({ geometry, material, span }) => {
+      const flame = new THREE.Mesh(geometry, material);
+      flame.position.copy(core.position).x += span / (2 * scale);
+      flame.scale.setScalar(1 / scale);
+      core.parent.add(flame);
+      return flame;
+    });
+  });
+  return () => {
+    const pulse = cores[0].material.opacity;
+    for (const layer of layers) layer.material.opacity = layer.strength * pulse;
+    for (const flame of flames) flame.visible = pulse > 0;
+  };
+}
 
 // a captain’s chair: pedestal, cushion, high back and fold-down armrests,
 // the cushion’s front and its bolsters piped

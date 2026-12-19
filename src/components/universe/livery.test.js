@@ -206,6 +206,24 @@ describe('the hull’s maps at the picture’s mip bias', () => {
     livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0] });
     expect(shader.uniforms.uHullFill.value).toBe(0);
   });
+  it('shares space shadow fill with shade-only hull parts while keeping custom paint off them', async () => {
+    const { HULL_FILL } = await import('./liveryCore');
+    const livery = createLivery();
+    const hull = new THREE.MeshStandardMaterial({ name: 'Painted alloy' });
+    const galleries = new THREE.MeshStandardMaterial({ name: 'Service galleries' });
+    const ports = new THREE.MeshStandardMaterial({ name: 'Warm lights' });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), hull), new THREE.Mesh(new THREE.BoxGeometry(), galleries), new THREE.Mesh(new THREE.BoxGeometry(), ports));
+    livery.apply(root, FIT, { only: /^Painted alloy$/, shade: /^(Service galleries|Drive casings)$/ });
+    livery.set({ hull: '#336699', trim: '#ffcc00' });
+    livery.rim({ colour: [0.2, 0.3, 0.9], dir: [0, -1, 0], shade: 1 });
+    const shHull = compiled(hull);
+    const shGal = compiled(galleries);
+    expect(shHull.uniforms.paintOn.value).toBe(1);
+    expect(shGal.uniforms.paintOn.value).toBe(0);
+    expect(shGal.uniforms.uHullFill.value).toBeCloseTo(HULL_FILL / Math.PI, 12);
+    expect(ports.userData.painted).toBeUndefined();
+  });
 });
 
 describe('a livery’s markings by red’s lead', () => {

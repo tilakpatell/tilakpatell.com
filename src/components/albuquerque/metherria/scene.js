@@ -113,28 +113,40 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
   key.shadow.camera.far = 12;
   key.shadow.bias = -0.0005;
   key.shadow.radius = 4;
-  // (the key never moves and the cooks and the line only breathe, turn and
-  // shuffle: its map drawn every other frame, as Scranton's is)
+  // (the key stays still in each room and the cooks and the line only breathe,
+  // turn and shuffle: its map is drawn every other frame, as Scranton’s is)
   key.shadow.autoUpdate = false;
   key.shadow.needsUpdate = true;
   let shadowFrame = 0;
   scene.add(key);
   scene.add(key.target);
   key.target.position.set(1, 0.8, 0);
-  const tubes = [];
-  const tubeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.0), toneMapped: false });
-  // four tubes on the ceiling, lit by two lights between them (every light
+  const rvTube = new THREE.Color(2.2, 2.2, 2.0);
+  const tubeMat = new THREE.MeshBasicMaterial({ color: rvTube, toneMapped: false });
+  // Four tubes per row, lit by two lights between them (every light
   // is paid for on every pixel, so the room makes do with few)
-  for (const x of [-4.4, -1.4, 1.6, 4.6]) {
-    const tube = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.08), tubeMat);
-    tube.position.set(x, 2.95, -0.2);
-    scene.add(tube);
+  const tubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1.2, 0.04, 0.08), tubeMat, 8);
+  const housing = new THREE.InstancedMesh(new THREE.BoxGeometry(1.28, 0.06, 0.18), new THREE.MeshStandardMaterial({ color: 0x41474d, metalness: 0.38, roughness: 0.62 }), 8);
+  // The lab’s second row puts the shadow-casting key over the workbench.
+  const fixture = new THREE.Matrix4();
+  let lamp = 0;
+  for (const z of [-0.2, 0.46]) {
+    for (const x of [-4.4, -1.4, 1.6, 4.6]) {
+      tubes.setMatrixAt(lamp, fixture.makeTranslation(x, 2.95, z));
+      housing.setMatrixAt(lamp, fixture.makeTranslation(x, 2.99, z));
+      lamp++;
+    }
   }
+  tubes.instanceMatrix.needsUpdate = true;
+  housing.instanceMatrix.needsUpdate = true;
+  tubes.computeBoundingSphere();
+  scene.add(tubes, housing);
+  const tubeLights = [];
   for (const x of [-2.9, 3.1]) {
     const l = new THREE.PointLight(0xfff3e0, 6, 9, 1.4);
     l.position.set(x, 2.7, 0.3);
     scene.add(l);
-    tubes.push(l);
+    tubeLights.push(l);
   }
   const burnerLight = new THREE.PointLight(0xff7a2a, 0, 2, 2);
   scene.add(burnerLight);
@@ -187,8 +199,8 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
     if (looks[place]) return looks[place];
     const superlab = place === 'superlab';
     const L = {
-      wall: new THREE.MeshStandardMaterial({ color: superlab ? 0xe4e6e8 : 0xa8703c, roughness: superlab ? 0.25 : 0.55 }),
-      floor: new THREE.MeshStandardMaterial({ color: superlab ? 0x8e9196 : 0x9a8462, roughness: 0.7 }),
+      wall: new THREE.MeshStandardMaterial({ color: superlab ? 0xd8dce0 : 0xa8703c, roughness: superlab ? 0.46 : 0.55 }),
+      floor: new THREE.MeshStandardMaterial({ color: superlab ? 0x83888c : 0x9a8462, roughness: superlab ? 0.84 : 0.7 }),
       bench: new THREE.MeshStandardMaterial(superlab ? { color: 0xc9ced3, metalness: 0.9, roughness: 0.3 } : { color: 0x6e3a22, roughness: 0.45 }),
     };
     looks[place] = L;
@@ -297,17 +309,41 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
   const setPlace = (p) => {
     if (p === place) return;
     place = p;
+    const superlab = p === 'superlab';
+    scene.background.setHex(superlab ? 0x14181d : 0x1d1a17);
+    scene.environmentIntensity = superlab ? 0.58 : 0.62;
+    hemi.intensity = superlab ? 0 : 0.55;
+    hemi.visible = !superlab;
+    key.color.setHex(superlab ? 0xe8f4ff : 0xfff1dc);
+    key.intensity = superlab ? 2.35 : 1.6;
+    key.position.set(superlab ? 1.6 : 1, superlab ? 2.92 : 5, superlab ? 0.46 : 3.5);
+    key.target.position.set(superlab ? 1.6 : 1, 0.8, superlab ? -0.36 : 0);
+    key.shadow.needsUpdate = true;
+    tubes.count = superlab ? 8 : 4;
+    housing.visible = superlab;
+    if (superlab) tubeMat.color.setHex(0xe8f4ff);
+    else tubeMat.color.copy(rvTube);
+    for (const light of tubeLights) {
+      light.color.setHex(superlab ? 0xdceeff : 0xfff3e0);
+      light.intensity = superlab ? 7.5 : 6;
+      light.distance = superlab ? 6 : 9;
+      light.decay = superlab ? 2 : 1.4;
+      light.position.z = superlab ? -0.2 : 0.3;
+    }
+    house.set({ mix: superlab ? 0.24 : 1 });
     hdriFor(p).then((t) => {
-      if (t && place === p && !disposed) {
-        scene.environment = t;
-        scene.environmentIntensity = p === 'superlab' ? 0.7 : 0.62;
-      }
+      if (place === p && !disposed) scene.environment = t ?? env;
     });
     const L = lookFor(p);
     floorMesh.material = L.floor;
     for (const w of wallParts) w.material = L.wall;
     bench.material = L.bench;
-    hazard.visible = p === 'superlab';
+    hazard.visible = superlab;
+    frameMat.color.setHex(superlab ? 0x474e56 : 0x6b6f75);
+    cabinet.material.color.setHex(superlab ? 0x4e555c : 0x5c6168);
+    vatBody.material = superlab ? brushedVat() : steel;
+    if (superlab) crystal.emissive.setHex(0x548cbe).multiplyScalar(0.42);
+    else crystal.emissive.setRGB(0.03, 0.1, 0.16);
     house.adopt(scene);
   };
 
@@ -419,10 +455,25 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
 
   // ── Cook: the vat on its burner, the gauge, trays filling on the rack ──
   const vat = new THREE.Group();
+  const vatBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.31, 0.5, 48, 1, true), steel);
+  vatBody.position.y = 0.33;
+  let labVat;
+  const brushedVat = () => {
+    if (!labVat) {
+      const { normal, rough } = paintSteel({ size: T / 2 });
+      const grain = { repeat: [2, 1], srgb: false };
+      labVat = new THREE.MeshStandardMaterial({
+        color: 0xcbd0d5,
+        metalness: 0.84,
+        envMapIntensity: 1.35,
+        roughness: 1,
+        normalMap: tex(normal, renderer, grain),
+        roughnessMap: tex(rough, renderer, grain),
+      });
+    }
+    return labVat;
+  };
   {
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.31, 0.5, 48, 1, true), steel);
-    body.material = steel;
-    body.position.y = 0.33;
     const inside = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.3, 0.5, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.9, roughness: 0.35, side: THREE.BackSide }));
     inside.position.y = 0.33;
     const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.015, 10, 48), steel);
@@ -430,7 +481,7 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
     rim.position.y = 0.58;
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 32), darkSteel);
     stand.position.y = 0.04;
-    vat.add(body, inside, rim, stand);
+    vat.add(vatBody, inside, rim, stand);
   }
   vat.position.copy(at('cook', -0.2, 0, -0.32));
   scene.add(shadowy(vat));
@@ -1239,6 +1290,13 @@ export function createMetherria3D(canvas, { onLost, onSlow } = {}) {
         m.dispose?.();
       }
     });
+    if (labVat && !seen.has(labVat)) {
+      labVat.normalMap.dispose();
+      labVat.roughnessMap.dispose();
+      labVat.dispose();
+    }
+    tubes.dispose();
+    housing.dispose();
     // each look also holds its `ready` promise, which isn't a material
     for (const L of Object.values(looks)) for (const m of Object.values(L)) {
       if (!m?.isMaterial) continue;

@@ -1,6 +1,6 @@
 # The heroes’ painted costumes
 
-The Universe’s heroes are the 2017 game’s models ([Battlefront II (2017)](battlefront-2017.md)), on the game’s own skeleton with the game’s clips; none of that is touched. Their costume maps are 2,048 texels at the most. `public/models/galaxy/paint/<hero>/` holds larger maps baked from them, and `src/components/galaxy/surface/crewPaint.js` lays them over the model at High and Ultra ([the architecture entry](../architecture/galaxy.md)). Darth Vader, painted whole with finishes of his own, has [his own page](vader-paint.md).
+The Universe’s heroes are the 2017 game’s models ([Battlefront II (2017)](battlefront-2017.md)), on the game’s own skeleton with the game’s clips; none of that is touched. Their costume maps are 2,048 texels at the most. `public/models/galaxy/paint/<hero>/` holds larger maps baked from them, and `src/components/galaxy/surface/crewPaint.js` lays them over the model at High and Ultra ([the architecture entry](../architecture/galaxy-surface.md)). Darth Vader, painted whole with finishes of his own, has [his own page](vader-paint.md).
 
 ## What is painted
 
