@@ -8309,6 +8309,24 @@
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
   },
+  "seven-forms/hilt-vader": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Vader’s lightsaber hilt, 0.29 m by 0.04 m, modelled by hand in code in Blender after the layout and profile of the owner’s own hilt file for Vader (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site from the owner’s own hilt layout; the owner fills in the licence. Star Wars and its characters belong to Lucasfilm",
+    "use": "Vader’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
+  "seven-forms/hilt-duelist": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "the Seven Forms duelist’s lightsaber hilt, our own design, 0.29 m by 0.04 m, modelled by hand in code in Blender (scripts/blender/saber-hilts.py; packed by scripts/saber-hilts.mjs)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "Made for the site; the owner fills in the licence",
+    "use": "The duelist’s hilt in the Star Destroyer’s training-room duel, seated on the blade by src/lib/three/saberHilt.js"
+  },
   "gen3d/gun-venator-heavy-turbolaser": {
     "source": "https://www.meshy.ai",
     "id": "01a27b99-d8f4-7293-8ba2-362f8284e301",
